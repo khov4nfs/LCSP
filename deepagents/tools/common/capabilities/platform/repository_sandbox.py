@@ -748,7 +748,25 @@ class RuntimeRepositoryFilesystemBackend(BackendProtocol):
         return self._backend().ls(path)
 
     def read(self, file_path: str, offset: int = 0, limit: int = 2000):
-        return self._backend().read(file_path, offset=offset, limit=limit)
+        """Business purpose: Read original source or a derived repository document view.
+
+        Business rules:
+        - Only read-only assessment callers receive the PDF/DOCX Markdown view.
+        - All ordinary text reads and original-byte downloads retain their existing contract.
+        Execution flow:
+        1. Resolve the active repository backend.
+        2. Route supported binary documents to the bounded conversion helper; otherwise read normally.
+        Failure cases:
+        - Document conversion failure returns a read error, not fabricated source content.
+        Side effects:
+        - Read-only access; no accepted evidence or source writes.
+        """
+        backend = self._backend()
+        if self._read_only_repository and PurePosixPath(file_path).suffix.lower() in {".pdf", ".docx"}:
+            from .repository_document_markdown import read_repository_document
+
+            return read_repository_document(backend, file_path, offset, limit)
+        return backend.read(file_path, offset=offset, limit=limit)
 
     def grep(
         self,
@@ -762,6 +780,24 @@ class RuntimeRepositoryFilesystemBackend(BackendProtocol):
 
     def glob(self, pattern: str, path: str | None = None) -> GlobResult:
         return self._backend().glob(pattern, path)
+
+    def read_document_evidence(self, path: str, locator: dict, pins: dict) -> dict:
+        """Business purpose: Re-read original document evidence in the active assessment sandbox.
+
+        Business rules:
+        - Only the read-only assessment runtime exposes this bounded original-coordinate read.
+        Execution flow:
+        1. Resolve the dispatch-local backend and invoke the isolated parser.
+        Failure cases:
+        - Missing scope or parser failure propagates as unavailable.
+        Side effects:
+        - Read-only source access; no domain writes.
+        """
+        if not self._read_only_repository:
+            raise ValueError("Document evidence requires read-only assessment runtime")
+        from .repository_document_markdown import read_original_document_evidence
+
+        return read_original_document_evidence(self._backend(), path, locator, pins)
 
     def _write_path_error(self, path: str) -> str | None:
         """Business purpose: Enforce the opt-in repository mutation boundary for filesystem

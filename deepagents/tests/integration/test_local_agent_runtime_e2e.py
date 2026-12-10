@@ -90,9 +90,9 @@ def test_local_deep_agent_runtime_uses_docker_repository_sandbox(
             assert executed.exit_code == 0
             assert "agent runtime sandbox" in executed.output
 
-            cbm = repository.execute("codebase-memory-graph --version", timeout=20)
-            assert cbm.exit_code == 0
-            assert "codebase-memory-mcp 0.11.0" in cbm.output
+            graphify = repository.execute("/opt/lcsp-graphify/bin/graphify --version", timeout=20)
+            assert graphify.exit_code == 0
+            assert "0.9.129" in graphify.output
     finally:
         backend.cleanup()
 

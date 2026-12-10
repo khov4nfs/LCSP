@@ -42,3 +42,6 @@ API cung cấp dữ liệu, dịch vụ xử lý theo quy tắc và bên ngoài 
 từng vai trò. Tên host, điểm số hoặc thiếu SDK chưa đủ để nhận diện quyền quyết định. Nếu backend
 ngoài repo không quan sát được, ghi chủ thể kích hoạt và nơi ghi mà mã đã chứng minh, nêu tác nhân
 bên trong như một giả định và chỉ hỏi nếu chi tiết triển khai cụ thể như backend gateway đang trỏ tới làm thay đổi kết quả.
+
+## Truy xuất Graphify
+Dùng graph đã pin dùng chung để tìm entrypoint ứng viên và quan hệ caller/callee tĩnh. trace_call_path yêu cầu file:symbol (thêm tiền tố khóa repository khi có nhiều repository). Xác minh source chính xác, điều kiện nhánh thực tế, cấu hình và phản chứng bằng tìm kiếm/đọc native. Không tìm thấy, mơ hồ, lỗi và phạm vi code-only chưa đầy đủ không chứng minh sự vắng mặt. Ghi phạm vi tìm kiếm thực tế và fallback. Đầu ra graph và ghi chú của researcher không tự trở thành accepted evidence.

@@ -484,11 +484,11 @@ def _graph_tools(locale: str = "en") -> list[Any]:
     Side effects:
     - Constructs tool specifications; cannot alter source, legal rules or decisions.
     """
-    from tools.common.codebase_memory_graph import CODEBASE_MEMORY_GRAPH_TOOLS
+    from tools.common.graphify_graph import GRAPHIFY_GRAPH_TOOLS
 
     return [
         tool.model_copy(update={"description": describe_tool(tool.name, tool.description, locale=locale)})
-        for tool in CODEBASE_MEMORY_GRAPH_TOOLS if tool.name in _GRAPH_TOOL_NAMES
+        for tool in GRAPHIFY_GRAPH_TOOLS if tool.name in _GRAPH_TOOL_NAMES
     ]
 
 

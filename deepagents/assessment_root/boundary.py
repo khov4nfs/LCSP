@@ -56,13 +56,11 @@ def sandbox_backend_factory(
     Side effects:
     - Hydrates the guarded source view and graph index; scans only on a cache miss and invokes no model or decision write.
     """
-    from tools.common.capabilities.platform.codebase_memory import (
-        active_codebase_memory_index,
-        ensure_codebase_memory_index,
-        ensure_codebase_memory_set_index,
+    from tools.common.capabilities.platform.graphify_index import (
+        activate_graphify_index,
+        ensure_graphify_index,
     )
     from tools.common.capabilities.platform.repository_sandbox import (
-        activate_repository_backend,
         hydrate_repository_set,
         repository_pins_from_context,
         resolve_repository_thread_backend,
@@ -83,13 +81,8 @@ def sandbox_backend_factory(
     # Emit after hydration and before the potentially long graph operation.
     if discovery_progress is not None:
         discovery_progress("The pinned snapshot is ready. I’m preparing its source index.")
-    # The Root's graph tools query the Codebase Memory index of the hydrated snapshot; index it
-    # before the Root starts (reused when current) so a run never silently lacks the graph.
-    if layout.multi:
-        graph_identity = ensure_codebase_memory_set_index(thread_backend, pins)
-    else:
-        ensure_codebase_memory_index(thread_backend)
-        graph_identity = active_codebase_memory_index()
+    # Prepare the same pinned graph for discovery, Root and native researchers.
+    graph_receipt = ensure_graphify_index(thread_backend, tuple(pin.key for pin in pins))
     from tools.common.capabilities.platform.repository_scanner import (
         ensure_repository_discovery,
         ensure_repository_profile,
@@ -160,7 +153,7 @@ def sandbox_backend_factory(
     # immutable snapshot. The server validates persisted integrity and Root lease
     # before returning its metadata; the worker independently checks every source
     # coordinate, graph stamp, and scanner signature before avoiding another scan.
-    graph_stamp = graph_identity.index_stamp if graph_identity is not None else "UNAVAILABLE"
+    graph_stamp = "sha256:" + graph_receipt.identity.stamp
     scanner_signature = repository_discovery_scanner_signature() if discovery_lookup is not None else None
 
     def reusable_discovery(pin, previous_summary) -> bool:
@@ -201,7 +194,7 @@ def sandbox_backend_factory(
         if discovery_lookup is not None and reusable_discovery(primary, discovery_lookup()):
             if discovery_progress is not None:
                 discovery_progress("I found saved findings for this exact snapshot and source index.")
-            return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_repository_backend(thread_backend, layout)
+            return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_graphify_index(graph_receipt, thread_backend, layout)
         if discovery_progress is not None:
             discovery_progress("Looking for AI features and tracing how the source uses them.")
         discovery = ensure_repository_discovery(
@@ -210,10 +203,11 @@ def sandbox_backend_factory(
             commit_sha=context["repositoryCommit"],
             source_path_prefix=context.get("sourcePathPrefix"),
             graph_index_version=graph_stamp,
+            graph_receipt=graph_receipt,
         )
         if discovery_sink is not None:
             discovery_sink(discovery)
-        return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_repository_backend(thread_backend, layout)
+        return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_graphify_index(graph_receipt, thread_backend, layout)
 
     # Several repositories: each one is discovered from its own directory. The shared graph names files by
     # repository directory, so a repository's relative paths need its key. The API files every artifact under
@@ -229,14 +223,14 @@ def sandbox_backend_factory(
             commit_sha=pin.commit_sha,
             source_path_prefix=pin.source_path_prefix,
             graph_index_version=graph_stamp,
+            graph_receipt=graph_receipt,
             workspace_path=pin.root,
             discovery_path=runtime_path(pin, "repository_discovery.json"),
-            graph_project=graph_identity.project_id if graph_identity is not None else None,
             graph_path_prefix=f"{pin.key}/",
         )
         if discovery_sink is not None:
             discovery_sink(discovery)
-    return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_repository_backend(thread_backend, layout)
+    return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_graphify_index(graph_receipt, thread_backend, layout)
 
 
 @contextlib.contextmanager

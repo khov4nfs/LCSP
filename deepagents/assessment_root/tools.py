@@ -99,6 +99,18 @@ def _repo_path(value: Any) -> str:
 
 
 def _result_count(output: Any) -> int:
+    """Business purpose: Count observed search candidates for bounded coverage and telemetry.
+
+    Business rules:
+    - Static graph results are leads; ambiguous, unavailable or malformed trace results count as zero.
+    Execution flow:
+    1. Normalize tool message text and recognize graph, native search and legacy result shapes.
+    2. Count unique structured trace coordinates or the existing bounded search result representation.
+    Failure cases:
+    - Invalid structured graph output yields zero rather than affirmative coverage.
+    Side effects:
+    - Pure observation parsing; never accepts evidence or calls a provider.
+    """
     content = getattr(output, "content", output)
     if isinstance(content, list):
         text = "\n".join(
@@ -109,6 +121,31 @@ def _result_count(output: Any) -> int:
     else:
         text = str(content or "")
     text = text.strip()
+    if text.startswith("Graph or source retrieval unavailable;") or any(
+        f"Graphify status: {status}" in text.splitlines()
+        for status in ("NO_MATCH", "AMBIGUOUS", "UNAVAILABLE")
+    ):
+        return 0
+    if "Graphify status: CANDIDATES" in text.splitlines():
+        return sum(line.startswith("NODE ") for line in text.splitlines())
+    # A structured call trace counts candidate source coordinates, not prose
+    # lines. Malformed or truncated JSON is not affirmative coverage.
+    for line in text.splitlines():
+        if line.startswith("Graphify trace: "):
+            try:
+                trace = json.loads(line.removeprefix("Graphify trace: "))
+            except ValueError:
+                return 0
+            if not isinstance(trace, dict) or trace.get("status") != "CANDIDATES":
+                return 0
+            candidates = {
+                row for key in ("callers", "callees")
+                for row in (trace.get(key) if isinstance(trace.get(key), list) else [])
+                if isinstance(row, str)
+            }
+            return len(candidates)
+    if graph_count := re.match(r"^results: (\d+)\s+\(cols: file lines\)", text):
+        return int(graph_count.group(1))
     if text.startswith("Codebase Memory ") and (
         " is unavailable:" in text or " failed:" in text
     ):
@@ -132,6 +169,17 @@ def _result_count(output: Any) -> int:
 
 
 def _is_truncated(text: str) -> bool:
+    """Business purpose: Preserve explicit truncation in repository search coverage.
+
+    Business rules:
+    - Affirmative truncation signals in structured or plain tool output remain coverage limitations.
+    Execution flow:
+    1. Check JSON flags and recognized textual truncation markers.
+    Failure cases:
+    - Non-JSON output is checked using bounded textual markers instead.
+    Side effects:
+    - Pure parsing; no evidence or external state is modified.
+    """
     try:
         payload = json.loads(text)
     except (TypeError, ValueError):
@@ -141,7 +189,7 @@ def _is_truncated(text: str) -> bool:
     ):
         return True
     lowered = text.lower()
-    if re.search(r"\b(?:truncated|has[_ ]?more)\s*[:=]\s*(?:true|1|yes)\b", lowered):
+    if re.search(r'\b(?:truncated|has[_ ]?more)"?\s*[:=]\s*(?:true|1|yes)\b', lowered):
         return True
     return any(
         marker in lowered
@@ -262,7 +310,7 @@ class SearchTrace(BaseCallbackHandler):
         Record a finished repository tool call and tell the customer how it ended, how long it took and how many results it returned.
 
         Business rules:
-        - A result is FAILED when the Codebase Memory text reports unavailability, TRUNCATED when it carries affirmative truncation metadata, otherwise COMPLETED.
+        - A result is FAILED when a graph or native retrieval reports unavailability, TRUNCATED when it carries affirmative truncation metadata, otherwise COMPLETED.
         - Published data is limited to the outcome, a capped result count, a duration and a bounded file path or search text; never other arguments or source text.
 
         Execution flow:
@@ -294,8 +342,8 @@ class SearchTrace(BaseCallbackHandler):
         if matches := match_locations(entry["tool"], entry.get("args") or {}, text):
             entry["matches"] = matches
         entry["truncated"] = _is_truncated(text)
-        entry["failed"] = "Codebase Memory " in text and (
-            " is unavailable:" in text or " failed:" in text
+        entry["failed"] = text.strip().startswith("Graph or source retrieval unavailable;") or (
+            text.strip().startswith("Codebase Memory ") and (" is unavailable:" in text or " failed:" in text)
         )
         self.record(entry)
         status = "FAILED" if entry["failed"] else "TRUNCATED" if entry["truncated"] else "COMPLETED"
@@ -654,6 +702,31 @@ class CiteRepositorySourceArgs(_Args):
     path: str = Field(description="Repository-relative file path.")
     start_line: int = Field(ge=1, description="First line of the cited range (1-based).")
     end_line: int = Field(ge=1, description="Last line of the cited range (inclusive).")
+
+
+class PdfPageLocator(_Args):
+    kind: Literal["PDF_PAGE"]
+    page: int = Field(ge=1, le=100, strict=True)
+
+
+class DocxParagraphLocator(_Args):
+    kind: Literal["DOCX_PARAGRAPH"]
+    block: int = Field(ge=1, le=2000, strict=True)
+
+
+class DocxTableCellLocator(_Args):
+    kind: Literal["DOCX_TABLE_CELL"]
+    block: int = Field(ge=1, le=2000, strict=True)
+    row: int = Field(ge=1, le=2000, strict=True)
+    cell: int = Field(ge=1, le=2000, strict=True)
+
+
+DocumentLocator = Annotated[PdfPageLocator | DocxParagraphLocator | DocxTableCellLocator, Field(discriminator="kind")]
+
+
+class CiteRepositoryDocumentArgs(_Args):
+    path: str
+    locator: DocumentLocator
 
 
 class RecordSearchCoverageArgs(_Args):
@@ -1493,6 +1566,46 @@ def _locate_source(run: RootRun, value: Any) -> tuple[str, str] | None:
     return key, rest
 
 
+def _verified_document_coordinate(run: RootRun, path: str, locator: dict) -> tuple[dict, dict]:
+    """Business purpose: Resolve a document coordinate against server-owned Root pins.
+
+    Business rules:
+    - Canonical source path and repository scope must match the immutable hydration view.
+    - The sandbox parser reads original bytes, never a Markdown receipt or a model-provided digest.
+    Execution flow:
+    1. Resolve the pinned repository and derive the expected hydration marker.
+    2. Request a bounded original-coordinate read and return its verified digests and identity.
+    Failure cases:
+    - Invalid paths, missing backend or mismatching pins fail closed.
+    Side effects:
+    - Reads the original repository document without changing it.
+    """
+    literal = path[1:] if path.startswith("/") else path
+    key = None
+    if run.multi:
+        located = _locate_source(run, path)
+        if located is None:
+            raise ValueError("Document outside repository scope")
+        key, relative = located
+        pin = run.repositories[key]
+        snapshot, commit, prefix = pin["snapshotId"], pin["commit"], pin["prefix"]
+    else:
+        relative = _source_evidence_path(run, path)
+        snapshot, commit, prefix = run.pins["repositorySnapshotId"], run.pins["repositoryCommit"], run.source_path_prefix
+    expected_path = f"{key}/{relative}" if key else relative
+    if (relative is None or literal != expected_path or not source_path_in_scope(relative, prefix)
+            or relative == "." or any(part in {".git", ".lcsp"} for part in relative.split("/"))):
+        raise ValueError("Invalid document evidence path")
+    pins = {"assessmentId": run.assessment_id, "snapshotId": snapshot, "commitSha": commit,
+            "sourcePathPrefix": prefix, "repositoryKey": key}
+    reader = getattr(run.backend, "read_document_evidence", None)
+    if not callable(reader):
+        raise ValueError("Document evidence backend unavailable")
+    result = reader("/" + expected_path, locator, pins)
+    return {"path": relative, "snapshotId": snapshot, "repositoryCommit": commit,
+            **({"repositoryKey": key} if key else {})}, result
+
+
 def _record_multi_repository_coverage(
     run: RootRun,
     client: AssessmentRuntimeClient,
@@ -1653,6 +1766,14 @@ def _record_multi_repository_coverage(
             if located and located[0] == key and located[1] in bucket["read_paths"]:
                 fallbacks.append({"path": located[1], "reason": str(item.get("reason") or "direct read")[:500]})
         gaps = [*shared_gaps, *bucket["gaps"]]
+        # Graphify is a candidate index, not a complete source search. In a
+        # multi-repository assessment, another repository's read cannot close this gap.
+        if (not gaps and any(q["tool"] in {"search_code_graph", "trace_call_path", "get_repository_architecture"}
+                             for q in bucket["queries"])
+                and not bucket["read_paths"]
+                and not any(q["tool"] in {"grep", "search_code_text"} and not q["truncated"]
+                            for q in bucket["queries"])):
+            gaps.append("Static graph investigation requires a direct pinned-source read or native text search in this repository.")
         for label, values in (("scope", list(bucket["scopes"])), ("query", bucket["queries"]),
                               ("entry point", located_entry_points), ("direct-source fallback", fallbacks)):
             if len(values) > limits:
@@ -3041,6 +3162,9 @@ def build_root_tools(
             if normalized == "." or end_line < start_line:
                 return {"ok": False, "code": "INVALID_RANGE"}
             _repository_view_of(run, repository_key)
+            if normalized.lower().endswith((".pdf", ".docx")):
+                return {"ok": False, "code": "DOCUMENT_LOCATOR_REQUIRED", "path": normalized,
+                        "hint": "Derived Markdown is candidate context, not original source lines. Use cite_repository_document with a typed original PDF page or DOCX paragraph/table cell."}
             downloaded = run.backend.download_files([f"/{repository_key}/{normalized}"])
         else:
             normalized = _source_evidence_path(run, path)
@@ -3051,6 +3175,9 @@ def build_root_tools(
                 return {"ok": False, "code": "INVALID_RANGE"}
             if run.source_path_prefix is not None:
                 _repository_view(run)
+            if normalized.lower().endswith((".pdf", ".docx")):
+                return {"ok": False, "code": "DOCUMENT_LOCATOR_REQUIRED", "path": normalized,
+                        "hint": "Derived Markdown is candidate context, not original source lines. Use cite_repository_document with a typed original PDF page or DOCX paragraph/table cell."}
             downloaded = run.backend.download_files([f"/{normalized}"])
         item = downloaded[0] if downloaded else None
         content = getattr(item, "content", None)
@@ -3080,6 +3207,39 @@ def build_root_tools(
                 "path": normalized, "startLine": start_line, "endLine": end_line,
                 # Showing what was cited saves the Root a second read of the same lines.
                 **({"excerpt": excerpt.decode("utf-8")} if len(excerpt) <= _CITED_EXCERPT_MAX_BYTES else {}),
+                **result}
+
+
+    def cite_repository_document(path: str, locator: DocumentLocator) -> dict[str, Any]:
+        """Business purpose: Accept a verified original document page, paragraph or table cell.
+
+        Business rules:
+        - Only the Root can request acceptance; all source pins and digests are runtime-owned.
+        - Markdown line numbers and unsupported or empty source coordinates cannot mint evidence.
+        Execution flow:
+        1. Resolve immutable repository pins and re-extract the selected original coordinate.
+        2. Submit only locator and integrity metadata to the evidence ledger.
+        Failure cases:
+        - Missing, out-of-scope, oversized or unsupported documents return a stable rejection.
+        Side effects:
+        - Reads source and records accepted evidence through the existing authenticated API.
+        """
+        if not run.pins:
+            run.adopt_context(client.context())
+        coordinate = locator.model_dump() if isinstance(locator, BaseModel) else locator
+        try:
+            identity, verified = _verified_document_coordinate(run, path, coordinate)
+        except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+            return {"ok": False, "code": "DOCUMENT_EVIDENCE_UNAVAILABLE",
+                    "hint": "Read the original-coordinate verification view and select a supported nonempty page, paragraph or table cell in scope."}
+        run.trace.record({"tool": "read_file", "args": {"file_path": path}, "resultCount": 1, "truncated": False})
+        result = client.post_evidence({
+            "type": "REPOSITORY_DOCUMENT", **identity,
+            **{field: verified[field] for field in ("locator", "originalSha256", "excerptSha256", "extractor")},
+        })
+        return {"ok": True, **identity, "locator": coordinate,
+                "originalSha256": verified["originalSha256"],
+                **({"excerpt": verified["excerpt"]} if len(verified["excerpt"].encode("utf-8")) <= _CITED_EXCERPT_MAX_BYTES else {}),
                 **result}
 
     def record_search_coverage(
@@ -3167,6 +3327,13 @@ def build_root_tools(
             for item in (direct_source_fallbacks or [])
             if _repo_path(item.get("path")) in read_paths
         ]
+        # A graph-only investigation cannot certify completeness even when the
+        # graph returns an untruncated NO_MATCH or a plausible static relationship.
+        if (not trace_gaps and any(q["tool"] in {"search_code_graph", "trace_call_path", "get_repository_architecture"}
+                                  for q in queries)
+                and not read_paths
+                and not any(q["tool"] in {"grep", "search_code_text"} and not q["truncated"] for q in queries)):
+            trace_gaps.append("Static graph investigation requires a direct pinned-source read or native text search in this repository.")
         limits = 200
         for label, values in (("scope", list(scopes)), ("query", queries), ("entry point", entry_points), ("direct-source fallback", fallbacks)):
             if len(values) > limits:
@@ -3372,6 +3539,28 @@ def build_root_tools(
                     continue
                 eid = str(e.get("evidenceId") or e.get("id"))
                 payload = e.get("payload")
+                if e.get("type") == "REPOSITORY_DOCUMENT" and (semantic_judge is None or eid in review_ids):
+                    # Always re-extract the original coordinate, even if a
+                    # caller or persisted payload included an excerpt.
+                    try:
+                        if not isinstance(payload, dict):
+                            raise ValueError("Missing document provenance")
+                        key = e.get("repositoryKey") if run.multi else None
+                        if run.multi and key not in run.repositories:
+                            raise ValueError("Unknown document repository")
+                        path = f"/{key}/{payload['path']}" if key else f"/{payload['path']}"
+                        identity, verified = _verified_document_coordinate(run, path, payload["locator"])
+                        if (identity["snapshotId"] != payload.get("snapshotId")
+                                or identity["repositoryCommit"] != e.get("repositoryCommit")
+                                or verified["originalSha256"] != payload.get("originalSha256")
+                                or verified["extractor"] != payload.get("extractor")
+                                or verified["excerptSha256"] != e.get("contentSha256")):
+                            raise ValueError("Document evidence integrity mismatch")
+                        ev_map[eid] = {**e, "documentVerified": True, "payload": {**payload, "excerpt": verified["excerpt"]}}
+                    except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+                        safe_payload = {k: v for k, v in (payload or {}).items() if k != "excerpt"} if isinstance(payload, dict) else {}
+                        ev_map[eid] = {**e, "documentVerified": False, "excerptHashMismatch": True, "payload": safe_payload}
+                    continue
                 if (
                     e.get("type") == "REPOSITORY_SOURCE"
                     and (semantic_judge is None or eid in review_ids)
@@ -4519,6 +4708,8 @@ def build_root_tools(
              "Mark a pinned rule as being investigated through the governed API; no applicability or compliance verdict is created."),
         tool(cite_repository_source, CiteRepositorySourceArgs, "cite_repository_source",
              "Accept an exact source excerpt read and hashed from the pinned repository. Use canonical paths within sourcePathPrefix and the smallest supporting line range. Missing, out-of-scope or unavailable source cannot become evidence."),
+        tool(cite_repository_document, CiteRepositoryDocumentArgs, "cite_repository_document",
+             "Accept an original pinned PDF page, DOCX paragraph or table cell. Supply only path and typed locator from the original-coordinate verification view; the runtime re-reads original bytes and derives all hashes."),
         tool(record_search_coverage, RecordSearchCoverageArgs, "record_search_coverage",
              "Accept coverage from searches and reads actually recorded by the runtime. Use explicit source-scope paths; retain truncation and gaps. Your caveats do not prove a search ran, and a coverage record alone never proves absence."),
         tool(accept_case_fact, AcceptFactArgs, "accept_case_fact",
@@ -4563,6 +4754,7 @@ ROOT_TOOL_NAMES = (
     "search_legal_source",
     "start_rule_investigation",
     "cite_repository_source",
+    "cite_repository_document",
     "record_search_coverage",
     "accept_case_fact",
     "submit_rule_decision",

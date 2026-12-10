@@ -90,6 +90,7 @@ const VIETNAMESE_LABELS = {
   repositoryDerived: "Quan sát từ mã nguồn",
   otherFact: "Dữ kiện đã được ghi nhận",
   repositoryEvidence: "Bằng chứng từ mã nguồn",
+  documentEvidence: "Bằng chứng tài liệu gốc",
   humanEvidence: "Thông tin/bằng chứng do người dùng cung cấp",
   searchCoverageEvidence: "Phạm vi tìm kiếm đã ghi nhận",
   otherEvidence: "Bằng chứng đã được ghi nhận",
@@ -134,6 +135,7 @@ const ENGLISH_LABELS = {
   repositoryDerived: "Observed from repository",
   otherFact: "Recorded fact",
   repositoryEvidence: "Repository source evidence",
+  documentEvidence: "Original repository document evidence",
   humanEvidence: "User-provided information/evidence",
   searchCoverageEvidence: "Recorded search coverage",
   otherEvidence: "Recorded evidence",
@@ -365,6 +367,8 @@ export function localizedEvidenceType(
   const labels = LABELS_BY_LANGUAGE[targetLocale];
   if (value === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE)
     return labels.repositoryEvidence;
+  if (value === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT)
+    return labels.documentEvidence;
   if (value === ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER)
     return labels.humanEvidence;
   if (value === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE)

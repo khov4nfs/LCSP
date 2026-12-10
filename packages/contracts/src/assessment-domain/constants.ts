@@ -9,6 +9,7 @@
 /** Accepted evidence kinds. SEARCH_COVERAGE is a subtype of the one evidence ledger. */
 export const ASSESSMENT_EVIDENCE_TYPES = {
   REPOSITORY_SOURCE: "REPOSITORY_SOURCE",
+  REPOSITORY_DOCUMENT: "REPOSITORY_DOCUMENT",
   SEARCH_COVERAGE: "SEARCH_COVERAGE",
   HUMAN_ANSWER: "HUMAN_ANSWER",
 } as const;

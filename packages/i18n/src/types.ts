@@ -1586,6 +1586,7 @@ export type PagesMessages = {
       };
       evidenceTypes: {
         REPOSITORY_SOURCE: string;
+        REPOSITORY_DOCUMENT: string;
         SEARCH_COVERAGE: string;
         HUMAN_ANSWER: string;
       };

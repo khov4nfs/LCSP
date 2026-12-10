@@ -1309,6 +1309,42 @@ try {
       ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_PIN_MISMATCH,
       "stale SEARCH_COVERAGE is rejected before evidence persistence",
     );
+    // Exercise the new ledger subtype through the actual authenticated HTTP API and PostgreSQL.
+    // The original-byte extraction is independently covered by the sandbox E2E.
+    const documentSnapshot = (await q(
+      `SELECT "repositorySnapshotId" AS id FROM "AssessmentCase" WHERE "assessmentId"=$1`,
+      [B.id],
+    )).rows[0].id;
+    const documentWire = {
+      type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT,
+      repositoryCommit: COMMIT,
+      path: "src/policy.pdf",
+      snapshotId: documentSnapshot,
+      locator: { kind: "PDF_PAGE", page: 1 },
+      originalSha256: contentHash("PDF fixture bytes"),
+      extractor: "pypdf/6.10.0/lcsp-document-evidence-v1",
+      excerptSha256: contentHash("Retention policy: seven days."),
+    };
+    const documentCall = (body) => runtime(B.id, "evidence", { lease: winner.leaseToken, body });
+    const acceptedDocument = await documentCall(documentWire);
+    ok(acceptedDocument.status >= 200 && acceptedDocument.status < 300, JSON.stringify(acceptedDocument.body));
+    const repeatedDocument = await documentCall(documentWire);
+    ok(repeatedDocument.status >= 200 && repeatedDocument.status < 300, JSON.stringify(repeatedDocument.body));
+    const persistedDocuments = (await q(
+      `SELECT "evidenceId" AS id, state, payload, "contentSha256" AS hash FROM "AssessmentEvidence" WHERE "assessmentId"=$1 AND type=$2`,
+      [B.id, ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT],
+    )).rows;
+    eq(persistedDocuments.length, 1, "document evidence is idempotent");
+    eq(persistedDocuments[0].state, "ACCEPTED");
+    eq(persistedDocuments[0].hash, documentWire.excerptSha256);
+    eq(persistedDocuments[0].payload.locator, documentWire.locator);
+    eq(persistedDocuments[0].payload.originalSha256, documentWire.originalSha256);
+    eq(persistedDocuments[0].payload.snapshotId, documentSnapshot);
+    ok(!("excerpt" in persistedDocuments[0].payload), "raw document excerpt is never persisted");
+    const foreignDocument = await documentCall({ ...documentWire, snapshotId: randomUUID() });
+    ok(foreignDocument.status >= 400, "foreign document snapshot must fail closed");
+    const invalidDocument = await documentCall({ ...documentWire, locator: { kind: "PDF_PAGE", page: 0 } });
+    ok(invalidDocument.status >= 400, "invalid original coordinate must fail closed");
     eq(
       (
         await runtime(B.id, "finish", {

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatRepositoryDocumentSafeLocator } from "@lcsp/contracts/assessment-domain";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -330,7 +331,9 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
                           copy(`provenance.evidenceTypes.${evidence.type}`)
                         }
                         detail={
-                          evidence.startLine
+                          evidence.documentProvenance
+                      ? formatRepositoryDocumentSafeLocator(evidence.documentProvenance).slice(evidence.documentProvenance.path.length + 1)
+                      : evidence.startLine
                             ? `L${evidence.startLine}–${evidence.endLine ?? evidence.startLine}`
                             : null
                         }

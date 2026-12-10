@@ -10,7 +10,7 @@ def read_source(name):
 
 def test_all_pydantic_tool_field_descriptions_have_vi_text():
     translations = read_source("tool-schema-guidance.json")
-    for filename in ("assessment_root/tools.py", "rule_set_preparation/source_graph.py", "tools/common/codebase_memory_graph/code.py"):
+    for filename in ("assessment_root/tools.py", "rule_set_preparation/source_graph.py", "tools/common/graphify_graph/code.py"):
         tree = ast.parse((ROOT / filename).read_text(encoding="utf-8"))
         for cls in [n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)]:
             for field in cls.body:

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatRepositoryDocumentSafeLocator, type RepositoryDocumentEvidencePayload } from "@lcsp/contracts/assessment-domain";
 import Link from "next/link";
 import { ArrowLeftIcon, FileTextIcon } from "lucide-react";
 import {
@@ -92,6 +93,7 @@ type ReportSourceContext = {
   provider: CredentialProvider;
   canonicalRepositoryUrl: string;
   commitSha: string;
+  snapshotId?: string;
 };
 
 /**
@@ -124,6 +126,7 @@ function resolveReportSourceContext(
     provider: connection.provider,
     canonicalRepositoryUrl: connection.canonicalRepositoryUrl,
     commitSha: snapshot.commitSha,
+    snapshotId: snapshot.id,
   };
 }
 
@@ -138,15 +141,18 @@ function EvidenceSourceLocator({
   evidenceType,
   safeLocator,
   sourceContext,
+  documentProvenance,
 }: {
   evidenceType: string;
   safeLocator: string | null;
   sourceContext: ReportSourceContext | null;
+  documentProvenance?: RepositoryDocumentEvidencePayload;
 }) {
   if (!safeLocator) return null;
   const match = /^(.+):([1-9]\d*)-([1-9]\d*)$/u.exec(safeLocator);
-  const href =
-    evidenceType === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE &&
+  const href = documentProvenance && evidenceType === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT && sourceContext?.snapshotId === documentProvenance.snapshotId && safeLocator === formatRepositoryDocumentSafeLocator(documentProvenance)
+    ? buildRepositorySourceLink({ ...sourceContext, path: documentProvenance.path })
+    : evidenceType === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE &&
     match &&
     sourceContext
       ? buildRepositorySourceLink({
@@ -427,6 +433,7 @@ function V2Report({
                           <EvidenceSourceLocator
                             evidenceType={evidence.type}
                             safeLocator={evidence.safeLocator}
+                            documentProvenance={evidence.documentProvenance}
                             sourceContext={sourceContext}
                           />{" "}
                           <code className="break-all text-xs">
@@ -591,6 +598,7 @@ function V2Report({
                       <EvidenceSourceLocator
                         evidenceType={evidence.type}
                         safeLocator={evidence.safeLocator}
+                            documentProvenance={evidence.documentProvenance}
                         sourceContext={sourceContext}
                       />{" "}
                       · {evidence.contentSha256} [{evidence.evidenceId}]
@@ -1209,6 +1217,7 @@ function V3Report({
                             <EvidenceSourceLocator
                               evidenceType={evidence.type}
                               safeLocator={evidence.safeLocator}
+                            documentProvenance={evidence.documentProvenance}
                               sourceContext={sourceContext}
                             />
                           </li>
@@ -1475,6 +1484,7 @@ function V3Report({
                       <EvidenceSourceLocator
                         evidenceType={evidence.type}
                         safeLocator={evidence.safeLocator}
+                            documentProvenance={evidence.documentProvenance}
                         sourceContext={sourceContext}
                       />
                     </li>

@@ -696,7 +696,7 @@ def test_discovery_keeps_independent_rule_controls_without_ai_overclaim(
     assert all("not proof of AI use or compliance" in item["explanation"] for item in controls)
 
 
-def test_discovery_reuses_codebase_memory_call_edges_without_claiming_reachability(
+def test_discovery_reuses_graphify_call_edges_without_claiming_reachability(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "model.py").write_text(
@@ -710,52 +710,41 @@ def test_discovery_reuses_codebase_memory_call_edges_without_claiming_reachabili
         commit_sha="1" * 40,
         graph_index_version="sha256:" + "2" * 64,
     )
+    from tools.common.capabilities.platform.graphify_index import GraphifyIndexReceipt, graphify_identity
+
+    receipt = GraphifyIndexReceipt(graphify_identity(("pin",), multi=False), False)
     commands: list[str] = []
 
     def execute(command: str, timeout: int | None = None):
         commands.append(command)
-        assert timeout == 30
+        assert timeout == 55
         return SimpleNamespace(
             exit_code=0,
             output=json.dumps(
                 {
-                    "function": "summarize",
-                    "direction": "both",
-                    "callers_total": 1,
-                    "callers": {
-                        "cols": ["name", "hop"],
-                        "groups": [
-                            {"qn_prefix": "app.routes", "rows": [["run_summary", 1]]}
-                        ],
-                    },
-                    "callees_total": 1,
-                    "callees": {
-                        "cols": ["name", "hop"],
-                        "groups": [
-                            {"qn_prefix": "openai.responses", "rows": [["create", 1]]}
-                        ],
-                    },
+                    "status": "CANDIDATES",
+                    "callers": ["app/routes.py:run_summary"],
+                    "callees": ["openai/responses.py:create"],
+                    "truncated": False,
                 }
             ),
         )
 
-    enriched = _enrich_repository_discovery_from_graph(discovery, execute=execute)
+    enriched = _enrich_repository_discovery_from_graph(discovery, execute=execute, graph_receipt=receipt)
 
     invocation = next(
         item for item in enriched["sourceRanges"] if item["signalType"] == "AI_SDK_CALL"
     )
-    assert invocation["callers"] == ["app.routes.run_summary"]
-    assert invocation["callees"] == ["openai.responses.create"]
+    assert invocation["callers"] == ["app/routes.py:run_summary"]
+    assert invocation["callees"] == ["openai/responses.py:create"]
     assert invocation["reachability"] == "NOT_ESTABLISHED"
     assert "production-runtime reachability" in invocation["unresolvedEdges"][0]
     assert enriched["contentDigest"] == compute_discovery_digest(enriched)
     assert enriched["cacheIdentity"] == discovery["cacheIdentity"]
     assert len(commands) == 1
-    assert "codebase-memory-graph cli --quiet trace_path" in commands[0]
-    assert '\"file_path\":\"model.py\"' in commands[0]
-    assert '\"depth\":3' in commands[0]
-    assert '\"limit\":100' in commands[0]
-    assert '\"max_output_tokens\":4000' in commands[0]
+    assert "graphify_trace.py" in commands[0]
+    assert receipt.identity.graph_path in commands[0]
+    assert "model.py summarize 3 100" in commands[0]
 
 
 def test_discovery_records_graph_query_failure_as_unresolved_coverage(
@@ -773,11 +762,15 @@ def test_discovery_records_graph_query_failure_as_unresolved_coverage(
         graph_index_version="sha256:" + "3" * 64,
     )
 
+    from tools.common.capabilities.platform.graphify_index import GraphifyIndexReceipt, graphify_identity
+
+    receipt = GraphifyIndexReceipt(graphify_identity(("pin",), multi=False), False)
+
     def execute(_command: str, timeout: int | None = None):
-        assert timeout == 30
+        assert timeout == 55
         return SimpleNamespace(exit_code=1, output="ambiguous symbol")
 
-    enriched = _enrich_repository_discovery_from_graph(discovery, execute=execute)
+    enriched = _enrich_repository_discovery_from_graph(discovery, execute=execute, graph_receipt=receipt)
 
     invocation = next(
         item for item in enriched["sourceRanges"] if item["signalType"] == "AI_SDK_CALL"
@@ -806,6 +799,9 @@ def test_discovery_records_bounded_graph_trace_budget(tmp_path: Path) -> None:
         commit_sha="3" * 40,
         graph_index_version="sha256:" + "4" * 64,
     )
+    from tools.common.capabilities.platform.graphify_index import GraphifyIndexReceipt, graphify_identity
+
+    receipt = GraphifyIndexReceipt(graphify_identity(("pin",), multi=False), False)
     commands: list[str] = []
 
     def execute(command: str, timeout: int | None = None):
@@ -814,13 +810,10 @@ def test_discovery_records_bounded_graph_trace_budget(tmp_path: Path) -> None:
             exit_code=0,
             output=json.dumps(
                 {
-                    "callers_total": 101,
-                    "callers_total_relation": "eq",
-                    "callers": {
-                        "cols": ["name", "hop"],
-                        "groups": [{"qn_prefix": "app", "rows": [["entry", 1]]}],
-                    },
-                    "callees": {"cols": ["name", "hop"], "groups": []},
+                    "status": "CANDIDATES",
+                    "callers": ["app/entry.py:entry"],
+                    "callees": [],
+                    "truncated": True,
                 }
             ),
         )
@@ -829,6 +822,7 @@ def test_discovery_records_bounded_graph_trace_budget(tmp_path: Path) -> None:
         discovery,
         execute=execute,
         max_traces=1,
+        graph_receipt=receipt,
     )
 
     assert len(commands) == 1
@@ -1225,26 +1219,26 @@ def test_ensure_repository_discovery_persists_graph_enrichment_for_exact_cache_p
 
         def execute(self, command: str, timeout: int | None = None):
             self.commands.append(command)
-            if "python3 -I" in command:
+            if "--artifact discovery" in command:
                 assert timeout == 300
                 return SimpleNamespace(exit_code=0, output=json.dumps(scanner_result))
-            assert "codebase-memory-graph cli --quiet trace_path" in command
-            assert timeout == 30
+            assert "graphify_trace.py" in command
+            assert timeout == 55
             return SimpleNamespace(
                 exit_code=0,
                 output=json.dumps(
                     {
-                        "callers": {
-                            "cols": ["name", "hop"],
-                            "groups": [
-                                {"qn_prefix": "app.jobs", "rows": [["summarize_job", 1]]}
-                            ],
-                        },
-                        "callees": {"cols": ["name", "hop"], "groups": []},
+                        "status": "CANDIDATES",
+                        "callers": ["app/jobs.py:summarize_job"],
+                        "callees": [],
+                        "truncated": False,
                     }
                 ),
             )
 
+    from tools.common.capabilities.platform.graphify_index import GraphifyIndexReceipt, graphify_identity
+
+    receipt = GraphifyIndexReceipt(graphify_identity(("pin",), multi=False), False)
     backend = ExecutingDiscoveryBackend()
     first = ensure_repository_discovery(
         backend,
@@ -1252,6 +1246,7 @@ def test_ensure_repository_discovery_persists_graph_enrichment_for_exact_cache_p
         commit_sha="4" * 40,
         workspace_path="/workspace/repository",
         graph_index_version=graph_version,
+        graph_receipt=receipt,
     )
     command_count = len(backend.commands)
     second = ensure_repository_discovery(
@@ -1260,12 +1255,13 @@ def test_ensure_repository_discovery_persists_graph_enrichment_for_exact_cache_p
         commit_sha="4" * 40,
         workspace_path="/workspace/repository",
         graph_index_version=graph_version,
+        graph_receipt=receipt,
     )
 
     invocation = next(
         item for item in first["sourceRanges"] if item["signalType"] == "AI_SDK_CALL"
     )
-    assert invocation["callers"] == ["app.jobs.summarize_job"]
+    assert invocation["callers"] == ["app/jobs.py:summarize_job"]
     assert first == second
     assert len(backend.commands) == command_count
     assert json.loads(backend.storage[REPOSITORY_DISCOVERY_PATH]) == first

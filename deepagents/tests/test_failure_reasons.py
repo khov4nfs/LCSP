@@ -20,7 +20,7 @@ from middleware.failure_policy import ProviderFirstOutputTimeout, TerminalCreden
 from middleware.usage_metering import DurableUsageCommitError
 from tools.common.capabilities.agent_runtime.root_capacity import RootCapacityUnavailable
 from tools.common.capabilities.platform.api_client import WorkerCallbackError
-from tools.common.capabilities.platform.codebase_memory import CodebaseMemoryIndexError
+from tools.common.capabilities.platform.graphify_index import GraphifyIndexError
 from tools.common.capabilities.platform.docker_sandbox import DockerSandboxError
 
 class _StatusError(Exception):
@@ -45,7 +45,7 @@ def test_python_reasons_match_the_contract() -> None:
     ("error", "reason"),
     [
         (RootCapacityUnavailable(), "CAPACITY_UNAVAILABLE"),
-        (CodebaseMemoryIndexError("ancestry component validation failed"), "REPOSITORY_INDEX_FAILED"),
+        (GraphifyIndexError("ancestry component validation failed"), "REPOSITORY_INDEX_FAILED"),
         (DockerSandboxError("docker run failed"), "REPOSITORY_SANDBOX_UNAVAILABLE"),
         (NativeCheckpointAuthorizationError("native Root checkpoint has no server checkpoint authorization"), "CHECKPOINT_NOT_AUTHORIZED"),
         (DurableUsageCommitError("Durable usage commit failed"), "USAGE_RECORDING_FAILED"),
@@ -70,8 +70,8 @@ def test_classifies_known_failures(error: BaseException, reason: str) -> None:
 def test_classifies_through_the_cause_chain() -> None:
     try:
         try:
-            raise CodebaseMemoryIndexError("inner")
-        except CodebaseMemoryIndexError as inner:
+            raise GraphifyIndexError("inner")
+        except GraphifyIndexError as inner:
             raise RuntimeError("wrapper") from inner
     except RuntimeError as outer:
         assert classify_runtime_failure(outer) == "REPOSITORY_INDEX_FAILED"

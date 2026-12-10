@@ -3,6 +3,8 @@ import {
   ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION,
   ASSESSMENT_RECORD_STATES,
   ASSESSMENT_EVIDENCE_TYPES,
+  repositoryDocumentEvidencePayloadSchema,
+  formatRepositoryDocumentSafeLocator,
   type SubmitAssessmentFinalReportRequest,
 } from "@lcsp/contracts/assessment-domain";
 import {
@@ -133,6 +135,12 @@ function criteria(contract: unknown) {
  */
 function safeLocator(type: string, payload: unknown): string | null {
   const value = record(payload);
+  if (type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT) {
+    const parsed = repositoryDocumentEvidencePayloadSchema.safeParse(payload);
+    return parsed.success
+      ? formatRepositoryDocumentSafeLocator(parsed.data)
+      : null;
+  }
   if (type !== ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE || !value) {
     return null;
   }
@@ -545,7 +553,8 @@ export async function buildAssessmentFinalReportV2(input: {
     .map((item) => {
       const locator = safeLocator(item.type, item.payload);
       if (
-        item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE &&
+        (item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE ||
+          item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT) &&
         !locator
       ) {
         throw new Error(
@@ -558,6 +567,13 @@ export async function buildAssessmentFinalReportV2(input: {
         contentSha256: item.contentSha256,
         repositoryCommit: item.repositoryCommit,
         safeLocator: locator,
+        ...(item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+          ? {
+              documentProvenance: repositoryDocumentEvidencePayloadSchema.parse(
+                item.payload,
+              ),
+            }
+          : {}),
       };
     });
   const { insufficientEvidence, ...counts } = countReportOutcomes(

@@ -2067,3 +2067,25 @@ test("P1-06: enforces KNOWN_FULL coverage authority and rejects unverified or su
     true,
   );
 });
+
+
+test("V3 accepts typed original document provenance and rejects pin or locator drift", () => {
+  const fixture = createV3Fixture();
+  const document = {
+    path: "docs/policy.pdf",
+    snapshotId: SNAPSHOT_ID,
+    locator: { kind: "PDF_PAGE" as const, page: 2 },
+    originalSha256: sha("c"),
+    extractor: "pypdf/6.21.4/lcsp-document-evidence-v1",
+  };
+  const record = fixture.evidenceIndex.find((item) => item.evidenceId === EVIDENCE_REPO_ID)!;
+  record.type = ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT;
+  record.safeLocator = "docs/policy.pdf:pdf-page:2";
+  record.documentProvenance = document;
+  assert.equal(assessmentFinalReportV3Schema.safeParse(fixture).success, true);
+  record.documentProvenance = { ...document, snapshotId: "foreign" };
+  assert.equal(assessmentFinalReportV3Schema.safeParse(fixture).success, false);
+  record.documentProvenance = document;
+  record.safeLocator = "docs/policy.pdf:1-2";
+  assert.equal(assessmentFinalReportV3Schema.safeParse(fixture).success, false);
+});

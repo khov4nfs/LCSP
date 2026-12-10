@@ -1,4 +1,4 @@
-import type { SearchCoverageMatch } from "@lcsp/contracts/assessment-domain";
+import type { SearchCoverageMatch, RepositoryDocumentEvidencePayload } from "@lcsp/contracts/assessment-domain";
 import type {
   RuleDecisionCriterionOutcome,
   RuleDecisionGap,
@@ -74,6 +74,8 @@ export type LegalRuleEvidenceItem = {
   /** Repository the evidence belongs to; null for evidence not bound to one repository. */
   repositoryKey: string | null;
   path: string | null;
+  documentProvenance?: RepositoryDocumentEvidencePayload;
+  repositoryCommit?: string;
   startLine: number | null;
   endLine: number | null;
   excerpt: string | null;

@@ -281,3 +281,25 @@ test("the evidence the customer opened shows its first matched code without a cl
   });
 });
 
+
+
+test("document evidence uses original page locator and links only to its pinned snapshot", () => {
+  act(() => setAppLocale("en"));
+  const evidence: LegalRuleEvidenceItem = {
+    ...SOURCE, type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT,
+    path: "docs/policy.pdf", startLine: null, endLine: null,
+    repositoryCommit: SOURCE_CONTEXT.commitSha,
+    documentProvenance: {
+      path: "docs/policy.pdf", snapshotId: "snapshot-1",
+      locator: { kind: "PDF_PAGE", page: 2 },
+      originalSha256: "sha256:" + "b".repeat(64),
+      extractor: "pypdf/6.21.4/lcsp-document-evidence-v1",
+    },
+  };
+  const view = render(<EvidenceRelationshipViewer evidenceList={[evidence]} hasEvidenceGap={false} sourceContext={{ ...SOURCE_CONTEXT, snapshotId: "snapshot-1" }} />);
+  assert.match(view.textContent ?? "", /Original repository document/);
+  assert.match(view.textContent ?? "", /pdf-page:2/);
+  assert.equal(view.querySelector("a")?.getAttribute("href"), "https://github.com/acme/video/blob/" + SOURCE_CONTEXT.commitSha + "/docs/policy.pdf");
+  const wrong = render(<EvidenceRelationshipViewer evidenceList={[evidence]} hasEvidenceGap={false} sourceContext={{ ...SOURCE_CONTEXT, snapshotId: "wrong" }} />);
+  assert.equal(wrong.querySelector("a"), null);
+});

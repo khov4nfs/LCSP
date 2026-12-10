@@ -20,10 +20,10 @@ from deepagents.backends import FilesystemBackend
 
 from assessment_root.tools import RootRun, build_root_tools
 from test_assessment_root_agent import ASSESSMENT, COMMIT, EXECUTION, PINS, THREAD, FakeClient
-from tools.common.capabilities.platform import codebase_memory as memory
+from tools.common.capabilities.platform import graphify_index as memory
 from tools.common.capabilities.platform import repository_sandbox as sandbox
 from tools.common.capabilities.platform.repository_snapshot_client import RepositoryArchiveDownload
-from tools.common.codebase_memory_graph import code as graph
+from tools.common.graphify_graph import code as graph
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS = json.loads(
@@ -322,88 +322,76 @@ def test_one_pinned_repository_still_hydrates_through_the_original_layout(downlo
     assert box.uploads == ["/tmp/lcsp-assessment-repository.tar.gz"]
 
 
-# -------------------------------------------------------------------------- Codebase Memory index
+# -------------------------------------------------------------------------- Graphify index
 
 
 class FakeEngine:
-    """Records Codebase Memory commands and keeps a project listing like the real engine."""
+    """Emulate the sandbox's explicit marker and index receipt protocol."""
 
     def __init__(self, markers: dict[str, str]) -> None:
         self.markers = markers
-        self.files: dict[str, str] = {}
-        self.projects: dict[str, str] = {}
-        self.indexed: list[str] = []
+        self.indexed: set[str] = set()
 
     def execute(self, command: str, **_kwargs):
-        def out(text: str, code: int = 0):
-            return SimpleNamespace(exit_code=code, output=text)
-
-        for path, marker in self.markers.items():
-            if command == f"cat {path} 2>/dev/null":
-                return out(marker)
-        if command.startswith("cat /workspace/runtime/codebase-memory/"):
-            return out(self.files.get(command.split()[1], ""))
-        if "list_projects" in command:
-            return out("\n".join(f"  {name} {path} -" for path, name in self.projects.items()))
-        if "index_repository" in command:
-            payload = json.loads(command.split("index_repository ", 1)[1].strip("'"))
-            path = payload["repo_path"]
-            self.indexed.append(path)
-            self.projects[path] = path.strip("/").replace("/", "-")
-            return out('{"status":"indexed"}')
-        if command.startswith("printf %s"):
-            marker = command.split("printf %s ", 1)[1].split(" > ")[0].strip("'")
-            stamp = command.split("> ", 1)[1].strip().strip("'")
-            self.files[stamp] = marker
-            return out("")
-        return out("")
+        if command.startswith("cat -- "):
+            marker = self.markers.get(command.removeprefix("cat -- "))
+            return SimpleNamespace(exit_code=0 if marker else 1, output=marker or "")
+        if command.startswith("set -euo pipefail"):
+            directory = next(line for line in command.splitlines() if line.startswith("directory="))
+            reused = directory in self.indexed
+            self.indexed.add(directory)
+            return SimpleNamespace(exit_code=0, output="LCSP_GRAPHIFY_REUSED" if reused else "LCSP_GRAPHIFY_INDEXED")
+        return SimpleNamespace(exit_code=1, output="")
 
 
-def test_the_shared_repositories_root_is_indexed_as_one_graph_named_by_the_engine() -> None:
+def test_the_shared_repositories_root_is_indexed_as_one_graph() -> None:
     pins = sandbox.repository_pins_from_context(two_repository_context())
     engine = FakeEngine({pin.marker_path: f"marker-{pin.key}" for pin in pins})
-
-    identity = memory.ensure_codebase_memory_set_index(engine, pins)
-
-    assert engine.indexed == ["/workspace/repositories"]
-    assert identity.project_id == "workspace-repositories" and identity.reused is False
-    assert memory.active_codebase_memory_index() == identity
+    receipt = memory.ensure_graphify_index(engine, tuple(pin.key for pin in pins))
+    assert receipt.identity.multi and not receipt.reused
+    assert len(engine.indexed) == 1
+    assert memory.current_graphify_index() is None
 
 
 def test_a_current_index_is_reused_and_a_changed_repository_marker_reindexes_the_set() -> None:
     pins = sandbox.repository_pins_from_context(two_repository_context())
+    keys = tuple(pin.key for pin in pins)
     engine = FakeEngine({pin.marker_path: f"marker-{pin.key}" for pin in pins})
-    first = memory.ensure_codebase_memory_set_index(engine, pins)
-    engine.indexed.clear()
-
-    reused = memory.ensure_codebase_memory_set_index(engine, pins)
-    assert engine.indexed == [] and reused.reused and reused.index_stamp == first.index_stamp
-
+    first = memory.ensure_graphify_index(engine, keys)
+    reused = memory.ensure_graphify_index(engine, keys)
+    assert reused.reused and reused.identity == first.identity
     engine.markers[pins[1].marker_path] = "marker-api-changed"
-    changed = memory.ensure_codebase_memory_set_index(engine, pins)
-    assert engine.indexed == ["/workspace/repositories"] and changed.index_stamp != first.index_stamp
+    changed = memory.ensure_graphify_index(engine, keys)
+    assert not changed.reused and changed.identity != first.identity
+    assert len(engine.indexed) == 2
 
 
 def test_an_unhydrated_repository_stops_indexing() -> None:
     pins = sandbox.repository_pins_from_context(two_repository_context())
     engine = FakeEngine({pins[0].marker_path: "marker-web"})
-    with pytest.raises(memory.CodebaseMemoryIndexError, match="api"):
-        memory.ensure_codebase_memory_set_index(engine, pins)
+    with pytest.raises(memory.GraphifyIndexError, match="hydration"):
+        memory.ensure_graphify_index(engine, tuple(pin.key for pin in pins))
 
 
-def test_graph_tools_query_the_project_the_engine_registered_for_the_shared_root() -> None:
+def test_graph_tools_query_only_the_active_pinned_graph() -> None:
     pins = sandbox.repository_pins_from_context(two_repository_context())
     engine = FakeEngine({pin.marker_path: f"marker-{pin.key}" for pin in pins})
-    memory.ensure_codebase_memory_set_index(engine, pins)
+    receipt = memory.ensure_graphify_index(engine, tuple(pin.key for pin in pins))
     seen: list[str] = []
 
     def spy(command: str, **_kwargs):
         seen.append(command)
-        return SimpleNamespace(exit_code=0, output='{"results":[]}')
+        return SimpleNamespace(exit_code=0, output="NODE Consent [src=web/src/consent.ts loc=L1 community=1]")
 
-    with sandbox.activate_repository_backend(SimpleNamespace(execute=spy), sandbox.MULTI_REPOSITORY_LAYOUT):
-        graph.search_code_graph.invoke({"name_pattern": ".*Consent.*"})
-    assert '"project":"workspace-repositories"' in seen[-1].replace(" ", "")
+    backend = SimpleNamespace(execute=spy)
+    with memory.activate_graphify_index(receipt, backend, sandbox.MULTI_REPOSITORY_LAYOUT):
+        assert memory.current_graphify_index() == receipt
+        output = graph.search_code_graph.invoke({"name_pattern": "Consent"})
+        assert "Graphify status: CANDIDATES" in output
+    assert receipt.identity.graph_path in seen[-1]
+    assert memory.current_graphify_index() is None
+    assert sandbox.current_repository_backend() is None
+    assert "retrieval unavailable" in graph.search_code_graph.invoke({"name_pattern": "Consent"})
 
 
 # ----------------------------------------------------------------------------- Root tools and paths
@@ -559,6 +547,20 @@ def test_coverage_is_recorded_per_repository_from_the_executed_trace(tmp_path) -
     assert {"kind": "GRAPH_INDEX", "path": "services/billing"} in by_key["api"]["scopes"]
     assert {"kind": "GRAPH_INDEX", "path": "."} in by_key["web"]["scopes"]
     assert by_key["api"]["inspectedEntryPoints"] == []
+
+
+
+def test_graph_only_coverage_does_not_borrow_native_reads_from_another_repository(tmp_path) -> None:
+    run, client = multi_run(tmp_path)
+    trace(run, "search_code_graph", {"name_pattern": "consent"})
+    trace(run, "read_file", {"file_path": "/web/src/consent.ts"})
+    result = tools_of(run)["record_search_coverage"].invoke({})
+    assert result["ok"]
+    by_key = {item["repositoryKey"]: item for item in result["coverages"]}
+    assert by_key["web"]["coverageComplete"] is True
+    assert by_key["api"]["coverageComplete"] is False
+    api = next(body for body in client.evidence if body["repositoryKey"] == "api")
+    assert "direct pinned-source" in api["knownGaps"][0]
 
 
 def test_coverage_keeps_where_each_search_pointed_inside_its_own_repository(tmp_path) -> None:

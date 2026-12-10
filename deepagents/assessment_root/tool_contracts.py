@@ -15,6 +15,7 @@ CONTRACTS: dict[str, str] = {
     "search_legal_source": "Find pinned definitions and exceptions; search hits are leads, not legal conclusions.",
     "start_rule_investigation": "Start only pending/invalidated selected rule work; reuse still-current decisions.",
     "cite_repository_source": "Mint verified evidence only for exact pinned lines read; code cannot prove operator identity or real-world operations.",
+    "cite_repository_document": "Cite one original PDF page or DOCX paragraph/table cell; the runtime derives all hashes. Document content proves what the document states, not actual deployment.",
     "record_search_coverage": "Authenticate bounded searches; missing hits and truncated results cannot prove global absence.",
     "accept_case_fact": "Record narrowly supported source claims, not assumed customer practices or deployment facts.",
     "submit_rule_decision": "Submit supported APPLICABLE (with every criterion) or supported NOT_APPLICABLE (with empty criteria); resolve decisive/material unknowns by investigation, inference or a stated assumption; HITL only for a plain business fact. A criterion bounded investigation cannot settle is NOT_DETERMINED with its gap and cited search coverage (rule outcome INSUFFICIENT_EVIDENCE), never a guess.",
@@ -45,6 +46,7 @@ CONTRACTS_VI: dict[str, str] = {
     "search_legal_source": "Tìm định nghĩa và ngoại lệ từ nguồn đã pin; kết quả search chỉ là đầu mối, không phải kết luận pháp luật.",
     "start_rule_investigation": "Chỉ khởi động rule PENDING/INVALIDATED trong scope được chọn; tận dụng decision còn hợp lệ.",
     "cite_repository_source": "Cấp evidence cho đúng dòng source đã đọc; code không tự xác minh pháp nhân hay hoạt động bên ngoài repository.",
+    "cite_repository_document": "Cite trang PDF hoặc đoạn/ô bảng DOCX gốc; runtime tự tính hash. Tài liệu chứng minh nội dung được ghi, không tự chứng minh vận hành.",
     "record_search_coverage": "Ghi tìm kiếm có giới hạn; zero hit hoặc truncated không chứng minh không tồn tại toàn bộ.",
     "accept_case_fact": "Chỉ ghi fact hẹp có nguồn hỗ trợ, không suy ra thực tế vận hành hay chính sách khách hàng.",
     "submit_rule_decision": "Nộp APPLICABLE (kèm mọi criterion) hoặc NOT_APPLICABLE (kèm criteria rỗng) khi có căn cứ; fact quyết định/trọng yếu chưa rõ được giải quyết bằng điều tra, suy luận hoặc giả định nêu rõ; chỉ dùng HITL cho dữ kiện nghiệp vụ thông thường. Criterion mà điều tra có giới hạn không thể xác định là NOT_DETERMINED kèm gap và search coverage đã trích dẫn (kết quả rule là INSUFFICIENT_EVIDENCE), không bao giờ đoán.",
@@ -66,6 +68,7 @@ GRAPH_CONTRACTS_VI: dict[str, str] = {
 # Operational use instructions: identical tool identities and safety boundaries across
 # locales. These are *usage* playbooks, not new legal norms or tool permissions.
 TOOL_PLAYBOOKS_EN = {
+    "cite_repository_document": "WHEN: a pinned original document coordinate supports a material claim. READ: exact PDF page or DOCX paragraph/table cell, not derived Markdown. NEXT: cite the returned evidence ID and independently verify actual operations when relevant. FAILURE: unavailable original, empty excerpt or integrity mismatch must remain a gap; policy text is not proof of execution.",
     "get_assessment_context": (
         "WHEN: first call when you hold no context, or when a tool reports a stale snapshot; not on every resume. "
         "READ: server pins, selected rules, accepted facts, open human blockers and decision revisions. "
@@ -113,6 +116,7 @@ TOOL_PLAYBOOKS_EN = {
     ),
 }
 TOOL_PLAYBOOKS_VI = {
+    "cite_repository_document": "KHI DÙNG: tọa độ tài liệu gốc đã pin hỗ trợ fact trọng yếu. ĐỌC: đúng trang PDF hoặc đoạn/ô bảng DOCX, không dùng Markdown dẫn xuất. TIẾP: trích evidence ID trả về và xác minh thực tế vận hành khi cần. LỖI: thiếu bản gốc, đoạn rỗng hoặc sai hash phải giữ gap; chính sách không chứng minh thực thi.",
     "get_assessment_context": (
         "KHI DÙNG: lần gọi đầu tiên khi chưa có context, hoặc khi tool báo snapshot cũ; không gọi lại ở mỗi lần resume. "
         "ĐỌC: pin từ server, các rule được chọn, fact đã chấp nhận, blocker và revision. "

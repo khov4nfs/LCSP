@@ -28,14 +28,20 @@ IMAGES = {
     ),
 }
 INTEGRATIONS = [
-    "test_codebase_memory_runtime_e2e.py",
+    "test_graphify_runtime_e2e.py",
+    "test_repository_retrieval_native.py",
+    "test_multi_repository_docker_e2e.py",
     "test_docker_sandbox_e2e.py",
     "test_local_agent_runtime_e2e.py",
     "test_production_agent_server_image_e2e.py",
     "test_repository_scanner_docker_e2e.py",
 ]
 INTEGRATION_NAMES = {
-    "test_codebase_memory_indexes_searches_and_reports_coverage_for_repository",
+    "test_graphify_indexes_searches_and_reports_coverage_for_repository",
+    "test_native_researcher_uses_graphify_and_root_cites_original_source",
+    "test_graphify_hybrid_retrieval_reads_original_source",
+    "test_two_repositories_are_hydrated_indexed_and_queried_side_by_side",
+    "test_the_root_sandbox_factory_prepares_every_repository_and_submits_one_discovery_each",
     "test_docker_sandbox_executes_repository_tools_without_host_secrets",
     "test_docker_sandbox_hydrates_repository_snapshot_without_removing_mountpoint",
     "test_local_deep_agent_runtime_uses_docker_repository_sandbox",
@@ -221,7 +227,7 @@ def check_junit(path: Path) -> dict:
     cases = ET.parse(path).findall(".//testcase")
     counts = {kind: sum(case.find(kind) is not None for case in cases)
               for kind in ("failure", "error", "skipped")}
-    assert len(cases) == 8 and {case.attrib["name"] for case in cases} == INTEGRATION_NAMES and not any(counts.values()), "all eight named Docker integrations must execute and pass"
+    assert len(cases) == len(INTEGRATION_NAMES) and {case.attrib["name"] for case in cases} == INTEGRATION_NAMES and not any(counts.values()), "all named Docker integrations must execute and pass"
     return {"passed": len(cases), **counts, "tests": [case.attrib["name"] for case in cases]}
 
 
@@ -306,7 +312,7 @@ def self_check(rules: dict) -> None:
     with tempfile.TemporaryDirectory(prefix="lcsp-release-image-selfcheck-") as tmp:
         path = Path(tmp) / "junit.xml"
         path.write_text('<testsuites><testsuite>' + ''.join(f'<testcase name="{name}"/>' for name in INTEGRATION_NAMES) + '</testsuite></testsuites>')
-        assert check_junit(path)["passed"] == 8
+        assert check_junit(path)["passed"] == len(INTEGRATION_NAMES)
         path.write_text('<testsuites><testsuite><testcase name="synthetic"><skipped/></testcase></testsuite></testsuites>')
         try:
             check_junit(path)
@@ -328,7 +334,7 @@ def main() -> int:
     unique = datetime.now(UTC).strftime("%Y%m%d%H%M%S") + "_" + uuid4().hex[:12]
     evidence = ROOT / "reports/release-images" / unique
     evidence.mkdir(parents=True)
-    report = {"scope": "RELEASE_CANDIDATE_BUILDS_MERGED_ROOTFS_AND_EIGHT_DOCKER_INTEGRATIONS",
+    report = {"scope": "RELEASE_CANDIDATE_BUILDS_MERGED_ROOTFS_AND_TWELVE_DOCKER_INTEGRATIONS",
               "status": "FAIL", "productionDeployment": False, "images": {}}
     stage = "source preflight"
     try:
@@ -390,7 +396,7 @@ def main() -> int:
         stage = "candidate source stability"
         assert sources() == frozen, "source changed during candidate build"
         assert all(digest((ROOT / p).read_bytes()) == sha for p, sha in inputs.items()), "build/policy input changed"
-        stage = "eight Docker integrations"
+        stage = "twelve Docker integrations"
         # Do not inherit application DB/broker/provider settings or load the user's dotenv.
         env = {key: value for key, value in os.environ.items() if key in {
             "PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "XDG_RUNTIME_DIR"}}
