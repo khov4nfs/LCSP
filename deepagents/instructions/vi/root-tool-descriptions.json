@@ -20,5 +20,6 @@
   "search_code_graph": "Dùng Graphify tìm symbol, source path và quan hệ tĩnh tiềm năng theo từ khóa. Không coi gợi ý là bộ lọc regex chính xác; kiểm lại source gốc và phản chứng. Graph miss không chứng minh source vắng mặt.",
   "trace_call_path": "Trace callers inbound và callees outbound bằng file:symbol chính xác trên Graphify đã pin. Kiểm các nhánh review, validation, risk decision và caller-to-effect trong source thật. Graph edge không chứng minh runtime reachability.",
   "search_code_text": "Tìm chuỗi trực tiếp trong source đã pin bằng native search; đọc đúng file và dòng, lưu truncation/gaps.",
-  "get_repository_architecture": "Tóm tắt languages/packages/entrypoints/routes của repository; summary chỉ định hướng tìm source, không xác minh operator practice."
+  "get_repository_architecture": "Tóm tắt languages/packages/entrypoints/routes của repository; summary chỉ định hướng tìm source, không xác minh operator practice.",
+  "cite_repository_document": "Cite một trang PDF hoặc đoạn/ô bảng DOCX gốc đã pin. Locator: PDF_PAGE/page, DOCX_PARAGRAPH/block hoặc DOCX_TABLE_CELL/block,row,cell (đếm từ 1); runtime tự kiểm nguồn và hash."
 }

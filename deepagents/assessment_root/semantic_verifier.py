@@ -315,7 +315,7 @@ def verify_rule_decision_proposal(
         Side effects:
         - Pure inspection of server-owned records.
         """
-        if ev.get("type") not in ("REPOSITORY_SOURCE", "SEARCH_COVERAGE"):
+        if ev.get("type") not in ("REPOSITORY_SOURCE", "REPOSITORY_DOCUMENT", "SEARCH_COVERAGE"):
             return True
         if pinned_repositories:
             key = ev.get("repositoryKey") or (ev.get("payload") or {}).get("repositoryKey")
@@ -331,6 +331,9 @@ def verify_rule_decision_proposal(
             evidence_by_id[eid].get("state") not in (None, "ACCEPTED")
             or (semantic_judge is not None and evidence_by_id[eid].get("state") != "ACCEPTED")
             or not _source_pin_matches(evidence_by_id[eid])
+            or (evidence_by_id[eid].get("type") == "REPOSITORY_DOCUMENT"
+                and (evidence_by_id[eid].get("documentVerified") is not True
+                     or not (evidence_by_id[eid].get("payload") or {}).get("excerpt")))
             or (
                 semantic_judge is not None
                 and evidence_by_id[eid].get("type") == "REPOSITORY_SOURCE"
@@ -481,7 +484,7 @@ def verify_rule_decision_proposal(
                 )
             if not has_positive_source:
                 issues.append("COMPLIANT_CANNOT_RELY_ONLY_ON_SEARCH_COVERAGE")
-                repair_hints.append("Cite positive REPOSITORY_SOURCE or HUMAN_ANSWER evidence proving the control is implemented.")
+                repair_hints.append("Cite positive REPOSITORY_SOURCE, REPOSITORY_DOCUMENT or HUMAN_ANSWER evidence proving the control is implemented.")
         elif compliance == "NON_COMPLIANT":
             if not any(c.get("outcome") == "NOT_MET" for c in criteria):
                 issues.append("NON_COMPLIANT_REQUIRES_NOT_MET_CRITERION")
@@ -633,7 +636,7 @@ def verify_rule_decision_proposal(
     pure_human_na_refutation = (
         applicability == "NOT_APPLICABLE"
         and not any(
-            evidence_by_id.get(eid, {}).get("type") == "REPOSITORY_SOURCE"
+            evidence_by_id.get(eid, {}).get("type") in {"REPOSITORY_SOURCE", "REPOSITORY_DOCUMENT"}
             for eid in evidence_ids
         )
         and bool(fact_ids)

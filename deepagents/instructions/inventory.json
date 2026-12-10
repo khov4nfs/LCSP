@@ -928,6 +928,11 @@
           "filePath": "assessment_root/tools.py",
           "symbolName": "get_repository_discovery_ranges",
           "integrationStatus": "PENDING_RUNTIME_CUTOVER"
+        },
+        {
+          "filePath": "assessment_root/tools.py",
+          "symbolName": "cite_repository_document",
+          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
         }
       ],
       "translationProvenance": {
@@ -10436,6 +10441,25 @@
       "placeholderSchema": {},
       "migrationStatus": "SHARED_SOURCE_CONSUMER",
       "dispositionEvidence": "Passes the Root's task description through to the researcher's forwarding tool; approved_tool_specs replaces it with the bundle's tool.task text."
+    },
+    {
+      "siteId": "ast:assessment_root/tools.py::cite_repository_document::PROMOTED_TOOL_DOCSTRING",
+      "filePath": "assessment_root/tools.py",
+      "lineNumber": 3214,
+      "symbolName": "cite_repository_document",
+      "evidence": "\"\"\"Business purpose: Accept a verified original document page, paragraph or table cell.\n\n        Business rules:\n        - Only the Root can request acceptance; all source pins and digests are runtime-owned.\n        - Markdown line numbers and unsupported or empty source coordinates cannot mint evidence.\n        Execution flow:\n        1. Resolve immutable repository pins and re-extract the selected original coordinate.\n        2. Submit only locator and integrity metadata to the evidence ledger.\n        Failure cases:\n        - Missing, out-of-scope, oversized or unsupported documents return a stable rejection.\n        Side effects:\n        - Reads source and records accepted evidence through the existing authenticated API.\n        \"\"\"",
+      "astKind": "PROMOTED_TOOL_DOCSTRING",
+      "constructionType": "MAINTAINED_TOOL_DESCRIPTION",
+      "modelFacingConsumer": "assessment_root/tools.py::cite_repository_document",
+      "runtimeRole": "assessment-root",
+      "runtimePhase": "ASSESSMENT",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "SHARED_SOURCE_CONSUMER",
+      "viSourceId": "assessment-tools.descriptions",
+      "existingSourcePath": "assessment_root/tools.py",
+      "placeholderSchema": {},
+      "migrationStatus": "SHARED_SOURCE_CONSUMER",
+      "dispositionEvidence": "Registered Root-only document citation in the maintained bilingual assessment tool descriptions; original-coordinate evidence authority remains server-owned."
     }
   ],
   "requiredSourceIds": [

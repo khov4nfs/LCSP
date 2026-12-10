@@ -108,6 +108,46 @@ const pathSchema = z
     { message: "Path must be repository-relative without traversal" },
   );
 
+/** Original document coordinates. These are not lines in derived Markdown. */
+export const repositoryDocumentLocatorSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("PDF_PAGE"), page: z.number().int().min(1).max(100) }),
+  z.strictObject({ kind: z.literal("DOCX_PARAGRAPH"), block: z.number().int().min(1).max(2000) }),
+  z.strictObject({
+    kind: z.literal("DOCX_TABLE_CELL"),
+    block: z.number().int().min(1).max(2000),
+    row: z.number().int().min(1).max(2000),
+    cell: z.number().int().min(1).max(2000),
+  }),
+]);
+export type RepositoryDocumentLocator = z.infer<typeof repositoryDocumentLocatorSchema>;
+
+export const repositoryDocumentEvidencePayloadSchema = z.strictObject({
+  path: pathSchema,
+  snapshotId: identifierSchema,
+  locator: repositoryDocumentLocatorSchema,
+  originalSha256: sha256Schema,
+  extractor: z.string().max(100).regex(/^(?:pypdf|defusedxml)\/[a-zA-Z0-9.+-]+\/lcsp-document-evidence-v1$/),
+}).refine(
+  ({ path, locator, extractor }) => locator.kind === "PDF_PAGE"
+    ? /\.pdf$/i.test(path) && extractor.startsWith("pypdf/")
+    : /\.docx$/i.test(path) && extractor.startsWith("defusedxml/"),
+  { path: ["locator"], message: "Document format, extractor and original locator must agree" },
+);
+export type RepositoryDocumentEvidencePayload = z.infer<typeof repositoryDocumentEvidencePayloadSchema>;
+
+export const repositoryDocumentEvidenceRequestSchema = z.strictObject({
+  ...repositoryDocumentEvidencePayloadSchema.shape,
+  type: z.literal(ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT),
+  repositoryKey: repositoryKeySchema.optional(),
+  repositoryCommit: commitSchema,
+  excerptSha256: sha256Schema,
+}).refine(
+  ({ path, snapshotId, locator, originalSha256, extractor }) =>
+    repositoryDocumentEvidencePayloadSchema.safeParse({ path, snapshotId, locator, originalSha256, extractor }).success,
+  { path: ["locator"], message: "Invalid original document provenance" },
+);
+export type RepositoryDocumentEvidenceRequest = z.infer<typeof repositoryDocumentEvidenceRequestSchema>;
+
 /** Tool-minted source evidence. The Python tool reads the pinned sandbox range and computes
  * the excerpt hash; the API verifies the pin and identity and mints the evidence ID. Agent
  * text never supplies an evidence ID. */
@@ -188,6 +228,7 @@ export type SearchCoverageEvidenceRequest = z.infer<
 
 export const acceptEvidenceRequestSchema = z.discriminatedUnion("type", [
   repositorySourceEvidenceRequestSchema,
+  repositoryDocumentEvidenceRequestSchema,
   searchCoverageEvidenceRequestSchema,
 ]);
 export type AcceptEvidenceRequest = z.infer<typeof acceptEvidenceRequestSchema>;

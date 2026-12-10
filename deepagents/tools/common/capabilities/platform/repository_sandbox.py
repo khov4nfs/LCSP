@@ -781,6 +781,24 @@ class RuntimeRepositoryFilesystemBackend(BackendProtocol):
     def glob(self, pattern: str, path: str | None = None) -> GlobResult:
         return self._backend().glob(pattern, path)
 
+    def read_document_evidence(self, path: str, locator: dict, pins: dict) -> dict:
+        """Business purpose: Re-read original document evidence in the active assessment sandbox.
+
+        Business rules:
+        - Only the read-only assessment runtime exposes this bounded original-coordinate read.
+        Execution flow:
+        1. Resolve the dispatch-local backend and invoke the isolated parser.
+        Failure cases:
+        - Missing scope or parser failure propagates as unavailable.
+        Side effects:
+        - Read-only source access; no domain writes.
+        """
+        if not self._read_only_repository:
+            raise ValueError("Document evidence requires read-only assessment runtime")
+        from .repository_document_markdown import read_original_document_evidence
+
+        return read_original_document_evidence(self._backend(), path, locator, pins)
+
     def _write_path_error(self, path: str) -> str | None:
         """Business purpose: Enforce the opt-in repository mutation boundary for filesystem
         operations.

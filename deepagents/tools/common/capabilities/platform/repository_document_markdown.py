@@ -414,7 +414,7 @@ def _canonical_path(value: str) -> bool:
                 and all(part not in {"", ".", "..", "~", ".git", ".lcsp"} for part in value.split("/")))
 
 
-def _read_pinned_document(root: str, relative: str) -> str:
+def _load_pinned_document(root: str, relative: str) -> tuple[bytes, dict, str, str | None]:
     """Business purpose: Bind a document conversion to the trusted hydrated repository marker.
 
     Business rules:
@@ -423,11 +423,11 @@ def _read_pinned_document(root: str, relative: str) -> str:
     Execution flow:
     1. Resolve the repository key, original path and marker for the selected layout.
     2. Check marker identity, scope, regular-file identity and bounded input.
-    3. Render the document from the pinned bytes.
+    3. Return the exact bytes and marker.
     Failure cases:
     - Invalid scope, missing pins, links or inaccessible sources fail closed.
     Side effects:
-    - Reads pinned source and writes a bounded derived Markdown cache outside the repository.
+    - Reads pinned source bytes and hydration metadata without mutation.
     """
     if root not in {"/workspace/repository", "/workspace/repositories"} or not _canonical_path(relative):
         raise ValueError("Invalid repository document coordinate")
@@ -461,8 +461,119 @@ def _read_pinned_document(root: str, relative: str) -> str:
     assessment_id = marker.get("assessmentId", "")
     if not isinstance(assessment_id, str):
         raise ValueError("Invalid assessment pin")
-    return materialize_markdown(data, path=relative, snapshot_id=snapshot, commit=commit,
-                                repository_key=key, assessment_id=assessment_id)
+    if not data or len(data) > MAX_INPUT_BYTES:
+        raise ValueError("Document input limit exceeded")
+    return data, marker, relative, key
+
+
+def _read_pinned_document(root: str, relative: str) -> str:
+    """Business purpose: Serve the derived Markdown view of a pinned document.
+
+    Business rules:
+    - Only hydrated original bytes may select the cache.
+    Execution flow:
+    1. Load the original bytes and marker, then materialize Markdown.
+    Failure cases:
+    - Invalid original or cache errors propagate as unavailable.
+    Side effects:
+    - Writes derived cache only.
+    """
+    data, marker, path, key = _load_pinned_document(root, relative)
+    return materialize_markdown(data, path=path, snapshot_id=marker["snapshotId"], commit=marker["commitSha"],
+                                repository_key=key, assessment_id=marker.get("assessmentId", ""))
+
+
+MAX_EVIDENCE_EXCERPT_BYTES = 16_000
+
+
+def extract_original_document_evidence(data: bytes, path: str, locator: dict) -> dict:
+    """Business purpose: Verify one typed locator directly against original document bytes.
+
+    Business rules:
+    - Never read Markdown, cache, model text or inferred page alignment as evidence.
+    - Only one nonempty native PDF page, Word paragraph or Word table cell is accepted.
+    - Reject unsupported, ambiguous or oversized coordinates rather than truncating cited text.
+    Execution flow:
+    1. Validate input and the closed locator shape against its document format.
+    2. Re-extract exact original-coordinate text and reject gaps.
+    3. Compute original and excerpt digests and bind the parser version.
+    Failure cases:
+    - Invalid, missing, empty, partial or oversized coordinates fail closed.
+    Side effects:
+    - Pure original-byte extraction; no cache or provider writes.
+    """
+    if not isinstance(locator, dict) or not data or len(data) > MAX_INPUT_BYTES:
+        raise ValueError("Invalid document evidence")
+    kind = locator.get("kind")
+    fields = {"PDF_PAGE": ("page",), "DOCX_PARAGRAPH": ("block",), "DOCX_TABLE_CELL": ("block", "row", "cell")}.get(kind)
+    if fields is None or set(locator) != {"kind", *fields}:
+        raise ValueError("Invalid document locator")
+    if any(type(locator[field]) is not int or not 1 <= locator[field] <= (MAX_PAGES if field == "page" else MAX_BLOCKS) for field in fields):
+        raise ValueError("Invalid document coordinate")
+    if kind == "PDF_PAGE" and path.lower().endswith(".pdf"):
+        from pypdf import __version__ as version
+        extractor = f"pypdf/{version}/lcsp-document-evidence-v1"
+        label = f"PDF page {locator['page']}"
+        blocks = _pdf_blocks(data)
+    elif kind != "PDF_PAGE" and path.lower().endswith(".docx"):
+        from defusedxml import __version__ as version
+        extractor = f"defusedxml/{version}/lcsp-document-evidence-v1"
+        label = f"DOCX body block {locator['block']}"
+        label += " paragraph" if kind == "DOCX_PARAGRAPH" else f" table row {locator['row']} cell {locator['cell']}"
+        blocks = _docx_blocks(data)
+    else:
+        raise ValueError("Locator and document format mismatch")
+    matching = [text for name, text in blocks if name == label]
+    if (len(matching) != 1 or not matching[0].strip()
+            or any(name.startswith(label + " unsupported") for name, _ in blocks)):
+        raise ValueError("Document coordinate unavailable")
+    excerpt = matching[0]
+    if len(excerpt.encode("utf-8")) > MAX_EVIDENCE_EXCERPT_BYTES:
+        raise ValueError("Document evidence excerpt exceeds limit")
+    return {"locator": locator, "originalSha256": _sha(data),
+            "excerptSha256": _sha(excerpt.encode("utf-8")), "extractor": extractor, "excerpt": excerpt}
+
+
+def read_original_document_evidence(backend, path: str, locator: dict, pins: dict) -> dict:
+    """Business purpose: Extract one original document coordinate in the isolated sandbox.
+
+    Business rules:
+    - Runtime-owned pins select the original source; the agent supplies only path and typed locator.
+    - The fixed offline parser enforces original-file, scope and resource guards.
+    Execution flow:
+    1. Validate the literal path and invoke the trusted script in evidence mode.
+    2. Verify response shape and hashes; return only bounded evidence data.
+    Failure cases:
+    - Unavailable or malformed output raises a stable error.
+    Side effects:
+    - Reads pinned original bytes only; no Markdown or domain writes.
+    """
+    relative = path[1:] if path.startswith("/") else path
+    if not _canonical_path(relative):
+        raise ValueError("Invalid document path")
+    command = shlex.join([
+        "env", "-i", "PATH=/app/deepagents/.venv/bin:/usr/local/bin:/usr/bin:/bin",
+        "timeout", "--kill-after=2s", "20s", "python3", "-I",
+        "/app/deepagents/tools/common/capabilities/platform/repository_document_markdown.py",
+        backend.layout.root, relative, "--evidence",
+        json.dumps({"locator": locator, "pins": pins}, ensure_ascii=True),
+    ])
+    try:
+        result = backend.execute(command + " 2>/dev/null", timeout=25)
+        if result.exit_code != 0 or len(result.output) > MAX_EVIDENCE_EXCERPT_BYTES * 12:
+            raise ValueError("Document evidence unavailable")
+        payload = json.loads(result.output)
+        excerpt = payload["excerpt"]
+        if (payload["locator"] != locator or not isinstance(excerpt, str) or not excerpt.strip()
+                or len(excerpt.encode("utf-8")) > MAX_EVIDENCE_EXCERPT_BYTES
+                or payload["excerptSha256"] != _sha(excerpt.encode("utf-8"))
+                or not re.fullmatch(r"sha256:[0-9a-f]{64}", payload["originalSha256"])
+                or not re.fullmatch(r"(?:pypdf|defusedxml)/[a-zA-Z0-9.+-]+/lcsp-document-evidence-v1", payload["extractor"])):
+            raise ValueError("Invalid document evidence response")
+        return payload
+    except (AttributeError, KeyError, OSError, RuntimeError, subprocess.SubprocessError, TypeError, ValueError) as exc:
+        raise ValueError("Document evidence unavailable") from exc
+
 
 
 def markdown_window(markdown: str, offset: int, limit: int) -> dict:
@@ -553,4 +664,15 @@ if __name__ == "__main__":
     resource.setrlimit(resource.RLIMIT_AS, (1024 * 1024 * 1024, 1024 * 1024 * 1024))
     resource.setrlimit(resource.RLIMIT_CPU, (15, 16))
     root_arg, path_arg, offset_arg, limit_arg = sys.argv[1:]
-    print(json.dumps(markdown_window(_read_pinned_document(root_arg, path_arg), int(offset_arg), int(limit_arg)), ensure_ascii=True))
+    if offset_arg == "--evidence":
+        request = json.loads(limit_arg)
+        data, marker, relative, key = _load_pinned_document(root_arg, path_arg)
+        expected = request["pins"]
+        if (set(expected) != {"assessmentId", "snapshotId", "commitSha", "sourcePathPrefix", "repositoryKey"}
+                or any(marker.get(field) != value for field, value in expected.items() if field != "repositoryKey")
+                or expected["repositoryKey"] != key
+                or (key is not None and marker.get("repositoryKey") != key)):
+            raise ValueError("Document evidence pin mismatch")
+        print(json.dumps(extract_original_document_evidence(data, relative, request["locator"]), ensure_ascii=True))
+    else:
+        print(json.dumps(markdown_window(_read_pinned_document(root_arg, path_arg), int(offset_arg), int(limit_arg)), ensure_ascii=True))

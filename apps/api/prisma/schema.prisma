@@ -2430,6 +2430,7 @@ model ComplianceRuleSetReactivationRecord {
 
 enum AssessmentEvidenceType {
   REPOSITORY_SOURCE
+  REPOSITORY_DOCUMENT
   SEARCH_COVERAGE
   HUMAN_ANSWER
 }
