@@ -129,12 +129,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_b1.add_argument("--allow-live", action="store_true")
     p_b1.add_argument("--output-dir", type=Path, required=True)
 
-    # Keep the offline repository ablation on the existing evaluation entry point.
+    # Keep the offline Graphify retrieval diagnostic on the existing evaluation entry point.
     p_repo = sub.add_parser(
         "repository-retrieval",
-        help="Compare scanner, graph and hybrid retrieval on pinned fixtures",
+        help="Evaluate the Graphify hybrid retrieval pipeline on pinned synthetic fixtures in Docker",
     )
-    p_repo.add_argument("--graph-binary", type=Path, required=True)
+    p_repo.add_argument("--sandbox-image", default="lcsp-agent-runtime:dev")
     p_repo.add_argument("--output-dir", type=Path, required=True)
 
     eval_root = Path(__file__).resolve().parent
@@ -366,7 +366,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "repository-retrieval":
         from evals.repository_retrieval import run_repository_retrieval
 
-        report = run_repository_retrieval(args.graph_binary, args.output_dir)
+        report = run_repository_retrieval(args.sandbox_image, args.output_dir)
         print(
             json.dumps(
                 {key: report[key] for key in ("manifestSha256", "caseCount", "summary")}
