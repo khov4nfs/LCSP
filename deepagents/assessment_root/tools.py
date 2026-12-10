@@ -109,6 +109,15 @@ def _result_count(output: Any) -> int:
     else:
         text = str(content or "")
     text = text.strip()
+    if text.startswith("Graph or source retrieval unavailable;") or any(
+        f"Graphify status: {status}" in text.splitlines()
+        for status in ("NO_MATCH", "AMBIGUOUS", "UNAVAILABLE")
+    ):
+        return 0
+    if "Graphify status: CANDIDATES" in text.splitlines():
+        return sum(line.startswith("NODE ") for line in text.splitlines())
+    if graph_count := re.match(r"^results: (\d+)\s+\(cols: file lines\)", text):
+        return int(graph_count.group(1))
     if text.startswith("Codebase Memory ") and (
         " is unavailable:" in text or " failed:" in text
     ):
@@ -262,7 +271,7 @@ class SearchTrace(BaseCallbackHandler):
         Record a finished repository tool call and tell the customer how it ended, how long it took and how many results it returned.
 
         Business rules:
-        - A result is FAILED when the Codebase Memory text reports unavailability, TRUNCATED when it carries affirmative truncation metadata, otherwise COMPLETED.
+        - A result is FAILED when a graph or native retrieval reports unavailability, TRUNCATED when it carries affirmative truncation metadata, otherwise COMPLETED.
         - Published data is limited to the outcome, a capped result count, a duration and a bounded file path or search text; never other arguments or source text.
 
         Execution flow:
@@ -294,8 +303,8 @@ class SearchTrace(BaseCallbackHandler):
         if matches := match_locations(entry["tool"], entry.get("args") or {}, text):
             entry["matches"] = matches
         entry["truncated"] = _is_truncated(text)
-        entry["failed"] = "Codebase Memory " in text and (
-            " is unavailable:" in text or " failed:" in text
+        entry["failed"] = text.startswith("Graph or source retrieval unavailable;") or (
+            "Codebase Memory " in text and (" is unavailable:" in text or " failed:" in text)
         )
         self.record(entry)
         status = "FAILED" if entry["failed"] else "TRUNCATED" if entry["truncated"] else "COMPLETED"

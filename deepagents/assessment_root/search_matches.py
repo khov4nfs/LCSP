@@ -110,6 +110,41 @@ def _table_locations(lines: list[str]) -> list[dict[str, Any]]:
     return found
 
 
+
+def _graphify_locations(lines: list[str]) -> list[dict[str, Any]]:
+    """Business purpose: Present Graphify search locations as navigation leads.
+
+    Business rules:
+    - Accept only the pinned source layout; reject runtime metadata and unsafe paths.
+    - Only a complete NODE line with an explicit positive source line yields a location.
+    Execution flow:
+    1. Parse Graphify's source and location fields.
+    2. Normalize sandbox source roots to repository-relative paths and return bounded spans.
+    Failure cases:
+    - Unrecognized or unsafe coordinates are omitted, not invented.
+    Side effects:
+    - Parses candidate metadata only; does not mint accepted evidence.
+    """
+    found = []
+    for line in lines:
+        match = re.fullmatch(r"NODE .+? \[src=(.*?) loc=L?(\d+)(?:-L?(\d+))? community=.*\]", line)
+        if not match:
+            continue
+        path, start, end = match.groups()
+        for prefix in ("/workspace/repository/", "/workspace/repositories/"):
+            if path.startswith(prefix):
+                path = path[len(prefix):]
+                break
+        if (not path or path.startswith("/") or "\\" in path
+                or any(part in {"", ".", "..", ".lcsp", ".git"} for part in path.split("/"))
+                or any(ord(c) < 32 for c in path)):
+            continue
+        first, last = int(start), int(end or start)
+        if 0 < first <= last:
+            found.append({"path": path, "startLine": first, "endLine": last})
+    return found
+
+
 def match_locations(tool: str, args: Mapping[str, Any], output: str) -> list[dict[str, Any]]:
     """Business purpose: Remember which files and lines a search pointed at, so a customer can later read the code behind it.
 
@@ -131,6 +166,8 @@ def match_locations(tool: str, args: Mapping[str, Any], output: str) -> list[dic
     lines = output.splitlines()
     if tool == "grep":
         found = _grep_locations(str(args.get("output_mode") or "files_with_matches"), lines)
+    elif tool == "search_code_graph" and "Graphify status: CANDIDATES" in lines:
+        found = _graphify_locations(lines)
     elif tool in _GRAPH_SEARCH_TOOLS:
         found = _table_locations(lines)
     else:

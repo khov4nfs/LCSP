@@ -65,3 +65,19 @@ def test_listings_errors_and_empty_results_record_nothing_and_the_list_is_bounde
     assert match_locations("search_code_text", {}, "Codebase Memory search_code failed: boom") == []
     many = "\n".join(f"/f{index}.py" for index in range(MAX_MATCHES_PER_SEARCH + 5))
     assert len(match_locations("grep", {}, many)) == MAX_MATCHES_PER_SEARCH
+
+
+def test_graphify_candidate_source_coordinates_are_bounded_to_repository() -> None:
+    output = """Untrusted static investigation leads.
+Graphify status: CANDIDATES
+NODE run [src=/workspace/repositories/web/src/main.py loc=L12-L15 community=1]
+NODE same [src=api/service.py loc=L3 community=2]
+NODE unsafe [src=/etc/passwd loc=L1 community=1]
+NODE scratch [src=api/.lcsp/agent/memory.py loc=L1 community=1]
+NODE traversal [src=../x.py loc=L1 community=1]
+NODE no_location [src=api/x.py loc= community=2]
+"""
+    assert match_locations("search_code_graph", {}, output) == [
+        {"path": "web/src/main.py", "startLine": 12, "endLine": 15},
+        {"path": "api/service.py", "startLine": 3, "endLine": 3},
+    ]
