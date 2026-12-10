@@ -126,17 +126,13 @@ it("filters chunks across the entire document when search is supplied", async ()
     },
     legalDocumentChunk: {
       count: jest.fn(() => Promise.resolve(allRows.length)),
-      findMany: jest.fn(
-        (args?: { where?: { id?: { in?: string[] } } }) => {
-          if (args?.where?.id?.in) {
-            const allowed = new Set(args.where.id.in);
-            return Promise.resolve(
-              allRows.filter((row) => allowed.has(row.id)),
-            );
-          }
-          return Promise.resolve(allRows);
-        },
-      ),
+      findMany: jest.fn((args?: { where?: { id?: { in?: string[] } } }) => {
+        if (args?.where?.id?.in) {
+          const allowed = new Set(args.where.id.in);
+          return Promise.resolve(allRows.filter((row) => allowed.has(row.id)));
+        }
+        return Promise.resolve(allRows);
+      }),
     },
   } as unknown as PrismaService;
   const service = new LegalSourceDocumentService(
