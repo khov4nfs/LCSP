@@ -30,8 +30,8 @@ export class GetAssessmentPinnedLegalSourceChunksHandler implements IQueryHandle
    * Execution flow:
    * 1. Verify assessment ownership and resolve the pinned `legalSourceVersionId`.
    * 2. Verify the requested `documentRowId` belongs to that pinned `legalSourceVersionId`.
-   * 3. If `locator` is provided, compute the 1-based page containing that exact locator.
-   * 4. Load chunks with `activeOnly: false` and validate the response contract.
+   * 3. If `locator` is provided (and `search` is absent), compute the 1-based page containing that exact locator.
+   * 4. Load chunks with `activeOnly: false` (forwarding `search` when present) and validate the response contract.
    *
    * Failure cases:
    * - Non-owner or missing assessment/ruleSet/document returns HTTP 404.
@@ -108,7 +108,9 @@ export class GetAssessmentPinnedLegalSourceChunksHandler implements IQueryHandle
 
       let resolvedPage = input.page;
       let matchedLocator: string | null = null;
-      if (input.locator) {
+      // Why: Skip locator page-jumping while an explicit search filter is active so search results
+      // paginate cleanly from page 1 instead of being overridden by the deep-linked locator.
+      if (input.locator && !input.search) {
         const orderedLocators = await tx.legalDocumentChunk.findMany({
           where: { legalSourceDocumentId: doc.id },
           orderBy: [{ pageStart: "asc" }, { id: "asc" }],
@@ -136,7 +138,11 @@ export class GetAssessmentPinnedLegalSourceChunksHandler implements IQueryHandle
       documentRowId: resolved.doc.id,
       versionId: resolved.legalSourceVersionId,
       activeOnly: false,
-      query: { page: resolved.resolvedPage, pageSize: input.pageSize },
+      query: {
+        page: resolved.resolvedPage,
+        pageSize: input.pageSize,
+        ...(input.search ? { search: input.search } : {}),
+      },
       correlationId: input.correlationId,
     });
 

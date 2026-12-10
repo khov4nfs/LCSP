@@ -3216,6 +3216,140 @@ describe("AssessmentTrackingLoader", () => {
       );
     });
 
+    it("shows an accepted abstention as unresolved while the assessment stays trusted, and fails a malformed one closed", async () => {
+      const assessmentId = "11111111-1111-4111-8111-111111111111";
+      const ruleSetVersionId = "00000000-0000-4000-8000-000000000001";
+      const decisionId = "22222222-2222-4222-8222-222222222222";
+      const sourceEvidenceId = "44444444-4444-4444-8444-444444444444";
+      const coverageEvidenceId = "55555555-5555-4555-8555-555555555555";
+      const commit = "a000000000000000000000000000000000000001";
+      const assessedAt = new Date("2026-10-18T10:00:00.000Z");
+      const coverage = [
+        {
+          assessmentId,
+          assessmentRuleId: "RULE-MFA",
+          ruleSetVersionId,
+          assessmentRuleVersion: "1.0.0",
+          resolutionState: "RESOLVED",
+          currentDecisionId: decisionId,
+          decisionRevision: 1,
+        },
+      ];
+      const assessment = {
+        id: assessmentId,
+        ownerId: "customer-1",
+        name: "Assessment with an abstention",
+        lifecycleState: "COMPLETE",
+        blockerReason: null,
+        updatedAt: assessedAt,
+        domainCase: {
+          caseRevision: 1,
+          pinnedAt: assessedAt,
+          ruleSetVersionId,
+          repositorySnapshotId: "00000000-0000-4000-8000-000000000002",
+          repositoryScanJobId: "scan-1",
+          repositories: [],
+          repositoryCommit: commit,
+          ruleSet: { version: "1.0.0", validationOutcome: "PASSED" },
+          coverage,
+          artifacts: [
+            {
+              artifactId: "33333333-3333-4333-8333-333333333333",
+              createdAt: assessedAt,
+            },
+          ],
+          humanRequests: [],
+        },
+      };
+      const evidence: MockEvidence[] = [
+        sourceEvidenceId,
+        coverageEvidenceId,
+      ].map((evidenceId) => ({
+        evidenceId,
+        assessmentId,
+        repositoryCommit: commit,
+        state: "ACCEPTED",
+      }));
+      const snapshots = [
+        {
+          id: "00000000-0000-4000-8000-000000000002",
+          repositoryFullName: "acme/payments",
+          ref: "main",
+          commitSha: commit,
+          createdAt: assessedAt,
+          status: "READY",
+          ownerId: "customer-1",
+        },
+      ];
+      const gap = {
+        kind: "NOT_FOUND",
+        missingInformation: "How long uploaded records are retained",
+        attempts: ["Searched the source tree for retention jobs"],
+      };
+      const undetermined = {
+        criterionId: "crit-1",
+        outcome: "NOT_DETERMINED",
+        rationale: "Not determinable from the repository.",
+        references: [
+          { type: "ASSESSMENT_EVIDENCE", evidenceId: coverageEvidenceId },
+        ],
+      };
+      const overviewFor = async (criterion: Record<string, unknown>) => {
+        const loader = buildLoader({
+          assessments: [assessment],
+          coverage,
+          decisions: [
+            {
+              decisionId,
+              assessmentId,
+              assessmentRuleId: "RULE-MFA",
+              assessmentRuleVersion: "1.0.0",
+              scopeId: "ASSESSMENT",
+              ruleSetVersionId,
+              decisionRevision: 1,
+              repositoryCommit: commit,
+              caseRevision: 1,
+              state: "ACCEPTED",
+              decision: createValidCompliantDecision({
+                assessmentRuleId: "RULE-MFA",
+                ruleSetVersionId,
+                repositorySnapshotId: "00000000-0000-4000-8000-000000000002",
+                evidenceId: sourceEvidenceId,
+                compliance: "INSUFFICIENT_EVIDENCE",
+                rationale: "Retention could not be established.",
+                criteria: [criterion],
+              }),
+            },
+          ],
+          evidence,
+          snapshots,
+          ruleCounts: { [ruleSetVersionId]: 1 },
+        });
+        return loader.loadCustomerOverview({
+          sessionUserId: "customer-1",
+          subjectRole: AUTH_USER_ROLES.customer,
+          correlationId: "corr-abstention",
+        });
+      };
+
+      const accepted = await overviewFor({ ...undetermined, gap });
+      expect(accepted.assessments[0].compliance).toMatchObject({
+        compliantCount: 0,
+        nonCompliantCount: 0,
+        unresolvedCount: 1,
+      });
+      expect(accepted.complianceSummary.unresolvedCount).toBe(1);
+      expect(accepted.assessments[0].trust.trustStatus).toBe(
+        TRACKING_TRUST_STATUSES.TRUSTED,
+      );
+
+      const withoutGap = await overviewFor(undetermined);
+      expect(withoutGap.assessments[0].compliance.unresolvedCount).toBe(1);
+      expect(withoutGap.assessments[0].trust.reason).toBe(
+        TRACKING_UNTRUSTED_REASONS.DECISION_INCONSISTENCY,
+      );
+    });
+
     it("reports unassessed assessments instead of returning a compliance all-clear", async () => {
       const assessments = [1, 2, 3].map((n) => ({
         id: `11111111-1111-4111-8111-11111111111${n}`,

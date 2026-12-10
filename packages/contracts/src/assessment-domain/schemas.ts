@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { repositorySourcePathPrefixSchema } from "../github-integration/source-scope.ts";
+import { isCanonicalRepositorySourcePath, repositorySourcePathPrefixSchema } from "../github-integration/source-scope.ts";
 import {
   LEGAL_SOURCE_CHUNK_STATUSES,
   legalSourceChunkPageSchema,
@@ -48,6 +48,7 @@ import {
   ASSESSMENT_DOMAIN_LIMITS,
   ASSESSMENT_EVENTS_PAGE_LIMIT,
   ASSESSMENT_EVIDENCE_TYPES,
+  SOURCE_EXCERPT_LIMITS,
   ASSESSMENT_FACT_AUTHORITIES,
   ASSESSMENT_FACT_KINDS,
   ASSESSMENT_FINAL_REPORT_SCHEMA_VERSION,
@@ -107,6 +108,67 @@ const pathSchema = z
     { message: "Path must be repository-relative without traversal" },
   );
 
+/** Original document coordinates. These are not lines in derived Markdown. */
+export const repositoryDocumentLocatorSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("PDF_PAGE"), page: z.number().int().min(1).max(100) }),
+  z.strictObject({ kind: z.literal("DOCX_PARAGRAPH"), block: z.number().int().min(1).max(2000) }),
+  z.strictObject({
+    kind: z.literal("DOCX_TABLE_CELL"),
+    block: z.number().int().min(1).max(2000),
+    row: z.number().int().min(1).max(2000),
+    cell: z.number().int().min(1).max(2000),
+  }),
+]);
+export type RepositoryDocumentLocator = z.infer<typeof repositoryDocumentLocatorSchema>;
+
+export const repositoryDocumentEvidencePayloadSchema = z.strictObject({
+  path: pathSchema.refine((value) => isCanonicalRepositorySourcePath(value) && !value.split("/").some((part) => part === ".git" || part === ".lcsp")),
+  snapshotId: identifierSchema,
+  locator: repositoryDocumentLocatorSchema,
+  originalSha256: sha256Schema,
+  extractor: z.string().max(100).regex(/^(?:pypdf|defusedxml)\/[a-zA-Z0-9.+-]+\/lcsp-document-evidence-v1$/),
+}).refine(
+  ({ path, locator, extractor }) => locator.kind === "PDF_PAGE"
+    ? /\.pdf$/i.test(path) && extractor.startsWith("pypdf/")
+    : /\.docx$/i.test(path) && extractor.startsWith("defusedxml/"),
+  { path: ["locator"], message: "Document format, extractor and original locator must agree" },
+);
+export type RepositoryDocumentEvidencePayload = z.infer<typeof repositoryDocumentEvidencePayloadSchema>;
+
+
+/**
+ * Business purpose: Format a validated original document coordinate for evidence, exports and UI.
+ * Business rules:
+ * - Paths remain exact and the format does not resemble code line ranges.
+ * Execution flow:
+ * 1. Format the closed locator type and append it to the original path.
+ * Failure cases:
+ * - Invalid payloads must be rejected by the caller's schema validation before formatting.
+ * Side effects:
+ * - Pure formatting, no source access or persistence.
+ */
+export function formatRepositoryDocumentSafeLocator(document: RepositoryDocumentEvidencePayload): string {
+  const { path, locator } = document;
+  switch (locator.kind) {
+    case "PDF_PAGE": return path + ":pdf-page:" + locator.page;
+    case "DOCX_PARAGRAPH": return path + ":docx-block:" + locator.block;
+    case "DOCX_TABLE_CELL": return path + ":docx-block:" + locator.block + ":row:" + locator.row + ":cell:" + locator.cell;
+  }
+}
+
+export const repositoryDocumentEvidenceRequestSchema = z.strictObject({
+  ...repositoryDocumentEvidencePayloadSchema.shape,
+  type: z.literal(ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT),
+  repositoryKey: repositoryKeySchema.optional(),
+  repositoryCommit: commitSchema,
+  excerptSha256: sha256Schema,
+}).refine(
+  ({ path, snapshotId, locator, originalSha256, extractor }) =>
+    repositoryDocumentEvidencePayloadSchema.safeParse({ path, snapshotId, locator, originalSha256, extractor }).success,
+  { path: ["locator"], message: "Invalid original document provenance" },
+);
+export type RepositoryDocumentEvidenceRequest = z.infer<typeof repositoryDocumentEvidenceRequestSchema>;
+
 /** Tool-minted source evidence. The Python tool reads the pinned sandbox range and computes
  * the excerpt hash; the API verifies the pin and identity and mints the evidence ID. Agent
  * text never supplies an evidence ID. */
@@ -134,6 +196,21 @@ export type RepositorySourceEvidenceRequest = z.infer<
 const boundedList = <T extends z.ZodType>(item: T, min = 0) =>
   z.array(item).min(min).max(ASSESSMENT_DOMAIN_LIMITS.MAX_COVERAGE_ITEMS);
 
+/** One place a search pointed at, as the search tool itself reported it. */
+export const searchCoverageMatchSchema = z
+  .strictObject({
+    path: pathSchema,
+    startLine: z.number().int().min(1).optional(),
+    endLine: z.number().int().min(1).optional(),
+  })
+  .refine(
+    (value) =>
+      value.endLine === undefined ||
+      (value.startLine !== undefined && value.endLine >= value.startLine),
+    { path: ["endLine"], message: "Invalid line range" },
+  );
+export type SearchCoverageMatch = z.infer<typeof searchCoverageMatchSchema>;
+
 /** Authenticated record of what a search actually covered. The Root decides sufficiency; the
  * server only verifies pin and shape. */
 export const searchCoverageEvidenceRequestSchema = z.strictObject({
@@ -154,6 +231,10 @@ export const searchCoverageEvidenceRequestSchema = z.strictObject({
       query: privateTextSchema,
       resultCount: z.number().int().nonnegative(),
       truncated: z.boolean(),
+      matches: z
+        .array(searchCoverageMatchSchema)
+        .max(ASSESSMENT_DOMAIN_LIMITS.MAX_COVERAGE_MATCHES_PER_QUERY)
+        .optional(),
     }),
   ),
   inspectedEntryPoints: boundedList(pathSchema),
@@ -168,6 +249,7 @@ export type SearchCoverageEvidenceRequest = z.infer<
 
 export const acceptEvidenceRequestSchema = z.discriminatedUnion("type", [
   repositorySourceEvidenceRequestSchema,
+  repositoryDocumentEvidenceRequestSchema,
   searchCoverageEvidenceRequestSchema,
 ]);
 export type AcceptEvidenceRequest = z.infer<typeof acceptEvidenceRequestSchema>;
@@ -183,6 +265,39 @@ export const assessmentProvenanceRepositoryPinSchema = z.strictObject({
 });
 export type AssessmentProvenanceRepositoryPin = z.infer<
   typeof assessmentProvenanceRepositoryPinSchema
+>;
+
+/** Which recorded location to read. Indices only: the path itself always comes from the stored evidence. */
+export const assessmentSourceExcerptQuerySchema = z
+  .strictObject({
+    query: z.coerce.number().int().min(0).optional(),
+    match: z.coerce.number().int().min(0).optional(),
+  })
+  .refine(
+    (value) => (value.query === undefined) === (value.match === undefined),
+  );
+export type AssessmentSourceExcerptQuery = z.infer<
+  typeof assessmentSourceExcerptQuerySchema
+>;
+
+/** Lines read from the pinned commit for one evidence location. Produced per request, never stored. */
+export const assessmentSourceExcerptSchema = z.strictObject({
+  path: pathSchema,
+  repositoryKey: repositoryKeySchema.nullable(),
+  repositoryCommit: commitSchema,
+  /** 1-based number of the first returned line. */
+  firstLine: z.number().int().min(1),
+  /** The lines the evidence pointed at; null when the location names no line. */
+  highlight: z
+    .strictObject({
+      startLine: z.number().int().min(1),
+      endLine: z.number().int().min(1),
+    })
+    .nullable(),
+  lines: z.array(z.string()).max(SOURCE_EXCERPT_LIMITS.MAX_LINES),
+});
+export type AssessmentSourceExcerpt = z.infer<
+  typeof assessmentSourceExcerptSchema
 >;
 
 export const assessmentEvidenceSchema = z.strictObject({
@@ -698,9 +813,21 @@ export const RISK_PHASE_STATES = {
   STARTED: "STARTED",
   COMPLETED: "COMPLETED",
 } as const;
+// Why a submitted risk pass was refused, so the Root repairs it instead of resubmitting it.
+export const RISK_PHASE_REJECTION_REASONS = {
+  TOKEN_MISMATCH: "TOKEN_MISMATCH",
+  INVALID_CATALOGUE_ROWS: "INVALID_CATALOGUE_ROWS",
+  FINDINGS_MISMATCH: "FINDINGS_MISMATCH",
+} as const;
 export const assessmentCompletionGateResultSchema = z.strictObject({
   riskPhase: z
-    .strictObject({ state: z.enum(RISK_PHASE_STATES), token: sha256Schema })
+    .strictObject({
+      state: z.enum(RISK_PHASE_STATES),
+      token: sha256Schema,
+      // Sent while STARTED: `findings` must name exactly these rules, so empty means [].
+      expectedFindingRuleIds: z.array(identifierSchema).optional(),
+      rejection: z.enum(RISK_PHASE_REJECTION_REASONS).optional(),
+    })
     .optional(),
   lifecycleState: assessmentLifecycleStateSchema,
   blockers: z.array(assessmentCompletionBlockerSchema),

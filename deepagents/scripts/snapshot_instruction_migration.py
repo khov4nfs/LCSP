@@ -182,7 +182,7 @@ def main():
         identity = bindings.get((site["filePath"], site["symbolName"]))
         path, kind = site["filePath"], site.get("astKind")
         if kind == "PROMOTED_TOOL_DOCSTRING":
-            if path.startswith(("assessment_root/", "tools/common/codebase_memory_graph/")):
+            if path.startswith(("assessment_root/", "tools/common/graphify_graph/")):
                 exact_tool_source = f"assessment-tool.{site['symbolName']}.guidance"
                 identity = (
                     exact_tool_source

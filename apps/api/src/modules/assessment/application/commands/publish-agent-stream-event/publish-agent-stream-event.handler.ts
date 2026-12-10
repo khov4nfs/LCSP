@@ -29,6 +29,7 @@ import { problemException } from "../../../../../platform/http/filters/error.fac
 import { AssessmentRuntimeEventService } from "../../../../../platform/runtime-events/assessment-runtime-event.service.js";
 import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
+import { DISCOVERY_LEASE_MS } from "../../services/assessment-discovery-run.service.js";
 import { ROOT_AUDIT_ACTOR } from "../../../infrastructure/persistence/assessment-case-support.service.js";
 import { deterministicUuid } from "../../../domain/domain-ids.js";
 import { buildActivityDetail, safeActivityTarget } from "./activity-detail.js";
@@ -61,7 +62,7 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
    * - Caller must hold a valid execution lease token matching the active assessment runtime run, OR refer to a valid preparation run.
    * - Rule set preparation stream events must not specify an assessment_id (prevents cross-boundary timeline spoofing).
    * - The run_id in the event payload must match the verified execution ID.
-   * - Discovery accepts only bounded progress text under a live lease for its own run and assessment.
+   * - Discovery accepts only bounded progress text under a live lease for its own run and assessment. An accepted message renews that lease.
    * - A canonical activity may carry a bounded, customer-safe detail block with tool category, outcome, duration, result count and an approved repository target. Tool names and other arguments are excluded from canonical detail.
    *
    * Execution flow:
@@ -79,6 +80,7 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
    *
    * Side effects:
    * - Writes stream events to event log and broadcasts via server-sent events.
+   * - Extends the discovery run lease when its worker reports progress.
    * - Updates token usage counters in database transaction.
    */
   async execute(command: PublishAgentStreamEventCommand) {
@@ -95,22 +97,26 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
             leaseToken: command.leaseToken,
           });
           const message = optionalText(payload.text);
-          const discovery =
+          // A worker that still reports keeps its lease: a scan takes as long as
+          // the repository needs.
+          const renewed =
             identity.success &&
             !preparationRunId &&
             message &&
             payload.event_type ===
               ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress
-              ? await tx.assessmentDiscoveryRun.findFirst({
+              ? await tx.assessmentDiscoveryRun.updateMany({
                   where: {
                     ...identity.data,
                     status: AssessmentDiscoveryRunStatus.RUNNING,
                     leaseExpiresAt: { gt: new Date() },
                   },
-                  select: { assessmentId: true, runId: true },
+                  data: {
+                    leaseExpiresAt: new Date(Date.now() + DISCOVERY_LEASE_MS),
+                  },
                 })
               : null;
-          if (!discovery) {
+          if (!identity.success || !renewed?.count) {
             throw problemException(
               ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
               correlationId,
@@ -119,7 +125,8 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
           }
           const event = await this.runtimeEvents.publishAgentStreamEvent(
             {
-              ...discovery,
+              assessmentId: identity.data.assessmentId,
+              runId: identity.data.runId,
               correlationId,
               eventType: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress,
               source: REPOSITORY_DISCOVERY_STREAM_SOURCE,

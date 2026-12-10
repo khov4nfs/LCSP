@@ -1221,6 +1221,10 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             operationType: admission.operationType,
             runtimePolicyVersion: admission.runtimePolicyVersion,
             durationMs: payload.durationMs ?? null,
+            // Why: Retry cost analysis must tell a first call from a retried one on the receipt itself.
+            // How: Copy the ordinal the server issued at admission; never trust the worker-reported value.
+            // Invariant: The receipt ordinal always equals its admission's ordinal.
+            attemptOrdinal: admission.attemptOrdinal,
             providerResponseId: payload.providerResponseId ?? null,
             // Why: An explicit zero is verified provider evidence, distinct from an unreported bucket.
             // How: Test definedness instead of truthiness when persisting normalized token counts.

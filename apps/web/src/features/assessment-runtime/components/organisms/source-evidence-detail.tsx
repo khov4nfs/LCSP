@@ -1,5 +1,6 @@
 "use client";
 
+import { formatRepositoryDocumentSafeLocator } from "@lcsp/contracts/assessment-domain";
 import { useState } from "react";
 import Link from "next/link";
 import type { MessageKey } from "@lcsp/i18n";
@@ -54,6 +55,7 @@ export function SourceEvidenceDetail({
   const provenanceQuery = useAssessmentProvenanceQuery(assessmentId);
   const repositorySetupQuery = useRepositorySetupQuery(assessmentId);
   const [showEvidence, setShowEvidence] = useState(false);
+  const [focusedEvidenceId, setFocusedEvidenceId] = useState<string | null>(null);
 
   const model = buildLegalRulePresentationModel({
     turn,
@@ -135,11 +137,16 @@ export function SourceEvidenceDetail({
                     copy(`provenance.evidenceTypes.${evidence.type}`)
                   }
                   location={
-                    evidence.startLine
+                    evidence.documentProvenance
+                      ? formatRepositoryDocumentSafeLocator(evidence.documentProvenance).slice(evidence.documentProvenance.path.length + 1)
+                      : evidence.startLine
                       ? `L${evidence.startLine}–${evidence.endLine ?? evidence.startLine}`
                       : null
                   }
-                  onOpen={() => setShowEvidence(true)}
+                  onOpen={() => {
+                    setShowEvidence(true);
+                    setFocusedEvidenceId(evidence.evidenceId);
+                  }}
                 />
               </li>
             ))}
@@ -185,6 +192,7 @@ export function SourceEvidenceDetail({
         >
           <EvidenceRelationshipViewer
             evidenceList={model.evidenceList}
+            focusedEvidenceId={focusedEvidenceId}
             hasEvidenceGap={model.hasEvidenceGap}
             sourceContext={resolveLiveEvidenceSourceContext(
               repositorySetupQuery.data,

@@ -1,7 +1,7 @@
 """Optional MCP tool loading for LCSP Deep Agents.
 
-Codebase Memory is intentionally provided inside the repository sandbox as the
-`codebase-memory-graph` command so it indexes the exact assessment repository.
+Graphify is provided inside the repository sandbox as an offline graph engine
+for the exact assessment repository.
 Remote MCP servers remain optional assistive tools and are not required for LCSP
 startup.
 """

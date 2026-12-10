@@ -11,10 +11,7 @@ import {
 import { useActiveLegalLibraryQuery } from "@/lib/api/legal-source-queries";
 import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
 import { cn } from "@/lib/utils";
-import {
-  RULE_DECISION_COMPLIANCE_OUTCOMES,
-  RULE_DECISION_CRITERION_OUTCOMES,
-} from "@lcsp/contracts/assessment";
+import { RULE_DECISION_COMPLIANCE_OUTCOMES } from "@lcsp/contracts/assessment";
 import type { AssessmentRepositorySetup } from "@lcsp/contracts/assessment-domain";
 import {
   AlertTriangleIcon,
@@ -31,9 +28,11 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { DecisionTurn } from "../../types/conversation.types";
+import { CRITERION_OUTCOME_BADGE_VARIANTS } from "../../config/finding-outcome.config";
 import { copy } from "../../utils/conversation-copy";
 import { buildLegalRulePresentationModel } from "../../utils/legal-rule-presentation";
 import { ComplianceReasoningSummary } from "../molecules/compliance-reasoning-summary";
+import { CriterionGapNotice } from "../molecules/criterion-gap-notice";
 import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
 import { RawLegalRuleViewer } from "../molecules/raw-legal-rule-viewer";
 
@@ -70,6 +69,7 @@ export function resolveLiveEvidenceSourceContext(
     provider: connection.provider,
     canonicalRepositoryUrl: connection.canonicalRepositoryUrl,
     commitSha: snapshot.commitSha,
+    snapshotId: snapshot.id,
   };
 }
 
@@ -112,6 +112,15 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
   const isNonCompliant =
     model.compliance.outcome ===
     RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT;
+  // The auditor looked and could not settle the rule: a finished result with its own label, not a pending "undetermined".
+  const isInsufficientEvidence =
+    model.compliance.outcome ===
+    RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE;
+
+  // What the auditor could not establish, shown beside the verdict so the customer needs no toggle to see why.
+  const undeterminedGaps = model.obligation.criteria.flatMap((criterion) =>
+    criterion.gap ? [criterion.gap] : [],
+  );
 
   const toggleSection = (section: ActiveDetailSection) => {
     setActiveSection((curr) => (curr === section ? null : section));
@@ -240,7 +249,9 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                   ? copy("decision.outcomes.COMPLIANT")
                   : isNonCompliant
                     ? copy("decision.outcomes.NON_COMPLIANT")
-                    : copy("decision.outcomes.UNDETERMINED")}
+                    : isInsufficientEvidence
+                      ? copy("decision.outcomes.INSUFFICIENT_EVIDENCE")
+                      : copy("decision.outcomes.UNDETERMINED")}
               </StatusBadge>
             </span>
           </div>
@@ -269,6 +280,21 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
               <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap">
                 {model.compliance.rationale}
               </p>
+              {isInsufficientEvidence && undeterminedGaps.length > 0 ? (
+                <ul
+                  data-slot="insufficient-evidence-gaps"
+                  className="list-disc space-y-0.5 pl-4 text-xs text-foreground"
+                >
+                  {undeterminedGaps.map((gap, index) => (
+                    <li key={`${index}-${gap.missingInformation}`}>
+                      <span className="font-medium">
+                        {copy("decision.gap.missingInformation")}:
+                      </span>{" "}
+                      {gap.missingInformation}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
           </div>
         </div>
@@ -571,9 +597,6 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                 </span>
                 <ul className="flex flex-col gap-2">
                   {model.obligation.criteria.map((criterion, idx) => {
-                    const isCritMet =
-                      criterion.outcome ===
-                      RULE_DECISION_CRITERION_OUTCOMES.MET;
                     return (
                       <li
                         key={idx}
@@ -586,12 +609,19 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                               copy("decision.criterionTitle")}
                           </span>
                           <Badge
-                            variant={isCritMet ? "outline" : "destructive"}
+                            variant={
+                              CRITERION_OUTCOME_BADGE_VARIANTS[
+                                criterion.outcome
+                              ]
+                            }
                             className="text-xs py-0 shrink-0"
                           >
                             {copy(`decision.outcomes.${criterion.outcome}`)}
                           </Badge>
                         </div>
+                        {criterion.gap ? (
+                          <CriterionGapNotice gap={criterion.gap} />
+                        ) : null}
                       </li>
                     );
                   })}

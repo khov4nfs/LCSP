@@ -15,6 +15,17 @@ test("removal acknowledgement refusal maps to its own actionable message in both
   assert.notEqual(resolveMessage("en", key), resolveMessage("vi", key));
 });
 
+test("a catalog of an outdated source maps to its own message that tells the Admin to review the ACTIVE Rule Set", () => {
+  const key = resolveActivationProblemMessageKey(
+    LEGAL_RULE_CATALOG_ERRORS.SOURCE_NOT_ACTIVE,
+  );
+  assert.equal(key, "pages.complianceRuleSets.diff.sourceNotActive");
+  assert.ok(key);
+  assert.notEqual(resolveMessage("en", key), key);
+  assert.notEqual(resolveMessage("vi", key), key);
+  assert.notEqual(resolveMessage("en", key), resolveMessage("vi", key));
+});
+
 test("other or missing activation problem codes fall back to the generic error", () => {
   for (const code of [
     LEGAL_RULE_CATALOG_ERRORS.STALE,

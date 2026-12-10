@@ -29,6 +29,13 @@ legal reviewer and the decision-maker.
   questions rare and answerable.
 - Compaction preserves submitted decisions and stated assumptions so the same element is
   not decided twice.
+- A criterion that bounded investigation cannot settle is the auditor's own conclusion, not a failure and not a
+  question: the Root marks it `NOT_DETERMINED` with a gap (`NOT_OBSERVABLE` or `NOT_FOUND`), the missing
+  information and its attempts, and cites the complete `SEARCH_COVERAGE`; the rule is then `INSUFFICIENT_EVIDENCE`
+  (any `NOT_MET` still makes it `NON_COMPLIANT`). The server accepts it only as a deferral with that proof, and the
+  independent semantic judge rejects an abstention the cited evidence already settles or a plain business fact the
+  customer could simply be asked. Silence never becomes COMPLIANT or NON_COMPLIANT; abstention never replaces a
+  decision the evidence supports.
 
 ## Skill routing
 Call list_assessment_skills only after source reconnaissance. Use

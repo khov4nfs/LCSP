@@ -7,9 +7,11 @@ export const enLegalDiscovery = {
     "New laws found in the Official Gazette, waiting for your decision. Nothing is added to the library until you approve it, and approving never activates a version.",
   tabs: { candidates: "New laws", alerts: "Needs update" },
   filters: {
-    statusLabel: "Show",
+    // Visible labels distinguish the two selectors and name the reset action.
+    statusLabel: "Status",
     sourceLabel: "Source",
     allSources: "All sources",
+    reset: "Reset filters",
   },
   backfill: {
     title: "Load existing laws from the national legal database",
@@ -60,6 +62,7 @@ export const enLegalDiscovery = {
     cybersecurity: "Cybersecurity",
     electronic_transactions: "Electronic transactions",
     "issuing-body": "Issued by a body of interest",
+    "referenced-by-library": "Cited by a document in the library",
     other: "Other topic",
   },
   failureCodes: {

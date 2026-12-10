@@ -18,7 +18,15 @@ import {
 import { NotificationBell } from "../src/features/notifications/components/organisms/notification-bell.tsx";
 import { AppSidebar } from "../src/features/workspace/components/organisms/app-sidebar.tsx";
 import { useWorkspaceUiStore } from "../src/features/workspace/stores/workspace-ui-store.ts";
+import {
+  useWorkspaceBreadcrumbTrail,
+  WorkspaceBreadcrumbProvider,
+} from "../src/features/workspace/hooks/use-workspace-breadcrumb-trail.tsx";
 import { ShellHeaderMain } from "../src/features/workspace/components/molecules/shell-header-main.tsx";
+import {
+  buildShellBreadcrumb,
+  resolveShellSectionTitle,
+} from "../src/features/workspace/utils/shell-breadcrumb.ts";
 import { ShellNavigationSheet } from "../src/features/workspace/components/molecules/shell-navigation-sheet.tsx";
 
 setAppLocale("en");
@@ -315,5 +323,65 @@ test("ShellHeaderMain bounds multi-segment breadcrumbs and keeps NotificationBel
   } finally {
     fetchStub.restore();
     client.clear();
+  }
+});
+
+test("ShellHeaderMain renders a single interactive chevron separator when a section with siblings leads into a deeper assessment crumb", async () => {
+  setAppLocale("vi");
+  try {
+    function AssessmentTrailProbe() {
+      useWorkspaceBreadcrumbTrail(5, [
+        { key: "assessment", label: "LCSP harness test 2" },
+      ]);
+      return null;
+    }
+
+    const container = render(
+      <WorkspaceBreadcrumbProvider>
+        <AssessmentTrailProbe />
+        <ShellHeaderMain
+          breadcrumb={buildShellBreadcrumb({
+            rootLabel: "Nền tảng",
+            currentLabel: "Đánh giá",
+          })}
+          currentHref="/assessments"
+          siblings={[
+            { key: "/workspace", label: "Tổng quan", href: "/workspace" },
+            {
+              key: "/assessments",
+              label: "Đánh giá",
+              href: "/assessments",
+              active: true,
+            },
+          ]}
+          actions={<button type="button">Quick actions</button>}
+        />
+      </WorkspaceBreadcrumbProvider>,
+    );
+    await settle();
+
+    const separators = container.querySelectorAll(
+      '[data-slot="breadcrumb-separator"]',
+    );
+    assert.equal(
+      separators.length,
+      1,
+      `Expected exactly 1 separator between "Đánh giá" and "LCSP harness test 2", saw ${separators.length}`,
+    );
+    assert.ok(
+      separators[0]?.querySelector('[data-slot="dropdown-menu-trigger"]'),
+      "Single separator between top section and assessment name retains sibling dropdown trigger",
+    );
+    assert.equal(
+      resolveShellSectionTitle({
+        assessmentId: "07bf69cc-8fdd-44f5-bc89-0aa71e4ead38",
+        activeWorkspaceLabel: "Đánh giá",
+        activeAssessmentLabel: "Tổng quan",
+        fallbackTitle: "Đánh giá",
+      }),
+      "Đánh giá",
+    );
+  } finally {
+    setAppLocale("en");
   }
 });

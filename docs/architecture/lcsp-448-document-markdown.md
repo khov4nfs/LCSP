@@ -1,0 +1,12 @@
+# LCSP-448: local document conversion and evidence boundary
+
+- Code graph: Graphify (offline AST only).
+- Non-legal repository PDF and DOCX: Microsoft MarkItDown 0.1.10, isolated environment, wheel checksum and build dependency fingerprint. The current scope is PDF/DOCX; other upstream formats are not enabled.
+- Existing pypdf / hardened OOXML extraction only locates original pages, paragraphs and table cells and hashes their extracted text. Do not use it as a replacement Markdown engine when MarkItDown fails.
+- The source bytes and pinned paths are immutable. Derived Markdown and receipt files live only under /workspace/runtime/document-markdown. A failed conversion never creates a successful receipt.
+- The document-wide Markdown section is not aligned to original page/paragraph coordinates. The separate verification view makes that limitation explicit. Root and native Researcher read both via the existing read_file interface.
+- No OCR, cloud converter, model call, MCP service, or change to the managed legal source pipeline.
+- API and Worker reject line-based REPOSITORY_SOURCE evidence for PDF/DOCX. Root-only cite_repository_document uses original PDF page, DOCX paragraph or table-cell locators. The original bytes and extracted excerpt are hashed in the sandbox; the API validates the repository snapshot/commit/scope and stores only provenance metadata in REPOSITORY_DOCUMENT. Semantic verification re-extracts the original locator, rejects hash or extractor drift, and provides the verified excerpt in memory. Reports and customer UI preserve typed locator and original hash; external links require exact snapshot identity. No raw document/excerpt is persisted. Customer-side original file inspection currently uses the provider link.
+- Build-time smoke tests and actual Docker integration verify the real upstream converter rather than just a model-scripted or parser-double unit test. Unit tests isolate the LCSP cache and provenance invariants.
+
+Resource policy: 10 MiB original file, 100 PDF pages, 2000 DOCX blocks, 2048 ZIP members, 64 MiB declared expanded archive size, 256000 extracted characters, 2 MiB artifact, 32 cache entries. Sandbox default network is none. The parser subprocess is additionally time/memory bounded. Dependency versions beyond the direct MarkItDown wheel are resolved at build time, not a fully reproducible transitive lock; the resolved version fingerprint prevents cache reuse across different installed sets.

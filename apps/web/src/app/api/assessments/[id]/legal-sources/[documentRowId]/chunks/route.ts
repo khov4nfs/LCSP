@@ -14,7 +14,7 @@ type RouteContext = { params: Promise<{ id: string; documentRowId: string }> };
  *
  * Business rules:
  * - Validates both assessment and documentRowId UUIDs and delegates ownership/version enforcement to the backend.
- * - Preserves `page`, `pageSize`, and `locator` query parameters.
+ * - Preserves `page`, `pageSize`, `locator`, and `search` query parameters.
  *
  * Execution flow:
  * 1. Validate `documentRowId`.
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const document = parseLegalSourceRouteId(documentRowId);
   if (!document) return invalidLegalSourceRouteId();
   const query = new URLSearchParams();
-  for (const key of ["page", "pageSize", "locator"]) {
+  for (const key of ["page", "pageSize", "locator", "search"]) {
     const value = request.nextUrl.searchParams.get(key);
     if (value !== null) query.set(key, value);
   }

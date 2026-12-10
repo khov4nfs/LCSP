@@ -1,23 +1,24 @@
-"""Offline cross-file retrieval ablation using the existing scanner and graph engine."""
+"""Diagnostic retrieval evaluation using the production Graphify sandbox and native source search."""
 
 from __future__ import annotations
 
 import json
-import os
 import re
-import shutil
-import subprocess
 import time
-import tracemalloc
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack
 from dataclasses import dataclass
 from hashlib import sha256
 from itertools import zip_longest
 from pathlib import Path
 from statistics import mean
-from tempfile import TemporaryDirectory
 from typing import Literal
+from uuid import uuid4
+
+from assessment_root.search_matches import match_locations
+from tools.common.capabilities.platform.docker_sandbox import DockerSandboxBackend, DockerSandboxSpec
+from tools.common.capabilities.platform.graphify_index import ensure_graphify_index
+from tools.common.capabilities.platform.graphify_retrieval import query_graphify
+from tools.common.capabilities.platform.graphify_runtime import GRAPHIFY_UPSTREAM, GRAPHIFY_VERSION
+from tools.common.capabilities.platform.repository_sandbox import repository_database_backend
 
 from pydantic import BaseModel, ConfigDict, Field
 from tools.common.capabilities.platform.repository_scanner import (
@@ -40,10 +41,6 @@ _MAX_LINES = 24
 _MAX_FILES = 100
 _MAX_FILE_BYTES = 64_000
 _MAX_SOURCE_BYTES = 512_000
-_TIMEOUT_SECONDS = 60
-_GRAPH_MEMORY_BUDGET_MB = 256
-_RSS_SAMPLE_SECONDS = 0.01
-_ENGINE_VERSION = "codebase-memory-mcp 0.11.0"
 _NEGATIVE_CATEGORIES = {"BYPASS", "DEAD_CODE", "EXAMPLE_ONLY", "HARD_NEGATIVE", "TEST_ONLY"}
 
 
@@ -77,61 +74,8 @@ class Location:
     end: int
 
 
-@dataclass(frozen=True)
-class Graph:
-    binary: Path
-    cache: Path
-    source: Path
-
-    def _command(self, *args: str, timeout: int = _TIMEOUT_SECONDS) -> str:
-        """Business purpose: Run pinned engine commands in a disposable fixture session.
-        Business rules:
-        - Bind cache and runtime sockets to scratch paths shared by startup, queries and shutdown.
-        Execution flow:
-        1. Execute the native binary without a shell. 2. Return its bounded-operation response.
-        Failure cases:
-        - A timed-out command is killed and reaped by subprocess; a nonzero exit surfaces diagnostics.
-        Side effects:
-        - The scoped daemon may write to scratch. This is a host benchmark for trusted fixtures.
-        """
-        env = {
-            "PATH": os.defpath,
-            "CBM_CACHE_DIR": str(self.cache),
-            "CBM_RUNTIME_DIR": str(self.cache / "runtime"),
-            "CBM_ALLOWED_ROOT": str(self.source),
-            "CBM_MEM_BUDGET_MB": str(_GRAPH_MEMORY_BUDGET_MB),
-        }
-        result = subprocess.run(
-            [str(self.binary), *args], cwd=self.cache, env=env,
-            capture_output=True, text=True, timeout=timeout, check=False,
-        )
-        if result.returncode:
-            raise RuntimeError(f"Graph {args[0]} exited {result.returncode}: {(result.stderr or result.stdout)[-500:]}")
-        return result.stdout
-
-    def call(
-        self,
-        tool: Literal["index_repository", "search_graph", "trace_path", "check_index_coverage"],
-        **arguments: object,
-    ) -> dict:
-        """Business purpose: Query the existing graph engine over one verified fixture.
-        Business rules:
-        - Permit only index and read operations with an isolated cache and source scope.
-        Execution flow:
-        1. Run the trusted engine with explicit argv. 2. Decode its JSON response.
-        Failure cases:
-        - Timeout, an error reply or malformed JSON fails the run.
-        Side effects:
-        - The engine may write its scratch index outside the source tree.
-        """
-        payload = json.loads(self._command("cli", "--quiet", tool, json.dumps(arguments)))
-        if payload.get("error"):
-            raise ValueError(f"Graph {tool} failed: {payload['error']}")
-        return payload
-
-
 def _source_files(root: Path) -> dict[str, list[str]]:
-    """Business purpose: Establish the original source inventory shared by all arms.
+    """Business purpose: Establish the original source inventory for the hybrid retriever.
     Business rules:
     - A fixture consists only of regular, UTF-8 Python or named config files.
     Execution flow:
@@ -159,115 +103,6 @@ def _source_files(root: Path) -> dict[str, list[str]]:
     if not files:
         raise ValueError("Fixture contains no source files")
     return files
-
-
-def _sample_index_rss(log: Path) -> int | None:
-    """Business purpose: Estimate native indexing memory from the isolated daemon and its workers.
-    Business rules:
-    - Use Linux process status only for the daemon announced by this run and its direct children.
-    Execution flow:
-    1. Resolve the isolated daemon PID. 2. Sum current resident bytes for it and its indexing workers.
-    Failure cases:
-    - Report missing samples on platforms without procfs or after a process exits.
-    Side effects:
-    - Reads transient local diagnostics without inspecting process environments or source contents.
-    """
-    try:
-        start = re.search(r"msg=daemon\.start .*?\bpid=(\d+)", log.read_text())
-        if not start:
-            return None
-        daemon = Path("/proc") / start[1]
-        children = set()
-        for task in (daemon / "task").iterdir():
-            try:
-                children.update((task / "children").read_text().split())
-            except FileNotFoundError:
-                continue
-        rss = []
-        for process in (daemon, *(Path("/proc") / pid for pid in children)):
-            try:
-                value = re.search(
-                    r"^VmRSS:\s+(\d+) kB$", (process / "status").read_text(), re.MULTILINE,
-                )
-            except FileNotFoundError:
-                continue
-            if value:
-                rss.append(int(value[1]) * 1024)
-        return sum(rss) if rss else None
-    except OSError:
-        return None
-
-
-def _graph_rows(payload: dict):
-    """Business purpose: Normalize Codebase Memory result groups for source lookup.
-    Business rules:
-    - Preserve qualified names and source coordinates from flat BM25 rows and grouped regex or trace rows.
-    Execution flow:
-    1. Decode the declared columns. 2. Normalize flat BM25 rows to the grouped row shape.
-    Failure cases:
-    - Schema mismatches fail rather than silently shifting source coordinates.
-    Side effects:
-    - Pure iteration over in-memory JSON.
-    """
-    # Codebase Memory 0.11 uses flat rows for BM25 and groups for symbol/trace results.
-    if "rows" in payload:
-        for values in payload["rows"]:
-            row = dict(zip(payload["cols"], values, strict=True))
-            prefix, _, name = row["qn"].rpartition(".")
-            yield {"qn_prefix": prefix, "file": row["file"]}, {**row, "name": name}
-        return
-    for group in payload["groups"]:
-        for row in group["rows"]:
-            yield group, dict(zip(payload["cols"], row, strict=True))
-
-
-def _graph_locations(graph: Graph, project: str, symbols: tuple[str, ...], query: str) -> tuple[list[Location], dict]:
-    """Business purpose: Retrieve candidate loci using graph symbols and caller/callee hops.
-    Business rules:
-    - Trace hops guide discovery only; related symbols require original source verification.
-    Execution flow:
-    1. Search supplied symbols or rank graph seeds from query text.
-    2. Trace function anchors and resolve related nodes.
-    Failure cases:
-    - Missing nodes or bounded results reduce coverage.
-    Side effects:
-    - Query-only graph access in isolated scratch.
-    """
-    # A query-only case supplies text to the existing BM25 search tool without symbol or gold hints.
-    selector = (
-        {"name_pattern": "^(" + "|".join(re.escape(symbol) for symbol in symbols) + ")$"}
-        if symbols else {"query": query}
-    )
-    search = graph.call("search_graph", project=project, limit=20 if symbols else 2, format="json", **selector)
-    calls = 1
-    seeds = list(_graph_rows(search))
-    related = {}
-    # Prioritize the nearest traced definitions with stable qualified-name tie breaking.
-    for group, row in seeds:
-        if row["label"] not in {"Function", "Method"}:
-            continue
-        name = f"{group['qn_prefix']}.{row['name']}"
-        trace = graph.call("trace_path", project=project, function_name=name, direction="both", depth=3, format="json")
-        calls += 1
-        for direction in ("callees", "callers"):
-            for parent, node in _graph_rows(trace.get(direction, {"groups": []})):
-                qn = f"{parent['qn_prefix']}.{node['name']}"
-                if qn.startswith(f"{project}."):
-                    related[qn] = min(related.get(qn, node["hop"]), node["hop"])
-    nodes = {}
-    truncated = bool(search.get("has_more"))
-    if related:
-        qualified = "|".join(re.escape(qn) for qn in sorted(related))
-        result = graph.call("search_graph", project=project, qn_pattern=f"^({qualified})$", limit=20, format="json")
-        calls += 1
-        truncated |= bool(result.get("has_more"))
-        nodes = {f"{group['qn_prefix']}.{row['name']}": (group, row) for group, row in _graph_rows(result)}
-    locations = []
-    for group, row in [*seeds, *(nodes[qn] for qn in sorted(nodes, key=lambda qn: (related[qn], qn)))]:
-        span = re.fullmatch(r"(\d+)-(\d+)", row["lines"])
-        if span:
-            locations.append(Location(group["file"], int(span[1]), int(span[2])))
-    return locations, {"candidateCount": len(locations), "truncated": truncated, "seedCount": len(seeds), "toolCalls": calls}
 
 
 def _scanner_locations(
@@ -390,16 +225,84 @@ def _score(case: RetrievalCase, evidence: list[dict]) -> dict:
     return metrics
 
 
-def _run_snapshot(source: Path, pin: str, repo_id: str, cases: list[RetrievalCase], binary: Path) -> tuple[dict, list[dict]]:
-    """Business purpose: Compare the three retrieval arms over one admitted fixture snapshot.
+def _candidate_locations(result, files: dict[str, list[str]]) -> list[Location]:
+    """Business purpose: Translate graph leads to bounded original-source coordinates.
+
     Business rules:
-    - Verify the tree and gold before indexing. Every arm sees the same config and evidence limits.
+    - Only CANDIDATES results and files in the verified fixture inventory can yield locations.
+    - Expand the reported line by a small context window, never using gold spans for retrieval.
     Execution flow:
-    1. Check pins. 2. Stage regular source files. 3. Index and scan once. 4. Retrieve and score.
+    1. Parse the production graph output format.
+    2. Validate and expand locations against the original source inventory.
     Failure cases:
-    - Pin mismatch, bad gold, or tool failure aborts before a successful report.
+    - Missing, malformed, ambiguous or out-of-scope graph results yield no candidate.
     Side effects:
-    - Creates a disposable read-only source copy and an independent graph cache.
+    - Pure metadata projection; does not accept evidence.
+    """
+    if result.status != "CANDIDATES":
+        return []
+    rows = match_locations("search_code_graph", {}, "Graphify status: CANDIDATES\n" + result.text)
+    locations = []
+    for row in rows:
+        path = row["path"].lstrip("/")
+        lines = files.get(path, [])
+        start, end = row.get("startLine"), row.get("endLine")
+        if type(start) is not int or type(end) is not int or not 1 <= start <= end <= len(lines):
+            continue
+        locations.append(Location(path, max(1, start - 4), min(len(lines), end + 4)))
+    return locations
+
+
+def _native_locations(repository, case: RetrievalCase, files: dict[str, list[str]]) -> tuple[list[Location], list[str]]:
+    """Business purpose: Retrieve complementary source candidates using actual native literal search.
+
+    Business rules:
+    - Search terms come only from the supplied question or allowed symbol hints, never gold annotations.
+    - Bound native calls and discard any locations outside the verified source inventory.
+    Execution flow:
+    1. Select a limited set of distinct literal query terms.
+    2. Search the sandbox and project positive matches to bounded source spans.
+    3. Record search failures and truncation rather than interpreting silence as absence.
+    Failure cases:
+    - Failed search contributes a coverage gap and no evidence.
+    Side effects:
+    - Read-only native repository access, no model calls.
+    """
+    stop = {"the", "and", "with", "from", "its", "actual", "whether", "inspect", "find", "resolve", "check", "trace"}
+    terms = list(dict.fromkeys([*case.symbols, *(w for w in re.findall(r"[A-Za-z_][A-Za-z_0-9]{2,}", case.query)
+                                                if w.lower() not in stop)]))[:8]
+    locations, gaps = [], []
+    for term in terms:
+        result = repository.grep(term, path="/", max_count=20)
+        if result.error:
+            gaps.append("NATIVE_SEARCH_FAILED:" + term)
+            continue
+        if result.truncated:
+            gaps.append("NATIVE_SEARCH_TRUNCATED:" + term)
+        for row in result.matches or []:
+            path, line = str(row.get("path", "")).lstrip("/"), row.get("line")
+            lines = files.get(path, [])
+            if type(line) is int and 1 <= line <= len(lines):
+                locations.append(Location(path, max(1, line - 4), min(len(lines), line + 4)))
+    return locations, gaps
+
+
+def _run_snapshot(source: Path, pin: str, repo_id: str, cases: list[RetrievalCase], image: str) -> tuple[dict, list[dict]]:
+    """Business purpose: Execute the production graph/native retrieval path against one pinned fixture.
+
+    Business rules:
+    - Validate source and gold before touching a sandbox; only trusted synthetic fixtures are admitted.
+    - Use a fresh production-style network-isolated sandbox per snapshot, one graph receipt, and original source verification.
+    - Score one hybrid pipeline, never compare against a retired graph engine.
+    Execution flow:
+    1. Validate fixture pin and gold coordinates.
+    2. Stage and verify original bytes, then prepare Graphify and scanner candidates.
+    3. Retrieve bounded graph and native source leads, re-read source and score coverage.
+    4. Verify reuse and unchanged source, and always clean up the sandbox.
+    Failure cases:
+    - Invalid pin, source upload, graph preparation or evidence integrity aborts the run.
+    Side effects:
+    - Creates disposable sandbox state; no model calls, production writes or legal verdicts.
     """
     files = _source_files(source)
     if _hash_repo_fixture_tree(source) != pin:
@@ -409,109 +312,89 @@ def _run_snapshot(source: Path, pin: str, repo_id: str, cases: list[RetrievalCas
             lines = files.get(gold.path, [])
             if not 1 <= gold.start <= gold.end <= len(lines) or gold.anchor not in "\n".join(lines[gold.start - 1:gold.end]):
                 raise ValueError(f"Gold span no longer matches source: {case.id} {gold.path}")
-    with TemporaryDirectory(prefix="lcsp-retrieval-") as scratch, ExitStack() as cleanup:
-        work = Path(scratch)
-        root, cache = work / "source", work / "cache"
-        cache.mkdir()
-        # Stage only the verified inventory and deny file writes; the native tool's cache is separate.
-        for rel in files:
-            dest = root / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source / rel, dest)
-            dest.chmod(0o444)
-        if _hash_repo_fixture_tree(root) != pin:
-            raise ValueError(f"Staged tree pin mismatch: {repo_id}")
-        tracemalloc.start()
+    backend = DockerSandboxBackend(DockerSandboxSpec(f"graphify-retrieval-{uuid4()}", image=image))
+    try:
+        backend.ensure_running()
+        repository = repository_database_backend(backend)
+        # The production hydration boundary is exercised separately by Docker E2E.
+        # These synthetic fixtures stage exact bytes and compare every byte before indexing.
+        uploads = [(path, (source / path).read_bytes()) for path in files]
+        written = repository.upload_files(uploads)
+        if len(written) != len(uploads) or any(item.error for item in written):
+            raise ValueError("Fixture upload failed")
+        observed = repository.download_files([path for path, _ in uploads])
+        if len(observed) != len(uploads) or any(item.error or item.content != data
+                                               for item, (_, data) in zip(observed, uploads, strict=True)):
+            raise ValueError("Staged fixture bytes differ from original")
+        marker = repository.write(".lcsp/repository.json", json.dumps({"snapshotId": repo_id, "commitSha": pin}))
+        if marker.error:
+            raise ValueError("Fixture pin marker could not be written")
         started = time.perf_counter()
-        try:
-            discovery = scan_repository_discovery(
-                root, repository_id=repo_id, commit_sha=pin, max_scanned_files=_MAX_FILES,
-                max_source_size_bytes=_MAX_FILE_BYTES, max_total_source_bytes=_MAX_SOURCE_BYTES, max_ranges=1000,
-            )
-            scanner_seconds = time.perf_counter() - started
-            _, scanner_peak = tracemalloc.get_traced_memory()
-        finally:
-            tracemalloc.stop()
-
-        graph = Graph(binary=binary, cache=cache, source=root)
-        # A daemon scoped to this cache serves all arms. Stop it before removing scratch,
-        # including when startup, indexing, or a later query raises or times out.
-        (cache / "runtime").mkdir(mode=0o700)
-        cleanup.callback(graph._command, "daemon", "stop")
-        started = time.perf_counter()
-        graph._command("daemon", "start")
-        graph_start_seconds = time.perf_counter() - started
-        started = time.perf_counter()
-        # Sample the native worker, rather than the one-shot CLI process that only sends the request.
-        graph_peak_rss = None
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            job = pool.submit(
-                graph.call, "index_repository", repo_path=str(root), name=repo_id, mode="full", persistence=False,
-            )
-            while not job.done():
-                sample = _sample_index_rss(cache / "logs/cbm-daemon.log")
-                if sample is not None:
-                    graph_peak_rss = max(graph_peak_rss or 0, sample)
-                time.sleep(_RSS_SAMPLE_SECONDS)
-            index = job.result()
-        graph_seconds = time.perf_counter() - started
-        if index.get("status") != "indexed":
-            raise ValueError(f"Graph indexing did not complete: {repo_id}")
-
-        # Config is admitted first and identically in each arm, independent of either retriever.
-        common = [Location(path, 1, len(lines)) for path, lines in files.items() if Path(path).name in _CONFIG_FILES]
+        receipt = ensure_graphify_index(backend, ("repository",))
+        index_seconds = time.perf_counter() - started
+        if receipt.reused:
+            raise ValueError("Fresh fixture unexpectedly reused a prior graph")
+        discovery = scan_repository_discovery(
+            source, repository_id=repo_id, commit_sha=pin, max_scanned_files=_MAX_FILES,
+            max_source_size_bytes=_MAX_FILE_BYTES, max_total_source_bytes=_MAX_SOURCE_BYTES, max_ranges=1000,
+        )
+        common = [Location(path, 1, len(lines)) for path, lines in files.items() if lines and Path(path).name in _CONFIG_FILES]
         rows = []
         for case in cases:
             started = time.perf_counter()
+            query = " ".join([case.query, *case.symbols])
+            result = query_graphify(backend, receipt, query)
+            graph = _candidate_locations(result, files)
+            native, gaps = _native_locations(repository, case, files)
             scanner = _scanner_locations(discovery, case.symbols, files, case.query)
-            scanner_query_seconds = time.perf_counter() - started
-            started = time.perf_counter()
-            graph_locations, graph_coverage = _graph_locations(graph, repo_id, case.symbols, case.query)
-            graph_query_seconds = time.perf_counter() - started
-            # Round-robin bounds the hybrid context to the same budget as the individual arms.
-            hybrid = [loc for pair in zip_longest(graph_locations, scanner) for loc in pair if loc is not None]
-            arms = {}
-            for arm, locations in {"A": scanner, "B": graph_locations, "C": hybrid}.items():
-                evidence, rejected = _evidence(root, files, common + locations, repo_id, pin)
-                arms[arm] = {"evidence": evidence, "rejectedCandidates": rejected, "metrics": _score(case, evidence)}
+            # Interleave one bounded hybrid context; never produce comparison arms.
+            candidates = [loc for group in zip_longest(graph, native, scanner) for loc in group if loc is not None]
+            evidence, rejected = _evidence(source, files, common + candidates, repo_id, pin)
+            if result.status != "CANDIDATES" or result.truncated:
+                gaps.append("GRAPHIFY_" + ("TRUNCATED" if result.truncated else result.status))
             rows.append({
                 "caseId": case.id, "category": case.category, "pilotCaseId": case.pilotCaseId,
                 "cohort": "symbolConditioned" if case.symbols else "queryOnly",
-                "repositoryId": repo_id, "graphCoverage": graph_coverage,
-                "scannerCandidates": len(scanner), "scannerQuerySeconds": scanner_query_seconds,
-                "graphQuerySeconds": graph_query_seconds,
-                "arms": arms,
+                "repositoryId": repo_id, "graphStatus": result.status, "graphCandidates": len(graph),
+                "nativeCandidates": len(native), "scannerCandidates": len(scanner), "knownGaps": gaps,
+                "querySeconds": time.perf_counter() - started,
+                "evidence": evidence, "rejectedCandidates": rejected, "metrics": _score(case, evidence),
             })
-
-        if _hash_repo_fixture_tree(root) != pin or _hash_repo_fixture_tree(source) != pin:
+        reused = ensure_graphify_index(backend, ("repository",))
+        if not reused.reused or reused.identity != receipt.identity:
+            raise ValueError("Graph receipt changed within fixture")
+        final = repository.download_files([path for path, _ in uploads])
+        if len(final) != len(uploads) or any(item.error or item.content != data
+                                            for item, (_, data) in zip(final, uploads, strict=True)):
+            raise ValueError("Sandbox source changed during evaluation")
+        if _hash_repo_fixture_tree(source) != pin:
             raise ValueError(f"Source changed during measurement: {repo_id}")
-        snapshot = {
+        return {
             "repositoryId": repo_id, "fixtureSha256": pin, "sourceFiles": len(files),
-            "scannerSeconds": scanner_seconds, "scannerPythonPeakBytes": scanner_peak,
-            "scannerCoverage": discovery["resourceLedger"], "scannerGaps": discovery["knownGaps"],
-            "graphIndexSeconds": graph_seconds, "graphPeakSampledRssBytes": graph_peak_rss,
-            "graphDaemonStartSeconds": graph_start_seconds,
-            "graphIndex": {key: value for key, value in index.items() if key.endswith("_count") or key in {"nodes", "edges"}},
-        }
-        return snapshot, rows
+            "graphIndexSeconds": index_seconds, "graphReceipt": receipt.identity.stamp,
+            "graphReused": True, "scannerCoverage": discovery["resourceLedger"],
+            "scannerGaps": discovery["knownGaps"],
+        }, rows
+    finally:
+        backend.cleanup()
 
 
-def run_repository_retrieval(binary: Path, output_dir: Path) -> dict:
-    """Business purpose: Produce an offline P13 repository retrieval manifest and comparative report.
+def run_repository_retrieval(image: str, output_dir: Path) -> dict:
+    """Business purpose: Produce a diagnostic Graphify hybrid retrieval report on pinned fixtures.
     Business rules:
     - Only checked-in synthetic fixtures may enter the run. Reuse P14's pilot repository pins.
     Execution flow:
-    1. Load fixture and pilot case metadata. 2. Compare retrieval arms. 3. Save receipts.
+    1. Load fixture and pilot case metadata. 2. Run the hybrid production retrieval path. 3. Save receipts.
     Failure cases:
     - Missing prerequisites or incompatible engine stops evaluation without a success receipt.
     Side effects:
     - Writes only scratch graph state and the requested manifest and report.
     """
-    binary = binary.resolve(strict=True)
+    # The release image's build smoke test and Docker E2E validate the pinned binary.
+    # The image reference is recorded, not represented as an independently verified image digest.
+    if not image.strip():
+        raise ValueError("A Graphify sandbox image is required")
     adapter_hash = sha256(Path(__file__).read_bytes()).hexdigest()
-    version = subprocess.run([str(binary), "--version"], capture_output=True, text=True, check=True, timeout=10).stdout.strip()
-    if version != _ENGINE_VERSION:
-        raise ValueError(f"Expected {_ENGINE_VERSION}, received {version!r}")
     output_dir = output_dir.resolve()
     if output_dir.is_relative_to(_FIXTURES.resolve()):
         raise ValueError("Report output must stay outside fixture source")
@@ -564,20 +447,20 @@ def run_repository_retrieval(binary: Path, output_dir: Path) -> dict:
 
     snapshots, rows = [], []
     for (source, pin), group_cases in groups.items():
-        snapshot, results = _run_snapshot(source, pin, source.name, group_cases, binary)
+        snapshot, results = _run_snapshot(source, pin, source.name, group_cases, image)
         snapshots.append(snapshot)
         rows.extend(results)
     manifest = {
-        "mode": "OFFLINE_RETRIEVAL", "locale": "en", "engine": version,
-        "isolation": "HOST_TRUSTED_SYNTHETIC_FIXTURES_ONLY",
-        "engineSha256": sha256(binary.read_bytes()).hexdigest(), "casesSha256": stable_hash(fixture),
+        "mode": "OFFLINE_GRAPHIFY_HYBRID_RETRIEVAL", "locale": "en",
+        "engine": "graphifyy " + GRAPHIFY_VERSION, "upstreamRevision": GRAPHIFY_UPSTREAM,
+        "sandboxImageReference": image, "isolation": "DOCKER_TRUSTED_SYNTHETIC_FIXTURES_ONLY",
+        "casesSha256": stable_hash(fixture),
         "pilotManifestSha256": pilot_manifest["manifestSha256"],
         "adapterSha256": adapter_hash,
         "scannerSha256": sha256(Path(scan_repository_discovery.__code__.co_filename).read_bytes()).hexdigest(),
         "retrieval": {
             "k": _K, "maxChars": _MAX_CHARS, "maxLinesPerSpan": _MAX_LINES,
-            "indexMode": "full", "traceDepth": 3, "graphMemoryBudgetMb": _GRAPH_MEMORY_BUDGET_MB,
-            "nativeRssSampleSeconds": _RSS_SAMPLE_SECONDS,
+            "indexMode": "code-only", "traceDepth": 2, "maxNativeQueries": 8,
             "maxFiles": _MAX_FILES, "maxFileBytes": _MAX_FILE_BYTES, "maxSourceBytes": _MAX_SOURCE_BYTES,
         },
         "sourcePins": {row["repositoryId"]: row["fixtureSha256"] for row in snapshots},
@@ -586,15 +469,14 @@ def run_repository_retrieval(binary: Path, output_dir: Path) -> dict:
         "model": None, "prompt": None, "skill": None,
     }
     manifest["manifestSha256"] = stable_hash(manifest)
-    # Paired queries share an underlying topology, so never pool the two cohorts.
+    # The paired cohorts are reported separately; there are no comparison arms.
     summary = {}
     for cohort in manifest["cohorts"]:
         summary[cohort] = {}
-        for arm in ("A", "B", "C"):
-            summary[cohort][arm] = {}
-            for k in _K:
-                metrics = [row["arms"][arm]["metrics"][str(k)] for row in rows if row["cohort"] == cohort]
-                summary[cohort][arm][str(k)] = {
+        for k in _K:
+            metrics = [row["metrics"][str(k)] for row in rows if row["cohort"] == cohort]
+            if metrics:
+                summary[cohort][str(k)] = {
                     **{field: mean(item[field] for item in metrics) for field in ("precision", "recall", "f1", "pathRecall")},
                     "completeCases": sum(item["complete"] for item in metrics),
                     **{field: sum(item[field] for item in metrics) for field in
@@ -603,7 +485,8 @@ def run_repository_retrieval(binary: Path, output_dir: Path) -> dict:
     report = {
         "manifestSha256": manifest["manifestSha256"], "caseCount": len(rows),
         "snapshots": snapshots, "cases": rows, "summary": summary,
-        "providerCalls": 0, "tokens": 0, "providerCost": 0, "downstreamAccuracy": None,
+        "providerCalls": 0, "tokens": 0, "providerCost": 0, "isDiagnosticOnly": True,
+        "semanticAcceptancePassed": False, "promotionAllowed": False, "downstreamAccuracy": None,
         "downstreamInvocationFalsePositiveRate": None,
     }
     save_runtime_manifest(output_dir / "manifest.json", manifest)

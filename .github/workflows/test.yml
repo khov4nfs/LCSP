@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: ["**"]
   push:
-    branches: [main, develop]
+    # Verify LCSP-448 before merge without requiring a PR or enabling deployment.
+    branches: [main, develop, feat/LCSP-448-graphify-multi-agent-rag]
   workflow_dispatch:
 
 # Tối ưu hóa CI: Tự động hủy các lần chạy cũ khi có commit mới được push lên cùng branch/PR
@@ -87,7 +88,18 @@ jobs:
               # Run the Docker job when the context regression test itself changes.
               - 'tests/test_release_docker_context.py'
               - 'scripts/*docker*'
-              - 'deepagents/tests/integration/test_codebase_memory_runtime_e2e.py'
+              - 'deepagents/tests/integration/test_graphify_runtime_e2e.py'
+              # The hybrid diagnostic exercises the real Graphify binary and native retrieval.
+              - 'deepagents/tests/integration/test_repository_retrieval_native.py'
+              - 'deepagents/evals/repository_retrieval.py'
+              - 'deepagents/sandbox/setup-graphify.sh'
+              - 'deepagents/sandbox/setup-markitdown.sh'
+              - 'deepagents/tools/common/capabilities/platform/graphify_runtime.py'
+              - 'deepagents/tools/common/capabilities/platform/graphify_index.py'
+              - 'deepagents/tools/common/capabilities/platform/graphify_retrieval.py'
+              - 'deepagents/tools/common/capabilities/platform/graphify_trace.py'
+              - 'deepagents/tools/common/graphify_graph/**'
+              - 'deepagents/tests/integration/test_multi_repository_docker_e2e.py'
               - 'deepagents/tests/integration/test_docker_sandbox_e2e.py'
               - 'deepagents/tests/integration/test_local_agent_runtime_e2e.py'
               - 'deepagents/tests/integration/test_production_agent_server_image_e2e.py'
@@ -95,6 +107,8 @@ jobs:
               - 'deepagents/tests/test_repository_workspace_archives.py'
               - 'deepagents/tests/test_snapshot_service_client.py'
               - 'deepagents/tools/common/capabilities/platform/docker_sandbox.py'
+              - 'deepagents/tools/common/capabilities/platform/repository_document_markdown.py'
+              - 'deepagents/tests/test_repository_document_markdown.py'
               - 'deepagents/tools/common/capabilities/platform/repository_sandbox.py'
               - 'deepagents/tools/common/capabilities/platform/repository_workspace.py'
               - 'deepagents/tools/common/capabilities/platform/repository_snapshot_client.py'

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatRepositoryDocumentSafeLocator, type RepositoryDocumentEvidencePayload } from "@lcsp/contracts/assessment-domain";
 import Link from "next/link";
 import { ArrowLeftIcon, FileTextIcon } from "lucide-react";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@lcsp/contracts/assessment-domain";
 import {
   ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES,
+  ASSESSMENT_REPORT_SUMMARY_STATEMENTS,
   buildAssessmentReportPresentation,
   type AssessmentReportV1Presentation,
   type AssessmentReportV2Presentation,
@@ -38,6 +40,7 @@ import {
 } from "@/lib/api/assessment-domain-queries";
 import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
 import { resolveAppMessage } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import {
   copy,
   formatReportEnum,
@@ -48,7 +51,11 @@ import {
   resolveReportRuleContext,
   type CatalogRuleEntry,
 } from "../../utils/report-rule-context";
-import { AssessmentReportActions } from "../molecules/assessment-report-actions";
+import {
+  AgentLogDownloadLink,
+  AssessmentReportActions,
+} from "../molecules/assessment-report-actions";
+import { CriterionGapNotice } from "../molecules/criterion-gap-notice";
 import { ReportRepositorySet } from "../molecules/report-repository-set";
 import {
   ReportRiskSection,
@@ -86,6 +93,7 @@ type ReportSourceContext = {
   provider: CredentialProvider;
   canonicalRepositoryUrl: string;
   commitSha: string;
+  snapshotId?: string;
 };
 
 /**
@@ -118,6 +126,7 @@ function resolveReportSourceContext(
     provider: connection.provider,
     canonicalRepositoryUrl: connection.canonicalRepositoryUrl,
     commitSha: snapshot.commitSha,
+    snapshotId: snapshot.id,
   };
 }
 
@@ -132,15 +141,18 @@ function EvidenceSourceLocator({
   evidenceType,
   safeLocator,
   sourceContext,
+  documentProvenance,
 }: {
   evidenceType: string;
   safeLocator: string | null;
   sourceContext: ReportSourceContext | null;
+  documentProvenance?: RepositoryDocumentEvidencePayload;
 }) {
   if (!safeLocator) return null;
   const match = /^(.+):([1-9]\d*)-([1-9]\d*)$/u.exec(safeLocator);
-  const href =
-    evidenceType === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE &&
+  const href = documentProvenance && evidenceType === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT && sourceContext?.snapshotId === documentProvenance.snapshotId && safeLocator === formatRepositoryDocumentSafeLocator(documentProvenance)
+    ? buildRepositorySourceLink({ ...sourceContext, path: documentProvenance.path })
+    : evidenceType === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE &&
     match &&
     sourceContext
       ? buildRepositorySourceLink({
@@ -421,6 +433,7 @@ function V2Report({
                           <EvidenceSourceLocator
                             evidenceType={evidence.type}
                             safeLocator={evidence.safeLocator}
+                            documentProvenance={evidence.documentProvenance}
                             sourceContext={sourceContext}
                           />{" "}
                           <code className="break-all text-xs">
@@ -585,6 +598,7 @@ function V2Report({
                       <EvidenceSourceLocator
                         evidenceType={evidence.type}
                         safeLocator={evidence.safeLocator}
+                            documentProvenance={evidence.documentProvenance}
                         sourceContext={sourceContext}
                       />{" "}
                       · {evidence.contentSha256} [{evidence.evidenceId}]
@@ -841,6 +855,9 @@ function V3Report({
       return labels("compliantResult");
     if (value === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT)
       return labels("nonCompliantResult");
+    // A rule the auditor could not settle must never read as "not applicable".
+    if (value === RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE)
+      return labels("insufficientEvidenceResult");
     return labels("notApplicable");
   };
   const scopes = repositories
@@ -946,7 +963,14 @@ function V3Report({
         <h2 id="report-section-result" className="text-lg font-semibold">
           {copy("sections.result")}
         </h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div
+          className={cn(
+            "grid grid-cols-2 gap-3",
+            model.summary.insufficientEvidence > 0
+              ? "sm:grid-cols-5"
+              : "sm:grid-cols-4",
+          )}
+        >
           <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
             <div className="text-xs text-muted-foreground">
               {labels("totalRules")}
@@ -971,6 +995,17 @@ function V3Report({
               {model.summary.applicableNonCompliant}
             </div>
           </div>
+          {/* Shown only when the auditor left rules unsettled, so ordinary reports keep their four-tile layout. */}
+          {model.summary.insufficientEvidence > 0 ? (
+            <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
+              <div className="text-xs text-muted-foreground">
+                {labels("insufficientEvidence")}
+              </div>
+              <div className="text-2xl font-semibold text-amber-600">
+                {model.summary.insufficientEvidence}
+              </div>
+            </div>
+          ) : null}
           <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
             <div className="text-xs text-muted-foreground">
               {labels("notApplicable")}
@@ -1032,8 +1067,16 @@ function V3Report({
             )}
         </div>
         <ReportRiskSection model={model} catalogRules={catalogRules} />
-        {model.summary.statement === "NO_NON_COMPLIANT_FINDINGS" ? (
+        {model.summary.statement ===
+        ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NO_NON_COMPLIANT_FINDINGS ? (
           <p className="text-sm font-medium">{labels("noNonCompliant")}</p>
+        ) : null}
+        {/* Never claim a clean result while some rules could not be determined. */}
+        {model.summary.statement ===
+        ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NO_NON_COMPLIANT_FINDINGS_WITH_UNDETERMINED_RULES ? (
+          <p className="text-sm font-medium">
+            {labels("noNonCompliantWithUndetermined")}
+          </p>
         ) : null}
         {model.summary.priorityIssues.length ? (
           <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
@@ -1174,6 +1217,7 @@ function V3Report({
                             <EvidenceSourceLocator
                               evidenceType={evidence.type}
                               safeLocator={evidence.safeLocator}
+                            documentProvenance={evidence.documentProvenance}
                               sourceContext={sourceContext}
                             />
                           </li>
@@ -1301,6 +1345,26 @@ function V3Report({
               />
               <Field label={labels("rationale")} value={detail.rationale} />
             </div>
+            {/* What the auditor could not establish for each undetermined criterion, and what it checked. */}
+            {detail.criterionDecisions.some((criterion) => criterion.gap) ? (
+              <div data-slot="report-undetermined-criteria">
+                <h4 className="text-xs text-muted-foreground">
+                  {labels("undeterminedCriteria")}
+                </h4>
+                <ul className="flex flex-col gap-2">
+                  {detail.criterionDecisions.map((criterion) =>
+                    criterion.gap ? (
+                      <li key={criterion.criterionId} className="space-y-1">
+                        <p className="text-sm">
+                          {criterion.statement} · {criterion.rationale}
+                        </p>
+                        <CriterionGapNotice gap={criterion.gap} />
+                      </li>
+                    ) : null,
+                  )}
+                </ul>
+              </div>
+            ) : null}
             {model.riskAssessment.findings
               .filter(
                 (finding) =>
@@ -1420,6 +1484,7 @@ function V3Report({
                       <EvidenceSourceLocator
                         evidenceType={evidence.type}
                         safeLocator={evidence.safeLocator}
+                            documentProvenance={evidence.documentProvenance}
                         sourceContext={sourceContext}
                       />
                     </li>
@@ -1608,20 +1673,24 @@ export function AssessmentReportView({
           <p className="text-sm text-muted-foreground">
             {resolveAppMessage("pages.assessmentWorkspace.report.interimBody")}
           </p>
-          <Button
-            type="button"
-            size="sm"
-            disabled={generateReport.isPending}
-            onClick={() => generateReport.mutate()}
-            data-report-action="generate-partial"
-          >
-            <FileTextIcon aria-hidden="true" />
-            {resolveAppMessage(
-              generateReport.isPending
-                ? "pages.assessmentWorkspace.report.generatingReport"
-                : "pages.assessmentWorkspace.report.generateReport",
-            )}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              disabled={generateReport.isPending}
+              onClick={() => generateReport.mutate()}
+              data-report-action="generate-partial"
+            >
+              <FileTextIcon aria-hidden="true" />
+              {resolveAppMessage(
+                generateReport.isPending
+                  ? "pages.assessmentWorkspace.report.generatingReport"
+                  : "pages.assessmentWorkspace.report.generateReport",
+              )}
+            </Button>
+            {/* Allow exporting recorded agent activity even before generating a final report artifact. */}
+            <AgentLogDownloadLink assessmentId={assessmentId} />
+          </div>
           {generateReport.isError ? (
             <Alert variant="destructive">
               <AlertDescription>
@@ -1680,6 +1749,7 @@ export function AssessmentReportView({
           assessmentId={assessmentId}
           artifactId={model.header.artifactId}
           pdfSupported
+          agentLogSupported
         />
       </header>
       {embedded ? null : (

@@ -4,6 +4,7 @@ import type {
   AssessmentProvenanceArtifact,
   RuleAuditCatalog,
 } from "@lcsp/contracts/assessment-domain";
+import { ASSESSMENT_EVIDENCE_TYPES, repositoryDocumentEvidencePayloadSchema, formatRepositoryDocumentSafeLocator } from "@lcsp/contracts/assessment-domain";
 import {
   legalDocumentDisplayName,
   type ActiveLegalLibrary,
@@ -12,9 +13,11 @@ import type { DecisionTurn } from "../types/conversation.types";
 import type {
   LegalRuleCitationItem,
   LegalRuleEvidenceItem,
+  LegalRuleHumanExchange,
   LegalRulePresentationModel,
 } from "../types/legal-rule-output.types";
 import { copy } from "./conversation-copy";
+import { selectedAnswerLabel } from "./structured-answer-mode";
 
 /**
  * Business purpose: Normalize known safe PDF extraction artifacts (gazette running headers and excess blank lines) for customer-readable display without altering immutable original text, hashes, or ambiguous token spacing.
@@ -181,6 +184,43 @@ export function evidenceRoleText(
 }
 
 /**
+ * Business purpose: Reconnect a customer-answer evidence record with the question that produced it, so the customer can follow why they were asked and what they replied.
+ *
+ * Business rules:
+ * - The question, the reason, what was checked and the effect come from the recorded request; nothing is rewritten or invented.
+ * - A discovery-interview answer carries its own question, because it was not raised as a request.
+ * - A choice answer is shown by the label the customer picked, not the stored option value.
+ *
+ * Execution flow:
+ * 1. Find the recorded request named by the evidence.
+ * 2. Take the question from that request, or from the evidence itself.
+ * 3. Resolve the reply to its choice labels when it was a choice question.
+ *
+ * Failure cases:
+ * - Evidence without a recorded question returns undefined, so it is shown as before.
+ *
+ * Side effects:
+ * - Pure and read-only; nothing is stored or sent.
+ */
+export function humanExchangeOf(
+  payload: Record<string, unknown>,
+  requests: AssessmentProvenanceArtifact["humanResolutions"],
+): LegalRuleHumanExchange | undefined {
+  const request = requests.find((item) => item.requestId === payload.requestId);
+  const question = request?.question ?? payload.question;
+  if (typeof question !== "string") return undefined;
+  const reply = payload.answer ?? payload.rawAnswer;
+  const raw = typeof reply === "string" ? reply : null;
+  return {
+    question,
+    neededFact: request?.unresolvedFact ?? null,
+    checked: request?.resolutionAttempts ?? [],
+    impact: request?.decisionImpact ?? [],
+    answer: selectedAnswerLabel(request, raw) ?? raw,
+  };
+}
+
+/**
  * Business purpose:
  * Transform raw decision record, rule catalog, legal library, and provenance into an Enterprise LegalTech presentation model.
  *
@@ -302,6 +342,8 @@ export function buildLegalRulePresentationModel(params: {
     outcome: criterion.outcome,
     rationale: criterion.rationale,
     referencesCount: criterion.references.length,
+    // Keep the recorded gap so an undetermined criterion shows what was missing and what was checked.
+    ...(criterion.gap ? { gap: criterion.gap } : {}),
   }));
 
   // Evidence mapping
@@ -334,12 +376,25 @@ export function buildLegalRulePresentationModel(params: {
           endLine?: number;
           excerpt?: string;
           scopes?: Array<string | { kind?: string; path?: string } | null>;
-          queries?: Array<{ tool: string; query: string; resultCount: number }>;
+          queries?: LegalRuleEvidenceItem["queries"];
         };
+        const document = accepted.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+          ? repositoryDocumentEvidencePayloadSchema.safeParse(accepted.payload) : null;
         evidenceList.push({
           evidenceId: accepted.evidenceId,
+          assessmentId: accepted.assessmentId,
           type: accepted.type,
+          ...(accepted.type === ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER
+            ? {
+                exchange: humanExchangeOf(
+                  accepted.payload,
+                  provenance?.humanResolutions ?? [],
+                ),
+              }
+            : {}),
           repositoryKey: accepted.repositoryKey ?? null,
+          repositoryCommit: accepted.repositoryCommit,
+          ...(document?.success ? { documentProvenance: document.data } : {}),
           path: payload.path ?? null,
           startLine: payload.startLine ?? null,
           endLine: payload.endLine ?? null,
@@ -397,7 +452,7 @@ export function buildLegalRulePresentationModel(params: {
     evidenceList.length > 0
       ? evidenceList
           .map((e) =>
-            e.path
+            e.documentProvenance ? formatRepositoryDocumentSafeLocator(e.documentProvenance) : e.path
               ? `${e.path}${e.startLine ? `:${e.startLine}-${e.endLine}` : ""}`
               : e.evidenceId,
           )

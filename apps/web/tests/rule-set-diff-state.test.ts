@@ -131,4 +131,13 @@ describe("activation rejection helpers", () => {
     assert.equal(isRemovalAcknowledgementRejection(new ApiRequestError("OTHER")), false);
     assert.equal(isRemovalAcknowledgementRejection(undefined), false);
   });
+  it("shows the outdated-source message without treating it as an acknowledgement rejection", () => {
+    // Re-reading the removal preview cannot fix a catalog built on an outdated source.
+    const outdated = new ApiRequestError(LEGAL_RULE_CATALOG_ERRORS.SOURCE_NOT_ACTIVE);
+    assert.equal(
+      resolveActivationFailureMessage(outdated, "generic"),
+      resolveAppMessage("pages.complianceRuleSets.diff.sourceNotActive"),
+    );
+    assert.equal(isRemovalAcknowledgementRejection(outdated), false);
+  });
 });

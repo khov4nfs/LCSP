@@ -10,6 +10,7 @@ import pytest
 from tools.common.capabilities.platform.api_client import WorkerCallbackError
 from tools.common.capabilities.agent_runtime.boundary import NonRetryableAgentBoundaryError
 from tools.common.capabilities.agent_runtime.rabbitmq_consumer import boundary_bindings
+from tools.legal.discovery.adapters.congbao import CongBaoAdapter
 from tools.legal.discovery.boundary import LEGAL_DISCOVERY_RUN_COMMAND, LegalDiscoveryBoundary
 from tools.legal.discovery.http_client import SourceRejectedError, SourceUnavailableError
 from tools.legal.discovery.models import DiscoveryPage, RawCandidate, UpdateObservation
@@ -74,6 +75,30 @@ def api_with_state(cursor: str | None = None) -> MagicMock:
 
 def discover_message() -> dict:
     return {"source": "CONG_BAO", "jobKind": "DISCOVER"}
+
+
+def test_discover_bootstraps_an_existing_rss_cursor_once() -> None:
+    # An installation may already have read RSS before the baseline was introduced.
+    api = api_with_state("2026-12-01")
+    api.get_discovery_job_state.return_value["bootstrapCompletedAt"] = None
+    adapter = MagicMock(spec=CongBaoAdapter)
+    adapter.discover.return_value = DiscoveryPage((), "2026-12-01")
+    baseline = raw("old", "Chương trình chuyên ngành")
+    adapter.discover_baseline = MagicMock(return_value=(baseline,))
+
+    make_boundary(adapter, api).handle(discover_message(), "corr-1")
+
+    rss, bootstrap = (call.args[0] for call in api.post_discovery_page.call_args_list)
+    assert rss["nextCursor"] == "2026-12-01"
+    assert bootstrap["nextCursor"] is None
+    assert bootstrap["bootstrapCompleted"] is True
+    assert bootstrap["candidates"][0]["passedFilter"] is True
+    assert bootstrap["candidates"][0]["externalId"] == baseline.external_id
+
+    api.get_discovery_job_state.return_value["bootstrapCompletedAt"] = "2026-12-09T00:00:00.000Z"
+    make_boundary(adapter, api).handle(discover_message(), "corr-2")
+    adapter.discover_baseline.assert_called_once()
+    assert api.post_discovery_page.call_count == 3
 
 
 def test_discover_posts_candidates_and_next_cursor_in_one_call() -> None:

@@ -98,4 +98,78 @@ describe("Assessment pinned legal source chunks", () => {
     expect(response.document.title).toBe(DOCUMENT_TITLE);
     expect(response.version).toBe("legal-library.v3");
   });
+
+  it("forwards search to listChunks and skips locator page-jumping while searching", async () => {
+    const tx = {
+      assessment: {
+        findUnique: jest.fn(() =>
+          Promise.resolve({
+            ownerId: OWNER,
+            domainCase: { ruleSetVersionId: RULE_SET },
+          }),
+        ),
+      },
+      complianceRuleSetVersion: {
+        findUnique: jest.fn(() =>
+          Promise.resolve({ legalSourceVersionId: SOURCE_VERSION }),
+        ),
+      },
+      legalSourceVersion: {
+        findUnique: jest.fn(() =>
+          Promise.resolve({ version: "legal-library.v3" }),
+        ),
+      },
+      legalSourceDocument: {
+        findFirst: jest.fn(() =>
+          Promise.resolve({
+            id: DOCUMENT_ROW,
+            documentId: "DOC-1",
+            title: DOCUMENT_TITLE,
+            sourceUrl: null,
+            sourceEffectStatus: null,
+            effectiveDate: null,
+            originalFileName: null,
+            blobSha256: null,
+            _count: { chunks: 50 },
+          }),
+        ),
+      },
+      legalDocumentChunk: {
+        findMany: jest.fn(() =>
+          Promise.resolve([{ locator: "art-1" }, { locator: "art-27::cl-1" }]),
+        ),
+      },
+    };
+    const listChunks = jest.fn((args: unknown) => {
+      void args;
+      return Promise.resolve({ items: [], total: 0, page: 1, pageSize: 25 });
+    });
+    const handler = new GetAssessmentPinnedLegalSourceChunksHandler(
+      {
+        $transaction: (work: (client: typeof tx) => Promise<unknown>) =>
+          work(tx),
+      } as unknown as PrismaService,
+      { listChunks } as unknown as LegalSourceDocumentService,
+    );
+
+    await handler.execute(
+      new GetAssessmentPinnedLegalSourceChunksQuery(
+        ASSESSMENT,
+        DOCUMENT_ROW,
+        actor,
+        1,
+        25,
+        "art-27::cl-1",
+        "correlation",
+        "Điều 40",
+      ),
+    );
+
+    expect(tx.legalDocumentChunk.findMany).not.toHaveBeenCalled();
+    expect(listChunks).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: { page: 1, pageSize: 25, search: "Điều 40" },
+      }),
+    );
+  });
 });

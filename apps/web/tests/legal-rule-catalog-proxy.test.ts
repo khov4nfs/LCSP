@@ -350,3 +350,71 @@ test("GET source provision identities and POST batch import are proxied and vali
     globalThis.fetch = originalFetch;
   }
 });
+
+test("POST carry-forward forwards a valid body, validates the report and refuses an invalid body before upstream", async () => {
+  const originalFetch = globalThis.fetch;
+  const baseCatalogId = "00000000-0000-4000-8000-000000000003";
+  const report = {
+    baseCatalogVersionId: baseCatalogId,
+    targetCatalogVersionId: savedRuleId,
+    dryRun: true,
+    counts: {
+      CARRIED: 0,
+      ALREADY_CURRENT: 0,
+      NEEDS_PREPARATION: 0,
+      NOT_PORTABLE: 0,
+      UNMATCHED: 0,
+    },
+    rules: [],
+    newProvisionCount: 0,
+    newProvisions: [],
+  };
+  let upstreamCalls = 0;
+  let requestedPath: string | undefined;
+  let forwardedBody: unknown;
+  globalThis.fetch = async (input, init) => {
+    upstreamCalls += 1;
+    requestedPath = new URL(String(input)).pathname;
+    forwardedBody = JSON.parse(String(init?.body));
+    return Response.json({ ok: true, data: report });
+  };
+  const send = (body: unknown) =>
+    proxyLegalRuleCatalog(
+      new NextRequest(
+        `http://localhost/api/admin/legal-rule-catalog/${savedRuleId}/carry-forward`,
+        {
+          method: "POST",
+          headers: {
+            cookie: sessionCookie,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(body),
+        },
+      ),
+      context([savedRuleId, "carry-forward"]),
+    );
+
+  try {
+    const accepted = await send({
+      baseCatalogVersionId: baseCatalogId,
+      dryRun: true,
+    });
+    assert.equal(accepted.status, 200);
+    assert.equal(
+      requestedPath,
+      `/admin/legal-rule-catalog/${savedRuleId}/carry-forward`,
+    );
+    assert.deepEqual(forwardedBody, {
+      baseCatalogVersionId: baseCatalogId,
+      dryRun: true,
+    });
+    assert.equal(upstreamCalls, 1);
+
+    // A body that names no base catalog is refused by the BFF without an upstream call.
+    const rejected = await send({ dryRun: true });
+    assert.equal(rejected.status, 422);
+    assert.equal(upstreamCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

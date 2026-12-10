@@ -60,7 +60,6 @@ DEFAULT_MAX_DISCOVERY_TOTAL_BYTES = 64 * 1024 * 1024
 DEFAULT_MAX_DISCOVERY_GRAPH_TRACES = 50
 DEFAULT_DISCOVERY_GRAPH_TRACE_DEPTH = 3
 DEFAULT_DISCOVERY_GRAPH_RESULT_LIMIT = 100
-DEFAULT_DISCOVERY_GRAPH_OUTPUT_TOKENS = 4_000
 _TMP_SCANNER_PATH = "/tmp/.lcsp_scanner.py"
 
 PROFILE_COLLECTION_LIMITS: Mapping[str, int] = {
@@ -1877,91 +1876,6 @@ def _append_range_gap(source_range: dict[str, Any], detail: str) -> None:
     gaps[-1] = "Additional graph coverage gaps were omitted at the range contract limit."
 
 
-def _parse_last_json_object(output: str) -> dict[str, Any] | None:
-    """Business purpose:
-    Extract the structured Codebase Memory result from bounded CLI output.
-
-    Business rules:
-    - Accept only a JSON object emitted on a complete output line.
-    - Ignore diagnostic lines without interpreting them as graph evidence.
-
-    Execution flow:
-    1. Walk non-empty output lines from last to first.
-    2. Decode candidate object lines.
-    3. Return the first valid object.
-
-    Failure cases:
-    - Missing or malformed JSON returns None so the caller records a coverage gap.
-
-    Side effects:
-    - Pure parsing without persistence or source access.
-    """
-    for line in reversed([line.strip() for line in output.splitlines() if line.strip()]):
-        if not (line.startswith("{") and line.endswith("}")):
-            continue
-        try:
-            parsed = json.loads(line)
-        except (TypeError, ValueError):
-            continue
-        if isinstance(parsed, dict):
-            return parsed
-    return None
-
-
-def _parse_graph_trace_table(table: Any) -> tuple[list[str], bool] | None:
-    """Business purpose:
-    Convert Codebase Memory grouped caller/callee rows into bounded qualified names.
-
-    Business rules:
-    - Require the documented grouped-table shape with explicit columns and groups.
-    - Keep exact names up to 500 characters and at most 100 unique entries.
-
-    Execution flow:
-    1. Locate the name column.
-    2. Combine each group's qualified-name prefix with its name cell.
-    3. Sort, deduplicate and bound the collected names.
-
-    Failure cases:
-    - Unrecognized table shapes return None; invalid or excess rows mark the result truncated.
-
-    Side effects:
-    - Pure parsing without graph or discovery mutation.
-    """
-    if not isinstance(table, dict):
-        return None
-    columns = table.get("cols")
-    groups = table.get("groups")
-    if not isinstance(columns, list) or not isinstance(groups, list) or "name" not in columns:
-        return None
-    name_index = columns.index("name")
-    names: set[str] = set()
-    omitted = False
-    for group in groups:
-        if not isinstance(group, dict) or not isinstance(group.get("rows"), list):
-            return None
-        prefix = group.get("qn_prefix", "")
-        if not isinstance(prefix, str):
-            return None
-        for row in group["rows"]:
-            if not isinstance(row, list) or name_index >= len(row) or not isinstance(row[name_index], str):
-                omitted = True
-                continue
-            name = row[name_index].strip()
-            if not name:
-                omitted = True
-                continue
-            qualified_name = f"{prefix}.{name}" if prefix else name
-            if len(qualified_name) > 500:
-                omitted = True
-                continue
-            names.add(qualified_name)
-    ordered = sorted(names)
-    if len(ordered) > DEFAULT_DISCOVERY_GRAPH_RESULT_LIMIT:
-        omitted = True
-        ordered = ordered[:DEFAULT_DISCOVERY_GRAPH_RESULT_LIMIT]
-    return ordered, omitted
-
-
 def _finalize_graph_enriched_discovery(discovery: dict[str, Any]) -> dict[str, Any]:
     """Business purpose:
     Rebind graph-enriched discovery content to its integrity identity and coverage ledger.
@@ -2007,11 +1921,11 @@ def _enrich_repository_discovery_from_graph(
     *,
     execute: Callable[..., Any],
     max_traces: int = DEFAULT_MAX_DISCOVERY_GRAPH_TRACES,
-    graph_project: str | None = None,
+    graph_receipt: Any | None = None,
     graph_path_prefix: str = "",
 ) -> dict[str, Any]:
     """Business purpose:
-    Reuse the pinned Codebase Memory index to prioritize cross-file callers and callees
+    Reuse the pinned Graphify index to prioritize cross-file callers and callees
     for discovered AI invocation symbols.
 
     Business rules:
@@ -2035,7 +1949,7 @@ def _enrich_repository_discovery_from_graph(
     - Excess trace candidates or graph rows are truncated explicitly, never interpreted as absence.
 
     Side effects:
-    - Executes bounded read-only Codebase Memory queries and returns an enriched in-memory copy.
+    - Executes bounded read-only Graphify queries and returns an enriched in-memory copy.
     """
     if max_traces <= 0:
         raise ValueError("max_traces must be positive")
@@ -2050,9 +1964,9 @@ def _enrich_repository_discovery_from_graph(
         return _finalize_graph_enriched_discovery(enriched)
 
     graph_version = enriched.get("graphIndexVersion")
-    if graph_version == "UNAVAILABLE":
+    if graph_version == "UNAVAILABLE" or graph_receipt is None:
         detail = (
-            "Codebase Memory graph was unavailable; static callers and runtime "
+            "Graphify graph was unavailable; static callers and runtime "
             "reachability remain unresolved."
         )
         for source_range in relevant_ranges:
@@ -2107,10 +2021,12 @@ def _enrich_repository_discovery_from_graph(
         )
         ordered_candidates = ordered_candidates[:max_traces]
 
-    from .codebase_memory import CODEBASE_MEMORY_PROJECT, codebase_memory_cli
+    from types import SimpleNamespace
+
+    from .graphify_retrieval import trace_graphify
 
     unresolved_edge = (
-        "Codebase Memory static CALLS edges do not establish dependency-injection, interface, async-job, "
+        "Graphify static CALLS edges do not establish dependency-injection, interface, async-job, "
         "event-handler, dynamic-configuration, or production-runtime reachability."
     )
     _append_discovery_gap(
@@ -2120,31 +2036,16 @@ def _enrich_repository_discovery_from_graph(
         detail=unresolved_edge,
     )
     for (path, symbol), source_ranges in ordered_candidates:
-        command = codebase_memory_cli(
-            "trace_path",
-            {
-                "project": graph_project or CODEBASE_MEMORY_PROJECT,
-                "function_name": symbol,
-                "file_path": f"{graph_path_prefix}{path}",
-                "direction": "both",
-                "depth": DEFAULT_DISCOVERY_GRAPH_TRACE_DEPTH,
-                "format": "json",
-                "limit": DEFAULT_DISCOVERY_GRAPH_RESULT_LIMIT,
-                "max_output_tokens": DEFAULT_DISCOVERY_GRAPH_OUTPUT_TOKENS,
-            },
-        )
         try:
-            result = execute(command, timeout=30)
+            payload = trace_graphify(
+                SimpleNamespace(execute=execute), graph_receipt, f"{graph_path_prefix}{path}", symbol,
+                depth=DEFAULT_DISCOVERY_GRAPH_TRACE_DEPTH, limit=DEFAULT_DISCOVERY_GRAPH_RESULT_LIMIT,
+            )
         except Exception:
-            result = None
-        output = str(getattr(result, "output", "") or "") if result is not None else ""
-        exit_code = getattr(result, "exit_code", 1) if result is not None else 1
-        payload = _parse_last_json_object(output) if exit_code == 0 else None
-        callers_result = _parse_graph_trace_table(payload.get("callers")) if payload else None
-        callees_result = _parse_graph_trace_table(payload.get("callees")) if payload else None
-        if callers_result is None or callees_result is None:
+            payload = None
+        if payload is None or payload["status"] != "CANDIDATES":
             detail = (
-                f"Codebase Memory could not return a structured caller/callee trace for {path}:{symbol}; "
+                f"Graphify could not return a structured caller/callee trace for {path}:{symbol}; "
                 "runtime reachability remains unresolved."
             )
             for source_range in source_ranges:
@@ -2158,25 +2059,9 @@ def _enrich_repository_discovery_from_graph(
             )
             continue
 
-        callers, callers_truncated = callers_result
-        callees, callees_truncated = callees_result
-        callers_total = payload.get("callers_total")
-        callees_total = payload.get("callees_total")
-        callers_relation = payload.get("callers_total_relation")
-        callees_relation = payload.get("callees_total_relation")
-        graph_reported_truncation = payload.get("truncated") is True
-        callers_truncated = (
-            callers_truncated
-            or (isinstance(callers_total, int) and callers_total > len(callers))
-            or callers_relation not in {None, "eq"}
-            or graph_reported_truncation
-        )
-        callees_truncated = (
-            callees_truncated
-            or (isinstance(callees_total, int) and callees_total > len(callees))
-            or callees_relation not in {None, "eq"}
-            or graph_reported_truncation
-        )
+        callers = payload["callers"]
+        callees = payload["callees"]
+        callers_truncated = callees_truncated = payload["truncated"]
         for source_range in source_ranges:
             source_range["callers"] = callers
             source_range["callees"] = callees
@@ -2951,7 +2836,7 @@ def ensure_repository_discovery(
     workspace_path: Path | str = "/workspace/repository",
     graph_index_version: str = "UNAVAILABLE",
     discovery_path: str = REPOSITORY_DISCOVERY_PATH,
-    graph_project: str | None = None,
+    graph_receipt: Any | None = None,
     graph_path_prefix: str = "",
 ) -> dict[str, Any]:
     """Business purpose:
@@ -2966,7 +2851,7 @@ def ensure_repository_discovery(
     1. Validate scope and current scanner signature, then inspect the cached runtime artifact.
     2. Reuse only a fully valid artifact bound to the current signature and immutable coordinates.
     3. Otherwise execute discovery inside the sandbox, or use local traversal only for non-executing test backends.
-    4. Reuse the pinned Codebase Memory graph for bounded caller/callee priorities when available.
+    4. Reuse the pinned Graphify graph for bounded caller/callee priorities when available.
     5. Validate and write the new artifact marker for deterministic reuse.
 
     Failure cases:
@@ -3031,7 +2916,8 @@ def ensure_repository_discovery(
             f"--graph-index-version {shlex.quote(graph_index_version)}"
         )
         try:
-            result = execute(command, timeout=300)
+            # No exec limit: scanning grows with the repository.
+            result = execute(command, timeout=0)
         except Exception as err:
             raise RuntimeError(f"Docker sandbox repository discovery execution failed: {err}") from err
         exit_code = getattr(result, "exit_code", getattr(result, "returncode", None))
@@ -3062,7 +2948,7 @@ def ensure_repository_discovery(
         discovered = _enrich_repository_discovery_from_graph(
             discovered,
             execute=execute,
-            graph_project=graph_project,
+            graph_receipt=graph_receipt,
             graph_path_prefix=graph_path_prefix,
         )
 
@@ -3321,7 +3207,8 @@ def ensure_repository_profile(
             f"{prefix_flag}"
         )
         try:
-            res = execute(cmd, timeout=300)
+            # No exec limit: scanning grows with the repository.
+            res = execute(cmd, timeout=0)
         except Exception as err:
             raise RuntimeError(f"Docker sandbox repository pre-scan execution failed: {err}") from err
 
@@ -3399,7 +3286,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--graph-index-version",
         default="UNAVAILABLE",
-        help="Pinned Codebase Memory index stamp for discovery cache identity",
+        help="Pinned Graphify index stamp for discovery cache identity",
     )
     parsed_args = parser.parse_args()
 

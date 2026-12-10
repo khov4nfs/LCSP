@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import React, { act } from "react";
-import { ASSESSMENT_EVIDENCE_TYPES } from "@lcsp/contracts/assessment-domain";
-import { render } from "./support/dom.ts";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  ASSESSMENT_EVIDENCE_TYPES,
+  HUMAN_RESOLUTION_CONTROL_TYPES,
+} from "@lcsp/contracts/assessment-domain";
+import { buttons, click, render, settle } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { EvidenceRelationshipViewer } from "../src/features/assessment-runtime/components/molecules/evidence-relationship-viewer.tsx";
+import { humanExchangeOf } from "../src/features/assessment-runtime/utils/legal-rule-presentation.ts";
 import type { LegalRuleEvidenceItem } from "../src/features/assessment-runtime/types/legal-rule-output.types.ts";
 
 const SOURCE: LegalRuleEvidenceItem = {
@@ -106,4 +111,195 @@ test("vi: copy is localized", () => {
   } finally {
     act(() => setAppLocale("en"));
   }
+});
+
+const REQUEST_ID = "33333333-3333-4333-8333-333333333333";
+const REQUESTS = [
+  {
+    requestId: REQUEST_ID,
+    controlType: HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT,
+    choices: [{ value: "yes_provider", label: "We ship it under our own brand" }],
+    question: "Who places the system on the market?",
+    unresolvedFact: "The code does not name a legal entity.",
+    resolutionAttempts: ["Read the confirmed code paths."],
+    decisionImpact: ["Decides whether the provider duty applies."],
+  },
+] as unknown as Parameters<typeof humanExchangeOf>[1];
+
+test("a customer answer is traced back to its question and shown by the chosen label", () => {
+  act(() => setAppLocale("en"));
+  const exchange = humanExchangeOf(
+    { requestId: REQUEST_ID, answer: "yes_provider" },
+    REQUESTS,
+  );
+  assert.equal(exchange?.answer, "We ship it under our own brand");
+  const answer: LegalRuleEvidenceItem = {
+    ...COVERAGE,
+    evidenceId: "44444444-4444-4444-8444-444444444444",
+    type: ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER,
+    queries: null,
+    scopes: null,
+    exchange,
+  };
+  const text =
+    render(
+      <EvidenceRelationshipViewer evidenceList={[answer]} hasEvidenceGap={false} />,
+    ).textContent ?? "";
+  for (const expected of [
+    /Who places the system on the market\?/,
+    /The code does not name a legal entity\./,
+    /Read the confirmed code paths\./,
+    /Decides whether the provider duty applies\./,
+    /We ship it under our own brand/,
+  ])
+    assert.match(text, expected);
+  assert.doesNotMatch(text, /Technical Evidence|decision\.exchange|yes_provider/);
+});
+
+test("a discovery-interview answer carries its own question; unlinked evidence has no exchange", () => {
+  const own = humanExchangeOf(
+    { question: "What is the product for?", rawAnswer: "Triage" },
+    [],
+  );
+  assert.deepEqual(
+    [own?.question, own?.answer, own?.checked],
+    ["What is the product for?", "Triage", []],
+  );
+  assert.equal(humanExchangeOf({ requestId: REQUEST_ID }, []), undefined);
+});
+
+test("search coverage says plainly that no matched code was kept", () => {
+  act(() => setAppLocale("en"));
+  assert.match(viewer().textContent ?? "", /not the matched code/);
+});
+
+test("the evidence the customer opened is the one marked", () => {
+  act(() => setAppLocale("en"));
+  const marked = render(
+    <EvidenceRelationshipViewer
+      evidenceList={[SOURCE, COVERAGE]}
+      hasEvidenceGap={false}
+      focusedEvidenceId={COVERAGE.evidenceId}
+    />,
+  ).querySelectorAll("[data-focused]");
+  assert.deepEqual(
+    [...marked].map((node) => node.id),
+    [`evidence-${COVERAGE.evidenceId}`],
+  );
+});
+
+const RECORDED: LegalRuleEvidenceItem = {
+  ...COVERAGE,
+  assessmentId: "33333333-3333-4333-8333-333333333333",
+  queries: [
+    {
+      tool: "grep",
+      query: "gambl",
+      resultCount: 2,
+      matches: [
+        { path: "src/a.ts", startLine: 4, endLine: 5 },
+        { path: "src/b.ts" },
+      ],
+    },
+  ],
+};
+
+async function withExcerptServer(run: (calls: string[]) => Promise<void>) {
+  const original = globalThis.fetch;
+  const calls: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    calls.push(String(input));
+    return Response.json({
+      ok: true,
+      data: {
+        path: "src/a.ts",
+        repositoryKey: "video",
+        repositoryCommit: "a".repeat(40),
+        firstLine: 3,
+        highlight: { startLine: 4, endLine: 5 },
+        lines: ["before", "const odds = 1;", "gamble(odds);", "after"],
+      },
+    });
+  }) as typeof fetch;
+  try {
+    await run(calls);
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+const withQueries = (node: React.ReactElement) => (
+  <QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>
+);
+
+test("a search record lists where it matched and reads code only when opened", async () => {
+  act(() => setAppLocale("en"));
+  await withExcerptServer(async (calls) => {
+    const view = render(
+      withQueries(
+        <EvidenceRelationshipViewer
+          evidenceList={[RECORDED]}
+          hasEvidenceGap={false}
+        />,
+      ),
+    );
+    await settle();
+    assert.equal(calls.length, 0);
+    assert.match(view.textContent ?? "", /src\/a\.ts:4-5/);
+    assert.doesNotMatch(view.textContent ?? "", /did not keep|only the terms/i);
+
+    click(
+      buttons(view).find((item) => item.textContent === "src/b.ts") ?? null,
+    );
+    await settle();
+    assert.equal(
+      calls[0],
+      "/api/assessments/33333333-3333-4333-8333-333333333333/evidence/22222222-2222-4222-8222-222222222222/source?query=0&match=1",
+    );
+  });
+});
+
+test("the evidence the customer opened shows its first matched code without a click", async () => {
+  act(() => setAppLocale("en"));
+  await withExcerptServer(async (calls) => {
+    const view = render(
+      withQueries(
+        <EvidenceRelationshipViewer
+          evidenceList={[RECORDED]}
+          hasEvidenceGap={false}
+          focusedEvidenceId={RECORDED.evidenceId}
+        />,
+      ),
+    );
+    await settle();
+    assert.equal(calls.length, 1);
+    assert.match(calls[0]!, /query=0&match=0$/);
+    const marked = [...view.querySelectorAll("[data-highlighted]")].map(
+      (line) => line.textContent,
+    );
+    assert.deepEqual(marked, ["4const odds = 1;", "5gamble(odds);"]);
+  });
+});
+
+
+
+test("document evidence uses original page locator and links only to its pinned snapshot", () => {
+  act(() => setAppLocale("en"));
+  const evidence: LegalRuleEvidenceItem = {
+    ...SOURCE, type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT,
+    path: "docs/policy.pdf", startLine: null, endLine: null,
+    repositoryCommit: SOURCE_CONTEXT.commitSha,
+    documentProvenance: {
+      path: "docs/policy.pdf", snapshotId: "snapshot-1",
+      locator: { kind: "PDF_PAGE", page: 2 },
+      originalSha256: "sha256:" + "b".repeat(64),
+      extractor: "pypdf/6.21.4/lcsp-document-evidence-v1",
+    },
+  };
+  const view = render(<EvidenceRelationshipViewer evidenceList={[evidence]} hasEvidenceGap={false} sourceContext={{ ...SOURCE_CONTEXT, snapshotId: "snapshot-1" }} />);
+  assert.match(view.textContent ?? "", /Original repository document/);
+  assert.match(view.textContent ?? "", /pdf-page:2/);
+  assert.equal(view.querySelector("a")?.getAttribute("href"), "https://github.com/acme/video/blob/" + SOURCE_CONTEXT.commitSha + "/docs/policy.pdf");
+  const wrong = render(<EvidenceRelationshipViewer evidenceList={[evidence]} hasEvidenceGap={false} sourceContext={{ ...SOURCE_CONTEXT, snapshotId: "wrong" }} />);
+  assert.equal(wrong.querySelector("a"), null);
 });

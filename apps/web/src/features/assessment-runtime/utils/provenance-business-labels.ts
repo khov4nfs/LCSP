@@ -53,6 +53,7 @@ const FACT_AUTHORITY_LABELS: Readonly<Record<string, BiLabel>> = {
 
 const EVIDENCE_TYPE_LABELS: Readonly<Record<string, BiLabel>> = {
   REPOSITORY_SOURCE: { vi: "Mã nguồn kho lưu trữ", en: "Repository source" },
+  REPOSITORY_DOCUMENT: { vi: "Tài liệu gốc trong kho lưu trữ", en: "Original repository document" },
   SEARCH_COVERAGE: { vi: "Phạm vi quét mã nguồn", en: "Repository search coverage" },
   HUMAN_ANSWER: { vi: "Câu trả lời của khách hàng", en: "Customer answer" },
 };

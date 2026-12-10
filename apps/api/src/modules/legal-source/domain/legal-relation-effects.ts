@@ -2,7 +2,7 @@ import { LegalEffectStatus } from "@prisma/client";
 import {
   LEGAL_RELATION_EFFECT_STATES as E,
   LEGAL_RELATION_KINDS as K,
-  LEGAL_RELATION_REVIEWABLE_KINDS,
+  LEGAL_RELATION_AUTO_CONFIRMED_KINDS,
   LEGAL_RELATION_REVIEW_STATES as S,
   type LegalRelationEffectState,
   type LegalRelationGranularity,
@@ -69,19 +69,20 @@ export const legalRelationSourceRef = (relationId: string): string =>
   `legal-relation:${relationId}`;
 
 /**
- * Business purpose: Decide the review state of a derived legal relation so repeals, replacements and amendments
- * take legal effect automatically and an administrator only intervenes to reject one that is wrong.
+ * Business purpose: Decide the review state of a derived legal relation so repeals and replacements take legal
+ * effect automatically, while an amendment that rewrites wording waits for an administrator's confirmation.
  *
  * Business rules:
  * - A stored administrator decision (CONFIRMED or REJECTED) always wins over the default.
- * - Without a decision, AMENDS, REPEALS and REPLACES are treated as CONFIRMED; rejecting is the opt-out.
+ * - Without a decision, REPEALS and REPLACES are treated as CONFIRMED; rejecting is the opt-out.
+ * - Without a decision, AMENDS stays SUGGESTED: a wrongly read amendment would silently rewrite an obligation.
  * - Informational kinds (LEGAL_BASIS, IMPLEMENTS, CITES) need no review and stay SUGGESTED.
  * - The effect planner still applies its own guards (resolved target, acting effective date, manual status), so
  *   auto-confirmation never repeals anything that a confirmed relation could not repeal.
  *
  * Execution flow:
  * 1. Return the administrator's decision when one exists.
- * 2. Otherwise return CONFIRMED for a reviewable kind and SUGGESTED for an informational kind.
+ * 2. Otherwise return CONFIRMED for an auto-confirmed kind and SUGGESTED for every other kind.
  *
  * Failure cases:
  * - Nothing is thrown; an unknown kind falls into the informational default and cannot change legal effect.
@@ -94,7 +95,7 @@ export const resolveRelationReviewState = (
   decision: LegalRelationReviewState | null | undefined,
 ): LegalRelationReviewState =>
   decision ??
-  (LEGAL_RELATION_REVIEWABLE_KINDS.has(kind) ? S.CONFIRMED : S.SUGGESTED);
+  (LEGAL_RELATION_AUTO_CONFIRMED_KINDS.has(kind) ? S.CONFIRMED : S.SUGGESTED);
 
 export interface RelationEffectCounts {
   active: number;

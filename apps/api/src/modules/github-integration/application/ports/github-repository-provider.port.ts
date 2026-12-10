@@ -70,6 +70,16 @@ export interface GitHubRepositoryProviderPort {
     repositoryFullName: string,
     allowCanonicalRename?: boolean,
   ): Promise<GitHubRepositoryMetadata>;
+  /**
+   * One text file at an exact commit, for showing evidence on demand. Absent when the provider
+   * cannot read a single file; callers then show the location only.
+   */
+  readTextFile?(
+    credential: CredentialLease,
+    repositoryFullName: string,
+    commitSha: string,
+    path: string,
+  ): Promise<string>;
   resolveCommit(
     credential: CredentialLease,
     repositoryFullName: string,

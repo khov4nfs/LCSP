@@ -6,6 +6,7 @@ import { LegalDocumentGraphController } from "./presentation/http/legal-document
 import { OutboxModule } from "../../platform/outbox/outbox.module.js";
 import { GetActiveLegalSourceHandler } from "./application/queries/get-active-legal-source/get-active-legal-source.handler.js";
 import { CitationLocatorValidatorService } from "./application/services/citation-locator-validator.service.js";
+import { LegalEffectiveProvisionService } from "./application/services/legal-effective-provision.service.js";
 import { LegalRelationEffectsService } from "./application/services/legal-relation-effects.service.js";
 import { LegalRelationService } from "./application/services/legal-relation.service.js";
 import { LegalSourceAuthorityService } from "./application/services/legal-source-authority.service.js";
@@ -38,6 +39,7 @@ const Handlers = [GetActiveLegalSourceHandler];
   providers: [
     LegalDocumentGraphService,
     LegalRelationEffectsService,
+    LegalEffectiveProvisionService,
     LegalRelationService,
     ...Handlers,
     CitationLocatorValidatorService,
@@ -51,6 +53,7 @@ const Handlers = [GetActiveLegalSourceHandler];
   ],
   // All rule authoring paths share the same official-original admission provider.
   exports: [
+    LegalEffectiveProvisionService,
     LegalDocumentGraphService,
     LegalSourceAuthorityService,
     LegalSourceDocumentService,

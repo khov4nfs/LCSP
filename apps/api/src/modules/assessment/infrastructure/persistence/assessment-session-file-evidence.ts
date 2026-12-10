@@ -1,3 +1,4 @@
+import { ASSESSMENT_EVIDENCE_TYPES } from "@lcsp/contracts/assessment-domain";
 import { asRecord } from "@lcsp/contracts/shared/type-guards";
 
 type SessionSourceEvidence = {
@@ -8,7 +9,8 @@ type SessionSourceEvidence = {
   lineEnd: number | null;
   excerptSha256: unknown;
   sourceExcerpt: unknown;
-  fileSha256: null;
+  fileSha256: string | null;
+  documentLocator?: unknown;
 };
 
 /**
@@ -47,10 +49,12 @@ export function summarizeSessionFileEvidence(
     if (!item) continue;
     const payload = asRecord(item.payload) ?? item;
     const path = payload.path ?? item.path;
-    const commitSha = payload.commitSha ?? item.commitSha ?? "";
+    const commitSha =
+      payload.commitSha ?? item.commitSha ?? item.repositoryCommit ?? "";
     const lineStart = payload.lineStart ?? item.lineStart ?? null;
     const lineEnd = payload.lineEnd ?? item.lineEnd ?? null;
-    const excerptSha256 = payload.excerptSha256 ?? item.excerptSha256 ?? null;
+    const excerptSha256 =
+      payload.excerptSha256 ?? item.excerptSha256 ?? item.contentSha256 ?? null;
     const sourceExcerpt = payload.sourceExcerpt ?? item.sourceExcerpt ?? null;
 
     if (path && typeof path === "string") {
@@ -63,7 +67,14 @@ export function summarizeSessionFileEvidence(
         lineEnd: typeof lineEnd === "number" ? lineEnd : null,
         excerptSha256,
         sourceExcerpt,
-        fileSha256: null,
+        fileSha256:
+          typeof payload.originalSha256 === "string" &&
+          item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+            ? payload.originalSha256
+            : null,
+        ...(item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+          ? { documentLocator: payload.locator }
+          : {}),
       });
     }
   }

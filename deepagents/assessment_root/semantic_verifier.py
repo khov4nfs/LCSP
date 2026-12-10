@@ -15,6 +15,7 @@ from typing import Any, Callable
 
 from assessment_root.evidence_policy import (
     DECISION_DISPOSITIONS,
+    EVIDENCE_SUFFICIENCY_STATUSES,
     evaluate_evidence_sufficiency,
 )
 from assessment_root.fact_resolution import has_conflicting_fact_polarity
@@ -200,6 +201,7 @@ def verify_rule_decision_proposal(
     - Conflict is derived from opposite-polarity referenced facts or contradictory criterion rationales.
     - Counterevidence is derived from explicit receipt or presence of ACCEPTED SEARCH_COVERAGE evidence.
     - Never returns AUTO_ACCEPT disposition when verification issues remain.
+    - A NOT_DETERMINED criterion is an abstention: it must name its gap and cite complete recorded search coverage, and the rule outcome must follow from the criteria (any NOT_MET is NON_COMPLIANT, else any NOT_DETERMINED is INSUFFICIENT_EVIDENCE). A clean abstention is accepted as a deferral, never as an auto-accepted conclusion.
 
     Execution flow:
     1. Validate evidence and confirmed-fact references, legal-context IDs against the rule's linked requirements, freshness, and excerpt hashes.
@@ -208,6 +210,7 @@ def verify_rule_decision_proposal(
 
     Failure cases:
     - Missing or mistyped references (a near-miss ID is answered with the closest accepted one), legal-context IDs outside the rule's linked requirements, stale commits, hash mismatches, or unsupported verdicts record structured issues and recovery_options.
+    - An abstention without a gap, without a cited search coverage, contradicting a NOT_MET criterion, or whose evidence the independent judge finds settles the criterion is rejected with a correction.
 
     Side effects:
     - Read-only validation against supplied snapshots; the injected governed judge may perform a metered model call.
@@ -312,7 +315,7 @@ def verify_rule_decision_proposal(
         Side effects:
         - Pure inspection of server-owned records.
         """
-        if ev.get("type") not in ("REPOSITORY_SOURCE", "SEARCH_COVERAGE"):
+        if ev.get("type") not in ("REPOSITORY_SOURCE", "REPOSITORY_DOCUMENT", "SEARCH_COVERAGE"):
             return True
         if pinned_repositories:
             key = ev.get("repositoryKey") or (ev.get("payload") or {}).get("repositoryKey")
@@ -328,6 +331,9 @@ def verify_rule_decision_proposal(
             evidence_by_id[eid].get("state") not in (None, "ACCEPTED")
             or (semantic_judge is not None and evidence_by_id[eid].get("state") != "ACCEPTED")
             or not _source_pin_matches(evidence_by_id[eid])
+            or (evidence_by_id[eid].get("type") == "REPOSITORY_DOCUMENT"
+                and (evidence_by_id[eid].get("documentVerified") is not True
+                     or not (evidence_by_id[eid].get("payload") or {}).get("excerpt")))
             or (
                 semantic_judge is not None
                 and evidence_by_id[eid].get("type") == "REPOSITORY_SOURCE"
@@ -379,6 +385,35 @@ def verify_rule_decision_proposal(
             if crit_outcome in {"MET", "NOT_MET"} and not crit_refs:
                 issues.append(f"CRITERION_MISSING_EVIDENCE:{crit_id}")
                 repair_hints.append(f"Attach concrete evidence/fact references to criterion {crit_id}.")
+            if crit_outcome == "NOT_DETERMINED":
+                # An abstention is the auditor's own conclusion that bounded investigation could not settle the
+                # criterion: it must say what is missing and what was tried, and cite the recorded search that
+                # proves the search happened. The server enforces the same two conditions.
+                gap = crit.get("gap") if isinstance(crit.get("gap"), dict) else {}
+                attempts = gap.get("attempts")
+                if (
+                    gap.get("kind") not in {"NOT_OBSERVABLE", "NOT_FOUND"}
+                    or not str(gap.get("missingInformation") or "").strip()
+                    or not isinstance(attempts, list)
+                    or not any(str(a).strip() for a in attempts)
+                ):
+                    issues.append(f"ABSTENTION_GAP_REQUIRED:{crit_id}")
+                    repair_hints.append(
+                        f"Criterion {crit_id} is NOT_DETERMINED: add a gap with kind NOT_OBSERVABLE (the repository cannot show it) "
+                        "or NOT_FOUND (the recorded search found nothing either way), the concrete missing information and at least one attempt."
+                    )
+                cites_coverage = any(
+                    ref.get("type") == "ASSESSMENT_EVIDENCE"
+                    and (evidence_by_id.get(ref.get("evidenceId") or "") or {}).get("type") == "SEARCH_COVERAGE"
+                    for ref in crit_refs
+                )
+                # An unknown evidence ID is already reported as UNKNOWN_EVIDENCE_REFS; do not report it twice.
+                if not cites_coverage and not any(ref.get("evidenceId") in missing_ev for ref in crit_refs):
+                    issues.append(f"ABSTENTION_COVERAGE_REQUIRED:{crit_id}")
+                    repair_hints.append(
+                        f"Criterion {crit_id} is NOT_DETERMINED but cites no recorded search coverage. Run the searches that bear on it, "
+                        "call record_search_coverage with known_gaps=[] and no truncated query, and add the returned evidenceId to this criterion's references."
+                    )
             if semantic_judge is None and crit_outcome == "MET" and any(
                 m in crit_rationale.lower() for m in _NEGATIVE_RATIONALE_MARKERS
             ):
@@ -443,10 +478,13 @@ def verify_rule_decision_proposal(
         if compliance == "COMPLIANT":
             if any(c.get("outcome") != "MET" for c in criteria):
                 issues.append("COMPLIANT_REQUIRES_ALL_CRITERIA_MET")
-                repair_hints.append("Do not mark rule COMPLIANT while any criterion is NOT_MET or UNKNOWN.")
+                repair_hints.append(
+                    "Do not mark rule COMPLIANT while any criterion is NOT_MET (the rule is NON_COMPLIANT) or NOT_DETERMINED "
+                    "(the rule is INSUFFICIENT_EVIDENCE)."
+                )
             if not has_positive_source:
                 issues.append("COMPLIANT_CANNOT_RELY_ONLY_ON_SEARCH_COVERAGE")
-                repair_hints.append("Cite positive REPOSITORY_SOURCE or HUMAN_ANSWER evidence proving the control is implemented.")
+                repair_hints.append("Cite positive REPOSITORY_SOURCE, REPOSITORY_DOCUMENT or HUMAN_ANSWER evidence proving the control is implemented.")
         elif compliance == "NON_COMPLIANT":
             if not any(c.get("outcome") == "NOT_MET" for c in criteria):
                 issues.append("NON_COMPLIANT_REQUIRES_NOT_MET_CRITERION")
@@ -513,6 +551,21 @@ def verify_rule_decision_proposal(
                 issues.append("REACHABILITY_VERIFICATION_REQUIRED")
                 repair_hints.append(
                     "Distinguish active implementation from disabled/unreachable code by verifying imports, call paths, entry points, route registration, DI, or feature flags before concluding NON_COMPLIANT."
+                )
+
+        elif compliance == "INSUFFICIENT_EVIDENCE":
+            # The rule outcome is derived from its criteria; a proven violation is never hidden by an unrelated gap.
+            if not any(c.get("outcome") == "NOT_DETERMINED" for c in criteria):
+                issues.append("INSUFFICIENT_EVIDENCE_REQUIRES_NOT_DETERMINED_CRITERION")
+                repair_hints.append(
+                    "INSUFFICIENT_EVIDENCE needs at least one NOT_DETERMINED criterion with its gap; "
+                    "when every criterion is MET the rule is COMPLIANT."
+                )
+            if any(c.get("outcome") == "NOT_MET" for c in criteria):
+                issues.append("INSUFFICIENT_EVIDENCE_FORBIDS_NOT_MET_CRITERION")
+                repair_hints.append(
+                    "A NOT_MET criterion makes the rule NON_COMPLIANT even when another criterion is NOT_DETERMINED; "
+                    "set compliance to NON_COMPLIANT and keep the NOT_DETERMINED criterion with its gap."
                 )
 
     elif applicability == "NOT_APPLICABLE":
@@ -583,7 +636,7 @@ def verify_rule_decision_proposal(
     pure_human_na_refutation = (
         applicability == "NOT_APPLICABLE"
         and not any(
-            evidence_by_id.get(eid, {}).get("type") == "REPOSITORY_SOURCE"
+            evidence_by_id.get(eid, {}).get("type") in {"REPOSITORY_SOURCE", "REPOSITORY_DOCUMENT"}
             for eid in evidence_ids
         )
         and bool(fact_ids)
@@ -632,8 +685,8 @@ def verify_rule_decision_proposal(
                 "the server requires complete cited investigation. Do NOT put '0 hits / absent README / complete search' "
                 "prose inside known_gaps, and do NOT keep citing old incomplete coverage IDs once a complete "
                 "record_search_coverage(known_gaps=[]) is recorded. If the missing criterion depends on unobservable "
-                "external organizational conduct (such as filings or approvals outside code), infer it from indicators and state the assumption, or ask one plain business fact via open_human_request "
-                "instead of repeating submit_rule_decision."
+                "external organizational conduct (such as filings or approvals outside code), infer it from indicators and state the assumption, ask one plain business fact via open_human_request, "
+                "or, once a complete coverage of what you did search is recorded, mark that criterion NOT_DETERMINED with its gap, instead of repeating submit_rule_decision."
             )
         else:
             # Why: "record coverage" alone made the model record again and resubmit without citing it.
@@ -643,6 +696,16 @@ def verify_rule_decision_proposal(
                 "does not count. If no complete record exists (known_gaps empty, no truncated query), run the "
                 "searches and record one first."
             )
+
+    # An abstention names what it could not settle; those gaps are the material information the policy sees as missing.
+    # It is a deferral only when nothing else is wrong with the packet, so it is "permanently unverifiable" only while
+    # no other issue stands (the same proof the server gate requires before it accepts a deferral).
+    abstains = applicability == "APPLICABLE" and compliance == "INSUFFICIENT_EVIDENCE"
+    missing_material_info = [
+        str((c.get("gap") or {}).get("missingInformation") or c.get("criterionId") or "").strip()
+        for c in criteria
+        if abstains and c.get("outcome") == "NOT_DETERMINED"
+    ]
 
     sufficiency = evaluate_evidence_sufficiency(
         has_relevant_evidence=bool(evidence_ids or fact_ids),
@@ -660,8 +723,9 @@ def verify_rule_decision_proposal(
         is_traceable=bool(evidence_ids or fact_ids) and bool(rationale),
         is_fresh=is_fresh,
         counterevidence_checked=resolved_counterevidence,
-        missing_material_info=[],
+        missing_material_info=missing_material_info,
         can_investigate_further=bool(issues),
+        is_permanently_unverifiable=abstains and not issues,
         rationale=rationale or "Semantic verification check",
     )
 
@@ -692,7 +756,7 @@ def verify_rule_decision_proposal(
                     for basis in (decision.get("applicabilityBasis") or [])
                 ],
                 "criteria": [
-                    {key: c.get(key) for key in ("criterionId", "outcome", "references")}
+                    {key: c.get(key) for key in ("criterionId", "outcome", "references", "gap") if key in c}
                     for c in criteria
                 ],
             },
@@ -743,10 +807,21 @@ def verify_rule_decision_proposal(
             if isinstance(verdict, dict) and isinstance(verdict.get("reason"), str):
                 repair_hints.append(verdict["reason"][:2000])
 
-    verified = len(issues) == 0 and sufficiency.disposition == DECISION_DISPOSITIONS["AUTO_ACCEPT"]
+    # An abstention is accepted only as a deferral whose single unmet sufficiency criterion is the material
+    # information its gaps name; it can never pass as an auto-accepted conclusion.
+    abstention_accepted = (
+        abstains
+        and not issues
+        and sufficiency.status == EVIDENCE_SUFFICIENCY_STATUSES["UNVERIFIABLE"]
+        and sufficiency.disposition == DECISION_DISPOSITIONS["DEFER_AS_UNKNOWN"]
+        and sufficiency.failed_criteria == ("MATERIALITY",)
+    )
+    verified = len(issues) == 0 and (
+        sufficiency.disposition == DECISION_DISPOSITIONS["AUTO_ACCEPT"] or abstention_accepted
+    )
     # Never emit AUTO_ACCEPT when semantic verification failed; coerce to INVESTIGATE_FURTHER.
     effective_disposition = (
-        DECISION_DISPOSITIONS["AUTO_ACCEPT"]
+        sufficiency.disposition
         if verified
         else (
             DECISION_DISPOSITIONS["INVESTIGATE_FURTHER"]
@@ -760,6 +835,7 @@ def verify_rule_decision_proposal(
             "COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.",
             "NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.",
             "NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).",
+            "INSUFFICIENT_EVIDENCE: only when bounded investigation could not settle a criterion and no plain customer fact would; mark that criterion NOT_DETERMINED with its gap (what is missing, what you tried) and cite the complete SEARCH_COVERAGE.",
             "RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or decide with a stated assumption; open native HITL only for a plain business fact no indicator suggests.",
         ])
     return SemanticVerificationResult(

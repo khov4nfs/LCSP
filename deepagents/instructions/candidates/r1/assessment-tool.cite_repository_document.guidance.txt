@@ -1,0 +1,1 @@
+WHEN: a pinned original document coordinate supports a material claim. READ: exact PDF page or DOCX paragraph/table cell, not derived Markdown. NEXT: cite the returned evidence ID and independently verify actual operations when relevant. FAILURE: unavailable original, empty excerpt or integrity mismatch must remain a gap; policy text is not proof of execution.

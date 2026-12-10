@@ -28,14 +28,20 @@ IMAGES = {
     ),
 }
 INTEGRATIONS = [
-    "test_codebase_memory_runtime_e2e.py",
+    "test_graphify_runtime_e2e.py",
+    "test_repository_retrieval_native.py",
+    "test_multi_repository_docker_e2e.py",
     "test_docker_sandbox_e2e.py",
     "test_local_agent_runtime_e2e.py",
     "test_production_agent_server_image_e2e.py",
     "test_repository_scanner_docker_e2e.py",
 ]
 INTEGRATION_NAMES = {
-    "test_codebase_memory_indexes_searches_and_reports_coverage_for_repository",
+    "test_graphify_indexes_searches_and_reports_coverage_for_repository",
+    "test_native_researcher_uses_graphify_and_root_cites_original_source",
+    "test_graphify_hybrid_retrieval_reads_original_source",
+    "test_two_repositories_are_hydrated_indexed_and_queried_side_by_side",
+    "test_the_root_sandbox_factory_prepares_every_repository_and_submits_one_discovery_each",
     "test_docker_sandbox_executes_repository_tools_without_host_secrets",
     "test_docker_sandbox_hydrates_repository_snapshot_without_removing_mountpoint",
     "test_local_deep_agent_runtime_uses_docker_repository_sandbox",
@@ -194,7 +200,19 @@ def audit(archive: tarfile.TarFile, expected: dict[str, str], marker: str,
                         "apps/api/src/modules/legal-rule-catalog/application/services/legal-rule-catalog.service.ts" in variants and
                         not re.search(r"\bruleApprovalRecord\.", text)):
                     continue
-                if pattern.search(text):
+                checked_text = text
+                # Carry-forward records only the base catalog identity. Keep the exemption
+                # specific to this canonical handler and exact metadata-only CAS write;
+                # any other retired writer in either source or compiled output still fails.
+                if (label == "V1 LegalRule table writer" and
+                        "apps/api/src/modules/legal-rule-catalog/application/commands/"
+                        "carry-forward-prepared-rules/carry-forward-prepared-rules.handler.ts" in variants):
+                    checked_text = re.sub(
+                        r"\bthis\.prisma\.legalRuleCatalogVersion\.updateMany\(\s*\{\s*"
+                        r"where:\s*\{\s*id:\s*plan\.target\.id,\s*basedOnCatalogVersionId:\s*null\s*,?\s*\},\s*"
+                        r"data:\s*\{\s*basedOnCatalogVersionId:\s*plan\.baseId\s*,?\s*\}\s*,?\s*\}\s*\)",
+                        "", text, count=1)
+                if pattern.search(checked_text):
                     violations.append({"path": path, "reason": label})
     for path in sorted(expected.keys() - found.keys()):
         violations.append({"path": path, "reason": "expected canonical source missing"})
@@ -209,7 +227,7 @@ def check_junit(path: Path) -> dict:
     cases = ET.parse(path).findall(".//testcase")
     counts = {kind: sum(case.find(kind) is not None for case in cases)
               for kind in ("failure", "error", "skipped")}
-    assert len(cases) == 8 and {case.attrib["name"] for case in cases} == INTEGRATION_NAMES and not any(counts.values()), "all eight named Docker integrations must execute and pass"
+    assert len(cases) == len(INTEGRATION_NAMES) and {case.attrib["name"] for case in cases} == INTEGRATION_NAMES and not any(counts.values()), "all named Docker integrations must execute and pass"
     return {"passed": len(cases), **counts, "tests": [case.attrib["name"] for case in cases]}
 
 
@@ -245,6 +263,20 @@ def self_check(rules: dict) -> None:
     assert fixture(good + [(catalog_writer, b"legalRule.create({}); legalRuleCatalogVersion.update({});")])["status"] == "PASS"
     assert fixture(good + [(catalog_writer, b"ruleApprovalRecord.create({});")])["status"] == "FAIL"
     assert fixture(good + [("app/apps/api/dist/src/hidden.js", b"legalRule.create({});")])["status"] == "FAIL"
+    carry_forward_path = (
+        "app/apps/api/src/modules/legal-rule-catalog/application/commands/"
+        "carry-forward-prepared-rules/carry-forward-prepared-rules.handler.ts")
+    carry_forward_js = carry_forward_path.replace("/api/src/", "/api/dist/src/").replace(".ts", ".js")
+    metadata_write = (b"this.prisma.legalRuleCatalogVersion.updateMany({"
+                      b"where: { id: plan.target.id, basedOnCatalogVersionId: null }, "
+                      b"data: { basedOnCatalogVersionId: plan.baseId }, });")
+    for writer in (carry_forward_path, carry_forward_js):
+        assert fixture(good + [(writer, metadata_write)])["status"] == "PASS"
+        assert fixture(good + [(writer, metadata_write + b"legalRule.create({});")])["status"] == "FAIL"
+        assert fixture(good + [(writer, metadata_write + b"ruleApprovalRecord.create({});")])["status"] == "FAIL"
+        assert fixture(good + [(writer, metadata_write + metadata_write)])["status"] == "FAIL"
+        assert fixture(good + [(writer, metadata_write.replace(b"plan.baseId", b"other"))])["status"] == "FAIL"
+    assert fixture(good + [("app/apps/api/dist/src/hidden.js", metadata_write)])["status"] == "FAIL"
     assert fixture([(name, b"changed policy" if name.endswith("check-canonical-terminology.mjs") else data) for name, data in good])["status"] == "FAIL"
     for mutation in [
         [], [("app/deepagents/agent.py", b"changed")],
@@ -280,7 +312,7 @@ def self_check(rules: dict) -> None:
     with tempfile.TemporaryDirectory(prefix="lcsp-release-image-selfcheck-") as tmp:
         path = Path(tmp) / "junit.xml"
         path.write_text('<testsuites><testsuite>' + ''.join(f'<testcase name="{name}"/>' for name in INTEGRATION_NAMES) + '</testsuite></testsuites>')
-        assert check_junit(path)["passed"] == 8
+        assert check_junit(path)["passed"] == len(INTEGRATION_NAMES)
         path.write_text('<testsuites><testsuite><testcase name="synthetic"><skipped/></testcase></testsuite></testsuites>')
         try:
             check_junit(path)
@@ -302,7 +334,7 @@ def main() -> int:
     unique = datetime.now(UTC).strftime("%Y%m%d%H%M%S") + "_" + uuid4().hex[:12]
     evidence = ROOT / "reports/release-images" / unique
     evidence.mkdir(parents=True)
-    report = {"scope": "RELEASE_CANDIDATE_BUILDS_MERGED_ROOTFS_AND_EIGHT_DOCKER_INTEGRATIONS",
+    report = {"scope": "RELEASE_CANDIDATE_BUILDS_MERGED_ROOTFS_AND_TWELVE_DOCKER_INTEGRATIONS",
               "status": "FAIL", "productionDeployment": False, "images": {}}
     stage = "source preflight"
     try:
@@ -364,7 +396,7 @@ def main() -> int:
         stage = "candidate source stability"
         assert sources() == frozen, "source changed during candidate build"
         assert all(digest((ROOT / p).read_bytes()) == sha for p, sha in inputs.items()), "build/policy input changed"
-        stage = "eight Docker integrations"
+        stage = "twelve Docker integrations"
         # Do not inherit application DB/broker/provider settings or load the user's dotenv.
         env = {key: value for key, value in os.environ.items() if key in {
             "PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "XDG_RUNTIME_DIR"}}

@@ -82,12 +82,15 @@ const VIETNAMESE_LABELS = {
   nonCompliant: "Chưa đáp ứng",
   notEvaluated: "Không đánh giá do nghĩa vụ không áp dụng",
   insufficient: "Chưa đủ thông tin",
+  insufficientEvidence: "Chưa đủ chứng cứ",
   met: "Đạt",
   notMet: "Chưa đạt",
+  notDetermined: "Chưa xác định",
   humanProvided: "Do người dùng cung cấp",
   repositoryDerived: "Quan sát từ mã nguồn",
   otherFact: "Dữ kiện đã được ghi nhận",
   repositoryEvidence: "Bằng chứng từ mã nguồn",
+  documentEvidence: "Bằng chứng tài liệu gốc",
   humanEvidence: "Thông tin/bằng chứng do người dùng cung cấp",
   searchCoverageEvidence: "Phạm vi tìm kiếm đã ghi nhận",
   otherEvidence: "Bằng chứng đã được ghi nhận",
@@ -124,12 +127,15 @@ const ENGLISH_LABELS = {
   nonCompliant: "Non-compliant",
   notEvaluated: "Not evaluated (not applicable)",
   insufficient: "Insufficient information",
+  insufficientEvidence: "Insufficient evidence",
   met: "Met",
   notMet: "Not met",
+  notDetermined: "Not determined",
   humanProvided: "User-provided",
   repositoryDerived: "Observed from repository",
   otherFact: "Recorded fact",
   repositoryEvidence: "Repository source evidence",
+  documentEvidence: "Original repository document evidence",
   humanEvidence: "User-provided information/evidence",
   searchCoverageEvidence: "Recorded search coverage",
   otherEvidence: "Recorded evidence",
@@ -284,7 +290,7 @@ export function localizedApplicability(
 
 /**
  * Business purpose: Map canonical rule compliance outcomes to human-readable labels in the active report language.
- * Business rules: Non-applicable rules always render as not-evaluated regardless of stale compliance values; compliance verdicts never upgrade non-applicable scope.
+ * Business rules: Non-applicable rules always render as not-evaluated regardless of stale compliance values; compliance verdicts never upgrade non-applicable scope; a rule the auditor could not settle renders as insufficient evidence, never as compliant or non-compliant.
  * Execution flow: 1. Check applicability scope. 2. Map compliance verdict using the active language dictionary.
  * Failure cases: Missing or unrecognized compliance codes render as insufficient information.
  * Side effects: Pure mapping; accepted compliance conclusions are unchanged.
@@ -301,12 +307,14 @@ export function localizedCompliance(
     return labels.compliant;
   if (compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT)
     return labels.nonCompliant;
+  if (compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE)
+    return labels.insufficientEvidence;
   return labels.insufficient;
 }
 
 /**
  * Business purpose: Map canonical criterion outcomes to human-readable labels in the active report language.
- * Business rules: Standard met/not-met outcomes map to approved labels; custom text passes through report text localization before falling back.
+ * Business rules: Standard met/not-met/not-determined outcomes map to approved labels; custom text passes through report text localization before falling back.
  * Execution flow: 1. Resolve active language labels. 2. Match met/not-met outcomes or localize custom outcome text.
  * Failure cases: Empty or unlocalizable values return the insufficient-information label.
  * Side effects: Pure formatting.
@@ -319,6 +327,8 @@ export function localizedCriterionOutcome(
   const labels = LABELS_BY_LANGUAGE[targetLocale];
   if (value === RULE_DECISION_CRITERION_OUTCOMES.MET) return labels.met;
   if (value === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET) return labels.notMet;
+  if (value === RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED)
+    return labels.notDetermined;
   return localizeReportText(value, {}, targetLocale) ?? labels.insufficient;
 }
 
@@ -357,6 +367,8 @@ export function localizedEvidenceType(
   const labels = LABELS_BY_LANGUAGE[targetLocale];
   if (value === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE)
     return labels.repositoryEvidence;
+  if (value === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT)
+    return labels.documentEvidence;
   if (value === ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER)
     return labels.humanEvidence;
   if (value === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE)

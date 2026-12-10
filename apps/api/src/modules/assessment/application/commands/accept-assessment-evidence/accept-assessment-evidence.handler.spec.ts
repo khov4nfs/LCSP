@@ -7,6 +7,7 @@ import {
   SEARCH_COVERAGE_SCOPE_KINDS,
   type AcceptEvidenceRequest,
   type SearchCoverageEvidenceRequest,
+  type RepositoryDocumentEvidenceRequest,
 } from "@lcsp/contracts/assessment-domain";
 import type { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import type { AssessmentCaseSupport } from "../../../infrastructure/persistence/assessment-case-support.service.js";
@@ -43,7 +44,13 @@ const pin = (
   repositoryCommit: string,
   sourcePathPrefix: string | null,
   ordinal = 0,
-) => ({ repositoryKey, repositoryCommit, sourcePathPrefix, ordinal });
+) => ({
+  repositoryKey,
+  repositoryCommit,
+  sourcePathPrefix,
+  ordinal,
+  repositorySnapshotId: "snapshot-" + repositoryKey,
+});
 
 function fixture(
   prefix: string | null,
@@ -167,6 +174,24 @@ describe("AcceptAssessmentEvidenceHandler immutable source scope", () => {
     },
   );
 
+  it.each(["chatbot/policy.pdf", "chatbot/manual.DOCX"])(
+    "rejects derived document line evidence before replay or persistence: %s",
+    async (path) => {
+      const f = fixture("chatbot", true);
+      await expect(f.run(source(path))).rejects.toMatchObject({
+        response: {
+          problem: {
+            code: ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_REFERENCE_INVALID,
+            status: 422,
+          },
+        },
+      });
+      expect(f.findUnique).not.toHaveBeenCalled();
+      expect(f.create).not.toHaveBeenCalled();
+      expect(f.appendInTx).not.toHaveBeenCalled();
+    },
+  );
+
   it("preserves commit rejection before any persistence", async () => {
     const f = fixture("chatbot");
     await expect(
@@ -194,6 +219,56 @@ describe("AcceptAssessmentEvidenceHandler immutable source scope", () => {
     expect(f.appendInTx).toHaveBeenCalledTimes(1);
   });
 
+  it("accepts exact document coordinates and retains only provenance metadata", async () => {
+    const f = fixture("chatbot");
+    const request: RepositoryDocumentEvidenceRequest = {
+      type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT,
+      repositoryCommit: commit,
+      path: "chatbot/policy.pdf",
+      snapshotId: "snapshot-chatbot-service",
+      locator: { kind: "PDF_PAGE", page: 2 },
+      originalSha256: "sha256:" + "c".repeat(64),
+      excerptSha256: "sha256:" + "b".repeat(64),
+      extractor: "pypdf/6.21.4/lcsp-document-evidence-v1",
+    };
+    await f.run(request);
+    expect(f.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          type: request.type,
+          contentSha256: request.excerptSha256,
+          payload: {
+            path: request.path,
+            snapshotId: request.snapshotId,
+            locator: request.locator,
+            originalSha256: request.originalSha256,
+            extractor: request.extractor,
+          },
+        }),
+      }),
+    );
+    const foreign = fixture("chatbot", true);
+    await expect(
+      foreign.run({ ...request, snapshotId: "wrong" }),
+    ).rejects.toMatchObject({
+      response: {
+        problem: { code: ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_PIN_MISMATCH },
+      },
+    });
+    expect(foreign.findUnique).not.toHaveBeenCalled();
+    const outside = fixture("chatbot");
+    await expect(
+      outside.run({ ...request, path: "other/policy.pdf" }),
+    ).rejects.toMatchObject({
+      response: {
+        problem: {
+          code: ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_SOURCE_SCOPE_MISMATCH,
+        },
+      },
+    });
+    expect(outside.create).not.toHaveBeenCalled();
+  });
+
   it("keeps valid scoped evidence replay idempotent", async () => {
     const f = fixture("chatbot", true);
     await expect(f.run(source("chatbot/main.py"))).resolves.toMatchObject({
@@ -212,6 +287,39 @@ describe("AcceptAssessmentEvidenceHandler immutable source scope", () => {
     request.scopes[0].path = ".";
     await full.run(request);
     expect(full.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops match locations outside the source scope without refusing the search record", async () => {
+    const f = fixture("chatbot");
+    const request = coverage();
+    request.queries = [
+      {
+        tool: "grep",
+        query: "consent",
+        resultCount: 2,
+        truncated: false,
+        matches: [
+          { path: "chatbot/main.py", startLine: 3, endLine: 3 },
+          { path: "other-project/main.py", startLine: 1, endLine: 1 },
+        ],
+      },
+    ];
+    await f.run(request);
+    expect(f.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          payload: expect.objectContaining({
+            queries: [
+              expect.objectContaining({
+                matches: [
+                  { path: "chatbot/main.py", startLine: 3, endLine: 3 },
+                ],
+              }),
+            ],
+          }),
+        }),
+      }),
+    );
   });
 
   describe("with several pinned repositories", () => {

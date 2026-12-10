@@ -178,7 +178,7 @@ function validateAssessmentFinalReportV4Invariants(
   const pinByKey = new Map(
     repositories.map((pin) => [
       pin.repositoryKey,
-      { commit: pin.repositoryCommit, sourcePathPrefix: pin.sourcePathPrefix },
+      { commit: pin.repositoryCommit, sourcePathPrefix: pin.sourcePathPrefix, snapshotId: pin.repositorySnapshotId },
     ]),
   );
   const binding: ReportRepositoryBinding = {

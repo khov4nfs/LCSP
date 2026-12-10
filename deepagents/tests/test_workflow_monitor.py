@@ -1,6 +1,7 @@
 from uuid import uuid4
 import asyncio
 
+import pytest
 from langgraph.errors import GraphRecursionError
 
 from orchestration.workflow_monitor import (
@@ -162,3 +163,66 @@ def test_timings_queue_wait_and_failure_reason_are_content_free(monkeypatch):
     assert (node["quota"], node["queueMs"], node["graphMs"], node["evidenceMs"]) == (2, 1500, 500, 250)
     assert (node["status"], node["failureReason"]) == ("FAILED", "STEP_LIMIT")
     assert "SECRET" not in str(node) and "PRIVATE" not in str(node)
+
+
+@pytest.mark.production_instruction_bundle
+def test_selected_rule_preparation_reports_rule_prep_agent_to_workflow_monitor(monkeypatch):
+    from langchain_core.language_models.chat_models import BaseChatModel
+    from langchain_core.messages import AIMessage
+    from langchain_core.outputs import ChatGeneration, ChatResult
+    from orchestration.workflow_monitor import active_workflow_callback
+    import rule_set_preparation.selected_rule as selected_rule
+
+    class _FixtureModel(BaseChatModel):
+        profile: dict[str, int] = {"max_output_tokens": 65536}
+
+        @property
+        def _llm_type(self):
+            return "workflow-monitor-selected-fixture"
+
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            return ChatResult(generations=[ChatGeneration(message=AIMessage(content="", tool_calls=[{
+                "name": "SelectedPreparationRuleResult",
+                "id": "fixture-result",
+                "args": {
+                    "analysis": "Fixture result for monitoring verification",
+                    "legalRequirements": [],
+                    "assessmentRules": [],
+                },
+            }]))])
+
+    class _FixtureApi:
+        def claim_selected_rule_preparation(self, run_id):
+            return {
+                "preparationRunId": run_id,
+                "resultId": f"result-{run_id}",
+                "revision": 1,
+                "input": {"ruleId": "selected-rule", "title": "Rule", "citations": []},
+            }
+
+        def record_selected_rule_instructions(self, run_id, receipt):
+            return {"recorded": True}
+
+        def validate_selected_rule_output(self, run_id, output):
+            return {"valid": True}
+
+        def complete_selected_rule_preparation(self, run_id, state, output, failure_code):
+            return {"recorded": True}
+
+    monkeypatch.setattr(selected_rule, "MODEL_GOVERNANCE_MIDDLEWARE", [])
+    monkeypatch.setattr(selected_rule, "publish_agent_stream_event", lambda *a, **k: None)
+
+    registry = WorkflowMonitor()
+    root = registry.start("NATIVE_RUN")
+    token = active_workflow_callback.set(WorkflowCallbacks(registry, root))
+    try:
+        result = selected_rule.run_selected_rule_preparation(_FixtureApi(), "prep-run-1", model=_FixtureModel())
+        assert result["state"] == "SUCCEEDED"
+    finally:
+        active_workflow_callback.reset(token)
+
+    roles = [node["role"] for node in registry.snapshot()["nodes"]]
+    assert "RULE_PREPARATION_AGENT" in roles

@@ -48,13 +48,32 @@ def test_docker_run_does_not_expose_privileged_host_surfaces() -> None:
     assert "--user 1000:1000" in rendered
     assert "HOME=/workspace/runtime/home" in rendered
     assert "XDG_CACHE_HOME=/workspace/runtime/cache" in rendered
-    assert "CBM_CACHE_DIR=/workspace/runtime/codebase-memory" in rendered
+    assert "/workspace/runtime/graphify" in rendered
+    assert "CBM_CACHE_DIR" not in rendered
     assert "--pids-limit 512" in rendered
     # The Codebase Memory index of a 3.4k-file repository is 352 MB and is published via a staging copy.
     assert "/workspace/runtime:rw,nosuid,nodev,mode=1777,size=2048m" in rendered
     assert "--entrypoint bash" in rendered
     assert "/workspace/repository" in rendered
     assert "/workspace/runtime" in rendered
+
+
+def test_exec_timeout_zero_removes_the_limit_and_none_keeps_the_default() -> None:
+    limits = []
+
+    def runner(args, input_bytes, timeout):
+        if args[1] == "exec":
+            limits.append(timeout)
+        if args[1] == "inspect":
+            return subprocess.CompletedProcess(args, 1, b"", b"missing")
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    backend = DockerSandboxBackend(DockerSandboxSpec("thread-1"), runner=runner)
+    backend.execute("true", timeout=0)
+    backend.execute("true")
+    backend.execute("true", timeout=10)
+
+    assert limits[-3:] == [None, docker_sandbox.DEFAULT_EXEC_TIMEOUT, 10]
 
 
 def test_sandbox_path_virtualizes_repository_root() -> None:

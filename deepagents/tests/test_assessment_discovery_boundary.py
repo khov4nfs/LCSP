@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from types import SimpleNamespace
 from typing import Any
 
@@ -84,6 +85,28 @@ def test_discovery_scans_pinned_source_and_settles_with_original_lease(monkeypat
     assert api.requests[1][1]["discovery"]["sourceRanges"] == []
     assert len(api.messages) == 3
     assert all(message["run_id"] == RUN and lease == LEASE for message, lease in api.messages)
+
+
+def test_long_scan_keeps_reporting_until_it_ends(monkeypatch: pytest.MonkeyPatch) -> None:
+    from assessment_root import boundary as root_boundary
+    from assessment_root import discovery_boundary
+
+    api = _Api()
+
+    def scan(claim: dict[str, Any], context: dict[str, Any], *, discovery_sink: Any, discovery_progress: Any) -> None:
+        opening = len(api.messages)
+        deadline = time.monotonic() + 5
+        while len(api.messages) == opening and time.monotonic() < deadline:
+            time.sleep(0.005)
+        assert "still working" in api.messages[-1][0]["text"]
+        assert api.messages[-1][1] == LEASE
+
+    monkeypatch.setattr(discovery_boundary, "DISCOVERY_HEARTBEAT_SECONDS", 0.01)
+    monkeypatch.setattr(root_boundary, "sandbox_backend_factory", scan)
+    assert _boundary(api).handle(_message(), "corr") == {"state": "COMPLETED", "runId": RUN}
+    reported = len(api.messages)
+    time.sleep(0.05)
+    assert len(api.messages) == reported
 
 
 def test_completed_redelivery_skips_scanner(monkeypatch: pytest.MonkeyPatch) -> None:

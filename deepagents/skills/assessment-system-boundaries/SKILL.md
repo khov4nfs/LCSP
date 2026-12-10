@@ -44,3 +44,6 @@ or own an external decision. Distinguish each actor using source spans. An HTTP 
 hostname, a score, or missing SDK alone cannot identify decision authority. If the remote backend is
 opaque, describe the proven local trigger and final writer, state the internal actor as an assumption, and
 ask only if a concrete deployment fact, such as which backend a configured gateway routes to, would change the outcome.
+
+## Graphify retrieval
+Use the shared pinned graph for candidate entrypoints and static caller/callee relations. trace_call_path requires file:symbol (repository key prefix for multi-repository runs). Verify exact source, actual branch conditions, configuration and counterevidence with native search/read. No-match, ambiguity, failure and incomplete code-only coverage do not establish absence. Record actual search scope and fallback. Graph output and shared researcher notes never become accepted evidence by themselves.

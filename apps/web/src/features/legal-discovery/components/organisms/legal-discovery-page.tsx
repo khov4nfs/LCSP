@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Bell, Files } from "lucide-react";
 import {
   LEGAL_DISCOVERY_ALERT_STATUSES,
   LEGAL_DISCOVERY_CANDIDATE_STATUSES as STATUS,
@@ -18,6 +19,7 @@ import {
 } from "@/components/molecules/panel-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useAcknowledgeLegalDiscoveryAlertMutation,
   useApproveLegalDiscoveryCandidateMutation,
@@ -46,9 +48,8 @@ import { draftVersionLabel } from "../../utils/legal-discovery-display";
 import { AlertRow } from "../molecules/alert-row";
 import { ApproveCandidateDialog } from "../molecules/approve-candidate-dialog";
 import { BackfillPanel } from "../molecules/backfill-panel";
+import { CandidateFilters } from "../molecules/candidate-filters";
 import { CandidateRow } from "../molecules/candidate-row";
-import { CandidateSourceFilter } from "../molecules/candidate-source-filter";
-import { CandidateStatusFilter } from "../molecules/candidate-status-filter";
 import { SourceStatusStrip } from "../molecules/source-status-strip";
 
 const t = resolveAppMessage;
@@ -82,7 +83,9 @@ type Tab = (typeof LEGAL_DISCOVERY_TABS)[keyof typeof LEGAL_DISCOVERY_TABS];
  */
 export function LegalDiscoveryPage() {
   const [tab, setTab] = useState<Tab>(LEGAL_DISCOVERY_TABS.candidates);
-  const [filter, setFilter] = useState<LegalDiscoveryCandidateStatus>(LEGAL_DISCOVERY_DEFAULT_FILTER);
+  const [filter, setFilter] = useState<LegalDiscoveryCandidateStatus>(
+    LEGAL_DISCOVERY_DEFAULT_FILTER,
+  );
   const [source, setSource] = useState<LegalDiscoverySource | null>(null);
   const [approving, setApproving] = useState<CandidateView | null>(null);
   const [actionFailed, setActionFailed] = useState(false);
@@ -103,7 +106,10 @@ export function LegalDiscoveryPage() {
   const stopBackfill = useStopLegalDiscoveryBackfillMutation();
 
   const busy =
-    approve.isPending || dismiss.isPending || promote.isPending || acknowledge.isPending;
+    approve.isPending ||
+    dismiss.isPending ||
+    promote.isPending ||
+    acknowledge.isPending;
   const backfillState = sources.data?.items.find(
     (item) => item.jobKind === LEGAL_DISCOVERY_JOB_KINDS.backfill,
   );
@@ -111,7 +117,9 @@ export function LegalDiscoveryPage() {
     (item) => item.jobKind !== LEGAL_DISCOVERY_JOB_KINDS.backfill,
   );
   const openDraft = versions.data?.openDraftVersionId
-    ? versions.data.items.find((item) => item.id === versions.data?.openDraftVersionId)
+    ? versions.data.items.find(
+        (item) => item.id === versions.data?.openDraftVersionId,
+      )
     : undefined;
 
   /**
@@ -124,12 +132,16 @@ export function LegalDiscoveryPage() {
   async function decide(action: CandidateActionKind, candidate: CandidateView) {
     setActionFailed(false);
     setOutcome(null);
-    if (action === CANDIDATE_ACTIONS_KINDS.approve || action === CANDIDATE_ACTIONS_KINDS.retry) {
+    if (
+      action === CANDIDATE_ACTIONS_KINDS.approve ||
+      action === CANDIDATE_ACTIONS_KINDS.retry
+    ) {
       setApproving(candidate);
       return;
     }
     try {
-      if (action === CANDIDATE_ACTIONS_KINDS.dismiss) await dismiss.mutateAsync(candidate.id);
+      if (action === CANDIDATE_ACTIONS_KINDS.dismiss)
+        await dismiss.mutateAsync(candidate.id);
       else await promote.mutateAsync(candidate.id);
     } catch {
       setActionFailed(true);
@@ -171,7 +183,9 @@ export function LegalDiscoveryPage() {
    * Failure cases: A refused or failed request shows the localized failure alert and leaves the panel as it was.
    * Side effects: Sends one backfill control request.
    */
-  async function controlBackfill(mutation: { mutateAsync: () => Promise<unknown> }) {
+  async function controlBackfill(mutation: {
+    mutateAsync: () => Promise<unknown>;
+  }) {
     setActionFailed(false);
     try {
       await mutation.mutateAsync();
@@ -200,10 +214,17 @@ export function LegalDiscoveryPage() {
   const isCandidates = tab === LEGAL_DISCOVERY_TABS.candidates;
 
   return (
-    <div className="flex flex-col gap-6 pb-12" data-component="LegalDiscoveryPage">
+    <div
+      className="flex flex-col gap-6 pb-12"
+      data-component="LegalDiscoveryPage"
+    >
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{t("pages.legalDiscovery.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("pages.legalDiscovery.description")}</p>
+        <h1 className="text-2xl font-semibold">
+          {t("pages.legalDiscovery.title")}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {t("pages.legalDiscovery.description")}
+        </p>
       </header>
 
       <SourceStatusStrip items={scheduledJobs} />
@@ -217,119 +238,141 @@ export function LegalDiscoveryPage() {
         />
       ) : null}
 
-      <div role="tablist" className="flex gap-2">
-        {[
-          [LEGAL_DISCOVERY_TABS.candidates, "pages.legalDiscovery.tabs.candidates"],
-          [LEGAL_DISCOVERY_TABS.alerts, "pages.legalDiscovery.tabs.alerts"],
-        ].map(([id, key]) => (
-          <Button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            variant={tab === id ? "default" : "outline"}
-            onClick={() => setTab(id as Tab)}
+      {/* Tabs navigate between queues. Candidate filters only narrow the document queue. */}
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setTab(value as Tab)}
+        className="flex flex-col gap-3"
+      >
+        <TabsList aria-label={t("pages.legalDiscovery.title")}>
+          <TabsTrigger
+            value={LEGAL_DISCOVERY_TABS.candidates}
+            className="gap-2 px-3 sm:px-4"
           >
-            {t(key as Parameters<typeof t>[0])}
-          </Button>
-        ))}
-      </div>
-
-      {isCandidates ? (
-        <>
-          <CandidateStatusFilter
-            value={filter}
-            onChange={(status) => {
-              setOutcome(null);
-              setFilter(status);
-            }}
-          />
-          <CandidateSourceFilter value={source} onChange={setSource} />
-        </>
-      ) : null}
-
-      {outcome ? (
-        <Alert variant={outcome.kind === APPROVAL_OUTCOME_KINDS.failed ? "destructive" : "default"}>
-          <AlertDescription>
-            {t(
-              outcome.kind === APPROVAL_OUTCOME_KINDS.failed
-                ? "pages.legalDiscovery.outcomes.importFailed"
-                : "pages.legalDiscovery.outcomes.imported",
-            )}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {actionFailed ? (
-        <Alert variant="destructive">
-          <AlertDescription>{t("pages.legalDiscovery.errors.actionFailed")}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      {list.isPending ? (
-        <PanelState state={PANEL_STATES.loading} loadingLayout={PANEL_LOADING_LAYOUTS.blocks} />
-      ) : list.isError ? (
-        <PanelState
-          state={PANEL_STATES.error}
-          description={t(
-            isCandidates
-              ? "pages.legalDiscovery.candidates.loadFailed"
-              : "pages.legalDiscovery.alerts.loadFailed",
-          )}
-          actionLabel={t("pages.legalDiscovery.actions.tryAgain")}
-          onAction={() => void list.refetch()}
-        />
-      ) : list.data.items.length === 0 ? (
-        <PanelState
-          state={PANEL_STATES.empty}
-          title={t(
-            isCandidates
-              ? "pages.legalDiscovery.candidates.emptyTitle"
-              : "pages.legalDiscovery.alerts.emptyTitle",
-          )}
-          description={t(
-            isCandidates
-              ? "pages.legalDiscovery.candidates.emptyDescription"
-              : "pages.legalDiscovery.alerts.emptyDescription",
-          )}
-        />
-      ) : isCandidates ? (
-        <>
-          <ul className="flex flex-col gap-3">
-            {(candidates.data?.items ?? []).map((candidate) => (
-              <CandidateRow
-                key={candidate.id}
-                candidate={candidate}
-                busy={busy}
-                onAction={(action, row) => void decide(action, row)}
-              />
-            ))}
-          </ul>
-          {candidates.hasNextPage ? (
-            <div>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={candidates.isFetchingNextPage}
-                onClick={() => void candidates.fetchNextPage()}
-              >
-                {t("pages.legalDiscovery.candidates.showMore")}
-              </Button>
-            </div>
-          ) : null}
-        </>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {(alerts.data?.items ?? []).map((alert) => (
-            <AlertRow
-              key={alert.id}
-              alert={alert}
-              busy={busy}
-              onAcknowledge={(row) => void acknowledgeAlert(row)}
+            <Files aria-hidden="true" className="size-4" />
+            {t("pages.legalDiscovery.tabs.candidates")}
+          </TabsTrigger>
+          <TabsTrigger
+            value={LEGAL_DISCOVERY_TABS.alerts}
+            className="gap-2 px-3 sm:px-4"
+          >
+            <Bell aria-hidden="true" className="size-4" />
+            {t("pages.legalDiscovery.tabs.alerts")}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value={tab} className="flex flex-col gap-4 pt-0">
+          {isCandidates ? (
+            <CandidateFilters
+              status={filter}
+              source={source}
+              onStatusChange={(status) => {
+                setOutcome(null);
+                setFilter(status);
+              }}
+              onSourceChange={setSource}
+              onReset={() => {
+                setOutcome(null);
+                setFilter(LEGAL_DISCOVERY_DEFAULT_FILTER);
+                setSource(null);
+              }}
             />
-          ))}
-        </ul>
-      )}
+          ) : null}
+
+          {outcome ? (
+            <Alert
+              variant={
+                outcome.kind === APPROVAL_OUTCOME_KINDS.failed
+                  ? "destructive"
+                  : "default"
+              }
+            >
+              <AlertDescription>
+                {t(
+                  outcome.kind === APPROVAL_OUTCOME_KINDS.failed
+                    ? "pages.legalDiscovery.outcomes.importFailed"
+                    : "pages.legalDiscovery.outcomes.imported",
+                )}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {actionFailed ? (
+            <Alert variant="destructive">
+              <AlertDescription>
+                {t("pages.legalDiscovery.errors.actionFailed")}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {list.isPending ? (
+            <PanelState
+              state={PANEL_STATES.loading}
+              loadingLayout={PANEL_LOADING_LAYOUTS.blocks}
+            />
+          ) : list.isError ? (
+            <PanelState
+              state={PANEL_STATES.error}
+              description={t(
+                isCandidates
+                  ? "pages.legalDiscovery.candidates.loadFailed"
+                  : "pages.legalDiscovery.alerts.loadFailed",
+              )}
+              actionLabel={t("pages.legalDiscovery.actions.tryAgain")}
+              onAction={() => void list.refetch()}
+            />
+          ) : list.data.items.length === 0 ? (
+            <PanelState
+              state={PANEL_STATES.empty}
+              title={t(
+                isCandidates
+                  ? "pages.legalDiscovery.candidates.emptyTitle"
+                  : "pages.legalDiscovery.alerts.emptyTitle",
+              )}
+              description={t(
+                isCandidates
+                  ? "pages.legalDiscovery.candidates.emptyDescription"
+                  : "pages.legalDiscovery.alerts.emptyDescription",
+              )}
+            />
+          ) : isCandidates ? (
+            <>
+              <ul className="flex flex-col gap-3">
+                {(candidates.data?.items ?? []).map((candidate) => (
+                  <CandidateRow
+                    key={candidate.id}
+                    candidate={candidate}
+                    busy={busy}
+                    onAction={(action, row) => void decide(action, row)}
+                  />
+                ))}
+              </ul>
+              {candidates.hasNextPage ? (
+                <div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={candidates.isFetchingNextPage}
+                    onClick={() => void candidates.fetchNextPage()}
+                  >
+                    {t("pages.legalDiscovery.candidates.showMore")}
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {(alerts.data?.items ?? []).map((alert) => (
+                <AlertRow
+                  key={alert.id}
+                  alert={alert}
+                  busy={busy}
+                  onAcknowledge={(row) => void acknowledgeAlert(row)}
+                />
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+      </Tabs>
 
       <ApproveCandidateDialog
         candidate={approving}

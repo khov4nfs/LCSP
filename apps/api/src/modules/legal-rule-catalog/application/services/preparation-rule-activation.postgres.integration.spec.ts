@@ -1210,6 +1210,72 @@ describeDatabase(
       ).toBe(1);
     });
 
+    it("refuses to publish from a SUPERSEDED source unless the Admin pins the ACTIVE Rule Set they reviewed", async () => {
+      // Why: Activating a newer source supersedes this one, yet its catalog stays publishable; an unpinned publish would silently replace the Rule Set built from the newer source.
+      // How: Supersede the source, then publish with removals acknowledged so the only remaining guard is the source state.
+      // Invariant: Historical-source publication needs an explicit ACTIVE pin; without it the ACTIVE pointer never moves.
+      const activeIds = async () =>
+        (
+          await prisma.complianceRuleSetVersion.findMany({
+            where: { lifecycleState: "ACTIVE" },
+            select: { id: true },
+          })
+        ).map((row) => row.id);
+      const [reviewedActiveId] = await activeIds();
+      expect(reviewedActiveId).toBeDefined();
+      await prisma.legalSourceVersion.update({
+        where: { id: sourceVersionId },
+        data: { status: "SUPERSEDED" },
+      });
+      try {
+        const unpinned = {
+          ...activationRequest(positiveThree),
+          acknowledgeRemovals: true,
+        };
+        const versionsBefore = await prisma.complianceRuleSetVersion.count();
+        const rejected = await preparation
+          .activate(catalogId, unpinned, actorId, correlationId)
+          .then(
+            () => null,
+            (error: unknown) => error,
+          );
+        expect(rejected).not.toBeNull();
+        // The refusal must come from the source state, not from the removal guard already satisfied above.
+        expect(
+          JSON.stringify(
+            (rejected as { getResponse(): unknown }).getResponse(),
+          ),
+        ).not.toContain("LEGAL_RULE_REMOVAL_ACKNOWLEDGEMENT_REQUIRED");
+        expect(await activeIds()).toEqual([reviewedActiveId]);
+        expect(await prisma.complianceRuleSetVersion.count()).toBe(
+          versionsBefore,
+        );
+        expect(
+          await prisma.complianceRuleSetActivationRecord.count({
+            where: { idempotencyKey: unpinned.idempotencyKey },
+          }),
+        ).toBe(0);
+
+        // Rolling back to a historical source stays possible when the Admin names the ACTIVE version they reviewed.
+        const pinned = {
+          ...activationRequest(positiveThree),
+          acknowledgeRemovals: true,
+          expectedActiveRuleSetVersionId: reviewedActiveId,
+        };
+        expect(
+          await preparation.activate(catalogId, pinned, actorId, correlationId),
+        ).toMatchObject({
+          previousActiveRuleSetVersionId: reviewedActiveId,
+          replayed: false,
+        });
+      } finally {
+        await prisma.legalSourceVersion.update({
+          where: { id: sourceVersionId },
+          data: { status: "ACTIVE" },
+        });
+      }
+    });
+
     it("serializes catalog deletion with a newly created unresolved selected-rule run", async () => {
       // Why: A delete check made before a concurrent submit commits can erase its selected rule.
       // How: Hold the catalog row lock while creating a cancellation-pending result, then release deletion.

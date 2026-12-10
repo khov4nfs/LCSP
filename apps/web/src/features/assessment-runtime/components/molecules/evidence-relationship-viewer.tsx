@@ -1,17 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FileCodeIcon,
+  FileTextIcon,
   SearchIcon,
   AlertCircleIcon,
   ArrowUpRightIcon,
   CopyIcon,
   CheckIcon,
+  MessageSquareIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ASSESSMENT_EVIDENCE_TYPES } from "@lcsp/contracts/assessment-domain";
+import { ASSESSMENT_EVIDENCE_TYPES, formatRepositoryDocumentSafeLocator } from "@lcsp/contracts/assessment-domain";
+import { cn } from "@/lib/utils";
 import {
   buildRepositorySourceLink,
   type CredentialProvider,
@@ -19,16 +22,21 @@ import {
 import type { LegalRuleEvidenceItem } from "../../types/legal-rule-output.types";
 import { copy } from "../../utils/conversation-copy";
 import { summarizeSearchEvidence } from "../../utils/search-evidence-presentation";
+import { HumanAnswerExchange } from "./human-answer-exchange";
 import { SearchEvidenceSummaryView } from "./search-evidence-summary";
+import { SourceExcerpt } from "./source-excerpt";
 
 type EvidenceRelationshipViewerProps = {
   evidenceList: LegalRuleEvidenceItem[];
   hasEvidenceGap: boolean;
   onNavigateToObligation?: (criterionId?: string | null) => void;
+  /** The item the customer opened; it is scrolled to and outlined. */
+  focusedEvidenceId?: string | null;
   sourceContext?: {
     provider: CredentialProvider;
     canonicalRepositoryUrl: string;
     commitSha: string;
+    snapshotId?: string;
   } | null;
 };
 
@@ -43,9 +51,17 @@ export function EvidenceRelationshipViewer({
   evidenceList,
   hasEvidenceGap,
   onNavigateToObligation,
+  focusedEvidenceId,
   sourceContext,
 }: EvidenceRelationshipViewerProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focusedEvidenceId) return;
+    document
+      .getElementById(`evidence-${focusedEvidenceId}`)
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [focusedEvidenceId]);
 
   const handleCopy = (text: string, id: string) => {
     void navigator.clipboard.writeText(text);
@@ -76,11 +92,13 @@ export function EvidenceRelationshipViewer({
         {evidenceList.map((item, index) => {
           const isSource =
             item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE;
-          const locationLabel = item.path
+          const document = item.documentProvenance;
+          const isDocument = item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT;
+          const locationLabel = document ? formatRepositoryDocumentSafeLocator(document) : item.path
             ? `${item.path}${item.startLine ? `:${item.startLine}-${item.endLine}` : ""}`
             : item.evidenceId;
           const sourceLink =
-            isSource && item.path && sourceContext
+            (isSource || (isDocument && document && sourceContext?.snapshotId === document.snapshotId && sourceContext.commitSha === item.repositoryCommit)) && item.path && sourceContext
               ? buildRepositorySourceLink({
                   ...sourceContext,
                   path: item.path,
@@ -93,18 +111,26 @@ export function EvidenceRelationshipViewer({
             <li
               key={item.evidenceId || index}
               id={`evidence-${item.evidenceId}`}
-              className="flex flex-col gap-2 rounded-lg border border-border/80 bg-card p-3.5 shadow-2xs transition-colors hover:border-primary/40"
+              data-focused={item.evidenceId === focusedEvidenceId || undefined}
+              className={cn(
+                "flex flex-col gap-2 rounded-lg border border-border/80 bg-card p-3.5 shadow-2xs transition-colors hover:border-primary/40",
+                item.evidenceId === focusedEvidenceId && "border-primary ring-2 ring-ring/40",
+              )}
             >
               {/* Evidence Header */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="flex items-center gap-1 font-mono text-xs">
-                    {isSource ? (
+                    {isDocument ? (
+                      <FileTextIcon className="size-3 text-indigo-500" aria-hidden="true" />
+                    ) : isSource ? (
                       <FileCodeIcon className="size-3 text-indigo-500" aria-hidden="true" />
+                    ) : item.exchange ? (
+                      <MessageSquareIcon className="size-3 text-emerald-600" aria-hidden="true" />
                     ) : (
                       <SearchIcon className="size-3 text-sky-500" aria-hidden="true" />
                     )}
-                    <span>{copy(isSource ? "decision.evidenceTypeRepo" : item.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ? "decision.evidenceTypeInspection" : "decision.evidence")}</span>
+                    <span>{copy(isDocument ? "provenance.evidenceTypes.REPOSITORY_DOCUMENT" : isSource ? "decision.evidenceTypeRepo" : item.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ? "decision.evidenceTypeInspection" : item.type === ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER ? "provenance.evidenceTypes.HUMAN_ANSWER" : "decision.evidence")}</span>
                   </Badge>
 
                   {item.repositoryKey ? (
@@ -122,12 +148,18 @@ export function EvidenceRelationshipViewer({
                       {item.path}
                     </span>
                   ) : item.type ===
-                    ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ? null : (
+                      ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ||
+                    item.exchange ? null : (
                     <span className="text-xs font-medium text-foreground">
                       {copy("decision.evidenceArtifact")}
                     </span>
                   )}
 
+                  {document ? (
+                    <Badge variant="secondary" className="font-mono text-xs" data-slot="document-locator">
+                      {locationLabel.slice(document.path.length + 1)}
+                    </Badge>
+                  ) : null}
                   {item.startLine && item.endLine && (
                     <Badge variant="secondary" className="font-mono text-xs">
                       {copy("decision.evidenceLocation")}: {item.startLine}–{item.endLine}
@@ -188,12 +220,32 @@ export function EvidenceRelationshipViewer({
                 <span className="line-clamp-2">{item.role}</span>
               </div>
 
+              {document ? (
+                <details className="text-xs text-muted-foreground" data-slot="document-provenance">
+                  <summary className="cursor-pointer">SHA-256</summary>
+                  <code className="break-all">{document.originalSha256}</code>
+                </details>
+              ) : null}
+              {item.exchange ? (
+                <HumanAnswerExchange exchange={item.exchange} />
+              ) : null}
+
               {/* Code Excerpt or Inspection Scopes */}
               {item.excerpt && (
                 <div className="rounded-md border border-border/60 bg-muted/40 p-2.5 font-mono text-xs leading-relaxed overflow-x-auto">
                   <pre className="whitespace-pre">{item.excerpt}</pre>
                 </div>
               )}
+
+              {isSource && item.path && item.assessmentId ? (
+                <SourceExcerpt
+                  assessmentId={item.assessmentId}
+                  evidenceId={item.evidenceId}
+                  selection={{}}
+                  label={copy("decision.code.show")}
+                  defaultOpen={item.evidenceId === focusedEvidenceId}
+                />
+              ) : null}
 
               {/* Customer-readable search summary: no raw tool names, empty searches collapsed. */}
               {(item.scopes?.length ?? 0) > 0 ||
@@ -203,7 +255,22 @@ export function EvidenceRelationshipViewer({
                     scopes: item.scopes,
                     queries: item.queries,
                   })}
+                  code={
+                    item.assessmentId
+                      ? {
+                          assessmentId: item.assessmentId,
+                          evidenceId: item.evidenceId,
+                          focused: item.evidenceId === focusedEvidenceId,
+                        }
+                      : undefined
+                  }
                 />
+              ) : null}
+              {item.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE &&
+              !item.queries?.some((query) => query.matches?.length) ? (
+                <p className="text-xs text-muted-foreground">
+                  {copy("decision.searchCodeNotRecorded")}
+                </p>
               ) : null}
             </li>
           );

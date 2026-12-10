@@ -1,10 +1,12 @@
 "use client";
 
+import { formatRepositoryDocumentSafeLocator } from "@lcsp/contracts/assessment-domain";
 import { useState } from "react";
 import Link from "next/link";
 import {
   RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_COMPLIANCE_OUTCOMES,
+  RULE_DECISION_CRITERION_OUTCOMES,
 } from "@lcsp/contracts/assessment";
 import type { MessageKey } from "@lcsp/i18n";
 
@@ -27,6 +29,7 @@ import type { DecisionTurn } from "../../types/conversation.types";
 import type { LegalRuleCitationItem } from "../../types/legal-rule-output.types";
 import { copy } from "../../utils/conversation-copy";
 import { buildLegalRulePresentationModel, formatHumanReadableLocator } from "../../utils/legal-rule-presentation";
+import { CriterionGapNotice } from "../molecules/criterion-gap-notice";
 import { EvidenceLinkCard } from "../molecules/evidence-link-card";
 import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
 import { LegalExcerptQuote } from "../molecules/legal-excerpt-quote";
@@ -79,6 +82,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
   const provenanceQuery = useAssessmentProvenanceQuery(assessmentId);
   const repositorySetupQuery = useRepositorySetupQuery(assessmentId);
   const [showEvidence, setShowEvidence] = useState(false);
+  const [focusedEvidenceId, setFocusedEvidenceId] = useState<string | null>(null);
 
   const model = buildLegalRulePresentationModel({
     turn,
@@ -99,6 +103,14 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
   const isCompliant = outcome === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT;
   const isNonCompliant =
     outcome === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT;
+  // A finished "could not be established" result keeps the warning tone but has its own verdict wording.
+  const isInsufficientEvidence =
+    outcome === RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE;
+  // Criteria the auditor could not determine, each with what was missing and what was checked.
+  const undeterminedCriteria = model.obligation.criteria.filter(
+    (criterion) =>
+      criterion.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED,
+  );
   const tone = isNotApplicable
     ? STATUS_BADGE_TONES.neutral
     : isCompliant
@@ -116,7 +128,9 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
       ? "decision.verdict.compliant"
       : isNonCompliant
         ? "decision.verdict.nonCompliant"
-        : "decision.verdict.undetermined";
+        : isInsufficientEvidence
+          ? "decision.verdict.insufficientEvidence"
+          : "decision.verdict.undetermined";
 
   const steps = [
     { key: "original", label: t("detailStepOriginal") },
@@ -200,6 +214,21 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
         <p className="mt-0.5 text-xs whitespace-pre-wrap text-muted-foreground">
           {model.compliance.rationale}
         </p>
+        {undeterminedCriteria.length > 0 ? (
+          <ul
+            data-slot="finding-undetermined-criteria"
+            className="mt-2 flex flex-col gap-2"
+          >
+            {undeterminedCriteria.map((criterion) => (
+              <li key={criterion.criterionId} className="space-y-1">
+                <p className="text-xs text-foreground">{criterion.rationale}</p>
+                {criterion.gap ? (
+                  <CriterionGapNotice gap={criterion.gap} />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
 
       <ol className="relative flex flex-col gap-4">
@@ -302,11 +331,16 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
                           copy(`provenance.evidenceTypes.${evidence.type}`)
                         }
                         detail={
-                          evidence.startLine
+                          evidence.documentProvenance
+                      ? formatRepositoryDocumentSafeLocator(evidence.documentProvenance).slice(evidence.documentProvenance.path.length + 1)
+                      : evidence.startLine
                             ? `L${evidence.startLine}–${evidence.endLine ?? evidence.startLine}`
                             : null
                         }
-                        onOpen={() => setShowEvidence(true)}
+                        onOpen={() => {
+                          setShowEvidence(true);
+                          setFocusedEvidenceId(evidence.evidenceId);
+                        }}
                       />
                     ))}
                 </div>
@@ -341,6 +375,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
         >
           <EvidenceRelationshipViewer
             evidenceList={model.evidenceList}
+            focusedEvidenceId={focusedEvidenceId}
             hasEvidenceGap={model.hasEvidenceGap}
             sourceContext={resolveLiveEvidenceSourceContext(
               repositorySetupQuery.data,

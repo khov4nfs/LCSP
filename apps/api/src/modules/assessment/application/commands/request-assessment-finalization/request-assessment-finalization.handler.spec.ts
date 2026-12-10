@@ -14,6 +14,8 @@ import {
   ASSESSMENT_DECISION_RECORD_STATES,
   ASSESSMENT_DECISION_SCOPE,
   ASSESSMENT_EVIDENCE_TYPES,
+  RISK_PHASE_REJECTION_REASONS,
+  RISK_PHASE_STATES,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
 } from "@lcsp/contracts/assessment-domain";
@@ -323,7 +325,21 @@ it("blocks selected finalization when an open human request covers a selected ru
   expect(tx.assessmentRuleAuditRequest.update).not.toHaveBeenCalled();
 });
 
-it("LCSP-437 requires a durable risk phase and explicit current statutory packet before full finalization", async () => {
+const unknownPredicate = {
+  finding: "UNKNOWN" as const,
+  rationale: "Insufficient supported facts.",
+  evidenceIds: [],
+  legalRefs: [],
+};
+const unknownStatutory = {
+  isAiSystem: unknownPredicate,
+  catalogueRows: [],
+  mediumRiskCondition: unknownPredicate,
+  mediumRiskExclusion: unknownPredicate,
+};
+
+// A full-rule-set run over one in-memory snapshot, so only the risk phase can block it.
+function riskPhaseRun(decisions: unknown[] = []) {
   const assessmentId = randomUUID();
   const legalSourceId = randomUUID();
   const snapshot = {
@@ -340,7 +356,7 @@ it("LCSP-437 requires a durable risk phase and explicit current statutory packet
       requirements: [],
       rules: [],
     },
-    decisions: [],
+    decisions,
     facts: [],
     evidence: [],
   };
@@ -382,51 +398,52 @@ it("LCSP-437 requires a durable risk phase and explicit current statutory packet
     } as unknown as AssessmentLifecycleCoordinator,
     {} as AssessmentCaseSupport,
   );
-  const command = (
-    request: ConstructorParameters<
-      typeof RequestAssessmentFinalizationCommand
-    >[2],
-  ) =>
-    new RequestAssessmentFinalizationCommand(
-      assessmentId,
-      randomUUID(),
-      request,
-      randomUUID(),
-    );
-  const start = await handler.execute(command({}));
+  return {
+    legalSourceId,
+    snapshot,
+    transition,
+    execute: (
+      request: ConstructorParameters<
+        typeof RequestAssessmentFinalizationCommand
+      >[2],
+    ) =>
+      handler.execute(
+        new RequestAssessmentFinalizationCommand(
+          assessmentId,
+          randomUUID(),
+          request,
+          randomUUID(),
+        ),
+      ),
+  };
+}
+
+it("LCSP-437 requires a durable risk phase and explicit current statutory packet before full finalization", async () => {
+  const { legalSourceId, snapshot, transition, execute } = riskPhaseRun();
+  const start = await execute({});
   expect(start.riskPhase?.state).toBe("STARTED");
   expect(start.blockers).toEqual([
     { code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED },
   ]);
   expect(transition).not.toHaveBeenCalled();
 
-  const predicate = {
-    finding: "UNKNOWN" as const,
-    rationale: "Insufficient supported facts.",
-    evidenceIds: [],
-    legalRefs: [],
-  };
   const packet = {
     token: start.riskPhase!.token,
     findings: [],
-    statutory: {
-      isAiSystem: predicate,
-      catalogueRows: [],
-      mediumRiskCondition: predicate,
-      mediumRiskExclusion: predicate,
-    },
+    statutory: unknownStatutory,
   };
   // A new fact/HITL revision invalidates the old phase token.
   snapshot.caseRevision += 1;
-  const restarted = await handler.execute(command({ riskAssessment: packet }));
+  const restarted = await execute({ riskAssessment: packet });
   expect(restarted.riskPhase?.state).toBe("STARTED");
+  expect(restarted.riskPhase?.rejection).toBe(
+    RISK_PHASE_REJECTION_REASONS.TOKEN_MISMATCH,
+  );
   expect(restarted.riskPhase?.token).not.toBe(packet.token);
   expect(transition).not.toHaveBeenCalled();
-  const done = await handler.execute(
-    command({
-      riskAssessment: { ...packet, token: restarted.riskPhase!.token },
-    }),
-  );
+  const done = await execute({
+    riskAssessment: { ...packet, token: restarted.riskPhase!.token },
+  });
   expect(done.riskPhase?.state).toBe("COMPLETED");
   expect(done.lifecycleState).toBe(ASSESSMENT_LIFECYCLE_STATES.FINALIZING);
   expect(transition).toHaveBeenCalledTimes(1);
@@ -439,4 +456,58 @@ it("LCSP-437 requires a durable risk phase and explicit current statutory packet
     },
     findingLevels: [],
   });
+});
+
+it("LCSP-442 tells the Root why a risk pass with no non-compliant rule was refused, so it sends no findings", async () => {
+  const { transition, execute } = riskPhaseRun([
+    {
+      decisionId: randomUUID(),
+      decision: {
+        assessmentRuleId: "Rule-Compliant",
+        applicability: RULE_DECISION_APPLICABILITIES.APPLICABLE,
+        compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
+      },
+    },
+  ]);
+
+  const start = await execute({});
+  expect(start.riskPhase?.expectedFindingRuleIds).toEqual([]);
+  expect(start.riskPhase?.rejection).toBeUndefined();
+  const packet = {
+    token: start.riskPhase!.token,
+    findings: [],
+    statutory: unknownStatutory,
+  };
+
+  // The shape the live Root looped on: the compliant rule with a null basis.
+  const listed = await execute({
+    riskAssessment: {
+      ...packet,
+      findings: [{ assessmentRuleId: "Rule-Compliant", riskBasis: null }],
+    },
+  });
+  expect(listed.riskPhase).toEqual({
+    state: RISK_PHASE_STATES.STARTED,
+    token: packet.token,
+    expectedFindingRuleIds: [],
+    rejection: RISK_PHASE_REJECTION_REASONS.FINDINGS_MISMATCH,
+  });
+  const unknownRow = await execute({
+    riskAssessment: {
+      ...packet,
+      statutory: {
+        ...unknownStatutory,
+        catalogueRows: [{ rowId: "X.1", predicate: unknownPredicate }],
+      },
+    },
+  });
+  expect(unknownRow.riskPhase?.rejection).toBe(
+    RISK_PHASE_REJECTION_REASONS.INVALID_CATALOGUE_ROWS,
+  );
+  expect(transition).not.toHaveBeenCalled();
+
+  const done = await execute({ riskAssessment: packet });
+  expect(done.riskPhase?.state).toBe(RISK_PHASE_STATES.COMPLETED);
+  expect(done.lifecycleState).toBe(ASSESSMENT_LIFECYCLE_STATES.FINALIZING);
+  expect(transition).toHaveBeenCalledTimes(1);
 });

@@ -6,6 +6,7 @@ import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
   ASSESSMENT_EVIDENCE_TYPES,
   REPOSITORY_SET_ERROR_CODES,
+  repositoryDocumentEvidencePayloadSchema,
 } from "@lcsp/contracts/assessment-domain";
 import {
   isCanonicalRepositorySourcePath,
@@ -95,7 +96,7 @@ export class AcceptAssessmentEvidenceHandler implements ICommandHandler<AcceptAs
         );
       }
       const pathsAllowed =
-        request.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE
+        request.type !== ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE
           ? isCanonicalRepositorySourcePath(request.path) &&
             isRepositoryPathInSourceScope(
               request.path,
@@ -123,6 +124,18 @@ export class AcceptAssessmentEvidenceHandler implements ICommandHandler<AcceptAs
           { status: HttpStatus.UNPROCESSABLE_ENTITY },
         );
       }
+      // PDF/DOCX-derived Markdown has no original source line coordinates.
+      // Even an authenticated Root must not mint or replay line evidence for it.
+      if (
+        request.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE &&
+        /\.(pdf|docx)$/i.test(request.path)
+      ) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_REFERENCE_INVALID,
+          input.correlationId,
+          { status: HttpStatus.UNPROCESSABLE_ENTITY },
+        );
+      }
       let contentSha256: string;
       let payload: Prisma.InputJsonObject;
       let identity: string;
@@ -134,6 +147,29 @@ export class AcceptAssessmentEvidenceHandler implements ICommandHandler<AcceptAs
           endLine: request.endLine,
         };
         identity = `${request.type}|${request.path}|${request.startLine}|${request.endLine}|${contentSha256}`;
+      } else if (
+        request.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+      ) {
+        const parsed = repositoryDocumentEvidencePayloadSchema.safeParse({
+          path: request.path,
+          snapshotId: request.snapshotId,
+          locator: request.locator,
+          originalSha256: request.originalSha256,
+          extractor: request.extractor,
+        });
+        if (
+          !parsed.success ||
+          request.snapshotId !== repository.repositorySnapshotId
+        ) {
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_PIN_MISMATCH,
+            input.correlationId,
+            { status: HttpStatus.UNPROCESSABLE_ENTITY },
+          );
+        }
+        contentSha256 = request.excerptSha256;
+        payload = parsed.data;
+        identity = `${request.type}|${sha256Hex(canonicalJson({ ...parsed.data, excerptSha256: contentSha256 }))}`;
       } else {
         const {
           type: _type,
@@ -144,8 +180,22 @@ export class AcceptAssessmentEvidenceHandler implements ICommandHandler<AcceptAs
         void _type;
         void _commit;
         void _key;
-        contentSha256 = `sha256:${sha256Hex(canonicalJson(coverage))}`;
-        payload = coverage;
+        // Match locations are display aids: one outside the pinned source scope is dropped, not a reason
+        // to refuse the whole search record.
+        const stored = {
+          ...coverage,
+          queries: coverage.queries.map(({ matches, ...query }) => {
+            const inScope = matches?.filter((match) =>
+              isRepositoryPathInSourceScope(
+                match.path,
+                repository.sourcePathPrefix,
+              ),
+            );
+            return inScope?.length ? { ...query, matches: inScope } : query;
+          }),
+        };
+        contentSha256 = `sha256:${sha256Hex(canonicalJson(stored))}`;
+        payload = stored;
         identity = `${request.type}|${contentSha256}`;
       }
       // One-repository assessments keep the original identity so replays of existing evidence stay

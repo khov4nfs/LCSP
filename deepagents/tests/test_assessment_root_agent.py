@@ -313,6 +313,43 @@ def test_cite_rejects_missing_files_and_out_of_range_without_calling_the_api(tmp
     assert not any(kind == "evidence" for kind, _ in client.calls)
 
 
+def test_binary_document_cannot_be_cited_as_original_source_lines(tmp_path) -> None:
+    client = FakeClient()
+    tools = _tools(_run(tmp_path, client))
+    for path in ("src/policy.pdf", "src/Policy.DOCX"):
+        result = json.loads(tools["cite_repository_source"].invoke(
+            {"path": path, "start_line": 1, "end_line": 1}
+        ))
+        assert result["code"] == "DOCUMENT_LOCATOR_REQUIRED"
+    assert not any(kind == "evidence" for kind, _ in client.calls)
+
+
+def test_document_citation_uses_only_original_runtime_receipt_and_no_model_hash(tmp_path, monkeypatch) -> None:
+    from test_repository_document_markdown import sample_docx
+    from tools.common.capabilities.platform.repository_document_markdown import extract_original_document_evidence
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    data = sample_docx()
+    seen = []
+    def read(path, locator, pins):
+        seen.append((path, pins))
+        return extract_original_document_evidence(data, path, locator)
+    monkeypatch.setattr(run.backend, "read_document_evidence", read, raising=False)
+    tool = _tools(run)["cite_repository_document"]
+    assert set(tool.args_schema.model_json_schema()["properties"]) == {"path", "locator"}
+    locator = {"kind": "DOCX_TABLE_CELL", "block": 2, "row": 1, "cell": 1}
+    result = json.loads(tool.invoke({"path": "docs/policy.docx", "locator": locator}))
+    assert result["ok"] is True and result["excerpt"] == "Approval required"
+    assert seen[0][1]["snapshotId"] == PINS["repositorySnapshotId"]
+    body = next(b for kind, b in client.calls if kind == "evidence")
+    assert body["type"] == "REPOSITORY_DOCUMENT"
+    assert body["originalSha256"] == "sha256:" + hashlib.sha256(data).hexdigest()
+    assert body["excerptSha256"] == "sha256:" + hashlib.sha256(b"Approval required").hexdigest()
+    assert "excerpt" not in body
+    assert json.loads(tool.invoke({"path": "../docs/policy.docx", "locator": locator}))["ok"] is False
+    assert len(seen) == 1
+
+
 def test_search_trace_marks_result_truncation_and_reports_dropped_calls(monkeypatch) -> None:
     monkeypatch.setattr("assessment_root.tools._MAX_TRACE", 1)
     trace = SearchTrace()
@@ -371,6 +408,26 @@ def test_tool_result_reports_status_duration_and_result_count(monkeypatch) -> No
     assert all(isinstance(fields["data"]["duration_ms"], int) and fields["data"]["duration_ms"] >= 0 for _, fields in events)
     assert [fields["data"].get("target") for _, fields in events] == ["retention days", None, None, None]
     assert "private" not in repr(events)
+
+
+
+def test_graphify_trace_coverage_records_candidates_and_truncation(monkeypatch) -> None:
+    events = []
+    monkeypatch.setattr("orchestration.agent_stream.publish_agent_stream_event", lambda kind, **fields: events.append((kind, fields)))
+    trace = SearchTrace()
+    cases = [
+        ('Graphify trace: {"status":"CANDIDATES","callers":["api.py:run","api.py:run"],"callees":["sdk.py:invoke"],"truncated":true}', "TRUNCATED", 2),
+        ('Graphify trace: {"status":"NO_MATCH","callers":[],"callees":[],"truncated":false}', "COMPLETED", 0),
+        ('Graphify trace: {"status":"AMBIGUOUS","callers":[],"callees":[],"truncated":false}', "COMPLETED", 0),
+        ('Graphify trace: {"status":"CANDIDATES","callers":[],"callees":["sdk.py:invoke"],"truncated":false}', "COMPLETED", 1),
+        ("Graph or source retrieval unavailable; use guarded native file search and record coverage gaps.", "FAILED", 0),
+    ]
+    for i, (output, _, _) in enumerate(cases):
+        trace.on_tool_start({"name": "trace_call_path"}, "", run_id=str(i), inputs={"function_name": "app.py:run"})
+        trace.on_tool_end("Untrusted static investigation leads.\n" + output if i < 4 else output, run_id=str(i))
+    assert [(fields["status"], fields["data"]["result_count"]) for _, fields in events] == [
+        (status, count) for _, status, count in cases
+    ]
 
 
 def test_activity_target_picks_the_one_displayable_argument_per_tool() -> None:
@@ -700,6 +757,25 @@ def test_search_coverage_is_built_from_the_runtime_trace_not_from_model_text(tmp
     assert again["code"] == "NO_SEARCH_ACTIVITY"  # the trace was consumed
 
 
+
+@pytest.mark.parametrize("fallback", [None, "grep", "search_code_text", "read_file"])
+def test_graphify_only_coverage_requires_native_source_verification(tmp_path, fallback) -> None:
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    run.trace.on_tool_start({"name": "search_code_graph"}, "", run_id="graph", inputs={"name_pattern": "notice"})
+    run.trace.on_tool_end("Graphify status: NO_MATCH\n", run_id="graph")
+    if fallback:
+        args = {"file_path": "/src/retention.py"} if fallback == "read_file" else {"pattern": "notice", "path": "/src"}
+        run.trace.on_tool_start({"name": fallback}, "", run_id="native", inputs=args)
+        run.trace.on_tool_end("RETENTION_DAYS = 7" if fallback == "read_file" else "No matches found", run_id="native")
+    result = json.loads(tools["record_search_coverage"].invoke({}))
+    assert result["ok"] is True
+    assert result["coverageComplete"] is (fallback is not None)
+    body = next(body for kind, body in client.calls if kind == "evidence")
+    assert bool(body["knownGaps"]) is (fallback is None)
+
+
 def test_failed_search_is_recorded_as_a_coverage_gap(tmp_path) -> None:
     client = FakeClient()
     run = _run(tmp_path, client)
@@ -897,7 +973,7 @@ def test_repository_discovery_expansion_rejects_untraced_model_claims(tmp_path) 
 
 def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_path, monkeypatch) -> None:
     from assessment_root.boundary import sandbox_backend_factory
-    from tools.common.capabilities.platform import repository_sandbox
+    from tools.common.capabilities.platform import graphify_index, repository_sandbox
 
     repo = _repo(tmp_path)
     sandbox = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
@@ -905,6 +981,8 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     monkeypatch.setattr(repository_sandbox, "REPOSITORY_AGENT_STATE", "/repo/.lcsp/agent")
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: None)
+    receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
+    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args: receipt)
     client = FakeClient()
     claim = client.claim(ASSESSMENT)
     context = client.context()
@@ -934,15 +1012,16 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
 def test_root_backend_factory_indexes_the_hydrated_snapshot_for_graph_tools(tmp_path, monkeypatch) -> None:
     """The graph tools answer "not indexed" unless the Root boundary indexes after hydration."""
     from assessment_root.boundary import sandbox_backend_factory
-    from tools.common.capabilities.platform import codebase_memory, repository_sandbox
+    from tools.common.capabilities.platform import graphify_index, repository_sandbox
 
     sandbox = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
     order: list[object] = []
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: order.append("hydrate"))
     monkeypatch.setattr(
-        codebase_memory, "ensure_codebase_memory_index",
-        lambda backend, **_kwargs: order.append(("index", backend is sandbox)),
+        graphify_index, "ensure_graphify_index",
+        lambda backend, keys: (order.append(("index", backend is sandbox))
+                               or graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)),
     )
     client = FakeClient()
     submitted: list[dict[str, Any]] = []
@@ -976,20 +1055,15 @@ def test_root_reuses_only_current_governed_discovery(
     tmp_path, monkeypatch, override: dict[str, Any], should_scan: bool
 ) -> None:
     """A completed pre-scope artifact skips another scan only with current source, graph and scanner pins."""
-    from types import SimpleNamespace
     from assessment_root.boundary import sandbox_backend_factory
-    from tools.common.capabilities.platform import codebase_memory, repository_sandbox
+    from tools.common.capabilities.platform import graphify_index, repository_sandbox
     from tools.common.capabilities.platform import repository_scanner
 
     sandbox = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: None)
-    monkeypatch.setattr(codebase_memory, "ensure_codebase_memory_index", lambda _backend: None)
-    monkeypatch.setattr(
-        codebase_memory,
-        "active_codebase_memory_index",
-        lambda: SimpleNamespace(index_stamp="current-graph"),
-    )
+    receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
+    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args: receipt)
     scan_calls: list[dict[str, Any]] = []
     monkeypatch.setattr(repository_scanner, "ensure_repository_profile", lambda *_a, **_kw: {})
     monkeypatch.setattr(
@@ -1006,7 +1080,7 @@ def test_root_reuses_only_current_governed_discovery(
         "repositoryId": context["repositoryId"],
         "repositoryCommit": context["repositoryCommit"],
         "sourcePathPrefix": context.get("sourcePathPrefix"),
-        "graphIndexVersion": "current-graph",
+        "graphIndexVersion": "sha256:" + receipt.identity.stamp,
         # Compute the actual file signature so the reuse case is valid across scanner revisions.
         "scannerSignature": "sha256:" + hashlib.sha256(Path(repository_scanner.__file__).read_bytes()).hexdigest(),
     }
@@ -1030,14 +1104,14 @@ def test_root_missing_discovery_falls_back_without_hiding_scan_errors(
     tmp_path, monkeypatch
 ) -> None:
     """When an exact pre-scope result does not exist, the previous pinned scan path remains live."""
-    from tools.common.capabilities.platform import codebase_memory, repository_sandbox, repository_scanner
+    from tools.common.capabilities.platform import graphify_index, repository_sandbox, repository_scanner
     from assessment_root.boundary import sandbox_backend_factory
 
     backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: backend)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(codebase_memory, "ensure_codebase_memory_index", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(codebase_memory, "active_codebase_memory_index", lambda: None)
+    receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
+    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args, **_kwargs: receipt)
     monkeypatch.setattr(repository_scanner, "ensure_repository_profile", lambda *_args, **_kwargs: {})
     scans: list[dict[str, Any]] = []
     monkeypatch.setattr(
@@ -3733,6 +3807,67 @@ def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_revie
     assert "STALE_OR_INVALID_EVIDENCE" not in json.dumps(out)
     assert "EVIDENCE_EXCERPT_HASH_MISMATCH" not in json.dumps(out)
     assert reviewed and "keep_days = 7" in json.dumps(reviewed[0]), out
+
+
+@pytest.mark.parametrize("tamper", [None, "originalSha256", "contentSha256", "extractor", "snapshotId"])
+def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypatch, tamper) -> None:
+    evidence_id = "99999999-9999-4999-8999-999999999999"
+    coverage_id = "55555555-5555-4555-8555-555555555555"
+    locator = {"kind": "PDF_PAGE", "page": 1}
+    digest = "sha256:" + hashlib.sha256(b"Retention policy: seven days.").hexdigest()
+    original = "sha256:" + hashlib.sha256(b"original document fixture").hexdigest()
+    extractor = "pypdf/6.10.0/lcsp-document-evidence-v1"
+    document = {
+        "evidenceId": evidence_id, "type": "REPOSITORY_DOCUMENT", "state": "ACCEPTED",
+        "repositoryCommit": COMMIT, "repositoryKey": "ai-resume-filtering",
+        "contentSha256": digest,
+        "payload": {"path": "docs/policy.pdf", "snapshotId": PINS["repositorySnapshotId"],
+                    "locator": locator, "originalSha256": original, "extractor": extractor},
+    }
+    if tamper == "contentSha256":
+        document[tamper] = "sha256:" + "f" * 64
+    elif tamper:
+        document["payload"][tamper] = "tampered"
+
+    class DocumentClient(FakeClient):
+        def context(self) -> dict[str, Any]:
+            out = super().context()
+            out["evidence"] = [document, {
+                "evidenceId": coverage_id, "type": "SEARCH_COVERAGE", "state": "ACCEPTED",
+                "repositoryCommit": COMMIT,
+                "payload": {"queries": [{"tool": "grep", "query": "retention", "resultCount": 1, "truncated": False}],
+                            "inspectedEntryPoints": ["docs/policy.pdf"], "knownGaps": []},
+            }]
+            return out
+
+    reviewed = []
+    reads = []
+
+    def read_document(path, coordinate, pins):
+        reads.append((path, coordinate, pins))
+        return {"excerpt": "Retention policy: seven days.", "excerptSha256": digest,
+                "originalSha256": original, "extractor": extractor, "locator": locator}
+
+    def judge(payload):
+        reviewed.append(payload)
+        return {"status": "ENTAILS"}
+
+    run = _run(tmp_path, DocumentClient())
+    monkeypatch.setattr(run.backend, "read_document_evidence", read_document, raising=False)
+    tools = {tool.name: tool for tool in build_root_tools(run, semantic_judge=judge)}
+    references = [{"type": "ASSESSMENT_EVIDENCE", "id": eid} for eid in (evidence_id, coverage_id)]
+    out = json.loads(tools["submit_rule_decision"].invoke({
+        "assessment_rule_id": "ER-1", "applicability": "APPLICABLE", "rationale": "The retention policy states seven days.",
+        "legal_context_ids": ["LR-1"], "references": references, "compliance": "COMPLIANT",
+        "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "The retention policy states seven days.",
+                      "references": references}],
+    }))
+    if tamper:
+        assert not reviewed, out
+        assert "EVIDENCE_EXCERPT_HASH_MISMATCH" in json.dumps(out) or "STALE_OR_INVALID_EVIDENCE" in json.dumps(out), out
+    else:
+        assert reads and reads[0][0] == "/docs/policy.pdf"
+        assert reviewed and "Retention policy: seven days." in json.dumps(reviewed[0]), out
 
 
 def test_repeated_context_reload_omits_only_a_still_visible_unchanged_discovery() -> None:

@@ -19,6 +19,9 @@ import {
   type AnswerAssessmentHumanRequest,
   type AssessmentHumanRequestsResult,
   type AssessmentProvenanceArtifact,
+  assessmentSourceExcerptSchema,
+  type AssessmentSourceExcerpt,
+  type AssessmentSourceExcerptQuery,
 } from "@lcsp/contracts/assessment-domain";
 import { assessmentFinalReportArtifactVersionedSchema } from "@lcsp/contracts/assessment-report";
 import type { AssessmentEvent } from "@lcsp/contracts/assessment";
@@ -473,5 +476,61 @@ export function useGenerateAssessmentFinalReportMutation(id: string) {
         client.invalidateQueries({ queryKey: assessmentDomainKeys.events(id) }),
       ]);
     },
+  });
+}
+
+/**
+ * Business purpose: Read the code behind one evidence location when the customer opens it.
+ *
+ * Business rules:
+ * - Only the evidence identifier and the position are sent; the backend decides the path and enforces ownership and scope.
+ * - The commit is pinned, so a fetched excerpt does not go stale while the page is open; refusals are not retried.
+ *
+ * Execution flow:
+ * 1. Build the source URL from the identifiers and positions.
+ * 2. Fetch only while the excerpt is open and validate it against the contract.
+ *
+ * Failure cases:
+ * - Not-found and unavailable problems surface as the query error.
+ *
+ * Side effects:
+ * - Read-only request; the excerpt lives only in the in-memory query cache.
+ */
+export function useAssessmentSourceExcerptQuery(
+  assessmentId: string,
+  evidenceId: string,
+  selection: AssessmentSourceExcerptQuery,
+  enabled: boolean,
+): UseQueryResult<AssessmentSourceExcerpt, Error> {
+  const search =
+    selection.query === undefined
+      ? ""
+      : `?query=${selection.query}&match=${selection.match}`;
+  return useQuery({
+    queryKey: ["assessment", assessmentId, "source", evidenceId, search],
+    /**
+     * Business purpose:
+     * Fetch the excerpt for the opened location.
+     *
+     * Business rules:
+     * - The response must match the excerpt contract.
+     *
+     * Execution flow:
+     * 1. Request the evidence source endpoint and validate the envelope.
+     *
+     * Failure cases:
+     * - A refusal rejects the query.
+     *
+     * Side effects:
+     * - One read-only GET.
+     */
+    queryFn: () =>
+      apiValidated(
+        `/api/assessments/${encodeURIComponent(assessmentId)}/evidence/${encodeURIComponent(evidenceId)}/source${search}`,
+        assessmentSourceExcerptSchema,
+      ),
+    enabled,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
   });
 }

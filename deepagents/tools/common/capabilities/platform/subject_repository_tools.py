@@ -1,6 +1,6 @@
 """The subject/customer repository is hydrated into the sandbox at this root.
 
-It is the only runtime target for Codebase Memory and the agent's native filesystem
+It is the only runtime target for Graphify and the agent's native filesystem
 tools; the LCSP platform repository is never a runtime audit target.
 """
 

@@ -275,7 +275,7 @@ function ownerCanonicalDecisionEvaluationCte(
               AND (
                 CASE
                   WHEN ard."applicability" = 'APPLICABLE' THEN (
-                    ard."compliance" IN ('COMPLIANT', 'NON_COMPLIANT')
+                    ard."compliance" IN ('COMPLIANT', 'NON_COMPLIANT', 'INSUFFICIENT_EVIDENCE')
                     AND jsonb_typeof((ard."decision"::jsonb)->'criteria') = 'array'
                     AND jsonb_array_length(CASE WHEN jsonb_typeof((ard."decision"::jsonb)->'criteria') = 'array' THEN (ard."decision"::jsonb)->'criteria' ELSE '[]'::jsonb END) >= 1
                     AND (
@@ -286,20 +286,40 @@ function ownerCanonicalDecisionEvaluationCte(
                       SELECT 1
                       FROM jsonb_array_elements(CASE WHEN jsonb_typeof((ard."decision"::jsonb)->'criteria') = 'array' THEN (ard."decision"::jsonb)->'criteria' ELSE '[]'::jsonb END) crit
                       WHERE jsonb_typeof(crit) <> 'object'
-                        OR (crit - ARRAY['criterionId', 'outcome', 'rationale', 'references']) <> '{}'::jsonb
+                        OR (crit - ARRAY['criterionId', 'outcome', 'rationale', 'references', 'gap']) <> '{}'::jsonb
                         OR jsonb_typeof(crit->'criterionId') <> 'string'
                         OR crit->>'criterionId' IS NULL
                         OR length(btrim(crit->>'criterionId', ${CANONICAL_SQL_WHITESPACE})) = 0
                         OR length(btrim(crit->>'criterionId', ${CANONICAL_SQL_WHITESPACE})) > 200
                         OR jsonb_typeof(crit->'outcome') <> 'string'
                         OR crit->>'outcome' IS NULL
-                        OR crit->>'outcome' NOT IN ('MET', 'NOT_MET')
+                        OR crit->>'outcome' NOT IN ('MET', 'NOT_MET', 'NOT_DETERMINED')
                         OR jsonb_typeof(crit->'rationale') <> 'string'
                         OR crit->>'rationale' IS NULL
                         OR length(btrim(crit->>'rationale', ${CANONICAL_SQL_WHITESPACE})) = 0
                         OR length(btrim(crit->>'rationale', ${CANONICAL_SQL_WHITESPACE})) > 10000
                         OR jsonb_typeof(crit->'references') <> 'array'
                         OR jsonb_array_length(CASE WHEN jsonb_typeof(crit->'references') = 'array' THEN crit->'references' ELSE '[]'::jsonb END) < 1
+                        OR (crit->>'outcome' = 'NOT_DETERMINED') <> ((crit->'gap') IS NOT NULL)
+                        OR (
+                          (crit->'gap') IS NOT NULL
+                          AND (
+                            jsonb_typeof(crit->'gap') <> 'object'
+                            OR (CASE WHEN jsonb_typeof(crit->'gap') = 'object' THEN (crit->'gap') - ARRAY['kind', 'missingInformation', 'attempts'] ELSE '{}'::jsonb END) <> '{}'::jsonb
+                            OR jsonb_typeof(crit->'gap'->'kind') <> 'string'
+                            OR crit->'gap'->>'kind' NOT IN ('NOT_OBSERVABLE', 'NOT_FOUND')
+                            OR jsonb_typeof(crit->'gap'->'missingInformation') <> 'string'
+                            OR length(btrim(crit->'gap'->>'missingInformation', ${CANONICAL_SQL_WHITESPACE})) NOT BETWEEN 1 AND 10000
+                            OR jsonb_typeof(crit->'gap'->'attempts') <> 'array'
+                            OR jsonb_array_length(CASE WHEN jsonb_typeof(crit->'gap'->'attempts') = 'array' THEN crit->'gap'->'attempts' ELSE '[]'::jsonb END) NOT BETWEEN 1 AND 10
+                            OR EXISTS (
+                              SELECT 1
+                              FROM jsonb_array_elements(CASE WHEN jsonb_typeof(crit->'gap'->'attempts') = 'array' THEN crit->'gap'->'attempts' ELSE '[]'::jsonb END) attempt
+                              WHERE jsonb_typeof(attempt) <> 'string'
+                                OR length(btrim(attempt #>> '{}', ${CANONICAL_SQL_WHITESPACE})) NOT BETWEEN 1 AND 10000
+                            )
+                          )
+                        )
                     )
                     AND CASE
                       WHEN ard."compliance" = 'NON_COMPLIANT' THEN
@@ -308,11 +328,22 @@ function ownerCanonicalDecisionEvaluationCte(
                           FROM jsonb_array_elements(CASE WHEN jsonb_typeof((ard."decision"::jsonb)->'criteria') = 'array' THEN (ard."decision"::jsonb)->'criteria' ELSE '[]'::jsonb END) crit
                           WHERE crit->>'outcome' = 'NOT_MET'
                         )
-                      WHEN ard."compliance" = 'COMPLIANT' THEN
+                      WHEN ard."compliance" = 'INSUFFICIENT_EVIDENCE' THEN
                         NOT EXISTS (
                           SELECT 1
                           FROM jsonb_array_elements(CASE WHEN jsonb_typeof((ard."decision"::jsonb)->'criteria') = 'array' THEN (ard."decision"::jsonb)->'criteria' ELSE '[]'::jsonb END) crit
                           WHERE crit->>'outcome' = 'NOT_MET'
+                        )
+                        AND EXISTS (
+                          SELECT 1
+                          FROM jsonb_array_elements(CASE WHEN jsonb_typeof((ard."decision"::jsonb)->'criteria') = 'array' THEN (ard."decision"::jsonb)->'criteria' ELSE '[]'::jsonb END) crit
+                          WHERE crit->>'outcome' = 'NOT_DETERMINED'
+                        )
+                      WHEN ard."compliance" = 'COMPLIANT' THEN
+                        NOT EXISTS (
+                          SELECT 1
+                          FROM jsonb_array_elements(CASE WHEN jsonb_typeof((ard."decision"::jsonb)->'criteria') = 'array' THEN (ard."decision"::jsonb)->'criteria' ELSE '[]'::jsonb END) crit
+                          WHERE crit->>'outcome' IN ('NOT_MET', 'NOT_DETERMINED')
                         )
                       ELSE false
                     END
@@ -721,7 +752,7 @@ function evidenceCommitIsPinned(
 
 /**
  * Business purpose: Project current owned decisions into tracking outcome counts without discarding verified historical work.
- * Business rules: Identity, pins, coverage and accepted support must agree; older packets require an exact complete dependency ledger and future packets are rejected.
+ * Business rules: Identity, pins, coverage and accepted support must agree; older packets require an exact complete dependency ledger and future packets are rejected. A trusted decision the auditor concluded it cannot settle (INSUFFICIENT_EVIDENCE) is a finished, verified outcome: it is counted on its own, reads as an unresolved rule for the customer, and never holds the assessment in progress.
  * Execution flow: 1. Validate current coverage and packet identity. 2. Verify historical dependency integrity and accepted support. 3. Count each trusted outcome or mark it unresolved.
  * Failure cases: Missing, malformed, foreign, future or unsupported packets are unresolved and flagged inconsistent.
  * Side effects: Pure in-memory projection; does not change decisions or case revisions.
@@ -731,6 +762,8 @@ function evaluateAssessmentDecisions(params: DecisionEvaluationParams): {
   nonCompliant: number;
   notApplicable: number;
   unresolved: number;
+  /** Trusted abstentions: terminal decisions that settle nothing; kept apart from `unresolved`, which still blocks trust. */
+  insufficientEvidence: number;
   hasDecisionInconsistency: boolean;
   outcomes: Map<
     string,
@@ -741,6 +774,7 @@ function evaluateAssessmentDecisions(params: DecisionEvaluationParams): {
   let nonCompliant = 0;
   let notApplicable = 0;
   let unresolved = 0;
+  let insufficientEvidence = 0;
   let hasDecisionInconsistency = false;
   const outcomes = new Map<
     string,
@@ -861,6 +895,11 @@ function evaluateAssessmentDecisions(params: DecisionEvaluationParams): {
     ) {
       nonCompliant++;
       outcomes.set(cov.assessmentRuleId, TRACKING_RULE_OUTCOMES.NON_COMPLIANT);
+    } else if (
+      d.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE
+    ) {
+      insufficientEvidence++;
+      outcomes.set(cov.assessmentRuleId, TRACKING_RULE_OUTCOMES.UNRESOLVED);
     } else {
       unresolved++;
       outcomes.set(cov.assessmentRuleId, TRACKING_RULE_OUTCOMES.UNRESOLVED);
@@ -872,6 +911,7 @@ function evaluateAssessmentDecisions(params: DecisionEvaluationParams): {
     nonCompliant,
     notApplicable,
     unresolved,
+    insufficientEvidence,
     hasDecisionInconsistency,
     outcomes,
   };
@@ -2034,6 +2074,7 @@ SELECT
       let asmtNonCompliant = 0;
       let asmtNotApplicable = 0;
       let asmtUnresolved = 0;
+      let asmtInsufficientEvidence = 0;
       let hasDecisionInconsistency = false;
 
       if (
@@ -2063,6 +2104,7 @@ SELECT
         asmtNonCompliant = evalResult.nonCompliant;
         asmtNotApplicable = evalResult.notApplicable;
         asmtUnresolved = evalResult.unresolved;
+        asmtInsufficientEvidence = evalResult.insufficientEvidence;
         hasDecisionInconsistency = evalResult.hasDecisionInconsistency;
       }
 
@@ -2167,7 +2209,8 @@ SELECT
           compliantCount: asmtCompliant,
           nonCompliantCount: asmtNonCompliant,
           notApplicableCount: asmtNotApplicable,
-          unresolvedCount: asmtUnresolved,
+          // A trusted abstention reads as unresolved for the customer, but only pending or inconsistent rules hold trust back.
+          unresolvedCount: asmtUnresolved + asmtInsufficientEvidence,
         },
         report: {
           hasFinalReport,

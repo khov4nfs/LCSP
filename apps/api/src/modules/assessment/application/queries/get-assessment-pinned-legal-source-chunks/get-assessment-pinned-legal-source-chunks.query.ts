@@ -10,5 +10,6 @@ export class GetAssessmentPinnedLegalSourceChunksQuery {
     public readonly pageSize: number,
     public readonly locator: string | undefined,
     public readonly correlationId: string,
+    public readonly search?: string,
   ) {}
 }

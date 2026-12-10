@@ -5,7 +5,7 @@ import {
   ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION,
   ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION,
 } from "../assessment-domain/constants.ts";
-import type { AssessmentFinalReportArtifact } from "../assessment-domain/schemas.ts";
+import type { AssessmentFinalReportArtifact, RepositoryDocumentEvidencePayload } from "../assessment-domain/schemas.ts";
 import type {
   AssessmentFinalReportArtifactVersioned,
   AssessmentFinalReportV2,
@@ -13,7 +13,9 @@ import type {
 import {
   ASSESSMENT_REPORT_PUBLICATION_STATES,
   type AssessmentReportActionPriority,
+  type AssessmentReportSummaryStatement,
 } from "./constants.ts";
+import { reportSummaryStatementOf } from "./outcome-counts.ts";
 import {
   resolveV3BoundedActionPlanItems,
   type AssessmentFinalReportV3,
@@ -39,6 +41,7 @@ export const ASSESSMENT_REPORT_OUTCOME_LABELS = {
   applicableCompliant: "APPLICABLE_COMPLIANT",
   applicableNonCompliant: "APPLICABLE_NON_COMPLIANT",
   notApplicable: "NOT_APPLICABLE",
+  insufficientEvidence: "INSUFFICIENT_EVIDENCE",
 } as const;
 
 export type AssessmentReportPresentation =
@@ -100,6 +103,7 @@ export type AssessmentReportV2Presentation = {
       type: string;
       safeLocator: string | null;
       contentSha256: string;
+      documentProvenance?: RepositoryDocumentEvidencePayload;
     }>;
   }>;
   obligationCatalog: Array<{
@@ -137,6 +141,7 @@ export type AssessmentReportV2Presentation = {
       type: string;
       safeLocator: string | null;
       contentSha256: string;
+      documentProvenance?: RepositoryDocumentEvidencePayload;
     }>;
     concept: string;
     legalIntent: string;
@@ -218,7 +223,9 @@ export type AssessmentReportV3Presentation = {
     applicableCompliant: number;
     applicableNonCompliant: number;
     notApplicable: number;
-    statement: "NO_NON_COMPLIANT_FINDINGS" | "NON_COMPLIANT_FINDINGS_PRESENT";
+    /** Rules that could not be settled from the evidence; never counted as compliant or non-compliant. */
+    insufficientEvidence: number;
+    statement: AssessmentReportSummaryStatement;
     narrativeSummary?: string;
     priorityIssues: Array<{
       assessmentRuleId: string;
@@ -245,6 +252,7 @@ export type AssessmentReportV3Presentation = {
       type: string;
       safeLocator: string | null;
       contentSha256: string;
+      documentProvenance?: RepositoryDocumentEvidencePayload;
     }>;
     applicabilityBasisReferences: AssessmentFinalReportV3["ruleDetails"][number]["applicabilityBasisReferences"];
   }>;
@@ -286,6 +294,7 @@ export type AssessmentReportV3Presentation = {
       type: string;
       safeLocator: string | null;
       contentSha256: string;
+      documentProvenance?: RepositoryDocumentEvidencePayload;
     }>;
     concept: string;
     legalIntent: string;
@@ -296,7 +305,12 @@ export type AssessmentReportV3Presentation = {
     decisionReferences: AssessmentFinalReportV3["ruleDetails"][number]["decisionReferences"];
     applicabilityBasisReferences: AssessmentFinalReportV3["ruleDetails"][number]["applicabilityBasisReferences"];
     factEvidenceReferences: AssessmentFinalReportV3["ruleDetails"][number]["factEvidenceReferences"];
-    criterionDecisions: AssessmentFinalReportV3["ruleDetails"][number]["criteriaDecisions"];
+    // The projection always attaches the catalog statement (empty when the catalog no longer has it).
+    criterionDecisions: Array<
+      AssessmentFinalReportV3["ruleDetails"][number]["criteriaDecisions"][number] & {
+        statement: string;
+      }
+    >;
     recommendations: string[];
   }>;
   actionPlan: Array<{
@@ -559,6 +573,7 @@ function buildV2Presentation(
         type: item.type,
         safeLocator: item.safeLocator ?? null,
         contentSha256: item.contentSha256,
+        ...(item.documentProvenance ? { documentProvenance: item.documentProvenance } : {}),
       }));
     return {
       assessmentRuleId: rule.assessmentRuleId,
@@ -752,6 +767,7 @@ function buildV3Presentation(
         type: item.type,
         safeLocator: item.safeLocator ?? null,
         contentSha256: item.contentSha256,
+        ...(item.documentProvenance ? { documentProvenance: item.documentProvenance } : {}),
       }));
 
     return {
@@ -862,10 +878,11 @@ function buildV3Presentation(
     sections: sections(),
     summary: {
       ...artifact.outcomeSummary,
-      statement:
-        artifact.outcomeSummary.applicableNonCompliant === 0
-          ? "NO_NON_COMPLIANT_FINDINGS"
-          : "NON_COMPLIANT_FINDINGS_PRESENT",
+      insufficientEvidence: artifact.outcomeSummary.insufficientEvidence ?? 0,
+      statement: reportSummaryStatementOf({
+        applicableNonCompliant: artifact.outcomeSummary.applicableNonCompliant,
+        insufficientEvidence: artifact.outcomeSummary.insufficientEvidence ?? 0,
+      }),
       narrativeSummary: artifact.boundedNarrative?.summary,
       priorityIssues,
     },

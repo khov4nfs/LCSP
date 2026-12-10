@@ -24,6 +24,11 @@ model LegalRuleCatalogVersion {
   legalSourceVersion LegalSourceVersion @relation(fields: [legalSourceVersionId], references: [id], onDelete: Restrict)
   rules LegalRule[]
   selections PreparationRuleSelection[]
+  // The catalog whose unchanged results were carried onto this catalog's Legal Source Version.
+  basedOnCatalogVersionId String?
+  basedOnCatalogVersion LegalRuleCatalogVersion? @relation("CatalogCarryForward", fields: [basedOnCatalogVersionId], references: [id], onDelete: Restrict)
+  carriedForwardCatalogs LegalRuleCatalogVersion[] @relation("CatalogCarryForward")
+  @@index([basedOnCatalogVersionId])
 }
 
 model LegalRule {
@@ -117,8 +122,13 @@ model PreparationRuleResult {
   batch PreparationRuleBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
   retryOf PreparationRuleResult? @relation("PreparationRuleRetry", fields: [retryOfId], references: [id], onDelete: Restrict)
   retry PreparationRuleResult? @relation("PreparationRuleRetry")
+  // Set when this result was carried forward unchanged from an earlier source version's result.
+  carriedForwardFromId String?
+  carriedForwardFrom PreparationRuleResult? @relation("PreparationRuleCarryForward", fields: [carriedForwardFromId], references: [id], onDelete: Restrict)
+  carriedForwardTo PreparationRuleResult[] @relation("PreparationRuleCarryForward")
   @@unique([preparationRuleId, revision])
   @@index([batchId, createdAt])
+  @@index([carriedForwardFromId])
 }
 
 enum AuthoredLocalizationState {
@@ -2420,6 +2430,7 @@ model ComplianceRuleSetReactivationRecord {
 
 enum AssessmentEvidenceType {
   REPOSITORY_SOURCE
+  REPOSITORY_DOCUMENT
   SEARCH_COVERAGE
   HUMAN_ANSWER
 }
@@ -2523,6 +2534,7 @@ enum RuleDecisionApplicability {
 enum RuleDecisionComplianceOutcome {
   COMPLIANT
   NON_COMPLIANT
+  INSUFFICIENT_EVIDENCE
 }
 
 enum AssessmentArtifactKind {
@@ -3520,6 +3532,8 @@ model LegalDiscoveryJobState {
   lastSuccessAt   DateTime?
   lastFailureAt   DateTime?
   lastFailureCode String?
+  /// Gazette baseline progress is independent of the rolling RSS date cursor.
+  bootstrapCompletedAt DateTime?
   /// Backfill only: whether the run is being chained, and when the current run began and last made progress.
   runState        LegalDiscoveryRunState?
   runStartedAt    DateTime?

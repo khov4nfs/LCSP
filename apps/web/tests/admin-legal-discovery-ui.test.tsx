@@ -8,6 +8,7 @@ import {
   LEGAL_DISCOVERY_ALERT_REASONS,
   LEGAL_DISCOVERY_ALERT_STATUSES,
   LEGAL_DISCOVERY_CANDIDATE_STATUSES as STATUS,
+  LEGAL_DISCOVERY_REFERENCE_REASON,
   LEGAL_DISCOVERY_SOURCES,
   type AlertView,
   type CandidateView,
@@ -181,6 +182,24 @@ async function click(el: Element | undefined) {
   await settle();
 }
 
+function filterSelect(label: string) {
+  // Locate the native field by its visible localized label.
+  const field = Array.from(document.querySelectorAll("label")).find(
+    (element) => element.firstElementChild?.textContent === label,
+  )?.querySelector("select");
+  assert.ok(field);
+  return field;
+}
+
+async function chooseFilter(label: string, value: string) {
+  const field = filterSelect(label);
+  await act(async () => {
+    field.value = value;
+    field.dispatchEvent(new window.Event("change", { bubbles: true }));
+  });
+  await settle();
+}
+
 afterEach(async () => {
   await act(async () => activeRoot?.unmount());
   activeContainer?.remove();
@@ -246,6 +265,19 @@ describe("LegalDiscoveryPage", () => {
     assert.ok(!text().includes(merged.id));
     assert.ok(!text().includes("PENDING_REVIEW"));
     assert.ok(!text().includes("technology"));
+  });
+
+  it("explains in words that a library document cites the law, never the raw reason code", async () => {
+    const cited = candidate({ matchedReasons: [LEGAL_DISCOVERY_REFERENCE_REASON] });
+    stubFetch(
+      route({
+        "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [cited], nextCursor: null }) }),
+        "GET /api/admin/legal-discovery/sources/status": () => ({ body: sources }),
+      }),
+    );
+    await renderPage();
+    assert.ok(text().includes(copy.matchedReasons["referenced-by-library"]));
+    assert.ok(!text().includes(LEGAL_DISCOVERY_REFERENCE_REASON));
   });
 
   it("names the open draft in the approve dialog and approves on confirm", async () => {
@@ -426,7 +458,7 @@ describe("LegalDiscoveryPage", () => {
       }),
     );
     await renderPage();
-    await click(buttonExact(copy.statuses.APPROVED));
+    await chooseFilter(copy.filters.statusLabel, STATUS.approved);
     assert.ok(text().includes(copy.candidates.importStalled));
     assert.ok(buttonWith(copy.actions.retry));
     assert.ok(buttonWith(copy.actions.dismiss));
@@ -441,7 +473,7 @@ describe("LegalDiscoveryPage", () => {
       }),
     );
     await renderPage();
-    await click(buttonExact(copy.statuses.APPROVED));
+    await chooseFilter(copy.filters.statusLabel, STATUS.approved);
     assert.ok(text().includes(copy.candidates.importInProgress));
     assert.equal(buttonWith(copy.actions.retry), undefined);
     assert.equal(buttonWith(copy.actions.dismiss), undefined);
@@ -634,7 +666,7 @@ describe("LegalDiscoveryPage", () => {
       assert.equal(buttonExact(copy.candidates.showMore), undefined);
     });
 
-    it("asks only for the chosen source", async () => {
+    it("applies both candidate filters and restores the review queue on reset", async () => {
       stubFetch(
         route({
           "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [], nextCursor: null }) }),
@@ -642,11 +674,14 @@ describe("LegalDiscoveryPage", () => {
         }),
       );
       await renderPage();
-      await click(buttonExact(copy.sources.VBPL));
-      assert.ok(calls.some((c) => c.path.endsWith("/candidates") && c.search.includes("source=VBPL")));
-      await click(buttonExact(copy.filters.allSources));
-      const last = calls.filter((c) => c.path.endsWith("/candidates")).at(-1);
-      assert.ok(last && !last.search.includes("source="));
+      await chooseFilter(copy.filters.sourceLabel, LEGAL_DISCOVERY_SOURCES.vbpl);
+      await chooseFilter(copy.filters.statusLabel, STATUS.filteredOut);
+      assert.ok(calls.some((c) => c.path.endsWith("/candidates")
+        && c.search.includes(`source=${LEGAL_DISCOVERY_SOURCES.vbpl}`)
+        && c.search.includes(`status=${STATUS.filteredOut}`)));
+      await click(buttonExact(copy.filters.reset));
+      assert.equal(filterSelect(copy.filters.sourceLabel).value, "");
+      assert.equal(filterSelect(copy.filters.statusLabel).value, STATUS.pendingReview);
     });
 
     it("explains in words that the library draft is full", async () => {
@@ -658,7 +693,7 @@ describe("LegalDiscoveryPage", () => {
         }),
       );
       await renderPage();
-      await click(buttonExact(copy.statuses.IMPORT_FAILED));
+      await chooseFilter(copy.filters.statusLabel, STATUS.importFailed);
       assert.ok(text().includes(copy.failureCodes.LEGAL_SOURCE_DOCUMENT_LIMIT_REACHED));
       assert.ok(!text().includes("LEGAL_SOURCE_DOCUMENT_LIMIT_REACHED"));
     });
