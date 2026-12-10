@@ -11,13 +11,14 @@ import json
 import shutil
 from itertools import product
 from pathlib import Path
+from types import SimpleNamespace
 from typing import get_args
 
 import httpx
 import pytest
 from pydantic import ValidationError
 
-from evals.benchmark_runner import load_benchmark_cases, run_benchmark
+from evals.benchmark_runner import _derive_observed_verdict, load_benchmark_cases, run_benchmark
 from evals.benchmark_schema import (
     CaseVerdict,
     DecisionCategory,
@@ -275,6 +276,25 @@ def test_unrecognized_observed_verdict_is_excluded_instead_of_breaking_the_repor
     summary = compute_decision_error_summary([typo])
     assert summary["classifiedTrials"] == 0
     assert summary["excludedTrials"]["UNRECOGNIZED_OBSERVED_VERDICT"] == 1
+
+
+@pytest.mark.parametrize(
+    ("compliances", "observed"),
+    [
+        (("COMPLIANT", "INSUFFICIENT_EVIDENCE"), "UNRESOLVED"),
+        (("INSUFFICIENT_EVIDENCE", "NON_COMPLIANT"), N),
+        (("COMPLIANT", "COMPLIANT"), C),
+    ],
+)
+def test_unsettled_rule_is_not_hidden_by_a_compliant_one(compliances: tuple[str, ...], observed: str) -> None:
+    client = SimpleNamespace(
+        lifecycle_state="COMPLETE",
+        decisions=[
+            {"assessmentRuleId": str(index), "applicability": "APPLICABLE", "compliance": compliance}
+            for index, compliance in enumerate(compliances)
+        ],
+    )
+    assert _derive_observed_verdict(client, {"state": "COMPLETED"}) == observed
 
 
 def test_empty_group_reports_null_rates_not_fabricated_zeros() -> None:
