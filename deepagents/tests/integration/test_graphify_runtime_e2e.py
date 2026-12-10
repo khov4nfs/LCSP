@@ -40,3 +40,77 @@ def test_graphify_indexes_searches_and_reports_coverage_for_repository() -> None
         assert reused.reused and reused.identity == receipt.identity
     finally:
         backend.cleanup()
+
+
+@pytest.mark.integration
+@pytest.mark.e2e
+@pytest.mark.production_instruction_bundle
+def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypatch) -> None:
+    """Run the real graph/native task and citation path with a scripted model and fake API."""
+    if os.environ.get("LCSP_DOCKER_SANDBOX_E2E") != "1":
+        pytest.skip("LCSP_DOCKER_SANDBOX_E2E=1 is required for Docker E2E")
+
+    import hashlib
+    from pathlib import Path
+
+    from langchain_core.messages import AIMessage
+    from langgraph.checkpoint.memory import InMemorySaver
+    from assessment_root.agent import create_assessment_root_agent
+    from assessment_root.researcher import RESEARCHER_NAME
+    from assessment_root.tools import RootRun, ROOT_TOOL_NAMES
+    from tools.common.capabilities.platform.graphify_index import activate_graphify_index
+    from tools.common.capabilities.platform.repository_sandbox import (
+        RuntimeRepositoryFilesystemBackend,
+        SINGLE_REPOSITORY_LAYOUT,
+    )
+
+    # Reuse the maintained offline Root fixture, not a provider or real API.
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from test_assessment_root_agent import (
+        ASSESSMENT, COMMIT, EXECUTION, THREAD, FakeClient, RootScriptedModel,
+        _call, complete_root_messages,
+    )
+
+    image = os.environ.get("LCSP_REPOSITORY_SANDBOX_IMAGE", "lcsp-agent-runtime:dev")
+    backend = DockerSandboxBackend(DockerSandboxSpec(f"graphify-root-e2e-{uuid4()}", image=image))
+    source = "def retention_days():\n    return 7\n\ndef purge_after_days():\n    return retention_days()\n"
+    try:
+        backend.ensure_running()
+        repository = repository_database_backend(backend)
+        assert not repository.write("src/retention.py", source).error
+        assert not repository.write(".lcsp/repository.json", '{"snapshotId":"fixture","commitSha":"' + COMMIT + '"}').error
+        receipt = ensure_graphify_index(backend, ("repository",))
+        client = FakeClient()
+        model = RootScriptedModel(responses=[
+            _call("task", {"description": "Find the retention function and its caller.", "subagent_type": RESEARCHER_NAME}, "delegate"),
+            _call("search_code_graph", {"name_pattern": "retention_days"}, "child-search"),
+            _call("trace_call_path", {"function_name": "src/retention.py:retention_days"}, "child-trace"),
+            AIMessage(content="Candidate only: src/retention.py:1-2, caller purge_after_days. Verify original source."),
+            _call("read_file", {"file_path": "/src/retention.py"}, "root-read"),
+            _call("cite_repository_source", {"path": "src/retention.py", "start_line": 1, "end_line": 2}, "root-cite"),
+            _call("cite_repository_source", {"path": "src/nonexistent.py", "start_line": 1, "end_line": 1}, "bad-cite"),
+            *complete_root_messages(),
+        ])
+        with activate_graphify_index(receipt, backend, SINGLE_REPOSITORY_LAYOUT):
+            run = RootRun(client=client, assessment_id=ASSESSMENT, thread_id=THREAD, execution_id=EXECUTION,
+                          backend=RuntimeRepositoryFilesystemBackend(read_only_repository=True))
+            run.adopt_context(client.context())
+            agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver())
+            agent.invoke({"messages": [{"role": "user", "content": "Investigate the fixture"}]},
+                         config={"configurable": {"thread_id": THREAD}})
+        prompts = "\n".join(str(message.content) for prompt in model.prompts for message in prompt)
+        assert "Graphify status: CANDIDATES" in prompts
+        assert "src/retention.py:purge_after_days" in prompts
+        assert "FILE_NOT_FOUND" in prompts
+        assert "search_code_graph" in model.bound_tool_names[1]
+        assert not set(model.bound_tool_names[1]).intersection(ROOT_TOOL_NAMES)
+        evidence = [body for kind, body in client.calls if kind == "evidence"]
+        assert len(evidence) == 1
+        assert evidence[0]["repositoryCommit"] == COMMIT
+        assert evidence[0]["path"] == "src/retention.py"
+        assert evidence[0]["excerptSha256"] == "sha256:" + hashlib.sha256(
+            b"def retention_days():\n    return 7"
+        ).hexdigest()
+        assert repository.download_files(["src/retention.py"])[0].content == source.encode()
+    finally:
+        backend.cleanup()
