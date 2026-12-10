@@ -17,7 +17,7 @@ CONTRACTS: dict[str, str] = {
     "cite_repository_source": "Mint verified evidence only for exact pinned lines read; code cannot prove operator identity or real-world operations.",
     "record_search_coverage": "Authenticate bounded searches; missing hits and truncated results cannot prove global absence.",
     "accept_case_fact": "Record narrowly supported source claims, not assumed customer practices or deployment facts.",
-    "submit_rule_decision": "Submit supported APPLICABLE (with every criterion) or supported NOT_APPLICABLE (with empty criteria); resolve decisive/material unknowns by investigation, inference or a stated assumption; HITL only for a plain business fact.",
+    "submit_rule_decision": "Submit supported APPLICABLE (with every criterion) or supported NOT_APPLICABLE (with empty criteria); resolve decisive/material unknowns by investigation, inference or a stated assumption; HITL only for a plain business fact. A criterion bounded investigation cannot settle is NOT_DETERMINED with its gap and cited search coverage (rule outcome INSUFFICIENT_EVIDENCE), never a guess.",
     "open_human_request": "Ask only an indispensable unresolved fact that could change the decision, after reusing accepted evidence and FactNeeds; never ask for risk approval and never ask the customer to classify, judge or confirm: decide those yourself and state the assumption. A material selected-rule anchor, attempts and impact are required; native interrupt.",
     "report_human_fact_unresolvable": "Require affirmative accepted evidence of permanent unavailability, not merely an unanswered question.",
     "request_finalization": "Only when selected decisions are current; API gate controls lifecycle, selected audit is not a full final report.",
@@ -47,7 +47,7 @@ CONTRACTS_VI: dict[str, str] = {
     "cite_repository_source": "Cấp evidence cho đúng dòng source đã đọc; code không tự xác minh pháp nhân hay hoạt động bên ngoài repository.",
     "record_search_coverage": "Ghi tìm kiếm có giới hạn; zero hit hoặc truncated không chứng minh không tồn tại toàn bộ.",
     "accept_case_fact": "Chỉ ghi fact hẹp có nguồn hỗ trợ, không suy ra thực tế vận hành hay chính sách khách hàng.",
-    "submit_rule_decision": "Nộp APPLICABLE (kèm mọi criterion) hoặc NOT_APPLICABLE (kèm criteria rỗng) khi có căn cứ; fact quyết định/trọng yếu chưa rõ được giải quyết bằng điều tra, suy luận hoặc giả định nêu rõ; chỉ dùng HITL cho dữ kiện nghiệp vụ thông thường.",
+    "submit_rule_decision": "Nộp APPLICABLE (kèm mọi criterion) hoặc NOT_APPLICABLE (kèm criteria rỗng) khi có căn cứ; fact quyết định/trọng yếu chưa rõ được giải quyết bằng điều tra, suy luận hoặc giả định nêu rõ; chỉ dùng HITL cho dữ kiện nghiệp vụ thông thường. Criterion mà điều tra có giới hạn không thể xác định là NOT_DETERMINED kèm gap và search coverage đã trích dẫn (kết quả rule là INSUFFICIENT_EVIDENCE), không bao giờ đoán.",
     "open_human_request": "Chỉ hỏi fact thật sự còn thiếu có thể đổi kết quả sau khi tái sử dụng evidence/FactNeed; không yêu cầu duyệt rủi ro, không yêu cầu khách hàng phân loại, đánh giá hay xác nhận: tự quyết định và ghi rõ giả định. Gắn criterion/condition, các lần xác minh và tác động; native interrupt.",
     "report_human_fact_unresolvable": "Chỉ dùng khi evidence được chấp nhận chứng minh fact vĩnh viễn không thể thu thập, không phải chỉ vì chưa trả lời.",
     "request_finalization": "Chỉ gọi khi selected decisions hiện hành đầy đủ; API điều khiển lifecycle; selected audit không tự tạo full report.",
@@ -97,8 +97,8 @@ TOOL_PLAYBOOKS_EN = {
         "non-exempt exceptions and every applicable criterion have current supported evidence — or (2) NOT_APPLICABLE is supported — operative scope refutation, "
         "complete predicate refutation (decisively refuted ALL or all ANY alternatives refuted), or a covering established exception — with empty criteria ([]). "
         "READ: API-accepted facts, actual legal predicate, materialConditionIndices, source references and contrary evidence. "
-        "NEXT: submit typed applicability/criterion results, preserve references. "
-        "FAILURE: an unknown decisive applicability fact is inferred from indicators or presumed to hold, with a rationale starting 'Assumption:' (HITL only for a plain business fact no indicator suggests); an unestablished materialConditionIndices entry blocks APPLICABLE."
+        "NEXT: submit typed applicability/criterion results, preserve references. A criterion that bounded investigation could not settle, and that no plain customer fact would settle, is NOT_DETERMINED with a gap {kind NOT_OBSERVABLE|NOT_FOUND, missing_information, attempts} and the complete SEARCH_COVERAGE you cite; compliance then follows the criteria (any NOT_MET: NON_COMPLIANT; else any NOT_DETERMINED: INSUFFICIENT_EVIDENCE; else COMPLIANT). "
+        "FAILURE: an unknown decisive applicability fact is inferred from indicators or presumed to hold, with a rationale starting 'Assumption:' (HITL only for a plain business fact no indicator suggests); an unestablished materialConditionIndices entry blocks APPLICABLE; silence or absence of evidence proves neither COMPLIANT nor NON_COMPLIANT, so abstain with NOT_DETERMINED instead of guessing."
     ),
     "open_human_request": (
         "WHEN: an unresolved decisive/material off-repository fact remains after evaluating the complete predicate (ALL/ANY, scope, qualifiers, materialConditionIndices, exceptions) and could change applicability or a required criterion; skip irrelevant branches. "
@@ -142,8 +142,8 @@ TOOL_PLAYBOOKS_VI = {
     "submit_rule_decision": (
         "KHI DÙNG: khi (1) APPLICABLE có căn cứ — scope, qualifier, toàn bộ biểu thức đã pin (ALL/ANY và mọi chỉ mục trong materialConditionIndices), ngoại lệ và mọi criterion applicable có chứng cứ hiện hành — hoặc (2) NOT_APPLICABLE có căn cứ — bác bỏ scope, bác bỏ toàn bộ biểu thức hoặc có ngoại lệ bao phủ — với criteria rỗng ([]). "
         "ĐỌC: accepted facts, phạm vi luật, materialConditionIndices, citation và phản chứng. "
-        "TIẾP: submit trạng thái typed và nguồn tham chiếu. "
-        "LỖI: fact quyết định chưa rõ được suy luận từ dấu hiệu hoặc áp dụng suy định áp dụng với rationale mở đầu 'Giả định:' (HITL chỉ cho dữ kiện nghiệp vụ thông thường không dấu hiệu nào gợi ý); chỉ mục trong materialConditionIndices chưa ESTABLISHED sẽ chặn APPLICABLE."
+        "TIẾP: submit trạng thái typed và nguồn tham chiếu. Criterion mà điều tra có giới hạn không thể xác định và không dữ kiện nghiệp vụ thông thường nào giải quyết được là NOT_DETERMINED kèm gap {kind NOT_OBSERVABLE|NOT_FOUND, missing_information, attempts} và SEARCH_COVERAGE đầy đủ đã trích dẫn; compliance khi đó theo các criterion (có NOT_MET: NON_COMPLIANT; ngược lại có NOT_DETERMINED: INSUFFICIENT_EVIDENCE; ngược lại COMPLIANT). "
+        "LỖI: fact quyết định chưa rõ được suy luận từ dấu hiệu hoặc áp dụng suy định áp dụng với rationale mở đầu 'Giả định:' (HITL chỉ cho dữ kiện nghiệp vụ thông thường không dấu hiệu nào gợi ý); chỉ mục trong materialConditionIndices chưa ESTABLISHED sẽ chặn APPLICABLE; im lặng hoặc thiếu bằng chứng không chứng minh COMPLIANT hay NON_COMPLIANT, nên kết luận NOT_DETERMINED thay vì đoán."
     ),
     "open_human_request": (
         "KHI DÙNG: fact ngoài repository vẫn là dữ kiện quyết định/trọng yếu sau khi đánh giá toàn bộ biểu thức (ALL/ANY, scope, qualifier, materialConditionIndices, ngoại lệ) và có thể làm đổi applicability hoặc criterion; bỏ qua nhánh không ảnh hưởng. "

@@ -9,6 +9,7 @@ import {
   RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_CRITERION_OUTCOMES,
+  RULE_DECISION_GAP_KINDS,
   RULE_DECISION_REFERENCE_TYPES,
   assessmentEventSchema,
   type AgentExecutionState,
@@ -192,6 +193,11 @@ type DetailOptions = {
   lifecycle?: AssessmentLifecycleState;
   execution?: AgentExecutionState;
   decisions?: boolean;
+  /**
+   * Makes the accepted decision an honest "could not be established" result: the one criterion is NOT_DETERMINED
+   * with its gap and the rule's compliance is INSUFFICIENT_EVIDENCE (the combination the contract derives).
+   */
+  insufficientEvidence?: boolean;
   artifact?: boolean;
   usage?: { invocationCount: number; totalTokens: number; partial?: boolean };
   resolved?: number;
@@ -199,6 +205,24 @@ type DetailOptions = {
 
 export function detail(options: DetailOptions = {}): AssessmentDetail {
   const lifecycle = options.lifecycle ?? ASSESSMENT_LIFECYCLE_STATES.ACTIVE;
+  // The undetermined criterion cites the evidence it searched and names what could not be established.
+  const undeterminedCriterion = {
+    criterionId: "C-1",
+    outcome: RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED,
+    rationale: "The retention job is not part of the inspected repository.",
+    references: [
+      {
+        type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+        evidenceId: EVIDENCE_ID,
+      },
+    ],
+    gap: {
+      kind: RULE_DECISION_GAP_KINDS.NOT_OBSERVABLE,
+      missingInformation:
+        "The retention period configured outside this repository.",
+      attempts: ["Searched the repository for retention settings."],
+    },
+  };
   const decision = {
     decisionId: DECISION_ID,
     assessmentId: ASSESSMENT_ID,
@@ -217,28 +241,33 @@ export function detail(options: DetailOptions = {}): AssessmentDetail {
       caseRevision: 1,
       legalContextRefs: [{ legalContextId: "LC-1" }],
       applicability: RULE_DECISION_APPLICABILITIES.APPLICABLE,
-      compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT,
-      rationale:
-        "Deletion is based on the draft timestamp instead of the receipt timestamp.",
+      compliance: options.insufficientEvidence
+        ? RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE
+        : RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT,
+      rationale: options.insufficientEvidence
+        ? "The retention duty could not be settled from the repository alone."
+        : "Deletion is based on the draft timestamp instead of the receipt timestamp.",
       references: [
         {
           type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
           evidenceId: EVIDENCE_ID,
         },
       ],
-      criteria: [
-        {
-          criterionId: "C-1",
-          outcome: RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
-          rationale: "Retention uses the wrong timestamp.",
-          references: [
+      criteria: options.insufficientEvidence
+        ? [undeterminedCriterion]
+        : [
             {
-              type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
-              evidenceId: EVIDENCE_ID,
+              criterionId: "C-1",
+              outcome: RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
+              rationale: "Retention uses the wrong timestamp.",
+              references: [
+                {
+                  type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+                  evidenceId: EVIDENCE_ID,
+                },
+              ],
             },
           ],
-        },
-      ],
     },
   };
   return assessmentDetailSchema.parse({

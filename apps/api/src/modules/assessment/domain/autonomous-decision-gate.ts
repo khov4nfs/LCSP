@@ -10,8 +10,10 @@ import {
   ASSESSMENT_EVIDENCE_TYPES,
   ASSESSMENT_RECORD_STATES,
   DECISION_DISPOSITIONS,
+  DECISION_SEMANTIC_FAILURE_CODES,
   DECISION_SOURCES,
   DECISION_VERIFICATION_STATUSES,
+  EVIDENCE_SUFFICIENCY_CRITERIA,
   EVIDENCE_SUFFICIENCY_STATUSES,
   LIFECYCLE_DECISION_PHASES,
   searchCoverageEvidenceRequestSchema,
@@ -48,6 +50,12 @@ export interface AutonomousDecisionProposal {
   hasMaterialConflict?: boolean;
   canInvestigateFurther?: boolean;
   isPermanentlyUnverifiable?: boolean;
+  /**
+   * True only for a proposal that concludes the evidence cannot settle the matter (an abstention). Such a
+   * proposal can be accepted only as a deferral, never through the sufficient auto-accept path, and a
+   * non-abstaining proposal can never be accepted as a deferral. Never defaulted to true.
+   */
+  acceptDeferral?: boolean;
   snapshotRevision: string;
 }
 
@@ -67,11 +75,17 @@ export interface AutonomousDecisionGateResult {
  * - Never defaults provenance, authority, completeness, freshness, or counterevidence to true.
  * - Evaluates every proposal against the Unified Evidence Sufficiency Policy.
  * - Accepts and marks VERIFIED only when sufficiency is SUFFICIENT and validation/semantic checks pass.
+ * - An abstention (`acceptDeferral`) is the auditor's honest conclusion that the evidence cannot settle the
+ *   matter. It is accepted only as a deferral: the policy must return UNVERIFIABLE with DEFER_AS_UNKNOWN and the
+ *   only failed criterion must be the missing material information the abstention names. Every other criterion
+ *   (provenance, authority, completeness, freshness, counterevidence, traceability) must still pass, and an
+ *   abstention can never be accepted through the sufficient auto-accept path.
  *
  * Execution flow:
  * 1. Evaluate all 9 evidence sufficiency criteria using explicit server-derived flags.
  * 2. Verify zero validation and semantic failures.
- * 3. Emit a canonical DecisionTraceRecord reflecting the true verification status.
+ * 3. Accept through exactly one path: auto-accept for a conclusion, deferral for an abstention.
+ * 4. Emit a canonical DecisionTraceRecord reflecting the true verification status and disposition.
  *
  * Failure cases:
  * - Unverified provenance, stale pins, missing counterevidence check, or semantic violations
@@ -110,18 +124,26 @@ export function evaluateAutonomousProposalGate(
     rationale: proposal.rationale,
   });
 
-  const accepted =
+  const acceptedAsConclusion =
     sufficiency.status === EVIDENCE_SUFFICIENCY_STATUSES.SUFFICIENT &&
-    sufficiency.disposition === DECISION_DISPOSITIONS.AUTO_ACCEPT &&
+    sufficiency.disposition === DECISION_DISPOSITIONS.AUTO_ACCEPT;
+  // The only thing an accepted abstention may be missing is the information its gaps name.
+  const acceptedAsDeferral =
+    sufficiency.status === EVIDENCE_SUFFICIENCY_STATUSES.UNVERIFIABLE &&
+    sufficiency.disposition === DECISION_DISPOSITIONS.DEFER_AS_UNKNOWN &&
+    sufficiency.failedCriteria.length === 1 &&
+    sufficiency.failedCriteria[0] === EVIDENCE_SUFFICIENCY_CRITERIA.MATERIALITY;
+  const accepted =
+    (proposal.acceptDeferral === true
+      ? acceptedAsDeferral
+      : acceptedAsConclusion) &&
     validationFailures.length === 0 &&
     semanticFailures.length === 0;
 
   const traceRecord: DecisionTraceRecord = {
     phase: proposal.phase,
     decisionSource: DECISION_SOURCES.AGENT,
-    disposition: accepted
-      ? DECISION_DISPOSITIONS.AUTO_ACCEPT
-      : sufficiency.disposition,
+    disposition: sufficiency.disposition,
     evidenceSufficiency: sufficiency.status,
     evidenceRefs: [...new Set(proposal.evidenceRefs)],
     legalReferences: [...new Set(proposal.legalReferences)],
@@ -153,15 +175,22 @@ export function evaluateAutonomousProposalGate(
  *   `context` and explicit investigation receipts, never optimistic defaults.
  * - `COMPLIANT` requires every rule criterion to be `MET` and positive `REPOSITORY_SOURCE` or
  *   `HUMAN_ANSWER` evidence (not `SEARCH_COVERAGE` alone).
- * - `NON_COMPLIANT` requires at least one `NOT_MET` criterion.
+ * - `NON_COMPLIANT` requires at least one `NOT_MET` criterion; undetermined criteria may sit beside it, so a
+ *   proven violation is never hidden by an unrelated gap.
+ * - `INSUFFICIENT_EVIDENCE` is the auditor's own conclusion that bounded investigation could not settle some
+ *   criteria. It requires at least one `NOT_DETERMINED` criterion, no `NOT_MET` criterion, and is accepted only as
+ *   a deferral (policy `DEFER_AS_UNKNOWN`) when every other sufficiency criterion holds, including recorded
+ *   complete search coverage behind each gap. It never counts as compliant and never passes the auto-accept path.
  *
  * Execution flow:
  * 1. Run `validateRuleDecision` against authoritative `DecisionValidationContext`.
  * 2. Derive provenanceVerified, isFresh, authorityValid, isComplete, and counterevidenceChecked.
- * 3. Evaluate through `evaluateAutonomousProposalGate` and return the honest gate result.
+ * 3. For an abstention, name the gaps as the missing material information and prove the investigation is spent.
+ * 4. Evaluate through `evaluateAutonomousProposalGate` and return the honest gate result.
  *
  * Failure cases:
- * - Any validation, semantic, or sufficiency failure sets `accepted: false`.
+ * - Any validation, semantic, or sufficiency failure sets `accepted: false`; an abstention without coverage,
+ *   with an unmet criterion or without an undetermined one is rejected with an actionable failure token.
  *
  * Side effects:
  * - Pure deterministic evaluation; no database writes.
@@ -213,6 +242,9 @@ export function evaluateRuleDecisionGate(
 
   // Derive completeness from rule criteria coverage and compliance outcomes.
   let isComplete = validationFailures.length === 0;
+  // An abstention names what it could not settle; those gaps are the material information the policy sees as missing.
+  let abstains = false;
+  let missingMaterialInfo: string[] = [];
   if (decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE) {
     const submittedCriteriaIds = new Set(
       decision.criteria.map((c) => c.criterionId),
@@ -229,7 +261,9 @@ export function evaluateRuleDecisionGate(
         (c) => c.outcome !== RULE_DECISION_CRITERION_OUTCOMES.MET,
       )
     ) {
-      semanticFailures.push("COMPLIANT_OUTCOME_REQUIRES_ALL_CRITERIA_MET");
+      semanticFailures.push(
+        DECISION_SEMANTIC_FAILURE_CODES.COMPLIANT_OUTCOME_REQUIRES_ALL_CRITERIA_MET,
+      );
     }
     if (
       decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT &&
@@ -237,7 +271,35 @@ export function evaluateRuleDecisionGate(
         (c) => c.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
       )
     ) {
-      semanticFailures.push("NON_COMPLIANT_OUTCOME_REQUIRES_NOT_MET_CRITERION");
+      semanticFailures.push(
+        DECISION_SEMANTIC_FAILURE_CODES.NON_COMPLIANT_OUTCOME_REQUIRES_NOT_MET_CRITERION,
+      );
+    }
+    if (
+      decision.compliance ===
+      RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE
+    ) {
+      abstains = true;
+      const undetermined = decision.criteria.filter(
+        (c) => c.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED,
+      );
+      if (undetermined.length === 0) {
+        semanticFailures.push(
+          DECISION_SEMANTIC_FAILURE_CODES.INSUFFICIENT_EVIDENCE_OUTCOME_REQUIRES_NOT_DETERMINED_CRITERION,
+        );
+      }
+      if (
+        decision.criteria.some(
+          (c) => c.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
+        )
+      ) {
+        semanticFailures.push(
+          DECISION_SEMANTIC_FAILURE_CODES.INSUFFICIENT_EVIDENCE_OUTCOME_FORBIDS_NOT_MET_CRITERION,
+        );
+      }
+      missingMaterialInfo = undetermined.map(
+        (c) => c.gap?.missingInformation ?? c.criterionId,
+      );
     }
   }
 
@@ -256,7 +318,9 @@ export function evaluateRuleDecisionGate(
         );
       });
     if (!hasPositiveAuthority) {
-      semanticFailures.push("COMPLIANT_CANNOT_RELY_ONLY_ON_SEARCH_COVERAGE");
+      semanticFailures.push(
+        DECISION_SEMANTIC_FAILURE_CODES.COMPLIANT_CANNOT_RELY_ONLY_ON_SEARCH_COVERAGE,
+      );
       authorityValid = false;
     }
   }
@@ -292,6 +356,17 @@ export function evaluateRuleDecisionGate(
       ? LIFECYCLE_DECISION_PHASES.APPLICABILITY
       : LIFECYCLE_DECISION_PHASES.AUDIT_RULE;
 
+  // Bounded investigation is proven only when every other sufficiency criterion holds: the one thing left
+  // unsettled must be the information the gaps name, never a stale, unproven or inconsistent packet.
+  const abstentionIsProven =
+    abstains &&
+    validationFailures.length === 0 &&
+    semanticFailures.length === 0 &&
+    provenanceVerified &&
+    isFresh &&
+    isComplete &&
+    counterevidenceChecked;
+
   return evaluateAutonomousProposalGate(
     {
       phase,
@@ -305,6 +380,9 @@ export function evaluateRuleDecisionGate(
       isComplete,
       isFresh,
       counterevidenceChecked,
+      missingMaterialInfo,
+      isPermanentlyUnverifiable: abstentionIsProven,
+      acceptDeferral: abstains,
       canInvestigateFurther:
         validationFailures.length > 0 ||
         semanticFailures.length > 0 ||

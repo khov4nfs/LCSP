@@ -302,6 +302,8 @@ export function buildLegalRulePresentationModel(params: {
     outcome: criterion.outcome,
     rationale: criterion.rationale,
     referencesCount: criterion.references.length,
+    // Keep the recorded gap so an undetermined criterion shows what was missing and what was checked.
+    ...(criterion.gap ? { gap: criterion.gap } : {}),
   }));
 
   // Evidence mapping

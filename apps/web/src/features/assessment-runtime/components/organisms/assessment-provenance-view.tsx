@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAssessmentProvenanceQuery } from "@/lib/api/assessment-domain-queries";
 import {
   RULE_DECISION_APPLICABILITIES,
+  RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_REFERENCE_TYPES,
 } from "@lcsp/contracts/assessment";
 import {
@@ -132,6 +133,10 @@ export function AssessmentProvenanceView({
       return resolveAppMessage(
         `pages.workspace.tracking.outcome.${TRACKING_RULE_OUTCOMES.NON_COMPLIANT}` as MessageKey,
       );
+    }
+    // A rule the auditor could not settle keeps its own label instead of falling back to the raw applicability value.
+    if (compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE) {
+      return copy("decision.outcomes.INSUFFICIENT_EVIDENCE");
     }
     return applicability;
   };

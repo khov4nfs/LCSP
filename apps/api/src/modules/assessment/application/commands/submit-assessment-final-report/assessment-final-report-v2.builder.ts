@@ -6,8 +6,6 @@ import {
   type SubmitAssessmentFinalReportRequest,
 } from "@lcsp/contracts/assessment-domain";
 import {
-  RULE_DECISION_APPLICABILITIES,
-  RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_REFERENCE_TYPES,
   type RuleDecision,
 } from "@lcsp/contracts/assessment";
@@ -16,6 +14,7 @@ import type { Prisma } from "@prisma/client";
 import {
   assessmentFinalReportV2Schema,
   ASSESSMENT_REPORT_REFERENCE_ORIGINS,
+  countReportOutcomes,
   type AssessmentReportReferenceOrigin,
   type AssessmentFinalReportV2,
 } from "@lcsp/contracts/assessment-report";
@@ -561,27 +560,16 @@ export async function buildAssessmentFinalReportV2(input: {
         safeLocator: locator,
       };
     });
-  const outcomeSummary = ruleDetails.reduce(
-    (summary, rule) => {
-      if (
-        rule.decision.applicability ===
-        RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE
-      )
-        summary.notApplicable += 1;
-      else if (
-        rule.decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT
-      )
-        summary.applicableCompliant += 1;
-      else summary.applicableNonCompliant += 1;
-      return summary;
-    },
-    {
-      totalRules: ruleDetails.length,
-      applicableCompliant: 0,
-      applicableNonCompliant: 0,
-      notApplicable: 0,
-    },
+  const { insufficientEvidence, ...counts } = countReportOutcomes(
+    ruleDetails.map((rule) => rule.decision),
   );
+  if (insufficientEvidence > 0) {
+    // A v2 summary has no bucket for an unsettled rule; counting it as non-compliant would misstate the result.
+    throw new Error(
+      "A v2 final report cannot represent a rule decided as INSUFFICIENT_EVIDENCE; build a v3 or later report",
+    );
+  }
+  const outcomeSummary = { totalRules: ruleDetails.length, ...counts };
   const report = {
     schemaVersion: ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION,
     artifactId,

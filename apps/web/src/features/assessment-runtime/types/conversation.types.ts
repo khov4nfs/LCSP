@@ -159,6 +159,8 @@ export type CompletionTurn = TurnBase & {
   compliant: number;
   nonCompliant: number;
   notApplicable: number;
+  /** Rules the auditor could not settle from the evidence; a finished result, counted apart from compliant. */
+  insufficientEvidence: number;
   reportArtifactId: string | null;
 };
 

@@ -1093,6 +1093,8 @@ export type PagesMessages = {
         NOT_MET: string;
         COMPLIANT: string;
         NON_COMPLIANT: string;
+        INSUFFICIENT_EVIDENCE: string;
+        NOT_DETERMINED: string;
         UNDETERMINED: string;
       };
       rawLegalRule: string;
@@ -1104,8 +1106,17 @@ export type PagesMessages = {
         compliant: string;
         nonCompliant: string;
         undetermined: string;
+        insufficientEvidence: string;
         // A conclusive applicability verdict is independent of the compliance grade.
         notApplicable: string;
+      };
+      gap: {
+        missingInformation: string;
+        attempts: string;
+        kinds: {
+          NOT_OBSERVABLE: string;
+          NOT_FOUND: string;
+        };
       };
       copyPath: string;
       searchScopes: string;
@@ -1242,6 +1253,7 @@ export type PagesMessages = {
       compliant: string;
       nonCompliant: string;
       notApplicable: string;
+      insufficientEvidence: string;
       viewReport: string;
       downloadReport: string;
       viewProvenance: string;
@@ -1314,11 +1326,13 @@ export type PagesMessages = {
       riskSummaryNonCompliant: string;
       riskSummaryCompliant: string;
       riskSummaryUndetermined: string;
+      riskSummaryInsufficientEvidence: string;
       currentlyViewing: string;
       evidenceCountShort: string;
       nonCompliantBadge: string;
       compliantBadge: string;
       undeterminedBadge: string;
+      insufficientEvidenceBadge: string;
       assessmentRevision: string;
       lastUpdated: string;
       commit: string;
@@ -1410,10 +1424,12 @@ export type PagesMessages = {
         totalRules: string;
         compliant: string;
         nonCompliant: string;
+        insufficientEvidence: string;
         notApplicable: string;
         na: string;
         noFindings: string;
         noNonCompliant: string;
+        noNonCompliantWithUndetermined: string;
         nonCompliantPresent: string;
         conditions: string;
         facts: string;
@@ -1444,6 +1460,8 @@ export type PagesMessages = {
         applicable: string;
         compliantResult: string;
         nonCompliantResult: string;
+        insufficientEvidenceResult: string;
+        undeterminedCriteria: string;
         publishedResult: string;
         repositories: string;
         repositorySetDigest: string;
@@ -5994,6 +6012,7 @@ export type PagesMessages = {
       scopeSubtitleLegalSource: string;
       previousCompliant: string;
       previousNonCompliant: string;
+      previousInsufficientEvidence: string;
       previousNeedsInformation: string;
       previousNotRequested: string;
       nonCompliantSelectedHint: string;

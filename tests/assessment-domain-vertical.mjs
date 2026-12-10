@@ -1744,6 +1744,8 @@ try {
       applicableCompliant: 1,
       applicableNonCompliant: 1,
       notApplicable: 1,
+      // Additive bucket for rules the Root honestly could not settle; this scripted run decides every rule.
+      insufficientEvidence: 0,
     });
     eq(
       reportArtifact.ruleDetails

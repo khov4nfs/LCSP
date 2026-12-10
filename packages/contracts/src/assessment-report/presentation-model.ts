@@ -13,7 +13,9 @@ import type {
 import {
   ASSESSMENT_REPORT_PUBLICATION_STATES,
   type AssessmentReportActionPriority,
+  type AssessmentReportSummaryStatement,
 } from "./constants.ts";
+import { reportSummaryStatementOf } from "./outcome-counts.ts";
 import {
   resolveV3BoundedActionPlanItems,
   type AssessmentFinalReportV3,
@@ -39,6 +41,7 @@ export const ASSESSMENT_REPORT_OUTCOME_LABELS = {
   applicableCompliant: "APPLICABLE_COMPLIANT",
   applicableNonCompliant: "APPLICABLE_NON_COMPLIANT",
   notApplicable: "NOT_APPLICABLE",
+  insufficientEvidence: "INSUFFICIENT_EVIDENCE",
 } as const;
 
 export type AssessmentReportPresentation =
@@ -218,7 +221,9 @@ export type AssessmentReportV3Presentation = {
     applicableCompliant: number;
     applicableNonCompliant: number;
     notApplicable: number;
-    statement: "NO_NON_COMPLIANT_FINDINGS" | "NON_COMPLIANT_FINDINGS_PRESENT";
+    /** Rules that could not be settled from the evidence; never counted as compliant or non-compliant. */
+    insufficientEvidence: number;
+    statement: AssessmentReportSummaryStatement;
     narrativeSummary?: string;
     priorityIssues: Array<{
       assessmentRuleId: string;
@@ -296,7 +301,12 @@ export type AssessmentReportV3Presentation = {
     decisionReferences: AssessmentFinalReportV3["ruleDetails"][number]["decisionReferences"];
     applicabilityBasisReferences: AssessmentFinalReportV3["ruleDetails"][number]["applicabilityBasisReferences"];
     factEvidenceReferences: AssessmentFinalReportV3["ruleDetails"][number]["factEvidenceReferences"];
-    criterionDecisions: AssessmentFinalReportV3["ruleDetails"][number]["criteriaDecisions"];
+    // The projection always attaches the catalog statement (empty when the catalog no longer has it).
+    criterionDecisions: Array<
+      AssessmentFinalReportV3["ruleDetails"][number]["criteriaDecisions"][number] & {
+        statement: string;
+      }
+    >;
     recommendations: string[];
   }>;
   actionPlan: Array<{
@@ -862,10 +872,11 @@ function buildV3Presentation(
     sections: sections(),
     summary: {
       ...artifact.outcomeSummary,
-      statement:
-        artifact.outcomeSummary.applicableNonCompliant === 0
-          ? "NO_NON_COMPLIANT_FINDINGS"
-          : "NON_COMPLIANT_FINDINGS_PRESENT",
+      insufficientEvidence: artifact.outcomeSummary.insufficientEvidence ?? 0,
+      statement: reportSummaryStatementOf({
+        applicableNonCompliant: artifact.outcomeSummary.applicableNonCompliant,
+        insufficientEvidence: artifact.outcomeSummary.insufficientEvidence ?? 0,
+      }),
       narrativeSummary: artifact.boundedNarrative?.summary,
       priorityIssues,
     },

@@ -43,6 +43,14 @@ export function ConversationCompletionTurn({
             ...(turn.notApplicable > 0
               ? [copy("completion.notApplicable", { count: turn.notApplicable })]
               : []),
+            // Name the rules that could not be settled so the evaluated total always adds up.
+            ...(turn.insufficientEvidence > 0
+              ? [
+                  copy("completion.insufficientEvidence", {
+                    count: turn.insufficientEvidence,
+                  }),
+                ]
+              : []),
           ].join(" · ")}
         </p>
         {turn.reportArtifactId ? (

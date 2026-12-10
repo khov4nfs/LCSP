@@ -109,19 +109,52 @@ export const RULE_DECISION_APPLICABILITIES = {
 export type RuleDecisionApplicability =
   (typeof RULE_DECISION_APPLICABILITIES)[keyof typeof RULE_DECISION_APPLICABILITIES];
 
+/**
+ * Per-criterion finding. `NOT_DETERMINED` is the auditor's own conclusion that the evidence cannot settle the
+ * criterion after bounded investigation; it is never `MET` and never `NOT_MET`, and it must name its gap.
+ */
 export const RULE_DECISION_CRITERION_OUTCOMES = {
   MET: "MET",
   NOT_MET: "NOT_MET",
+  NOT_DETERMINED: "NOT_DETERMINED",
 } as const;
 export type RuleDecisionCriterionOutcome =
   (typeof RULE_DECISION_CRITERION_OUTCOMES)[keyof typeof RULE_DECISION_CRITERION_OUTCOMES];
 
+/**
+ * Rule-level compliance, derived from the criteria: any `NOT_MET` is `NON_COMPLIANT` (a proven violation is
+ * never hidden by an unrelated gap), otherwise any `NOT_DETERMINED` is `INSUFFICIENT_EVIDENCE`, otherwise
+ * `COMPLIANT`. `INSUFFICIENT_EVIDENCE` is terminal but not conclusive: it is neither compliant nor non-compliant.
+ */
 export const RULE_DECISION_COMPLIANCE_OUTCOMES = {
   COMPLIANT: "COMPLIANT",
   NON_COMPLIANT: "NON_COMPLIANT",
+  INSUFFICIENT_EVIDENCE: "INSUFFICIENT_EVIDENCE",
 } as const;
 export type RuleDecisionComplianceOutcome =
   (typeof RULE_DECISION_COMPLIANCE_OUTCOMES)[keyof typeof RULE_DECISION_COMPLIANCE_OUTCOMES];
+
+/**
+ * Why a criterion could not be settled. `NOT_OBSERVABLE`: the repository cannot show the property (runtime,
+ * organisational or third-party). `NOT_FOUND`: searched under recorded coverage and found nothing either way;
+ * absence of evidence is not proof.
+ */
+export const RULE_DECISION_GAP_KINDS = {
+  NOT_OBSERVABLE: "NOT_OBSERVABLE",
+  NOT_FOUND: "NOT_FOUND",
+} as const;
+export type RuleDecisionGapKind =
+  (typeof RULE_DECISION_GAP_KINDS)[keyof typeof RULE_DECISION_GAP_KINDS];
+
+/** The four-way outcome of one rule decision, used wherever decisions are counted or presented. */
+export const RULE_DECISION_OUTCOMES = {
+  NOT_APPLICABLE: "NOT_APPLICABLE",
+  COMPLIANT: "COMPLIANT",
+  NON_COMPLIANT: "NON_COMPLIANT",
+  INSUFFICIENT_EVIDENCE: "INSUFFICIENT_EVIDENCE",
+} as const;
+export type RuleDecisionOutcome =
+  (typeof RULE_DECISION_OUTCOMES)[keyof typeof RULE_DECISION_OUTCOMES];
 
 export const HUMAN_RESOLUTION_REQUEST_STATUSES = {
   OPEN: "OPEN",
@@ -770,11 +803,26 @@ export const ruleDecisionReferenceSchema = z.discriminatedUnion("type", [
 export type RuleDecisionReference = z.infer<typeof ruleDecisionReferenceSchema>;
 
 const decisionReferencesSchema = z.array(ruleDecisionReferenceSchema).min(1);
+
+/**
+ * The named gap behind a `NOT_DETERMINED` criterion: its kind, the information that would settle the criterion
+ * and what the auditor already tried. The server verifies the receipts (cited search coverage); it never
+ * decides which gap is right.
+ */
+export const ruleDecisionGapSchema = z.strictObject({
+  kind: z.enum(RULE_DECISION_GAP_KINDS),
+  missingInformation: privateTextSchema,
+  attempts: z.array(privateTextSchema).min(1).max(10),
+});
+export type RuleDecisionGap = z.infer<typeof ruleDecisionGapSchema>;
+
 export const ruleDecisionCriterionSchema = z.strictObject({
   criterionId: identifierSchema,
   outcome: z.enum(RULE_DECISION_CRITERION_OUTCOMES),
   rationale: privateTextSchema,
   references: decisionReferencesSchema,
+  /** Present exactly when `outcome` is `NOT_DETERMINED` (enforced by `ruleDecisionSchema`). */
+  gap: ruleDecisionGapSchema.optional(),
 });
 export type RuleDecisionCriterion = z.infer<typeof ruleDecisionCriterionSchema>;
 
@@ -801,6 +849,47 @@ export const ruleDecisionLegalContextReferenceSchema = z.strictObject({
 export type RuleDecisionLegalContextReference = z.infer<
   typeof ruleDecisionLegalContextReferenceSchema
 >;
+
+/**
+ * Business purpose: State the one compliance outcome the submitted criterion findings allow, so a rule can
+ * never be reported as more settled than its criteria are.
+ *
+ * Business rules:
+ * - Any `NOT_MET` criterion makes the rule `NON_COMPLIANT`: a proven violation is never hidden by an unrelated gap.
+ * - Otherwise any `NOT_DETERMINED` criterion makes it `INSUFFICIENT_EVIDENCE`: neither compliant nor non-compliant.
+ * - Only when every criterion is `MET` is the rule `COMPLIANT`; an empty list is vacuously compliant and is
+ *   rejected elsewhere (an applicable decision needs at least one criterion).
+ *
+ * Execution flow:
+ * 1. Look for an unmet criterion, then for an undetermined one, then fall through to compliant.
+ *
+ * Failure cases:
+ * - None; every combination of outcomes maps to exactly one compliance value.
+ *
+ * Side effects:
+ * - Pure derivation; nothing is persisted or accepted by calling it.
+ */
+export function deriveRuleCompliance(
+  criteria: ReadonlyArray<{ outcome: RuleDecisionCriterionOutcome }>,
+): RuleDecisionComplianceOutcome {
+  if (
+    criteria.some(
+      (criterion) =>
+        criterion.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
+    )
+  ) {
+    return RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT;
+  }
+  if (
+    criteria.some(
+      (criterion) =>
+        criterion.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED,
+    )
+  ) {
+    return RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE;
+  }
+  return RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT;
+}
 
 const decisionScopeShape = {
   assessmentRuleId: identifierSchema,
@@ -844,15 +933,7 @@ export const ruleDecisionSchema = z
   ])
   .superRefine((decision, ctx) => {
     if (decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE) {
-      const hasUnmetCriterion = decision.criteria.some(
-        (criterion) =>
-          criterion.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
-      );
-      if (
-        (decision.compliance ===
-          RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT) !==
-        hasUnmetCriterion
-      ) {
+      if (decision.compliance !== deriveRuleCompliance(decision.criteria)) {
         ctx.addIssue({
           code: "custom",
           path: ["compliance"],
@@ -861,6 +942,19 @@ export const ruleDecisionSchema = z
         });
       }
     }
+    decision.criteria.forEach((criterion, index) => {
+      const undetermined =
+        criterion.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED;
+      if (undetermined !== (criterion.gap !== undefined)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["criteria", index, "gap"],
+          message: undetermined
+            ? "A NOT_DETERMINED criterion must name its gap"
+            : "Only a NOT_DETERMINED criterion may carry a gap",
+        });
+      }
+    });
     if (
       new Set(decision.criteria.map((criterion) => criterion.criterionId))
         .size !== decision.criteria.length
@@ -920,6 +1014,52 @@ export function ruleDecisionReferences(
     ...decision.criteria.flatMap((criterion) => criterion.references),
     ...(decision.applicabilityBasis ?? []).flatMap((entry) => entry.references),
   ];
+}
+
+/**
+ * Business purpose: Classify one accepted rule decision into the single outcome that reports, counts and the
+ * workspace UI present, so an unsettled rule can never be counted as compliant or non-compliant by a catch-all branch.
+ *
+ * Business rules:
+ * - A `NOT_APPLICABLE` decision is its own outcome and carries no compliance.
+ * - An applicable decision maps one-to-one onto its compliance value, including `INSUFFICIENT_EVIDENCE`.
+ * - An applicable decision without a supported compliance value is a corrupt record and is never bucketed silently.
+ *
+ * Execution flow:
+ * 1. Return `NOT_APPLICABLE` when the rule does not apply.
+ * 2. Otherwise return the compliance value, failing loudly on anything outside the value set.
+ *
+ * Failure cases:
+ * - Throws when an applicable decision has a null or unknown compliance, which `ruleDecisionSchema` forbids.
+ *
+ * Side effects:
+ * - Pure projection; nothing is persisted.
+ */
+export function ruleDecisionOutcomeOf(decision: {
+  applicability: RuleDecisionApplicability;
+  compliance: RuleDecisionComplianceOutcome | null;
+}): RuleDecisionOutcome {
+  if (decision.applicability === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE) {
+    return RULE_DECISION_OUTCOMES.NOT_APPLICABLE;
+  }
+  switch (decision.compliance) {
+    case RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT:
+      return RULE_DECISION_OUTCOMES.COMPLIANT;
+    case RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT:
+      return RULE_DECISION_OUTCOMES.NON_COMPLIANT;
+    case RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE:
+      return RULE_DECISION_OUTCOMES.INSUFFICIENT_EVIDENCE;
+    case null:
+      throw new Error(
+        "An applicable rule decision must carry a compliance outcome",
+      );
+    default: {
+      const unsupported: never = decision.compliance;
+      throw new Error(
+        `Unsupported rule decision compliance: ${String(unsupported)}`,
+      );
+    }
+  }
 }
 
 const humanQuestionShape = {

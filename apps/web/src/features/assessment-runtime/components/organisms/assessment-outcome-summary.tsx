@@ -13,6 +13,8 @@ export interface OutcomeCounts {
   nonCompliant: number;
   needsInfo: number;
   notRequested: number;
+  /** Rules whose accepted result is "could not be established from the evidence". */
+  insufficientEvidence?: number;
   otherResults?: number;
 }
 
@@ -54,13 +56,20 @@ export function AssessmentOutcomeSummary({
   onAuditSelectedRules?: () => void;
 }) {
   const otherResults = counts.otherResults ?? 0;
+  const insufficientEvidence = counts.insufficientEvidence ?? 0;
   // Count accepted applicability or undetermined findings without folding them into compliance.
-  const readyCount = counts.compliant + counts.nonCompliant + otherResults;
+  const readyCount =
+    counts.compliant +
+    counts.nonCompliant +
+    insufficientEvidence +
+    otherResults;
   const totalCount =
     counts.compliant +
     counts.nonCompliant +
+    insufficientEvidence +
     counts.needsInfo +
-    counts.notRequested + otherResults;
+    counts.notRequested +
+    otherResults;
 
   const segments = [
     {
@@ -75,6 +84,18 @@ export function AssessmentOutcomeSummary({
       count: counts.nonCompliant,
       color: "var(--outcome-non-compliant)",
     },
+    ...(insufficientEvidence
+      ? [
+          {
+            key: "insufficientEvidence",
+            label: resolveAppMessage(
+              "pages.assessmentWorkspace.selectedAudit.previousInsufficientEvidence",
+            ),
+            count: insufficientEvidence,
+            color: "var(--outcome-unresolved)",
+          },
+        ]
+      : []),
     ...(otherResults ? [{
       key: "otherResults",
       label: resolveAppMessage("pages.assessmentWorkspace.selectedAudit.otherResults"),
@@ -147,6 +168,14 @@ export function AssessmentOutcomeSummary({
               </p>
               <div className="space-y-1 text-sm text-bento-muted">
                 <p>{compliantLabel}</p>
+                {insufficientEvidence ? (
+                  <p>
+                    {insufficientEvidence.toLocaleString(appLocale)} ·{" "}
+                    {resolveAppMessage(
+                      "pages.assessmentWorkspace.selectedAudit.previousInsufficientEvidence",
+                    )}
+                  </p>
+                ) : null}
                 {otherResults ? <p>{otherResults.toLocaleString(appLocale)} · {resolveAppMessage("pages.assessmentWorkspace.selectedAudit.otherResults")}</p> : null}
                 <p>{pendingLabel}</p>
               </div>

@@ -4,6 +4,7 @@ import {
   RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_CRITERION_OUTCOMES,
+  RULE_DECISION_GAP_KINDS,
   RULE_DECISION_REFERENCE_TYPES,
   ruleDecisionSchema,
 } from "@lcsp/contracts/assessment";
@@ -43,10 +44,18 @@ const decisionId = randomUUID();
 const commit = "a".repeat(40);
 const hash = `sha256:${"b".repeat(64)}`;
 
+const UNSETTLED_GAP = {
+  kind: RULE_DECISION_GAP_KINDS.NOT_FOUND,
+  missingInformation: "How long uploaded records are retained in production",
+  attempts: ["Searched the source tree for retention jobs and TTL settings"],
+};
+
 interface BuildTestOptions {
   sourcePathPrefix?: string | null;
   notApplicable?: boolean;
   nonCompliant?: boolean;
+  /** The auditor could not settle the single criterion; the decision cites the recorded search coverage. */
+  insufficientEvidence?: boolean;
   withSearchCoverage?: boolean;
   scanJobCompleted?: boolean;
   scanJobBlocked?: boolean;
@@ -60,25 +69,32 @@ function buildTestEnvironment(options: BuildTestOptions = {}) {
     sourcePathPrefix = null,
     notApplicable = false,
     nonCompliant = false,
-    withSearchCoverage = false,
+    insufficientEvidence = false,
     scanJobCompleted = true,
     scanJobBlocked = false,
     truncatedQueries = false,
     knownGaps = false,
     hasRelatedContext = true,
   } = options;
+  // An abstention is only valid when it cites recorded search coverage, so that evidence is always present.
+  const withSearchCoverage =
+    options.withSearchCoverage === true || insufficientEvidence;
 
   const compliance = notApplicable
     ? null
-    : nonCompliant
-      ? RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT
-      : RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT;
+    : insufficientEvidence
+      ? RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE
+      : nonCompliant
+        ? RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT
+        : RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT;
 
   const criterionOutcome = notApplicable
     ? null
-    : nonCompliant
-      ? RULE_DECISION_CRITERION_OUTCOMES.NOT_MET
-      : RULE_DECISION_CRITERION_OUTCOMES.MET;
+    : insufficientEvidence
+      ? RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED
+      : nonCompliant
+        ? RULE_DECISION_CRITERION_OUTCOMES.NOT_MET
+        : RULE_DECISION_CRITERION_OUTCOMES.MET;
 
   const decision = ruleDecisionSchema.parse({
     assessmentRuleId: "RULE-1",
@@ -117,9 +133,12 @@ function buildTestEnvironment(options: BuildTestOptions = {}) {
             references: [
               {
                 type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
-                evidenceId,
+                evidenceId: insufficientEvidence
+                  ? coverageEvidenceId
+                  : evidenceId,
               },
             ],
+            ...(insufficientEvidence ? { gap: UNSETTLED_GAP } : {}),
           },
         ],
     compliance,
@@ -648,5 +667,144 @@ describe("buildAssessmentFinalReportV3", () => {
     );
     expect(coverageEvidence?.searchCoverage?.verifiedCompleteness).toBe(false);
     expect(coverageEvidence?.searchCoverage?.truncatedQueriesCount).toBe(1);
+  });
+
+  describe("a rule the auditor could not settle (INSUFFICIENT_EVIDENCE)", () => {
+    it("is counted on its own and never folded into the compliant or non-compliant totals", async () => {
+      const { tx, snapshot, request } = buildTestEnvironment({
+        insufficientEvidence: true,
+      });
+
+      const report = await buildAssessmentFinalReportV3({
+        tx,
+        assessmentId,
+        artifactId: randomUUID(),
+        request,
+        snapshot,
+      });
+
+      expect(report.outcomeSummary).toEqual({
+        totalRules: 1,
+        applicableCompliant: 0,
+        applicableNonCompliant: 0,
+        notApplicable: 0,
+        insufficientEvidence: 1,
+      });
+      expect(assessmentFinalReportV3Schema.parse(report)).toEqual(report);
+    });
+
+    it("projects the undetermined criterion with the gap the auditor recorded", async () => {
+      const { tx, snapshot, request } = buildTestEnvironment({
+        insufficientEvidence: true,
+      });
+
+      const report = await buildAssessmentFinalReportV3({
+        tx,
+        assessmentId,
+        artifactId: randomUUID(),
+        request,
+        snapshot,
+      });
+
+      expect(report.ruleDetails[0].criteriaDecisions).toEqual([
+        {
+          criterionId: "CRIT-1",
+          outcome: RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED,
+          rationale: "Accepted criterion rationale.",
+          references: [
+            {
+              origin: ASSESSMENT_REPORT_V3_REFERENCE_ORIGINS.criterion,
+              reference: {
+                type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+                evidenceId: coverageEvidenceId,
+              },
+            },
+          ],
+          gap: UNSETTLED_GAP,
+        },
+      ]);
+    });
+
+    it("rejects a report whose projected gap differs from the accepted decision", async () => {
+      const { tx, snapshot, request } = buildTestEnvironment({
+        insufficientEvidence: true,
+      });
+      const report = await buildAssessmentFinalReportV3({
+        tx,
+        assessmentId,
+        artifactId: randomUUID(),
+        request,
+        snapshot,
+      });
+      const tampered = structuredClone(report);
+      tampered.ruleDetails[0].criteriaDecisions[0].gap = {
+        ...UNSETTLED_GAP,
+        missingInformation: "Something the auditor never recorded",
+      };
+
+      expect(assessmentFinalReportV3Schema.safeParse(tampered).success).toBe(
+        false,
+      );
+    });
+
+    it("rejects a summary that counts the unsettled rule as non-compliant", async () => {
+      const { tx, snapshot, request } = buildTestEnvironment({
+        insufficientEvidence: true,
+      });
+      const report = await buildAssessmentFinalReportV3({
+        tx,
+        assessmentId,
+        artifactId: randomUUID(),
+        request,
+        snapshot,
+      });
+      const miscounted = structuredClone(report);
+      miscounted.outcomeSummary = {
+        totalRules: 1,
+        applicableCompliant: 0,
+        applicableNonCompliant: 1,
+        notApplicable: 0,
+      };
+
+      expect(assessmentFinalReportV3Schema.safeParse(miscounted).success).toBe(
+        false,
+      );
+    });
+
+    it("ranks its follow-up actions between a proven violation and a compliant rule", async () => {
+      const { tx, snapshot, request } = buildTestEnvironment({
+        insufficientEvidence: true,
+      });
+
+      const report = await buildAssessmentFinalReportV3({
+        tx,
+        assessmentId,
+        artifactId: randomUUID(),
+        request,
+        snapshot,
+      });
+
+      expect(
+        report.boundedActionPlan.items.map((item) => item.priority),
+      ).toEqual([
+        ASSESSMENT_REPORT_ACTION_PRIORITIES.MEDIUM,
+        ASSESSMENT_REPORT_ACTION_PRIORITIES.MEDIUM,
+      ]);
+    });
+
+    it("reports zero unsettled rules explicitly for a fully settled assessment", async () => {
+      const { tx, snapshot, request } = buildTestEnvironment();
+
+      const report = await buildAssessmentFinalReportV3({
+        tx,
+        assessmentId,
+        artifactId: randomUUID(),
+        request,
+        snapshot,
+      });
+
+      expect(report.outcomeSummary.insufficientEvidence).toBe(0);
+      expect(report.outcomeSummary.applicableCompliant).toBe(1);
+    });
   });
 });

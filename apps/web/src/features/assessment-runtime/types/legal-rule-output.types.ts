@@ -1,3 +1,8 @@
+import type {
+  RuleDecisionCriterionOutcome,
+  RuleDecisionGap,
+} from "@lcsp/contracts/assessment";
+
 export type LegalRuleIdentity = {
   concept: string;
   assessmentRuleId: string;
@@ -29,9 +34,11 @@ export type LegalRuleApplicability = {
 
 export type LegalRuleCriterion = {
   criterionId: string;
-  outcome: string;
+  outcome: RuleDecisionCriterionOutcome;
   rationale: string;
   referencesCount: number;
+  /** What the auditor could not establish for this criterion; present only when the criterion was not determined. */
+  gap?: RuleDecisionGap;
 };
 
 export type LegalRuleObligation = {
