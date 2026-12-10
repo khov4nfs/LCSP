@@ -63,7 +63,8 @@ export async function seedDevModelPricing({
   if (!actor) throw new Error("No active ADMIN user found to author the tariff.");
 
   const correlationId = `dev-seed-pricing-${now}`;
-  const effectiveFrom = new Date(now - 5 * 60_000).toISOString();
+  // The repository rejects any interval that starts before database time, so start a few seconds ahead.
+  const effectiveFrom = new Date(now + 5_000).toISOString();
   // Direct creation owns the fingerprint and atomically publishes the price; no transient draft can be orphaned.
   const published = await createHandler.execute(new CreateCommand({
     ...DEV_PRICING, actorId: actor.id, correlationId,

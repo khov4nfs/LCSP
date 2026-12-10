@@ -76,3 +76,166 @@ describe("Dashboard warning policy", () => {
     },
   );
 });
+
+import {
+  computeAlertNotificationStep,
+  evaluateUsageAlertNotifications,
+} from "./usage-alert-notifier.js";
+
+describe("Usage alert recurring +5% email notifications", () => {
+  it("triggers at threshold (step 0) and repeats every +5% without duplicating same step", () => {
+    expect(computeAlertNotificationStep(99.9, 100)).toBeNull();
+    expect(computeAlertNotificationStep(100, 100)).toBe(0);
+    expect(computeAlertNotificationStep(104.9, 100)).toBe(0);
+    expect(computeAlertNotificationStep(105, 100)).toBe(1);
+    expect(computeAlertNotificationStep(110, 100)).toBe(2);
+
+    // Error rate: threshold 10% -> 10% is step 0, 15% is step 1
+    expect(computeAlertNotificationStep(9.9, 10)).toBeNull();
+    expect(computeAlertNotificationStep(10, 10)).toBe(0);
+    expect(computeAlertNotificationStep(15, 10)).toBe(1);
+  });
+
+  it("evaluates pending notifications only when step advances", () => {
+    const settings = {
+      ...DEFAULT_USAGE_ALERT_SETTINGS,
+      enabled: true,
+      dailyTokenLimit: "1000",
+      dailyCreditLimit: "100",
+      errorRateLimit: 10,
+    };
+    const today = {
+      calls: 100,
+      failedAttempts: 15, // 15% -> step 1 (threshold 10% + 5%)
+      tokens: { totalTokens: { known: "1050", unknownInvocations: 0 } }, // 105% -> step 1
+      debitedMicrocredits: "100000000", // 100 credits -> 100% -> step 0
+    };
+    const pending = evaluateUsageAlertNotifications(settings, today, {
+      token: 0, // already notified at 100%, now at 105% -> should notify step 1
+      cost: 0, // already notified at 100%, still at 100% -> skip
+    });
+    expect(pending.map((item) => [item.kind, item.step])).toEqual([
+      ["token", 1],
+      ["errorRate", 1],
+    ]);
+  });
+
+  it("dispatches email once per +5% step and persists UTC daily notified state", async () => {
+    const sendMail = jest
+      .fn<() => Promise<void>>()
+      .mockResolvedValue(undefined);
+    const queryRaw = jest
+      .fn<() => Promise<Array<{ data: Record<string, number> }>>>()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ data: { token: 0 } }]);
+    const executeRaw = jest.fn<() => Promise<number>>().mockResolvedValue(1);
+    const service = new UsageAlertSettingsService(
+      {
+        $queryRaw: queryRaw,
+        $executeRaw: executeRaw,
+      } as unknown as PrismaService,
+      {} as UsageAnalyticsReader,
+      { sendMail },
+    );
+
+    const settings = {
+      ...DEFAULT_USAGE_ALERT_SETTINGS,
+      enabled: true,
+      dailyTokenLimit: "1000",
+    };
+    const baseToday = {
+      calls: 10,
+      failedAttempts: 0,
+      tokens: { totalTokens: { known: "1000", unknownInvocations: 0 } },
+      debitedMicrocredits: "0",
+    };
+
+    // First call at 100% -> sends email for step 0
+    await service.dispatchPendingAlerts(
+      settings,
+      baseToday,
+      "admin@lcsp.local",
+      new Date("2026-12-11T00:00:00Z"),
+    );
+    expect(sendMail).toHaveBeenCalledTimes(1);
+
+    // Second call still at 100% (step 0 already persisted) -> does not resend
+    await service.dispatchPendingAlerts(
+      settings,
+      baseToday,
+      "admin@lcsp.local",
+      new Date("2026-12-11T00:05:00Z"),
+    );
+    expect(sendMail).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns null for non-finite inputs or non-positive stepPercent and ignores malformed debitedMicrocredits", () => {
+    expect(computeAlertNotificationStep(Number.NaN, 100)).toBeNull();
+    expect(
+      computeAlertNotificationStep(Number.POSITIVE_INFINITY, 100),
+    ).toBeNull();
+    expect(computeAlertNotificationStep(105, 100, 0)).toBeNull();
+    expect(computeAlertNotificationStep(105, 100, -5)).toBeNull();
+
+    const settings = {
+      ...DEFAULT_USAGE_ALERT_SETTINGS,
+      enabled: true,
+      dailyTokenLimit: "1000",
+      dailyCreditLimit: "100",
+    };
+    const pending = evaluateUsageAlertNotifications(
+      settings,
+      {
+        calls: 10,
+        failedAttempts: 0,
+        tokens: { totalTokens: { known: "1000", unknownInvocations: 0 } },
+        debitedMicrocredits: "not-a-number",
+      },
+      {},
+    );
+    expect(pending.map((item) => item.kind)).toEqual(["token"]);
+  });
+
+  it("persists already-sent alert steps even if a subsequent sendMail fails", async () => {
+    const sendMail = jest
+      .fn<() => Promise<void>>()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("SMTP down"));
+    const queryRaw = jest
+      .fn<() => Promise<Array<{ data: Record<string, number> }>>>()
+      .mockResolvedValue([]);
+    const executeRaw = jest.fn<() => Promise<number>>().mockResolvedValue(1);
+    const service = new UsageAlertSettingsService(
+      {
+        $queryRaw: queryRaw,
+        $executeRaw: executeRaw,
+      } as unknown as PrismaService,
+      {} as UsageAnalyticsReader,
+      { sendMail },
+    );
+
+    const settings = {
+      ...DEFAULT_USAGE_ALERT_SETTINGS,
+      enabled: true,
+      dailyTokenLimit: "1000",
+      errorRateLimit: 10,
+    };
+    await expect(
+      service.dispatchPendingAlerts(
+        settings,
+        {
+          calls: 10,
+          failedAttempts: 2, // 20% -> errorRate step 2
+          tokens: { totalTokens: { known: "1000", unknownInvocations: 0 } }, // 100% -> token step 0
+          debitedMicrocredits: "0",
+        },
+        "admin@lcsp.local",
+        new Date("2026-12-11T00:00:00Z"),
+      ),
+    ).rejects.toThrow("SMTP down");
+
+    // Token step 0 must still be persisted even though errorRate sendMail failed.
+    expect(executeRaw).toHaveBeenCalledTimes(1);
+    expect(executeRaw.mock.calls[0]).toContain('{"token":0}');
+  });
+});

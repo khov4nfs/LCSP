@@ -744,6 +744,92 @@ def test_typed_fact_need_duplicate_check_and_rejected_decision_loop_guard(tmp_pa
     assert second_rej["code"] == "DUPLICATE_REJECTED_DECISION_PROPOSAL"
 
 
+def _rejecting_rule_tools():
+    """Root tools for one rule whose every proposal is rejected because it cites only SEARCH_COVERAGE."""
+    from unittest.mock import MagicMock
+    from assessment_root.tools import RootRun, build_root_tools
+
+    client = MagicMock()
+    client.context.return_value = {
+        "caseRevision": 1,
+        "ruleSetVersionId": "rs-1",
+        "repositorySnapshotId": "snap-1",
+        "repositoryCommit": "a" * 40,
+        "coverage": [{"assessmentRuleId": "ER-1", "assessmentRuleVersion": "v1", "resolutionState": "PENDING", "decisionRevision": 0}],
+        "facts": [],
+        "evidence": [{
+            "evidenceId": "ev-cov", "type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "a" * 40,
+            "payload": {"queries": [{"tool": "grep", "pattern": "hire", "scope": ".", "resultCount": 0, "truncated": False}],
+                        "inspectedPaths": ["src/app.py"], "knownGaps": []},
+        }],
+        "openHumanRequestIds": [],
+        "humanRequests": [],
+    }
+    client.rule_set.return_value = {
+        "ruleSetVersionId": "rs-1",
+        "legalRequirements": [{"legalRequirementId": "LR-1", "title": "t", "proposition": "commercial hiring"}],
+        "contextRelations": [],
+        "assessmentRules": [{"assessmentRuleId": "ER-1", "assessmentRuleVersion": "v1", "legalRequirementIds": ["LR-1"],
+                             "criteria": [{"criterionId": "C-1", "statement": "Rate limiter enforces threshold."}]}],
+    }
+    run = RootRun(client=client, assessment_id="a1", thread_id="t1", execution_id="e1", backend=None)
+    tools = {t.name: t for t in build_root_tools(run)}
+    tools["_run"] = run
+    return tools
+
+
+def _rejected_proposal(tools, applicability: str, compliance: str | None, rationale: str,
+                       evidence_id: str = "ev-cov") -> dict:
+    import json
+
+    reference = {"type": "ASSESSMENT_EVIDENCE", "id": evidence_id}
+    outcome = {"COMPLIANT": "MET", "NON_COMPLIANT": "NOT_MET"}.get(compliance or "")
+    return json.loads(tools["submit_rule_decision"].func(
+        assessment_rule_id="ER-1", applicability=applicability, rationale=rationale,
+        legal_context_ids=["LR-1"], references=[reference],
+        criteria=[{"criterion_id": "C-1", "outcome": outcome, "rationale": rationale, "references": [reference]}] if outcome else [],
+        compliance=compliance,
+    ))
+
+
+def test_rejections_that_flip_between_outcomes_point_to_a_single_fact_instead_of_another_variant() -> None:
+    tools = _rejecting_rule_tools()
+
+    first = _rejected_proposal(tools, "APPLICABLE", "COMPLIANT", "Cites missing evidence, first attempt.", "ev-missing")
+    second = _rejected_proposal(tools, "NOT_APPLICABLE", None, "Cites missing evidence, second attempt.", "ev-missing")
+    third = _rejected_proposal(tools, "APPLICABLE", "NON_COMPLIANT", "Cites missing evidence, third attempt.", "ev-missing")
+
+    for rejected in (first, second, third):
+        assert rejected["ok"] is False and rejected["code"] == "SEMANTIC_VERIFICATION_FAILED"
+    assert "convergenceGuidance" not in first and "convergenceGuidance" not in second
+    guidance = third["convergenceGuidance"]
+    assert "Stop switching outcomes" in guidance
+    assert "open_human_request" in guidance and "Assumption:" in guidance
+
+
+def test_a_new_case_revision_restarts_the_flip_count_because_the_facts_changed() -> None:
+    tools = _rejecting_rule_tools()
+    for applicability, compliance in (("APPLICABLE", "COMPLIANT"), ("NOT_APPLICABLE", None)):
+        _rejected_proposal(tools, applicability, compliance, f"Cites missing evidence {applicability}.", "ev-missing")
+
+    tools["_run"].client.context.return_value["caseRevision"] = 2  # a customer answer or new fact changes the case
+    after_change = _rejected_proposal(tools, "APPLICABLE", "NON_COMPLIANT", "Cites missing evidence again.", "ev-missing")
+
+    assert after_change["ok"] is False and "convergenceGuidance" not in after_change
+
+
+def test_repeated_rejections_of_the_same_outcome_do_not_claim_the_agent_is_flip_flopping() -> None:
+    tools = _rejecting_rule_tools()
+
+    rejections = [
+        _rejected_proposal(tools, "APPLICABLE", "COMPLIANT", f"Cites missing evidence, attempt {attempt}.", "ev-missing")
+        for attempt in range(4)
+    ]
+
+    assert all(rejected["ok"] is False for rejected in rejections)
+    assert all("convergenceGuidance" not in rejected for rejected in rejections)
+
+
 def test_hitl_keeps_audit_judgments_with_root() -> None:
     fixture = Path(__file__).resolve().parents[1] / "evals/fixtures/audit_judgment_hitl_cases.json"
     for case in json.loads(fixture.read_text(encoding="utf-8")):
