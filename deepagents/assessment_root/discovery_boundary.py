@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
+import threading
+from contextlib import contextmanager
+from typing import Any, Callable, Iterator
 
 from tools.common.capabilities.agent_runtime.boundary import (
     AgentBoundaryBase,
@@ -18,6 +20,60 @@ _LOGGER = logging.getLogger(__name__)
 DISCOVERY_COMMAND = "command.assessment.discovery.requested.v1"
 DISCOVERY_BOUNDARY_SOURCE = "assessment.repository-discovery"
 _UUID = re.compile(r"^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$", re.IGNORECASE)
+
+# The API renews the discovery lease on each progress message and ends it after 30 silent minutes.
+DISCOVERY_HEARTBEAT_SECONDS = 300
+
+
+@contextmanager
+def _reporting_progress(publish: Callable[[str], None]) -> Iterator[None]:
+    """Business purpose: Keep a long discovery scan alive and visible while it works.
+
+    Business rules:
+    - A report is sent at a fixed interval until the scan ends; the scan itself has no time limit.
+    - A worker that dies stops reporting, so its lease still runs out.
+
+    Execution flow:
+    1. Start a background reporter.
+    2. Run the wrapped scan, then stop the reporter.
+
+    Failure cases:
+    - A refused or lost report is logged and does not stop the scan.
+
+    Side effects:
+    - Publishes a customer-visible progress message, which renews the discovery lease.
+    """
+    stop = threading.Event()
+
+    def report() -> None:
+        """Business purpose: Report that the scan is still working until it ends.
+
+        Business rules:
+        - One report per interval, only while the wrapped scan is running.
+
+        Execution flow:
+        1. Wait one interval, ending at once when the scan has finished.
+        2. Publish the progress message and wait again.
+
+        Failure cases:
+        - A refused or lost report is logged by type only and the next one is still sent.
+
+        Side effects:
+        - Publishes a progress message through the discovery lease.
+        """
+        while not stop.wait(DISCOVERY_HEARTBEAT_SECONDS):
+            try:
+                publish("I’m still working through the repository. Large repositories take longer.")
+            except Exception as error:
+                _LOGGER.warning("discovery progress report failed exception_type=%s", type(error).__name__)
+
+    reporter = threading.Thread(target=report, daemon=True)
+    reporter.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        reporter.join(timeout=5)
 
 
 class AssessmentDiscoveryBoundary(AgentBoundaryBase):
@@ -45,7 +101,8 @@ class AssessmentDiscoveryBoundary(AgentBoundaryBase):
 
         Execution flow:
         1. Validate the command identifiers, claim an isolated API-owned discovery lease.
-        2. Hydrate only the pinned snapshot and scan using the existing read-only discovery factory.
+        2. Hydrate only the pinned snapshot and scan using the existing read-only discovery factory,
+           reporting progress until it ends so the lease is kept however long the scan takes.
         3. Submit the bounded versioned artifact and complete the original run atomically.
 
         Failure cases:
@@ -134,19 +191,20 @@ class AssessmentDiscoveryBoundary(AgentBoundaryBase):
             from assessment_root.boundary import sandbox_backend_factory
             # Publish before sandbox hydration can block, so the owner can see live scanner output.
             publish_message("I’m opening the pinned repository and looking for AI features in the source.")
-            sandbox_backend_factory(
-                claim,
-                {
-                    "assessmentId": assessment_id,
-                    "repositorySnapshotId": claim["repositorySnapshotId"],
-                    "repositoryScanJobId": claim["repositoryScanJobId"],
-                    "repositoryCommit": claim["repositoryCommit"],
-                    "repositoryId": claim["repositoryId"],
-                    "sourcePathPrefix": claim.get("sourcePathPrefix"),
-                },
-                discovery_sink=save_discovery,
-                discovery_progress=publish_message,
-            )
+            with _reporting_progress(publish_message):
+                sandbox_backend_factory(
+                    claim,
+                    {
+                        "assessmentId": assessment_id,
+                        "repositorySnapshotId": claim["repositorySnapshotId"],
+                        "repositoryScanJobId": claim["repositoryScanJobId"],
+                        "repositoryCommit": claim["repositoryCommit"],
+                        "repositoryId": claim["repositoryId"],
+                        "sourcePathPrefix": claim.get("sourcePathPrefix"),
+                    },
+                    discovery_sink=save_discovery,
+                    discovery_progress=publish_message,
+                )
         except WorkerCallbackError as error:
             if error.callback_client_error:
                 # A permanent completion refusal must not leave an active lease

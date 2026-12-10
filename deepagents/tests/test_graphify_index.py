@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from tools.common.capabilities.platform import graphify_index, graphify_runtime
+from tools.common.capabilities.platform.repository_sandbox import repository_pins_from_context
 
 
 @pytest.fixture
@@ -78,11 +79,26 @@ def test_oversized_graph_fails_closed(cache, monkeypatch):
     assert run(identity).returncode != 0
 
 
-@pytest.mark.parametrize("keys", [(), ("../x",), ("a", "a")])
+@pytest.mark.parametrize("keys", [(), ("../x",), ("a", "a"), ("", ""), ("a", "")])
 def test_invalid_repository_keys_do_not_execute(keys):
     backend = SimpleNamespace(execute=lambda *a, **kw: pytest.fail("unexpected execute"))
     with pytest.raises(graphify_index.GraphifyIndexError):
         graphify_index.ensure_graphify_index(backend, keys)
+
+
+def test_scalar_pin_context_prepares_the_single_repository_index():
+    # Discovery pins one repository from scalar fields only, which carries no repository key.
+    pins = repository_pins_from_context({
+        "repositorySnapshotId": "snapshot", "repositoryScanJobId": "job", "repositoryCommit": "a" * 40,
+    })
+    commands = []
+
+    def execute(command, *, timeout):
+        commands.append(command)
+        return SimpleNamespace(output="pin" if command.startswith("cat --") else "LCSP_GRAPHIFY_INDEXED\n", exit_code=0)
+
+    graphify_index.ensure_graphify_index(SimpleNamespace(execute=execute), tuple(pin.key for pin in pins))
+    assert commands[0] == "cat -- /workspace/repository/.lcsp/repository.json"
 
 
 def test_missing_hydration_marker_fails_closed():
@@ -106,6 +122,8 @@ def test_multi_repository_markers_are_read_in_pin_order():
         ("cat -- /workspace/repositories/a/.lcsp/repository.json", 10),
     ]
     assert receipt.identity == graphify_runtime.graphify_identity(tuple(c[0] for c in commands[:2]), multi=True)
+    # The index itself runs without an exec limit, and nothing wraps its lock wait in one.
+    assert commands[2][1] == 0 and "flock 9\n" in commands[2][0]
 
 
 def test_nonzero_index_exit_even_with_success_text_is_rejected():

@@ -717,7 +717,7 @@ def test_discovery_reuses_graphify_call_edges_without_claiming_reachability(
 
     def execute(command: str, timeout: int | None = None):
         commands.append(command)
-        assert timeout == 55
+        assert timeout == 0
         return SimpleNamespace(
             exit_code=0,
             output=json.dumps(
@@ -767,7 +767,7 @@ def test_discovery_records_graph_query_failure_as_unresolved_coverage(
     receipt = GraphifyIndexReceipt(graphify_identity(("pin",), multi=False), False)
 
     def execute(_command: str, timeout: int | None = None):
-        assert timeout == 55
+        assert timeout == 0
         return SimpleNamespace(exit_code=1, output="ambiguous symbol")
 
     enriched = _enrich_repository_discovery_from_graph(discovery, execute=execute, graph_receipt=receipt)
@@ -1220,10 +1220,10 @@ def test_ensure_repository_discovery_persists_graph_enrichment_for_exact_cache_p
         def execute(self, command: str, timeout: int | None = None):
             self.commands.append(command)
             if "--artifact discovery" in command:
-                assert timeout == 300
+                assert timeout == 0
                 return SimpleNamespace(exit_code=0, output=json.dumps(scanner_result))
             assert "graphify_trace.py" in command
-            assert timeout == 55
+            assert timeout == 0
             return SimpleNamespace(
                 exit_code=0,
                 output=json.dumps(

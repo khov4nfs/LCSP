@@ -11,7 +11,6 @@ from .graphify_runtime import graphify_query_command
 from .graphify_trace import _source_path
 
 _MAX_RESULT_CHARS = 12_000
-_QUERY_TIMEOUT = 55
 
 
 @dataclass(frozen=True)
@@ -51,7 +50,7 @@ graph={shlex.quote(identity.graph_path)}
 receipt="$directory/lcsp-graph.sha256"
 [ -d "$base" ] && [ ! -L "$base" ] && [ ! -L "$base/.index.lock" ] || exit 70
 exec 9<"$base/.index.lock"
-flock -s -w 15 9 || exit 70
+flock -s 9 || exit 70
 [ ! -L "$directory" ] && [ ! -L "$directory/graphify-out" ] &&
 [ -f "$graph" ] && [ ! -L "$graph" ] && [ -s "$graph" ] &&
 [ "$(stat -c %s -- "$graph")" -le {MAX_GRAPH_BYTES} ] &&
@@ -59,7 +58,8 @@ flock -s -w 15 9 || exit 70
 [ "$(sha256sum -- "$graph")" = "$(cat -- "$receipt")" ] || exit 70
 {command}
 '''
-    return execute(guarded, timeout=_QUERY_TIMEOUT)
+    # 0 disables the exec limit: graph reads grow with the repository.
+    return execute(guarded, timeout=0)
 
 
 def query_graphify(
@@ -127,7 +127,7 @@ def trace_graphify(
             or type(limit) is not int or not 1 <= limit <= 100):
         raise ValueError("Invalid Graphify trace request")
     command = shlex.join([
-        "env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin", "timeout", "--kill-after=5s", "30s",
+        "env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin",
         "python3", "-I", "/app/deepagents/tools/common/capabilities/platform/graphify_trace.py",
         identity.graph_path, root, source_path, symbol, str(depth), str(limit),
     ])

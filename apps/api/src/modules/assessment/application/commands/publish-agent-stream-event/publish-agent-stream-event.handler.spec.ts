@@ -90,11 +90,11 @@ describe("Root stream execution authorization", () => {
       runId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     };
     const lease = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-    const findFirst = jest
+    const updateMany = jest
       .fn<(query: unknown) => Promise<unknown>>()
-      .mockResolvedValueOnce(identity)
-      .mockResolvedValueOnce(null);
-    Object.assign(tx, { assessmentDiscoveryRun: { findFirst } });
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+    Object.assign(tx, { assessmentDiscoveryRun: { updateMany } });
     const input = {
       assessment_id: identity.assessmentId,
       run_id: identity.runId,
@@ -105,16 +105,17 @@ describe("Root stream execution authorization", () => {
     await handler.execute(
       new PublishAgentStreamEventCommand(input, "corr", lease),
     );
-    expect(findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          ...identity,
-          leaseToken: lease,
-          status: AssessmentDiscoveryRunStatus.RUNNING,
-          leaseExpiresAt: { gt: expect.any(Date) },
-        },
-      }),
-    );
+    // Reporting progress renews the lease, so a long scan keeps it.
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        ...identity,
+        leaseToken: lease,
+        status: AssessmentDiscoveryRunStatus.RUNNING,
+        leaseExpiresAt: { gt: expect.any(Date) },
+      },
+      data: { leaseExpiresAt: expect.any(Date) },
+    });
+    expect(publish.mock.calls[0]?.[0]).not.toHaveProperty("leaseToken");
     expect(publish.mock.calls[0]?.[0]).toMatchObject({
       ...identity,
       text: input.text,

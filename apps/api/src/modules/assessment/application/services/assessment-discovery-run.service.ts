@@ -41,7 +41,8 @@ import {
 } from "../../infrastructure/persistence/assessment-case-support.service.js";
 import { AssessmentRepositoryDiscoveryService } from "./assessment-repository-discovery.service.js";
 
-const DISCOVERY_LEASE_MS = 30 * 60 * 1000;
+/** Renewed by every progress message of the worker that holds it, so it only ends a silent run. */
+export const DISCOVERY_LEASE_MS = 30 * 60 * 1000;
 const SCAN_ORCHESTRATOR = {
   id: AUDIT_ACTOR_IDS.assessmentOrchestrator,
   type: AUDIT_ACTOR_TYPES.service,
