@@ -16,12 +16,12 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field, fields
-from typing import Any, Callable, Literal
+from typing import Annotated, Any, Callable, Literal
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.tools import StructuredTool
 from langgraph.types import interrupt
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator, model_validator
 
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
 from assessment_root.fact_resolution import (
@@ -31,6 +31,7 @@ from assessment_root.fact_resolution import (
 )
 from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
+from assessment_root.search_matches import match_locations
 from assessment_root.skills import list_skills, load_skill
 from assessment_root.tool_contracts import describe_tool
 from middleware.redaction import redact_string
@@ -290,6 +291,8 @@ class SearchTrace(BaseCallbackHandler):
         else:
             text = str(content or "")
         entry["resultCount"] = _result_count(output)
+        if matches := match_locations(entry["tool"], entry.get("args") or {}, text):
+            entry["matches"] = matches
         entry["truncated"] = _is_truncated(text)
         entry["failed"] = "Codebase Memory " in text and (
             " is unavailable:" in text or " failed:" in text
@@ -385,6 +388,31 @@ class SearchTrace(BaseCallbackHandler):
         """
         with self._lock:
             return [dict(entry) for entry in self.entries], self.dropped_entries
+
+
+def _query_matches(entry: dict[str, Any], to_path: Callable[[str], str | None]) -> dict[str, Any]:
+    """Business purpose: Keep where one traced search pointed, for the coverage record of one repository.
+
+    Business rules:
+    - Only paths inside the covered repository and its source scope are kept, as repository-relative paths.
+    - A search with no kept location records no match list.
+
+    Execution flow:
+    1. Convert each traced path with the repository's own resolver.
+    2. Keep the ones that resolve.
+
+    Failure cases:
+    - A path outside the repository or scope is dropped without refusing the record.
+
+    Side effects:
+    - Pure transformation of the in-memory trace entry.
+    """
+    matches = []
+    for match in entry.get("matches") or []:
+        path = to_path(match["path"])
+        if path and path != ".":
+            matches.append({**match, "path": path})
+    return {"matches": matches} if matches else {}
 
 
 def is_reviewable_human_answer(answer: dict[str, Any]) -> bool:
@@ -772,11 +800,70 @@ class DecisionReference(_Args):
     id: str = Field(description="evidenceId or factId returned by the governed tools.")
 
 
+# Gap text is trimmed and non-empty like the server contract, so a blank entry is corrected before submission. The
+# 2000-character cap is deliberately tighter than the server's 10000: a gap names missing information, it is not a report.
+_GapText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+class CriterionGapArgs(_Args):
+    """The named gap behind a NOT_DETERMINED criterion: what could not be settled and what was tried."""
+
+    kind: Literal["NOT_OBSERVABLE", "NOT_FOUND"] = Field(
+        description=(
+            "NOT_OBSERVABLE: the repository cannot show the property (runtime, organisational or third-party). "
+            "NOT_FOUND: the bounded search recorded in the cited coverage found nothing either way; absence of "
+            "evidence is not proof."
+        )
+    )
+    missing_information: _GapText = Field(
+        description="The concrete information that would settle the criterion, not a restatement of the criterion.",
+    )
+    attempts: list[_GapText] = Field(
+        min_length=1, max_length=10,
+        description="What you already tried (searches, reads, accepted facts consulted), one short entry each.",
+    )
+
+
 class CriterionDecisionArgs(_Args):
     criterion_id: str
-    outcome: Literal["MET", "NOT_MET"]
+    # NOT_DETERMINED is the auditor's own conclusion that bounded investigation could not settle the criterion.
+    outcome: Literal["MET", "NOT_MET", "NOT_DETERMINED"]
     rationale: str = Field(min_length=1)
     references: list[DecisionReference] = Field(min_length=1)
+    gap: CriterionGapArgs | None = Field(
+        default=None,
+        description="Required exactly when outcome is NOT_DETERMINED; forbidden for MET and NOT_MET.",
+    )
+
+    @model_validator(mode="after")
+    def _gap_matches_outcome(self) -> "CriterionDecisionArgs":
+        """Business purpose: Keep every undetermined criterion honest about its gap, and nothing else carrying one.
+
+        Business rules:
+        - A NOT_DETERMINED criterion must name its gap so the finding is auditable; MET and NOT_MET never carry one.
+        - The server enforces the same pairing; checking it here returns the correction before any model-judge cost.
+
+        Execution flow:
+        1. Compare the outcome with the presence of a gap and raise a correction message on a mismatch.
+
+        Failure cases:
+        - A missing or unexpected gap raises ValueError, surfaced to the model as INVALID_TOOL_ARGUMENTS feedback.
+
+        Side effects:
+        - Pure validation; nothing is submitted or persisted.
+        """
+        undetermined = self.outcome == "NOT_DETERMINED"
+        if undetermined and self.gap is None:
+            raise ValueError(
+                f"criterion {self.criterion_id}: NOT_DETERMINED needs a gap {{kind, missing_information, attempts}} "
+                "naming what could not be settled and what you tried"
+            )
+        if not undetermined and self.gap is not None:
+            raise ValueError(
+                f"criterion {self.criterion_id}: only a NOT_DETERMINED criterion may carry a gap; "
+                "decide it MET or NOT_MET, or mark it NOT_DETERMINED"
+            )
+        return self
 
 
 class ApplicabilityBasisArgs(_Args):
@@ -839,7 +926,15 @@ class SubmitDecisionArgs(_Args):
     criteria: list[CriterionDecisionArgs] = Field(
         default_factory=list, description="Every criterion, when APPLICABLE; empty when NOT_APPLICABLE."
     )
-    compliance: Literal["COMPLIANT", "NON_COMPLIANT"] | None = None
+    # The rule outcome follows from its criteria: any NOT_MET is NON_COMPLIANT, otherwise any NOT_DETERMINED is
+    # INSUFFICIENT_EVIDENCE (neither compliant nor non-compliant), otherwise COMPLIANT.
+    compliance: Literal["COMPLIANT", "NON_COMPLIANT", "INSUFFICIENT_EVIDENCE"] | None = Field(
+        default=None,
+        description=(
+            "Null when NOT_APPLICABLE. Otherwise NON_COMPLIANT if any criterion is NOT_MET; else INSUFFICIENT_EVIDENCE "
+            "if any criterion is NOT_DETERMINED; else COMPLIANT."
+        ),
+    )
 
 
 class HumanRequestDependencyArgs(_Args):
@@ -1162,12 +1257,61 @@ class SubmitFinalReportArgs(_Args):
 # ---- tool construction ----------------------------------------------------------------------------
 
 
+# Cross-field rejections that tie the rule outcome to its criteria, each with the one correction that fixes it.
+_COMPLIANCE_COHERENCE_HINTS = {
+    "COMPLIANT_OUTCOME_REQUIRES_ALL_CRITERIA_MET": (
+        "COMPLIANT needs every criterion MET; with a NOT_MET criterion the rule is NON_COMPLIANT, "
+        "with a NOT_DETERMINED criterion it is INSUFFICIENT_EVIDENCE."
+    ),
+    "NON_COMPLIANT_OUTCOME_REQUIRES_NOT_MET_CRITERION": (
+        "NON_COMPLIANT needs at least one NOT_MET criterion proved by cited evidence; when the unsettled criteria are "
+        "NOT_DETERMINED and none is NOT_MET, the rule is INSUFFICIENT_EVIDENCE."
+    ),
+    "INSUFFICIENT_EVIDENCE_OUTCOME_REQUIRES_NOT_DETERMINED_CRITERION": (
+        "INSUFFICIENT_EVIDENCE needs at least one NOT_DETERMINED criterion with its gap; "
+        "when every criterion is MET the rule is COMPLIANT."
+    ),
+    "INSUFFICIENT_EVIDENCE_OUTCOME_FORBIDS_NOT_MET_CRITERION": (
+        "A NOT_MET criterion makes the rule NON_COMPLIANT even when another criterion is NOT_DETERMINED; "
+        "set compliance to NON_COMPLIANT and keep the NOT_DETERMINED criterion with its gap."
+    ),
+}
+
+
+def _compliance_failure_hint(failures: list[str]) -> str | None:
+    """Business purpose: Tell the investigator exactly how to make a rejected rule outcome follow from its criteria.
+
+    Business rules:
+    - The rule outcome is derived from the criteria (any NOT_MET, else any NOT_DETERMINED, else COMPLIANT); the server never chooses an outcome for the investigator.
+    - An undetermined criterion must cite complete recorded search coverage, which is the proof the search happened.
+
+    Execution flow:
+    1. Collect the correction for each cross-field outcome failure the API reported.
+    2. Name every undetermined criterion that lacks a coverage reference.
+
+    Failure cases:
+    - Returns None when none of the failures concerns the criteria-to-outcome relationship.
+
+    Side effects:
+    - Pure projection of failure tokens into text; nothing is submitted.
+    """
+    parts = [hint for code, hint in _COMPLIANCE_COHERENCE_HINTS.items() if code in failures]
+    uncovered = [f.split(":", 1)[1] for f in failures if f.startswith("ABSTENTION_COVERAGE_REQUIRED:")]
+    if uncovered:
+        parts.append(
+            f"NOT_DETERMINED criterion {', '.join(uncovered)} cites no recorded search coverage. Run the searches that "
+            "bear on it, call record_search_coverage with known_gaps=[] and no truncated query, then add the returned "
+            "evidenceId to that criterion's references. Name what you could not observe in the gap, never in known_gaps."
+        )
+    return " ".join(parts) or None
+
+
 def _failure(error: AssessmentApiError) -> dict[str, Any]:
     """Business purpose: Transform an API error into structured model feedback with actionable remediation hints.
 
     Business rules:
     - Retain authoritative API error code, failures, and correlation metadata without leaking credentials.
-    - Provide specific correction hints for domain validation failures like SEARCH_COVERAGE_INCOMPLETE.
+    - Provide specific correction hints for domain validation failures like SEARCH_COVERAGE_INCOMPLETE and for rule outcomes that do not follow from their criteria.
 
     Execution flow:
     1. Parse reported validation failure codes and items from the error metadata.
@@ -1191,6 +1335,8 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
         )
     elif error.retryable:
         hint = "Transient server error; retry the same call."
+    elif (coherence_hint := _compliance_failure_hint(failures)) is not None:
+        hint = coherence_hint
     elif any("SUFFICIENCY_COUNTEREVIDENCE" in f for f in failures):
         hint = (
             "The decision must reference an accepted SEARCH_COVERAGE with no known gaps and no truncated queries. "
@@ -1211,6 +1357,9 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
             "kind needs FREE_TEXT with no choices. A BOOLEAN control always takes exactly two choices whose "
             "values are the strings \"true\" and \"false\"; the label carries the wording."
         )
+    # An abstention's own named gap is reported as the MATERIALITY criterion; it is never the reason for a rejection.
+    if "SUFFICIENCY_MATERIALITY" in failures and len(failures) > 1 and not error.retryable:
+        hint += " SUFFICIENCY_MATERIALITY only restates the gap you named; fix the other failures listed."
     return {
         "ok": False,
         "code": error.code,
@@ -1456,11 +1605,31 @@ def _record_multi_repository_coverage(
                 bucket["scopes"][(_SCOPE_DIRECTORY, path or ".")] = None
             else:
                 bucket["scopes"][(_SCOPE_GRAPH, path or ".")] = None
+            def within(value: str, key: str = key) -> str | None:
+                """Business purpose: Attribute a traced path to the repository being recorded.
+
+                Business rules:
+                - A path belongs only to the repository its first folder names, inside that repository's scope.
+
+                Execution flow:
+                1. Resolve the path against the pinned repositories.
+                2. Return the in-repository path only when the repository is this one.
+
+                Failure cases:
+                - Foreign, out-of-scope or malformed paths return nothing.
+
+                Side effects:
+                - Pure lookup in the pinned repository map.
+                """
+                located = _locate_source(run, value)
+                return located[1] if located and located[0] == key else None
+
             bucket["queries"].append({
                 "tool": tool,
                 "query": str(args.get("pattern") or args.get("query") or args.get("name_pattern") or entry.get("input") or tool)[:500],
                 "resultCount": int(entry.get("resultCount", 0)),
                 "truncated": bool(entry.get("truncated", False)),
+                **_query_matches(entry, within),
             })
             if entry.get("failed"):
                 bucket["gaps"].append(f"The {tool} search did not return a usable result.")
@@ -2987,6 +3156,7 @@ def build_root_tools(
                     "query": str(args.get("pattern") or args.get("query") or args.get("name_pattern") or entry.get("input") or tool)[:500],
                     "resultCount": int(entry.get("resultCount", 0)),
                     "truncated": bool(entry.get("truncated", False)),
+                    **_query_matches(entry, lambda value: _source_evidence_path(run, value)),
                 }
             )
             if entry.get("failed"):
@@ -3082,12 +3252,14 @@ def build_root_tools(
         Business rules:
         - The API validates legal context, evidence, criteria and applicability basis; semantic choices remain the investigator’s.
         - Use current pins, case revision and expected decision revision; an exact retry keeps a stable payload digest.
+        - A criterion the investigation could not settle is NOT_DETERMINED with a named gap and the cited search coverage; the rule then ends INSUFFICIENT_EVIDENCE (NON_COMPLIANT when another criterion is NOT_MET). This is the investigator's own conclusion, never a question to the customer.
         Execution flow:
         1. Refresh run authority when the rule version is not known and validate the supplied decision arguments.
         2. Bind the decision to the pinned Rule Set, repository snapshot, commit and case revision.
         3. Submit with the expected decision revision and update the cache only from the accepted API response.
         Failure cases:
         - Invalid arguments or rejected evidence, applicability and revision checks do not become accepted decisions.
+        - An undetermined criterion without a gap, without cited complete search coverage, or whose evidence settles it is rejected with a correction.
         Side effects:
         - A successful API call persists the decision and coverage revision; the run caches that accepted revision.
         """
@@ -3125,6 +3297,18 @@ def build_root_tools(
                     "outcome": c.outcome,
                     "rationale": c.rationale,
                     "references": [_reference(r) for r in c.references],
+                    # The gap travels only with a NOT_DETERMINED criterion; the server rejects any other pairing.
+                    **(
+                        {
+                            "gap": {
+                                "kind": c.gap.kind,
+                                "missingInformation": c.gap.missing_information,
+                                "attempts": list(c.gap.attempts),
+                            }
+                        }
+                        if c.gap is not None
+                        else {}
+                    ),
                 }
                 for c in args.criteria
             ],
@@ -3252,6 +3436,8 @@ def build_root_tools(
                         "rule": args.assessment_rule_id,
                         "app": decision.get("applicability"),
                         "comp": decision.get("compliance"),
+                        # Re-deciding a criterion (e.g. NOT_DETERMINED to MET) is a new proposal, not a repeat.
+                        "crit": sorted((c["criterionId"], c["outcome"]) for c in decision["criteria"]),
                         "refs": sorted(
                             (r.get("type"), r.get("evidenceId") or r.get("factId"))
                             for r in (decision.get("references") or [])
@@ -3293,8 +3479,9 @@ def build_root_tools(
                     "recoveryOptions": list(verification.recovery_options),
                     "recoveryGuidance": (
                         "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
-                        "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; "
-                        "if material evidence remains insufficient, investigate further or open necessary native HITL."
+                        "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_EVIDENCE) before considering HITL; "
+                        "if material evidence remains insufficient, investigate further, ask one plain business fact, "
+                        "or, when the investigation is exhausted, mark the unsettled criterion NOT_DETERMINED with its gap."
                     ),
                 }
         digest = hashlib.sha256(

@@ -1177,6 +1177,9 @@ export const enPages = {
         NOT_MET: "Not met",
         COMPLIANT: "Compliant",
         NON_COMPLIANT: "Non-compliant",
+        // The auditor looked and could not settle the rule from the available evidence; a finished result, not a pending one.
+        INSUFFICIENT_EVIDENCE: "Insufficient evidence",
+        NOT_DETERMINED: "Not determined",
         UNDETERMINED: "Undetermined",
       },
       rawLegalRule: "Original legal text",
@@ -1188,8 +1191,19 @@ export const enPages = {
         compliant: "Meets this requirement",
         nonCompliant: "This requirement needs attention",
         undetermined: "More information is needed to assess this requirement",
+        insufficientEvidence:
+          "This could not be established from the available evidence",
         // A rule outside the scope still has a conclusive applicability verdict.
         notApplicable: "This rule does not apply",
+      },
+      // What the auditor could not establish for a criterion, and what it checked, shown beside the "Not determined" outcome.
+      gap: {
+        missingInformation: "What could not be established",
+        attempts: "What was checked",
+        kinds: {
+          NOT_OBSERVABLE: "Cannot be seen in the source code",
+          NOT_FOUND: "Not found in the inspected scope",
+        },
       },
       copyPath: "Copy file path",
       searchScopes: "Search scope:",
@@ -1197,6 +1211,22 @@ export const enPages = {
       searchScopeWholeRepository: "Whole repository",
       searchQueryLabel: '{tool} "{query}"',
       searchEmptyQueries: "Searches with no results: {count}",
+      searchCodeNotRecorded: "This record keeps only the search terms and hit counts, not the matched code.",
+      code: {
+        show: "View code",
+        locations: "Matched locations (up to 10)",
+        loading: "Reading the code at the pinned commit…",
+        unavailable:
+          "This code could not be read. Check the repository connection or open the original file.",
+      },
+      exchange: {
+        question: "What the system asked",
+        neededFact: "Why it asked: what the repository could not establish",
+        checked: "What the system checked first",
+        impact: "What your answer decides",
+        answer: "Your answer",
+        noAnswer: "No answer was recorded.",
+      },
       rawLegalRuleExpand: "View full text",
       rawLegalRuleCollapse: "Collapse text",
       citationPinnedStatus: "Pinned source",
@@ -1345,6 +1375,7 @@ export const enPages = {
       compliant: "{count} compliant",
       nonCompliant: "{count} non-compliant",
       notApplicable: "{count} not applicable",
+      insufficientEvidence: "{count} with insufficient evidence",
       viewReport: "View report",
       downloadReport: "Download report",
       viewProvenance: "View provenance",
@@ -1419,11 +1450,13 @@ export const enPages = {
       riskSummaryNonCompliant: "{count} non-compliant",
       riskSummaryCompliant: "{count} compliant",
       riskSummaryUndetermined: "{count} undetermined",
+      riskSummaryInsufficientEvidence: "{count} insufficient evidence",
       currentlyViewing: "Viewing",
       evidenceCountShort: "{count} source files",
       nonCompliantBadge: "Non-compliant",
       compliantBadge: "Compliant",
       undeterminedBadge: "Undetermined",
+      insufficientEvidenceBadge: "Insufficient evidence",
       assessmentRevision: "Revision",
       lastUpdated: "Last updated",
       commit: "Commit: {commit}",
@@ -1528,12 +1561,15 @@ export const enPages = {
         totalRules: "Total rules",
         compliant: "Applicable and compliant",
         nonCompliant: "Applicable and non-compliant",
+        insufficientEvidence: "Insufficient evidence",
         notApplicable: "Not applicable",
         na: "N/A",
         noFindings:
           "No non-compliant obligations were recorded in the assessed scope.",
         noNonCompliant:
           "No non-compliant obligations were recorded in the assessed scope.",
+        noNonCompliantWithUndetermined:
+          "No non-compliant obligations were recorded in the assessed scope, but some obligations could not be determined from the available evidence.",
         nonCompliantPresent:
           "Applicable non-compliant obligations were recorded in the assessed scope.",
         conditions: "Conditions to clarify",
@@ -1565,6 +1601,8 @@ export const enPages = {
         applicable: "Applicable",
         compliantResult: "Compliant",
         nonCompliantResult: "Non-compliant",
+        insufficientEvidenceResult: "Insufficient evidence",
+        undeterminedCriteria: "Criteria that could not be determined",
         publishedResult: "Published and integrity-verified",
         repositories: "Repositories assessed together",
         repositorySetDigest: "Repository set digest",
@@ -6798,6 +6836,7 @@ export const enPages = {
       scopeSubtitleLegalSource: "legal source {version}",
       previousCompliant: "Compliant",
       previousNonCompliant: "Non-compliant",
+      previousInsufficientEvidence: "Insufficient evidence",
       previousNeedsInformation: "Needs information",
       previousNotRequested: "Not requested",
       nonCompliantSelectedHint:

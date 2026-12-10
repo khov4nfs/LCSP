@@ -18,8 +18,8 @@ import {
 import {
   RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_BASIS_KINDS,
-  RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_CRITERION_OUTCOMES,
+  RULE_DECISION_GAP_KINDS,
   RULE_DECISION_REFERENCE_TYPES,
   ruleDecisionReferenceSchema,
   ruleDecisionReferences,
@@ -32,6 +32,7 @@ import {
   isRepositoryPathInSourceScope,
   repositorySourcePathPrefixSchema,
 } from "../github-integration/source-scope.ts";
+import { countReportOutcomes } from "./outcome-counts.ts";
 import {
   ASSESSMENT_REPORT_ACTION_PRIORITIES,
   ASSESSMENT_REPORT_SOURCE_SCOPE_MODES,
@@ -196,6 +197,16 @@ export type AssessmentReportFactEvidenceReference = z.infer<
   typeof assessmentReportFactEvidenceReferenceSchema
 >;
 
+/** Bounded projection of an accepted criterion gap: what is missing and what was already checked. */
+const criterionGapSchemaV3 = z.strictObject({
+  kind: z.enum(RULE_DECISION_GAP_KINDS),
+  missingInformation: boundedTextSchema,
+  attempts: z
+    .array(boundedTextSchema)
+    .min(1)
+    .max(ASSESSMENT_REPORT_V3_LIMITS.MAX_ARRAY_ITEMS),
+});
+
 const criterionSchemaV3 = z.strictObject({
   criterionId: identifierSchema,
   outcome: z.enum(RULE_DECISION_CRITERION_OUTCOMES),
@@ -204,6 +215,8 @@ const criterionSchemaV3 = z.strictObject({
     .array(criterionReferenceEntrySchemaV3)
     .min(1)
     .max(ASSESSMENT_REPORT_V3_LIMITS.MAX_ARRAY_ITEMS),
+  /** Present exactly when the accepted criterion is `NOT_DETERMINED`. */
+  gap: criterionGapSchemaV3.optional(),
 });
 
 const boundedRuleNarrativeSchemaV3 = z.strictObject({
@@ -336,6 +349,11 @@ export const outcomeSummarySchemaV3 = z.strictObject({
   applicableCompliant: z.number().int().nonnegative(),
   applicableNonCompliant: z.number().int().nonnegative(),
   notApplicable: z.number().int().nonnegative(),
+  /**
+   * Rules the auditor could not settle from the available evidence: neither compliant nor non-compliant.
+   * Optional so reports published before this outcome existed still parse; an absent value counts as zero.
+   */
+  insufficientEvidence: z.number().int().nonnegative().optional(),
 });
 
 export const publicationProvenanceSchemaV3 = z.strictObject({
@@ -1585,10 +1603,7 @@ export function validateAssessmentFinalReportV3Invariants(
         });
       }
     } else {
-      if (
-        decision.compliance !== RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT &&
-        decision.compliance !== RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT
-      ) {
+      if (decision.compliance === null) {
         context.addIssue({
           code: "custom",
           path: ["ruleDetails", ruleIndex, "decision", "compliance"],
@@ -1661,6 +1676,31 @@ export function validateAssessmentFinalReportV3Invariants(
               "outcome",
             ],
             message: `Projected outcome for ${projected.criterionId} must match accepted outcome ${accepted.outcome}`,
+          });
+        }
+        // The gap is the auditor's claim about what is missing, so it must be projected verbatim, never reworded.
+        const gapsMatch =
+          projected.gap === undefined || accepted.gap === undefined
+            ? projected.gap === accepted.gap
+            : projected.gap.kind === accepted.gap.kind &&
+              projected.gap.missingInformation ===
+                accepted.gap.missingInformation &&
+              projected.gap.attempts.length === accepted.gap.attempts.length &&
+              projected.gap.attempts.every(
+                (attempt, attemptIndex) =>
+                  attempt === accepted.gap?.attempts[attemptIndex],
+              );
+        if (!gapsMatch) {
+          context.addIssue({
+            code: "custom",
+            path: [
+              "ruleDetails",
+              ruleIndex,
+              "criteriaDecisions",
+              critIndex,
+              "gap",
+            ],
+            message: `Projected gap for ${projected.criterionId} must match the accepted criterion gap`,
           });
         }
         const expectedKeys = accepted.references.map(canonicalReferenceKey);
@@ -1841,30 +1881,17 @@ export function validateAssessmentFinalReportV3Invariants(
     }
   }
 
-  const counts = report.ruleDetails.reduce(
-    (summary, rule) => {
-      if (
-        rule.decision.applicability ===
-        RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE
-      ) {
-        summary.notApplicable += 1;
-      } else if (
-        rule.decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT
-      ) {
-        summary.applicableCompliant += 1;
-      } else {
-        summary.applicableNonCompliant += 1;
-      }
-      return summary;
-    },
-    { applicableCompliant: 0, applicableNonCompliant: 0, notApplicable: 0 },
+  const counts = countReportOutcomes(
+    report.ruleDetails.map((rule) => rule.decision),
   );
   if (
     report.outcomeSummary.totalRules !== report.ruleDetails.length ||
     report.outcomeSummary.applicableCompliant !== counts.applicableCompliant ||
     report.outcomeSummary.applicableNonCompliant !==
       counts.applicableNonCompliant ||
-    report.outcomeSummary.notApplicable !== counts.notApplicable
+    report.outcomeSummary.notApplicable !== counts.notApplicable ||
+    (report.outcomeSummary.insufficientEvidence ?? 0) !==
+      counts.insufficientEvidence
   ) {
     context.addIssue({
       code: "custom",

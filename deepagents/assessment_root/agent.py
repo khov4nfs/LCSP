@@ -431,10 +431,13 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             base_msg += (
                 "\n\n[DECISION_RECOVERY_GUIDANCE] Re-evaluate the authoritative legal criterion under "
                 "DEVELOPMENT_ONLY scope across the valid canonical outcomes: COMPLIANT (if source/facts establish the control), "
-                "NON_COMPLIANT (only if source/facts prove a violation), or NOT_APPLICABLE (if applicability is refuted). "
+                "NON_COMPLIANT (only if source/facts prove a violation), NOT_APPLICABLE (if applicability is refuted), or "
+                "INSUFFICIENT_EVIDENCE (if bounded investigation cannot settle a criterion). "
                 "If material evidence remains insufficient, recover via accepted fact reuse, bounded investigation, "
                 "or a decision with a stated assumption (presumption of applicability) — never fabricate a verdict and "
-                "do not fall back to HITL for repo-observable code or for any judgment you can make yourself."
+                "do not fall back to HITL for repo-observable code or for any judgment you can make yourself. "
+                "When the investigation is exhausted and no plain customer fact would settle it, mark that criterion "
+                "NOT_DETERMINED with its gap and cite the complete search coverage rather than looping or forcing a verdict."
             )
         return {
             "messages": [HumanMessage(content=base_msg)],

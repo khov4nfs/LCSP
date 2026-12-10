@@ -5,6 +5,7 @@ import { z } from "zod";
 import { type Prisma } from "@prisma/client";
 import {
   ASSESSMENT_EVIDENCE_TYPES,
+  RISK_PHASE_REJECTION_REASONS,
   RISK_PHASE_STATES,
   riskPhaseSubmissionSchema,
   type RiskPhaseSubmission,
@@ -336,6 +337,8 @@ export async function verifyStatutoryRisk(
  * Business rules:
  * - A leased Root must first enter the STARTED phase before submitting finding bases and statutory predicates.
  * - Existing native HITL remains available while ACTIVE, and stale snapshot tokens restart the phase instead of accepting outdated reasoning.
+ * - Findings must name exactly the APPLICABLE and NON_COMPLIANT rules; compliant, not-applicable and undecided rules are never listed, even with a null basis.
+ * - Every STARTED answer names those expected rules and a refused submission says why, so the Root can repair it instead of resubmitting it.
  *
  * Execution flow:
  * 1. Parse any persisted phase state and check whether its snapshot token matches the current assessment snapshot.
@@ -344,6 +347,7 @@ export async function verifyStatutoryRisk(
  *
  * Failure cases:
  * - Missing, stale, or incomplete finding inventories keep or reset the phase to STARTED; unauthorized callers are rejected upstream.
+ * - A refused submission reports TOKEN_MISMATCH, INVALID_CATALOGUE_ROWS or FINDINGS_MISMATCH, in that order of precedence.
  *
  * Side effects:
  * - Updates only the assessment's server-owned `riskAssessmentPhase` column in the caller's transaction.
@@ -385,19 +389,27 @@ export async function advanceRiskPhase(
   const supplied =
     submission?.findings.map((finding) => finding.assessmentRuleId).sort() ??
     [];
-  if (
-    !matches ||
-    !submission ||
-    submission.token !== token ||
-    !validRows ||
-    canonicalJson(expected) !== canonicalJson(supplied)
-  ) {
+  const rejection = !submission
+    ? undefined
+    : !matches || submission.token !== token
+      ? RISK_PHASE_REJECTION_REASONS.TOKEN_MISMATCH
+      : !validRows
+        ? RISK_PHASE_REJECTION_REASONS.INVALID_CATALOGUE_ROWS
+        : canonicalJson(expected) !== canonicalJson(supplied)
+          ? RISK_PHASE_REJECTION_REASONS.FINDINGS_MISMATCH
+          : undefined;
+  if (!matches || !submission || rejection) {
     if (!matches)
       await tx.assessmentCase.update({
         where: { assessmentId },
         data: { riskAssessmentPhase: started },
       });
-    return { state: RISK_PHASE_STATES.STARTED, token };
+    return {
+      state: RISK_PHASE_STATES.STARTED,
+      token,
+      expectedFindingRuleIds: expected,
+      rejection,
+    };
   }
   const statutory = await verifyStatutoryRisk(
     tx,

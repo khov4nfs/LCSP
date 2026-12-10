@@ -9,6 +9,7 @@ import { isRecord } from "@lcsp/contracts/shared";
 import {
   GITHUB_ARCHIVE_REDIRECT_VALIDATION_STATUSES,
   GITHUB_CREDENTIAL_ERROR_CODES,
+  isCanonicalRepositorySourcePath,
   type GitHubCredentialErrorCode,
 } from "@lcsp/contracts/github-integration";
 
@@ -235,6 +236,49 @@ export class GitHubCliRepositoryProvider implements GitHubRepositoryProviderPort
       authorDate: optionalString(author?.date),
       committerDate: optionalString(committer?.date),
     };
+  }
+
+  /**
+   * Business purpose: Read one file of the pinned commit so a customer can see the code behind a piece of evidence.
+   * Business rules: Only the repository bound to the lease, a full commit SHA and a canonical repository-relative path are read; directories, links and files too large for the JSON limit are refused.
+   * Execution flow: 1. Validate scope, commit and path. 2. Request the file contents at that commit. 3. Accept only a base64 file answer for the requested path and decode it.
+   * Failure cases: Invalid input, a different answer shape, an oversized file or a provider error raise a safe provider error with no response body.
+   * Side effects: One read-only GitHub API call; the content is returned to the caller and not stored.
+   */
+  async readTextFile(
+    credential: CredentialLease,
+    repositoryFullName: string,
+    commitSha: string,
+    path: string,
+  ): Promise<string> {
+    const repository = validateRepositoryScope(credential, repositoryFullName);
+    if (
+      !COMMIT_SHA_PATTERN.test(commitSha) ||
+      !isCanonicalRepositorySourcePath(path)
+    ) {
+      throw providerResponseInvalid();
+    }
+    const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+    const body = await this.runJson(
+      credential,
+      [
+        "api",
+        `repos/${repository}/contents/${encodedPath}?ref=${commitSha}`,
+        ...apiHeaders(),
+      ],
+      this.options.metadataTimeoutMs,
+      this.options.maxJsonOutputBytes,
+    );
+    if (
+      !isRecord(body) ||
+      body.type !== "file" ||
+      body.path !== path ||
+      body.encoding !== "base64" ||
+      typeof body.content !== "string"
+    ) {
+      throw providerResponseInvalid();
+    }
+    return Buffer.from(body.content, "base64").toString("utf8");
   }
 
   async downloadArchive(

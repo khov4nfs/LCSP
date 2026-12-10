@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { ASSESSMENT_REPORT_SUMMARY_STATEMENTS } from "@lcsp/contracts/assessment-report";
 import { RESPONSE_LANGUAGES } from "@lcsp/contracts/shared/locale";
 import { assessmentReportV3Html } from "./assessment-report-v3-pdf-html.js";
 
@@ -21,6 +22,9 @@ describe("Assessment report V3 HTML characterization", () => {
         applicableCompliant: 0,
         applicableNonCompliant: 0,
         notApplicable: 0,
+        insufficientEvidence: 0,
+        statement:
+          ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NO_NON_COMPLIANT_FINDINGS,
       },
       applicabilityFacts: [],
       obligationCatalog: [],
@@ -93,6 +97,9 @@ describe("Assessment report V3 HTML characterization", () => {
         applicableCompliant: 0,
         applicableNonCompliant: 1,
         notApplicable: 0,
+        insufficientEvidence: 0,
+        statement:
+          ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NON_COMPLIANT_FINDINGS_PRESENT,
       },
       applicabilityFacts: [
         {
@@ -255,6 +262,9 @@ describe("Assessment report V3 HTML characterization", () => {
         applicableCompliant: 0,
         applicableNonCompliant: 1,
         notApplicable: 0,
+        insufficientEvidence: 0,
+        statement:
+          ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NON_COMPLIANT_FINDINGS_PRESENT,
       },
       applicabilityFacts: [
         {
@@ -453,6 +463,9 @@ describe("Assessment report V3 HTML characterization", () => {
         applicableCompliant: 0,
         applicableNonCompliant: 1,
         notApplicable: 0,
+        insufficientEvidence: 0,
+        statement:
+          ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NON_COMPLIANT_FINDINGS_PRESENT,
       },
       applicabilityFacts: [
         {
@@ -694,5 +707,114 @@ describe("Assessment report V3 HTML characterization", () => {
     expect(pagedHtml).toContain('<span class="toc-sec">15</span>');
     expect(pagedHtml).not.toContain('<span class="toc-sec">Phụ lục</span>');
     expect(pagedHtml).toContain("@font-face{font-family:'Noto Serif'");
+  });
+
+  describe("an obligation the auditor could not settle", () => {
+    const gap = {
+      kind: "NOT_FOUND",
+      missingInformation: "How long uploaded records are retained",
+      attempts: [
+        "Searched the source tree for retention jobs",
+        "Read the storage configuration",
+      ],
+    };
+    const abstentionModel = {
+      header: {
+        sourceScope: {
+          mode: "FULL",
+          visibility: "KNOWN_FULL",
+          limitationReasons: [],
+        },
+        sourcePathPrefix: null,
+        ruleSetVersion: "rules-v1",
+        legalSourceVersion: "law-v1",
+      },
+      summary: {
+        priorityIssues: [],
+        totalRules: 2,
+        applicableCompliant: 1,
+        applicableNonCompliant: 0,
+        notApplicable: 0,
+        insufficientEvidence: 1,
+        statement:
+          ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NO_NON_COMPLIANT_FINDINGS_WITH_UNDETERMINED_RULES,
+      },
+      applicabilityFacts: [],
+      obligationCatalog: [],
+      obligationDetails: [
+        {
+          assessmentRuleId: "rule-retention",
+          applicability: "APPLICABLE",
+          compliance: "INSUFFICIENT_EVIDENCE",
+          legalRequirements: [
+            { id: "req-1", title: "Retain records only as long as needed" },
+          ],
+          legalReferences: [],
+          rationale: "Retention could not be established from the repository.",
+          recommendations: ["Document the retention period."],
+          criterionDecisions: [
+            {
+              criterionId: "crit-1",
+              statement: "Records are deleted after the retention period.",
+              outcome: "NOT_DETERMINED",
+              rationale: "No retention job or setting was found.",
+              gap,
+            },
+          ],
+        },
+      ],
+      actionPlan: [],
+      scopeTraceability: {
+        assessmentId: "assessment-1",
+        artifactId: "artifact-1",
+        schemaVersion: "v3",
+        caseRevision: 1,
+        legalSourceVersion: "law-v1",
+        legalSourceVersionId: "law-1",
+        ruleSetVersion: "rules-v1",
+        ruleSetVersionId: "rules-1",
+        repositorySnapshotId: "snapshot-1",
+        repositoryCommit: "commit-1",
+        sourcePathPrefix: null,
+        sourceScope: { mode: "FULL", visibility: "KNOWN_FULL" },
+        scopeLimitations: [],
+      },
+    };
+
+    it("counts it on its own, headlines the report honestly, and shows what was missing and tried (EN)", () => {
+      const html = assessmentReportV3Html(abstentionModel as never, {
+        locale: RESPONSE_LANGUAGES.en,
+      });
+
+      expect(html).toContain("Insufficient evidence");
+      expect(html).toMatch(/Insufficient evidence<\/[a-z]+><td class="num">1</);
+      expect(html).toContain("some obligations could not be determined");
+      // The clean "nothing found" headline must not appear while a rule is unsettled.
+      expect(html).not.toContain(
+        "No non-compliant applicable obligations were recorded within inspected scope.<",
+      );
+      expect(html).toContain("Not determined");
+      expect(html).toContain("Missing information:");
+      expect(html).toContain("How long uploaded records are retained");
+      expect(html).toContain("Not found within the inspected scope");
+      expect(html).toContain("Searched the source tree for retention jobs");
+      expect(html).toContain("Read the storage configuration");
+      expect(html).not.toContain("undefined");
+    });
+
+    it("renders the same facts in Vietnamese without leaking English labels", () => {
+      const html = assessmentReportV3Html(abstentionModel as never, {
+        locale: RESPONSE_LANGUAGES.vi,
+      });
+
+      expect(html).toContain("Chưa đủ chứng cứ");
+      expect(html).toContain("Chưa xác định");
+      expect(html).toContain("Thông tin còn thiếu:");
+      expect(html).toContain("Không tìm thấy trong phạm vi đã khảo sát");
+      expect(html).toContain("How long uploaded records are retained");
+      expect(html).toContain("chưa đủ chứng cứ để kết luận");
+      expect(html).not.toContain("Not determined");
+      expect(html).not.toContain("undefined");
+    });
   });
 });

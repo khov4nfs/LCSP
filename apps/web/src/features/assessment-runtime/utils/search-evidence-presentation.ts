@@ -1,9 +1,23 @@
 import { assessmentActivityToolCategoryOf } from "@lcsp/contracts/assessment";
 import { copy } from "./conversation-copy";
 
+/** One recorded match, addressed by its position in the stored record. */
+export type SearchEvidenceLocation = {
+  query: number;
+  match: number;
+  path: string;
+  startLine?: number;
+  endLine?: number;
+};
+
 export type SearchEvidenceSummary = {
   scopes: string[];
-  found: Array<{ label: string; resultCount: number }>;
+  found: Array<{
+    label: string;
+    resultCount: number;
+    /** Only when the record kept where the search matched. */
+    locations?: SearchEvidenceLocation[];
+  }>;
   empty: string[];
 };
 
@@ -14,7 +28,12 @@ const WHOLE_REPOSITORY_SCOPES: ReadonlySet<string> = new Set([
   "/",
 ]);
 
-type QueryEntry = { tool: string; query: string; resultCount?: unknown };
+type QueryEntry = {
+  tool: string;
+  query: string;
+  resultCount?: unknown;
+  matches?: unknown;
+};
 
 /**
  * Business purpose: Decide whether a recorded search-coverage entry is well-formed enough to be shown to the customer.
@@ -36,6 +55,48 @@ function isQueryEntry(value: unknown): value is QueryEntry {
   if (typeof value !== "object" || value === null) return false;
   const entry = value as Record<string, unknown>;
   return typeof entry.tool === "string" && typeof entry.query === "string";
+}
+
+/**
+ * Business purpose:
+ * List the places in code a recorded search pointed at, so the customer can open each one.
+ *
+ * Business rules:
+ * - Only entries with a text path are shown.
+ * - Positions refer to the stored list, so the server reads the same location the customer opened.
+ *
+ * Execution flow:
+ * 1. Walk the stored matches in order.
+ * 2. Keep the readable ones with their original index and line range.
+ *
+ * Failure cases:
+ * - A missing or malformed list yields no location.
+ *
+ * Side effects:
+ * - Pure and read-only.
+ */
+function recordedLocations(
+  matches: unknown,
+  query: number,
+): SearchEvidenceLocation[] {
+  if (!Array.isArray(matches)) return [];
+  return matches.flatMap((value: unknown, match) => {
+    const entry = (value ?? {}) as Record<string, unknown>;
+    if (typeof entry.path !== "string") return [];
+    return [
+      {
+        query,
+        match,
+        path: entry.path,
+        ...(typeof entry.startLine === "number"
+          ? { startLine: entry.startLine }
+          : {}),
+        ...(typeof entry.endLine === "number"
+          ? { endLine: entry.endLine }
+          : {}),
+      },
+    ];
+  });
 }
 
 /**
@@ -71,7 +132,7 @@ export function summarizeSearchEvidence(input: {
   }
   const found: SearchEvidenceSummary["found"] = [];
   const empty: string[] = [];
-  for (const entry of input.queries ?? []) {
+  for (const [queryIndex, entry] of (input.queries ?? []).entries()) {
     if (!isQueryEntry(entry)) continue;
     const toolPhrase = copy(
       `work.technicalToolCategories.${assessmentActivityToolCategoryOf(entry.tool)}`,
@@ -89,7 +150,13 @@ export function summarizeSearchEvidence(input: {
       Number.isFinite(entry.resultCount)
         ? Math.max(0, Math.trunc(entry.resultCount))
         : 0;
-    if (resultCount > 0) found.push({ label, resultCount });
+    const locations = recordedLocations(entry.matches, queryIndex);
+    if (resultCount > 0)
+      found.push({
+        label,
+        resultCount,
+        ...(locations.length ? { locations } : {}),
+      });
     else empty.push(label);
   }
   return { scopes, found, empty };

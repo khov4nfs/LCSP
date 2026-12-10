@@ -1,6 +1,10 @@
 import { computeRepositorySetDigest } from "@lcsp/contracts/assessment-domain";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { LegalSourceLifecycleStatus, PrismaClient } from "@prisma/client";
+import {
+  LegalSourceLifecycleStatus,
+  PrismaClient,
+  type Prisma,
+} from "@prisma/client";
 import { ServiceUnavailableException } from "@nestjs/common";
 import {
   afterAll,
@@ -19,6 +23,8 @@ import {
   TRACKING_CHANGE_TYPES,
   TRACKING_FRESHNESS_STATUSES,
   TRACKING_RULE_OUTCOMES,
+  TRACKING_TRUST_STATUSES,
+  TRACKING_UNTRUSTED_REASONS,
 } from "@lcsp/contracts/assessment-domain";
 import { AssessmentTrackingLoader } from "../src/modules/assessment/infrastructure/persistence/assessment-tracking.loader.js";
 import { PrismaService } from "../src/infrastructure/prisma/prisma.service.js";
@@ -4093,5 +4099,404 @@ describe("AssessmentTrackingLoader Real PostgreSQL Integration & SQL Parity", ()
       incomplete.assessments.find((a) => a.assessmentId === assessmentId)
         ?.compliance.unresolvedCount,
     ).toBe(1);
+  });
+
+  describe("decisions the auditor could not fully settle (NOT_DETERMINED criteria)", () => {
+    const gap = {
+      kind: "NOT_FOUND",
+      missingInformation: "How long uploaded records are retained",
+      attempts: [
+        "Searched the source tree for retention jobs and TTL settings",
+      ],
+    };
+
+    /**
+     * Seeds a COMPLETE assessment with an active final report and exactly one accepted decision, so the tracking
+     * projection is judged on the decision shape alone.
+     */
+    async function seedCompleteAssessmentWithDecision(input: {
+      compliance: "COMPLIANT" | "NON_COMPLIANT" | "INSUFFICIENT_EVIDENCE";
+      criteria: (refs: {
+        source: { type: string; evidenceId: string };
+        coverage: { type: string; evidenceId: string };
+      }) => Prisma.InputJsonObject[];
+    }) {
+      const assessmentId = randomUUID();
+      const decisionId = randomUUID();
+      const sourceEvidenceId = randomUUID();
+      const coverageEvidenceId = randomUUID();
+      const artifactId = randomUUID();
+
+      await prisma.assessment.create({
+        data: {
+          id: assessmentId,
+          ownerId: userId,
+          name: "Unsettled criterion assessment",
+          lifecycleState: "COMPLETE",
+          lifecycleRevision: 1,
+        },
+      });
+      const { snapshotId, scanJobId } =
+        await seedPinnedRepository(assessmentId);
+      await prisma.assessmentCase.create({
+        data: {
+          assessmentId,
+          caseRevision: 1,
+          ruleSetVersionId,
+          repositoryCommit: commitSha,
+          repositorySnapshotId: snapshotId,
+          repositoryScanJobId: scanJobId,
+          pinnedAt: new Date(),
+        },
+      });
+      await prisma.assessmentEvidence.create({
+        data: {
+          evidenceId: sourceEvidenceId,
+          assessmentId,
+          type: "REPOSITORY_SOURCE",
+          state: "ACCEPTED",
+          repositoryCommit: commitSha,
+          contentSha256: `sha256:${"7".repeat(64)}`,
+          payload: { path: "src/index.ts" },
+        },
+      });
+      await prisma.assessmentEvidence.create({
+        data: {
+          evidenceId: coverageEvidenceId,
+          assessmentId,
+          type: "SEARCH_COVERAGE",
+          state: "ACCEPTED",
+          repositoryCommit: commitSha,
+          contentSha256: `sha256:${"8".repeat(64)}`,
+          payload: {
+            scopes: [{ kind: "SOURCE_DIRECTORY", path: "." }],
+            queries: [
+              {
+                tool: "search_code",
+                query: "retention",
+                resultCount: 0,
+                truncated: false,
+              },
+            ],
+            inspectedEntryPoints: ["src/index.ts"],
+            knownGaps: [],
+            directSourceFallbacks: [],
+          },
+        },
+      });
+
+      const source = {
+        type: "ASSESSMENT_EVIDENCE",
+        evidenceId: sourceEvidenceId,
+      };
+      const coverage = {
+        type: "ASSESSMENT_EVIDENCE",
+        evidenceId: coverageEvidenceId,
+      };
+      await prisma.assessmentRuleDecision.create({
+        data: {
+          decisionId,
+          assessmentId,
+          ruleSetVersionId,
+          assessmentRuleId: "RULE-1",
+          assessmentRuleVersion: "1.0.0",
+          scopeId: "ASSESSMENT",
+          decisionRevision: 1,
+          state: "ACCEPTED",
+          applicability: "APPLICABLE",
+          compliance: input.compliance,
+          repositoryCommit: commitSha,
+          caseRevision: 1,
+          idempotencyKey: `idemp-${decisionId}`,
+          requestDigest: "digest",
+          decision: {
+            assessmentRuleId: "RULE-1",
+            assessmentRuleVersion: "1.0.0",
+            scopeId: "ASSESSMENT",
+            ruleSetVersionId,
+            repositorySnapshotId: snapshotId,
+            repositoryCommit: commitSha,
+            caseRevision: 1,
+            legalContextRefs: [{ legalContextId: "legal-1" }],
+            applicability: "APPLICABLE",
+            compliance: input.compliance,
+            rationale: "Decision rationale is valid",
+            references: [source],
+            criteria: input.criteria({ source, coverage }),
+          },
+        },
+      });
+      await resolveDecisionCoverage(assessmentId, "RULE-1", decisionId);
+      await prisma.assessmentArtifact.create({
+        data: {
+          artifactId,
+          assessmentId,
+          kind: "FINAL_REPORT",
+          lifecycleState: "BUILDING",
+          ruleSetVersionId,
+          repositorySnapshotId: snapshotId,
+          repositoryCommit: commitSha,
+          caseRevision: 1,
+          schemaVersion: "1.0.0",
+          storageRef: `/reports/${artifactId}.pdf`,
+          contentSha256: `sha256:${"9".repeat(64)}`,
+          sizeBytes: 1024,
+        },
+      });
+      await prisma.assessmentArtifact.update({
+        where: { artifactId },
+        data: { lifecycleState: "ACTIVE", activatedAt: new Date() },
+      });
+      return assessmentId;
+    }
+
+    async function overviewFor(assessmentId: string) {
+      const result = await loader.loadCustomerOverview({
+        sessionUserId: userId,
+        subjectRole: AUTH_USER_ROLES.customer,
+        correlationId: `corr-undetermined-${randomUUID()}`,
+      });
+      const assessment = result.assessments.find(
+        (item) => item.assessmentId === assessmentId,
+      );
+      expect(assessment).toBeDefined();
+      return { summary: result.complianceSummary, assessment: assessment! };
+    }
+
+    it("accepts a trusted abstention, shows it as unresolved, and does not hold a completed assessment in progress", async () => {
+      const assessmentId = await seedCompleteAssessmentWithDecision({
+        compliance: "INSUFFICIENT_EVIDENCE",
+        criteria: ({ coverage }) => [
+          {
+            criterionId: "crit-1",
+            outcome: "NOT_DETERMINED",
+            rationale: "Retention could not be established from the repository",
+            references: [coverage],
+            gap,
+          },
+        ],
+      });
+
+      const { summary, assessment } = await overviewFor(assessmentId);
+
+      expect(summary.compliantCount).toBe(0);
+      expect(summary.nonCompliantCount).toBe(0);
+      expect(summary.unresolvedCount).toBe(1);
+      expect(assessment.compliance).toMatchObject({
+        compliantCount: 0,
+        nonCompliantCount: 0,
+        unresolvedCount: 1,
+      });
+      // The abstention is a finished, verified outcome: it must not read as a decision inconsistency or as still running.
+      expect(assessment.trust.reason).not.toBe(
+        TRACKING_UNTRUSTED_REASONS.DECISION_INCONSISTENCY,
+      );
+      expect(assessment.trust.reason).not.toBe("UNRESOLVED_RULES");
+      expect(assessment.trust.trustStatus).toBe(
+        TRACKING_TRUST_STATUSES.TRUSTED,
+      );
+    });
+
+    it("counts an accepted abstention as unresolved in the obligation aggregate as well, matching the per-assessment trust", async () => {
+      const assessmentId = await seedCompleteAssessmentWithDecision({
+        compliance: "INSUFFICIENT_EVIDENCE",
+        criteria: ({ coverage }) => [
+          {
+            criterionId: "crit-1",
+            outcome: "NOT_DETERMINED",
+            rationale: "Retention could not be established from the repository",
+            references: [coverage],
+            gap,
+          },
+        ],
+      });
+
+      const obligations = await loader.loadCustomerObligations({
+        sessionUserId: userId,
+        subjectRole: AUTH_USER_ROLES.customer,
+        correlationId: `corr-undetermined-obligations-${randomUUID()}`,
+      });
+
+      const item = obligations.items.find(
+        (candidate) => candidate.assessmentRuleId === "RULE-1",
+      );
+      expect(item).toBeDefined();
+      expect(item).toMatchObject({
+        compliantCount: 0,
+        nonCompliantCount: 0,
+        unresolvedCount: 1,
+      });
+      const assessment = item?.assessments.find(
+        (candidate) => candidate.assessmentId === assessmentId,
+      );
+      expect(assessment?.trustStatus).toBe(TRACKING_TRUST_STATUSES.TRUSTED);
+    });
+
+    it("accepts a proven violation recorded next to an undetermined criterion in SQL and per-assessment evaluation", async () => {
+      const assessmentId = await seedCompleteAssessmentWithDecision({
+        compliance: "NON_COMPLIANT",
+        criteria: ({ source, coverage }) => [
+          {
+            criterionId: "crit-1",
+            outcome: "NOT_MET",
+            rationale: "Records are kept forever",
+            references: [source],
+          },
+          {
+            criterionId: "crit-2",
+            outcome: "NOT_DETERMINED",
+            rationale: "Deletion on request could not be established",
+            references: [coverage],
+            gap,
+          },
+        ],
+      });
+
+      const { summary, assessment } = await overviewFor(assessmentId);
+
+      // Both the SQL summary and the per-assessment evaluation must count the same trusted violation.
+      expect(summary.nonCompliantCount).toBe(1);
+      expect(summary.unresolvedCount).toBe(0);
+      expect(assessment.compliance.nonCompliantCount).toBe(1);
+      expect(assessment.compliance.unresolvedCount).toBe(0);
+      expect(assessment.trust.reason).not.toBe(
+        TRACKING_UNTRUSTED_REASONS.DECISION_INCONSISTENCY,
+      );
+    });
+
+    const unmet = (source: Prisma.InputJsonObject): Prisma.InputJsonObject => ({
+      criterionId: "crit-1",
+      outcome: "NOT_MET",
+      rationale: "Records are kept forever",
+      references: [source],
+    });
+    const undetermined = (
+      coverage: Prisma.InputJsonObject,
+      overrides: Prisma.InputJsonObject = {},
+    ): Prisma.InputJsonObject => ({
+      criterionId: "crit-2",
+      outcome: "NOT_DETERMINED",
+      rationale: "Deletion on request could not be established",
+      references: [coverage],
+      gap,
+      ...overrides,
+    });
+
+    it.each<
+      [
+        string,
+        "COMPLIANT" | "NON_COMPLIANT" | "INSUFFICIENT_EVIDENCE",
+        (refs: {
+          source: { type: string; evidenceId: string };
+          coverage: { type: string; evidenceId: string };
+        }) => Prisma.InputJsonObject[],
+      ]
+    >([
+      [
+        "an undetermined criterion without a gap",
+        "NON_COMPLIANT",
+        ({ source, coverage }) => [
+          unmet(source),
+          Object.fromEntries(
+            Object.entries(undetermined(coverage)).filter(
+              ([key]) => key !== "gap",
+            ),
+          ),
+        ],
+      ],
+      [
+        "a gap on a criterion that was determined",
+        "NON_COMPLIANT",
+        ({ source }) => [{ ...unmet(source), gap }],
+      ],
+      [
+        "a gap whose kind is not a supported kind",
+        "NON_COMPLIANT",
+        ({ source, coverage }) => [
+          unmet(source),
+          undetermined(coverage, { gap: { ...gap, kind: "GUESS" } }),
+        ],
+      ],
+      [
+        "a gap without any recorded attempt",
+        "NON_COMPLIANT",
+        ({ source, coverage }) => [
+          unmet(source),
+          undetermined(coverage, { gap: { ...gap, attempts: [] } }),
+        ],
+      ],
+      [
+        "a gap with more than ten attempts",
+        "NON_COMPLIANT",
+        ({ source, coverage }) => [
+          unmet(source),
+          undetermined(coverage, {
+            gap: {
+              ...gap,
+              attempts: Array.from({ length: 11 }, (_, i) => `Attempt ${i}`),
+            },
+          }),
+        ],
+      ],
+      [
+        "a gap with an unexpected key",
+        "NON_COMPLIANT",
+        ({ source, coverage }) => [
+          unmet(source),
+          undetermined(coverage, { gap: { ...gap, confidence: 0.4 } }),
+        ],
+      ],
+      [
+        "a gap naming only whitespace as the missing information",
+        "NON_COMPLIANT",
+        ({ source, coverage }) => [
+          unmet(source),
+          undetermined(coverage, {
+            gap: { ...gap, missingInformation: " \t\n " },
+          }),
+        ],
+      ],
+      [
+        "a non-string attempt",
+        "NON_COMPLIANT",
+        ({ source, coverage }) => [
+          unmet(source),
+          undetermined(coverage, { gap: { ...gap, attempts: [42] } }),
+        ],
+      ],
+      [
+        "a compliant verdict that hides an undetermined criterion",
+        "COMPLIANT",
+        ({ source, coverage }) => [
+          { ...unmet(source), outcome: "MET" },
+          undetermined(coverage),
+        ],
+      ],
+      [
+        "a violation with no unmet criterion",
+        "NON_COMPLIANT",
+        ({ coverage }) => [undetermined(coverage)],
+      ],
+    ])(
+      "fails closed with parity between SQL and per-assessment evaluation for %s",
+      async (_label, compliance, criteria) => {
+        const assessmentId = await seedCompleteAssessmentWithDecision({
+          compliance,
+          criteria,
+        });
+
+        const { summary, assessment } = await overviewFor(assessmentId);
+
+        expect(summary.compliantCount).toBe(0);
+        expect(summary.nonCompliantCount).toBe(0);
+        expect(summary.unresolvedCount).toBe(1);
+        expect(assessment.compliance.compliantCount).toBe(0);
+        expect(assessment.compliance.nonCompliantCount).toBe(0);
+        expect(assessment.compliance.unresolvedCount).toBe(1);
+        expect(assessment.trust.reason).toBe(
+          TRACKING_UNTRUSTED_REASONS.DECISION_INCONSISTENCY,
+        );
+      },
+    );
   });
 });

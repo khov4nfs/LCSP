@@ -30,6 +30,17 @@ test("previousResultOf: a stored COMPLIANT or NON_COMPLIANT verdict wins over th
   );
 });
 
+test("previousResultOf: an INSUFFICIENT_EVIDENCE verdict is its own recorded result, never not-requested or needs-information", () => {
+  // The auditor looked and could not settle the rule: it is a finished result, shown as such in every progress state.
+  for (const progress of [P.RESULT_READY, P.NOT_SELECTED, P.WAITING_FOR_CUSTOMER]) {
+    assert.equal(
+      previousResultOf({ progress, previousCompliance: C.INSUFFICIENT_EVIDENCE }),
+      PREVIOUS_RESULT_KINDS.INSUFFICIENT_EVIDENCE,
+      progress,
+    );
+  }
+});
+
 test("previousResultOf: waiting for the customer without a verdict means needs information", () => {
   assert.equal(
     previousResultOf({ progress: P.WAITING_FOR_CUSTOMER }),
@@ -68,15 +79,18 @@ test("summarizePreviousResults counts each class once and only verdicts count as
     { progress: P.RESULT_READY, previousCompliance: C.COMPLIANT },
     { progress: P.NOT_SELECTED, previousCompliance: C.COMPLIANT },
     { progress: P.RESULT_READY, previousCompliance: C.NON_COMPLIANT },
+    { progress: P.RESULT_READY, previousCompliance: C.INSUFFICIENT_EVIDENCE },
     { progress: P.WAITING_FOR_CUSTOMER },
     { progress: P.NOT_SELECTED },
     { progress: P.QUEUED, previousCompliance: null },
   ]);
+  // An insufficient-evidence rule is a verdict (withResult) counted apart from compliant and non-compliant.
   assert.deepEqual(summary, {
-    total: 6,
-    withResult: 3,
+    total: 7,
+    withResult: 4,
     compliant: 2,
     nonCompliant: 1,
+    insufficientEvidence: 1,
     needsInformation: 1,
     notRequested: 2,
   });
@@ -88,6 +102,7 @@ test("summarizePreviousResults of no rules is all zeros", () => {
     withResult: 0,
     compliant: 0,
     nonCompliant: 0,
+    insufficientEvidence: 0,
     needsInformation: 0,
     notRequested: 0,
   });

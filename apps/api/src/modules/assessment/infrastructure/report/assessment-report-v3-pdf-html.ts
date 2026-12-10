@@ -1,14 +1,17 @@
 import type {
+  AssessmentReportSummaryStatement,
   AssessmentReportV3Presentation,
   AssessmentReportV4Presentation,
 } from "@lcsp/contracts/assessment-report";
 import {
   ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES,
+  ASSESSMENT_REPORT_SUMMARY_STATEMENTS,
   COMPLIANCE_RISK_LEVELS,
   LCSP_AUTOMATIC_RISK_RUBRIC,
   RISK_ASSESSMENT_STATUSES,
   RISK_DIMENSION_LEVELS,
 } from "@lcsp/contracts/assessment-report";
+import type { RuleDecisionGap } from "@lcsp/contracts/assessment";
 import { ASSESSMENT_EVIDENCE_TYPES } from "@lcsp/contracts/assessment-domain";
 import { legalDocumentDisplayName } from "@lcsp/contracts/legal-source";
 import {
@@ -105,6 +108,32 @@ const metaTable = (rows: Array<[string, string]>, className = "meta") =>
         `<tr><th scope="row">${inline(label)}</th><td>${val}</td></tr>`,
     )
     .join("")}</tbody></table>`;
+
+/**
+ * Business purpose: Show, under an undetermined criterion, exactly what the auditor could not establish and what it
+ * tried, so a reader can judge the abstention instead of trusting a bare "not determined".
+ *
+ * Business rules:
+ * - Only a criterion carrying a recorded gap shows one; a determined criterion renders nothing extra.
+ * - The gap kind, the missing information and every recorded attempt are shown as written, escaped.
+ *
+ * Execution flow:
+ * 1. Return nothing when the criterion has no gap.
+ * 2. Render the gap kind label, the missing information and the list of attempts.
+ *
+ * Failure cases:
+ * - None; a criterion without a gap renders an empty string.
+ *
+ * Side effects:
+ * - Pure formatting; nothing is persisted.
+ */
+const criterionGapHtml = (
+  gap: RuleDecisionGap | undefined,
+  labels: TemplateCopy["criterionGap"],
+): string =>
+  gap
+    ? `<p class="small"><strong>${inline(labels.kinds[gap.kind])}</strong></p><p class="small">${inline(labels.missingInformation)} ${inline(gap.missingInformation)}</p><p class="small">${inline(labels.attempts)}</p>${list(gap.attempts)}`
+    : "";
 
 const dataTable = (
   headers: Array<{ label: string; className?: string }>,
@@ -683,10 +712,19 @@ export function assessmentReportV3Html(
     }
   }
 
-  const conclusionText =
-    model.summary.applicableNonCompliant > 0
-      ? copy.conclusionNonCompliant
-      : copy.conclusionCompliant;
+  // Total over the statements: an unsettled rule can never read as a clean "no findings" conclusion.
+  const conclusionByStatement: Record<
+    AssessmentReportSummaryStatement,
+    string
+  > = {
+    [ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NON_COMPLIANT_FINDINGS_PRESENT]:
+      copy.conclusionNonCompliant,
+    [ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NO_NON_COMPLIANT_FINDINGS_WITH_UNDETERMINED_RULES]:
+      copy.conclusionInsufficientEvidence,
+    [ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NO_NON_COMPLIANT_FINDINGS]:
+      copy.conclusionCompliant,
+  };
+  const conclusionText = conclusionByStatement[model.summary.statement];
   const narrativeHtml = model.summary.narrativeSummary
     ? `<p>${inline(model.summary.narrativeSummary)}</p>`
     : "";
@@ -700,7 +738,10 @@ export function assessmentReportV3Html(
       inline(copy.summary12Rows.nonCompliant),
       inline(String(model.summary.applicableNonCompliant)),
     ],
-    [inline(copy.summary12Rows.insufficientEvidence), "0"],
+    [
+      inline(copy.summary12Rows.insufficientEvidence),
+      inline(String(model.summary.insufficientEvidence)),
+    ],
     [
       inline(copy.summary12Rows.notApplicable),
       inline(String(model.summary.notApplicable)),
@@ -1083,7 +1124,7 @@ export function assessmentReportV3Html(
                 (c as { statement?: string }).statement || copy.criterionPrefix,
               ),
               inline(localizedCriterionOutcome(c.outcome, locale)),
-              inline(c.rationale),
+              `${inline(c.rationale)}${criterionGapHtml(c.gap, copy.criterionGap)}`,
             ]),
           )
         : "";
@@ -1258,10 +1299,18 @@ export function assessmentReportV3Html(
   }</section>`;
 
   // Section VIII: Overall Conclusion & Assessment Limitations
-  const finalVerdict =
-    model.summary.applicableNonCompliant > 0
-      ? copy.conclusion81NonCompliant
-      : copy.conclusion81Compliant;
+  const finalVerdictByStatement: Record<
+    AssessmentReportSummaryStatement,
+    string
+  > = {
+    [ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NON_COMPLIANT_FINDINGS_PRESENT]:
+      copy.conclusion81NonCompliant,
+    [ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NO_NON_COMPLIANT_FINDINGS_WITH_UNDETERMINED_RULES]:
+      copy.conclusion81InsufficientEvidence,
+    [ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NO_NON_COMPLIANT_FINDINGS]:
+      copy.conclusion81Compliant,
+  };
+  const finalVerdict = finalVerdictByStatement[model.summary.statement];
   const conclusionHtml = `<section class="new-page" id="conclusion"><h2>${inline(copy.sections.conclusion)}</h2><h3>${inline(copy.conclusion81Heading)}</h3><p>${inline(finalVerdict)}</p><h3>${inline(copy.conclusion82Heading)}</h3>${limitationsListHtml}<h3>${inline(copy.conclusion83Heading)}</h3><p>${inline(copy.conclusion83Triggers)}</p><p class="small">${inline(copy.coverDisclaimer)}</p></section>`;
 
   // Appendix: Evidence Directory & Traceability Matrix

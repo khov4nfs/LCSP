@@ -1186,6 +1186,9 @@ export const viPages = {
         NOT_MET: "Không đạt",
         COMPLIANT: "Tuân thủ",
         NON_COMPLIANT: "Không tuân thủ",
+        // The auditor looked and could not settle the rule from the available evidence; a finished result, not a pending one.
+        INSUFFICIENT_EVIDENCE: "Chưa đủ chứng cứ",
+        NOT_DETERMINED: "Chưa xác định",
         UNDETERMINED: "Chưa xác định",
       },
       rawLegalRule: "Nội dung quy định nguyên văn",
@@ -1197,8 +1200,18 @@ export const viPages = {
         compliant: "Đáp ứng quy định này",
         nonCompliant: "Quy định này cần được khắc phục",
         undetermined: "Cần thêm thông tin để đánh giá quy định này",
+        insufficientEvidence: "Chưa thể xác định từ chứng cứ hiện có",
         // A rule outside the scope still has a conclusive applicability verdict.
         notApplicable: "Quy tắc này không áp dụng",
+      },
+      // What the auditor could not establish for a criterion, and what it checked, shown beside the "Not determined" outcome.
+      gap: {
+        missingInformation: "Điều chưa thể xác lập",
+        attempts: "Đã kiểm tra",
+        kinds: {
+          NOT_OBSERVABLE: "Không thể quan sát từ mã nguồn",
+          NOT_FOUND: "Không tìm thấy trong phạm vi đã khảo sát",
+        },
       },
       copyPath: "Sao chép đường dẫn tệp",
       searchScopes: "Phạm vi tìm kiếm:",
@@ -1206,6 +1219,22 @@ export const viPages = {
       searchScopeWholeRepository: "Toàn bộ kho mã",
       searchQueryLabel: '{tool} "{query}"',
       searchEmptyQueries: "Truy vấn không có kết quả: {count}",
+      searchCodeNotRecorded: "Bản ghi này chỉ lưu từ khóa và số kết quả, chưa lưu đoạn mã khớp.",
+      code: {
+        show: "Xem đoạn mã",
+        locations: "Vị trí khớp (tối đa 10)",
+        loading: "Đang đọc mã từ kho tại đúng commit…",
+        unavailable:
+          "Không đọc được đoạn mã này. Hãy kiểm tra kết nối kho mã hoặc mở file gốc.",
+      },
+      exchange: {
+        question: "Câu hỏi hệ thống đã hỏi",
+        neededFact: "Vì sao phải hỏi: điều mã nguồn chưa xác định được",
+        checked: "Hệ thống đã kiểm tra trước khi hỏi",
+        impact: "Câu trả lời quyết định điều gì",
+        answer: "Bạn đã trả lời",
+        noAnswer: "Không ghi nhận câu trả lời.",
+      },
       rawLegalRuleExpand: "Xem toàn văn điều khoản",
       rawLegalRuleCollapse: "Thu gọn văn bản",
       citationPinnedStatus: "Nguồn đã ghim",
@@ -1349,6 +1378,7 @@ export const viPages = {
       compliant: "{count} tuân thủ",
       nonCompliant: "{count} không tuân thủ",
       notApplicable: "{count} không áp dụng",
+      insufficientEvidence: "{count} chưa đủ chứng cứ",
       viewReport: "Xem báo cáo",
       downloadReport: "Tải báo cáo",
       viewProvenance: "Xem nguồn gốc đánh giá",
@@ -1422,11 +1452,13 @@ export const viPages = {
       riskSummaryNonCompliant: "{count} chưa tuân thủ",
       riskSummaryCompliant: "{count} đạt yêu cầu",
       riskSummaryUndetermined: "{count} chưa rõ",
+      riskSummaryInsufficientEvidence: "{count} chưa đủ chứng cứ",
       currentlyViewing: "Đang xem",
       evidenceCountShort: "{count} tệp mã nguồn",
       nonCompliantBadge: "Chưa tuân thủ",
       compliantBadge: "Đạt yêu cầu",
       undeterminedBadge: "Chưa xác định",
+      insufficientEvidenceBadge: "Chưa đủ chứng cứ",
       assessmentRevision: "Bản sửa đổi",
       lastUpdated: "Cập nhật gần nhất",
       commit: "Commit: {commit}",
@@ -1531,12 +1563,15 @@ export const viPages = {
         totalRules: "Tổng số quy tắc",
         compliant: "Áp dụng và tuân thủ",
         nonCompliant: "Áp dụng và không tuân thủ",
+        insufficientEvidence: "Chưa đủ chứng cứ",
         notApplicable: "Không áp dụng",
         na: "Không áp dụng",
         noFindings:
           "Chưa ghi nhận nghĩa vụ không đáp ứng trong phạm vi đã kiểm tra.",
         noNonCompliant:
           "Chưa ghi nhận nghĩa vụ không đáp ứng trong phạm vi đã đánh giá.",
+        noNonCompliantWithUndetermined:
+          "Chưa ghi nhận nghĩa vụ không đáp ứng trong phạm vi đã đánh giá; tuy nhiên một số nghĩa vụ chưa đủ chứng cứ để kết luận.",
         nonCompliantPresent:
           "Đã ghi nhận nghĩa vụ áp dụng chưa đáp ứng trong phạm vi đánh giá.",
         conditions: "Điều kiện cần làm rõ",
@@ -1569,6 +1604,8 @@ export const viPages = {
         applicable: "Áp dụng",
         compliantResult: "Tuân thủ",
         nonCompliantResult: "Không tuân thủ",
+        insufficientEvidenceResult: "Chưa đủ chứng cứ",
+        undeterminedCriteria: "Các tiêu chí chưa xác định được",
         publishedResult: "Đã phát hành và xác minh toàn vẹn",
         repositories: "Các kho mã được đánh giá cùng nhau",
         repositorySetDigest: "Mã băm tập kho mã",
@@ -6823,6 +6860,7 @@ export const viPages = {
       scopeSubtitleLegalSource: "nguồn pháp lý {version}",
       previousCompliant: "Tuân thủ",
       previousNonCompliant: "Không tuân thủ",
+      previousInsufficientEvidence: "Chưa đủ chứng cứ",
       previousNeedsInformation: "Cần thông tin",
       previousNotRequested: "Chưa yêu cầu",
       nonCompliantSelectedHint:

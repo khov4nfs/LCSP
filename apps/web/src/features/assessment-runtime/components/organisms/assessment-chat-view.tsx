@@ -241,6 +241,12 @@ export function AssessmentChatView({
         turn.record.decision.compliance ===
           RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT,
     ).length,
+    // A rule the auditor could not settle is a recorded result, not a pending one.
+    insufficientEvidence: applicableTurns.filter(
+      (turn) =>
+        turn.record.decision.compliance ===
+        RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE,
+    ).length,
     needsInfo: openRequestsCount,
     notRequested: applicableTurns.filter(
       (turn) =>
@@ -249,7 +255,9 @@ export function AssessmentChatView({
         turn.record.decision.compliance !==
           RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT &&
         turn.record.decision.compliance !==
-          RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT,
+          RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT &&
+        turn.record.decision.compliance !==
+          RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE,
     ).length,
   };
   const repositoryName =
@@ -301,6 +309,7 @@ export function AssessmentChatView({
     ? {
         compliant: ruleOutcomeSummary.compliant,
         nonCompliant: ruleOutcomeSummary.nonCompliant,
+        insufficientEvidence: ruleOutcomeSummary.insufficientEvidence,
         needsInfo: ruleOutcomeSummary.needsInformation,
         notRequested: ruleOutcomeSummary.notRequested,
         otherResults: ruleOutcomeSummary.otherResults,
@@ -319,6 +328,7 @@ export function AssessmentChatView({
     !isCustomerSelected ||
     overviewCounts.compliant +
       overviewCounts.nonCompliant +
+      overviewCounts.insufficientEvidence +
       overviewCounts.needsInfo +
       (overviewCounts.otherResults ?? 0) >
       0;

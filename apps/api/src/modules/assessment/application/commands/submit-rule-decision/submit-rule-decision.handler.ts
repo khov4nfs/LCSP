@@ -55,6 +55,7 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
    * - The leased Root owns the semantic finding; pins, source-addressed scope, references and revisions must validate.
    * - A selected request authorizes writes only for its immutable members; prior coverage and replay keys cannot widen that set.
    * - Exact native replays retain their original identity but cannot bypass current validation or revive invalidated work.
+   * - A rule the auditor concluded it cannot settle (INSUFFICIENT_EVIDENCE) is persisted only when the decision gate accepts it as a deferral backed by recorded search coverage; otherwise it is rejected like any unsupported decision.
    *
    * Execution flow:
    * 1. Authorize and lock the case, then verify replay identity and current validation context.
