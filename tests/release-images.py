@@ -194,7 +194,19 @@ def audit(archive: tarfile.TarFile, expected: dict[str, str], marker: str,
                         "apps/api/src/modules/legal-rule-catalog/application/services/legal-rule-catalog.service.ts" in variants and
                         not re.search(r"\bruleApprovalRecord\.", text)):
                     continue
-                if pattern.search(text):
+                checked_text = text
+                # Carry-forward records only the base catalog identity. Keep the exemption
+                # specific to this canonical handler and exact metadata-only CAS write;
+                # any other retired writer in either source or compiled output still fails.
+                if (label == "V1 LegalRule table writer" and
+                        "apps/api/src/modules/legal-rule-catalog/application/commands/"
+                        "carry-forward-prepared-rules/carry-forward-prepared-rules.handler.ts" in variants):
+                    checked_text = re.sub(
+                        r"\bthis\.prisma\.legalRuleCatalogVersion\.updateMany\(\s*\{\s*"
+                        r"where:\s*\{\s*id:\s*plan\.target\.id,\s*basedOnCatalogVersionId:\s*null\s*,?\s*\},\s*"
+                        r"data:\s*\{\s*basedOnCatalogVersionId:\s*plan\.baseId\s*,?\s*\}\s*,?\s*\}\s*\)",
+                        "", text, count=1)
+                if pattern.search(checked_text):
                     violations.append({"path": path, "reason": label})
     for path in sorted(expected.keys() - found.keys()):
         violations.append({"path": path, "reason": "expected canonical source missing"})
@@ -245,6 +257,20 @@ def self_check(rules: dict) -> None:
     assert fixture(good + [(catalog_writer, b"legalRule.create({}); legalRuleCatalogVersion.update({});")])["status"] == "PASS"
     assert fixture(good + [(catalog_writer, b"ruleApprovalRecord.create({});")])["status"] == "FAIL"
     assert fixture(good + [("app/apps/api/dist/src/hidden.js", b"legalRule.create({});")])["status"] == "FAIL"
+    carry_forward_path = (
+        "app/apps/api/src/modules/legal-rule-catalog/application/commands/"
+        "carry-forward-prepared-rules/carry-forward-prepared-rules.handler.ts")
+    carry_forward_js = carry_forward_path.replace("/api/src/", "/api/dist/src/").replace(".ts", ".js")
+    metadata_write = (b"this.prisma.legalRuleCatalogVersion.updateMany({"
+                      b"where: { id: plan.target.id, basedOnCatalogVersionId: null }, "
+                      b"data: { basedOnCatalogVersionId: plan.baseId }, });")
+    for writer in (carry_forward_path, carry_forward_js):
+        assert fixture(good + [(writer, metadata_write)])["status"] == "PASS"
+        assert fixture(good + [(writer, metadata_write + b"legalRule.create({});")])["status"] == "FAIL"
+        assert fixture(good + [(writer, metadata_write + b"ruleApprovalRecord.create({});")])["status"] == "FAIL"
+        assert fixture(good + [(writer, metadata_write + metadata_write)])["status"] == "FAIL"
+        assert fixture(good + [(writer, metadata_write.replace(b"plan.baseId", b"other"))])["status"] == "FAIL"
+    assert fixture(good + [("app/apps/api/dist/src/hidden.js", metadata_write)])["status"] == "FAIL"
     assert fixture([(name, b"changed policy" if name.endswith("check-canonical-terminology.mjs") else data) for name, data in good])["status"] == "FAIL"
     for mutation in [
         [], [("app/deepagents/agent.py", b"changed")],
