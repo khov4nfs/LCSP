@@ -124,3 +124,48 @@ def test_parser_command_refuses_traversal_metadata_and_malformed_results():
     command = commands[0][0][0]
     assert "'docs/a; echo evil.pdf'" in command
     assert "env -i" in command and "python3 -I" in command
+
+
+def test_materialized_markdown_receipt_reuse_invalidation_and_tampering(tmp_path, monkeypatch):
+    data = sample_docx()
+    cache_dir = tmp_path / "documents"
+    args = dict(path="docs/policy.docx", snapshot_id="s", commit="a" * 40,
+                assessment_id="assessment", cache_dir=cache_dir)
+    original = doc.materialize_markdown(data, **args)
+    markdown_path, = cache_dir.glob("*.md")
+    receipt_path, = cache_dir.glob("*.json")
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["source"]["originalSha256"] == "sha256:" + hashlib.sha256(data).hexdigest()
+    assert receipt["markdownSha256"] == "sha256:" + hashlib.sha256(markdown_path.read_bytes()).hexdigest()
+    assert receipt["authority"] == "CANDIDATE_ONLY"
+    assert markdown_path.read_text() == original
+
+    renderer = doc.render_markdown
+    calls = []
+    monkeypatch.setattr(doc, "render_markdown", lambda *a, **kw: calls.append(kw) or renderer(*a, **kw))
+    assert doc.materialize_markdown(data, **args) == original
+    assert calls == []
+    markdown_path.write_text("tampered")
+    assert doc.materialize_markdown(data, **args) == original
+    assert len(calls) == 1
+    doc.materialize_markdown(data, **{**args, "commit": "b" * 40})
+    doc.materialize_markdown(data, **{**args, "assessment_id": "another"})
+    assert len(list(cache_dir.glob("*.md"))) == 3
+    monkeypatch.setattr(doc, "MAX_CACHE_ENTRIES", 3)
+    assert doc.materialize_markdown(data, **{**args, "snapshot_id": "new"})
+    assert len(list(cache_dir.glob("*.md"))) == 3
+
+
+def test_runtime_cache_rejects_symlinked_artifacts(tmp_path):
+    data = sample_docx()
+    cache_dir = tmp_path / "documents"
+    args = dict(path="policy.docx", snapshot_id="s", commit="a" * 40, cache_dir=cache_dir)
+    doc.materialize_markdown(data, **args)
+    markdown_path, = cache_dir.glob("*.md")
+    target = tmp_path / "outside"
+    target.write_text("unchanged")
+    markdown_path.unlink()
+    markdown_path.symlink_to(target)
+    with pytest.raises(ValueError, match="Unsafe document cache artifact"):
+        doc.materialize_markdown(data, **args)
+    assert target.read_text() == "unchanged"

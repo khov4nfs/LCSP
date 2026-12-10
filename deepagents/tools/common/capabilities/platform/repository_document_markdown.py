@@ -8,9 +8,12 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import re
 import shlex
+import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -22,6 +25,9 @@ MAX_BLOCKS = 2000
 MAX_TEXT_CHARS = 256_000
 MAX_WINDOW_CHARS = 16_000
 MAX_WINDOW_LINES = 200
+MAX_MARKDOWN_BYTES = 2 * 1024 * 1024
+MAX_CACHE_ENTRIES = 32
+DOCUMENT_CACHE_ROOT = Path("/workspace/runtime/document-markdown")
 DOCUMENT_SUFFIXES = frozenset({".pdf", ".docx"})
 _WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
@@ -201,6 +207,109 @@ def render_markdown(data: bytes, *, path: str, snapshot_id: str, commit: str, re
     return "\n".join(lines) + "\n"
 
 
+def _replace_bytes(path: Path, data: bytes) -> None:
+    """Business purpose: Publish one bounded runtime artifact without partial-file reuse.
+
+    Business rules:
+    - Create temporary files with private permissions in the trusted cache directory.
+    Execution flow:
+    1. Write a temporary file and atomically replace the digest-named target.
+    2. Remove an unpublished temporary file on failure.
+    Failure cases:
+    - Filesystem errors propagate to the caller; no successful receipt is fabricated.
+    Side effects:
+    - Writes only the runtime document cache.
+    """
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".pending-", delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(data)
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def materialize_markdown(
+    data: bytes, *, path: str, snapshot_id: str, commit: str,
+    repository_key: str | None = None, assessment_id: str = "",
+    cache_dir: Path = DOCUMENT_CACHE_ROOT,
+) -> str:
+    """Business purpose: Retain a reusable Markdown file and original-document receipt in the isolated runtime.
+
+    Business rules:
+    - Cache identity binds assessment, snapshot, commit, path, original byte hash, converter and parser version.
+    - Only a matching receipt and verified Markdown bytes can be reused.
+    - Cache size is bounded; a full cache does not prevent read-only conversion.
+    Execution flow:
+    1. Derive a content-addressed identity from trusted pins and original bytes.
+    2. Serialize reads and publication under the sandbox-local lock.
+    3. Verify any existing receipt and Markdown digest, or regenerate and atomically publish both.
+    Failure cases:
+    - Corrupt or missing cache entries are regenerated; unsafe paths or cache I/O errors fail closed.
+    Side effects:
+    - Writes private derived Markdown and JSON receipts outside the original repository; no domain evidence or model calls.
+    """
+    import fcntl
+    import stat
+
+    suffix = PurePosixPath(path).suffix.lower()
+    if suffix not in DOCUMENT_SUFFIXES or not data or len(data) > MAX_INPUT_BYTES:
+        raise ValueError("Unsupported or oversized document")
+    if suffix == ".pdf":
+        from pypdf import __version__ as parser_version
+    else:
+        from defusedxml import __version__ as parser_version
+    pins = {
+        "assessmentId": assessment_id, "snapshotId": snapshot_id, "commitSha": commit,
+        "repositoryKey": repository_key, "path": path, "originalSha256": _sha(data),
+        "converterVersion": CONVERTER_VERSION, "parserVersion": parser_version,
+    }
+    digest = hashlib.sha256(json.dumps(pins, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
+    cache_dir.mkdir(mode=0o700, exist_ok=True)
+    if cache_dir.resolve(strict=True) != cache_dir or not cache_dir.is_dir():
+        raise ValueError("Unsafe runtime document cache")
+    markdown_path = cache_dir / (digest + ".md")
+    receipt_path = cache_dir / (digest + ".json")
+    lock_path = cache_dir / ".lock"
+    lock_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(lock_fd, "rb") as lock:
+        if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):
+            raise ValueError("Unsafe document cache lock")
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        if any(target.is_symlink() or (target.exists() and not target.is_file())
+               for target in (markdown_path, receipt_path)):
+            raise ValueError("Unsafe document cache artifact")
+        if markdown_path.is_file() and receipt_path.is_file():
+            try:
+                with receipt_path.open("rb") as stream:
+                    receipt = json.loads(stream.read(16_385))
+                with markdown_path.open("rb") as stream:
+                    cached = stream.read(MAX_MARKDOWN_BYTES + 1)
+                if (isinstance(receipt, dict) and receipt.get("source") == pins
+                        and len(cached) <= MAX_MARKDOWN_BYTES and cached
+                        and receipt.get("markdownSha256") == _sha(cached)):
+                    return cached.decode("utf-8")
+            except (ValueError, UnicodeError):
+                pass
+        markdown = render_markdown(data, path=path, snapshot_id=snapshot_id,
+                                   commit=commit, repository_key=repository_key)
+        encoded = markdown.encode("utf-8")
+        if len(encoded) > MAX_MARKDOWN_BYTES:
+            raise ValueError("Markdown artifact limit exceeded")
+        # Count both complete and interrupted publications. At capacity, do not
+        # evict other documents or allocate more cache storage.
+        entries = {entry.stem for entry in cache_dir.iterdir() if entry.name != ".lock"}
+        if digest in entries or len(entries) < MAX_CACHE_ENTRIES:
+            _replace_bytes(markdown_path, encoded)
+            _replace_bytes(receipt_path, json.dumps({
+                "source": pins, "markdownSha256": _sha(encoded),
+                "authority": "CANDIDATE_ONLY",
+            }, sort_keys=True, ensure_ascii=True).encode("utf-8"))
+        return markdown
+
+
 def _canonical_path(value: str) -> bool:
     """Business purpose: Check a literal repository-relative document coordinate.
 
@@ -231,7 +340,7 @@ def _read_pinned_document(root: str, relative: str) -> str:
     Failure cases:
     - Invalid scope, missing pins, links or inaccessible sources fail closed.
     Side effects:
-    - Read-only access inside the repository sandbox.
+    - Reads pinned source and writes a bounded derived Markdown cache outside the repository.
     """
     if root not in {"/workspace/repository", "/workspace/repositories"} or not _canonical_path(relative):
         raise ValueError("Invalid repository document coordinate")
@@ -262,7 +371,11 @@ def _read_pinned_document(root: str, relative: str) -> str:
         raise ValueError("Invalid document source")
     with original.open("rb") as stream:
         data = stream.read(MAX_INPUT_BYTES + 1)
-    return render_markdown(data, path=relative, snapshot_id=snapshot, commit=commit, repository_key=key)
+    assessment_id = marker.get("assessmentId", "")
+    if not isinstance(assessment_id, str):
+        raise ValueError("Invalid assessment pin")
+    return materialize_markdown(data, path=relative, snapshot_id=snapshot, commit=commit,
+                                repository_key=key, assessment_id=assessment_id)
 
 
 def markdown_window(markdown: str, offset: int, limit: int) -> dict:
@@ -311,7 +424,7 @@ def read_repository_document(backend, path: str, offset: int, limit: int):
     Failure cases:
     - Parser failures, missing files, bad scopes and malformed responses return a non-authoritative read error.
     Side effects:
-    - Read-only repository access and temporary parser process; no source modification or model invocation.
+    - Read-only source access and bounded runtime Markdown cache; no source modification or model invocation.
     """
     from deepagents.backends.protocol import ReadResult
 
@@ -332,12 +445,17 @@ def read_repository_document(backend, path: str, offset: int, limit: int):
         if payload.get("error"):
             return ReadResult(error="document_markdown_unavailable")
         data = payload["file_data"]
+        start, end, total, next_offset = (payload[k] for k in ("start_line", "end_line", "total_lines", "next_offset"))
+        if (any(type(v) is not int for v in (start, end, total)) or start != offset + 1
+                or not start <= end <= total or end - offset > min(limit, MAX_WINDOW_LINES)
+                or next_offset != (end if end < total else None)):
+            return ReadResult(error="document_markdown_invalid_response")
         if data["encoding"] != "utf-8" or not isinstance(data["content"], str) or len(data["content"]) > MAX_WINDOW_CHARS:
             return ReadResult(error="document_markdown_invalid_response")
         return ReadResult(file_data=data, total_lines=payload["total_lines"],
                           start_line=payload["start_line"], end_line=payload["end_line"],
                           next_offset=payload["next_offset"])
-    except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+    except (AttributeError, KeyError, OSError, RuntimeError, subprocess.SubprocessError, TypeError, ValueError):
         return ReadResult(error="document_markdown_unavailable")
 
 

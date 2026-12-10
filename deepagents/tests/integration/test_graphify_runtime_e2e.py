@@ -114,6 +114,10 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
         assert "sha256:" + hashlib.sha256(document).hexdigest() in prompts
         assert "sha256:" + hashlib.sha256(pdf).hexdigest() in prompts
         assert "DOCUMENT_LOCATOR_REQUIRED" in prompts
+        cache = backend.execute("find /workspace/runtime/document-markdown -maxdepth 1 -type f -name '*.md' | wc -l", timeout=10)
+        assert cache.exit_code == 0 and cache.output.strip() == "2"
+        receipts = backend.execute("find /workspace/runtime/document-markdown -maxdepth 1 -type f -name '*.json' | wc -l", timeout=10)
+        assert receipts.exit_code == 0 and receipts.output.strip() == "2"
         assert repository.download_files(["/docs/policy.docx", "/docs/policy.pdf"])[0].content == document
         assert repository.download_files(["/docs/policy.pdf"])[0].content == pdf
         assert "search_code_graph" in model.bound_tool_names[1]
