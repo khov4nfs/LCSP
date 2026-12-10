@@ -16,6 +16,7 @@ type RouteContext = { params: Promise<{ id: string; evidenceId: string }> };
  * Business rules:
  * - Only identifiers and positions are forwarded; the file path is decided by the backend from the stored evidence.
  * - Ownership, pinned commit and source scope are enforced by the backend.
+ * - The returned excerpt is never cacheable.
  *
  * Execution flow:
  * 1. Validate the evidence identifier.
@@ -39,10 +40,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const value = request.nextUrl.searchParams.get(key);
     if (value !== null) query.set(key, value);
   }
-  return proxyAssessmentJson(
+  const response = await proxyAssessmentJson(
     request,
     id,
     `/evidence/${evidenceId}/source${query.size ? `?${query.toString()}` : ""}`,
     { responseSchema: assessmentSourceExcerptSchema },
   );
+  // The proxy does not carry upstream headers, and this body is customer code.
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
 }
