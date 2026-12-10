@@ -1,0 +1,126 @@
+"""Document Markdown provenance and failure boundaries."""
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import zipfile
+from types import SimpleNamespace
+
+import pytest
+from defusedxml.common import DefusedXmlException
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+from tools.common.capabilities.platform import repository_document_markdown as doc
+
+
+def sample_docx() -> bytes:
+    xml = """<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:body>
+      <w:p><w:r><w:t>Retention policy 7 days</w:t></w:r></w:p>
+      <w:tbl><w:tr><w:tc><w:p><w:r><w:t>Approval required</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+      <w:sdt/><w:sectPr/>
+    </w:body></w:document>"""
+    return docx_bytes(xml)
+
+
+def docx_bytes(xml: str) -> bytes:
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as archive:
+        archive.writestr("word/document.xml", xml)
+    return stream.getvalue()
+
+
+def sample_pdf() -> bytes:
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=612, height=792)
+    font = DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"),
+        NameObject("/Subtype"): NameObject("/Type1"),
+        NameObject("/BaseFont"): NameObject("/Helvetica"),
+    })
+    page[NameObject("/Resources")] = DictionaryObject({
+        NameObject("/Font"): DictionaryObject({NameObject("/F1"): font}),
+    })
+    contents = DecodedStreamObject()
+    contents.set_data(b"BT /F1 12 Tf 50 700 Td (PDF retention policy) Tj ET")
+    page[NameObject("/Contents")] = writer._add_object(contents)
+    writer.add_blank_page(width=612, height=792)
+    stream = io.BytesIO()
+    writer.write(stream)
+    return stream.getvalue()
+
+
+@pytest.mark.parametrize(("name", "factory", "expected"), [
+    ("docs/policy.DOCX", sample_docx, "DOCX body block 2 table row 1 cell 1"),
+    ("docs/policy.pdf", sample_pdf, "PDF page 2"),
+])
+def test_original_identity_and_locators_are_preserved(name, factory, expected):
+    data = factory()
+    kwargs = dict(path=name, snapshot_id="snapshot", commit="a" * 40, repository_key="backend")
+    markdown = doc.render_markdown(data, **kwargs)
+    assert markdown == doc.render_markdown(data, **kwargs)
+    metadata = json.loads(markdown.splitlines()[1].removeprefix("Source provenance: "))
+    assert metadata["path"] == name
+    assert metadata["commitSha"] == "a" * 40
+    assert metadata["snapshotId"] == "snapshot"
+    assert metadata["repositoryKey"] == "backend"
+    assert metadata["originalSha256"] == "sha256:" + hashlib.sha256(data).hexdigest()
+    assert expected in markdown
+    assert "CANDIDATE_ONLY" in markdown and "Coverage gap" in markdown
+    assert "Extracted text SHA-256" in markdown
+    if name.endswith(".DOCX"):
+        assert "> Approval required" in markdown
+        assert "sha256:" + hashlib.sha256(b"Approval required").hexdigest() in markdown
+    else:
+        assert "> PDF retention policy" in markdown
+
+
+def test_rejects_invalid_oversized_encrypted_or_entity_bearing_documents(monkeypatch):
+    kwargs = dict(path="x.pdf", snapshot_id="s", commit="a" * 40)
+    with pytest.raises(Exception):  # parser-specific error is intentionally not model-facing
+        doc.render_markdown(b"not a PDF", **kwargs)
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    writer.encrypt("secret")
+    stream = io.BytesIO()
+    writer.write(stream)
+    with pytest.raises(ValueError, match="Encrypted"):
+        doc.render_markdown(stream.getvalue(), **kwargs)
+    xml = '<!DOCTYPE x [<!ENTITY x SYSTEM "file:///etc/passwd">]><x>&x;</x>'
+    with pytest.raises(DefusedXmlException):
+        doc.render_markdown(docx_bytes(xml), **{**kwargs, "path": "x.docx"})
+    monkeypatch.setattr(doc, "MAX_INPUT_BYTES", 4)
+    with pytest.raises(ValueError, match="oversized"):
+        doc.render_markdown(b"12345", **kwargs)
+
+
+def test_read_windows_reassemble_exact_markdown(monkeypatch):
+    markdown = doc.render_markdown(sample_docx(), path="policy.docx", snapshot_id="s", commit="a" * 40)
+    monkeypatch.setattr(doc, "MAX_WINDOW_LINES", 2)
+    offset, parts = 0, []
+    while offset is not None:
+        page = doc.markdown_window(markdown, offset, 2000)
+        assert page["start_line"] == offset + 1
+        parts.append(page["file_data"]["content"])
+        offset = page["next_offset"]
+    assert "".join(parts) == markdown
+    assert doc.markdown_window(markdown, -1, 10)["error"]
+    assert doc.markdown_window(markdown, 10_000, 10)["error"]
+
+
+def test_parser_command_refuses_traversal_metadata_and_malformed_results():
+    commands = []
+    backend = SimpleNamespace(
+        layout=SimpleNamespace(root="/workspace/repository"),
+        execute=lambda *a, **kw: commands.append((a, kw)) or SimpleNamespace(exit_code=0, output="bad JSON"),
+    )
+    for path in ("../evil.pdf", "/.lcsp/agent/evil.pdf", "//etc/passwd.pdf", "/a/../b.pdf"):
+        assert doc.read_repository_document(backend, path, 0, 10).error
+    assert not commands
+    assert doc.read_repository_document(backend, "/docs/a; echo evil.pdf", 0, 10).error
+    assert len(commands) == 1
+    command = commands[0][0][0]
+    assert "'docs/a; echo evil.pdf'" in command
+    assert "env -i" in command and "python3 -I" in command

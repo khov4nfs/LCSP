@@ -78,6 +78,10 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
         backend.ensure_running()
         repository = repository_database_backend(backend)
         assert not repository.write("src/retention.py", source).error
+        from test_repository_document_markdown import sample_docx, sample_pdf
+        document, pdf = sample_docx(), sample_pdf()
+        assert not repository.upload_files([("/docs/policy.docx", document)])[0].error
+        assert not repository.upload_files([("/docs/policy.pdf", pdf)])[0].error
         assert not repository.write(".lcsp/repository.json", '{"snapshotId":"fixture","commitSha":"' + COMMIT + '"}').error
         receipt = ensure_graphify_index(backend, ("repository",))
         client = FakeClient()
@@ -85,8 +89,11 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
             _call("task", {"description": "Find the retention function and its caller.", "subagent_type": RESEARCHER_NAME}, "delegate"),
             _call("search_code_graph", {"name_pattern": "retention_days"}, "child-search"),
             _call("trace_call_path", {"function_name": "src/retention.py:retention_days"}, "child-trace"),
+            _call("read_file", {"file_path": "/docs/policy.docx"}, "child-doc"),
             AIMessage(content="Candidate only: src/retention.py:1-2, caller purge_after_days. Verify original source."),
             _call("read_file", {"file_path": "/src/retention.py"}, "root-read"),
+            _call("read_file", {"file_path": "/docs/policy.pdf"}, "root-doc"),
+            _call("cite_repository_source", {"path": "docs/policy.pdf", "start_line": 1, "end_line": 1}, "bad-doc-cite"),
             _call("cite_repository_source", {"path": "src/retention.py", "start_line": 1, "end_line": 2}, "root-cite"),
             _call("cite_repository_source", {"path": "src/nonexistent.py", "start_line": 1, "end_line": 1}, "bad-cite"),
             *complete_root_messages(),
@@ -102,6 +109,13 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
         assert "Graphify status: CANDIDATES" in prompts
         assert "src/retention.py:purge_after_days" in prompts
         assert "FILE_NOT_FOUND" in prompts
+        assert "DOCX body block 2 table row 1 cell 1" in prompts
+        assert "PDF page 1" in prompts and "PDF retention policy" in prompts
+        assert "sha256:" + hashlib.sha256(document).hexdigest() in prompts
+        assert "sha256:" + hashlib.sha256(pdf).hexdigest() in prompts
+        assert "DOCUMENT_LOCATOR_REQUIRED" in prompts
+        assert repository.download_files(["/docs/policy.docx", "/docs/policy.pdf"])[0].content == document
+        assert repository.download_files(["/docs/policy.pdf"])[0].content == pdf
         assert "search_code_graph" in model.bound_tool_names[1]
         assert not set(model.bound_tool_names[1]).intersection(ROOT_TOOL_NAMES)
         evidence = [body for kind, body in client.calls if kind == "evidence"]

@@ -106,6 +106,8 @@ jobs:
               - 'deepagents/tests/test_repository_workspace_archives.py'
               - 'deepagents/tests/test_snapshot_service_client.py'
               - 'deepagents/tools/common/capabilities/platform/docker_sandbox.py'
+              - 'deepagents/tools/common/capabilities/platform/repository_document_markdown.py'
+              - 'deepagents/tests/test_repository_document_markdown.py'
               - 'deepagents/tools/common/capabilities/platform/repository_sandbox.py'
               - 'deepagents/tools/common/capabilities/platform/repository_workspace.py'
               - 'deepagents/tools/common/capabilities/platform/repository_snapshot_client.py'
