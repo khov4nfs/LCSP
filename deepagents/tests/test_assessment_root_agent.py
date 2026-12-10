@@ -324,6 +324,32 @@ def test_binary_document_cannot_be_cited_as_original_source_lines(tmp_path) -> N
     assert not any(kind == "evidence" for kind, _ in client.calls)
 
 
+def test_document_citation_uses_only_original_runtime_receipt_and_no_model_hash(tmp_path, monkeypatch) -> None:
+    from test_repository_document_markdown import sample_docx
+    from tools.common.capabilities.platform.repository_document_markdown import extract_original_document_evidence
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    data = sample_docx()
+    seen = []
+    def read(path, locator, pins):
+        seen.append((path, pins))
+        return extract_original_document_evidence(data, path, locator)
+    monkeypatch.setattr(run.backend, "read_document_evidence", read, raising=False)
+    tool = _tools(run)["cite_repository_document"]
+    assert set(tool.args_schema.model_json_schema()["properties"]) == {"path", "locator"}
+    locator = {"kind": "DOCX_TABLE_CELL", "block": 2, "row": 1, "cell": 1}
+    result = json.loads(tool.invoke({"path": "docs/policy.docx", "locator": locator}))
+    assert result["ok"] is True and result["excerpt"] == "Approval required"
+    assert seen[0][1]["snapshotId"] == PINS["repositorySnapshotId"]
+    body = next(b for kind, b in client.calls if kind == "evidence")
+    assert body["type"] == "REPOSITORY_DOCUMENT"
+    assert body["originalSha256"] == "sha256:" + hashlib.sha256(data).hexdigest()
+    assert body["excerptSha256"] == "sha256:" + hashlib.sha256(b"Approval required").hexdigest()
+    assert "excerpt" not in body
+    assert json.loads(tool.invoke({"path": "../docs/policy.docx", "locator": locator}))["ok"] is False
+    assert len(seen) == 1
+
+
 def test_search_trace_marks_result_truncation_and_reports_dropped_calls(monkeypatch) -> None:
     monkeypatch.setattr("assessment_root.tools._MAX_TRACE", 1)
     trace = SearchTrace()

@@ -76,6 +76,23 @@ def _word_text(element) -> str:
     return "".join(parts)
 
 
+def _unsupported_word_text(element) -> bool:
+    """Business purpose: Refuse original text coordinates whose visible meaning requires unsupported Word features.
+
+    Business rules:
+    - Tracked changes, hidden text, fields and embedded structures cannot silently become accepted excerpts.
+    Execution flow:
+    1. Inspect descendant element names for unsupported visible-text features.
+    Failure cases:
+    - An unsupported feature marks the coordinate as a coverage gap.
+    Side effects:
+    - Pure XML inspection.
+    """
+    unsupported = {"ins", "del", "moveFrom", "moveTo", "vanish", "webHidden", "fldSimple",
+                   "fldChar", "instrText", "drawing", "object", "pict", "sdt", "altChunk", "footnoteReference", "endnoteReference"}
+    return any(node.tag in {_WORD_NS + name for name in unsupported} for node in element.iter())
+
+
 def _docx_blocks(data: bytes) -> list[tuple[str, str]]:
     """Business purpose: Extract bounded main-body text with original Word block locators.
 
@@ -116,13 +133,13 @@ def _docx_blocks(data: bytes) -> list[tuple[str, str]]:
     for position, element in enumerate(body, 1):
         locator = f"DOCX body block {position}"
         if element.tag == _WORD_NS + "p":
-            blocks.append((locator + " paragraph", _word_text(element)))
+            blocks.append((locator + " paragraph", "" if _unsupported_word_text(element) else _word_text(element)))
         elif element.tag == _WORD_NS + "tbl":
             for row_index, row in enumerate(element.findall(_WORD_NS + "tr"), 1):
                 for cell_index, cell in enumerate(row.findall(_WORD_NS + "tc"), 1):
                     paragraphs = [_word_text(p) for p in cell.findall(_WORD_NS + "p")]
                     # Nested tables and other unsupported cell structures are gaps, not inferred text.
-                    if any(child.tag not in {_WORD_NS + "tcPr", _WORD_NS + "p"} for child in cell):
+                    if _unsupported_word_text(cell) or any(child.tag not in {_WORD_NS + "tcPr", _WORD_NS + "p"} for child in cell):
                         blocks.append((f"{locator} table row {row_index} cell {cell_index} unsupported structure", ""))
                     blocks.append((f"{locator} table row {row_index} cell {cell_index}", "\n".join(paragraphs)))
                     if len(blocks) > MAX_BLOCKS:
@@ -263,7 +280,7 @@ def render_markdown(data: bytes, *, path: str, snapshot_id: str, commit: str, re
     lines = [
         "# Derived document Markdown — investigation only",
         "Source provenance: " + json.dumps(provenance, ensure_ascii=True, sort_keys=True),
-        "Authority: CANDIDATE_ONLY. Markdown lines are not original source lines; do not cite them with cite_repository_source.",
+        "Authority: CANDIDATE_ONLY. Markdown lines are not original source lines; only cite_repository_document with an original typed locator can mint document evidence.",
         "Coverage limitation: " + limitation,
     ]
     markdown = _markitdown(data, suffix)

@@ -3164,7 +3164,7 @@ def build_root_tools(
             _repository_view_of(run, repository_key)
             if normalized.lower().endswith((".pdf", ".docx")):
                 return {"ok": False, "code": "DOCUMENT_LOCATOR_REQUIRED", "path": normalized,
-                        "hint": "Derived Markdown is candidate context, not original source lines. Use corroborating pinned text source or an external fact."}
+                        "hint": "Derived Markdown is candidate context, not original source lines. Use cite_repository_document with a typed original PDF page or DOCX paragraph/table cell."}
             downloaded = run.backend.download_files([f"/{repository_key}/{normalized}"])
         else:
             normalized = _source_evidence_path(run, path)
@@ -3177,7 +3177,7 @@ def build_root_tools(
                 _repository_view(run)
             if normalized.lower().endswith((".pdf", ".docx")):
                 return {"ok": False, "code": "DOCUMENT_LOCATOR_REQUIRED", "path": normalized,
-                        "hint": "Derived Markdown is candidate context, not original source lines. Use corroborating pinned text source or an external fact."}
+                        "hint": "Derived Markdown is candidate context, not original source lines. Use cite_repository_document with a typed original PDF page or DOCX paragraph/table cell."}
             downloaded = run.backend.download_files([f"/{normalized}"])
         item = downloaded[0] if downloaded else None
         content = getattr(item, "content", None)
@@ -3226,7 +3226,7 @@ def build_root_tools(
         """
         if not run.pins:
             run.adopt_context(client.context())
-        coordinate = locator.model_dump()
+        coordinate = locator.model_dump() if isinstance(locator, BaseModel) else locator
         try:
             identity, verified = _verified_document_coordinate(run, path, coordinate)
         except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):

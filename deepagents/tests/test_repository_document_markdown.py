@@ -211,3 +211,38 @@ def test_engine_dependency_change_invalidates_markdown_cache(tmp_path, monkeypat
     monkeypatch.setattr(doc, "_engine_fingerprint", lambda: "sha256:" + "c" * 64)
     doc.materialize_markdown(data, **args)
     assert len(list(args["cache_dir"].glob("*.md"))) == 2
+
+
+@pytest.mark.parametrize(("factory", "path", "locator", "expected"), [
+    (sample_pdf, "policy.pdf", {"kind": "PDF_PAGE", "page": 1}, "PDF retention policy"),
+    (sample_docx, "policy.docx", {"kind": "DOCX_PARAGRAPH", "block": 1}, "Retention policy 7 days"),
+    (sample_docx, "policy.docx", {"kind": "DOCX_TABLE_CELL", "block": 2, "row": 1, "cell": 1}, "Approval required"),
+])
+def test_original_document_evidence_does_not_consult_markdown(factory, path, locator, expected, monkeypatch):
+    data = factory()
+    def forbidden(*_args):
+        raise AssertionError("MarkItDown cannot authorize evidence")
+    monkeypatch.setattr(doc, "_markitdown", forbidden)
+    result = doc.extract_original_document_evidence(data, path, locator)
+    assert expected in result["excerpt"]
+    assert result["locator"] == locator
+    assert result["originalSha256"] == "sha256:" + hashlib.sha256(data).hexdigest()
+    assert result["excerptSha256"] == "sha256:" + hashlib.sha256(result["excerpt"].encode()).hexdigest()
+
+
+@pytest.mark.parametrize("locator", [
+    {"kind": "PDF_PAGE", "page": 2},
+    {"kind": "PDF_PAGE", "page": 101},
+    {"kind": "PDF_PAGE", "page": True},
+    {"kind": "PDF_PAGE", "page": 1, "excerptSha256": "fake"},
+    {"kind": "DOCX_PARAGRAPH", "block": 1},
+])
+def test_original_pdf_evidence_rejects_empty_wrong_or_model_supplied_coordinates(locator):
+    with pytest.raises(ValueError):
+        doc.extract_original_document_evidence(sample_pdf(), "policy.pdf", locator)
+
+
+def test_original_docx_rejects_tracked_or_hidden_text():
+    xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:ins><w:r><w:t>Unaccepted change</w:t></w:r></w:ins></w:p></w:body></w:document>'
+    with pytest.raises(ValueError, match="coordinate unavailable"):
+        doc.extract_original_document_evidence(docx_bytes(xml), "policy.docx", {"kind": "DOCX_PARAGRAPH", "block": 1})

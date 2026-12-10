@@ -51,6 +51,7 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
         pytest.skip("LCSP_DOCKER_SANDBOX_E2E=1 is required for Docker E2E")
 
     import hashlib
+    import json
     from pathlib import Path
 
     from langchain_core.messages import AIMessage
@@ -67,7 +68,7 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
     # Reuse the maintained offline Root fixture, not a provider or real API.
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
     from test_assessment_root_agent import (
-        ASSESSMENT, COMMIT, EXECUTION, THREAD, FakeClient, RootScriptedModel,
+        ASSESSMENT, COMMIT, EXECUTION, THREAD, PINS, FakeClient, RootScriptedModel,
         _call, complete_root_messages,
     )
 
@@ -82,7 +83,7 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
         document, pdf = sample_docx(), sample_pdf()
         assert not repository.upload_files([("/docs/policy.docx", document)])[0].error
         assert not repository.upload_files([("/docs/policy.pdf", pdf)])[0].error
-        assert not repository.write(".lcsp/repository.json", '{"snapshotId":"fixture","commitSha":"' + COMMIT + '"}').error
+        assert not repository.write(".lcsp/repository.json", json.dumps({"snapshotId": PINS["repositorySnapshotId"], "commitSha": COMMIT, "assessmentId": ASSESSMENT, "sourcePathPrefix": None})).error
         receipt = ensure_graphify_index(backend, ("repository",))
         client = FakeClient()
         model = RootScriptedModel(responses=[
@@ -94,6 +95,9 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
             _call("read_file", {"file_path": "/src/retention.py"}, "root-read"),
             _call("read_file", {"file_path": "/docs/policy.pdf"}, "root-doc"),
             _call("cite_repository_source", {"path": "docs/policy.pdf", "start_line": 1, "end_line": 1}, "bad-doc-cite"),
+            _call("cite_repository_document", {"path": "docs/policy.pdf", "locator": {"kind": "PDF_PAGE", "page": 1}}, "root-pdf-cite"),
+            _call("cite_repository_document", {"path": "docs/policy.docx", "locator": {"kind": "DOCX_TABLE_CELL", "block": 2, "row": 1, "cell": 1}}, "root-docx-cite"),
+            _call("cite_repository_document", {"path": "docs/policy.pdf", "locator": {"kind": "PDF_PAGE", "page": 2}}, "blank-page-cite"),
             _call("cite_repository_source", {"path": "src/retention.py", "start_line": 1, "end_line": 2}, "root-cite"),
             _call("cite_repository_source", {"path": "src/nonexistent.py", "start_line": 1, "end_line": 1}, "bad-cite"),
             *complete_root_messages(),
@@ -140,7 +144,17 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
         assert repository.download_files(["/docs/policy.pdf"])[0].content == pdf
         assert "search_code_graph" in model.bound_tool_names[1]
         assert not set(model.bound_tool_names[1]).intersection(ROOT_TOOL_NAMES)
-        evidence = [body for kind, body in client.calls if kind == "evidence"]
+        all_evidence = [body for kind, body in client.calls if kind == "evidence"]
+        docs = [body for body in all_evidence if body["type"] == "REPOSITORY_DOCUMENT"]
+        assert len(docs) == 2
+        assert docs[0]["locator"] == {"kind": "PDF_PAGE", "page": 1}
+        assert docs[1]["locator"] == {"kind": "DOCX_TABLE_CELL", "block": 2, "row": 1, "cell": 1}
+        assert docs[0]["originalSha256"] == "sha256:" + hashlib.sha256(pdf).hexdigest()
+        assert docs[1]["originalSha256"] == "sha256:" + hashlib.sha256(document).hexdigest()
+        assert docs[1]["excerptSha256"] == "sha256:" + hashlib.sha256(b"Approval required").hexdigest()
+        assert all(body["snapshotId"] == PINS["repositorySnapshotId"] and "excerpt" not in body for body in docs)
+        assert "DOCUMENT_EVIDENCE_UNAVAILABLE" in prompts
+        evidence = [body for body in all_evidence if body["type"] == "REPOSITORY_SOURCE"]
         assert len(evidence) == 1
         assert evidence[0]["repositoryCommit"] == COMMIT
         assert evidence[0]["path"] == "src/retention.py"
