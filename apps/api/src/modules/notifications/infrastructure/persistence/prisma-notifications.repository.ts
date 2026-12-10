@@ -32,6 +32,7 @@ import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import { findBlockingPublishedHumanInputEmail } from "../../../../platform/outbox/human-input-email-dedupe.js";
 import {
   fromPrismaNotificationResolutionState,
   fromPrismaNotificationType,
@@ -63,12 +64,12 @@ export class PrismaNotificationsRepository implements NotificationsRepository {
    * Business rules:
    * - Targets exclusively the Assessment's authenticated `ownerId` (never an ADMIN or organization member).
    * - Uses deterministic `dedupeKey` (`hitl:{assessmentId}:{humanRequestId}`) so replays create zero duplicate notifications.
-   * - Enqueues at most one consolidated `human-input-email` outbox row per batch when `emailEnabled` is true (default true).
+   * - Enqueues at most one consolidated `human-input-email` outbox row per waiting round (skipping when an email is already queued or already PUBLISHED for an unanswered OPEN notification).
    *
    * Execution flow:
-   * 1. Load Assessment owner/name and check existing `dedupeKey`s inside `tx`.
+   * 1. Load Assessment owner/name, capture any prior `OPEN` notification timestamp, and check existing `dedupeKey`s inside `tx`.
    * 2. Insert `Notification` rows for genuinely new `humanRequestIds`.
-   * 3. Read owner's `NotificationPreference` and enqueue one outbox email message if enabled.
+   * 3. Read owner's `NotificationPreference` and enqueue one outbox email message only if enabled and no queued or active-round `PUBLISHED` email already covers the round.
    *
    * Failure cases:
    * - Empty `humanRequestIds` returns zero counts without DB writes; Prisma errors abort the caller's transaction atomically.
@@ -97,6 +98,21 @@ export class PrismaNotificationsRepository implements NotificationsRepository {
     const dedupeKeys = uniqueRequestIds.map((requestId) =>
       buildNotificationDedupeKey(input.assessmentId, requestId),
     );
+    // Capture prior OPEN notification timestamp BEFORE inserting this batch's rows so active-round PUBLISHED email detection knows whether an unanswered question already existed.
+    const priorOpenNotification =
+      typeof tx.notification?.findFirst === "function"
+        ? await tx.notification.findFirst({
+            where: {
+              recipientUserId: assessment.ownerId,
+              assessmentId: assessment.id,
+              resolutionState: toPrismaNotificationResolutionState(
+                NOTIFICATION_RESOLUTION_STATES.open,
+              ),
+            },
+            orderBy: { createdAt: "asc" },
+            select: { createdAt: true },
+          })
+        : null;
     const existingRows = await tx.notification.findMany({
       where: { dedupeKey: { in: dedupeKeys } },
       select: { dedupeKey: true },
@@ -159,6 +175,23 @@ export class PrismaNotificationsRepository implements NotificationsRepository {
         : false;
     if (alreadyQueued) {
       return { createdCount: newRequestIds.length, emailQueued: false };
+    }
+
+    // Why: Prevent duplicate HITL emails when workers re-open or open follow-up batches under a new batchKey after Email #1 already transitioned to PUBLISHED, before the customer has answered.
+    // How: If a prior OPEN notification already existed before this batch and a PUBLISHED email covers it with no subsequent HUMAN_ANSWER_RECORDED audit event, suppress enqueuing another email.
+    // Invariant: Notification rows were persisted above; once the customer answers (`HUMAN_ANSWER_RECORDED`), subsequent waiting rounds enqueue emails normally.
+    if (priorOpenNotification?.createdAt) {
+      const blockingPublishedId = await findBlockingPublishedHumanInputEmail(
+        tx,
+        {
+          assessmentId: assessment.id,
+          recipientUserId: assessment.ownerId,
+          priorOpenCreatedAt: priorOpenNotification.createdAt,
+        },
+      );
+      if (blockingPublishedId) {
+        return { createdCount: newRequestIds.length, emailQueued: false };
+      }
     }
 
     const outboxPayload = humanInputEmailOutboxPayloadSchema.parse({

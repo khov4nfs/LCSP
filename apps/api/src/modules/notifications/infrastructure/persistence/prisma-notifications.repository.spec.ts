@@ -1,11 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, jest } from "@jest/globals";
+import { ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES } from "@lcsp/contracts/assessment-domain";
 import {
   NOTIFICATION_OUTBOX_EVENT_TYPES,
   NOTIFICATION_RESOLUTION_STATES,
   NOTIFICATION_TYPES,
 } from "@lcsp/contracts/notifications";
-import { OUTBOX_AGGREGATE_TYPES } from "@lcsp/contracts/outbox";
+import {
+  OUTBOX_AGGREGATE_TYPES,
+  OUTBOX_STATUSES,
+} from "@lcsp/contracts/outbox";
 import { HttpStatus } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 
@@ -22,8 +26,19 @@ describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
   const requestId1 = "11111111-1111-4111-8111-111111111111";
   const requestId2 = "22222222-2222-4222-8222-222222222222";
 
-  function buildFixture(options?: { emailEnabled?: boolean }) {
-    const notifications: Array<Record<string, unknown>> = [];
+  function buildFixture(options?: {
+    emailEnabled?: boolean;
+    initialNotifications?: Array<Record<string, unknown>>;
+    outboxMessages?: Array<Record<string, unknown>>;
+    auditEvents?: Array<Record<string, unknown>>;
+  }) {
+    const notifications: Array<Record<string, unknown>> =
+      options?.initialNotifications ? [...options.initialNotifications] : [];
+    const outboxMessages: Array<Record<string, unknown>> =
+      options?.outboxMessages ? [...options.outboxMessages] : [];
+    const auditEvents: Array<Record<string, unknown>> = options?.auditEvents
+      ? [...options.auditEvents]
+      : [];
     let preference: Record<string, unknown> | null =
       options?.emailEnabled === undefined
         ? null
@@ -129,16 +144,45 @@ describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
             return Promise.resolve({ count });
           },
         ),
-        findFirst: jest.fn(
-          ({ where }: { where: { id: string; recipientUserId: string } }) =>
-            Promise.resolve(
+        findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) => {
+          if (typeof where.id === "string") {
+            return Promise.resolve(
               notifications.find(
                 (row) =>
                   row.id === where.id &&
                   row.recipientUserId === where.recipientUserId,
               ) ?? null,
-            ),
-        ),
+            );
+          }
+          const matching = notifications
+            .filter((row) => {
+              if (
+                where.recipientUserId &&
+                row.recipientUserId !== where.recipientUserId
+              ) {
+                return false;
+              }
+              if (
+                where.assessmentId &&
+                row.assessmentId !== where.assessmentId
+              ) {
+                return false;
+              }
+              if (
+                where.resolutionState &&
+                row.resolutionState !== where.resolutionState
+              ) {
+                return false;
+              }
+              return true;
+            })
+            .sort(
+              (a, b) =>
+                (a.createdAt as Date).getTime() -
+                (b.createdAt as Date).getTime(),
+            );
+          return Promise.resolve(matching[0] ?? null);
+        }),
         update: jest.fn(
           ({
             where,
@@ -189,6 +233,38 @@ describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
             return Promise.resolve(preference);
           },
         ),
+      },
+      outboxMessage: {
+        findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) => {
+          const matching = outboxMessages
+            .filter(
+              (row) =>
+                row.aggregateType === where.aggregateType &&
+                row.aggregateId === where.aggregateId &&
+                row.eventType === where.eventType &&
+                row.status === where.status &&
+                row.publishedAt instanceof Date,
+            )
+            .sort(
+              (a, b) =>
+                (b.publishedAt as Date).getTime() -
+                (a.publishedAt as Date).getTime(),
+            );
+          return Promise.resolve(matching[0] ?? null);
+        }),
+      },
+      auditEvent: {
+        findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) => {
+          const gtDate = (where.createdAt as { gt?: Date } | undefined)?.gt;
+          const match = auditEvents.find(
+            (row) =>
+              row.resourceType === where.resourceType &&
+              row.resourceId === where.resourceId &&
+              row.eventType === where.eventType &&
+              (!gtDate || (row.createdAt as Date).getTime() > gtDate.getTime()),
+          );
+          return Promise.resolve(match ?? null);
+        }),
       },
     };
 
@@ -371,6 +447,99 @@ describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
     expect(first).toEqual({ createdCount: 1, emailQueued: true });
     expect(second).toEqual({ createdCount: 1, emailQueued: false });
     expect(f.notifications).toHaveLength(2);
+    expect(f.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it("suppresses duplicate email enqueue with a new batchKey when an OPEN notification already had a PUBLISHED email and the user has not answered yet", async () => {
+    const f = buildFixture({
+      initialNotifications: [
+        {
+          id: "notif-existing-open-1",
+          recipientUserId: ownerA,
+          type: NOTIFICATION_TYPES.humanInputRequired,
+          assessmentId,
+          humanRequestId: requestId1,
+          batchKey: "execution:exec-1",
+          resolutionState: NOTIFICATION_RESOLUTION_STATES.open,
+          dedupeKey: `${assessmentId}:${requestId1}`,
+          createdAt: new Date("2026-12-04T10:00:00.000Z"),
+          readAt: null,
+          resolvedAt: null,
+        },
+      ],
+      outboxMessages: [
+        {
+          id: "outbox-published-1",
+          aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+          aggregateId: assessmentId,
+          eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+          status: OUTBOX_STATUSES.published,
+          publishedAt: new Date("2026-12-04T10:00:01.000Z"),
+        },
+      ],
+      auditEvents: [],
+    });
+
+    const result = await f.repository.recordHumanRequestBatchInTx(f.tx, {
+      assessmentId,
+      batchKey: "execution:exec-reclaim-2",
+      humanRequestIds: [requestId2],
+      correlationId: "corr-reclaim-2",
+      actorId: "system",
+    });
+
+    expect(result).toEqual({ createdCount: 1, emailQueued: false });
+    expect(f.notifications).toHaveLength(2);
+    expect(f.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("allows enqueueing a fresh email when the user recorded HUMAN_ANSWER_RECORDED after the previously PUBLISHED email", async () => {
+    const f = buildFixture({
+      initialNotifications: [
+        {
+          id: "notif-existing-open-1",
+          recipientUserId: ownerA,
+          type: NOTIFICATION_TYPES.humanInputRequired,
+          assessmentId,
+          humanRequestId: requestId1,
+          batchKey: "execution:exec-1",
+          resolutionState: NOTIFICATION_RESOLUTION_STATES.open,
+          dedupeKey: `${assessmentId}:${requestId1}`,
+          createdAt: new Date("2026-12-04T10:00:00.000Z"),
+          readAt: null,
+          resolvedAt: null,
+        },
+      ],
+      outboxMessages: [
+        {
+          id: "outbox-published-1",
+          aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+          aggregateId: assessmentId,
+          eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+          status: OUTBOX_STATUSES.published,
+          publishedAt: new Date("2026-12-04T10:00:01.000Z"),
+        },
+      ],
+      auditEvents: [
+        {
+          id: "audit-answer-1",
+          resourceType: "ASSESSMENT",
+          resourceId: assessmentId,
+          eventType: ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES.HUMAN_ANSWER_RECORDED,
+          createdAt: new Date("2026-12-04T10:05:00.000Z"),
+        },
+      ],
+    });
+
+    const result = await f.repository.recordHumanRequestBatchInTx(f.tx, {
+      assessmentId,
+      batchKey: "execution:exec-round-2",
+      humanRequestIds: [requestId2],
+      correlationId: "corr-round-2",
+      actorId: "system",
+    });
+
+    expect(result).toEqual({ createdCount: 1, emailQueued: true });
     expect(f.enqueue).toHaveBeenCalledTimes(1);
   });
 });

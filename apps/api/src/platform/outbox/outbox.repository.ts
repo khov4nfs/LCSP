@@ -293,11 +293,102 @@ export class OutboxRepository {
   }
 
   /**
+   * Business purpose: Claim due outbox messages for a single event type with a short DB transaction lease so slow external I/O (e.g., SMTP) runs outside any open Prisma interactive transaction.
+   *
+   * Business rules:
+   * - Selects `PENDING` rows or retryable `FAILED` rows whose `nextAttemptAt` is due, ordered FIFO by `createdAt`.
+   * - Transitions claimed rows to `FAILED` with a future lease `nextAttemptAt` without incrementing `attempts` so concurrent pollers skip them while in flight and worker crashes recover cleanly when the lease expires.
+   * - Preserves ascending `createdAt` order on returned entities so downstream coalescing selects the latest payload deterministically.
+   *
+   * Execution flow:
+   * 1. Compute positive bounded lease duration in whole seconds.
+   * 2. Run a short `$transaction` executing `SELECT ... FOR UPDATE SKIP LOCKED` + `UPDATE ... RETURNING m.*`.
+   * 3. Sort returned rows by `createdAt` ascending and map them into `OutboxMessageEntity` instances.
+   *
+   * Failure cases:
+   * - Returns `[]` when no due rows match; Postgres errors abort only the short claim transaction before any external side effect occurs.
+   *
+   * Side effects:
+   * - Updates claimed `OutboxMessage` rows (`status`, `lastAttemptAt`, `nextAttemptAt`) inside a short committed transaction.
+   */
+  async claimPendingBatchByEventType(
+    eventType: string,
+    batchSize: number,
+    leaseMs: number,
+  ): Promise<OutboxMessageEntity[]> {
+    const leaseSeconds = Math.max(1, Math.ceil(leaseMs / 1000));
+    const failedStatus = toPrismaOutboxStatus(OUTBOX_STATUSES.failed);
+    const pendingStatus = toPrismaOutboxStatus(OUTBOX_STATUSES.pending);
+
+    // Why: Running SMTP/network I/O inside Prisma's 5s interactive `$transaction` risks `P2028` transaction timeouts after email delivery already succeeded, rolling `status` back to `PENDING` and sending duplicate emails.
+    // How: Claim eligible rows under `FOR UPDATE SKIP LOCKED` in a <5ms commit with a temporary `nextAttemptAt` lease while leaving `attempts` unchanged, then deliver outside any DB lock.
+    // Invariant: Lease expiration restores eligibility automatically on crash without burning retry attempts or holding locks across external I/O.
+    const rows = await this.prisma.$transaction(async (tx) => {
+      return tx.$queryRaw<OutboxRow[]>`
+        WITH due AS (
+          SELECT id
+          FROM "OutboxMessage"
+          WHERE "eventType" = ${eventType}
+            AND (
+              status = CAST(${pendingStatus} AS "OutboxStatus")
+              OR (
+                status = CAST(${failedStatus} AS "OutboxStatus")
+                AND ("nextAttemptAt" IS NULL OR "nextAttemptAt" <= (NOW() AT TIME ZONE 'UTC'))
+              )
+            )
+          ORDER BY "createdAt" ASC
+          LIMIT ${batchSize}
+          FOR UPDATE SKIP LOCKED
+        )
+        UPDATE "OutboxMessage" AS m
+        SET
+          status = CAST(${failedStatus} AS "OutboxStatus"),
+          "lastAttemptAt" = (NOW() AT TIME ZONE 'UTC'),
+          "nextAttemptAt" = (NOW() AT TIME ZONE 'UTC') + (${leaseSeconds} * INTERVAL '1 second')
+        FROM due
+        WHERE m.id = due.id
+        RETURNING m.*
+      `;
+    });
+
+    const sortedRows = [...rows].sort(
+      (left, right) =>
+        new Date(left.createdAt).getTime() -
+        new Date(right.createdAt).getTime(),
+    );
+
+    return sortedRows.map((row) =>
+      OutboxMessageEntity.fromPersistence({
+        ...row,
+        aggregateType: row.aggregateType as OutboxAggregateType,
+        payload: row.payload as Record<string, unknown>,
+        status: row.status as OutboxStatus,
+      }),
+    );
+  }
+
+  /**
+   * Returns a read-capable Prisma client for out-of-transaction delivery checks.
+   */
+  getReadClient(): Prisma.TransactionClient {
+    return this.prisma;
+  }
+
+  /**
+   * Runs a short standalone interactive transaction for finalizing leased outbox outcomes.
+   */
+  async inTransaction<T>(
+    handler: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(handler);
+  }
+
+  /**
    * Business purpose: Timestamp broker confirmation so unclaimed Assessment commands respect their recovery cadence.
    * Business rules:
    * - Only an already published Discovery or Root command selected for recovery consumes an extra attempt on confirmation.
    * Execution flow:
-   * 1. Update the locked message's publication status and confirmation timestamp.
+   * 1. Update the locked message's publication status and confirmation timestamp (clearing lease columns when requested).
    * 2. For a recovery delivery, persist the attempt in the same update.
    * Failure cases:
    * - A persistence failure rolls back the confirmation and preserves the same idempotent command identity.
@@ -309,6 +400,7 @@ export class OutboxRepository {
     id: string,
     publishedAt: Date,
     recovery = false,
+    clearLease = false,
   ): Promise<void> {
     await tx.outboxMessage.update({
       where: { id },
@@ -319,6 +411,8 @@ export class OutboxRepository {
         ...(recovery
           ? { attempts: { increment: 1 }, lastAttemptAt: publishedAt }
           : {}),
+        // Clear lease state when finalizing out-of-transaction claimed deliveries.
+        ...(clearLease ? { nextAttemptAt: null, errorMessage: null } : {}),
       },
     });
   }

@@ -12,6 +12,7 @@ import type { AppConfig } from "../../../../config/config.types.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { toPrismaNotificationResolutionState } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { MailService } from "../../../../platform/mail/mail.service.js";
+import { findBlockingPublishedHumanInputEmail } from "../../../../platform/outbox/human-input-email-dedupe.js";
 import type { NotificationOutboxDeliverer } from "../../../../platform/outbox/notification-outbox-deliverer.port.js";
 import type { OutboxMessageEntity } from "../../../../platform/outbox/outbox-message.entity.js";
 import {
@@ -49,7 +50,7 @@ export class HumanRequestEmailDeliveryService implements NotificationOutboxDeliv
    * Execution flow:
    * 1. Parse outbox payload and verify `mailService.isConfigured()`.
    * 2. Load owner email/policy, `NotificationPreference` (`emailEnabled`, `locale`), assessment name, and total `OPEN` notification count for the owner in that assessment.
-   * 3. Skip cleanly if email preference is disabled, owner/assessment is missing, or `openCount === 0`.
+   * 3. Skip cleanly if email preference is disabled, owner/assessment is missing, `openCount === 0`, or a sibling `PUBLISHED` email already covers the current unanswered waiting round.
    * 4. Render localized HTML/plain-text templates and send via `MailService`.
    *
    * Failure cases:
@@ -136,6 +137,22 @@ export class HumanRequestEmailDeliveryService implements NotificationOutboxDeliv
     if (openCount === 0) {
       this.logger.log(
         `Human-request email skipped: batch already closed (assessmentId=${payload.assessmentId}, batchKey=${payload.batchKey})`,
+      );
+      return;
+    }
+
+    // Why: Defense-in-depth against concurrent batch races or adjacent poll windows queuing multiple batchKeys for the same unanswered HITL round.
+    // How: Before dispatching SMTP, verify no sibling `PUBLISHED` humanInputEmail outbox row already notified this unanswered round without a subsequent `HUMAN_ANSWER_RECORDED` audit event.
+    // Invariant: Skipped duplicates return normally so `OutboxPublisherService` marks them PUBLISHED cleanly instead of retrying.
+    const blockingPublishedId = await findBlockingPublishedHumanInputEmail(tx, {
+      assessmentId: payload.assessmentId,
+      recipientUserId: payload.recipientUserId,
+      excludeOutboxMessageId: message.id,
+      queuedAt: message.createdAt,
+    });
+    if (blockingPublishedId) {
+      this.logger.log(
+        `Human-request email skipped: unanswered waiting round already notified (assessmentId=${payload.assessmentId}, messageId=${message.id}, blockingPublishedId=${blockingPublishedId})`,
       );
       return;
     }

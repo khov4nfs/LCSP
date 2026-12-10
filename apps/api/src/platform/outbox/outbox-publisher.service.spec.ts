@@ -43,11 +43,21 @@ type WithPendingBatchByEventTypeFn = (
     tx: Prisma.TransactionClient,
   ) => Promise<unknown>,
 ) => Promise<unknown>;
+type ClaimPendingBatchByEventTypeFn = (
+  eventType: string,
+  batchSize: number,
+  leaseMs: number,
+) => Promise<OutboxMessageEntity[]>;
+type InTransactionFn = <T>(
+  handler: (tx: Prisma.TransactionClient) => Promise<T>,
+) => Promise<T>;
+type GetReadClientFn = () => Prisma.TransactionClient;
 type MarkPublishedFn = (
   tx: Prisma.TransactionClient,
   id: string,
   publishedAt: Date,
   recovery?: boolean,
+  clearLease?: boolean,
 ) => Promise<void>;
 type MarkFailureFn = (
   tx: Prisma.TransactionClient,
@@ -87,6 +97,11 @@ function makeOutboxRepository(overrides: {
   withPendingBatchByEventType?: ReturnType<
     typeof jest.fn<WithPendingBatchByEventTypeFn>
   >;
+  claimPendingBatchByEventType?: ReturnType<
+    typeof jest.fn<ClaimPendingBatchByEventTypeFn>
+  >;
+  inTransaction?: ReturnType<typeof jest.fn<InTransactionFn>>;
+  getReadClient?: ReturnType<typeof jest.fn<GetReadClientFn>>;
   markPublished?: ReturnType<typeof jest.fn<MarkPublishedFn>>;
   markFailure?: ReturnType<typeof jest.fn<MarkFailureFn>>;
 }) {
@@ -96,6 +111,17 @@ function makeOutboxRepository(overrides: {
     withPendingBatchByEventType:
       overrides.withPendingBatchByEventType ??
       jest.fn<WithPendingBatchByEventTypeFn>().mockResolvedValue(null),
+    ...(overrides.claimPendingBatchByEventType
+      ? {
+          claimPendingBatchByEventType: overrides.claimPendingBatchByEventType,
+        }
+      : {}),
+    ...(overrides.inTransaction
+      ? { inTransaction: overrides.inTransaction }
+      : {}),
+    ...(overrides.getReadClient
+      ? { getReadClient: overrides.getReadClient }
+      : {}),
     markPublished: overrides.markPublished ?? jest.fn<MarkPublishedFn>(),
     markFailure: overrides.markFailure ?? jest.fn<MarkFailureFn>(),
   } as unknown as OutboxRepository;
@@ -1017,6 +1043,165 @@ describe("OutboxPublisherService", () => {
     expect(markPublished).toHaveBeenCalledWith(
       expect.anything(),
       "notif-outbox-coalesce-2",
+      expect.any(Date),
+    );
+  });
+
+  it("claims humanInputEmail rows in a short transaction and releases locks before invoking SMTP delivery, then marks published with clearLease", async () => {
+    const events: string[] = [];
+    const readClient = {
+      marker: "read-client",
+    } as unknown as Prisma.TransactionClient;
+    const finalizeTx = {
+      marker: "finalize-tx",
+    } as unknown as Prisma.TransactionClient;
+    const msg = makeMessage({
+      id: "notif-outbox-claim-1",
+      aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+      aggregateId: "assessment-claim-1",
+      eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      payload: {
+        assessmentId: "assessment-claim-1",
+        recipientUserId: "user-claim-1",
+        batchKey: "batch-claim-1",
+        humanRequestIds: ["req-claim-1"],
+        primaryHumanRequestId: "req-claim-1",
+        questionCount: 1,
+        correlationId: "corr-claim-1",
+      },
+    });
+    const claimPendingBatchByEventType = jest
+      .fn<ClaimPendingBatchByEventTypeFn>()
+      .mockImplementation(() => {
+        events.push("claim:commit");
+        return Promise.resolve([msg]);
+      });
+    const getReadClient = jest
+      .fn<GetReadClientFn>()
+      .mockReturnValue(readClient);
+    const inTransaction = jest
+      .fn<InTransactionFn>()
+      .mockImplementation(async (handler) => {
+        events.push("finalize:tx-start");
+        const result = await handler(finalizeTx);
+        events.push("finalize:tx-commit");
+        return result;
+      });
+    const markPublished = jest.fn<MarkPublishedFn>().mockImplementation(() => {
+      events.push("markPublished");
+      return Promise.resolve();
+    });
+    const deliverHumanInputEmail = jest
+      .fn<NotificationOutboxDeliverer["deliverHumanInputEmail"]>()
+      .mockImplementation(() => {
+        events.push("deliver:smtp");
+        return Promise.resolve();
+      });
+
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({
+        withPendingBatch: jest.fn<WithPendingBatchFn>().mockResolvedValue(null),
+        claimPendingBatchByEventType,
+        getReadClient,
+        inTransaction,
+        markPublished,
+        markFailure: jest.fn<MarkFailureFn>().mockResolvedValue(undefined),
+      }),
+      makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+      }),
+      makeConfigService({}),
+      makeAuditWriter(),
+      { deliverHumanInputEmail },
+    );
+
+    await service.poll();
+
+    expect(claimPendingBatchByEventType).toHaveBeenCalledWith(
+      NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      50,
+      expect.any(Number),
+    );
+    expect(deliverHumanInputEmail).toHaveBeenCalledTimes(1);
+    expect(deliverHumanInputEmail).toHaveBeenCalledWith(msg, readClient);
+    expect(markPublished).toHaveBeenCalledWith(
+      finalizeTx,
+      "notif-outbox-claim-1",
+      expect.any(Date),
+      false,
+      true,
+    );
+    expect(events).toEqual([
+      "claim:commit",
+      "deliver:smtp",
+      "finalize:tx-start",
+      "markPublished",
+      "finalize:tx-commit",
+    ]);
+  });
+
+  it("records bounded retry failure inside finalize transaction using pre-claim attempts when outside-tx email delivery fails", async () => {
+    const finalizeTx = {
+      marker: "finalize-tx",
+    } as unknown as Prisma.TransactionClient;
+    const msg = makeMessage({
+      id: "notif-outbox-claim-fail",
+      aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+      aggregateId: "assessment-claim-fail",
+      eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      attempts: 0,
+      payload: {
+        assessmentId: "assessment-claim-fail",
+        recipientUserId: "user-claim-fail",
+        batchKey: "batch-fail",
+        humanRequestIds: ["req-fail"],
+        primaryHumanRequestId: "req-fail",
+        questionCount: 1,
+        correlationId: "corr-fail",
+      },
+    });
+    const markFailure = jest.fn<MarkFailureFn>().mockResolvedValue(undefined);
+
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({
+        withPendingBatch: jest.fn<WithPendingBatchFn>().mockResolvedValue(null),
+        claimPendingBatchByEventType: jest
+          .fn<ClaimPendingBatchByEventTypeFn>()
+          .mockResolvedValue([msg]),
+        getReadClient: jest
+          .fn<GetReadClientFn>()
+          .mockReturnValue({} as Prisma.TransactionClient),
+        inTransaction: jest
+          .fn<InTransactionFn>()
+          .mockImplementation((handler) => handler(finalizeTx)),
+        markPublished: jest.fn<MarkPublishedFn>().mockResolvedValue(undefined),
+        markFailure,
+      }),
+      makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+      }),
+      makeConfigService({ "outbox.maxAttempts": 5 }),
+      makeAuditWriter(),
+      {
+        deliverHumanInputEmail: jest
+          .fn<NotificationOutboxDeliverer["deliverHumanInputEmail"]>()
+          .mockRejectedValue(new Error("SMTP ETIMEDOUT")),
+      },
+    );
+
+    await service.poll();
+
+    expect(markFailure).toHaveBeenCalledWith(
+      finalizeTx,
+      "notif-outbox-claim-fail",
+      1,
+      5,
+      "SMTP ETIMEDOUT",
+      expect.any(Date),
       expect.any(Date),
     );
   });
