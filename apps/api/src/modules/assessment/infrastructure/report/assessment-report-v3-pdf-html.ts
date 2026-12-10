@@ -304,7 +304,9 @@ function buildBusinessReferenceIndex(
         code: padCode("BC", bcList.length),
         repositoryName,
         typeLabel: localizedEvidenceType(ev.type, locale),
-        locatorHtml: originalHash ? `${locatorHtml}<br><small>Original SHA-256: ${inline(originalHash)}</small>` : locatorHtml,
+        locatorHtml: originalHash
+          ? `${locatorHtml}<br><small>Original SHA-256: ${inline(originalHash)}</small>`
+          : locatorHtml,
         locatorText: ev.safeLocator ?? "—",
       };
       bcByKey.set(dedupKey, entry);

@@ -49,10 +49,12 @@ export function summarizeSessionFileEvidence(
     if (!item) continue;
     const payload = asRecord(item.payload) ?? item;
     const path = payload.path ?? item.path;
-    const commitSha = payload.commitSha ?? item.commitSha ?? item.repositoryCommit ?? "";
+    const commitSha =
+      payload.commitSha ?? item.commitSha ?? item.repositoryCommit ?? "";
     const lineStart = payload.lineStart ?? item.lineStart ?? null;
     const lineEnd = payload.lineEnd ?? item.lineEnd ?? null;
-    const excerptSha256 = payload.excerptSha256 ?? item.excerptSha256 ?? item.contentSha256 ?? null;
+    const excerptSha256 =
+      payload.excerptSha256 ?? item.excerptSha256 ?? item.contentSha256 ?? null;
     const sourceExcerpt = payload.sourceExcerpt ?? item.sourceExcerpt ?? null;
 
     if (path && typeof path === "string") {
@@ -65,8 +67,14 @@ export function summarizeSessionFileEvidence(
         lineEnd: typeof lineEnd === "number" ? lineEnd : null,
         excerptSha256,
         sourceExcerpt,
-        fileSha256: typeof payload.originalSha256 === "string" && item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT ? payload.originalSha256 : null,
-        ...(item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT ? { documentLocator: payload.locator } : {}),
+        fileSha256:
+          typeof payload.originalSha256 === "string" &&
+          item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+            ? payload.originalSha256
+            : null,
+        ...(item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+          ? { documentLocator: payload.locator }
+          : {}),
       });
     }
   }

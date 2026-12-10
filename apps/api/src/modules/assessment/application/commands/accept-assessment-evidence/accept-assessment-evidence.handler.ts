@@ -147,7 +147,9 @@ export class AcceptAssessmentEvidenceHandler implements ICommandHandler<AcceptAs
           endLine: request.endLine,
         };
         identity = `${request.type}|${request.path}|${request.startLine}|${request.endLine}|${contentSha256}`;
-      } else if (request.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT) {
+      } else if (
+        request.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+      ) {
         const parsed = repositoryDocumentEvidencePayloadSchema.safeParse({
           path: request.path,
           snapshotId: request.snapshotId,
@@ -155,7 +157,10 @@ export class AcceptAssessmentEvidenceHandler implements ICommandHandler<AcceptAs
           originalSha256: request.originalSha256,
           extractor: request.extractor,
         });
-        if (!parsed.success || request.snapshotId !== repository.repositorySnapshotId) {
+        if (
+          !parsed.success ||
+          request.snapshotId !== repository.repositorySnapshotId
+        ) {
           throw problemException(
             ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_PIN_MISMATCH,
             input.correlationId,

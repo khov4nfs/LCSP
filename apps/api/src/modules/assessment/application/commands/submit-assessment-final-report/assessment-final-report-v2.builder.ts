@@ -137,7 +137,9 @@ function safeLocator(type: string, payload: unknown): string | null {
   const value = record(payload);
   if (type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT) {
     const parsed = repositoryDocumentEvidencePayloadSchema.safeParse(payload);
-    return parsed.success ? formatRepositoryDocumentSafeLocator(parsed.data) : null;
+    return parsed.success
+      ? formatRepositoryDocumentSafeLocator(parsed.data)
+      : null;
   }
   if (type !== ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE || !value) {
     return null;
@@ -551,7 +553,8 @@ export async function buildAssessmentFinalReportV2(input: {
     .map((item) => {
       const locator = safeLocator(item.type, item.payload);
       if (
-        (item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE || item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT) &&
+        (item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE ||
+          item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT) &&
         !locator
       ) {
         throw new Error(
@@ -564,7 +567,13 @@ export async function buildAssessmentFinalReportV2(input: {
         contentSha256: item.contentSha256,
         repositoryCommit: item.repositoryCommit,
         safeLocator: locator,
-        ...(item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT ? { documentProvenance: repositoryDocumentEvidencePayloadSchema.parse(item.payload) } : {}),
+        ...(item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+          ? {
+              documentProvenance: repositoryDocumentEvidencePayloadSchema.parse(
+                item.payload,
+              ),
+            }
+          : {}),
       };
     });
   const { insufficientEvidence, ...counts } = countReportOutcomes(

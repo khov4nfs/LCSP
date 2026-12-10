@@ -44,7 +44,13 @@ const pin = (
   repositoryCommit: string,
   sourcePathPrefix: string | null,
   ordinal = 0,
-) => ({ repositoryKey, repositoryCommit, sourcePathPrefix, ordinal, repositorySnapshotId: "snapshot-" + repositoryKey });
+) => ({
+  repositoryKey,
+  repositoryCommit,
+  sourcePathPrefix,
+  ordinal,
+  repositorySnapshotId: "snapshot-" + repositoryKey,
+});
 
 function fixture(
   prefix: string | null,
@@ -213,7 +219,6 @@ describe("AcceptAssessmentEvidenceHandler immutable source scope", () => {
     expect(f.appendInTx).toHaveBeenCalledTimes(1);
   });
 
-
   it("accepts exact document coordinates and retains only provenance metadata", async () => {
     const f = fixture("chatbot");
     const request: RepositoryDocumentEvidenceRequest = {
@@ -227,25 +232,39 @@ describe("AcceptAssessmentEvidenceHandler immutable source scope", () => {
       extractor: "pypdf/6.21.4/lcsp-document-evidence-v1",
     };
     await f.run(request);
-    expect(f.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        type: request.type,
-        contentSha256: request.excerptSha256,
-        payload: {
-          path: request.path, snapshotId: request.snapshotId,
-          locator: request.locator, originalSha256: request.originalSha256,
-          extractor: request.extractor,
-        },
+    expect(f.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          type: request.type,
+          contentSha256: request.excerptSha256,
+          payload: {
+            path: request.path,
+            snapshotId: request.snapshotId,
+            locator: request.locator,
+            originalSha256: request.originalSha256,
+            extractor: request.extractor,
+          },
+        }),
       }),
-    }));
+    );
     const foreign = fixture("chatbot", true);
-    await expect(foreign.run({ ...request, snapshotId: "wrong" })).rejects.toMatchObject({
-      response: { problem: { code: ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_PIN_MISMATCH } },
+    await expect(
+      foreign.run({ ...request, snapshotId: "wrong" }),
+    ).rejects.toMatchObject({
+      response: {
+        problem: { code: ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_PIN_MISMATCH },
+      },
     });
     expect(foreign.findUnique).not.toHaveBeenCalled();
     const outside = fixture("chatbot");
-    await expect(outside.run({ ...request, path: "other/policy.pdf" })).rejects.toMatchObject({
-      response: { problem: { code: ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_SOURCE_SCOPE_MISMATCH } },
+    await expect(
+      outside.run({ ...request, path: "other/policy.pdf" }),
+    ).rejects.toMatchObject({
+      response: {
+        problem: {
+          code: ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_SOURCE_SCOPE_MISMATCH,
+        },
+      },
     });
     expect(outside.create).not.toHaveBeenCalled();
   });
