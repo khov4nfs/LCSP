@@ -127,6 +127,32 @@
       }
     },
     {
+      "sourceId": "assessment-tool.cite_repository_document.guidance",
+      "runtimeRole": "assessment-root",
+      "instructionKind": "TOOL_PLAYBOOK",
+      "vietnameseSourcePath": "instructions/vi/assessment-tools/cite_repository_document.md",
+      "vietnameseSourceRevision": "lcsp-448-r1",
+      "runtimeEntryId": "assessment-tool.cite_repository_document.guidance",
+      "required": true,
+      "reviewStatus": "OWNER_REVIEWED",
+      "englishCandidatePath": "instructions/candidates/r1/assessment-tool.cite_repository_document.guidance.txt",
+      "migrationReferences": [
+        "assessment_root/tool_contracts.py"
+      ],
+      "placeholderSchema": {},
+      "consumers": [
+        {
+          "filePath": "assessment_root/tool_contracts.py",
+          "symbolName": "describe_tool",
+          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
+        }
+      ],
+      "translationProvenance": {
+        "translator": "LCSP-448 maintained bilingual tool playbook; no independent legal acceptance claimed",
+        "translationRevision": "r1"
+      }
+    },
+    {
       "sourceId": "assessment-tool.cite_repository_source.guidance",
       "runtimeRole": "assessment-root",
       "instructionKind": "TOOL_PLAYBOOK",
@@ -10467,6 +10493,7 @@
     "assessment-root.resume",
     "assessment-root.system",
     "assessment-tool.accept_case_fact.guidance",
+    "assessment-tool.cite_repository_document.guidance",
     "assessment-tool.cite_repository_source.guidance",
     "assessment-tool.get_assessment_context.guidance",
     "assessment-tool.get_assessment_rule.guidance",

@@ -1,0 +1,1 @@
+KHI DÙNG: tọa độ tài liệu gốc đã pin hỗ trợ fact trọng yếu. ĐỌC: đúng trang PDF hoặc đoạn/ô bảng DOCX, không dùng Markdown dẫn xuất. TIẾP: trích evidence ID trả về và xác minh thực tế vận hành khi cần. LỖI: thiếu bản gốc, đoạn rỗng hoặc sai hash phải giữ gap; chính sách không chứng minh thực thi.
