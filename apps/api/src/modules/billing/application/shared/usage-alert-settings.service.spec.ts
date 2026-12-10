@@ -121,16 +121,21 @@ describe("Usage alert recurring +5% email notifications", () => {
   });
 
   it("dispatches email once per +5% step and persists UTC daily notified state", async () => {
-    const sendMail = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    const sendMail = jest
+      .fn<() => Promise<void>>()
+      .mockResolvedValue(undefined);
     const queryRaw = jest
       .fn<() => Promise<Array<{ data: Record<string, number> }>>>()
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ data: { token: 0 } }]);
     const executeRaw = jest.fn<() => Promise<number>>().mockResolvedValue(1);
     const service = new UsageAlertSettingsService(
-      { $queryRaw: queryRaw, $executeRaw: executeRaw } as unknown as PrismaService,
+      {
+        $queryRaw: queryRaw,
+        $executeRaw: executeRaw,
+      } as unknown as PrismaService,
       {} as UsageAnalyticsReader,
-      { sendMail } as unknown as { sendMail: (input: unknown) => Promise<void> },
+      { sendMail },
     );
 
     const settings = {
@@ -166,7 +171,9 @@ describe("Usage alert recurring +5% email notifications", () => {
 
   it("returns null for non-finite inputs or non-positive stepPercent and ignores malformed debitedMicrocredits", () => {
     expect(computeAlertNotificationStep(Number.NaN, 100)).toBeNull();
-    expect(computeAlertNotificationStep(Number.POSITIVE_INFINITY, 100)).toBeNull();
+    expect(
+      computeAlertNotificationStep(Number.POSITIVE_INFINITY, 100),
+    ).toBeNull();
     expect(computeAlertNotificationStep(105, 100, 0)).toBeNull();
     expect(computeAlertNotificationStep(105, 100, -5)).toBeNull();
 
@@ -194,12 +201,17 @@ describe("Usage alert recurring +5% email notifications", () => {
       .fn<() => Promise<void>>()
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new Error("SMTP down"));
-    const queryRaw = jest.fn<() => Promise<Array<{ data: Record<string, number> }>>>().mockResolvedValue([]);
+    const queryRaw = jest
+      .fn<() => Promise<Array<{ data: Record<string, number> }>>>()
+      .mockResolvedValue([]);
     const executeRaw = jest.fn<() => Promise<number>>().mockResolvedValue(1);
     const service = new UsageAlertSettingsService(
-      { $queryRaw: queryRaw, $executeRaw: executeRaw } as unknown as PrismaService,
+      {
+        $queryRaw: queryRaw,
+        $executeRaw: executeRaw,
+      } as unknown as PrismaService,
       {} as UsageAnalyticsReader,
-      { sendMail } as unknown as { sendMail: (input: unknown) => Promise<void> },
+      { sendMail },
     );
 
     const settings = {

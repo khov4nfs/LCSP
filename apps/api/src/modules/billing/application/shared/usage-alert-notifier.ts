@@ -92,8 +92,7 @@ export function evaluateUsageAlertNotifications(
     {
       kind: "cost",
       currentPercent:
-        settings.dailyCostLimit > 0 &&
-        /^-?\d+$/.test(today.debitedMicrocredits)
+        settings.dailyCostLimit > 0 && /^-?\d+$/.test(today.debitedMicrocredits)
           ? (Number(BigInt(today.debitedMicrocredits)) / 1_000_000) *
             (100 / settings.dailyCostLimit)
           : null,

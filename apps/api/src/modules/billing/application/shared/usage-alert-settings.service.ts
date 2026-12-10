@@ -22,7 +22,13 @@ export class UsageAlertSettingsService {
     private readonly prisma: PrismaService,
     private readonly reader: UsageAnalyticsReader,
     @Optional()
-    private readonly mail?: { sendMail: (input: { to: string; subject: string; text: string }) => Promise<unknown> },
+    private readonly mail?: {
+      sendMail: (input: {
+        to: string;
+        subject: string;
+        text: string;
+      }) => Promise<unknown>;
+    },
   ) {}
   /**
    * Business purpose: Load shared dashboard alert thresholds together with system usage for the current UTC day.
@@ -60,13 +66,16 @@ export class UsageAlertSettingsService {
     });
     const recipient = process.env.USAGE_ALERT_RECIPIENT_EMAIL?.trim();
     if (recipient) {
-      await this.dispatchPendingAlerts(settings, report.summary, recipient, now).catch(
-        (error: unknown) => {
-          this.logger.warn(
-            `Failed to dispatch usage alert email: ${error instanceof Error ? error.message : String(error)}`,
-          );
-        },
-      );
+      await this.dispatchPendingAlerts(
+        settings,
+        report.summary,
+        recipient,
+        now,
+      ).catch((error: unknown) => {
+        this.logger.warn(
+          `Failed to dispatch usage alert email: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
     }
     return { settings, today: report.summary, from, to: now.toISOString() };
   }
