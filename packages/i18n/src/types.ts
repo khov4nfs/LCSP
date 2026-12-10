@@ -1125,6 +1125,12 @@ export type PagesMessages = {
       searchQueryLabel: string;
       searchEmptyQueries: string;
       searchCodeNotRecorded: string;
+      code: {
+        show: string;
+        locations: string;
+        loading: string;
+        unavailable: string;
+      };
       exchange: {
         question: string;
         neededFact: string;

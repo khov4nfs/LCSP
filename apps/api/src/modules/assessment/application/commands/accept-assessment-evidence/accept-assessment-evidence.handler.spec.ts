@@ -214,6 +214,39 @@ describe("AcceptAssessmentEvidenceHandler immutable source scope", () => {
     expect(full.create).toHaveBeenCalledTimes(1);
   });
 
+  it("drops match locations outside the source scope without refusing the search record", async () => {
+    const f = fixture("chatbot");
+    const request = coverage();
+    request.queries = [
+      {
+        tool: "grep",
+        query: "consent",
+        resultCount: 2,
+        truncated: false,
+        matches: [
+          { path: "chatbot/main.py", startLine: 3, endLine: 3 },
+          { path: "other-project/main.py", startLine: 1, endLine: 1 },
+        ],
+      },
+    ];
+    await f.run(request);
+    expect(f.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          payload: expect.objectContaining({
+            queries: [
+              expect.objectContaining({
+                matches: [
+                  { path: "chatbot/main.py", startLine: 3, endLine: 3 },
+                ],
+              }),
+            ],
+          }),
+        }),
+      }),
+    );
+  });
+
   describe("with several pinned repositories", () => {
     const otherCommit = "d".repeat(40);
     const repositories = [

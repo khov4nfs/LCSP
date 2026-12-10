@@ -23,6 +23,7 @@ import { copy } from "../../utils/conversation-copy";
 import { summarizeSearchEvidence } from "../../utils/search-evidence-presentation";
 import { HumanAnswerExchange } from "./human-answer-exchange";
 import { SearchEvidenceSummaryView } from "./search-evidence-summary";
+import { SourceExcerpt } from "./source-excerpt";
 
 type EvidenceRelationshipViewerProps = {
   evidenceList: LegalRuleEvidenceItem[];
@@ -219,6 +220,16 @@ export function EvidenceRelationshipViewer({
                 </div>
               )}
 
+              {isSource && item.path && item.assessmentId ? (
+                <SourceExcerpt
+                  assessmentId={item.assessmentId}
+                  evidenceId={item.evidenceId}
+                  selection={{}}
+                  label={copy("decision.code.show")}
+                  defaultOpen={item.evidenceId === focusedEvidenceId}
+                />
+              ) : null}
+
               {/* Customer-readable search summary: no raw tool names, empty searches collapsed. */}
               {(item.scopes?.length ?? 0) > 0 ||
               (item.queries?.length ?? 0) > 0 ? (
@@ -227,9 +238,19 @@ export function EvidenceRelationshipViewer({
                     scopes: item.scopes,
                     queries: item.queries,
                   })}
+                  code={
+                    item.assessmentId
+                      ? {
+                          assessmentId: item.assessmentId,
+                          evidenceId: item.evidenceId,
+                          focused: item.evidenceId === focusedEvidenceId,
+                        }
+                      : undefined
+                  }
                 />
               ) : null}
-              {item.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ? (
+              {item.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE &&
+              !item.queries?.some((query) => query.matches?.length) ? (
                 <p className="text-xs text-muted-foreground">
                   {copy("decision.searchCodeNotRecorded")}
                 </p>

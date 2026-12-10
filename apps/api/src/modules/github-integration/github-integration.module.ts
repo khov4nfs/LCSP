@@ -2,7 +2,10 @@ import { Logger, Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { CqrsModule } from "@nestjs/cqrs";
 
+import { AuditModule } from "../../platform/audit/audit.module.js";
 import { RbacModule } from "../../platform/rbac/rbac.module.js";
+import { ReadEvidenceSourceHandler } from "./application/queries/read-evidence-source/read-evidence-source.handler.js";
+import { AssessmentSourceController } from "./presentation/http/assessment-source.controller.js";
 import { WorkerApiKeyGuard } from "../../platform/rbac/guards/worker-api-key.guard.js";
 import { PinSnapshotHandler } from "./application/commands/pin-snapshot/pin-snapshot.handler.js";
 import { StreamSnapshotArchiveHandler } from "./application/queries/stream-snapshot-archive/stream-snapshot-archive.handler.js";
@@ -81,8 +84,12 @@ import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/r
  * Wires active GitHub/GitLab repository adapters, fail-closed provider readiness, immutable snapshot streaming, and mechanical sandbox hydration across HTTP, CQRS, and Prisma adapters.
  */
 @Module({
-  imports: [CqrsModule, RbacModule, PrismaModule],
-  controllers: [GitHubIntegrationController, InternalSnapshotController],
+  imports: [CqrsModule, RbacModule, PrismaModule, AuditModule],
+  controllers: [
+    GitHubIntegrationController,
+    InternalSnapshotController,
+    AssessmentSourceController,
+  ],
   providers: [
     PinSnapshotHandler,
     StreamSnapshotArchiveHandler,
@@ -90,6 +97,7 @@ import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/r
     FinalizeRuntimeHydrationTicketHandler,
     ReconcileRuntimeHydrationTicketHandler,
     ListRepositoryConnectionsHandler,
+    ReadEvidenceSourceHandler,
     DiscoverGitHubRepositoriesHandler,
     ConnectGitHubCliRepositoryHandler,
     ConfigureProviderCredentialHandler,

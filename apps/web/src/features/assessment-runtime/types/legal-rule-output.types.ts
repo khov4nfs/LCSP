@@ -1,3 +1,4 @@
+import type { SearchCoverageMatch } from "@lcsp/contracts/assessment-domain";
 import type {
   RuleDecisionCriterionOutcome,
   RuleDecisionGap,
@@ -78,7 +79,14 @@ export type LegalRuleEvidenceItem = {
   excerpt: string | null;
   role: string;
   supportedCriterionId: string | null;
-  queries: Array<{ tool: string; query: string; resultCount: number }> | null;
+  queries: Array<{
+    tool: string;
+    query: string;
+    resultCount: number;
+    matches?: SearchCoverageMatch[];
+  }> | null;
+  /** Needed to read the code behind a location; absent when the evidence record is missing. */
+  assessmentId?: string;
   scopes: string[] | null;
   exchange?: LegalRuleHumanExchange;
 };

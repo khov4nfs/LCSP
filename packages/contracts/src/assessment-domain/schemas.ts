@@ -48,6 +48,7 @@ import {
   ASSESSMENT_DOMAIN_LIMITS,
   ASSESSMENT_EVENTS_PAGE_LIMIT,
   ASSESSMENT_EVIDENCE_TYPES,
+  SOURCE_EXCERPT_LIMITS,
   ASSESSMENT_FACT_AUTHORITIES,
   ASSESSMENT_FACT_KINDS,
   ASSESSMENT_FINAL_REPORT_SCHEMA_VERSION,
@@ -134,6 +135,21 @@ export type RepositorySourceEvidenceRequest = z.infer<
 const boundedList = <T extends z.ZodType>(item: T, min = 0) =>
   z.array(item).min(min).max(ASSESSMENT_DOMAIN_LIMITS.MAX_COVERAGE_ITEMS);
 
+/** One place a search pointed at, as the search tool itself reported it. */
+export const searchCoverageMatchSchema = z
+  .strictObject({
+    path: pathSchema,
+    startLine: z.number().int().min(1).optional(),
+    endLine: z.number().int().min(1).optional(),
+  })
+  .refine(
+    (value) =>
+      value.endLine === undefined ||
+      (value.startLine !== undefined && value.endLine >= value.startLine),
+    { path: ["endLine"], message: "Invalid line range" },
+  );
+export type SearchCoverageMatch = z.infer<typeof searchCoverageMatchSchema>;
+
 /** Authenticated record of what a search actually covered. The Root decides sufficiency; the
  * server only verifies pin and shape. */
 export const searchCoverageEvidenceRequestSchema = z.strictObject({
@@ -154,6 +170,10 @@ export const searchCoverageEvidenceRequestSchema = z.strictObject({
       query: privateTextSchema,
       resultCount: z.number().int().nonnegative(),
       truncated: z.boolean(),
+      matches: z
+        .array(searchCoverageMatchSchema)
+        .max(ASSESSMENT_DOMAIN_LIMITS.MAX_COVERAGE_MATCHES_PER_QUERY)
+        .optional(),
     }),
   ),
   inspectedEntryPoints: boundedList(pathSchema),
@@ -183,6 +203,39 @@ export const assessmentProvenanceRepositoryPinSchema = z.strictObject({
 });
 export type AssessmentProvenanceRepositoryPin = z.infer<
   typeof assessmentProvenanceRepositoryPinSchema
+>;
+
+/** Which recorded location to read. Indices only: the path itself always comes from the stored evidence. */
+export const assessmentSourceExcerptQuerySchema = z
+  .strictObject({
+    query: z.coerce.number().int().min(0).optional(),
+    match: z.coerce.number().int().min(0).optional(),
+  })
+  .refine(
+    (value) => (value.query === undefined) === (value.match === undefined),
+  );
+export type AssessmentSourceExcerptQuery = z.infer<
+  typeof assessmentSourceExcerptQuerySchema
+>;
+
+/** Lines read from the pinned commit for one evidence location. Produced per request, never stored. */
+export const assessmentSourceExcerptSchema = z.strictObject({
+  path: pathSchema,
+  repositoryKey: repositoryKeySchema.nullable(),
+  repositoryCommit: commitSchema,
+  /** 1-based number of the first returned line. */
+  firstLine: z.number().int().min(1),
+  /** The lines the evidence pointed at; null when the location names no line. */
+  highlight: z
+    .strictObject({
+      startLine: z.number().int().min(1),
+      endLine: z.number().int().min(1),
+    })
+    .nullable(),
+  lines: z.array(z.string()).max(SOURCE_EXCERPT_LIMITS.MAX_LINES),
+});
+export type AssessmentSourceExcerpt = z.infer<
+  typeof assessmentSourceExcerptSchema
 >;
 
 export const assessmentEvidenceSchema = z.strictObject({

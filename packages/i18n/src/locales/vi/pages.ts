@@ -1218,6 +1218,13 @@ export const viPages = {
       searchQueryLabel: '{tool} "{query}"',
       searchEmptyQueries: "Truy vấn không có kết quả: {count}",
       searchCodeNotRecorded: "Bản ghi này chỉ lưu từ khóa và số kết quả, chưa lưu đoạn mã khớp.",
+      code: {
+        show: "Xem đoạn mã",
+        locations: "Vị trí khớp (tối đa 10)",
+        loading: "Đang đọc mã từ kho tại đúng commit…",
+        unavailable:
+          "Không đọc được đoạn mã này. Hãy kiểm tra kết nối kho mã hoặc mở file gốc.",
+      },
       exchange: {
         question: "Câu hỏi hệ thống đã hỏi",
         neededFact: "Vì sao phải hỏi: điều mã nguồn chưa xác định được",

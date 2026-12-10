@@ -376,10 +376,11 @@ export function buildLegalRulePresentationModel(params: {
           endLine?: number;
           excerpt?: string;
           scopes?: Array<string | { kind?: string; path?: string } | null>;
-          queries?: Array<{ tool: string; query: string; resultCount: number }>;
+          queries?: LegalRuleEvidenceItem["queries"];
         };
         evidenceList.push({
           evidenceId: accepted.evidenceId,
+          assessmentId: accepted.assessmentId,
           type: accepted.type,
           ...(accepted.type === ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER
             ? {

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import React, { act } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   ASSESSMENT_EVIDENCE_TYPES,
   HUMAN_RESOLUTION_CONTROL_TYPES,
 } from "@lcsp/contracts/assessment-domain";
-import { render } from "./support/dom.ts";
+import { buttons, click, render, settle } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { EvidenceRelationshipViewer } from "../src/features/assessment-runtime/components/molecules/evidence-relationship-viewer.tsx";
 import { humanExchangeOf } from "../src/features/assessment-runtime/utils/legal-rule-presentation.ts";
@@ -186,3 +187,97 @@ test("the evidence the customer opened is the one marked", () => {
     [`evidence-${COVERAGE.evidenceId}`],
   );
 });
+
+const RECORDED: LegalRuleEvidenceItem = {
+  ...COVERAGE,
+  assessmentId: "33333333-3333-4333-8333-333333333333",
+  queries: [
+    {
+      tool: "grep",
+      query: "gambl",
+      resultCount: 2,
+      matches: [
+        { path: "src/a.ts", startLine: 4, endLine: 5 },
+        { path: "src/b.ts" },
+      ],
+    },
+  ],
+};
+
+async function withExcerptServer(run: (calls: string[]) => Promise<void>) {
+  const original = globalThis.fetch;
+  const calls: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    calls.push(String(input));
+    return Response.json({
+      ok: true,
+      data: {
+        path: "src/a.ts",
+        repositoryKey: "video",
+        repositoryCommit: "a".repeat(40),
+        firstLine: 3,
+        highlight: { startLine: 4, endLine: 5 },
+        lines: ["before", "const odds = 1;", "gamble(odds);", "after"],
+      },
+    });
+  }) as typeof fetch;
+  try {
+    await run(calls);
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+const withQueries = (node: React.ReactElement) => (
+  <QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>
+);
+
+test("a search record lists where it matched and reads code only when opened", async () => {
+  act(() => setAppLocale("en"));
+  await withExcerptServer(async (calls) => {
+    const view = render(
+      withQueries(
+        <EvidenceRelationshipViewer
+          evidenceList={[RECORDED]}
+          hasEvidenceGap={false}
+        />,
+      ),
+    );
+    await settle();
+    assert.equal(calls.length, 0);
+    assert.match(view.textContent ?? "", /src\/a\.ts:4-5/);
+    assert.doesNotMatch(view.textContent ?? "", /did not keep|only the terms/i);
+
+    click(
+      buttons(view).find((item) => item.textContent === "src/b.ts") ?? null,
+    );
+    await settle();
+    assert.equal(
+      calls[0],
+      "/api/assessments/33333333-3333-4333-8333-333333333333/evidence/22222222-2222-4222-8222-222222222222/source?query=0&match=1",
+    );
+  });
+});
+
+test("the evidence the customer opened shows its first matched code without a click", async () => {
+  act(() => setAppLocale("en"));
+  await withExcerptServer(async (calls) => {
+    const view = render(
+      withQueries(
+        <EvidenceRelationshipViewer
+          evidenceList={[RECORDED]}
+          hasEvidenceGap={false}
+          focusedEvidenceId={RECORDED.evidenceId}
+        />,
+      ),
+    );
+    await settle();
+    assert.equal(calls.length, 1);
+    assert.match(calls[0]!, /query=0&match=0$/);
+    const marked = [...view.querySelectorAll("[data-highlighted]")].map(
+      (line) => line.textContent,
+    );
+    assert.deepEqual(marked, ["4const odds = 1;", "5gamble(odds);"]);
+  });
+});
+

@@ -31,6 +31,7 @@ from assessment_root.fact_resolution import (
 )
 from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
+from assessment_root.search_matches import match_locations
 from assessment_root.skills import list_skills, load_skill
 from assessment_root.tool_contracts import describe_tool
 from middleware.redaction import redact_string
@@ -290,6 +291,8 @@ class SearchTrace(BaseCallbackHandler):
         else:
             text = str(content or "")
         entry["resultCount"] = _result_count(output)
+        if matches := match_locations(entry["tool"], entry.get("args") or {}, text):
+            entry["matches"] = matches
         entry["truncated"] = _is_truncated(text)
         entry["failed"] = "Codebase Memory " in text and (
             " is unavailable:" in text or " failed:" in text
@@ -385,6 +388,31 @@ class SearchTrace(BaseCallbackHandler):
         """
         with self._lock:
             return [dict(entry) for entry in self.entries], self.dropped_entries
+
+
+def _query_matches(entry: dict[str, Any], to_path: Callable[[str], str | None]) -> dict[str, Any]:
+    """Business purpose: Keep where one traced search pointed, for the coverage record of one repository.
+
+    Business rules:
+    - Only paths inside the covered repository and its source scope are kept, as repository-relative paths.
+    - A search with no kept location records no match list.
+
+    Execution flow:
+    1. Convert each traced path with the repository's own resolver.
+    2. Keep the ones that resolve.
+
+    Failure cases:
+    - A path outside the repository or scope is dropped without refusing the record.
+
+    Side effects:
+    - Pure transformation of the in-memory trace entry.
+    """
+    matches = []
+    for match in entry.get("matches") or []:
+        path = to_path(match["path"])
+        if path and path != ".":
+            matches.append({**match, "path": path})
+    return {"matches": matches} if matches else {}
 
 
 def is_reviewable_human_answer(answer: dict[str, Any]) -> bool:
@@ -1577,11 +1605,31 @@ def _record_multi_repository_coverage(
                 bucket["scopes"][(_SCOPE_DIRECTORY, path or ".")] = None
             else:
                 bucket["scopes"][(_SCOPE_GRAPH, path or ".")] = None
+            def within(value: str, key: str = key) -> str | None:
+                """Business purpose: Attribute a traced path to the repository being recorded.
+
+                Business rules:
+                - A path belongs only to the repository its first folder names, inside that repository's scope.
+
+                Execution flow:
+                1. Resolve the path against the pinned repositories.
+                2. Return the in-repository path only when the repository is this one.
+
+                Failure cases:
+                - Foreign, out-of-scope or malformed paths return nothing.
+
+                Side effects:
+                - Pure lookup in the pinned repository map.
+                """
+                located = _locate_source(run, value)
+                return located[1] if located and located[0] == key else None
+
             bucket["queries"].append({
                 "tool": tool,
                 "query": str(args.get("pattern") or args.get("query") or args.get("name_pattern") or entry.get("input") or tool)[:500],
                 "resultCount": int(entry.get("resultCount", 0)),
                 "truncated": bool(entry.get("truncated", False)),
+                **_query_matches(entry, within),
             })
             if entry.get("failed"):
                 bucket["gaps"].append(f"The {tool} search did not return a usable result.")
@@ -3108,6 +3156,7 @@ def build_root_tools(
                     "query": str(args.get("pattern") or args.get("query") or args.get("name_pattern") or entry.get("input") or tool)[:500],
                     "resultCount": int(entry.get("resultCount", 0)),
                     "truncated": bool(entry.get("truncated", False)),
+                    **_query_matches(entry, lambda value: _source_evidence_path(run, value)),
                 }
             )
             if entry.get("failed"):

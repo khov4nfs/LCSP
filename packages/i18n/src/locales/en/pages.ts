@@ -1210,6 +1210,13 @@ export const enPages = {
       searchQueryLabel: '{tool} "{query}"',
       searchEmptyQueries: "Searches with no results: {count}",
       searchCodeNotRecorded: "This record keeps only the search terms and hit counts, not the matched code.",
+      code: {
+        show: "View code",
+        locations: "Matched locations (up to 10)",
+        loading: "Reading the code at the pinned commit…",
+        unavailable:
+          "This code could not be read. Check the repository connection or open the original file.",
+      },
       exchange: {
         question: "What the system asked",
         neededFact: "Why it asked: what the repository could not establish",
