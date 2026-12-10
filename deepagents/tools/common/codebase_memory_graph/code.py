@@ -1,82 +1,65 @@
-"""Typed Codebase Memory graph tools over the indexed assessment repository.
-
-Every dispatch indexes the hydrated repository before agents start (see
-``tools.common.capabilities.platform.codebase_memory``). These tools expose that
-graph directly, so agents navigate structure — definitions, callers/callees,
-architecture — instead of reconstructing it from repeated grep and file reads.
-Direct repository source stays authoritative for every claim.
-"""
-
+"""Graphify-backed repository tools; stable public tool names preserve existing traces."""
 from __future__ import annotations
 
 import json
-from typing import Any, Literal
+from typing import Literal
 
 from langchain.tools import tool
 from pydantic import ConfigDict, Field
 
-from tools.common.capabilities.platform.codebase_memory import (
-    CODEBASE_MEMORY_PROJECT,
-    active_codebase_memory_index,
-    codebase_memory_cli,
-)
-from tools.common.capabilities.platform.repository_sandbox import (
-    current_repository_backend,
-)
+from tools.common.capabilities.platform.graphify_index import current_graphify_index
+from tools.common.capabilities.platform.graphify_retrieval import query_graphify, trace_graphify
+from tools.common.capabilities.platform.repository_sandbox import current_repository_backend
 from tools.common.runtime_envelope import RuntimeInjectedInput
 
 _MAX_OUTPUT_CHARS = 12_000
+_CAVEAT = "Untrusted static investigation leads; verify pinned source and counterevidence. No match does not prove absence."
+_UNAVAILABLE = "Graph or source retrieval unavailable; use guarded native file search and record coverage gaps."
 
 
-def _run(tool_name: str, arguments: dict[str, Any]) -> str:
-    """Business purpose: Run one Codebase Memory graph query against the index this dispatch ensured and present its result safely.
+def _query(question: str, *, limit: int) -> str:
+    """Business purpose: Retrieve candidate graph context within the active assessment.
 
     Business rules:
-    - The query targets the project the engine registered for this assessment: its one repository, or the shared root of a multi-repository assessment, where every file path already starts with the repository key.
-    - Output is bounded so a broad query cannot flood the model context.
-
+    - No model-supplied graph paths; source verification remains mandatory.
     Execution flow:
-    1. Resolve the project from the active index, falling back to the original project name when none was ensured.
-    2. Execute the engine command with that project and the given arguments.
-    3. Bound the output and return it, or an explanatory message when the engine fails.
-
+    1. Resolve the dispatch-local receipt and repository backend.
+    2. Query Graphify and bound the returned candidate text.
     Failure cases:
-    - An unavailable sandbox or an engine failure returns explanatory text instead of raising, so the model can continue with other tools.
-
+    - Missing receipt, invalid query or graph failure returns a coverage warning.
     Side effects:
-    - Runs a read-only query in the sandbox and changes nothing.
+    - Read-only graph lookup without model invocation.
     """
-    backend = current_repository_backend()
-    execute = getattr(backend, "execute", None)
-    if not callable(execute):
-        return "Codebase Memory graph is unavailable: no repository sandbox is active."
-    # A multi-repository assessment indexes its shared root as one project whose name the engine chose; every
-    # other assessment keeps the original project name.
-    identity = active_codebase_memory_index()
-    payload = {"project": identity.project_id if identity is not None else CODEBASE_MEMORY_PROJECT}
-    payload.update({key: value for key, value in arguments.items() if value is not None})
-    result = execute(codebase_memory_cli(tool_name, payload))
-    output = str(getattr(result, "output", "") or "").strip()
-    if getattr(result, "exit_code", 1) != 0:
-        return f"Codebase Memory {tool_name} failed: {output[-2_000:]}"
-    if len(output) > _MAX_OUTPUT_CHARS:
-        return output[:_MAX_OUTPUT_CHARS] + "\n[truncated; narrow the query]"
-    return output or "(no results)"
+    receipt, backend = current_graphify_index(), current_repository_backend()
+    if receipt is None or backend is None:
+        return _UNAVAILABLE
+    try:
+        result = query_graphify(backend, receipt, question)
+    except (ValueError, RuntimeError):
+        return _UNAVAILABLE
+    if result.status == "UNAVAILABLE":
+        return _UNAVAILABLE
+    bound = min(_MAX_OUTPUT_CHARS, limit * 1200)
+    output = result.text[:bound]
+    truncated = result.truncated or len(result.text) > bound
+    return f"{_CAVEAT}\nGraphify status: {result.status}\n{output}" + (
+        "\n[truncated; narrow the query]" if truncated else ""
+    )
 
 
 class SearchCodeGraphRequest(RuntimeInjectedInput):
     model_config = ConfigDict(extra="forbid")
 
     name_pattern: str | None = Field(
-        default=None, description="Regex over symbol names, e.g. '.*Consent.*'."
+        default=None, description="Symbol or concept search hint; prefer literal terms, not regex."
     )
     qn_pattern: str | None = Field(
         default=None,
-        description="Regex over qualified names (module path + symbol).",
+        description="Qualified symbol or path search hint.",
     )
     label: str | None = Field(
         default=None,
-        description="Node label filter: Function, Method, Class, Interface, Route, File, Module.",
+        description="Optional node-type hint, not an exact filter.",
     )
     limit: int = Field(default=20, ge=1, le=100)
 
@@ -88,27 +71,19 @@ def search_code_graph(
     label: str | None = None,
     limit: int = 20,
 ) -> str:
-    """Find functions, classes, routes and files in the indexed repository graph.
+    """Find Graphify candidate symbols and relationships using search hints.
 
-    Use this first to locate where a concept is implemented, instead of grepping.
-    Returns qualified names with file and line ranges.
+    Use native grep/read_file to verify source; hints are not exact regex filters.
     """
-    return _run(
-        "search_graph",
-        {
-            "name_pattern": name_pattern,
-            "qn_pattern": qn_pattern,
-            "label": label,
-            "limit": limit,
-        },
-    )
+    terms = " ".join(v for v in (name_pattern, qn_pattern, label) if v) or "repository architecture"
+    return _query(terms, limit=limit)
 
 
 class TraceCallPathRequest(RuntimeInjectedInput):
     model_config = ConfigDict(extra="forbid")
 
     function_name: str = Field(
-        description="Exact function/method name or qualified name from search_code_graph."
+        description="Exact repository-relative file:symbol, e.g. src/service.py:predict."
     )
     direction: Literal["inbound", "outbound", "both"] = "both"
     depth: int = Field(default=3, ge=1, le=6)
@@ -125,23 +100,54 @@ def trace_call_path(
     Use this to follow a data or control path — e.g. whether AI output passes
     through a review, validation or redaction step — across files.
     """
-    return _run(
-        "trace_path",
-        {"function_name": function_name, "direction": direction, "depth": depth},
+    receipt, backend = current_graphify_index(), current_repository_backend()
+    if receipt is None or backend is None:
+        return _UNAVAILABLE
+    path, sep, symbol = function_name.partition(":")
+    if not sep or not symbol:
+        return "Resolve exact repository-relative file:symbol with search_code_graph and read_file first."
+    try:
+        result = trace_graphify(backend, receipt, path.lstrip("/"), symbol, depth=depth, limit=20)
+    except (ValueError, RuntimeError):
+        result = None
+    if result is None:
+        return _UNAVAILABLE
+    if direction == "inbound":
+        result = {k: v for k, v in result.items() if k != "callees"}
+    elif direction == "outbound":
+        result = {k: v for k, v in result.items() if k != "callers"}
+    output = json.dumps(result, ensure_ascii=False)
+    return _CAVEAT + "\n" + output[:_MAX_OUTPUT_CHARS] + (
+        "\n[truncated; narrow the trace]" if len(output) > _MAX_OUTPUT_CHARS else ""
     )
 
 
 class SearchCodeTextRequest(RuntimeInjectedInput):
     model_config = ConfigDict(extra="forbid")
 
-    pattern: str = Field(description="Text or regex to find in source.")
+    pattern: str = Field(description="Literal text to find in pinned source.")
     limit: int = Field(default=20, ge=1, le=100)
 
 
 @tool(args_schema=SearchCodeTextRequest)
 def search_code_text(pattern: str, limit: int = 20) -> str:
-    """Graph-augmented text search: matches grouped by the enclosing symbol."""
-    return _run("search_code", {"pattern": pattern, "limit": limit})
+    """Search literal source text with the guarded repository filesystem."""
+    backend = current_repository_backend()
+    if backend is None or not pattern.strip() or len(pattern) > 2000:
+        return _UNAVAILABLE
+    result = backend.grep(pattern, path="/", max_count=limit)
+    if getattr(result, "error", None):
+        return _UNAVAILABLE
+    matches = getattr(result, "matches", None) or []
+    rows = []
+    for match in matches[:limit]:
+        path, line = str(match.get("path", "")), match.get("line")
+        if not path.startswith("/") or ".lcsp" in path.split("/") or type(line) is not int or line < 1:
+            continue
+        rows.append(f"  {json.dumps(path, ensure_ascii=False)} {line}")
+    truncated = getattr(result, "truncated", False) or len(rows) < len(matches)
+    output = f"results: {len(rows)} (cols: file lines)\n" + "\n".join(rows)
+    return output[:_MAX_OUTPUT_CHARS] + ("\n[truncated; narrow the search]" if truncated or len(output) > _MAX_OUTPUT_CHARS else "")
 
 
 class GetArchitectureRequest(RuntimeInjectedInput):
@@ -156,21 +162,18 @@ class GetArchitectureRequest(RuntimeInjectedInput):
 @tool(args_schema=GetArchitectureRequest)
 def get_repository_architecture(aspects: list[str] | None = None) -> str:
     """Summarise the repository's architecture: languages, packages, entry points, routes."""
-    return _run("get_architecture", {"aspects": aspects or ["all"]})
+    return _query("repository architecture " + " ".join(aspects or ["entry points packages modules routes"]), limit=20)
 
 
+# Stable module import contract for the instruction inventory; no legacy engine invocation.
 CODEBASE_MEMORY_GRAPH_TOOLS = [
     search_code_graph,
     trace_call_path,
     search_code_text,
     get_repository_architecture,
 ]
-
 CODEBASE_MEMORY_GRAPH_GUIDANCE = (
-    "The repository is already indexed into a Codebase Memory graph. Navigate it "
-    "with the graph tools first: search_code_graph to locate implementations, "
-    "trace_call_path to follow callers/callees across files, "
-    "search_code_text for text matches grouped by symbol, and "
-    "get_repository_architecture for an overview. Use grep/read_file only to "
-    "confirm details the graph points you to; direct source wins on conflict."
+    "Use Graphify for candidate source locations and static relationships, then "
+    "native grep/read_file to verify exact source and counterevidence. Missing "
+    "or truncated results never establish absence or runtime reachability."
 )

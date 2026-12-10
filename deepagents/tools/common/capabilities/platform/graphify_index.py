@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 import shlex
 from dataclasses import dataclass
 
@@ -138,3 +140,36 @@ def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> 
         raise GraphifyIndexError("Graphify cache preparation failed")
     status = statuses.pop()
     return GraphifyIndexReceipt(identity, reused=status == "LCSP_GRAPHIFY_REUSED")
+
+
+_ACTIVE_GRAPHIFY: ContextVar[GraphifyIndexReceipt | None] = ContextVar("lcsp_graphify_receipt", default=None)
+
+
+def current_graphify_index() -> GraphifyIndexReceipt | None:
+    """Return the active dispatch receipt, never a globally selected graph."""
+    return _ACTIVE_GRAPHIFY.get()
+
+
+@contextmanager
+def activate_graphify_index(receipt: GraphifyIndexReceipt, backend: object, layout: object):
+    """Business purpose: Share one pinned graph with Root and native researchers.
+
+    Business rules:
+    - Graph and repository backend are activated and restored together for one dispatch.
+    Execution flow:
+    1. Set the receipt in the dispatch context.
+    2. Activate the matching repository filesystem backend.
+    3. Restore both contexts when the dispatch exits.
+    Failure cases:
+    - Activation or execution exceptions propagate after receipt restoration.
+    Side effects:
+    - Changes only dispatch-local context variables.
+    """
+    from .repository_sandbox import activate_repository_backend
+
+    token = _ACTIVE_GRAPHIFY.set(receipt)
+    try:
+        with activate_repository_backend(backend, layout) as active:
+            yield active
+    finally:
+        _ACTIVE_GRAPHIFY.reset(token)

@@ -22,7 +22,7 @@ from middleware.failure_policy import (
 from middleware.usage_metering import DurableUsageCommitError
 from tools.common.capabilities.agent_runtime.root_capacity import RootCapacityUnavailable
 from tools.common.capabilities.platform.api_client import WorkerCallbackError
-from tools.common.capabilities.platform.codebase_memory import CodebaseMemoryIndexError
+from tools.common.capabilities.platform.graphify_index import GraphifyIndexError
 from tools.common.capabilities.platform.docker_sandbox import DockerSandboxError
 
 RUNTIME_FAILURE_REASONS: dict[str, str] = {
@@ -101,7 +101,7 @@ def _classify_one(error: BaseException) -> str | None:
     """
     if isinstance(error, RootCapacityUnavailable):
         return RUNTIME_FAILURE_REASONS["CAPACITY_UNAVAILABLE"]
-    if isinstance(error, CodebaseMemoryIndexError):
+    if isinstance(error, GraphifyIndexError):
         return RUNTIME_FAILURE_REASONS["REPOSITORY_INDEX_FAILED"]
     if isinstance(error, DockerSandboxError):
         return RUNTIME_FAILURE_REASONS["REPOSITORY_SANDBOX_UNAVAILABLE"]
