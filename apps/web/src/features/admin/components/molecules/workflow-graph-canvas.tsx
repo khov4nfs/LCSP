@@ -40,6 +40,8 @@ function placeNodes(
       previous.has(node.id) ? [previous.get(node.id)!] : [],
     ),
   );
+  // Track occupied (lane, depth) cells so the first child stacks directly beneath its parent without wasting horizontal columns.
+  const occupied = new Set<string>();
   const lanes = new Map<string, number>();
   let open = 0;
   const positions = new Map(
@@ -51,12 +53,20 @@ function placeNodes(
         current = byId.get(current.parentId ?? "");
       }
       let lane = previous.get(node.id);
+      if (lane === undefined && node.parentId) {
+        const parentLane = lanes.get(node.parentId);
+        if (parentLane !== undefined && !occupied.has(`${parentLane}:${depth}`)) {
+          lane = parentLane;
+          reserved.add(lane);
+        }
+      }
       if (lane === undefined) {
         while (reserved.has(open)) open++;
         lane = open++;
         reserved.add(lane);
       }
       lanes.set(node.id, lane);
+      occupied.add(`${lane}:${depth}`);
       return [node.id, { x: 20 + lane * stride, y: 20 + depth * rowHeight }];
     }),
   );

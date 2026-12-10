@@ -25,6 +25,7 @@ import { PrismaAssessmentRuntimeControlOwner } from "./infrastructure/persistenc
 import { AssessmentReportLoader } from "./infrastructure/persistence/assessment-report.loader.js";
 import { AssessmentRepositorySetupLoader } from "./infrastructure/persistence/assessment-repository-setup.loader.js";
 import { AssessmentSessionExportLoader } from "./infrastructure/persistence/assessment-session-export.loader.js";
+import { AssessmentAgentLogExportLoader } from "./infrastructure/persistence/assessment-agent-log-export.loader.js";
 import { AssessmentTrackingLoader } from "./infrastructure/persistence/assessment-tracking.loader.js";
 import { AssessmentPdfRenderer } from "./infrastructure/report/assessment-pdf-renderer.service.js";
 import { AgentServerAssessmentErasure } from "./infrastructure/runtime/agent-server-assessment-erasure.js";
@@ -38,6 +39,7 @@ import {
   AssessmentRootCapacityController,
 } from "./presentation/http/assessment-root-capacity.controller.js";
 import { AssessmentSessionExportController } from "./presentation/http/assessment-session-export.controller.js";
+import { AssessmentAgentLogExportController } from "./presentation/http/assessment-agent-log-export.controller.js";
 import { AssessmentTrackingController } from "./presentation/http/assessment-tracking.controller.js";
 import { InternalAgentStreamController } from "./presentation/http/internal-agent-stream.controller.js";
 import { PreparationActivityController } from "./presentation/http/preparation-activity.controller.js";
@@ -145,6 +147,7 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentProvenanceController,
     AssessmentLegalSourceController,
     AssessmentSessionExportController,
+    AssessmentAgentLogExportController,
     AssessmentTrackingController,
     AdminTrackingController,
   ],
@@ -220,6 +223,7 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentProvenanceLoader,
     AssessmentPdfRenderer,
     AssessmentSessionExportLoader,
+    AssessmentAgentLogExportLoader,
     AssessmentRepositorySetupLoader,
     GetRepositorySetupHandler,
     GetAssessmentReportHandler,

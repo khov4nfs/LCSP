@@ -33,7 +33,10 @@ import {
   subscribeToAppLocale,
 } from "@/lib/locale";
 
-import { buildShellBreadcrumb } from "../../utils/shell-breadcrumb";
+import {
+  buildShellBreadcrumb,
+  resolveShellSectionTitle,
+} from "../../utils/shell-breadcrumb";
 import {
   WorkspaceBreadcrumbProvider,
   useWorkspaceBreadcrumbTrail,
@@ -171,10 +174,12 @@ export function AssessmentAppShell({
   const activeWorkspaceItem = workspaceSection?.items.find((item) =>
     isNavigationItemActive(pathname, item),
   );
-  const headerTitle =
-    activeAssessmentItem?.label ??
-    activeWorkspaceItem?.label ??
-    getFallbackHeaderTitle(pathname, locale);
+  const headerTitle = resolveShellSectionTitle({
+    assessmentId,
+    activeWorkspaceLabel: activeWorkspaceItem?.label,
+    activeAssessmentLabel: activeAssessmentItem?.label,
+    fallbackTitle: getFallbackHeaderTitle(pathname, locale),
+  });
   // Keep the top-level section crumb ("Assessments") in headerBreadcrumb and register
   // the active assessment or creation route as a deeper crumb so the trail shows
   // "Workspace > Assessments > <name>".

@@ -47,6 +47,9 @@ export const AUDIT_EVENT_TYPES = {
 /** Published audit export formats recorded in the audit ledger. */
 export const AUDIT_EXPORT_KINDS = {
   sessionJson: "SESSION_JSON",
+  // Dedicated structured export for customer/engineering review of agent activity,
+  // timing, token consumption, inputs/outputs, and HITL Q&A without altering session.v1.
+  agentLogJson: "AGENT_LOG_JSON",
 } as const;
 export type AuditExportKind =
   (typeof AUDIT_EXPORT_KINDS)[keyof typeof AUDIT_EXPORT_KINDS];

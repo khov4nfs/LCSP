@@ -27,6 +27,7 @@ from model_policy import resolve_agent_model
 from provider_credentials import llm_provider_timeout_seconds
 from orchestration.graph_execution import agent_graph_config
 from orchestration.agent_stream import publish_agent_stream_event
+from orchestration.workflow_monitor import workflow_callbacks
 from runtime_instruction_bundle import instruction_content_digest, runtime_instruction, runtime_instruction_snapshot
 from rule_set_preparation.semantic_verifier import REVIEW_SCHEMA, review_payload, verified_checks
 from tools.common.capabilities.platform.api_client import (
@@ -78,11 +79,18 @@ async def _invoke_selected_rule(agent: Any, payload: dict[str, Any], timeout: fl
     - Executes the governed model graph and cancels its asynchronous work on expiry; persistence remains with the caller.
     """
     deadline = llm_provider_timeout_seconds() if timeout is None else timeout
+    # Why: Propagate active workflow monitor callbacks so Admin /monitoring displays selected-rule author and verifier agent runs.
+    # How: Attach workflow_callbacks() when present alongside max_concurrency without altering governance or retries.
+    # Invariant: Outside an observed server run, workflow_callbacks() returns [] cleanly.
+    observers = workflow_callbacks()
+    run_config = agent_graph_config(
+        {"max_concurrency": 1, **({"callbacks": observers} if observers else {})}
+    )
     async with asyncio.timeout(deadline), anthropic_async_client_scope():
         if deadline is not None:
             with anthropic_first_output_timeout(min(deadline, _positive_env("LCSP_SELECTED_RULE_FIRST_OUTPUT_TIMEOUT_SECONDS", 60))):
-                return await agent.ainvoke(payload, config=agent_graph_config({"max_concurrency": 1}))
-        return await agent.ainvoke(payload, config=agent_graph_config({"max_concurrency": 1}))
+                return await agent.ainvoke(payload, config=run_config)
+        return await agent.ainvoke(payload, config=run_config)
 
 
 def _structured_output(response: dict[str, Any]) -> dict[str, Any]:
@@ -503,6 +511,8 @@ def _verify_selected_semantics(pinned_input: dict[str, Any], output: dict[str, A
         response_format=ToolStrategy(schema=REVIEW_SCHEMA, handle_errors=False),
         middleware=[AgentRoleMiddleware("rule-set-preparation"), AgentRunBudgetMiddleware(run_quotas={}), *MODEL_GOVERNANCE_MIDDLEWARE],
         checkpointer=False,
+        # Why: Identify semantic verifier graph callbacks with the canonical preparation role name in WorkflowMonitor.
+        name="lcsp-rule-set-preparation",
     )
     response = asyncio.run(_invoke_selected_rule(reviewer, {
         "messages": [{"role": "user", "content": json.dumps(review_payload(pinned_input, output), ensure_ascii=False)}],
@@ -650,6 +660,8 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                 # Invariant: Provider bounds, server admission, metering and bounded repairs remain active.
                 middleware=[AgentRoleMiddleware("rule-set-preparation"), AgentRunBudgetMiddleware(run_quotas={}), *MODEL_GOVERNANCE_MIDDLEWARE],
                 checkpointer=False,
+                # Why: Identify selected-rule author graph callbacks in WorkflowMonitor as RULE_PREPARATION_AGENT.
+                name="lcsp-rule-set-preparation",
             )
             # Why: Instruction receipts record revision and content; the stream must not assume
             # an optional fingerprint was added by a particular API client implementation.

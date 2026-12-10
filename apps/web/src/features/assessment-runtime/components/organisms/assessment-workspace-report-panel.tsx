@@ -9,6 +9,7 @@ import {
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { AgentLogDownloadLink } from "../molecules/assessment-report-actions";
 import {
   Card,
   CardContent,
@@ -131,20 +132,24 @@ export function AssessmentWorkspaceReportPanel({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Button
-            type="button"
-            size="sm"
-            disabled={generateReport.isPending}
-            onClick={() => generateReport.mutate()}
-            data-report-action="generate-partial"
-          >
-            <FileTextIcon aria-hidden="true" />
-            {resolveAppMessage(
-              generateReport.isPending
-                ? "pages.assessmentWorkspace.report.generatingReport"
-                : "pages.assessmentWorkspace.report.generateReport",
-            )}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              disabled={generateReport.isPending}
+              onClick={() => generateReport.mutate()}
+              data-report-action="generate-partial"
+            >
+              <FileTextIcon aria-hidden="true" />
+              {resolveAppMessage(
+                generateReport.isPending
+                  ? "pages.assessmentWorkspace.report.generatingReport"
+                  : "pages.assessmentWorkspace.report.generateReport",
+              )}
+            </Button>
+            {/* Allow exporting recorded agent activity alongside interim report generation. */}
+            <AgentLogDownloadLink assessmentId={assessmentId} />
+          </div>
           {generateReport.isError ? (
             <Alert variant="destructive">
               <AlertDescription>

@@ -1247,6 +1247,7 @@ export type PagesMessages = {
       viewProvenance: string;
       downloadProvenance: string;
       downloadPdf: string;
+      downloadAgentLog: string;
     };
     bar: {
       working: string;
@@ -4482,6 +4483,9 @@ export type PagesMessages = {
       TOOL_STARTED: string;
       TOOL_COMPLETED: string;
       TOOL_FAILED: string;
+      agentsByRole: string;
+      retained: string;
+      waitingShort: string;
     };
     systemMonitoring: { sectionTitle: string; runtime: string; activeNativeRuns: string; activeNativeRoots: string; reservedRootRuns: string; admission: string; draining: string; notDraining: string;  title: string; loading: string; unavailable: string; stale: string; live: string; cpu: string; memory: string; disk: string; swap: string; containers: string; container: string; partial: string; empty: string; };
     actions: {
