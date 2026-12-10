@@ -99,6 +99,18 @@ def _repo_path(value: Any) -> str:
 
 
 def _result_count(output: Any) -> int:
+    """Business purpose: Count observed search candidates for bounded coverage and telemetry.
+
+    Business rules:
+    - Static graph results are leads; ambiguous, unavailable or malformed trace results count as zero.
+    Execution flow:
+    1. Normalize tool message text and recognize graph, native search and legacy result shapes.
+    2. Count unique structured trace coordinates or the existing bounded search result representation.
+    Failure cases:
+    - Invalid structured graph output yields zero rather than affirmative coverage.
+    Side effects:
+    - Pure observation parsing; never accepts evidence or calls a provider.
+    """
     content = getattr(output, "content", output)
     if isinstance(content, list):
         text = "\n".join(
@@ -157,6 +169,17 @@ def _result_count(output: Any) -> int:
 
 
 def _is_truncated(text: str) -> bool:
+    """Business purpose: Preserve explicit truncation in repository search coverage.
+
+    Business rules:
+    - Affirmative truncation signals in structured or plain tool output remain coverage limitations.
+    Execution flow:
+    1. Check JSON flags and recognized textual truncation markers.
+    Failure cases:
+    - Non-JSON output is checked using bounded textual markers instead.
+    Side effects:
+    - Pure parsing; no evidence or external state is modified.
+    """
     try:
         payload = json.loads(text)
     except (TypeError, ValueError):
@@ -1678,6 +1701,14 @@ def _record_multi_repository_coverage(
             if located and located[0] == key and located[1] in bucket["read_paths"]:
                 fallbacks.append({"path": located[1], "reason": str(item.get("reason") or "direct read")[:500]})
         gaps = [*shared_gaps, *bucket["gaps"]]
+        # Graphify is a candidate index, not a complete source search. In a
+        # multi-repository assessment, another repository's read cannot close this gap.
+        if (not gaps and any(q["tool"] in {"search_code_graph", "trace_call_path", "get_repository_architecture"}
+                             for q in bucket["queries"])
+                and not bucket["read_paths"]
+                and not any(q["tool"] in {"grep", "search_code_text"} and not q["truncated"]
+                            for q in bucket["queries"])):
+            gaps.append("Static graph investigation requires a direct pinned-source read or native text search in this repository.")
         for label, values in (("scope", list(bucket["scopes"])), ("query", bucket["queries"]),
                               ("entry point", located_entry_points), ("direct-source fallback", fallbacks)):
             if len(values) > limits:
@@ -3192,6 +3223,13 @@ def build_root_tools(
             for item in (direct_source_fallbacks or [])
             if _repo_path(item.get("path")) in read_paths
         ]
+        # A graph-only investigation cannot certify completeness even when the
+        # graph returns an untruncated NO_MATCH or a plausible static relationship.
+        if (not trace_gaps and any(q["tool"] in {"search_code_graph", "trace_call_path", "get_repository_architecture"}
+                                  for q in queries)
+                and not read_paths
+                and not any(q["tool"] in {"grep", "search_code_text"} and not q["truncated"] for q in queries)):
+            trace_gaps.append("Static graph investigation requires a direct pinned-source read or native text search in this repository.")
         limits = 200
         for label, values in (("scope", list(scopes)), ("query", queries), ("entry point", entry_points), ("direct-source fallback", fallbacks)):
             if len(values) > limits:

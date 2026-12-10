@@ -549,6 +549,20 @@ def test_coverage_is_recorded_per_repository_from_the_executed_trace(tmp_path) -
     assert by_key["api"]["inspectedEntryPoints"] == []
 
 
+
+def test_graph_only_coverage_does_not_borrow_native_reads_from_another_repository(tmp_path) -> None:
+    run, client = multi_run(tmp_path)
+    trace(run, "search_code_graph", {"name_pattern": "consent"})
+    trace(run, "read_file", {"file_path": "/web/src/consent.ts"})
+    result = tools_of(run)["record_search_coverage"].invoke({})
+    assert result["ok"]
+    by_key = {item["repositoryKey"]: item for item in result["coverages"]}
+    assert by_key["web"]["coverageComplete"] is True
+    assert by_key["api"]["coverageComplete"] is False
+    api = next(body for body in client.evidence if body["repositoryKey"] == "api")
+    assert "direct pinned-source" in api["knownGaps"][0]
+
+
 def test_coverage_keeps_where_each_search_pointed_inside_its_own_repository(tmp_path) -> None:
     run, client = multi_run(tmp_path)
     run.trace.on_tool_start({"name": "search_code_text"}, "{}", run_id="1", inputs={"pattern": "charge"})

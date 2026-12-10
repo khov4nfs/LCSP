@@ -720,6 +720,25 @@ def test_search_coverage_is_built_from_the_runtime_trace_not_from_model_text(tmp
     assert again["code"] == "NO_SEARCH_ACTIVITY"  # the trace was consumed
 
 
+
+@pytest.mark.parametrize("fallback", [None, "grep", "search_code_text", "read_file"])
+def test_graphify_only_coverage_requires_native_source_verification(tmp_path, fallback) -> None:
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    run.trace.on_tool_start({"name": "search_code_graph"}, "", run_id="graph", inputs={"name_pattern": "notice"})
+    run.trace.on_tool_end("Graphify status: NO_MATCH\n", run_id="graph")
+    if fallback:
+        args = {"file_path": "/src/retention.py"} if fallback == "read_file" else {"pattern": "notice", "path": "/src"}
+        run.trace.on_tool_start({"name": fallback}, "", run_id="native", inputs=args)
+        run.trace.on_tool_end("RETENTION_DAYS = 7" if fallback == "read_file" else "No matches found", run_id="native")
+    result = json.loads(tools["record_search_coverage"].invoke({}))
+    assert result["ok"] is True
+    assert result["coverageComplete"] is (fallback is not None)
+    body = next(body for kind, body in client.calls if kind == "evidence")
+    assert bool(body["knownGaps"]) is (fallback is None)
+
+
 def test_failed_search_is_recorded_as_a_coverage_gap(tmp_path) -> None:
     client = FakeClient()
     run = _run(tmp_path, client)
