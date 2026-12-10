@@ -63,3 +63,36 @@ def test_invalid_query_never_executes(prepared):
     backend = SimpleNamespace(execute=lambda *a, **kw: pytest.fail("unexpected execute"))
     with pytest.raises(ValueError):
         graphify_retrieval.query_graphify(backend, prepared, "--graph /other.json")
+
+
+def test_structured_trace_runs_projection_against_verified_cache(prepared, monkeypatch):
+    import json
+    import sys
+
+    graph = Path(prepared.identity.graph_path)
+    graph.write_text(json.dumps({"nodes": [{"id": "a", "source_file": "a.py", "label": "run()"},
+                                           {"id": "b", "source_file": "b.py", "label": "predict()"}],
+                                 "links": [{"source": "a", "target": "b", "relation": "calls"}]}))
+    Path(prepared.identity.output_dir, "lcsp-graph.sha256").write_bytes(subprocess.check_output(["sha256sum", str(graph)]))
+    script = Path(graphify_retrieval.__file__).with_name("graphify_trace.py")
+
+    def execute(command, *, timeout):
+        command = command.replace("python3 -I /app/deepagents/tools/common/capabilities/platform/graphify_trace.py",
+                                  shlex.join([sys.executable, "-I", str(script)]))
+        return shell_backend(command, timeout=timeout)
+
+    result = graphify_retrieval.trace_graphify(SimpleNamespace(execute=execute), prepared, "b.py", "predict")
+    assert result == {"status": "CANDIDATES", "callers": ["a.py:run"], "callees": [], "truncated": False}
+    graph.write_text("corrupt")
+    assert graphify_retrieval.trace_graphify(SimpleNamespace(execute=execute), prepared, "b.py", "predict") is None
+
+
+def test_structured_trace_rejects_path_before_execution(prepared):
+    backend = SimpleNamespace(execute=lambda *a, **kw: pytest.fail("unexpected execute"))
+    with pytest.raises(ValueError):
+        graphify_retrieval.trace_graphify(backend, prepared, "../secret.py", "predict")
+
+
+def test_structured_trace_rejects_malformed_result(prepared):
+    backend = SimpleNamespace(execute=lambda *a, **kw: SimpleNamespace(exit_code=0, output='{"status":"CANDIDATES","truncated":false,"callers":[1],"callees":[]}'))
+    assert graphify_retrieval.trace_graphify(backend, prepared, "b.py", "predict") is None
