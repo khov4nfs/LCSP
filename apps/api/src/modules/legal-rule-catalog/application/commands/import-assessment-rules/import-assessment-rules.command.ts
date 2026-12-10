@@ -13,6 +13,11 @@ export class ImportAssessmentRulesCommand extends Command<AssessmentRuleImportRe
     public readonly request: AssessmentRuleImportRequest,
     public readonly actor: string,
     public readonly correlationId: string,
+    /**
+     * Result each authored rule was carried forward from, keyed by the authored legalRuleId.
+     * Set only by the carry-forward service, never by the public request.
+     */
+    public readonly carriedForwardFrom: ReadonlyMap<string, string> = new Map(),
   ) {
     super();
   }

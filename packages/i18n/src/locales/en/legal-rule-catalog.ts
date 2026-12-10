@@ -487,6 +487,53 @@ export const enLegalRuleCatalog = {
     MUST_NOT: "Must not",
     MAY: "May",
   },
+  carryForward: {
+    action: "Carry forward rules",
+    title: "Carry forward prepared rules",
+    description:
+      "Bring the rules already prepared for an earlier Legal Source Version onto this catalog. Only rules whose cited provisions did not change are carried; the others are listed so you can prepare them again.",
+    baseLabel: "Earlier catalog",
+    basePlaceholder: "Choose the catalog to carry from",
+    baseRequired: "Choose the earlier catalog.",
+    noBase: "There is no other catalog to carry rules from.",
+    confirmLabel:
+      "I confirm that these unchanged rules still apply to this source",
+    confirmHelp:
+      "Carried rules need fresh approval for this source. Your confirmation and reason are kept in the audit trail.",
+    reasonLabel: "Reason for your confirmation",
+    reasonRequired: "Give a reason for your confirmation.",
+    check: "Check",
+    checking: "Checking",
+    run: "Carry forward",
+    running: "Carrying forward",
+    close: "Close",
+    previewNotice: "Preview only. Nothing has been recorded.",
+    doneNotice:
+      "Carry-forward recorded. Review the rules and publish them from this catalog as usual.",
+    failure:
+      "The carry-forward could not be completed. Check that this catalog belongs to a draft source and that you confirmed the rules, then try again.",
+    resultsHeading: "Result by rule",
+    noRules: "The earlier catalog has no prepared rules to carry.",
+    newProvisions: "New provisions in this source",
+    outcome: {
+      CARRIED: "Carried",
+      ALREADY_CURRENT: "Already up to date",
+      NEEDS_PREPARATION: "Needs preparation",
+      NOT_PORTABLE: "Cannot be carried",
+      UNMATCHED: "Not matched",
+    },
+    change: {
+      AMENDED: "Changed by a confirmed amendment",
+      CONTENT_CHANGED: "Wording changed",
+      REMOVED: "Provision removed",
+    },
+    unmatched: {
+      NOT_IN_CATALOG: "No rule in this catalog covers the provision",
+      SOURCE_TEXT_CHANGED: "The provision's wording changed",
+      AMBIGUOUS: "Several rules cite the same provision",
+      DEFAULT: "No single matching rule was found",
+    },
+  },
 } as const;
 type WidenMessages<T> = T extends string
   ? string

@@ -65,6 +65,7 @@ import {
   SearchIcon,
   Trash2Icon,
   UploadIcon,
+  CopyPlusIcon,
   XIcon,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -98,6 +99,7 @@ import { LegalRuleModeSwitch } from "../molecules/legal-rule-mode-switch";
 import { SelectableRuleRow } from "../molecules/selectable-rule-row";
 import { ActivationChangePreview } from "./activation-change-preview";
 import { AssessmentRuleImportDialog } from "./assessment-rule-import-dialog";
+import { LegalRuleCarryForwardDialog } from "./legal-rule-carry-forward-dialog";
 import { LegalRuleCatalogBatch } from "./legal-rule-catalog-batch";
 
 /**
@@ -163,6 +165,7 @@ export function LegalRuleCatalogWorkflow({
     resultId?: string;
   } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [carryForwardOpen, setCarryForwardOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -875,6 +878,7 @@ export function LegalRuleCatalogWorkflow({
                   setSelectedCatalogId(id ?? "");
                   setInspectedRule(null);
                   setImportOpen(false);
+                  setCarryForwardOpen(false);
                   const url = new URL(window.location.href);
                   url.searchParams.delete("preparationBatchId");
                   window.history.replaceState(null, "", url);
@@ -967,6 +971,13 @@ export function LegalRuleCatalogWorkflow({
                   >
                     <UploadIcon className="mr-2 size-4" />
                     {t("importAssessmentRules")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="whitespace-nowrap"
+                    onClick={() => setCarryForwardOpen(true)}
+                  >
+                    <CopyPlusIcon className="mr-2 size-4" />
+                    {t("carryForward.action")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -1590,6 +1601,17 @@ export function LegalRuleCatalogWorkflow({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {carryForwardOpen && catalogId ? (
+        <LegalRuleCarryForwardDialog
+          open={carryForwardOpen}
+          onOpenChange={setCarryForwardOpen}
+          catalogId={catalogId}
+          // Rules can only come from another catalog; the server decides whether the pairing is allowed.
+          baseOptions={(catalogs.data ?? [])
+            .filter((catalog) => catalog.id !== catalogId)
+            .map((catalog) => ({ value: catalog.id, label: catalog.version }))}
+        />
+      ) : null}
       {importOpen && catalogId && rules.data ? (
         <AssessmentRuleImportDialog
           open={importOpen}

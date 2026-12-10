@@ -768,6 +768,7 @@ export type PagesMessages = {
       baselineUnavailable: string;
       baselineNoneCarried: string;
       removalRejected: string;
+      sourceNotActive: string;
     };
     reactivation: {
       action: string;
