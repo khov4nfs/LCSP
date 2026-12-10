@@ -5,7 +5,7 @@ import pytest
 
 from tools.common.capabilities.platform import graphify_index as index
 from tools.common.capabilities.platform import repository_sandbox as sandbox
-from tools.common.codebase_memory_graph import code as graph
+from tools.common.graphify_graph import code as graph
 
 
 def receipt(pin):

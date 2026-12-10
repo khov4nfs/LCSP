@@ -70,7 +70,7 @@ def main():
     inventory_path = ROOT / "instructions/inventory.json"
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     root_descriptions, prep_descriptions, schemas = {}, {}, {}
-    for filename in ("assessment_root/tools.py", "assessment_root/learning.py", "tools/common/codebase_memory_graph/code.py", "rule_set_preparation/tools.py", "rule_set_preparation/direct_draft.py", "rule_set_preparation/claim_files.py", "rule_set_preparation/preparation_skills.py", "rule_set_preparation/source_graph.py"):
+    for filename in ("assessment_root/tools.py", "assessment_root/learning.py", "tools/common/graphify_graph/code.py", "rule_set_preparation/tools.py", "rule_set_preparation/direct_draft.py", "rule_set_preparation/claim_files.py", "rule_set_preparation/preparation_skills.py", "rule_set_preparation/source_graph.py"):
         tree = ast.parse((ROOT / filename).read_text(encoding="utf-8"))
         target = root_descriptions if filename.startswith(("assessment_root/", "tools/")) else prep_descriptions
         for node in ast.walk(tree):

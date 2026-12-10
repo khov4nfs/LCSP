@@ -20,7 +20,7 @@ from tools.common.capabilities.platform import graphify_index as memory
 from tools.common.capabilities.platform import repository_sandbox as sandbox
 from tools.common.capabilities.platform.repository_snapshot_client import RepositoryArchiveDownload
 from tools.common.capabilities.platform.docker_sandbox import DockerSandboxBackend, DockerSandboxSpec
-from tools.common.codebase_memory_graph import code as graph
+from tools.common.graphify_graph import code as graph
 
 COMMIT_WEB = "a" * 40
 COMMIT_API = "b" * 40

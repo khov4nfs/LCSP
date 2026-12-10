@@ -23,7 +23,7 @@ from test_assessment_root_agent import ASSESSMENT, COMMIT, EXECUTION, PINS, THRE
 from tools.common.capabilities.platform import graphify_index as memory
 from tools.common.capabilities.platform import repository_sandbox as sandbox
 from tools.common.capabilities.platform.repository_snapshot_client import RepositoryArchiveDownload
-from tools.common.codebase_memory_graph import code as graph
+from tools.common.graphify_graph import code as graph
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VECTORS = json.loads(
