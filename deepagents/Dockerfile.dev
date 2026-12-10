@@ -5,7 +5,7 @@ FROM ghcr.io/astral-sh/uv:0.10.6 AS uv
 FROM python:3.11-slim-trixie
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends bash ca-certificates curl git gnupg docker-cli \
+    && apt-get install -y --no-install-recommends bash ca-certificates curl git gnupg docker-cli ripgrep util-linux \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -18,10 +18,12 @@ WORKDIR /app/deepagents
 RUN uv sync --frozen --extra dev --no-install-project
 
 COPY deepagents/sandbox/setup.sh /tmp/lcsp-sandbox-setup.sh
+COPY deepagents/sandbox/setup-graphify.sh /tmp/lcsp-graphify-setup.sh
 # Normalize a Windows checkout before Bash executes the test/runtime setup.
-RUN sed -i 's/\r$//' /tmp/lcsp-sandbox-setup.sh \
+RUN sed -i 's/\r$//' /tmp/lcsp-sandbox-setup.sh /tmp/lcsp-graphify-setup.sh \
     && bash /tmp/lcsp-sandbox-setup.sh \
-    && rm -f /tmp/lcsp-sandbox-setup.sh \
+    && bash /tmp/lcsp-graphify-setup.sh \
+    && rm -f /tmp/lcsp-sandbox-setup.sh /tmp/lcsp-graphify-setup.sh \
     && mkdir -p /workspace/repository /workspace/runtime \
     && chmod -R 1777 /workspace
 
