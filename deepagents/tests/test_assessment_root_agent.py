@@ -936,7 +936,7 @@ def test_repository_discovery_expansion_rejects_untraced_model_claims(tmp_path) 
 
 def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_path, monkeypatch) -> None:
     from assessment_root.boundary import sandbox_backend_factory
-    from tools.common.capabilities.platform import repository_sandbox
+    from tools.common.capabilities.platform import graphify_index, repository_sandbox
 
     repo = _repo(tmp_path)
     sandbox = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
@@ -944,6 +944,8 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     monkeypatch.setattr(repository_sandbox, "REPOSITORY_AGENT_STATE", "/repo/.lcsp/agent")
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: None)
+    receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
+    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args: receipt)
     client = FakeClient()
     claim = client.claim(ASSESSMENT)
     context = client.context()

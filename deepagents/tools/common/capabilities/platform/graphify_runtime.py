@@ -21,14 +21,36 @@ class GraphifyIndexIdentity:
 
     @property
     def output_dir(self) -> str:
-        """Return the snapshot-specific directory, never a model-controlled path."""
+        """Business purpose: Derive a safe snapshot-specific output directory.
+
+        Business rules:
+        - Only a canonical hexadecimal snapshot digest selects a directory.
+        Execution flow:
+        1. Validate the stamp.
+        2. Join it to the fixed runtime root.
+        Failure cases:
+        - An invalid stamp raises ValueError.
+        Side effects:
+        - Pure path computation.
+        """
         if not re.fullmatch(r"[0-9a-f]{64}", self.stamp):
             raise ValueError("Invalid Graphify stamp")
         return f"{RUNTIME_ROOT}/{self.stamp}"
 
     @property
     def graph_path(self) -> str:
-        """Graphify's --out contract appends graphify-out/graph.json."""
+        """Business purpose: Locate the Graphify export within its snapshot directory.
+
+        Business rules:
+        - The export path is fixed by the upstream output contract.
+        Execution flow:
+        1. Resolve the validated output directory.
+        2. Append graphify-out/graph.json.
+        Failure cases:
+        - Invalid identity propagates ValueError.
+        Side effects:
+        - Pure path computation.
+        """
         return f"{self.output_dir}/graphify-out/graph.json"
 
 
@@ -54,7 +76,18 @@ def graphify_identity(markers: tuple[str, ...], *, multi: bool) -> GraphifyIndex
 
 
 def _offline_command(arguments: list[str], timeout: int) -> str:
-    """Build a quoted shell boundary for the existing sandbox execution API."""
+    """Business purpose: Construct the offline Graphify process boundary.
+
+    Business rules:
+    - Use a clean environment, fixed executable and quoted argument vector; do not forward provider credentials.
+    Execution flow:
+    1. Compose the isolated environment and timeout arguments.
+    2. Quote the complete argument vector for sandbox execution.
+    Failure cases:
+    - Execution failures are handled by the caller; this helper only constructs a command.
+    Side effects:
+    - No process or model invocation here.
+    """
     # A fresh environment is mandatory: never pass provider keys, proxy settings,
     # or inherited Graphify configuration to an unmetered upstream process.
     argv = [

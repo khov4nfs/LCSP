@@ -13,7 +13,18 @@ MAX_LABEL_CHARS = 500
 
 
 def _source_path(value: object, root: str) -> str | None:
-    """Normalize a graph path without allowing access outside pinned source."""
+    """Business purpose: Normalize candidate source locations within the pinned repository.
+
+    Business rules:
+    - Reject absolute, parent-traversal and reserved metadata paths after removing the expected root.
+    Execution flow:
+    1. Validate the input string.
+    2. Normalize its relative POSIX path and reject forbidden components.
+    Failure cases:
+    - Invalid paths return None.
+    Side effects:
+    - Pure path processing; opens no files.
+    """
     if not isinstance(value, str) or not value or "\\" in value:
         return None
     if value.startswith(root + "/"):
@@ -25,7 +36,18 @@ def _source_path(value: object, root: str) -> str | None:
 
 
 def _symbol(value: object) -> str:
-    """Normalize Graphify's displayed callable label for exact lookup."""
+    """Business purpose: Normalize a candidate callable label for lookup.
+
+    Business rules:
+    - Only string labels may participate in matching.
+    Execution flow:
+    1. Reject non-string input.
+    2. Trim whitespace and display punctuation.
+    Failure cases:
+    - Non-string input returns an empty label.
+    Side effects:
+    - Pure string normalization.
+    """
     if not isinstance(value, str):
         return ""
     return value.strip().removesuffix("()").lstrip(".")
@@ -93,7 +115,18 @@ def trace_static_calls(
         incoming[tgt].add(src)
 
     def walk(adjacency: dict[str, set[str]]) -> tuple[list[str], bool]:
-        """Bound static graph exploration without interpreting candidate edges as facts."""
+        """Business purpose: Collect bounded static call candidates from one direction.
+
+        Business rules:
+        - Depth, visited-node and result limits constrain traversal; candidates are not accepted evidence.
+        Execution flow:
+        1. Start at the resolved symbol and traverse unseen neighbors.
+        2. Collect qualified labels and report whether coverage was truncated.
+        Failure cases:
+        - Reached traversal limits return partial results with the truncation flag.
+        Side effects:
+        - Mutates only local traversal state.
+        """
         start = matches[0]
         seen = {start}
         queue = deque([(start, 0)])

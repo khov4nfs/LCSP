@@ -146,7 +146,18 @@ _ACTIVE_GRAPHIFY: ContextVar[GraphifyIndexReceipt | None] = ContextVar("lcsp_gra
 
 
 def current_graphify_index() -> GraphifyIndexReceipt | None:
-    """Return the active dispatch receipt, never a globally selected graph."""
+    """Business purpose: Resolve the graph receipt for this dispatch.
+
+    Business rules:
+    - Never select a global graph or another assessment's receipt.
+    Execution flow:
+    1. Read the dispatch context variable.
+    2. Return its receipt or None.
+    Failure cases:
+    - An inactive dispatch returns None, so graph tools cannot query an unbound index.
+    Side effects:
+    - Read-only context access.
+    """
     return _ACTIVE_GRAPHIFY.get()
 
 

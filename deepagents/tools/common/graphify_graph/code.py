@@ -71,9 +71,17 @@ def search_code_graph(
     label: str | None = None,
     limit: int = 20,
 ) -> str:
-    """Find Graphify candidate symbols and relationships using search hints.
+    """Business purpose: Find candidate symbols and relationships using Graphify search hints.
 
-    Use native grep/read_file to verify source; hints are not exact regex filters.
+    Business rules:
+    - Hints are not exact regex filters; verify all candidates using native pinned source reads.
+    Execution flow:
+    1. Combine the supplied search hints or select a general architecture query.
+    2. Retrieve bounded candidate text using the active dispatch receipt.
+    Failure cases:
+    - An unavailable or failed graph lookup returns a coverage warning.
+    Side effects:
+    - Read-only graph lookup; no model calls or evidence acceptance.
     """
     terms = " ".join(v for v in (name_pattern, qn_pattern, label) if v) or "repository architecture"
     return _query(terms, limit=limit)
@@ -95,10 +103,18 @@ def trace_call_path(
     direction: Literal["inbound", "outbound", "both"] = "both",
     depth: int = 3,
 ) -> str:
-    """Trace who calls a function (inbound) and what it calls (outbound).
+    """Business purpose: Trace static callers and callees for a source-qualified function.
 
-    Use this to follow a data or control path — e.g. whether AI output passes
-    through a review, validation or redaction step — across files.
+    Business rules:
+    - Require an exact file:symbol coordinate and treat returned relations only as investigation leads.
+    Execution flow:
+    1. Resolve active repository backend and graph receipt.
+    2. Trace static candidates and filter by the selected direction.
+    3. Return bounded output with explicit truncation.
+    Failure cases:
+    - Missing graph, invalid coordinate or failed trace returns guidance or an unavailable warning.
+    Side effects:
+    - Read-only graph lookup; no model invocation or source mutation.
     """
     receipt, backend = current_graphify_index(), current_repository_backend()
     if receipt is None or backend is None:
@@ -131,7 +147,19 @@ class SearchCodeTextRequest(RuntimeInjectedInput):
 
 @tool(args_schema=SearchCodeTextRequest)
 def search_code_text(pattern: str, limit: int = 20) -> str:
-    """Search literal source text with the guarded repository filesystem."""
+    """Business purpose: Find literal text in the pinned repository source.
+
+    Business rules:
+    - Use only the guarded filesystem and exclude reserved metadata locations.
+    Execution flow:
+    1. Validate the search input and call bounded grep.
+    2. Collect valid path and line coordinates.
+    3. Return results with coverage truncation signals.
+    Failure cases:
+    - Invalid input, missing backend or grep error returns an unavailable warning.
+    Side effects:
+    - Read-only native source search.
+    """
     backend = current_repository_backend()
     if backend is None or not pattern.strip() or len(pattern) > 2000:
         return _UNAVAILABLE
@@ -161,7 +189,18 @@ class GetArchitectureRequest(RuntimeInjectedInput):
 
 @tool(args_schema=GetArchitectureRequest)
 def get_repository_architecture(aspects: list[str] | None = None) -> str:
-    """Summarise the repository's architecture: languages, packages, entry points, routes."""
+    """Business purpose: Retrieve candidate architecture context for repository investigation.
+
+    Business rules:
+    - Architecture hints are not verified runtime behavior or accepted evidence.
+    Execution flow:
+    1. Construct a query from the requested aspects.
+    2. Retrieve bounded candidate graph text for the active dispatch.
+    Failure cases:
+    - An unavailable or failed graph lookup returns a coverage warning.
+    Side effects:
+    - Read-only graph lookup; no model invocation.
+    """
     return _query("repository architecture " + " ".join(aspects or ["entry points packages modules routes"]), limit=20)
 
 
