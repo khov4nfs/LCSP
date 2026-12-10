@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { assessmentFinalReportArtifactSchema } from "../assessment-domain/schemas.ts";
+import { assessmentFinalReportArtifactSchema, repositoryDocumentEvidencePayloadSchema } from "../assessment-domain/schemas.ts";
 import {
   ASSESSMENT_ARTIFACT_KINDS,
   ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION,
@@ -59,6 +59,7 @@ const evidenceIndexSchema = z.strictObject({
   contentSha256: sha256Schema,
   repositoryCommit: commitSchema.nullable(),
   safeLocator: boundedTextSchema.nullable(),
+  documentProvenance: repositoryDocumentEvidencePayloadSchema.optional(),
 });
 export type AssessmentReportEvidenceIndex = z.infer<typeof evidenceIndexSchema>;
 

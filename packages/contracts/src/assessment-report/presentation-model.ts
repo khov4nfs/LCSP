@@ -5,7 +5,7 @@ import {
   ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION,
   ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION,
 } from "../assessment-domain/constants.ts";
-import type { AssessmentFinalReportArtifact } from "../assessment-domain/schemas.ts";
+import type { AssessmentFinalReportArtifact, RepositoryDocumentEvidencePayload } from "../assessment-domain/schemas.ts";
 import type {
   AssessmentFinalReportArtifactVersioned,
   AssessmentFinalReportV2,
@@ -103,6 +103,7 @@ export type AssessmentReportV2Presentation = {
       type: string;
       safeLocator: string | null;
       contentSha256: string;
+      documentProvenance?: RepositoryDocumentEvidencePayload;
     }>;
   }>;
   obligationCatalog: Array<{
@@ -140,6 +141,7 @@ export type AssessmentReportV2Presentation = {
       type: string;
       safeLocator: string | null;
       contentSha256: string;
+      documentProvenance?: RepositoryDocumentEvidencePayload;
     }>;
     concept: string;
     legalIntent: string;
@@ -250,6 +252,7 @@ export type AssessmentReportV3Presentation = {
       type: string;
       safeLocator: string | null;
       contentSha256: string;
+      documentProvenance?: RepositoryDocumentEvidencePayload;
     }>;
     applicabilityBasisReferences: AssessmentFinalReportV3["ruleDetails"][number]["applicabilityBasisReferences"];
   }>;
@@ -291,6 +294,7 @@ export type AssessmentReportV3Presentation = {
       type: string;
       safeLocator: string | null;
       contentSha256: string;
+      documentProvenance?: RepositoryDocumentEvidencePayload;
     }>;
     concept: string;
     legalIntent: string;
@@ -569,6 +573,7 @@ function buildV2Presentation(
         type: item.type,
         safeLocator: item.safeLocator ?? null,
         contentSha256: item.contentSha256,
+        ...(item.documentProvenance ? { documentProvenance: item.documentProvenance } : {}),
       }));
     return {
       assessmentRuleId: rule.assessmentRuleId,
@@ -762,6 +767,7 @@ function buildV3Presentation(
         type: item.type,
         safeLocator: item.safeLocator ?? null,
         contentSha256: item.contentSha256,
+        ...(item.documentProvenance ? { documentProvenance: item.documentProvenance } : {}),
       }));
 
     return {

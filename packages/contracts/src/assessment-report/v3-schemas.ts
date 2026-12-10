@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { repositoryDocumentEvidencePayloadSchema, formatRepositoryDocumentSafeLocator } from "../assessment-domain/schemas.ts";
 import { decisionDependencyGraphIsComplete } from "../assessment/decision-dependencies.ts";
 
 import {
@@ -146,6 +147,7 @@ export const evidenceIndexSchemaV3 = z.strictObject({
   contentSha256: sha256Schema,
   repositoryCommit: commitSchema.nullable(),
   safeLocator: boundedTextSchema.nullable(),
+  documentProvenance: repositoryDocumentEvidencePayloadSchema.optional(),
   searchCoverage: searchCoverageRecordSchemaV3.nullable().optional(),
 });
 
@@ -802,9 +804,11 @@ export function validateV3SourceScope(
 
   for (const [index, item] of report.evidenceIndex.entries()) {
     if (!includeEvidence(item)) continue;
-    if (item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE) {
+    if (item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE || item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT) {
       if (item.safeLocator === null) continue;
-      const parsedLocator = parseRepositorySourceSafeLocator(item.safeLocator);
+      const parsedLocator = item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+        ? item.documentProvenance ?? null
+        : parseRepositorySourceSafeLocator(item.safeLocator);
       if (!parsedLocator) {
         context.addIssue({
           code: "custom",
@@ -1001,10 +1005,10 @@ export interface ReportRepositoryBinding {
   checkIdentity: boolean;
   pinByKey: ReadonlyMap<
     string,
-    { commit: string; sourcePathPrefix: string | null }
+    { commit: string; sourcePathPrefix: string | null; snapshotId?: string }
   >;
   /** The pin of an evidence item that names no repository; null when a key is mandatory. */
-  defaultPin: { commit: string; sourcePathPrefix: string | null } | null;
+  defaultPin: { commit: string; sourcePathPrefix: string | null; snapshotId?: string } | null;
   humanAnswerCommits: ReadonlySet<string>;
   skipSourceScope: boolean;
 }
@@ -1025,6 +1029,7 @@ function singleRepositoryBinding(
 ): ReportRepositoryBinding {
   const pin = {
     commit: report.pins.repositoryCommit,
+    snapshotId: report.pins.repositorySnapshotId,
     sourcePathPrefix: report.pins.sourcePathPrefix ?? null,
   };
   return {
@@ -1164,7 +1169,18 @@ export function validateAssessmentFinalReportV3Invariants(
           "Non-SEARCH_COVERAGE evidence cannot carry searchCoverage metadata",
       });
     }
-    if (item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE) {
+    if (item.type !== ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT && item.documentProvenance !== undefined) {
+      context.addIssue({ code: "custom", path: ["evidenceIndex", index, "documentProvenance"], message: "Only REPOSITORY_DOCUMENT may carry document provenance" });
+    }
+    if (item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT) {
+      const document = item.documentProvenance;
+      if (!document || item.safeLocator !== formatRepositoryDocumentSafeLocator(document)
+          || !bound?.snapshotId || document.snapshotId !== bound.snapshotId
+          || !pinnedCommit || item.repositoryCommit?.toLowerCase() !== pinnedCommit
+          || !isRepositoryPathInSourceScope(document.path, pinnedEvidencePrefix)) {
+        context.addIssue({ code: "custom", path: ["evidenceIndex", index, "documentProvenance"], message: "Document provenance must bind the exact original locator, snapshot, commit and source scope" });
+      }
+    } else if (item.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE) {
       if (
         item.repositoryCommit === null ||
         (pinnedCommit !== null &&

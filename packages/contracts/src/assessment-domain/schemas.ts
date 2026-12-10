@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { repositorySourcePathPrefixSchema } from "../github-integration/source-scope.ts";
+import { isCanonicalRepositorySourcePath, repositorySourcePathPrefixSchema } from "../github-integration/source-scope.ts";
 import {
   LEGAL_SOURCE_CHUNK_STATUSES,
   legalSourceChunkPageSchema,
@@ -122,7 +122,7 @@ export const repositoryDocumentLocatorSchema = z.discriminatedUnion("kind", [
 export type RepositoryDocumentLocator = z.infer<typeof repositoryDocumentLocatorSchema>;
 
 export const repositoryDocumentEvidencePayloadSchema = z.strictObject({
-  path: pathSchema,
+  path: pathSchema.refine((value) => isCanonicalRepositorySourcePath(value) && !value.split("/").some((part) => part === ".git" || part === ".lcsp")),
   snapshotId: identifierSchema,
   locator: repositoryDocumentLocatorSchema,
   originalSha256: sha256Schema,
@@ -134,6 +134,27 @@ export const repositoryDocumentEvidencePayloadSchema = z.strictObject({
   { path: ["locator"], message: "Document format, extractor and original locator must agree" },
 );
 export type RepositoryDocumentEvidencePayload = z.infer<typeof repositoryDocumentEvidencePayloadSchema>;
+
+
+/**
+ * Business purpose: Format a validated original document coordinate for evidence, exports and UI.
+ * Business rules:
+ * - Paths remain exact and the format does not resemble code line ranges.
+ * Execution flow:
+ * 1. Format the closed locator type and append it to the original path.
+ * Failure cases:
+ * - Invalid payloads must be rejected by the caller's schema validation before formatting.
+ * Side effects:
+ * - Pure formatting, no source access or persistence.
+ */
+export function formatRepositoryDocumentSafeLocator(document: RepositoryDocumentEvidencePayload): string {
+  const { path, locator } = document;
+  switch (locator.kind) {
+    case "PDF_PAGE": return path + ":pdf-page:" + locator.page;
+    case "DOCX_PARAGRAPH": return path + ":docx-block:" + locator.block;
+    case "DOCX_TABLE_CELL": return path + ":docx-block:" + locator.block + ":row:" + locator.row + ":cell:" + locator.cell;
+  }
+}
 
 export const repositoryDocumentEvidenceRequestSchema = z.strictObject({
   ...repositoryDocumentEvidencePayloadSchema.shape,

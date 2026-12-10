@@ -294,6 +294,7 @@ function buildBusinessReferenceIndex(
     const dedupKey = `${repositoryName ?? ""}::${ev.type}::${ev.safeLocator ?? ev.contentSha256 ?? ev.evidenceId}`;
     let entry = bcByKey.get(dedupKey);
     if (!entry) {
+      const originalHash = ev.documentProvenance?.originalSha256;
       const locatorHtml = ev.safeLocator
         ? ev.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE
           ? renderReportSourceLocator(ev.safeLocator, options.repositorySource)
@@ -303,7 +304,7 @@ function buildBusinessReferenceIndex(
         code: padCode("BC", bcList.length),
         repositoryName,
         typeLabel: localizedEvidenceType(ev.type, locale),
-        locatorHtml,
+        locatorHtml: originalHash ? `${locatorHtml}<br><small>Original SHA-256: ${inline(originalHash)}</small>` : locatorHtml,
         locatorText: ev.safeLocator ?? "—",
       };
       bcByKey.set(dedupKey, entry);
