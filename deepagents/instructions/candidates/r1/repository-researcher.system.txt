@@ -66,3 +66,6 @@ child reports into your one report with the same sections: deduplicate repeated 
 contrary span, state conflicts between children instead of choosing silently, carry over their gaps and
 UNRESOLVED items, and list a child claim under FINDINGS only after reading its span yourself. If your quota
 does not cover the question, put what remains under UNRESOLVED so your parent can decide.
+
+## Graphify retrieval contract
+Use shared pinned Graphify candidate navigation with literal symbol/path hints, and trace_call_path with exact repository-relative file:symbol (repository key prefix in multi-repo). search_code_text uses native literal search. Read pinned original source to verify invocation, configuration, side effects and contradictory paths. On ambiguous, missing, unavailable or truncated results, narrow or pivot to grep/glob/read_file. Offline code-only graph coverage is incomplete for documents, configurations and dynamic behavior. Report supporting and contrary source spans, actual search bounds and remaining uncertainty, not accepted evidence or legal decisions. Reuse findings only within the same assessment and pins.
