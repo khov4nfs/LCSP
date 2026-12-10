@@ -100,14 +100,14 @@ describe("Usage alert recurring +5% email notifications", () => {
     const settings = {
       ...DEFAULT_USAGE_ALERT_SETTINGS,
       enabled: true,
-      dailyTokenLimit: 1000,
-      dailyCostLimit: 100,
+      dailyTokenLimit: "1000",
+      dailyCreditLimit: "100",
       errorRateLimit: 10,
     };
     const today = {
       calls: 100,
       failedAttempts: 15, // 15% -> step 1 (threshold 10% + 5%)
-      tokens: { totalTokens: 1050 }, // 105% -> step 1
+      tokens: { totalTokens: { known: "1050", unknownInvocations: 0 } }, // 105% -> step 1
       debitedMicrocredits: "100000000", // 100 credits -> 100% -> step 0
     };
     const pending = evaluateUsageAlertNotifications(settings, today, {
@@ -141,12 +141,12 @@ describe("Usage alert recurring +5% email notifications", () => {
     const settings = {
       ...DEFAULT_USAGE_ALERT_SETTINGS,
       enabled: true,
-      dailyTokenLimit: 1000,
+      dailyTokenLimit: "1000",
     };
     const baseToday = {
       calls: 10,
       failedAttempts: 0,
-      tokens: { totalTokens: 1000 },
+      tokens: { totalTokens: { known: "1000", unknownInvocations: 0 } },
       debitedMicrocredits: "0",
     };
 
@@ -180,15 +180,15 @@ describe("Usage alert recurring +5% email notifications", () => {
     const settings = {
       ...DEFAULT_USAGE_ALERT_SETTINGS,
       enabled: true,
-      dailyTokenLimit: 1000,
-      dailyCostLimit: 100,
+      dailyTokenLimit: "1000",
+      dailyCreditLimit: "100",
     };
     const pending = evaluateUsageAlertNotifications(
       settings,
       {
         calls: 10,
         failedAttempts: 0,
-        tokens: { totalTokens: 1000 },
+        tokens: { totalTokens: { known: "1000", unknownInvocations: 0 } },
         debitedMicrocredits: "not-a-number",
       },
       {},
@@ -217,7 +217,7 @@ describe("Usage alert recurring +5% email notifications", () => {
     const settings = {
       ...DEFAULT_USAGE_ALERT_SETTINGS,
       enabled: true,
-      dailyTokenLimit: 1000,
+      dailyTokenLimit: "1000",
       errorRateLimit: 10,
     };
     await expect(
@@ -226,7 +226,7 @@ describe("Usage alert recurring +5% email notifications", () => {
         {
           calls: 10,
           failedAttempts: 2, // 20% -> errorRate step 2
-          tokens: { totalTokens: 1000 }, // 100% -> token step 0
+          tokens: { totalTokens: { known: "1000", unknownInvocations: 0 } }, // 100% -> token step 0
           debitedMicrocredits: "0",
         },
         "admin@lcsp.local",

@@ -14,8 +14,8 @@ export type UsageAlertKind =
 export interface UsageAlertDaySnapshot {
   calls: number;
   failedAttempts: number;
-  tokens: { totalTokens: number };
-  debitedMicrocredits: string;
+  tokens: { totalTokens: { known: string; unknownInvocations: number } };
+  debitedMicrocredits?: string;
 }
 
 export type UsageAlertNotifiedSteps = Partial<Record<UsageAlertKind, number>>;
@@ -76,6 +76,10 @@ export function evaluateUsageAlertNotifications(
 ): PendingUsageAlertNotification[] {
   if (!settings.enabled) return [];
 
+  const dailyTokenLimit = Number(settings.dailyTokenLimit);
+  const dailyCreditLimit = Number(settings.dailyCreditLimit);
+  const todayTokens = Number(today.tokens.totalTokens.known);
+
   const candidates: Array<{
     kind: UsageAlertKind;
     currentPercent: number | null;
@@ -84,17 +88,21 @@ export function evaluateUsageAlertNotifications(
     {
       kind: "token",
       currentPercent:
-        settings.dailyTokenLimit > 0
-          ? (today.tokens.totalTokens * 100) / settings.dailyTokenLimit
+        Number.isFinite(dailyTokenLimit) &&
+        dailyTokenLimit > 0 &&
+        Number.isFinite(todayTokens)
+          ? (todayTokens * 100) / dailyTokenLimit
           : null,
       thresholdPercent: 100,
     },
     {
       kind: "cost",
       currentPercent:
-        settings.dailyCostLimit > 0 && /^-?\d+$/.test(today.debitedMicrocredits)
-          ? (Number(BigInt(today.debitedMicrocredits)) / 1_000_000) *
-            (100 / settings.dailyCostLimit)
+        Number.isFinite(dailyCreditLimit) &&
+        dailyCreditLimit > 0 &&
+        /^-?\d+$/.test(today.debitedMicrocredits ?? "")
+          ? (Number(BigInt(today.debitedMicrocredits ?? "0")) / 1_000_000) *
+            (100 / dailyCreditLimit)
           : null,
       thresholdPercent: 100,
     },
