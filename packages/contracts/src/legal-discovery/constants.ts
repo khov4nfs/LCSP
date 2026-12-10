@@ -71,6 +71,9 @@ export const LEGAL_DISCOVERY_RUN_COMMAND = "cron.legal-discovery.run.v1";
 /** Audit actor for writes the discovery worker makes without a human. */
 export const LEGAL_DISCOVERY_SYSTEM_ACTOR = "legal-discovery";
 
+/** Matched-reason code stored on a candidate that a library document cites but the library does not hold. */
+export const LEGAL_DISCOVERY_REFERENCE_REASON = "referenced-by-library";
+
 export const LEGAL_DISCOVERY_ERROR_CODES = {
   REQUEST_INVALID: "REQUEST_INVALID",
   CANDIDATE_NOT_FOUND: "CANDIDATE_NOT_FOUND",

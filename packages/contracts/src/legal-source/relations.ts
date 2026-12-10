@@ -20,6 +20,31 @@ export const LEGAL_RELATION_GRANULARITIES = {
 export type LegalRelationGranularity =
   (typeof LEGAL_RELATION_GRANULARITIES)[keyof typeof LEGAL_RELATION_GRANULARITIES];
 
+/**
+ * What a confirmed amendment does to the wording of the provision it targets. Only these three are derived today;
+ * inserting, suspending and conditional transitional effects are deliberately not modelled yet.
+ */
+export const LEGAL_EFFECT_OPERATIONS = {
+  REPLACE_TEXT: "REPLACE_TEXT",
+  REPLACE_PROVISION: "REPLACE_PROVISION",
+  REMOVE_PROVISION: "REMOVE_PROVISION",
+} as const;
+export type LegalEffectOperation =
+  (typeof LEGAL_EFFECT_OPERATIONS)[keyof typeof LEGAL_EFFECT_OPERATIONS];
+
+/** Why an amendment did not change the effective wording of its target; the original text is never guessed at. */
+export const LEGAL_EFFECTIVE_PROVISION_ISSUES = {
+  NOT_CONFIRMED: "NOT_CONFIRMED",
+  NOT_YET_EFFECTIVE: "NOT_YET_EFFECTIVE",
+  TARGET_NOT_FOUND: "TARGET_NOT_FOUND",
+  TARGET_REMOVED: "TARGET_REMOVED",
+  OLD_TEXT_NOT_FOUND: "OLD_TEXT_NOT_FOUND",
+  OLD_TEXT_AMBIGUOUS: "OLD_TEXT_AMBIGUOUS",
+  INVALID_OPERATION: "INVALID_OPERATION",
+} as const;
+export type LegalEffectiveProvisionIssue =
+  (typeof LEGAL_EFFECTIVE_PROVISION_ISSUES)[keyof typeof LEGAL_EFFECTIVE_PROVISION_ISSUES];
+
 export const LEGAL_RELATION_REVIEW_STATES = {
   SUGGESTED: "SUGGESTED",
   CONFIRMED: "CONFIRMED",
@@ -53,6 +78,13 @@ export const LEGAL_RELATION_REVIEWABLE_KINDS: ReadonlySet<LegalRelationKind> =
     LEGAL_RELATION_KINDS.REPEALS,
     LEGAL_RELATION_KINDS.REPLACES,
   ]);
+
+/**
+ * Kinds that act on legal effect by default until an administrator rejects them. An amendment is deliberately
+ * absent: it rewrites wording, so it acts only after an explicit confirmation.
+ */
+export const LEGAL_RELATION_AUTO_CONFIRMED_KINDS: ReadonlySet<LegalRelationKind> =
+  new Set([LEGAL_RELATION_KINDS.REPEALS, LEGAL_RELATION_KINDS.REPLACES]);
 
 /**
  * Business purpose: Build a Zod enum from a contract value-set object so schemas and constants never drift.

@@ -8,6 +8,7 @@ import {
   LEGAL_DISCOVERY_ALERT_REASONS,
   LEGAL_DISCOVERY_ALERT_STATUSES,
   LEGAL_DISCOVERY_CANDIDATE_STATUSES as STATUS,
+  LEGAL_DISCOVERY_REFERENCE_REASON,
   LEGAL_DISCOVERY_SOURCES,
   type AlertView,
   type CandidateView,
@@ -264,6 +265,19 @@ describe("LegalDiscoveryPage", () => {
     assert.ok(!text().includes(merged.id));
     assert.ok(!text().includes("PENDING_REVIEW"));
     assert.ok(!text().includes("technology"));
+  });
+
+  it("explains in words that a library document cites the law, never the raw reason code", async () => {
+    const cited = candidate({ matchedReasons: [LEGAL_DISCOVERY_REFERENCE_REASON] });
+    stubFetch(
+      route({
+        "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [cited], nextCursor: null }) }),
+        "GET /api/admin/legal-discovery/sources/status": () => ({ body: sources }),
+      }),
+    );
+    await renderPage();
+    assert.ok(text().includes(copy.matchedReasons["referenced-by-library"]));
+    assert.ok(!text().includes(LEGAL_DISCOVERY_REFERENCE_REASON));
   });
 
   it("names the open draft in the approve dialog and approves on confirm", async () => {

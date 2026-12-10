@@ -62,6 +62,7 @@ export const enLegalDiscovery = {
     cybersecurity: "Cybersecurity",
     electronic_transactions: "Electronic transactions",
     "issuing-body": "Issued by a body of interest",
+    "referenced-by-library": "Cited by a document in the library",
     other: "Other topic",
   },
   failureCodes: {
