@@ -87,7 +87,7 @@ jobs:
               # Run the Docker job when the context regression test itself changes.
               - 'tests/test_release_docker_context.py'
               - 'scripts/*docker*'
-              - 'deepagents/tests/integration/test_codebase_memory_runtime_e2e.py'
+              - 'deepagents/tests/integration/test_graphify_runtime_e2e.py'
               - 'deepagents/tests/integration/test_docker_sandbox_e2e.py'
               - 'deepagents/tests/integration/test_local_agent_runtime_e2e.py'
               - 'deepagents/tests/integration/test_production_agent_server_image_e2e.py'

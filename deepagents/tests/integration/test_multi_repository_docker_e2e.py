@@ -2,7 +2,7 @@
 
 Needs Docker and the ``lcsp-agent-runtime`` image; enable with ``LCSP_DOCKER_SANDBOX_E2E=1``. The snapshot
 archives are generated locally (the API download is the only fake); extraction, Git baselines, markers, the
-Codebase Memory engine and the graph tools all run for real inside the container.
+Graphify engine and the graph tools all run for real inside the container.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from uuid import uuid4
 
 import pytest
 
-from tools.common.capabilities.platform import codebase_memory as memory
+from tools.common.capabilities.platform import graphify_index as memory
 from tools.common.capabilities.platform import repository_sandbox as sandbox
 from tools.common.capabilities.platform.repository_snapshot_client import RepositoryArchiveDownload
 from tools.common.capabilities.platform.docker_sandbox import DockerSandboxBackend, DockerSandboxSpec
@@ -114,22 +114,22 @@ def test_two_repositories_are_hydrated_indexed_and_queried_side_by_side(monkeypa
         assert again.exit_code == 0
         sandbox.hydrate_repository_set(backend, pins, assessment_id=context["assessmentId"])
 
-        identity = memory.ensure_codebase_memory_set_index(backend, pins)
+        identity = memory.ensure_graphify_index(backend, tuple(pin.key for pin in pins))
         assert identity.reused is False
-        with sandbox.activate_repository_backend(backend, layout):
-            web = graph.search_code_graph.invoke({"name_pattern": ".*onsent.*"})
-            api = graph.search_code_graph.invoke({"name_pattern": ".*harge.*"})
+        with memory.activate_graphify_index(identity, backend, layout):
+            web = graph.search_code_graph.invoke({"name_pattern": "collectConsent"})
+            api = graph.search_code_graph.invoke({"name_pattern": "charge_customer"})
         # One graph over both repositories; every result names its repository directory in the file path.
         assert "collectConsent" in web and "web/src/consent.ts" in web
         assert "charge_customer" in api and "api/services/billing/charge.py" in api
         # The scoped repository's excluded sibling directory never reached the sandbox or the graph.
-        with sandbox.activate_repository_backend(backend, layout):
-            skipped = graph.search_code_graph.invoke({"name_pattern": ".*kipped.*"})
+        with memory.activate_graphify_index(identity, backend, layout):
+            skipped = graph.search_code_graph.invoke({"name_pattern": "skipped"})
         assert "other/skip.py" not in skipped
 
         # Re-indexing is skipped while the markers are unchanged.
-        reused = memory.ensure_codebase_memory_set_index(backend, pins)
-        assert reused.reused and reused.index_stamp == identity.index_stamp
+        reused = memory.ensure_graphify_index(backend, tuple(pin.key for pin in pins))
+        assert reused.reused and reused.identity == identity.identity
     finally:
         backend.cleanup()
 

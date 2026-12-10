@@ -28,14 +28,14 @@ IMAGES = {
     ),
 }
 INTEGRATIONS = [
-    "test_codebase_memory_runtime_e2e.py",
+    "test_graphify_runtime_e2e.py",
     "test_docker_sandbox_e2e.py",
     "test_local_agent_runtime_e2e.py",
     "test_production_agent_server_image_e2e.py",
     "test_repository_scanner_docker_e2e.py",
 ]
 INTEGRATION_NAMES = {
-    "test_codebase_memory_indexes_searches_and_reports_coverage_for_repository",
+    "test_graphify_indexes_searches_and_reports_coverage_for_repository",
     "test_docker_sandbox_executes_repository_tools_without_host_secrets",
     "test_docker_sandbox_hydrates_repository_snapshot_without_removing_mountpoint",
     "test_local_deep_agent_runtime_uses_docker_repository_sandbox",

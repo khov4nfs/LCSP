@@ -36,7 +36,7 @@ const releaseImageInputs = [
   "deepagents-langgraph/Dockerfile*",
   "tests/release-images.py",
   "tests/test_release_docker_context.py",
-  "deepagents/tests/integration/test_codebase_memory_runtime_e2e.py",
+  "deepagents/tests/integration/test_graphify_runtime_e2e.py",
   "deepagents/tests/integration/test_docker_sandbox_e2e.py",
   "deepagents/tests/integration/test_local_agent_runtime_e2e.py",
   "deepagents/tests/integration/test_production_agent_server_image_e2e.py",
