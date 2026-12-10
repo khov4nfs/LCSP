@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: ["**"]
   push:
-    branches: [main, develop]
+    # Verify LCSP-448 before merge without requiring a PR or enabling deployment.
+    branches: [main, develop, feat/LCSP-448-graphify-multi-agent-rag]
   workflow_dispatch:
 
 # Tối ưu hóa CI: Tự động hủy các lần chạy cũ khi có commit mới được push lên cùng branch/PR
@@ -88,6 +89,9 @@ jobs:
               - 'tests/test_release_docker_context.py'
               - 'scripts/*docker*'
               - 'deepagents/tests/integration/test_graphify_runtime_e2e.py'
+              # The hybrid diagnostic exercises the real Graphify binary and native retrieval.
+              - 'deepagents/tests/integration/test_repository_retrieval_native.py'
+              - 'deepagents/evals/repository_retrieval.py'
               - 'deepagents/sandbox/setup-graphify.sh'
               - 'deepagents/tools/common/capabilities/platform/graphify_runtime.py'
               - 'deepagents/tools/common/capabilities/platform/graphify_index.py'

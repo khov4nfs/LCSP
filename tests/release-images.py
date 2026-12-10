@@ -29,6 +29,7 @@ IMAGES = {
 }
 INTEGRATIONS = [
     "test_graphify_runtime_e2e.py",
+    "test_repository_retrieval_native.py",
     "test_multi_repository_docker_e2e.py",
     "test_docker_sandbox_e2e.py",
     "test_local_agent_runtime_e2e.py",
@@ -37,6 +38,7 @@ INTEGRATIONS = [
 ]
 INTEGRATION_NAMES = {
     "test_graphify_indexes_searches_and_reports_coverage_for_repository",
+    "test_graphify_hybrid_retrieval_reads_original_source",
     "test_two_repositories_are_hydrated_indexed_and_queried_side_by_side",
     "test_the_root_sandbox_factory_prepares_every_repository_and_submits_one_discovery_each",
     "test_docker_sandbox_executes_repository_tools_without_host_secrets",
@@ -305,7 +307,7 @@ def main() -> int:
     unique = datetime.now(UTC).strftime("%Y%m%d%H%M%S") + "_" + uuid4().hex[:12]
     evidence = ROOT / "reports/release-images" / unique
     evidence.mkdir(parents=True)
-    report = {"scope": "RELEASE_CANDIDATE_BUILDS_MERGED_ROOTFS_AND_TEN_DOCKER_INTEGRATIONS",
+    report = {"scope": "RELEASE_CANDIDATE_BUILDS_MERGED_ROOTFS_AND_ELEVEN_DOCKER_INTEGRATIONS",
               "status": "FAIL", "productionDeployment": False, "images": {}}
     stage = "source preflight"
     try:
@@ -367,7 +369,7 @@ def main() -> int:
         stage = "candidate source stability"
         assert sources() == frozen, "source changed during candidate build"
         assert all(digest((ROOT / p).read_bytes()) == sha for p, sha in inputs.items()), "build/policy input changed"
-        stage = "ten Docker integrations"
+        stage = "eleven Docker integrations"
         # Do not inherit application DB/broker/provider settings or load the user's dotenv.
         env = {key: value for key, value in os.environ.items() if key in {
             "PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "XDG_RUNTIME_DIR"}}

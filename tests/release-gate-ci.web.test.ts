@@ -37,6 +37,8 @@ const releaseImageInputs = [
   "tests/release-images.py",
   "tests/test_release_docker_context.py",
   "deepagents/tests/integration/test_graphify_runtime_e2e.py",
+  "deepagents/tests/integration/test_repository_retrieval_native.py",
+  "deepagents/evals/repository_retrieval.py",
   "deepagents/sandbox/setup-graphify.sh",
   "deepagents/tools/common/capabilities/platform/graphify_runtime.py",
   "deepagents/tools/common/capabilities/platform/graphify_index.py",
@@ -60,7 +62,8 @@ const releaseImageInputs = [
 
 test("release gate keeps static and canonical Web CI coverage", () => {
   assert.match(workflow, /pull_request:\s*\n\s+branches:\s+\["\*\*"\]/);
-  assert.match(workflow, /push:\s*\n\s+branches:\s+\[main, develop\]/);
+  // Keep main/develop coverage and verify the migration branch before merge.
+  assert.match(workflow, /push:[\s\S]*?branches:\s+\[main, develop(?:, [^\]]+)?\]/);
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(
     workflow,
@@ -80,7 +83,7 @@ test("V2 release gate requires every applicable canonical suite", () => {
 });
 
 test("Docker E2E watches release-image suites and archive runtime contracts", () => {
-  // The candidate runner executes these six integration modules against four images;
+  // The candidate runner executes these seven integration modules against four images;
   // their direct inputs must schedule Docker verification on PRs that change them.
   const dockerFilter = workflow.match(
     /^            docker:\n([\s\S]*?)(?=^            windows:)/m,
