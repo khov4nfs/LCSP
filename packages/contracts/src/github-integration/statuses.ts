@@ -59,6 +59,7 @@ export const GITHUB_CREDENTIAL_OPERATIONS = {
   discoverRepositories: "DISCOVER_REPOSITORIES",
   pinSnapshot: "PIN_SNAPSHOT",
   retrieveArchive: "RETRIEVE_ARCHIVE",
+  readSource: "READ_SOURCE",
   rotate: "ROTATE",
   revoke: "REVOKE",
 } as const;

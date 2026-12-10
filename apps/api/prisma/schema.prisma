@@ -2533,6 +2533,7 @@ enum RuleDecisionApplicability {
 enum RuleDecisionComplianceOutcome {
   COMPLIANT
   NON_COMPLIANT
+  INSUFFICIENT_EVIDENCE
 }
 
 enum AssessmentArtifactKind {

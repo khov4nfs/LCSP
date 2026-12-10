@@ -1251,6 +1251,7 @@ def _derive_observed_verdict(client: _BenchmarkRuntimeClient, run_result: dict[s
     Business rules:
     - Inspects client.lifecycle_state, latest per-rule entries in client.decisions, and run_result['state'] only.
     - Aggregates multi-rule COMPLETE decisions so any latest NON_COMPLIANT rule yields APPLICABLE_NON_COMPLIANT.
+    - Otherwise any latest INSUFFICIENT_EVIDENCE rule yields UNRESOLVED: compliant rules never hide an unsettled one.
 
     Execution flow:
     1. Check WAITING_FOR_HUMAN, BLOCKED, or FAILED/PAUSED without final report.
@@ -1278,6 +1279,8 @@ def _derive_observed_verdict(client: _BenchmarkRuntimeClient, run_result: dict[s
     latest_decisions = list(latest_by_rule.values())
     if any(d.get("compliance") == "NON_COMPLIANT" for d in latest_decisions):
         return "APPLICABLE_NON_COMPLIANT"
+    if any(d.get("compliance") == "INSUFFICIENT_EVIDENCE" for d in latest_decisions):
+        return "UNRESOLVED"
     if all(d.get("applicability") == "NOT_APPLICABLE" for d in latest_decisions):
         return "NOT_APPLICABLE"
     if any(d.get("compliance") == "COMPLIANT" for d in latest_decisions):

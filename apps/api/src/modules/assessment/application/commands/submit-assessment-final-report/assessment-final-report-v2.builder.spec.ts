@@ -2,6 +2,7 @@ import {
   RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_CRITERION_OUTCOMES,
+  RULE_DECISION_GAP_KINDS,
   RULE_DECISION_REFERENCE_TYPES,
   ruleDecisionSchema,
 } from "@lcsp/contracts/assessment";
@@ -28,9 +29,14 @@ const commit = "a".repeat(40);
 const hash = `sha256:${"b".repeat(64)}`;
 
 function buildInput(
-  options: { notApplicable?: boolean; missingLocator?: boolean } = {},
+  options: {
+    notApplicable?: boolean;
+    missingLocator?: boolean;
+    insufficientEvidence?: boolean;
+  } = {},
 ) {
   const notApplicable = options.notApplicable ?? false;
+  const insufficientEvidence = options.insufficientEvidence ?? false;
   const decision = ruleDecisionSchema.parse({
     assessmentRuleId: "RULE-1",
     assessmentRuleVersion: "v1",
@@ -63,7 +69,9 @@ function buildInput(
       : [
           {
             criterionId: "CRIT-1",
-            outcome: RULE_DECISION_CRITERION_OUTCOMES.MET,
+            outcome: insufficientEvidence
+              ? RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED
+              : RULE_DECISION_CRITERION_OUTCOMES.MET,
             rationale: "Accepted criterion rationale.",
             references: [
               {
@@ -71,11 +79,22 @@ function buildInput(
                 evidenceId,
               },
             ],
+            ...(insufficientEvidence
+              ? {
+                  gap: {
+                    kind: RULE_DECISION_GAP_KINDS.NOT_FOUND,
+                    missingInformation: "How long records are retained",
+                    attempts: ["Searched the source tree for retention jobs"],
+                  },
+                }
+              : {}),
           },
         ],
     compliance: notApplicable
       ? null
-      : RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
+      : insufficientEvidence
+        ? RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE
+        : RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
   });
   const sourceChunk = {
     id: "chunk-1",
@@ -246,6 +265,15 @@ describe("buildAssessmentFinalReportV2", () => {
     expect(report.ruleDetails[0].evidenceIds).toEqual([]);
     expect(report.factIndex[0].evidenceIds).toEqual([evidenceId]);
     expect(report.outcomeSummary.notApplicable).toBe(1);
+  });
+
+  it("refuses to misstate a rule the auditor could not settle, because a v2 summary has no bucket for it", async () => {
+    await expect(
+      buildAssessmentFinalReportV2({
+        assessmentId,
+        ...buildInput({ insufficientEvidence: true }),
+      }),
+    ).rejects.toThrow("INSUFFICIENT_EVIDENCE");
   });
 
   it("rejects repository evidence without a canonical safe locator", async () => {

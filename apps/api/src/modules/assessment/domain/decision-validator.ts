@@ -3,6 +3,7 @@ import {
   RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_BASIS_FINDINGS,
   RULE_DECISION_BASIS_KINDS,
+  RULE_DECISION_CRITERION_OUTCOMES,
   RULE_DECISION_REFERENCE_TYPES,
   ruleDecisionReferences,
   type ApplicabilityConditionLogic,
@@ -116,11 +117,13 @@ export function evidenceBelongsToPinnedSet(
  * Business rules:
  * - Rule identity/version, repository/source pins, criteria and accepted evidence/fact references must match the persisted authority.
  * - A decision revision normally matches the current case; an older revision is accepted only when the caller has independently verified its complete normalized dependency graph.
+ * - A NOT_DETERMINED criterion is the auditor's conclusion that bounded investigation could not settle it; it must cite recorded search coverage, so an abstention always carries proof that the search happened.
  * Execution flow:
- * 1. Check exact identities, applicability-basis structure and all referenced evidence and
- *   facts, collecting individual validation failures.
+ * 1. Check exact identities, applicability-basis structure, the search coverage behind every undetermined
+ *   criterion and all referenced evidence and facts, collecting individual validation failures.
  * Failure cases:
- * - Missing, stale, rejected or incomplete references produce typed failures.
+ * - Missing, stale, rejected or incomplete references produce typed failures; an undetermined criterion without
+ *   a search-coverage reference produces ABSTENTION_COVERAGE_REQUIRED against the criterion ID.
  * Side effects:
  * - None; the stored case and model-authored conclusions remain unchanged.
  *   DETERMINISTIC_GUARD: Applicability, compliance, rationale and factual sufficiency remain
@@ -205,6 +208,26 @@ export function validateRuleDecision(
 
   if (context.rule) {
     validateApplicabilityBasis(decision, context.rule.declaredElements, fail);
+  }
+
+  // An undetermined criterion is a conclusion that bounded investigation could not settle it, so it must cite the
+  // recorded search coverage that proves the search happened (completeness of that coverage is checked below).
+  for (const criterion of decision.criteria) {
+    if (
+      criterion.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED &&
+      !criterion.references.some(
+        (reference) =>
+          reference.type ===
+            RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE &&
+          context.evidence.get(reference.evidenceId)?.type ===
+            ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
+      )
+    ) {
+      fail(
+        DECISION_VALIDATION_FAILURE_CODES.ABSTENTION_COVERAGE_REQUIRED,
+        criterion.criterionId,
+      );
+    }
   }
 
   const references = ruleDecisionReferences(decision);

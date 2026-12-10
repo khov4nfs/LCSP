@@ -1,3 +1,9 @@
+import type { SearchCoverageMatch } from "@lcsp/contracts/assessment-domain";
+import type {
+  RuleDecisionCriterionOutcome,
+  RuleDecisionGap,
+} from "@lcsp/contracts/assessment";
+
 export type LegalRuleIdentity = {
   concept: string;
   assessmentRuleId: string;
@@ -29,9 +35,11 @@ export type LegalRuleApplicability = {
 
 export type LegalRuleCriterion = {
   criterionId: string;
-  outcome: string;
+  outcome: RuleDecisionCriterionOutcome;
   rationale: string;
   referencesCount: number;
+  /** What the auditor could not establish for this criterion; present only when the criterion was not determined. */
+  gap?: RuleDecisionGap;
 };
 
 export type LegalRuleObligation = {
@@ -47,6 +55,19 @@ export type LegalRuleCompliance = {
   isUnfavourable: boolean;
 };
 
+/** The question the system asked and what the customer replied, for evidence that is a customer answer. */
+export type LegalRuleHumanExchange = {
+  question: string;
+  /** What the repository could not establish, which is why the system asked; null when not recorded. */
+  neededFact: string | null;
+  /** What the system checked before asking. */
+  checked: string[];
+  /** What the answer decides. */
+  impact: string[];
+  /** The reply as the customer saw it (choice labels for choice questions); null when none was recorded. */
+  answer: string | null;
+};
+
 export type LegalRuleEvidenceItem = {
   evidenceId: string;
   type: string;
@@ -58,8 +79,16 @@ export type LegalRuleEvidenceItem = {
   excerpt: string | null;
   role: string;
   supportedCriterionId: string | null;
-  queries: Array<{ tool: string; query: string; resultCount: number }> | null;
+  queries: Array<{
+    tool: string;
+    query: string;
+    resultCount: number;
+    matches?: SearchCoverageMatch[];
+  }> | null;
+  /** Needed to read the code behind a location; absent when the evidence record is missing. */
+  assessmentId?: string;
   scopes: string[] | null;
+  exchange?: LegalRuleHumanExchange;
 };
 
 export type LegalRuleSynthesis = {

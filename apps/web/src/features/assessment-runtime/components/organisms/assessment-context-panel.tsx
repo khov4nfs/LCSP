@@ -127,12 +127,22 @@ export function AssessmentContextPanel({
     (d) =>
       d.decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
   ).length;
+  // Rules the auditor could not settle are counted on their own so the meter and chips add up to the applicable total.
+  const insufficientEvidenceCount = applicableDecisions.filter(
+    (d) =>
+      d.decision.compliance ===
+      RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE,
+  ).length;
   const totalApplicable = applicableDecisions.length;
 
   const nonCompliantPct =
     totalApplicable > 0 ? (nonCompliantCount / totalApplicable) * 100 : 0;
   const compliantPct =
     totalApplicable > 0 ? (compliantCount / totalApplicable) * 100 : 0;
+  const insufficientEvidencePct =
+    totalApplicable > 0
+      ? (insufficientEvidenceCount / totalApplicable) * 100
+      : 0;
 
   // Setup Bidirectional Scrollspy
   useEffect(() => {
@@ -315,6 +325,12 @@ export function AssessmentContextPanel({
                     className="bg-emerald-500 transition-all"
                   />
                 )}
+                {insufficientEvidencePct > 0 && (
+                  <div
+                    style={{ width: `${insufficientEvidencePct}%` }}
+                    className="bg-amber-500 transition-all"
+                  />
+                )}
               </div>
 
               {/* Scannable Status Chips */}
@@ -339,6 +355,16 @@ export function AssessmentContextPanel({
                     </span>
                   </span>
                 )}
+                {insufficientEvidenceCount > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/60">
+                    <AlertTriangleIcon className="size-3" aria-hidden="true" />
+                    <span>
+                      {copy("context.riskSummaryInsufficientEvidence", {
+                        count: insufficientEvidenceCount,
+                      })}
+                    </span>
+                  </span>
+                )}
               </div>
             </div>
 
@@ -359,6 +385,9 @@ export function AssessmentContextPanel({
                 const isNonCompliant =
                   record.decision.compliance ===
                   RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT;
+                const isInsufficientEvidence =
+                  record.decision.compliance ===
+                  RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE;
 
                 const isActive = activeDecisionId === record.decisionId;
 
@@ -451,7 +480,13 @@ export function AssessmentContextPanel({
                             className="size-3"
                             aria-hidden="true"
                           />
-                          <span>{copy("context.undeterminedBadge")}</span>
+                          <span>
+                            {copy(
+                              isInsufficientEvidence
+                                ? "context.insufficientEvidenceBadge"
+                                : "context.undeterminedBadge",
+                            )}
+                          </span>
                         </span>
                       )}
 

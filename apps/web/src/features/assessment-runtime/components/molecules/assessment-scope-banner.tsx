@@ -25,7 +25,7 @@ interface ScopeMetric {
  * - With zero rules the banner shows `0 / 0` and an empty bar instead of dividing by zero.
  * Execution flow:
  * 1. Show `rules with a compliance result / total rules` as the headline.
- * 2. Show compliant, non-compliant, needs-information and not-requested counts in separate columns.
+ * 2. Show compliant, non-compliant, insufficient-evidence (only when present), needs-information and not-requested counts in separate columns.
  * 3. Draw one proportional bar segment per non-empty outcome.
  * Failure cases:
  * - A zero total renders no bar segments.
@@ -58,6 +58,17 @@ export function AssessmentScopeBanner({
       count: summary.nonCompliant,
       color: "var(--outcome-non-compliant)",
     },
+    // A rule the auditor could not settle is a result of its own: counted, labelled, never folded into compliant.
+    ...(summary.insufficientEvidence
+      ? [
+          {
+            key: "insufficientEvidence",
+            labelKey: "previousInsufficientEvidence",
+            count: summary.insufficientEvidence,
+            color: "var(--outcome-unresolved)",
+          },
+        ]
+      : []),
     // Give accepted decisions without a compliance verdict their own metric.
     ...(summary.otherResults ? [{
       key: "otherResults",

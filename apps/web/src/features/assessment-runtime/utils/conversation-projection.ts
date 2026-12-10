@@ -668,6 +668,28 @@ function normalizeEvents(
   );
 }
 
+/**
+ * Business purpose: Close a completed assessment with one customer-readable tally of what was evaluated and how each
+ * rule ended, so the final message always adds up and an unsettled rule is never hidden inside the compliant count.
+ *
+ * Business rules:
+ * - Only accepted decisions count; superseded or rejected records never appear in the totals.
+ * - A rule is counted by what the auditor decided: compliant, non-compliant, not applicable, or insufficient evidence
+ *   (the auditor looked and could not establish the answer). Insufficient evidence is its own count, never folded into
+ *   compliant, non-compliant or not applicable.
+ * - The report link is the one active final report, if the report has been produced.
+ *
+ * Execution flow:
+ * 1. Keep the accepted decision records of the assessment case.
+ * 2. Find the active final report artifact, if any.
+ * 3. Count the records by compliance outcome and applicability and attach the report id.
+ *
+ * Failure cases:
+ * - A case with no decisions or no report yields zero counts and no report id rather than an error.
+ *
+ * Side effects:
+ * - None; pure projection of the fetched assessment detail.
+ */
 function completionTurn(
   input: ConversationInput,
   sequence: number,
@@ -700,6 +722,11 @@ function completionTurn(
       (record) =>
         record.decision.applicability ===
         RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE,
+    ).length,
+    insufficientEvidence: records.filter(
+      (record) =>
+        record.decision.compliance ===
+        RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE,
     ).length,
     reportArtifactId: report?.artifactId ?? null,
   };

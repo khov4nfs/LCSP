@@ -561,6 +561,25 @@ def test_coverage_is_recorded_per_repository_from_the_executed_trace(tmp_path) -
     assert by_key["api"]["inspectedEntryPoints"] == []
 
 
+def test_coverage_keeps_where_each_search_pointed_inside_its_own_repository(tmp_path) -> None:
+    run, client = multi_run(tmp_path)
+    run.trace.on_tool_start({"name": "search_code_text"}, "{}", run_id="1", inputs={"pattern": "charge"})
+    run.trace.on_tool_end(
+        "results: 3  (cols: qn label file lines matches)\n"
+        "  a Function web/src/consent.ts 1-3 \"3\"\n"
+        "  b Function api/services/billing/charge.py 1-3 \"3\"\n"
+        "  c Function api/src/consent.ts 1-3 \"3\"\n",
+        run_id="1",
+    )
+
+    tools_of(run)["record_search_coverage"].invoke({})
+
+    queries = {body["repositoryKey"]: body["queries"][0] for body in client.evidence}
+    assert queries["web"]["matches"] == [{"path": "src/consent.ts", "startLine": 3, "endLine": 3}]
+    # The api repository is limited to services/billing, so its match outside that folder is not recorded.
+    assert queries["api"]["matches"] == [{"path": "services/billing/charge.py", "startLine": 3, "endLine": 3}]
+
+
 def test_a_search_from_the_filesystem_root_covers_every_pinned_repository(tmp_path) -> None:
     run, client = multi_run(tmp_path)
     trace(run, "grep", {"pattern": "consent"})

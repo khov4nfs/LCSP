@@ -4,8 +4,6 @@ import {
   AGENTIC_ASSESSMENT_EVENT_TYPES,
   ASSESSMENT_ERROR_CODES,
   ASSESSMENT_EVENT_ACTOR_TYPES,
-  RULE_DECISION_APPLICABILITIES,
-  RULE_DECISION_COMPLIANCE_OUTCOMES,
 } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_ARTIFACT_KINDS,
@@ -18,6 +16,7 @@ import {
 import {
   assessmentFinalReportV3Schema,
   assessmentFinalReportV4Schema,
+  countReportOutcomes,
   deriveAutomaticReportRiskAssessment,
   UNASSESSED_REPORT_RISK_SNAPSHOT,
   type AssessmentFinalReportV3,
@@ -71,9 +70,11 @@ const MAX_REVISION_RETRIES = 2;
  *
  * Business rules:
  * - State exact evaluated vs. total rule counts and outcome totals without emitting unresolved sentinel tokens.
+ * - Rules the auditor could not settle are reported as "not determined (insufficient evidence)" so they are never
+ *   folded into the compliant or non-compliant totals; the clause appears only when such rules exist.
  *
  * Execution flow:
- * 1. Summarize outcome counts across evaluated decisions.
+ * 1. Summarize outcome counts across evaluated decisions, adding the undetermined count only when present.
  * 2. Distinguish full coverage from partial coverage using plain prose.
  *
  * Failure cases:
@@ -82,14 +83,20 @@ const MAX_REVISION_RETRIES = 2;
  * Side effects:
  * - Pure read-only formatting without persistence or state changes.
  */
-function buildCustomerReportSummary(input: {
+export function buildCustomerReportSummary(input: {
   evaluatedRulesCount: number;
   totalRulesCount: number;
   compliantCount: number;
   nonCompliantCount: number;
   notApplicableCount: number;
+  insufficientEvidenceCount: number;
 }): string {
-  const counts = `${input.compliantCount} compliant, ${input.nonCompliantCount} non-compliant, ${input.notApplicableCount} not applicable`;
+  // The undetermined count is stated only when present, so older wording is unchanged for settled assessments.
+  const undetermined =
+    input.insufficientEvidenceCount > 0
+      ? `, ${input.insufficientEvidenceCount} not determined (insufficient evidence)`
+      : "";
+  const counts = `${input.compliantCount} compliant, ${input.nonCompliantCount} non-compliant, ${input.notApplicableCount} not applicable${undetermined}`;
   if (input.evaluatedRulesCount >= input.totalRulesCount) {
     return `Compliance assessment report covering ${input.evaluatedRulesCount} evaluated rules (${counts}).`;
   }
@@ -269,33 +276,20 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
         const totalRulesCount = await tx.assessmentRule.count({
           where: { ruleSetVersionId: snapshot.pins.ruleSetVersionId },
         });
-        let compliantCount = 0;
-        let nonCompliantCount = 0;
-        let notApplicableCount = 0;
-        for (const entry of snapshot.decisions) {
-          if (
-            entry.decision.applicability ===
-            RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE
-          ) {
-            notApplicableCount += 1;
-          } else if (
-            entry.decision.compliance ===
-            RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT
-          ) {
-            compliantCount += 1;
-          } else {
-            nonCompliantCount += 1;
-          }
-        }
+        // One total classification: an unsettled rule is counted on its own, never as non-compliant.
+        const outcomeCounts = countReportOutcomes(
+          snapshot.decisions.map((entry) => entry.decision),
+        );
 
         const request: SubmitAssessmentFinalReportRequest = {
           kind: ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT,
           summary: buildCustomerReportSummary({
             evaluatedRulesCount: snapshot.decisions.length,
             totalRulesCount,
-            compliantCount,
-            nonCompliantCount,
-            notApplicableCount,
+            compliantCount: outcomeCounts.applicableCompliant,
+            nonCompliantCount: outcomeCounts.applicableNonCompliant,
+            notApplicableCount: outcomeCounts.notApplicable,
+            insufficientEvidenceCount: outcomeCounts.insufficientEvidence,
           }),
           findings: snapshot.decisions.map((item) => ({
             assessmentRuleId: item.decision.assessmentRuleId,

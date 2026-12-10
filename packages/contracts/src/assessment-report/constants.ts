@@ -15,10 +15,25 @@ export const ASSESSMENT_REPORT_OUTCOME_BUCKETS = {
   applicableCompliant: "APPLICABLE_COMPLIANT",
   applicableNonCompliant: "APPLICABLE_NON_COMPLIANT",
   notApplicable: "NOT_APPLICABLE",
+  insufficientEvidence: "INSUFFICIENT_EVIDENCE",
 } as const;
 
 export type AssessmentReportOutcomeBucket =
   (typeof ASSESSMENT_REPORT_OUTCOME_BUCKETS)[keyof typeof ASSESSMENT_REPORT_OUTCOME_BUCKETS];
+
+/**
+ * The one-line headline of a report summary. "No non-compliant findings" is only claimed when no rule is
+ * undetermined either; otherwise the headline says that some rules could not be settled.
+ */
+export const ASSESSMENT_REPORT_SUMMARY_STATEMENTS = {
+  NO_NON_COMPLIANT_FINDINGS: "NO_NON_COMPLIANT_FINDINGS",
+  NON_COMPLIANT_FINDINGS_PRESENT: "NON_COMPLIANT_FINDINGS_PRESENT",
+  NO_NON_COMPLIANT_FINDINGS_WITH_UNDETERMINED_RULES:
+    "NO_NON_COMPLIANT_FINDINGS_WITH_UNDETERMINED_RULES",
+} as const;
+
+export type AssessmentReportSummaryStatement =
+  (typeof ASSESSMENT_REPORT_SUMMARY_STATEMENTS)[keyof typeof ASSESSMENT_REPORT_SUMMARY_STATEMENTS];
 
 export const ASSESSMENT_REPORT_REFERENCE_ORIGINS = {
   decision: "DECISION",

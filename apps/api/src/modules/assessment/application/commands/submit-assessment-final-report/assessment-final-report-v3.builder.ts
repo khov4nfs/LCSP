@@ -9,7 +9,6 @@ import {
   type SubmitAssessmentFinalReportRequest,
 } from "@lcsp/contracts/assessment-domain";
 import {
-  RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_REFERENCE_TYPES,
 } from "@lcsp/contracts/assessment";
@@ -22,6 +21,7 @@ import {
   ASSESSMENT_REPORT_V3_LIMITS,
   ASSESSMENT_REPORT_V3_REFERENCE_ORIGINS,
   assessmentFinalReportV3Schema,
+  countReportOutcomes,
   searchCoverageRecordSchemaV3,
   type AssessmentFinalReportV3,
   type AssessmentReportActionPriority,
@@ -876,6 +876,8 @@ export async function buildAssessmentFinalReportParts(
         origin: ASSESSMENT_REPORT_V3_REFERENCE_ORIGINS.criterion,
         reference,
       })),
+      // A criterion the auditor could not settle names its gap, so the report can say what is missing.
+      ...(criterion.gap ? { gap: criterion.gap } : {}),
     }));
 
     const applicabilityBasisReferences = (
@@ -1103,11 +1105,15 @@ export async function buildAssessmentFinalReportParts(
   }> = [];
 
   for (const [ruleIndex, rule] of ruleDetails.entries()) {
+    // A proven violation is urgent; an unsettled rule needs follow-up to be settled; a compliant rule is routine.
     const priority =
       rule.decision.compliance ===
       RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT
         ? ASSESSMENT_REPORT_ACTION_PRIORITIES.HIGH
-        : ASSESSMENT_REPORT_ACTION_PRIORITIES.LOW;
+        : rule.decision.compliance ===
+            RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE
+          ? ASSESSMENT_REPORT_ACTION_PRIORITIES.MEDIUM
+          : ASSESSMENT_REPORT_ACTION_PRIORITIES.LOW;
 
     for (const [recIndex] of rule.narrative.recommendations.entries()) {
       allHighlightItems.push({
@@ -1134,29 +1140,11 @@ export async function buildAssessmentFinalReportParts(
     items: allHighlightItems.slice(0, includedCount),
   };
 
-  const outcomeSummary = ruleDetails.reduce(
-    (summary, rule) => {
-      if (
-        rule.decision.applicability ===
-        RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE
-      ) {
-        summary.notApplicable += 1;
-      } else if (
-        rule.decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT
-      ) {
-        summary.applicableCompliant += 1;
-      } else {
-        summary.applicableNonCompliant += 1;
-      }
-      return summary;
-    },
-    {
-      totalRules: ruleDetails.length,
-      applicableCompliant: 0,
-      applicableNonCompliant: 0,
-      notApplicable: 0,
-    },
-  );
+  // One total classification: a rule the auditor could not settle is counted on its own, never as non-compliant.
+  const outcomeSummary = {
+    totalRules: ruleDetails.length,
+    ...countReportOutcomes(ruleDetails.map((rule) => rule.decision)),
+  };
 
   return {
     multi,

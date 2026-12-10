@@ -7,6 +7,7 @@ import {
   VN_HIGH_RISK_CATALOGUE,
   VN_RISK_PREDICATE_FINDINGS,
 } from "@lcsp/contracts/assessment-report";
+import type { RuleDecisionGapKind } from "@lcsp/contracts/assessment";
 import {
   RESPONSE_LANGUAGES,
   type ResponseLanguage,
@@ -373,6 +374,7 @@ export type TemplateCopy = {
   };
   summary11Heading: string;
   conclusionNonCompliant: string;
+  conclusionInsufficientEvidence: string;
   conclusionCompliant: string;
   summary12Heading: string;
   summary12Headers: [string, string];
@@ -480,6 +482,12 @@ export type TemplateCopy = {
   conditionMetLabel: string;
   noFactsOrEvidenceText: string;
   criteriaTableHeaders: [string, string, string];
+  /** Labels for a criterion the auditor could not settle; keyed by every gap kind so none can render unlabeled. */
+  criterionGap: {
+    missingInformation: string;
+    attempts: string;
+    kinds: Record<RuleDecisionGapKind, string>;
+  };
   riskMetaLabels: {
     statusOrLevel: string;
     exposure: string;
@@ -498,6 +506,7 @@ export type TemplateCopy = {
   actionEmpty: string;
   conclusion81Heading: string;
   conclusion81Compliant: string;
+  conclusion81InsufficientEvidence: string;
   conclusion81NonCompliant: string;
   conclusion82Heading: string;
   conclusion83Heading: string;
@@ -623,6 +632,8 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
     summary11Heading: "1.1. Kết luận đánh giá",
     conclusionNonCompliant:
       "Phát hiện các vấn đề cần khắc phục trong phạm vi khảo sát.",
+    conclusionInsufficientEvidence:
+      "Chưa ghi nhận nghĩa vụ áp dụng chưa đáp ứng trong phạm vi khảo sát; tuy nhiên một số nghĩa vụ chưa đủ chứng cứ để kết luận.",
     conclusionCompliant:
       "Chưa ghi nhận nghĩa vụ áp dụng chưa đáp ứng trong phạm vi khảo sát.",
     summary12Heading: "1.2. Kết quả theo nghĩa vụ",
@@ -798,6 +809,14 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
     conditionMetLabel: "Đáp ứng tiêu chí",
     noFactsOrEvidenceText: "Không có chứng cứ kỹ thuật liên kết.",
     criteriaTableHeaders: ["Tiêu chí đánh giá", "Kết quả", "Giải trình"],
+    criterionGap: {
+      missingInformation: "Thông tin còn thiếu:",
+      attempts: "Đã thử:",
+      kinds: {
+        NOT_OBSERVABLE: "Không thể quan sát được từ mã nguồn",
+        NOT_FOUND: "Không tìm thấy trong phạm vi đã khảo sát",
+      },
+    },
     riskMetaLabels: {
       statusOrLevel: "Mức độ / trạng thái",
       exposure: "Khả năng xảy ra / Phơi nhiễm",
@@ -826,6 +845,8 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
     conclusion81Heading: "8.1. Kết luận cuối cùng",
     conclusion81Compliant:
       "Trong phạm vi mã nguồn và chứng cứ được khảo sát, các nghĩa vụ áp dụng đã ghi nhận đều đáp ứng; không tự suy diễn ra ngoài phạm vi.",
+    conclusion81InsufficientEvidence:
+      "Trong phạm vi mã nguồn và chứng cứ được khảo sát, chưa ghi nhận nghĩa vụ áp dụng chưa đáp ứng; tuy nhiên một số nghĩa vụ chưa đủ chứng cứ để kết luận đáp ứng hay chưa đáp ứng, nên chưa thể xác nhận toàn bộ nghĩa vụ đã được đáp ứng. Các nghĩa vụ này cần được bổ sung chứng cứ hoặc thông tin trước khi vận hành chính thức.",
     conclusion81NonCompliant:
       "Hệ thống tồn tại nghĩa vụ chưa đáp ứng cần được xử lý theo Mục VII trước khi vận hành chính thức.",
     conclusion82Heading: "8.2. Giới hạn của kết luận",
@@ -990,6 +1011,8 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
     summary11Heading: "1.1. Evaluation Verdict",
     conclusionNonCompliant:
       "Compliance gaps requiring remediation were identified within inspected scope.",
+    conclusionInsufficientEvidence:
+      "No non-compliant applicable obligations were recorded within inspected scope, but some obligations could not be determined from the available evidence.",
     conclusionCompliant:
       "No non-compliant applicable obligations were recorded within inspected scope.",
     summary12Heading: "1.2. Outcome by Obligation",
@@ -1178,6 +1201,14 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
     conditionMetLabel: "Triggered / Applicable",
     noFactsOrEvidenceText: "No linked technical evidence recorded.",
     criteriaTableHeaders: ["Criterion", "Outcome", "Rationale"],
+    criterionGap: {
+      missingInformation: "Missing information:",
+      attempts: "Attempted:",
+      kinds: {
+        NOT_OBSERVABLE: "Cannot be observed from the source code",
+        NOT_FOUND: "Not found within the inspected scope",
+      },
+    },
     riskMetaLabels: {
       statusOrLevel: "Level / Status",
       exposure: "Exposure / Likelihood",
@@ -1206,6 +1237,8 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
     conclusion81Heading: "8.1. Final Conclusion",
     conclusion81Compliant:
       "All applicable obligations within the inspected repository scope were determined compliant; no claims extend beyond scope.",
+    conclusion81InsufficientEvidence:
+      "No applicable obligation within the inspected repository scope was recorded as non-compliant; however, some obligations could not be determined from the available evidence, so full compliance cannot be confirmed. Those obligations need additional evidence or information prior to general release.",
     conclusion81NonCompliant:
       "Applicable compliance gaps identified within inspected scope require remediation per Section VII prior to general release.",
     conclusion82Heading: "8.2. Scope Limitations",
