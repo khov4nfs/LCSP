@@ -59,12 +59,12 @@ def test_dispatch_runtime_groups_support_capabilities() -> None:
         "tracing.py",
     }
 
-    # New capability layout: Codebase Memory graph tools, subject repository
+    # New capability layout: Graphify graph tools, subject repository
     # root guard, and governed submit_rule_assessment tools.
-    from tools.common.codebase_memory_graph import CODEBASE_MEMORY_GRAPH_TOOLS
+    from tools.common.graphify_graph import GRAPHIFY_GRAPH_TOOLS
     from tools.common.capabilities.platform import subject_repository_tools
 
-    assert {getattr(tool, "name", "") for tool in CODEBASE_MEMORY_GRAPH_TOOLS} == {
+    assert {getattr(tool, "name", "") for tool in GRAPHIFY_GRAPH_TOOLS} == {
         "search_code_graph",
         "trace_call_path",
         "search_code_text",

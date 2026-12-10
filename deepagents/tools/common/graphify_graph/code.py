@@ -165,14 +165,14 @@ def get_repository_architecture(aspects: list[str] | None = None) -> str:
     return _query("repository architecture " + " ".join(aspects or ["entry points packages modules routes"]), limit=20)
 
 
-# Stable module import contract for the instruction inventory; no legacy engine invocation.
-CODEBASE_MEMORY_GRAPH_TOOLS = [
+# Stable public tool names are independent of the retrieval engine.
+GRAPHIFY_GRAPH_TOOLS = [
     search_code_graph,
     trace_call_path,
     search_code_text,
     get_repository_architecture,
 ]
-CODEBASE_MEMORY_GRAPH_GUIDANCE = (
+GRAPHIFY_GRAPH_GUIDANCE = (
     "Use Graphify for candidate source locations and static relationships, then "
     "native grep/read_file to verify exact source and counterevidence. Missing "
     "or truncated results never establish absence or runtime reachability."
