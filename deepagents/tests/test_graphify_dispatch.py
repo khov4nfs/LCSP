@@ -41,3 +41,15 @@ def test_graph_query_cannot_choose_another_index():
         assert active.identity.graph_path in commands[0]
         assert graph.trace_call_path.invoke({"function_name": "consent"}).startswith("Resolve exact")
     assert len(commands) == 1
+
+
+def test_graphify_trace_preserves_partial_coverage(monkeypatch):
+    active = receipt("pin")
+    monkeypatch.setattr(graph, "trace_graphify", lambda *a, **kw: {
+        "status": "CANDIDATES", "callers": ["api.py:run"], "callees": ["sdk.py:invoke"], "truncated": True,
+    })
+    with index.activate_graphify_index(active, SimpleNamespace(), sandbox.SINGLE_REPOSITORY_LAYOUT):
+        output = graph.trace_call_path.invoke({"function_name": "app.py:predict", "direction": "inbound"})
+    assert 'Graphify trace: {"status": "CANDIDATES"' in output
+    assert "api.py:run" in output and "sdk.py:invoke" not in output
+    assert "[truncated; narrow the trace]" in output

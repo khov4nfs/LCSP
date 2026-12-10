@@ -116,6 +116,22 @@ def _result_count(output: Any) -> int:
         return 0
     if "Graphify status: CANDIDATES" in text.splitlines():
         return sum(line.startswith("NODE ") for line in text.splitlines())
+    # A structured call trace counts candidate source coordinates, not prose
+    # lines. Malformed or truncated JSON is not affirmative coverage.
+    for line in text.splitlines():
+        if line.startswith("Graphify trace: "):
+            try:
+                trace = json.loads(line.removeprefix("Graphify trace: "))
+            except ValueError:
+                return 0
+            if not isinstance(trace, dict) or trace.get("status") != "CANDIDATES":
+                return 0
+            candidates = {
+                row for key in ("callers", "callees")
+                for row in (trace.get(key) if isinstance(trace.get(key), list) else [])
+                if isinstance(row, str)
+            }
+            return len(candidates)
     if graph_count := re.match(r"^results: (\d+)\s+\(cols: file lines\)", text):
         return int(graph_count.group(1))
     if text.startswith("Codebase Memory ") and (
@@ -150,7 +166,7 @@ def _is_truncated(text: str) -> bool:
     ):
         return True
     lowered = text.lower()
-    if re.search(r"\b(?:truncated|has[_ ]?more)\s*[:=]\s*(?:true|1|yes)\b", lowered):
+    if re.search(r'\b(?:truncated|has[_ ]?more)"?\s*[:=]\s*(?:true|1|yes)\b', lowered):
         return True
     return any(
         marker in lowered
@@ -303,8 +319,8 @@ class SearchTrace(BaseCallbackHandler):
         if matches := match_locations(entry["tool"], entry.get("args") or {}, text):
             entry["matches"] = matches
         entry["truncated"] = _is_truncated(text)
-        entry["failed"] = text.startswith("Graph or source retrieval unavailable;") or (
-            "Codebase Memory " in text and (" is unavailable:" in text or " failed:" in text)
+        entry["failed"] = text.strip().startswith("Graph or source retrieval unavailable;") or (
+            text.strip().startswith("Codebase Memory ") and (" is unavailable:" in text or " failed:" in text)
         )
         self.record(entry)
         status = "FAILED" if entry["failed"] else "TRUNCATED" if entry["truncated"] else "COMPLETED"

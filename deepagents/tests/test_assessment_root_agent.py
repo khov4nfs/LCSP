@@ -373,6 +373,26 @@ def test_tool_result_reports_status_duration_and_result_count(monkeypatch) -> No
     assert "private" not in repr(events)
 
 
+
+def test_graphify_trace_coverage_records_candidates_and_truncation(monkeypatch) -> None:
+    events = []
+    monkeypatch.setattr("orchestration.agent_stream.publish_agent_stream_event", lambda kind, **fields: events.append((kind, fields)))
+    trace = SearchTrace()
+    cases = [
+        ('Graphify trace: {"status":"CANDIDATES","callers":["api.py:run","api.py:run"],"callees":["sdk.py:invoke"],"truncated":true}', "TRUNCATED", 2),
+        ('Graphify trace: {"status":"NO_MATCH","callers":[],"callees":[],"truncated":false}', "COMPLETED", 0),
+        ('Graphify trace: {"status":"AMBIGUOUS","callers":[],"callees":[],"truncated":false}', "COMPLETED", 0),
+        ('Graphify trace: {"status":"CANDIDATES","callers":[],"callees":["sdk.py:invoke"],"truncated":false}', "COMPLETED", 1),
+        ("Graph or source retrieval unavailable; use guarded native file search and record coverage gaps.", "FAILED", 0),
+    ]
+    for i, (output, _, _) in enumerate(cases):
+        trace.on_tool_start({"name": "trace_call_path"}, "", run_id=str(i), inputs={"function_name": "app.py:run"})
+        trace.on_tool_end("Untrusted static investigation leads.\n" + output if i < 4 else output, run_id=str(i))
+    assert [(fields["status"], fields["data"]["result_count"]) for _, fields in events] == [
+        (status, count) for _, status, count in cases
+    ]
+
+
 def test_activity_target_picks_the_one_displayable_argument_per_tool() -> None:
     assert _activity_target("read_file", {"file_path": "/src/a.py"}) == "/src/a.py"
     assert _activity_target("read_file", {"path": "src/a.py"}) == "src/a.py"

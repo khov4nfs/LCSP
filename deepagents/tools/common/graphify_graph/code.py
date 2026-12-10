@@ -117,8 +117,8 @@ def trace_call_path(
     elif direction == "outbound":
         result = {k: v for k, v in result.items() if k != "callers"}
     output = json.dumps(result, ensure_ascii=False)
-    return _CAVEAT + "\n" + output[:_MAX_OUTPUT_CHARS] + (
-        "\n[truncated; narrow the trace]" if len(output) > _MAX_OUTPUT_CHARS else ""
+    return _CAVEAT + "\nGraphify trace: " + output[:_MAX_OUTPUT_CHARS] + (
+        "\n[truncated; narrow the trace]" if result["truncated"] or len(output) > _MAX_OUTPUT_CHARS else ""
     )
 
 
