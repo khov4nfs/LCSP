@@ -698,9 +698,21 @@ export const RISK_PHASE_STATES = {
   STARTED: "STARTED",
   COMPLETED: "COMPLETED",
 } as const;
+// Why a submitted risk pass was refused, so the Root repairs it instead of resubmitting it.
+export const RISK_PHASE_REJECTION_REASONS = {
+  TOKEN_MISMATCH: "TOKEN_MISMATCH",
+  INVALID_CATALOGUE_ROWS: "INVALID_CATALOGUE_ROWS",
+  FINDINGS_MISMATCH: "FINDINGS_MISMATCH",
+} as const;
 export const assessmentCompletionGateResultSchema = z.strictObject({
   riskPhase: z
-    .strictObject({ state: z.enum(RISK_PHASE_STATES), token: sha256Schema })
+    .strictObject({
+      state: z.enum(RISK_PHASE_STATES),
+      token: sha256Schema,
+      // Sent while STARTED: `findings` must name exactly these rules, so empty means [].
+      expectedFindingRuleIds: z.array(identifierSchema).optional(),
+      rejection: z.enum(RISK_PHASE_REJECTION_REASONS).optional(),
+    })
     .optional(),
   lifecycleState: assessmentLifecycleStateSchema,
   blockers: z.array(assessmentCompletionBlockerSchema),
