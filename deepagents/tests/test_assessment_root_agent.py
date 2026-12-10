@@ -3809,6 +3809,67 @@ def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_revie
     assert reviewed and "keep_days = 7" in json.dumps(reviewed[0]), out
 
 
+@pytest.mark.parametrize("tamper", [None, "originalSha256", "contentSha256", "extractor", "snapshotId"])
+def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypatch, tamper) -> None:
+    evidence_id = "99999999-9999-4999-8999-999999999999"
+    coverage_id = "55555555-5555-4555-8555-555555555555"
+    locator = {"kind": "PDF_PAGE", "page": 1}
+    digest = "sha256:" + hashlib.sha256(b"Retention policy: seven days.").hexdigest()
+    original = "sha256:" + hashlib.sha256(b"original document fixture").hexdigest()
+    extractor = "pypdf/6.10.0/lcsp-document-evidence-v1"
+    document = {
+        "evidenceId": evidence_id, "type": "REPOSITORY_DOCUMENT", "state": "ACCEPTED",
+        "repositoryCommit": COMMIT, "repositoryKey": "ai-resume-filtering",
+        "contentSha256": digest,
+        "payload": {"path": "docs/policy.pdf", "snapshotId": PINS["repositorySnapshotId"],
+                    "locator": locator, "originalSha256": original, "extractor": extractor},
+    }
+    if tamper == "contentSha256":
+        document[tamper] = "sha256:" + "f" * 64
+    elif tamper:
+        document["payload"][tamper] = "tampered"
+
+    class DocumentClient(FakeClient):
+        def context(self) -> dict[str, Any]:
+            out = super().context()
+            out["evidence"] = [document, {
+                "evidenceId": coverage_id, "type": "SEARCH_COVERAGE", "state": "ACCEPTED",
+                "repositoryCommit": COMMIT,
+                "payload": {"queries": [{"tool": "grep", "query": "retention", "resultCount": 1, "truncated": False}],
+                            "inspectedEntryPoints": ["docs/policy.pdf"], "knownGaps": []},
+            }]
+            return out
+
+    reviewed = []
+    reads = []
+
+    def read_document(path, coordinate, pins):
+        reads.append((path, coordinate, pins))
+        return {"excerpt": "Retention policy: seven days.", "excerptSha256": digest,
+                "originalSha256": original, "extractor": extractor, "locator": locator}
+
+    def judge(payload):
+        reviewed.append(payload)
+        return {"status": "ENTAILS"}
+
+    run = _run(tmp_path, DocumentClient())
+    monkeypatch.setattr(run.backend, "read_document_evidence", read_document, raising=False)
+    tools = {tool.name: tool for tool in build_root_tools(run, semantic_judge=judge)}
+    references = [{"type": "ASSESSMENT_EVIDENCE", "id": eid} for eid in (evidence_id, coverage_id)]
+    out = json.loads(tools["submit_rule_decision"].invoke({
+        "assessment_rule_id": "ER-1", "applicability": "APPLICABLE", "rationale": "The retention policy states seven days.",
+        "legal_context_ids": ["LR-1"], "references": references, "compliance": "COMPLIANT",
+        "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "The retention policy states seven days.",
+                      "references": references}],
+    }))
+    if tamper:
+        assert not reviewed, out
+        assert "EVIDENCE_EXCERPT_HASH_MISMATCH" in json.dumps(out) or "STALE_OR_INVALID_EVIDENCE" in json.dumps(out), out
+    else:
+        assert reads and reads[0][0] == "/docs/policy.pdf"
+        assert reviewed and "Retention policy: seven days." in json.dumps(reviewed[0]), out
+
+
 def test_repeated_context_reload_omits_only_a_still_visible_unchanged_discovery() -> None:
     from types import SimpleNamespace
 

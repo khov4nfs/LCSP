@@ -68,6 +68,7 @@ GRAPH_CONTRACTS_VI: dict[str, str] = {
 # Operational use instructions: identical tool identities and safety boundaries across
 # locales. These are *usage* playbooks, not new legal norms or tool permissions.
 TOOL_PLAYBOOKS_EN = {
+    "cite_repository_document": "WHEN: a pinned original document coordinate supports a material claim. READ: exact PDF page or DOCX paragraph/table cell, not derived Markdown. NEXT: cite the returned evidence ID and independently verify actual operations when relevant. FAILURE: unavailable original, empty excerpt or integrity mismatch must remain a gap; policy text is not proof of execution.",
     "get_assessment_context": (
         "WHEN: first call when you hold no context, or when a tool reports a stale snapshot; not on every resume. "
         "READ: server pins, selected rules, accepted facts, open human blockers and decision revisions. "
@@ -115,6 +116,7 @@ TOOL_PLAYBOOKS_EN = {
     ),
 }
 TOOL_PLAYBOOKS_VI = {
+    "cite_repository_document": "KHI DÙNG: tọa độ tài liệu gốc đã pin hỗ trợ fact trọng yếu. ĐỌC: đúng trang PDF hoặc đoạn/ô bảng DOCX, không dùng Markdown dẫn xuất. TIẾP: trích evidence ID trả về và xác minh thực tế vận hành khi cần. LỖI: thiếu bản gốc, đoạn rỗng hoặc sai hash phải giữ gap; chính sách không chứng minh thực thi.",
     "get_assessment_context": (
         "KHI DÙNG: lần gọi đầu tiên khi chưa có context, hoặc khi tool báo snapshot cũ; không gọi lại ở mỗi lần resume. "
         "ĐỌC: pin từ server, các rule được chọn, fact đã chấp nhận, blocker và revision. "
