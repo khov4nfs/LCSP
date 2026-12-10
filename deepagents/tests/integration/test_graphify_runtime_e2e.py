@@ -111,6 +111,20 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
         assert "FILE_NOT_FOUND" in prompts
         assert "Microsoft MarkItDown/0.1.10" in prompts
         assert "MarkItDown output SHA-256" in prompts
+        # Check the upstream retrieval section itself, not just the independently
+        # extracted original-coordinate section or the engine version label.
+        for original, required in ((document, "Retention policy 7 days"), (pdf, "PDF retention policy")):
+            original_sha = "sha256:" + hashlib.sha256(original).hexdigest()
+            command = (
+                "grep -lF " + original_sha + " /workspace/runtime/document-markdown/*.md | "
+                "xargs -r cat"
+            )
+            artifact = backend.execute(command, timeout=10)
+            assert artifact.exit_code == 0
+            retrieval = artifact.output.split("## Microsoft MarkItDown — document-wide retrieval view", 1)[1]
+            retrieval = retrieval.split("## Original-coordinate verification view", 1)[0]
+            assert required in retrieval
+
         assert "DOCX body block 2 table row 1 cell 1" in prompts
         assert "PDF page 1" in prompts and "PDF retention policy" in prompts
         assert "sha256:" + hashlib.sha256(document).hexdigest() in prompts

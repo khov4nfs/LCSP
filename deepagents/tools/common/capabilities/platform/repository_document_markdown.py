@@ -23,6 +23,8 @@ MARKITDOWN_PYTHON = "/opt/lcsp-markitdown/bin/python"
 MARKITDOWN_DEPENDENCY_HASH = Path("/opt/lcsp-markitdown/dependency-sha256")
 MAX_INPUT_BYTES = 10 * 1024 * 1024
 MAX_XML_BYTES = 8 * 1024 * 1024
+MAX_DOCX_ARCHIVE_BYTES = 64 * 1024 * 1024
+MAX_DOCX_ARCHIVE_MEMBERS = 2048
 MAX_PAGES = 100
 MAX_BLOCKS = 2000
 MAX_TEXT_CHARS = 256_000
@@ -78,6 +80,7 @@ def _docx_blocks(data: bytes) -> list[tuple[str, str]]:
     """Business purpose: Extract bounded main-body text with original Word block locators.
 
     Business rules:
+    - Bound the whole ZIP before passing it to either parser; reject duplicate or encrypted members.
     - Read only word/document.xml, with a bounded uncompressed size and hardened XML parser.
     - Preserve body order and use original 1-based body child positions; tables retain row/cell coordinates.
     Execution flow:
@@ -92,7 +95,13 @@ def _docx_blocks(data: bytes) -> list[tuple[str, str]]:
     from defusedxml import ElementTree
 
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        entries = [item for item in archive.infolist() if item.filename == "word/document.xml"]
+        members = archive.infolist()
+        if (len(members) > MAX_DOCX_ARCHIVE_MEMBERS
+                or sum(item.file_size for item in members) > MAX_DOCX_ARCHIVE_BYTES
+                or len({item.filename for item in members}) != len(members)
+                or any(item.flag_bits & 1 for item in members)):
+            raise ValueError("Unsafe Word archive")
+        entries = [item for item in members if item.filename == "word/document.xml"]
         if len(entries) != 1 or entries[0].file_size > MAX_XML_BYTES or entries[0].flag_bits & 1:
             raise ValueError("Invalid Word document part")
         with archive.open(entries[0]) as stream:

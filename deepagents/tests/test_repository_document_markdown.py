@@ -192,3 +192,22 @@ def test_engine_failure_does_not_publish_a_legacy_fallback(tmp_path, monkeypatch
         doc.materialize_markdown(sample_docx(), path="policy.docx", snapshot_id="s",
                                  commit="a" * 40, cache_dir=cache)
     assert not list(cache.glob("*.md")) and not list(cache.glob("*.json"))
+
+def test_word_archive_limits_are_checked_before_upstream_conversion(monkeypatch):
+    data = sample_docx()
+    monkeypatch.setattr(doc, "MAX_DOCX_ARCHIVE_BYTES", 1)
+    called = []
+    monkeypatch.setattr(doc, "_markitdown", lambda *_args: called.append(True))
+    with pytest.raises(ValueError, match="Unsafe Word archive"):
+        doc.render_markdown(data, path="policy.docx", snapshot_id="s", commit="a" * 40)
+    assert not called
+
+
+def test_engine_dependency_change_invalidates_markdown_cache(tmp_path, monkeypatch):
+    args = dict(path="policy.docx", snapshot_id="s", commit="a" * 40,
+                cache_dir=tmp_path / "documents")
+    data = sample_docx()
+    doc.materialize_markdown(data, **args)
+    monkeypatch.setattr(doc, "_engine_fingerprint", lambda: "sha256:" + "c" * 64)
+    doc.materialize_markdown(data, **args)
+    assert len(list(args["cache_dir"].glob("*.md"))) == 2

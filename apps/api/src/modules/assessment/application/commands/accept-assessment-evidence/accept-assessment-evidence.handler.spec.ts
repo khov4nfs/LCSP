@@ -167,6 +167,24 @@ describe("AcceptAssessmentEvidenceHandler immutable source scope", () => {
     },
   );
 
+  it.each(["chatbot/policy.pdf", "chatbot/manual.DOCX"])(
+    "rejects derived document line evidence before replay or persistence: %s",
+    async (path) => {
+      const f = fixture("chatbot", true);
+      await expect(f.run(source(path))).rejects.toMatchObject({
+        response: {
+          problem: {
+            code: ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_REFERENCE_INVALID,
+            status: 422,
+          },
+        },
+      });
+      expect(f.findUnique).not.toHaveBeenCalled();
+      expect(f.create).not.toHaveBeenCalled();
+      expect(f.appendInTx).not.toHaveBeenCalled();
+    },
+  );
+
   it("preserves commit rejection before any persistence", async () => {
     const f = fixture("chatbot");
     await expect(

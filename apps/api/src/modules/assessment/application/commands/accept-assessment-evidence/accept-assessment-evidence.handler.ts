@@ -123,6 +123,19 @@ export class AcceptAssessmentEvidenceHandler implements ICommandHandler<AcceptAs
           { status: HttpStatus.UNPROCESSABLE_ENTITY },
         );
       }
+      // PDF/DOCX-derived Markdown has no original source line coordinates.
+      // Until a dedicated document evidence contract is available, even an
+      // authenticated Root must not mint or replay line evidence for it.
+      if (
+        request.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE &&
+        /\.(pdf|docx)$/i.test(request.path)
+      ) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.EVIDENCE_REFERENCE_INVALID,
+          input.correlationId,
+          { status: HttpStatus.UNPROCESSABLE_ENTITY },
+        );
+      }
       let contentSha256: string;
       let payload: Prisma.InputJsonObject;
       let identity: string;
