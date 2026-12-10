@@ -54,6 +54,19 @@ export type LegalRuleCompliance = {
   isUnfavourable: boolean;
 };
 
+/** The question the system asked and what the customer replied, for evidence that is a customer answer. */
+export type LegalRuleHumanExchange = {
+  question: string;
+  /** What the repository could not establish, which is why the system asked; null when not recorded. */
+  neededFact: string | null;
+  /** What the system checked before asking. */
+  checked: string[];
+  /** What the answer decides. */
+  impact: string[];
+  /** The reply as the customer saw it (choice labels for choice questions); null when none was recorded. */
+  answer: string | null;
+};
+
 export type LegalRuleEvidenceItem = {
   evidenceId: string;
   type: string;
@@ -67,6 +80,7 @@ export type LegalRuleEvidenceItem = {
   supportedCriterionId: string | null;
   queries: Array<{ tool: string; query: string; resultCount: number }> | null;
   scopes: string[] | null;
+  exchange?: LegalRuleHumanExchange;
 };
 
 export type LegalRuleSynthesis = {

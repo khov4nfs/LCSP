@@ -81,6 +81,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
   const provenanceQuery = useAssessmentProvenanceQuery(assessmentId);
   const repositorySetupQuery = useRepositorySetupQuery(assessmentId);
   const [showEvidence, setShowEvidence] = useState(false);
+  const [focusedEvidenceId, setFocusedEvidenceId] = useState<string | null>(null);
 
   const model = buildLegalRulePresentationModel({
     turn,
@@ -333,7 +334,10 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
                             ? `L${evidence.startLine}–${evidence.endLine ?? evidence.startLine}`
                             : null
                         }
-                        onOpen={() => setShowEvidence(true)}
+                        onOpen={() => {
+                          setShowEvidence(true);
+                          setFocusedEvidenceId(evidence.evidenceId);
+                        }}
                       />
                     ))}
                 </div>
@@ -368,6 +372,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
         >
           <EvidenceRelationshipViewer
             evidenceList={model.evidenceList}
+            focusedEvidenceId={focusedEvidenceId}
             hasEvidenceGap={model.hasEvidenceGap}
             sourceContext={resolveLiveEvidenceSourceContext(
               repositorySetupQuery.data,

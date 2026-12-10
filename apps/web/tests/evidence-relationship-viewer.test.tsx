@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import React, { act } from "react";
-import { ASSESSMENT_EVIDENCE_TYPES } from "@lcsp/contracts/assessment-domain";
+import {
+  ASSESSMENT_EVIDENCE_TYPES,
+  HUMAN_RESOLUTION_CONTROL_TYPES,
+} from "@lcsp/contracts/assessment-domain";
 import { render } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { EvidenceRelationshipViewer } from "../src/features/assessment-runtime/components/molecules/evidence-relationship-viewer.tsx";
+import { humanExchangeOf } from "../src/features/assessment-runtime/utils/legal-rule-presentation.ts";
 import type { LegalRuleEvidenceItem } from "../src/features/assessment-runtime/types/legal-rule-output.types.ts";
 
 const SOURCE: LegalRuleEvidenceItem = {
@@ -106,4 +110,79 @@ test("vi: copy is localized", () => {
   } finally {
     act(() => setAppLocale("en"));
   }
+});
+
+const REQUEST_ID = "33333333-3333-4333-8333-333333333333";
+const REQUESTS = [
+  {
+    requestId: REQUEST_ID,
+    controlType: HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT,
+    choices: [{ value: "yes_provider", label: "We ship it under our own brand" }],
+    question: "Who places the system on the market?",
+    unresolvedFact: "The code does not name a legal entity.",
+    resolutionAttempts: ["Read the confirmed code paths."],
+    decisionImpact: ["Decides whether the provider duty applies."],
+  },
+] as unknown as Parameters<typeof humanExchangeOf>[1];
+
+test("a customer answer is traced back to its question and shown by the chosen label", () => {
+  act(() => setAppLocale("en"));
+  const exchange = humanExchangeOf(
+    { requestId: REQUEST_ID, answer: "yes_provider" },
+    REQUESTS,
+  );
+  assert.equal(exchange?.answer, "We ship it under our own brand");
+  const answer: LegalRuleEvidenceItem = {
+    ...COVERAGE,
+    evidenceId: "44444444-4444-4444-8444-444444444444",
+    type: ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER,
+    queries: null,
+    scopes: null,
+    exchange,
+  };
+  const text =
+    render(
+      <EvidenceRelationshipViewer evidenceList={[answer]} hasEvidenceGap={false} />,
+    ).textContent ?? "";
+  for (const expected of [
+    /Who places the system on the market\?/,
+    /The code does not name a legal entity\./,
+    /Read the confirmed code paths\./,
+    /Decides whether the provider duty applies\./,
+    /We ship it under our own brand/,
+  ])
+    assert.match(text, expected);
+  assert.doesNotMatch(text, /Technical Evidence|decision\.exchange|yes_provider/);
+});
+
+test("a discovery-interview answer carries its own question; unlinked evidence has no exchange", () => {
+  const own = humanExchangeOf(
+    { question: "What is the product for?", rawAnswer: "Triage" },
+    [],
+  );
+  assert.deepEqual(
+    [own?.question, own?.answer, own?.checked],
+    ["What is the product for?", "Triage", []],
+  );
+  assert.equal(humanExchangeOf({ requestId: REQUEST_ID }, []), undefined);
+});
+
+test("search coverage says plainly that no matched code was kept", () => {
+  act(() => setAppLocale("en"));
+  assert.match(viewer().textContent ?? "", /not the matched code/);
+});
+
+test("the evidence the customer opened is the one marked", () => {
+  act(() => setAppLocale("en"));
+  const marked = render(
+    <EvidenceRelationshipViewer
+      evidenceList={[SOURCE, COVERAGE]}
+      hasEvidenceGap={false}
+      focusedEvidenceId={COVERAGE.evidenceId}
+    />,
+  ).querySelectorAll("[data-focused]");
+  assert.deepEqual(
+    [...marked].map((node) => node.id),
+    [`evidence-${COVERAGE.evidenceId}`],
+  );
 });

@@ -1124,6 +1124,15 @@ export type PagesMessages = {
       searchScopeWholeRepository: string;
       searchQueryLabel: string;
       searchEmptyQueries: string;
+      searchCodeNotRecorded: string;
+      exchange: {
+        question: string;
+        neededFact: string;
+        checked: string;
+        impact: string;
+        answer: string;
+        noAnswer: string;
+      };
       rawLegalRuleExpand: string;
       rawLegalRuleCollapse: string;
       citationPinnedStatus: string;
