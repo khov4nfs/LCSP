@@ -58,6 +58,24 @@ def test_docker_run_does_not_expose_privileged_host_surfaces() -> None:
     assert "/workspace/runtime" in rendered
 
 
+def test_exec_timeout_zero_removes_the_limit_and_none_keeps_the_default() -> None:
+    limits = []
+
+    def runner(args, input_bytes, timeout):
+        if args[1] == "exec":
+            limits.append(timeout)
+        if args[1] == "inspect":
+            return subprocess.CompletedProcess(args, 1, b"", b"missing")
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    backend = DockerSandboxBackend(DockerSandboxSpec("thread-1"), runner=runner)
+    backend.execute("true", timeout=0)
+    backend.execute("true")
+    backend.execute("true", timeout=10)
+
+    assert limits[-3:] == [None, docker_sandbox.DEFAULT_EXEC_TIMEOUT, 10]
+
+
 def test_sandbox_path_virtualizes_repository_root() -> None:
     assert _sandbox_path("/") == REPOSITORY_ROOT
     assert _sandbox_path("src/app.py") == f"{REPOSITORY_ROOT}/src/app.py"

@@ -75,13 +75,13 @@ def graphify_identity(markers: tuple[str, ...], *, multi: bool) -> GraphifyIndex
     return GraphifyIndexIdentity(hashlib.sha256(payload.encode("utf-8")).hexdigest(), multi)
 
 
-def _offline_command(arguments: list[str], timeout: int) -> str:
+def _offline_command(arguments: list[str]) -> str:
     """Business purpose: Construct the offline Graphify process boundary.
 
     Business rules:
     - Use a clean environment, fixed executable and quoted argument vector; do not forward provider credentials.
     Execution flow:
-    1. Compose the isolated environment and timeout arguments.
+    1. Compose the isolated environment; no time limit, since graph work grows with the repository.
     2. Quote the complete argument vector for sandbox execution.
     Failure cases:
     - Execution failures are handled by the caller; this helper only constructs a command.
@@ -94,20 +94,21 @@ def _offline_command(arguments: list[str], timeout: int) -> str:
         "env", "-i", "PATH=/opt/lcsp-graphify/bin:/usr/local/bin:/usr/bin:/bin",
         "HOME=/workspace/runtime/home", "XDG_CACHE_HOME=/workspace/runtime/cache",
         "GRAPHIFY_BACKEND=none", "GRAPHIFY_QUERY_LOG_DISABLE=1",
-        "timeout", "--kill-after=5s", f"{timeout}s", GRAPHIFY_BINARY, *arguments,
+        GRAPHIFY_BINARY, *arguments,
     ]
     return "cd /workspace/runtime && " + shlex.join(argv)
 
 
 def graphify_extract_command(identity: GraphifyIndexIdentity) -> str:
-    """Business purpose: Construct a bounded, offline graph extraction for pinned source.
+    """Business purpose: Construct an offline graph extraction for pinned source.
 
     Business rules:
     - Graphify indexes only the selected hydration layout, with output outside subject source and no semantic LLM extraction.
     - The caller must provide a fresh output directory or verify a matching cache receipt before invoking extraction.
+    - Extraction has no time limit: how long it takes grows with the repository.
     Execution flow:
     1. Derive the source root from the trusted layout and the output path from its validated stamp.
-    2. Construct the pinned CLI invocation with code-only, no dedup, two workers and a hard timeout.
+    2. Construct the pinned CLI invocation with code-only, no dedup and two workers.
     Failure cases:
     - Invalid identity raises ValueError. Execution and cache validation belong to the calling lifecycle.
     Side effects:
@@ -119,7 +120,7 @@ def graphify_extract_command(identity: GraphifyIndexIdentity) -> str:
     return _offline_command([
         "extract", root, "--out", identity.output_dir, "--code-only", "--no-dedup",
         "--max-workers", "2",
-    ], 180)
+    ])
 
 
 def graphify_query_command(identity: GraphifyIndexIdentity, question: str, *, depth: int = 2) -> str:
@@ -130,7 +131,7 @@ def graphify_query_command(identity: GraphifyIndexIdentity, question: str, *, de
     - Query results are untrusted leads and must be verified against original repository spans.
     Execution flow:
     1. Reject empty, oversized, control-character or option-like input and invalid depth.
-    2. Quote the question and use an explicit graph path, token budget and timeout.
+    2. Quote the question and use an explicit graph path and token budget.
     Failure cases:
     - Invalid input raises ValueError without executing a command.
     Side effects:
@@ -147,4 +148,4 @@ def graphify_query_command(identity: GraphifyIndexIdentity, question: str, *, de
     # metacharacters in that argument instead of interpreting them as commands.
     return _offline_command([
         "query", question, "--graph", identity.graph_path, "--budget", "2000", "--depth", str(depth),
-    ], 30)
+    ])

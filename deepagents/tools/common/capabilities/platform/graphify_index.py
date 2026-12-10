@@ -14,7 +14,6 @@ from .graphify_runtime import (
 )
 
 MAX_GRAPH_BYTES = 128 * 1024 * 1024
-_INDEX_TIMEOUT = 210
 _KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 
 
@@ -33,6 +32,7 @@ def graphify_index_command(identity: GraphifyIndexIdentity) -> str:
 
     Business rules:
     - A sandbox-local lock serializes cache writers; only the selected hash directory can be rebuilt.
+    - A second caller waits for the lock without a limit, then reuses the graph the first one published.
     - A graph is reusable only with a matching checksum receipt and bounded nonempty regular file.
     - A fresh graph must satisfy the upstream JSON shape before publication; partial output is never reusable.
 
@@ -43,7 +43,7 @@ def graphify_index_command(identity: GraphifyIndexIdentity) -> str:
     4. Emit an exact lifecycle result on success.
 
     Failure cases:
-    - Lock timeout, extraction failure, corrupt artifact or publication error exits nonzero without a reusable receipt.
+    - Extraction failure, corrupt artifact or publication error exits nonzero without a reusable receipt.
 
     Side effects:
     - Writes only the runtime Graphify directory; never edits hydrated source.
@@ -66,7 +66,7 @@ receipt="$directory/lcsp-graph.sha256"
 mkdir -p -- "$base"
 [ ! -L "$base" ] && [ ! -L "$directory" ] || exit 1
 exec 9>"$base/.index.lock"
-flock -w 15 9
+flock 9
 [ ! -L "$directory" ] || exit 1
 valid_file() {{
     [ -f "$graph" ] && [ ! -L "$directory/graphify-out" ] && [ ! -L "$graph" ] &&
@@ -97,6 +97,7 @@ def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> 
 
     Business rules:
     - Only validated repository keys and trusted hydration markers determine the graph; no model chooses source paths.
+    - A single repository may be pinned without a key, because its sandbox path does not depend on one.
     - Missing hydration or unsuccessful cache preparation must stop graph-dependent investigation.
 
     Execution flow:
@@ -113,7 +114,12 @@ def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> 
     execute = getattr(backend, "execute", None)
     if not callable(execute):
         raise GraphifyIndexError("Repository sandbox cannot execute Graphify")
-    if not repository_keys or any(not _KEY.fullmatch(key) for key in repository_keys):
+    # One repository is hydrated at a fixed path that ignores its key, and a context
+    # with only the scalar pin fields (discovery) pins it without one.
+    if not repository_keys or (
+        repository_keys != ("",)
+        and any(not _KEY.fullmatch(key) for key in repository_keys)
+    ):
         raise GraphifyIndexError("Invalid repository keys")
     if len(set(repository_keys)) != len(repository_keys):
         raise GraphifyIndexError("Duplicate repository keys")
@@ -130,7 +136,8 @@ def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> 
             raise GraphifyIndexError("Pinned repository hydration marker unavailable")
         markers.append(marker)
     identity = graphify_identity(tuple(markers), multi=multi)
-    result = execute(graphify_index_command(identity), timeout=_INDEX_TIMEOUT)
+    # 0 disables the exec limit: indexing time grows with the repository.
+    result = execute(graphify_index_command(identity), timeout=0)
     lines = str(getattr(result, "output", "") or "").splitlines()
     # Docker may concatenate stderr after stdout; the command contract emits a
     # success marker only after publication. Accept a whole marker line and a

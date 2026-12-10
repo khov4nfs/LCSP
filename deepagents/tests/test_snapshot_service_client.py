@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from tools.common.capabilities.platform import repository_snapshot_client
 from tools.common.capabilities.platform.repository_snapshot_client import (
@@ -64,7 +65,8 @@ def test_download_archive_uses_worker_api_key_header():
             "X-Worker-Api-Key": "worker-key",
             "X-Correlation-Id": "corr-1",
         },
-        timeout=30.0,
+        # Preparing a large archive takes as long as it takes; only a stalled connection is bounded.
+        timeout=httpx.Timeout(30.0, read=None),
     )
     response.raise_for_status.assert_called_once()
 

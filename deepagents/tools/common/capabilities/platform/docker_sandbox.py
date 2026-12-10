@@ -478,14 +478,31 @@ class DockerSandboxBackend(SandboxBackendProtocol):
         return self._exec(command, timeout=timeout)
 
     def _exec(self, command: str, *, timeout: int | None = None) -> ExecuteResponse:
+        """Business purpose: Run one command inside this thread's repository sandbox.
+
+        Business rules:
+        - Without a timeout the default limit applies; 0 removes the limit, as deepagents sandboxes define it.
+        - A command too long for the argument vector is passed on stdin instead.
+
+        Execution flow:
+        1. Make sure the sandbox container is running.
+        2. Run the command in a login shell at the repository root and merge its output streams.
+
+        Failure cases:
+        - A failing command returns its exit code; an exceeded limit raises from the Docker runner.
+
+        Side effects:
+        - Executes the command in the sandbox container.
+        """
         self.ensure_running()
         script = command.encode("utf-8")
+        limit = DEFAULT_EXEC_TIMEOUT if timeout is None else (timeout or None)
         if len(script) > ARGV_COMMAND_LIMIT:
             args = ["exec", "-i", "--workdir", REPOSITORY_ROOT, self.spec.container_name, "bash", "-l", "-s"]
-            result = self._docker(args, check=False, timeout=timeout or DEFAULT_EXEC_TIMEOUT, input_bytes=script)
+            result = self._docker(args, check=False, timeout=limit, input_bytes=script)
         else:
             args = ["exec", "--workdir", REPOSITORY_ROOT, self.spec.container_name, "bash", "-lc", command]
-            result = self._docker(args, check=False, timeout=timeout or DEFAULT_EXEC_TIMEOUT)
+            result = self._docker(args, check=False, timeout=limit)
         output = (result.stdout + result.stderr).decode("utf-8", errors="replace")
         return ExecuteResponse(output=output, exit_code=result.returncode)
 

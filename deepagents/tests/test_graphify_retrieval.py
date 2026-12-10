@@ -24,7 +24,7 @@ def prepared(tmp_path, monkeypatch):
 
 def shell_backend(command, *, timeout):
     proc = subprocess.run(["bash", "-c", command], capture_output=True, text=True,
-                          timeout=timeout, check=False)
+                          timeout=timeout or None, check=False)  # 0 means no limit, as in the sandbox
     return SimpleNamespace(exit_code=proc.returncode, output=proc.stdout + proc.stderr)
 
 

@@ -1330,7 +1330,8 @@ def _hydrate_one_repository(
             archive_path=archive_path,
             agent_state=agent_state,
         )
-        extraction = execute(bootstrap, timeout=300)
+        # No exec limit: unpacking grows with the repository.
+        extraction = execute(bootstrap, timeout=0)
         if getattr(extraction, "exit_code", 1) != 0:
             output = str(getattr(extraction, "output", "") or "").strip()
             detail = f": {output}" if output else ""

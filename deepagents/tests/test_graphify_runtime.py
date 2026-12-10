@@ -27,12 +27,13 @@ def test_missing_or_mismatched_pins_fail_closed(markers, multi):
 
 
 @pytest.mark.parametrize("multi,root", [(False, "/workspace/repository"), (True, "/workspace/repositories")])
-def test_extraction_is_offline_bounded_and_outside_source(multi, root):
+def test_extraction_is_offline_unbounded_and_outside_source(multi, root):
     identity = graphify_identity(("a", "b") if multi else ("a",), multi=multi)
     argv = shlex.split(graphify_extract_command(identity).split(" && ", 1)[1])
     assert argv[:2] == ["env", "-i"]
     assert "GRAPHIFY_BACKEND=none" in argv
-    assert "180s" in argv
+    # Indexing time grows with the repository, so no time limit wraps it.
+    assert "timeout" not in argv
     assert argv[argv.index(GRAPHIFY_BINARY) + 1:] == [
         "extract", root, "--out", identity.output_dir, "--code-only", "--no-dedup", "--max-workers", "2",
     ]
@@ -46,7 +47,7 @@ def test_query_keeps_shell_metacharacters_as_one_literal_argument():
     argv = shlex.split(graphify_query_command(identity, question).split(" && ", 1)[1])
     assert argv[:2] == ["env", "-i"]
     assert "GRAPHIFY_QUERY_LOG_DISABLE=1" in argv
-    assert "30s" in argv
+    assert "timeout" not in argv
     assert argv[argv.index(GRAPHIFY_BINARY) + 1:] == [
         "query", question, "--graph", identity.graph_path, "--budget", "2000", "--depth", "2",
     ]

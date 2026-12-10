@@ -2916,7 +2916,8 @@ def ensure_repository_discovery(
             f"--graph-index-version {shlex.quote(graph_index_version)}"
         )
         try:
-            result = execute(command, timeout=300)
+            # No exec limit: scanning grows with the repository.
+            result = execute(command, timeout=0)
         except Exception as err:
             raise RuntimeError(f"Docker sandbox repository discovery execution failed: {err}") from err
         exit_code = getattr(result, "exit_code", getattr(result, "returncode", None))
@@ -3206,7 +3207,8 @@ def ensure_repository_profile(
             f"{prefix_flag}"
         )
         try:
-            res = execute(cmd, timeout=300)
+            # No exec limit: scanning grows with the repository.
+            res = execute(cmd, timeout=0)
         except Exception as err:
             raise RuntimeError(f"Docker sandbox repository pre-scan execution failed: {err}") from err
 
