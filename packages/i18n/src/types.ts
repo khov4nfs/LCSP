@@ -3858,6 +3858,7 @@ export type PagesMessages = {
     allStatuses: string;
     documentMeta: string;
     noMatchingDocuments: string;
+    noMatchingProvisions: string;
   };
   legalSources: {
     cancel: string;

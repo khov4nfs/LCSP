@@ -39,6 +39,8 @@ const chunksQuerySchema = z.strictObject({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
   locator: z.string().trim().min(1).optional(),
+  // Optional full-document filter applied across provisions of the pinned document.
+  search: z.string().trim().min(1).max(200).optional(),
 });
 
 /**
@@ -75,6 +77,7 @@ export class AssessmentLegalSourceController {
           query.pageSize,
           query.locator,
           req.correlationId || randomUUID(),
+          query.search,
         ),
       ),
     );

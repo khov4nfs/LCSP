@@ -2,7 +2,7 @@
 
 import type { MessageKey } from "@lcsp/i18n";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { ExternalLinkIcon } from "lucide-react";
 
 import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
@@ -27,11 +27,12 @@ import { legalLibraryVersionLabel } from "@/features/admin/utils/legal-library-v
 import { formatHumanReadableLocator } from "@/features/assessment-runtime/utils/legal-rule-presentation";
 import { cn } from "@/lib/utils";
 import { useWorkspaceBreadcrumbTrail } from "@/features/workspace/hooks/use-workspace-breadcrumb-trail";
-import { LEGAL_SOURCE_ERROR_CODES } from "@lcsp/contracts/legal-source";
+import {
+  LEGAL_SOURCE_ERROR_CODES,
+  matchesLegalChunkSearch,
+} from "@lcsp/contracts/legal-source";
 import { LEGAL_LIBRARY_CHUNK_PAGE_SIZES } from "../../config/legal-library.config";
 import { ProvisionSearch } from "../molecules/provision-search";
-
-import { PinnedProvisionContext } from "../molecules/pinned-provision-context";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -61,6 +62,15 @@ function LegalDocumentReader({
   const [provisionQuery, setProvisionQuery] = useState("");
   const [browseAnyway, setBrowseAnyway] = useState(false);
 
+  // Defer server search query slightly while keeping controlled input state immediate;
+  // resetting pageOverride to 1 while searching ensures matches outside page 1 start from page 1.
+  const deferredSearch = useDeferredValue(provisionQuery.trim());
+  const activeSearch = deferredSearch || undefined;
+  const handleProvisionQueryChange = (value: string) => {
+    setProvisionQuery(value);
+    setPageOverride(value.trim() ? 1 : null);
+  };
+
   const isPinnedAssessmentMode = Boolean(assessmentId);
   const requestedPage = pageOverride ?? 1;
   const pinnedQuery = useAssessmentPinnedLegalSourceChunksQuery({
@@ -68,7 +78,9 @@ function LegalDocumentReader({
     documentRowId,
     page: requestedPage,
     pageSize,
-    locator: pageOverride === null ? initialLocator : undefined,
+    // Skip deep-link locator page-jumping while an explicit search filter is active.
+    locator: !activeSearch && pageOverride === null ? initialLocator : undefined,
+    search: activeSearch,
     enabled: isPinnedAssessmentMode,
   });
   const library = useActiveLegalLibraryQuery();
@@ -79,6 +91,7 @@ function LegalDocumentReader({
     documentRowId,
     page: requestedPage,
     pageSize,
+    search: activeSearch,
     enabled: !isPinnedAssessmentMode && Boolean(activeDocument),
   });
 
@@ -92,14 +105,14 @@ function LegalDocumentReader({
     : activeChunks.data?.items;
 
   useEffect(() => {
-    if (!initialLocator || !activeItems) return;
+    if (activeSearch || !initialLocator || !activeItems) return;
     const match = activeItems.find((item) => item.locator === initialLocator);
     if (!match) return;
     const el = globalThis.document?.getElementById(
       `chunk-${encodeURIComponent(match.id)}`,
     );
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [initialLocator, activeItems]);
+    el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  }, [activeSearch, initialLocator, activeItems]);
 
   const documentTitle = isPinnedAssessmentMode
     ? pinnedQuery.data?.document.title
@@ -110,8 +123,11 @@ function LegalDocumentReader({
   );
 
   if (isPinnedAssessmentMode) {
-    if (pinnedQuery.isPending) return <Skeleton className="h-72 w-full" />;
-    if (pinnedQuery.isError) {
+    // Only show full-page skeleton before first data arrives so search input keeps focus across refetches.
+    if (pinnedQuery.isPending && !pinnedQuery.data) {
+      return <Skeleton className="h-72 w-full" />;
+    }
+    if (pinnedQuery.isError && !pinnedQuery.data) {
       if (
         pinnedQuery.error instanceof ApiRequestError &&
         pinnedQuery.error.problem?.status === 404
@@ -135,8 +151,10 @@ function LegalDocumentReader({
       return <LegalLibraryLoadFailure onRetry={() => void library.refetch()} />;
     }
     if (!activeDocument) return <LegalDocumentUnavailable />;
-    if (activeChunks.isPending) return <Skeleton className="h-72 w-full" />;
-    if (activeChunks.isError) {
+    if (activeChunks.isPending && !activeChunks.data) {
+      return <Skeleton className="h-72 w-full" />;
+    }
+    if (activeChunks.isError && !activeChunks.data) {
       return (
         <LegalLibraryLoadFailure onRetry={() => void activeChunks.refetch()} />
       );
@@ -159,6 +177,7 @@ function LegalDocumentReader({
   );
   const requestedLocatorMissing =
     Boolean(initialLocator) &&
+    !activeSearch &&
     pageOverride === null &&
     !browseAnyway &&
     (isPinnedAssessmentMode
@@ -289,76 +308,67 @@ function LegalDocumentReader({
               </Button>
             </AlertDescription>
           </Alert>
-        ) : chunksData.items.length > 0 ? (
+        ) : chunksData.items.length > 0 || Boolean(activeSearch) ? (
           <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
             <ProvisionSearch
               query={provisionQuery}
-              onQueryChange={setProvisionQuery}
-              items={chunksData.items.filter((chunk) => {
-                const term = provisionQuery.trim().toLowerCase();
-                if (!term) return true;
-                return (
-                  chunk.locator.toLowerCase().includes(term) ||
-                  JSON.stringify(chunk.hierarchy)
-                    .toLowerCase()
-                    .includes(term) ||
-                  chunk.content.toLowerCase().includes(term)
-                );
-              })}
+              onQueryChange={handleProvisionQueryChange}
+              items={chunksData.items.filter((chunk) =>
+                matchesLegalChunkSearch(chunk, provisionQuery),
+              )}
             />
             <div className="flex min-w-0 flex-col gap-4">
-              {chunksData.items.map((chunk) => {
-                const isHighlighted =
-                  Boolean(initialLocator) && chunk.locator === initialLocator;
-                return (
-                  <Card
-                    key={chunk.id}
-                    id={`chunk-${encodeURIComponent(chunk.id)}`}
-                    data-locator={chunk.locator}
-                    data-highlighted-locator={
-                      isHighlighted ? "true" : undefined
-                    }
-                    className={cn(
-                      isHighlighted && "border-primary ring-2 ring-primary/20",
-                    )}
-                  >
-                    <CardContent className="grid min-w-0 gap-4 md:grid-cols-2">
-                      {/* Why: render hierarchical Vietnamese provision headings ("Điều / Khoản / Điểm")
-                          and cross-reference context using the shared LegalProvisionHeading +
-                          LegalRuleReferencePreview layout instead of flat joined hierarchy breadcrumbs. */}
-                      <div className="min-w-0">
-                        {isHighlighted && assessmentId ? (
-                          <div className="mb-3">
-                            <PinnedProvisionContext
-                              assessmentId={assessmentId}
-                              documentRowId={documentRowId}
-                              locator={chunk.locator}
-                            />
-                          </div>
-                        ) : null}
-                        <LegalProvisionHeading
-                          versionId=""
-                          documentRowId={documentRowId}
-                          locator={chunk.locator}
-                          digest={chunk.contentSha256}
-                          hierarchy={chunk.hierarchy}
-                          content={chunk.content}
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <LegalRuleReferencePreview
-                          defaultOpen
-                          provision={{
-                            documentTitle: "",
-                            description: chunk.content,
-                            referenceContext: chunk.referenceContext,
-                          }}
-                        />
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+              {chunksData.items.length === 0 ? (
+                <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+                  {t("pages.legalLibrary.noMatchingProvisions")}
+                </p>
+              ) : (
+                chunksData.items.map((chunk) => {
+                  const isHighlighted =
+                    Boolean(initialLocator) && chunk.locator === initialLocator;
+                  return (
+                    <Card
+                      key={chunk.id}
+                      id={`chunk-${encodeURIComponent(chunk.id)}`}
+                      data-locator={chunk.locator}
+                      data-highlighted-locator={
+                        isHighlighted ? "true" : undefined
+                      }
+                      className={cn(
+                        isHighlighted && "border-primary ring-2 ring-primary/20",
+                      )}
+                    >
+                      <CardContent className="grid min-w-0 gap-4 md:grid-cols-2">
+                        {/* Why: LegalProvisionHeading already renders the full Vietnamese hierarchy
+                            ("Điều / Khoản / Điểm") directly from chunk.hierarchy and chunk.content.
+                            Removing the legacy PinnedProvisionContext block eliminates both the
+                            false "Không thể tải nguồn" fallback for leaf-only ingestions and
+                            duplicate parent headings above the highlighted chunk. */}
+                        <div className="min-w-0">
+                          <LegalProvisionHeading
+                            versionId=""
+                            documentRowId={documentRowId}
+                            locator={chunk.locator}
+                            digest={chunk.contentSha256}
+                            hierarchy={chunk.hierarchy}
+                            content={chunk.content}
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <LegalRuleReferencePreview
+                            defaultOpen
+                            provision={{
+                              documentTitle: "",
+                              description: chunk.content,
+                              referenceContext: chunk.referenceContext,
+                            }}
+                          />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })
+              )}
             </div>
           </div>
         ) : (
