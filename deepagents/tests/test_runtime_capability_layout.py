@@ -50,6 +50,7 @@ def test_dispatch_runtime_groups_support_capabilities() -> None:
         "logging.py",
         "logging_config.py",
         "logging_path.py",
+        "repository_document_markdown.py",
         "repository_sandbox.py",
         "repository_scanner.py",
         "rbac_client.py",

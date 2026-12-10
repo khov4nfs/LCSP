@@ -3097,6 +3097,9 @@ def build_root_tools(
             if normalized == "." or end_line < start_line:
                 return {"ok": False, "code": "INVALID_RANGE"}
             _repository_view_of(run, repository_key)
+            if normalized.lower().endswith((".pdf", ".docx")):
+                return {"ok": False, "code": "DOCUMENT_LOCATOR_REQUIRED", "path": normalized,
+                        "hint": "Derived Markdown is candidate context, not original source lines. Use corroborating pinned text source or an external fact."}
             downloaded = run.backend.download_files([f"/{repository_key}/{normalized}"])
         else:
             normalized = _source_evidence_path(run, path)
@@ -3107,6 +3110,9 @@ def build_root_tools(
                 return {"ok": False, "code": "INVALID_RANGE"}
             if run.source_path_prefix is not None:
                 _repository_view(run)
+            if normalized.lower().endswith((".pdf", ".docx")):
+                return {"ok": False, "code": "DOCUMENT_LOCATOR_REQUIRED", "path": normalized,
+                        "hint": "Derived Markdown is candidate context, not original source lines. Use corroborating pinned text source or an external fact."}
             downloaded = run.backend.download_files([f"/{normalized}"])
         item = downloaded[0] if downloaded else None
         content = getattr(item, "content", None)

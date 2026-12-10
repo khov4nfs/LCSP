@@ -313,6 +313,17 @@ def test_cite_rejects_missing_files_and_out_of_range_without_calling_the_api(tmp
     assert not any(kind == "evidence" for kind, _ in client.calls)
 
 
+def test_binary_document_cannot_be_cited_as_original_source_lines(tmp_path) -> None:
+    client = FakeClient()
+    tools = _tools(_run(tmp_path, client))
+    for path in ("src/policy.pdf", "src/Policy.DOCX"):
+        result = json.loads(tools["cite_repository_source"].invoke(
+            {"path": path, "start_line": 1, "end_line": 1}
+        ))
+        assert result["code"] == "DOCUMENT_LOCATOR_REQUIRED"
+    assert not any(kind == "evidence" for kind, _ in client.calls)
+
+
 def test_search_trace_marks_result_truncation_and_reports_dropped_calls(monkeypatch) -> None:
     monkeypatch.setattr("assessment_root.tools._MAX_TRACE", 1)
     trace = SearchTrace()
