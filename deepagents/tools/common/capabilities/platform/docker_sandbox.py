@@ -718,7 +718,7 @@ def _create_container_args(spec: DockerSandboxSpec) -> list[str]:
         f"mkdir -p {shlex.quote(REPOSITORY_ROOT)} {shlex.quote(REPOSITORIES_ROOT)} {shlex.quote(RUNTIME_ROOT)} "
         f"{shlex.quote(RUNTIME_ROOT + '/home')} "
         f"{shlex.quote(RUNTIME_ROOT + '/cache')} "
-        f"{shlex.quote(RUNTIME_ROOT + '/codebase-memory')} /tmp "
+        f"{shlex.quote(RUNTIME_ROOT + '/graphify')} /tmp "
         "&& exec sleep infinity"
     )
     return [
@@ -726,10 +726,7 @@ def _create_container_args(spec: DockerSandboxSpec) -> list[str]:
         "-d",
         "--name",
         spec.container_name,
-        # PID 1 is `sleep`, which never reaps. Codebase Memory's CLI leaves a detached
-        # child behind on every invocation; orphans reparent to PID 1 and stay zombies,
-        # each holding a slot of --pids-limit until the sandbox can no longer fork.
-        # A reaping init (docker-init) keeps the pid budget flat.
+        # Reap orphaned subprocesses to protect the sandbox PID budget.
         "--init",
         "--label",
         f"{SANDBOX_LABEL}=true",
@@ -755,8 +752,6 @@ def _create_container_args(spec: DockerSandboxSpec) -> list[str]:
         f"HOME={RUNTIME_ROOT}/home",
         "--env",
         f"XDG_CACHE_HOME={RUNTIME_ROOT}/cache",
-        "--env",
-        f"CBM_CACHE_DIR={RUNTIME_ROOT}/codebase-memory",
         "--tmpfs",
         "/tmp:rw,nosuid,nodev,noexec,mode=1777,size=256m",
         "--tmpfs",

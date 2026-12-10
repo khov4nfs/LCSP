@@ -10,7 +10,6 @@ COPY deepagents /app/deepagents
 
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir "/app/deepagents" \
-    && bash /app/deepagents/sandbox/setup.sh \
     && bash /app/deepagents/sandbox/setup-graphify.sh \
     && mkdir -p /workspace/repository /workspace/runtime \
     && chmod -R 1777 /workspace

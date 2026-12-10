@@ -17,13 +17,11 @@ COPY deepagents/pyproject.toml deepagents/uv.lock /app/deepagents/
 WORKDIR /app/deepagents
 RUN uv sync --frozen --extra dev --no-install-project
 
-COPY deepagents/sandbox/setup.sh /tmp/lcsp-sandbox-setup.sh
 COPY deepagents/sandbox/setup-graphify.sh /tmp/lcsp-graphify-setup.sh
 # Normalize a Windows checkout before Bash executes the test/runtime setup.
-RUN sed -i 's/\r$//' /tmp/lcsp-sandbox-setup.sh /tmp/lcsp-graphify-setup.sh \
-    && bash /tmp/lcsp-sandbox-setup.sh \
+RUN sed -i 's/\r$//' /tmp/lcsp-graphify-setup.sh \
     && bash /tmp/lcsp-graphify-setup.sh \
-    && rm -f /tmp/lcsp-sandbox-setup.sh /tmp/lcsp-graphify-setup.sh \
+    && rm -f /tmp/lcsp-graphify-setup.sh \
     && mkdir -p /workspace/repository /workspace/runtime \
     && chmod -R 1777 /workspace
 
@@ -34,8 +32,7 @@ RUN uv sync --frozen --extra dev
 # The dev worker only needs write access to its own runtime files; keep the image
 # non-root while the launcher maps the host UID and socket group for local mounts.
 # /workspace stays root-owned 1777 (as in the production Dockerfile): this image is also the
-# repository sandbox, which runs as uid 1000, and codebase-memory-mcp rejects a cache whose
-# ancestor directory belongs to another non-root user.
+# repository sandbox, which runs as uid 1000.
 # Keep the application directory writable so the non-root worker can create local state
 # on demand. Docker creates the tmp bind-mount target at runtime, keeping it out of the image.
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin lcsp \
