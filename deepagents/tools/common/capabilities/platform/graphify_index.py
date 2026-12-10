@@ -1,0 +1,140 @@
+"""Snapshot-scoped Graphify cache lifecycle in the repository sandbox."""
+from __future__ import annotations
+
+import re
+import shlex
+from dataclasses import dataclass
+
+from .graphify_runtime import (
+    GraphifyIndexIdentity,
+    graphify_extract_command,
+    graphify_identity,
+)
+
+MAX_GRAPH_BYTES = 128 * 1024 * 1024
+_INDEX_TIMEOUT = 210
+_KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
+
+
+class GraphifyIndexError(RuntimeError):
+    """A pinned repository graph could not be prepared safely."""
+
+
+@dataclass(frozen=True)
+class GraphifyIndexReceipt:
+    identity: GraphifyIndexIdentity
+    reused: bool
+
+
+def graphify_index_command(identity: GraphifyIndexIdentity) -> str:
+    """Business purpose: Reuse only a complete graph for the selected source identity.
+
+    Business rules:
+    - A sandbox-local lock serializes cache writers; only the selected hash directory can be rebuilt.
+    - A graph is reusable only with a matching checksum receipt and bounded nonempty regular file.
+    - A fresh graph must satisfy the upstream JSON shape before publication; partial output is never reusable.
+
+    Execution flow:
+    1. Resolve the validated directory and take the sandbox-local lock.
+    2. Check the graph and receipt; otherwise remove only this incomplete or corrupt identity directory.
+    3. Extract offline, validate the JSON artifact, and publish its checksum receipt atomically.
+    4. Emit an exact lifecycle result on success.
+
+    Failure cases:
+    - Lock timeout, extraction failure, corrupt artifact or publication error exits nonzero without a reusable receipt.
+
+    Side effects:
+    - Writes only the runtime Graphify directory; never edits hydrated source.
+    """
+    directory = identity.output_dir
+    graph = identity.graph_path
+    base = directory.rsplit("/", 1)[0]
+    validator = (
+        "import json,sys; g=json.load(open(sys.argv[1],encoding='utf-8')); "
+        "sys.exit(0 if isinstance(g,dict) and isinstance(g.get('nodes'),list) "
+        "and isinstance(g.get('links',g.get('edges')),list) else 1)"
+    )
+    # All interpolated paths come from the validated snapshot identity, not a
+    # repository file or model question. The lock remains held until exit.
+    return f'''set -euo pipefail
+base={shlex.quote(base)}
+directory={shlex.quote(directory)}
+graph={shlex.quote(graph)}
+receipt="$directory/lcsp-graph.sha256"
+mkdir -p -- "$base"
+[ ! -L "$base" ] && [ ! -L "$directory" ] || exit 1
+exec 9>"$base/.index.lock"
+flock -w 15 9
+[ ! -L "$directory" ] || exit 1
+valid_file() {{
+    [ -f "$graph" ] && [ ! -L "$directory/graphify-out" ] && [ ! -L "$graph" ] &&
+    [ -s "$graph" ] && [ "$(stat -c %s -- "$graph")" -le {MAX_GRAPH_BYTES} ]
+}}
+if valid_file && [ -f "$receipt" ] && [ ! -L "$receipt" ] &&
+   [ "$(sha256sum -- "$graph")" = "$(cat -- "$receipt")" ]; then
+    printf '%s\\n' LCSP_GRAPHIFY_REUSED
+    exit 0
+fi
+# Only this hash directory is removed, and only while the lock is held.
+rm -rf -- "$directory"
+mkdir -- "$directory"
+trap 'rm -f -- "$receipt" "$receipt.tmp"' EXIT
+( {graphify_extract_command(identity)} ) > "$directory/extract.log" 2>&1
+rm -f -- "$directory/extract.log"
+valid_file
+python3 -c {shlex.quote(validator)} "$graph"
+sha256sum -- "$graph" > "$receipt.tmp"
+mv -- "$receipt.tmp" "$receipt"
+trap - EXIT
+printf '%s\\n' LCSP_GRAPHIFY_INDEXED
+'''
+
+
+def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> GraphifyIndexReceipt:
+    """Business purpose: Prepare the shared graph from the hydrated assessment repository set.
+
+    Business rules:
+    - Only validated repository keys and trusted hydration markers determine the graph; no model chooses source paths.
+    - Missing hydration or unsuccessful cache preparation must stop graph-dependent investigation.
+
+    Execution flow:
+    1. Validate the ordered repository keys and select their runtime marker paths.
+    2. Read every marker through the thread sandbox and derive the immutable graph identity.
+    3. Execute the serialized cache lifecycle and accept only its explicit success marker.
+
+    Failure cases:
+    - Invalid keys, unavailable execution, missing markers or index failures raise GraphifyIndexError.
+
+    Side effects:
+    - Reads hydration metadata and prepares or reuses a sandbox-local graph; invokes no LLM.
+    """
+    execute = getattr(backend, "execute", None)
+    if not callable(execute):
+        raise GraphifyIndexError("Repository sandbox cannot execute Graphify")
+    if not repository_keys or any(not _KEY.fullmatch(key) for key in repository_keys):
+        raise GraphifyIndexError("Invalid repository keys")
+    if len(set(repository_keys)) != len(repository_keys):
+        raise GraphifyIndexError("Duplicate repository keys")
+    multi = len(repository_keys) > 1
+    marker_paths = (
+        [f"/workspace/repositories/{key}/.lcsp/repository.json" for key in repository_keys]
+        if multi else ["/workspace/repository/.lcsp/repository.json"]
+    )
+    markers: list[str] = []
+    for path in marker_paths:
+        result = execute(f"cat -- {shlex.quote(path)}", timeout=10)
+        marker = str(getattr(result, "output", "") or "").strip()
+        if getattr(result, "exit_code", 1) != 0 or not marker:
+            raise GraphifyIndexError("Pinned repository hydration marker unavailable")
+        markers.append(marker)
+    identity = graphify_identity(tuple(markers), multi=multi)
+    result = execute(graphify_index_command(identity), timeout=_INDEX_TIMEOUT)
+    lines = str(getattr(result, "output", "") or "").splitlines()
+    # Docker may concatenate stderr after stdout; the command contract emits a
+    # success marker only after publication. Accept a whole marker line and a
+    # zero exit code, not arbitrary text containing a success substring.
+    statuses = {line.strip() for line in lines} & {"LCSP_GRAPHIFY_INDEXED", "LCSP_GRAPHIFY_REUSED"}
+    if getattr(result, "exit_code", 1) != 0 or len(statuses) != 1:
+        raise GraphifyIndexError("Graphify cache preparation failed")
+    status = statuses.pop()
+    return GraphifyIndexReceipt(identity, reused=status == "LCSP_GRAPHIFY_REUSED")
