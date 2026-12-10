@@ -5,7 +5,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from assessment_root.runner import run_assessment_root
 from test_assessment_root_agent import ASSESSMENT, FakeClient, RootScriptedModel, complete_root_messages
-from tools.common.capabilities.platform.codebase_memory import CodebaseMemoryIndexError
+from tools.common.capabilities.platform.graphify_index import GraphifyIndexError
 
 
 class CapturingClient(FakeClient):
@@ -20,8 +20,8 @@ class CapturingClient(FakeClient):
 
 def test_failed_run_reports_a_bounded_reason() -> None:
     def failing_backend_factory(*_):
-        raise CodebaseMemoryIndexError(
-            "codebase-memory-mcp: /workspace/runtime/codebase-memory: ancestry component validation failed"
+        raise GraphifyIndexError(
+            "Graphify cache preparation failed"
         )
 
     client = CapturingClient()

@@ -263,23 +263,16 @@ def test_docker_sandbox_manager_uses_deterministic_secure_container() -> None:
     ]
 
 
-def test_codebase_memory_is_baked_into_docker_sandbox_without_host_graph_state() -> None:
-    setup = (PROJECT_ROOT / "sandbox" / "setup.sh").read_text(encoding="utf-8")
-
-    assert 'CODEBASE_MEMORY_VERSION="0.11.0"' in setup
-    assert 'codebase-memory-mcp==${CODEBASE_MEMORY_VERSION}' in setup
-    assert "/usr/local/libexec/codebase-memory-mcp" in setup
-    assert "/usr/local/bin/codebase-memory-graph" in setup
-    assert 'CBM_CACHE_DIR="${CBM_CACHE_DIR:-${HOME:-/tmp}/.cache/codebase-memory-mcp}"' in setup
-    assert "/workspace/repository/.codebase-memory" not in setup
-    # Sandbox image creation must not start the CBM daemon or build a project graph.
-    assert "cli list_projects" not in setup
-    assert "cli index_repository" not in setup
-
-
-
-
-
+def test_graphify_is_baked_into_docker_sandbox_without_host_graph_state() -> None:
+    setup = (PROJECT_ROOT / "sandbox" / "setup-graphify.sh").read_text(encoding="utf-8")
+    assert "VERSION=0.9.129" in setup
+    assert "WHEEL_SHA256=" in setup
+    assert "/opt/lcsp-graphify" in setup
+    assert "GRAPHIFY_BACKEND=none" in setup
+    assert "--code-only" in setup
+    dockerfile = (PROJECT_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "setup-graphify.sh" in dockerfile
+    assert "sandbox/setup.sh" not in dockerfile
 
 
 def test_repository_database_backend_virtualizes_repo_as_agent_root() -> None:

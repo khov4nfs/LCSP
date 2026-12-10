@@ -934,15 +934,16 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
 def test_root_backend_factory_indexes_the_hydrated_snapshot_for_graph_tools(tmp_path, monkeypatch) -> None:
     """The graph tools answer "not indexed" unless the Root boundary indexes after hydration."""
     from assessment_root.boundary import sandbox_backend_factory
-    from tools.common.capabilities.platform import codebase_memory, repository_sandbox
+    from tools.common.capabilities.platform import graphify_index, repository_sandbox
 
     sandbox = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
     order: list[object] = []
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: order.append("hydrate"))
     monkeypatch.setattr(
-        codebase_memory, "ensure_codebase_memory_index",
-        lambda backend, **_kwargs: order.append(("index", backend is sandbox)),
+        graphify_index, "ensure_graphify_index",
+        lambda backend, keys: (order.append(("index", backend is sandbox))
+                               or graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)),
     )
     client = FakeClient()
     submitted: list[dict[str, Any]] = []
@@ -976,20 +977,15 @@ def test_root_reuses_only_current_governed_discovery(
     tmp_path, monkeypatch, override: dict[str, Any], should_scan: bool
 ) -> None:
     """A completed pre-scope artifact skips another scan only with current source, graph and scanner pins."""
-    from types import SimpleNamespace
     from assessment_root.boundary import sandbox_backend_factory
-    from tools.common.capabilities.platform import codebase_memory, repository_sandbox
+    from tools.common.capabilities.platform import graphify_index, repository_sandbox
     from tools.common.capabilities.platform import repository_scanner
 
     sandbox = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: None)
-    monkeypatch.setattr(codebase_memory, "ensure_codebase_memory_index", lambda _backend: None)
-    monkeypatch.setattr(
-        codebase_memory,
-        "active_codebase_memory_index",
-        lambda: SimpleNamespace(index_stamp="current-graph"),
-    )
+    receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
+    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args: receipt)
     scan_calls: list[dict[str, Any]] = []
     monkeypatch.setattr(repository_scanner, "ensure_repository_profile", lambda *_a, **_kw: {})
     monkeypatch.setattr(
@@ -1006,7 +1002,7 @@ def test_root_reuses_only_current_governed_discovery(
         "repositoryId": context["repositoryId"],
         "repositoryCommit": context["repositoryCommit"],
         "sourcePathPrefix": context.get("sourcePathPrefix"),
-        "graphIndexVersion": "current-graph",
+        "graphIndexVersion": "sha256:" + receipt.identity.stamp,
         # Compute the actual file signature so the reuse case is valid across scanner revisions.
         "scannerSignature": "sha256:" + hashlib.sha256(Path(repository_scanner.__file__).read_bytes()).hexdigest(),
     }
@@ -1030,14 +1026,14 @@ def test_root_missing_discovery_falls_back_without_hiding_scan_errors(
     tmp_path, monkeypatch
 ) -> None:
     """When an exact pre-scope result does not exist, the previous pinned scan path remains live."""
-    from tools.common.capabilities.platform import codebase_memory, repository_sandbox, repository_scanner
+    from tools.common.capabilities.platform import graphify_index, repository_sandbox, repository_scanner
     from assessment_root.boundary import sandbox_backend_factory
 
     backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: backend)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(codebase_memory, "ensure_codebase_memory_index", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(codebase_memory, "active_codebase_memory_index", lambda: None)
+    receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
+    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args, **_kwargs: receipt)
     monkeypatch.setattr(repository_scanner, "ensure_repository_profile", lambda *_args, **_kwargs: {})
     scans: list[dict[str, Any]] = []
     monkeypatch.setattr(
