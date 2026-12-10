@@ -5,6 +5,7 @@ import {
 import type { RuleSetDiff } from "@lcsp/contracts/compliance-rule-set";
 import {
   ACTIVE_BASELINE_ITEM_STATUSES,
+  LEGAL_RULE_CATALOG_ERRORS,
   type ActiveBaseline,
   type LegalRuleListItem,
 } from "@lcsp/contracts/legal-rule-catalog";
@@ -269,10 +270,10 @@ export function resolveAcknowledgeRemovalsPayload(input: {
 }
 
 /**
- * Business purpose: Pick the message an Admin sees when a publication attempt failed, naming the removal-acknowledgement rejection specifically instead of a generic failure.
+ * Business purpose: Pick the message an Admin sees when a publication attempt failed, naming the removal-acknowledgement and outdated-source rejections specifically instead of a generic failure.
  *
  * Business rules:
- * - Only an API problem carrying the removal-acknowledgement code gets the dedicated copy; every other failure keeps the caller's generic message.
+ * - Only an API problem carrying the removal-acknowledgement or outdated-source code gets dedicated copy; every other failure keeps the caller's generic message.
  *
  * Execution flow:
  * 1. Read the problem code from an API request error.
@@ -313,7 +314,8 @@ export function resolveActivationFailureMessage(
 export function isRemovalAcknowledgementRejection(error: unknown): boolean {
   return (
     error instanceof ApiRequestError &&
-    resolveActivationProblemMessageKey(error.problemCode) !== null
+    error.problemCode ===
+      LEGAL_RULE_CATALOG_ERRORS.REMOVAL_ACKNOWLEDGEMENT_REQUIRED
   );
 }
 

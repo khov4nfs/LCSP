@@ -41,6 +41,8 @@ export const LEGAL_RULE_CATALOG_ERRORS = {
   VERSION_EXISTS: "LEGAL_RULE_CATALOG_VERSION_EXISTS",
   REMOVAL_ACKNOWLEDGEMENT_REQUIRED:
     "LEGAL_RULE_REMOVAL_ACKNOWLEDGEMENT_REQUIRED",
+  /** A catalog of a superseded or draft source cannot replace the ACTIVE Rule Set unless the Admin names the ACTIVE version they reviewed. */
+  SOURCE_NOT_ACTIVE: "LEGAL_RULE_SOURCE_NOT_ACTIVE",
 } as const;
 // Why: Public validation diagnostics must not expose the nested authoring schema or item indexes.
 // How: API responses use this bounded category set while keeping exact paths server-side.
@@ -300,26 +302,34 @@ export const legalRuleRegenerateSchema = z.strictObject({
 // Unlike the catalog preview, preparation receives every resolved target node in full.
 export const preparationReferenceContextSchema = z.strictObject({
   materializationId: fingerprint,
-  references: z.array(z.strictObject({
-    referenceId: fingerprint,
-    fromNodeId: fingerprint,
-    text: z.string().min(1),
-    resolutionState: z.enum(LEGAL_REFERENCE_RESOLUTION_STATES),
-    target: z.strictObject({
-      documentId: z.string().min(1),
-      documentTitle: z.string(),
-      locator: z.string().min(1),
-      nodes: z.array(legalDocumentNodeSchema.pick({
-        nodeId: true,
-        structuralPath: true,
-        nodeType: true,
-        content: true,
-        legalEffectStatus: true,
-        pageStart: true,
-        pageEnd: true,
-      })).min(1),
-    }).nullable(),
-  })),
+  references: z.array(
+    z.strictObject({
+      referenceId: fingerprint,
+      fromNodeId: fingerprint,
+      text: z.string().min(1),
+      resolutionState: z.enum(LEGAL_REFERENCE_RESOLUTION_STATES),
+      target: z
+        .strictObject({
+          documentId: z.string().min(1),
+          documentTitle: z.string(),
+          locator: z.string().min(1),
+          nodes: z
+            .array(
+              legalDocumentNodeSchema.pick({
+                nodeId: true,
+                structuralPath: true,
+                nodeType: true,
+                content: true,
+                legalEffectStatus: true,
+                pageStart: true,
+                pageEnd: true,
+              }),
+            )
+            .min(1),
+        })
+        .nullable(),
+    }),
+  ),
 });
 
 export const preparationRuleInputSchema = z.strictObject({
@@ -1068,3 +1078,4 @@ export type LegalRuleCatalogExportStructure = z.infer<
 >;
 
 export * from "./activation-guard.ts";
+export * from "./carry-forward.ts";
