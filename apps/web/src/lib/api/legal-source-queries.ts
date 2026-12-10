@@ -18,7 +18,7 @@ import {
   type LegalSourceVersionDetail,
   type UpdateLegalSourceDocumentEffect,
 } from "@lcsp/contracts/legal-source";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiNoContent, apiValidated } from "./api-request";
 import { LEGAL_LIBRARY_VERSION_QUERY_KEYS } from "./legal-library-version-queries";
@@ -260,17 +260,18 @@ export function useActiveLegalLibraryQuery() {
 }
 
 /**
- * Business purpose: Load a selected active-library document's chunks only when the consumer enables them.
+ * Business purpose: Load a selected active-library document's chunks only when the consumer enables them, with optional full-document provision search.
  *
  * Business rules:
- * - Validate pagination and scope cache to document/page; require a nonempty documentRowId and enabled not false.
+ * - Validate pagination and search query via `legalSourceChunkQuerySchema`; scope cache to document/page/search; require a nonempty documentRowId and enabled not false.
+ * - Retain previous page data while a new search or page is loading so reader search inputs never unmount or lose focus.
  *
  * Execution flow:
- * 1. Parse the chunk page and construct its URL parameters.
+ * 1. Parse the chunk page and optional search query and construct URL parameters.
  * 2. Register the validated library chunk query with combined eligibility.
  *
  * Failure cases:
- * - Invalid page input throws; a disabled/empty document selection makes no request; API errors remain query errors.
+ * - Invalid page or overlength search input throws; a disabled/empty document selection makes no request; API errors remain query errors.
  *
  * Side effects:
  * - May fetch and cache a legal-library chunk page; no document mutation.
@@ -279,22 +280,28 @@ export function useLegalLibraryChunkPageQuery(input: {
   documentRowId: string;
   page: number;
   pageSize: number;
+  search?: string;
   enabled?: boolean;
 }) {
+  const normalizedSearch = input.search?.trim() || undefined;
   const query = legalSourceChunkQuerySchema.parse({
     page: input.page,
     pageSize: input.pageSize,
+    ...(normalizedSearch ? { search: normalizedSearch } : {}),
   });
   const search = new URLSearchParams({
     page: String(query.page),
     pageSize: String(query.pageSize),
+    ...(query.search ? { search: query.search } : {}),
   });
   return useQuery({
     queryKey: [
       ...LEGAL_SOURCE_QUERY_KEYS.libraryChunks(input.documentRowId),
       query.page,
       query.pageSize,
+      ...(query.search ? [query.search] : []),
     ],
+    placeholderData: keepPreviousData,
     /**
      * Business purpose: Retrieve a customer legal-library document's selected chunk page.
      *
@@ -921,6 +928,7 @@ function fetchAssessmentPinnedLegalSourceChunks(input: {
   page: number;
   pageSize: number;
   locator?: string;
+  search?: string;
 }): Promise<AssessmentPinnedLegalSourceChunksResponse> {
   const query = new URLSearchParams({
     page: String(input.page),
@@ -928,6 +936,10 @@ function fetchAssessmentPinnedLegalSourceChunks(input: {
   });
   if (input.locator) {
     query.set("locator", input.locator);
+  }
+  const normalizedSearch = input.search?.trim();
+  if (normalizedSearch) {
+    query.set("search", normalizedSearch);
   }
   return apiValidated(
     `/api/assessments/${encodeURIComponent(input.assessmentId)}/legal-sources/${encodeURIComponent(input.documentRowId)}/chunks?${query.toString()}`,
@@ -937,11 +949,11 @@ function fetchAssessmentPinnedLegalSourceChunks(input: {
 
 /**
  * Business purpose:
- * Fetch pinned legal-source document metadata and chunk page (optionally jumping to a deep-linked locator) for an authorized assessment.
+ * Fetch pinned legal-source document metadata and chunk page (optionally jumping to a deep-linked locator or filtering across the document) for an authorized assessment.
  *
  * Business rules:
  * - Queries the assessment-scoped BFF route so historical assessments can read their pinned LegalSourceVersion even after a newer version becomes active.
- * - Requires non-empty `assessmentId` and `documentRowId`.
+ * - Requires non-empty `assessmentId` and `documentRowId`; retains previous page data while searching so reader controls stay mounted.
  *
  * Execution flow:
  * 1. Register the TanStack Query with bounded cache key and `fetchAssessmentPinnedLegalSourceChunks`.
@@ -958,8 +970,10 @@ export function useAssessmentPinnedLegalSourceChunksQuery(input: {
   page: number;
   pageSize: number;
   locator?: string;
+  search?: string;
   enabled?: boolean;
 }) {
+  const normalizedSearch = input.search?.trim() || undefined;
   return useQuery<AssessmentPinnedLegalSourceChunksResponse>({
     queryKey: [
       "assessments",
@@ -970,7 +984,10 @@ export function useAssessmentPinnedLegalSourceChunksQuery(input: {
       input.page,
       input.pageSize,
       input.locator ?? null,
+      // Append search only when present so existing locator-based cache keys stay stable.
+      ...(normalizedSearch ? [normalizedSearch] : []),
     ],
+    placeholderData: keepPreviousData,
     enabled:
       (input.enabled ?? true) &&
       Boolean(input.assessmentId) &&

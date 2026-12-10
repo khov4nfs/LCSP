@@ -4680,6 +4680,7 @@ export const viPages = {
     allStatuses: "Tất cả trạng thái",
     documentMeta: "{date} · {count} điều khoản",
     noMatchingDocuments: "Không có tài liệu nào khớp tìm kiếm.",
+    noMatchingProvisions: "Không có điều khoản nào khớp tìm kiếm.",
     pageSizeLabel: "Số điều khoản mỗi trang",
     previousPage: "Trang trước",
     nextPage: "Trang sau",
