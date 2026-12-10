@@ -23,6 +23,22 @@ def test_production_prompt_makes_the_root_the_deciding_auditor():
         assert forced not in prompt
 
 
+def test_production_prompt_does_not_force_the_authorize_sequence_again_after_compaction():
+    prompt = production_runtime_bundle(fresh=True).instruction("assessment-root.system")
+
+    assert "including after context compaction" not in prompt
+    assert "After context compaction, do not repeat it" in prompt
+
+
+def test_vietnamese_source_prompt_matches_the_no_forced_reload_after_compaction_rule():
+    from assessment_root.agent import ROOT_INSTRUCTIONS, ROOT_INSTRUCTIONS_VI
+
+    assert "kể cả sau compaction" not in ROOT_INSTRUCTIONS_VI
+    assert "Sau compaction, không lặp lại trình tự này" in ROOT_INSTRUCTIONS_VI
+    assert "including after context compaction" not in ROOT_INSTRUCTIONS
+    assert "After context compaction, do not repeat it" in ROOT_INSTRUCTIONS
+
+
 def test_compaction_policy_preserves_decisions_and_assumptions():
     policy = production_runtime_bundle(fresh=True).instruction("framework.injected-policy")
 

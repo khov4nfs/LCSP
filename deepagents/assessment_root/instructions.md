@@ -72,7 +72,7 @@ condition or criterion that still depends on that fact. Ask in product language.
 
 ## Decision transaction — before ANY selected-rule verdict
 
-Use the same bounded sequence for every rule, including after context compaction:
+Use the same bounded sequence for every rule. After context compaction, do not repeat it: continue from the identifiers, versions and legal citations your summary preserves, and fetch only an item it lacks or a tool reports stale.
 1. **Authorize:** `get_assessment_context` -> paginate `get_pinned_rule_set` -> `get_assessment_rule`. A rule not selected by the API is not assessable in this request. Fetch a revision again only when a tool reports it stale.
 2. **Establish legal predicates:** `read_legal_source` for the precise operative proposition, source effect, addressee, activity, triggering SCOPE/CONDITION, exception and time branch. An inherited rule criterion is not a substitute for the pinned text.
 3. **Separate evidence authorities:** `cite_repository_source` covers exact reachable code behavior; `record_search_coverage` states bounded negative search coverage; accepted customer facts add business facts. Legal characterisations are your own inference from these (Source-Authority invariants 2-3).

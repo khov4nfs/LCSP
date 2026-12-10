@@ -512,6 +512,9 @@ class RootRun:
     discovery_record_keys: dict[str, str] = field(default_factory=dict)
     decision_revisions: dict[str, int] = field(default_factory=dict)
     rejected_decision_signatures: set[str] = field(default_factory=set)
+    # rule id -> (case revision, outcomes the verifier rejected at that revision), to notice an agent that keeps
+    # switching outcome instead of settling the one fact the verifier says is open.
+    rejected_decision_outcomes: dict[str, tuple[int, list[tuple[str, str | None]]]] = field(default_factory=dict)
     rule_versions: dict[str, str] = field(default_factory=dict)
     rule_criteria: dict[str, list[str]] = field(default_factory=dict)
     rule_criterion_details: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
@@ -1377,6 +1380,52 @@ def _compliance_failure_hint(failures: list[str]) -> str | None:
             "evidenceId to that criterion's references. Name what you could not observe in the gap, never in known_gaps."
         )
     return " ".join(parts) or None
+
+
+_FLIPPING_REJECTION_THRESHOLD = 3
+
+
+def _convergence_guidance(
+    run: RootRun, assessment_rule_id: str, applicability: str, compliance: str | None
+) -> str | None:
+    """Business purpose: Stop an audit from burning turns on a rule whose different outcomes the verifier keeps rejecting.
+
+    Business rules:
+    - A rule needs guidance only after at least three rejected proposals at the same case revision that carry at
+      least two different applicability/compliance outcomes; repeating one outcome is a repair problem, not flip-flopping.
+    - A new case revision (a customer answer, a new fact) starts a fresh count because the facts changed.
+    - The guidance names no verdict. It sends the Root to the one open fact, the accepted facts and open requests,
+      then a plain-business-fact question or a stated assumption, and never to a customer's legal judgment.
+
+    Execution flow:
+    1. Record the rejected outcome for the rule at the current case revision.
+    2. Return the guidance once the threshold and the outcome variety are met, otherwise nothing.
+
+    Failure cases:
+    - No failure path: a rule with too few or uniform rejections simply gets no guidance.
+
+    Side effects:
+    - Updates this execution's in-memory rejection ledger only; no decision, fact or request is written.
+    """
+    revision, outcomes = run.rejected_decision_outcomes.get(assessment_rule_id, (run.case_revision, []))
+    if revision != run.case_revision:
+        outcomes = []
+    outcomes = [*outcomes, (applicability, compliance)]
+    run.rejected_decision_outcomes[assessment_rule_id] = (run.case_revision, outcomes)
+    distinct = list(dict.fromkeys(outcomes))
+    if len(outcomes) < _FLIPPING_REJECTION_THRESHOLD or len(distinct) < 2:
+        return None
+    tried = ", ".join(f"{app}/{comp}" if comp else app for app, comp in distinct)
+    return (
+        f"The verifier has rejected {len(outcomes)} proposals for this rule with different outcomes ({tried}). "
+        "Stop switching outcomes: another variant will be rejected for the same unsettled point. "
+        "Name the single material fact the issues above say the repository cannot settle, then check accepted facts "
+        "and open requests for it. If none covers it and the customer can plausibly know it as a plain business fact, "
+        "open ONE open_human_request for it now, anchored on the condition or criterion. Otherwise record a complete "
+        "SEARCH_COVERAGE and decide with a stated 'Assumption:' rationale, or, when the investigation is exhausted, "
+        "mark the unsettled criterion NOT_DETERMINED with its gap so the rule is INSUFFICIENT_EVIDENCE. "
+        "Never ask the customer to choose the legal outcome."
+    )
 
 
 def _failure(error: AssessmentApiError) -> dict[str, Any]:
@@ -2586,6 +2635,10 @@ def build_root_tools(
         - The API must bind the discovery record to this assessment's current snapshot, commit, source scope, scanner, graph index and content digest.
         - Returned ranges are investigation leads only; the Root must read pinned source and call cite_repository_source before using one as accepted evidence.
         - Pagination limits model context but never acts as an allowlist or proof that omitted behavior is absent.
+        - Each range's relevance lists only rules of the authorized request scope (a full rule set has no narrower
+          scope) and at most the first few IDs, because a range can be relevant to every rule of the pinned catalog
+          and listing them all floods the model context. A shortened list carries ruleRelevanceTotal, the
+          unfiltered count, so the omission stays visible and never reads as proof of irrelevance.
 
         Execution flow:
         1. Request one bounded range page from the governed discovery artifact.
@@ -2599,11 +2652,19 @@ def build_root_tools(
         - Read-only API access; no repository bytes, evidence, facts, decisions or audit scope are changed.
         """
         page = client.repository_discovery_ranges(record_id, offset=offset, limit=limit)
-        ranges = [
-            {**item, "ruleRelevance": [entry["assessmentRuleId"] for entry in item["ruleRelevance"]]}
-            if item.get("ruleRelevance") else item
-            for item in page.get("ranges") or []
-        ]
+        selected = set(run.audit_request["selectedRuleIds"]) if run.audit_request is not None else None
+        ranges = []
+        for item in page.get("ranges") or []:
+            if not item.get("ruleRelevance"):
+                ranges.append(item)
+                continue
+            rule_ids = [entry["assessmentRuleId"] for entry in item["ruleRelevance"]]
+            shown = [rule_id for rule_id in rule_ids if selected is None or rule_id in selected][:_DISCOVERY_ID_PREVIEW]
+            ranges.append({
+                **item,
+                "ruleRelevance": shown,
+                **({"ruleRelevanceTotal": len(rule_ids)} if len(shown) != len(rule_ids) else {}),
+            })
         return {"ok": True, **page, "ranges": ranges}
 
     def get_repository_discovery_details(
@@ -3651,6 +3712,9 @@ def build_root_tools(
             if not verification.verified:
                 is_repeat = proposal_sig in run.rejected_decision_signatures
                 run.rejected_decision_signatures.add(proposal_sig)
+                convergence = _convergence_guidance(
+                    run, args.assessment_rule_id, args.applicability, args.compliance
+                )
                 return {
                     "ok": False,
                     "code": "DUPLICATE_REJECTED_DECISION_PROPOSAL" if is_repeat else "SEMANTIC_VERIFICATION_FAILED",
@@ -3672,6 +3736,7 @@ def build_root_tools(
                         "if material evidence remains insufficient, investigate further, ask one plain business fact, "
                         "or, when the investigation is exhausted, mark the unsettled criterion NOT_DETERMINED with its gap."
                     ),
+                    **({"convergenceGuidance": convergence} if convergence else {}),
                 }
         digest = hashlib.sha256(
             json.dumps(decision, sort_keys=True, separators=(",", ":")).encode()
@@ -3683,6 +3748,7 @@ def build_root_tools(
         }
         result = client.post_decision(request)
         run.decision_revisions[args.assessment_rule_id] = int(result["decisionRevision"])
+        run.rejected_decision_outcomes.pop(args.assessment_rule_id, None)
         return {"ok": True, **result}
 
     def anchored_impact(
