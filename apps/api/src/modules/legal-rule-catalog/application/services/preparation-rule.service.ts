@@ -17,6 +17,8 @@ import {
   selectedScopeDecisionSchema,
   type AssessmentRuleImportRequest,
   type AssessmentRuleImportResult,
+  type CarryForwardReport,
+  type CarryForwardRequest,
   // Shared contracts type activation, output collection, and rule validation.
   type LegalRuleActivationPreview,
   type LegalRuleActivationRequest,
@@ -62,6 +64,7 @@ import { LegalSourceAuthorityService } from "../../../legal-source/application/s
 import { CancelRuleSetPreparationCommand } from "../../../compliance-rule-set/application/commands/cancel-rule-set-preparation/cancel-rule-set-preparation.command.js";
 import { ActivatePreparedRulesCommand } from "../commands/activate-prepared-rules/activate-prepared-rules.command.js";
 import { ActivatePreparedRulesHandler } from "../commands/activate-prepared-rules/activate-prepared-rules.handler.js";
+import { CarryForwardPreparedRulesCommand } from "../commands/carry-forward-prepared-rules/carry-forward-prepared-rules.command.js";
 import { ImportAssessmentRulesCommand } from "../commands/import-assessment-rules/import-assessment-rules.command.js";
 import { ImportAssessmentRulesHandler } from "../commands/import-assessment-rules/import-assessment-rules.handler.js";
 import {
@@ -832,6 +835,34 @@ export class PreparationRuleService {
         state: revoked.state,
       };
     });
+  }
+
+  /**
+   * Business purpose: Let a draft Legal Source Version inherit the unchanged prepared rules of an earlier catalog.
+   * Business rules:
+   * - The catalog rules and approval requirements are those of the carry-forward command; this facade only dispatches it.
+   * Execution flow:
+   * 1. Build the carry-forward command for the target catalog.
+   * 2. Dispatch it through the command bus.
+   * Failure cases:
+   * - Typed problems from the command propagate unchanged and nothing is written on failure.
+   * Side effects:
+   * - Those of the carry-forward command: carried result revisions and audit events; no model run or Rule Set change.
+   */
+  async carryForward(
+    targetCatalogId: string,
+    request: CarryForwardRequest,
+    actor: string,
+    cid: string,
+  ): Promise<CarryForwardReport> {
+    return this.commands.execute(
+      new CarryForwardPreparedRulesCommand(
+        targetCatalogId,
+        request,
+        actor,
+        cid,
+      ),
+    );
   }
 
   /**

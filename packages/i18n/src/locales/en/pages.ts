@@ -797,6 +797,8 @@ export const enPages = {
         "None of the ACTIVE Rule Set's results can be carried over unchanged. They need review or preparation.",
       removalRejected:
         "Confirm that you accept the removed rules, then try again.",
+      sourceNotActive:
+        "These rules were prepared on an older Legal Source Version. Review the Rule Set that is currently ACTIVE, then publish again so you do not replace newer rules by accident.",
     },
     reactivation: {
       action: "Reactivate",

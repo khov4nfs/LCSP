@@ -511,10 +511,10 @@ export function resolvePreparationFailureDetails({
 /**
  * Business purpose: Turn a rejected publication (activation) problem code into the actionable Admin message that tells them what to do next.
  * Business rules:
- * - Only `LEGAL_RULE_REMOVAL_ACKNOWLEDGEMENT_REQUIRED` has a dedicated message: the Admin must confirm the removed rules and resubmit. Every other code keeps the caller's generic failure copy.
+ * - `LEGAL_RULE_REMOVAL_ACKNOWLEDGEMENT_REQUIRED` tells the Admin to confirm the removed rules and resubmit; `LEGAL_RULE_SOURCE_NOT_ACTIVE` tells them the rules come from an outdated source and the ACTIVE Rule Set must be reviewed first. Every other code keeps the caller's generic failure copy.
  * - The mapping is by the contract error code, never by message text, so it stays valid when the server wording changes.
  * Execution flow:
- * 1. Compare the problem code with the removal-acknowledgement code.
+ * 1. Compare the problem code with the two dedicated codes.
  * 2. Return its message key, otherwise null so the caller falls back to its generic error.
  * Failure cases:
  * - Missing, empty or unrecognised codes return null; nothing is thrown.
@@ -524,7 +524,12 @@ export function resolvePreparationFailureDetails({
 export function resolveActivationProblemMessageKey(
   problemCode: string | null | undefined,
 ): MessageKey | null {
-  return problemCode === LEGAL_RULE_CATALOG_ERRORS.REMOVAL_ACKNOWLEDGEMENT_REQUIRED
-    ? "pages.complianceRuleSets.diff.removalRejected"
-    : null;
+  switch (problemCode) {
+    case LEGAL_RULE_CATALOG_ERRORS.REMOVAL_ACKNOWLEDGEMENT_REQUIRED:
+      return "pages.complianceRuleSets.diff.removalRejected";
+    case LEGAL_RULE_CATALOG_ERRORS.SOURCE_NOT_ACTIVE:
+      return "pages.complianceRuleSets.diff.sourceNotActive";
+    default:
+      return null;
+  }
 }

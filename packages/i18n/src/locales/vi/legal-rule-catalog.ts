@@ -500,4 +500,52 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
     MUST_NOT: "Không được phép",
     MAY: "Có thể",
   },
+  carryForward: {
+    action: "Mang quy tắc sang",
+    title: "Mang các quy tắc đã chuẩn bị sang",
+    description:
+      "Mang các quy tắc đã được chuẩn bị cho một phiên bản nguồn pháp lý trước đó sang danh mục này. Chỉ những quy tắc có các điều khoản được trích dẫn không thay đổi mới được mang sang; các quy tắc còn lại được liệt kê để bạn chuẩn bị lại.",
+    baseLabel: "Danh mục trước đó",
+    basePlaceholder: "Chọn danh mục để mang quy tắc sang",
+    baseRequired: "Hãy chọn danh mục trước đó.",
+    noBase: "Không có danh mục nào khác để mang quy tắc sang.",
+    confirmLabel:
+      "Tôi xác nhận các quy tắc không thay đổi này vẫn áp dụng cho nguồn này",
+    confirmHelp:
+      "Các quy tắc được mang sang cần được phê duyệt lại cho nguồn này. Xác nhận và lý do của bạn được lưu trong nhật ký kiểm toán.",
+    reasonLabel: "Lý do xác nhận của bạn",
+    reasonRequired: "Hãy nêu lý do xác nhận của bạn.",
+    check: "Kiểm tra",
+    checking: "Đang kiểm tra",
+    run: "Mang sang",
+    running: "Đang mang sang",
+    close: "Đóng",
+    previewNotice: "Chỉ xem trước. Chưa có gì được ghi lại.",
+    doneNotice:
+      "Đã ghi nhận việc mang quy tắc sang. Hãy rà soát và phát hành các quy tắc từ danh mục này như bình thường.",
+    failure:
+      "Không thể hoàn tất việc mang quy tắc sang. Hãy kiểm tra danh mục này thuộc một nguồn nháp và bạn đã xác nhận các quy tắc, rồi thử lại.",
+    resultsHeading: "Kết quả theo từng quy tắc",
+    noRules: "Danh mục trước đó không có quy tắc đã chuẩn bị để mang sang.",
+    newProvisions: "Điều khoản mới trong nguồn này",
+    outcome: {
+      CARRIED: "Đã mang sang",
+      ALREADY_CURRENT: "Đã cập nhật",
+      NEEDS_PREPARATION: "Cần chuẩn bị lại",
+      NOT_PORTABLE: "Không thể mang sang",
+      UNMATCHED: "Không khớp",
+    },
+    change: {
+      AMENDED: "Bị thay đổi bởi một văn bản sửa đổi đã xác nhận",
+      CONTENT_CHANGED: "Nội dung đã thay đổi",
+      REMOVED: "Điều khoản đã bị bỏ",
+    },
+    unmatched: {
+      NOT_IN_CATALOG:
+        "Không có quy tắc nào trong danh mục này bao phủ điều khoản",
+      SOURCE_TEXT_CHANGED: "Nội dung của điều khoản đã thay đổi",
+      AMBIGUOUS: "Nhiều quy tắc cùng trích dẫn một điều khoản",
+      DEFAULT: "Không tìm được quy tắc khớp duy nhất",
+    },
+  },
 };

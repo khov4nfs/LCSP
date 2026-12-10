@@ -36,6 +36,11 @@ export const importAssessmentRulesBody = new ZodValidationPipe(
   C.LEGAL_RULE_CATALOG_ERRORS.INVALID,
   HttpStatus.UNPROCESSABLE_ENTITY,
 );
+export const carryForwardBody = new ZodValidationPipe(
+  C.carryForwardRequestSchema,
+  C.LEGAL_RULE_CATALOG_ERRORS.INVALID,
+  HttpStatus.UNPROCESSABLE_ENTITY,
+);
 const uuid = () => new ParseUUIDPipe();
 const correlation = (req: AuthenticatedRequest) =>
   req.correlationId || req.get("x-correlation-id")?.trim() || randomUUID();
@@ -308,6 +313,37 @@ export class LegalRuleCatalogController {
   ) {
     return resultEnvelope(
       await this.preparation.importAssessmentRules(
+        catalogId,
+        request,
+        req.rbacContext.userId,
+        correlation(req),
+      ),
+    );
+  }
+
+  /**
+   * Business purpose: Let the catalog of a draft Legal Source Version inherit the prepared rules of an earlier catalog whose cited provisions did not change.
+   * Business rules:
+   * - Admin authorization applies; the catalog in the URL must belong to a DRAFT source and the body names the catalog to carry from.
+   * - Only unchanged rules are carried, through the normal import validation and approval; changed, amended or removed provisions are reported for preparation.
+   * Execution flow:
+   * 1. Validate the catalog UUID and the carry-forward body.
+   * 2. Delegate classification and the import to the preparation service.
+   * 3. Return the per-rule report in the canonical envelope.
+   * Failure cases:
+   * - Invalid bodies, missing catalogs, non-draft targets, missing approval and stale revisions return shared typed problems and write nothing.
+   * Side effects:
+   * - Records carried result revisions and audit events; no model run, outbox message or Rule Set change.
+   */
+  @Post(":catalogId/carry-forward")
+  @HttpCode(200)
+  async carryForward(
+    @Param("catalogId", uuid()) catalogId: string,
+    @Body(carryForwardBody) request: C.CarryForwardRequest,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.preparation.carryForward(
         catalogId,
         request,
         req.rbacContext.userId,

@@ -184,6 +184,7 @@ describe("resolvePortableImport", () => {
     ]);
     expect(resolved.request).toBe(request);
     expect(resolved.unmatched).toEqual([]);
+    expect(resolved.rebound).toEqual([]);
     expect(findMany).not.toHaveBeenCalled();
   });
 
@@ -216,6 +217,8 @@ describe("resolvePortableImport", () => {
       ),
     ]);
     expect(resolved.unmatched).toEqual([]);
+    // The caller can tell which authored rule each target rule came from, e.g. to record where a result was carried from.
+    expect(resolved.rebound).toEqual([{ from: "src-old", to: "src-new" }]);
     const [item] = resolved.request.items;
     const newRef = {
       documentId: "134-2025-qh15",

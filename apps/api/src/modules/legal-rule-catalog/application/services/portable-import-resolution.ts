@@ -102,7 +102,7 @@ export function legalTextFingerprints(content: string): Set<string> {
  * 1. Split entries into directly resolvable ones and portable ones.
  * 2. Find candidate rules citing the authored locators and load only their chunk text.
  * 3. Accept a unique candidate whose every citation has identical normalized text, and rewrite the entry.
- * 4. Return the rewritten request and the skipped entries.
+ * 4. Return the rewritten request, the skipped entries, and which authored rule each target rule replaced.
  * Failure cases:
  * - Persistence errors propagate; matching problems are reported per entry and never abort the import.
  * Side effects:
@@ -115,6 +115,8 @@ export async function resolvePortableImport(
 ): Promise<{
   request: AssessmentRuleImportRequest;
   unmatched: Unmatched[];
+  /** Authored legalRuleId and the target legalRuleId it was re-bound onto, in item order. */
+  rebound: Array<{ from: string; to: string }>;
 }> {
   const byRowId = new Set(entries.map((entry) => entry.id));
   const byLegalRuleId = new Set(entries.map((entry) => entry.legalRuleId));
@@ -136,7 +138,7 @@ export async function resolvePortableImport(
   const portable = [...request.items, ...request.excludedItems].filter(
     (reference) => !direct(reference) && reference.source,
   );
-  if (!portable.length) return { request, unmatched: [] };
+  if (!portable.length) return { request, unmatched: [], rebound: [] };
 
   const byLocator = new Map<string, CatalogEntry[]>();
   for (const entry of entries) {
@@ -311,6 +313,7 @@ export async function resolvePortableImport(
   };
 
   const items: AssessmentRuleImportRequest["items"] = [];
+  const rebound: Array<{ from: string; to: string }> = [];
   for (const item of request.items) {
     if (direct(item) || !item.source) {
       items.push(item);
@@ -325,6 +328,10 @@ export async function resolvePortableImport(
       });
       continue;
     }
+    rebound.push({
+      from: item.legalRuleId ?? item.ruleId ?? "",
+      to: resolved.entry.legalRuleId,
+    });
     const oldPrefix = `${item.legalRuleId ?? item.ruleId}:`;
     const rebind = rebinder(
       oldPrefix,
@@ -360,7 +367,11 @@ export async function resolvePortableImport(
       reason: excluded.reason,
     });
   }
-  return { request: { ...request, items, excludedItems }, unmatched };
+  return {
+    request: { ...request, items, excludedItems },
+    unmatched,
+    rebound,
+  };
 }
 
 /**

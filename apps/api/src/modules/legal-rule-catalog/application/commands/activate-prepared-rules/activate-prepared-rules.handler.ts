@@ -1,6 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
-import { Prisma, AgentExecutionState as A } from "@prisma/client";
+import {
+  AgentExecutionState as A,
+  LegalSourceLifecycleStatus,
+  Prisma,
+} from "@prisma/client";
 import {
   LEGAL_RULE_CATALOG_ERRORS as E,
   LEGAL_RULE_PREPARATION_STATES as S,
@@ -108,18 +112,20 @@ export class ActivatePreparedRulesHandler implements ICommandHandler<ActivatePre
    * - All selected results share the catalog's pinned Legal Source Version; each output and source reference passes selected-result and Rule Set integrity validation.
    * - Every included output must still match independently reviewed semantic authority.
    * - Admin confirmation is explicit; activation never includes unselected results or reruns AI.
+   * - A catalog of a Legal Source Version that has since been superseded may only publish when the request names the ACTIVE Rule Set the Admin reviewed, so a stale catalog can never silently replace a Rule Set built from a newer source; returning to a historical source stays possible on purpose.
    * - A publication that would drop Assessment Rules from the current ACTIVE Rule Set is accepted only when the request acknowledges the removals; an acknowledgement names the ACTIVE version the Admin reviewed and is void if ACTIVE has since changed.
    *
    * Execution flow:
    * 1. Lock the catalog revision and verify selected result identities against current catalog entries.
    * 2. Lock selected PreparationRule artifacts, re-read freshness, hydrate exact source chunks, and validate each persisted output.
    * 3. Combine only the chosen LegalRequirements, AssessmentRules, and context relations; validate citations against the pinned source.
-   * 4. Under the activation lock, compare the candidate with ACTIVE and apply the removal acknowledgement guard (skipped for an idempotent replay).
+   * 4. Under the activation lock, require the source to be current or the reviewed ACTIVE Rule Set to be named, then compare the candidate with ACTIVE and apply the removal acknowledgement guard (both skipped for an idempotent replay).
    * 5. Commit the selected-result manifest and packet through the shared atomic ACTIVE Rule Set publisher.
    *
    * Failure cases:
    * - Empty, duplicate, stale, failed, zero-rule, incompatible, or source-invalid selections return a typed request/result error without changing the current ACTIVE version.
    * - Removals without acknowledgement, or an acknowledgement pinned to an ACTIVE version that is no longer current, reject with 422 REMOVAL_ACKNOWLEDGEMENT_REQUIRED and roll back.
+   * - A catalog whose Legal Source Version is no longer ACTIVE, published without naming the ACTIVE Rule Set the Admin reviewed, rejects with 409 SOURCE_NOT_ACTIVE and roll back.
    * - Transaction, audit, outbox, or persistence errors roll back publication and retain the current ACTIVE version.
    *
    * Side effects:
@@ -141,6 +147,12 @@ export class ActivatePreparedRulesHandler implements ICommandHandler<ActivatePre
         tx,
         catalogId,
         request,
+        cid,
+      );
+      await this.requireSourcePublishable(
+        tx,
+        request,
+        first.catalog.legalSourceVersionId,
         cid,
       );
       await this.requireRemovalsAcknowledged(tx, request, packet, cid);
@@ -207,6 +219,45 @@ export class ActivatePreparedRulesHandler implements ICommandHandler<ActivatePre
         requiresAcknowledgement: diff.removed > 0,
       });
     }, ACTIVATION_TRANSACTION_OPTIONS);
+  }
+
+  /**
+   * Business purpose: Stop a catalog built on an outdated Legal Source Version from silently replacing the Rule Set of a newer source.
+   *
+   * Business rules:
+   * - An idempotent replay of an already-committed request is never re-judged.
+   * - A catalog whose source is ACTIVE publishes as before.
+   * - Any other source (superseded after a newer activation) publishes only when the request names the ACTIVE Rule Set the Admin reviewed; that pin is verified against the current ACTIVE version by the removal guard, so a stale pin still rejects.
+   * - The source state is read under the activation lock with a shared row lock, so a source activation cannot slip in between this check and the commit.
+   *
+   * Execution flow:
+   * 1. Skip when an activation record already exists for the request's idempotency key, or when the request pins an expected ACTIVE version.
+   * 2. Take the activation lock and read the source's status with a shared row lock.
+   * 3. Reject unless the source is ACTIVE.
+   *
+   * Failure cases:
+   * - A non-ACTIVE source without a pin rejects with 409 SOURCE_NOT_ACTIVE and the transaction rolls back, leaving ACTIVE unchanged.
+   *
+   * Side effects:
+   * - Acquires the transaction-scoped activation advisory lock and a shared lock on the source row; writes nothing.
+   */
+  private async requireSourcePublishable(
+    tx: Prisma.TransactionClient,
+    request: LegalRuleActivationRequest,
+    legalSourceVersionId: string,
+    cid: string,
+  ) {
+    const replay = await tx.complianceRuleSetActivationRecord.findUnique({
+      where: { idempotencyKey: request.idempotencyKey },
+      select: { id: true },
+    });
+    if (replay || request.expectedActiveRuleSetVersionId !== undefined) return;
+    await acquireComplianceRuleSetActivationLock(tx);
+    const [source] = await tx.$queryRaw<Array<{ status: string }>>(
+      Prisma.sql`SELECT "status"::text AS "status" FROM "LegalSourceVersion" WHERE "id" = ${legalSourceVersionId} FOR SHARE`,
+    );
+    if (source?.status !== LegalSourceLifecycleStatus.ACTIVE)
+      catalogFailure(E.SOURCE_NOT_ACTIVE, cid, 409);
   }
 
   /**

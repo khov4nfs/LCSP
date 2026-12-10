@@ -177,6 +177,7 @@
   "POST /admin/legal-rule-catalog/:catalogId/assessment-rules/activate",
   "POST /admin/legal-rule-catalog/:catalogId/assessment-rules/activation-preview",
   "POST /admin/legal-rule-catalog/:catalogId/assessment-rules/import",
+  "POST /admin/legal-rule-catalog/:catalogId/carry-forward",
   "POST /admin/legal-rule-catalog/:catalogId/rules",
   "POST /admin/legal-rule-catalog/:catalogId/scope-authorizations/approve",
   "POST /admin/legal-rule-catalog/:catalogId/scope-authorizations/revoke",

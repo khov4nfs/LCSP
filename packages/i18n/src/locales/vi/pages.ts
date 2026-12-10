@@ -803,6 +803,8 @@ export const viPages = {
         "Không có kết quả nào của Bộ quy tắc ĐANG HOẠT ĐỘNG có thể giữ nguyên để mang sang. Các quy tắc này cần được rà soát hoặc chuẩn bị lại.",
       removalRejected:
         "Hãy xác nhận bạn chấp nhận việc gỡ các quy tắc, rồi thử lại.",
+      sourceNotActive:
+        "Các quy tắc này được chuẩn bị trên một phiên bản nguồn pháp lý cũ hơn. Hãy xem lại Bộ quy tắc đang HOẠT ĐỘNG, rồi phát hành lại để không vô tình thay thế các quy tắc mới hơn.",
     },
     reactivation: {
       action: "Kích hoạt lại",

@@ -723,6 +723,67 @@ export function useAssessmentRuleImport(catalogId: string) {
 }
 
 /**
+ * Business purpose: Let an Admin bring the unchanged prepared rules of an earlier catalog onto the catalog of a draft Legal Source Version, so only rules whose legal basis changed need preparing again.
+ *
+ * Business rules:
+ * - A dry run only classifies and reports; the API alone decides which rules are unchanged, and nothing is recorded until a non-dry-run request succeeds.
+ * - Carried results still need approval for the new source, so a real run sends the Admin's confirmation and reason when they give one; the browser never fabricates an approval.
+ * - Only a real run changes what the catalog shows, so only it refreshes cached catalog reads.
+ *
+ * Execution flow:
+ * 1. POST the base catalog, dry-run choice and optional confirmation to the target catalog's carry-forward route through the schema-validating client.
+ * 2. Validate the per-rule report.
+ * 3. After a real run, invalidate the catalog query prefix.
+ *
+ * Failure cases:
+ * - A target that is not a draft, missing approval, stale revision and response-contract failures remain mutation errors.
+ *
+ * Side effects:
+ * - One explicit API request; a real run records carried result revisions server-side and never publishes them.
+ */
+export function useCarryForwardPreparedRules(catalogId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    /**
+     * Business purpose: Send one carry-forward request for checking or recording.
+     * Business rules:
+     * - The request is sent exactly as the Admin chose it.
+     * Execution flow:
+     * 1. Serialize and POST the request to the carry-forward route.
+     * Failure cases:
+     * - Any API or contract failure rejects the mutation.
+     * Side effects:
+     * - One upstream request.
+     */
+    mutationFn: (request: C.CarryForwardRequest) =>
+      apiValidated(
+        `${root}/${encodeURIComponent(catalogId)}/carry-forward`,
+        C.carryForwardReportSchema,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(request),
+        },
+      ),
+    /**
+     * Business purpose: Refresh catalog reads once rules were really carried.
+     * Business rules:
+     * - A dry run changes nothing and therefore never invalidates caches.
+     * Execution flow:
+     * 1. Skip dry-run reports; otherwise invalidate the catalog prefix.
+     * Failure cases:
+     * - Invalidation failures propagate through the mutation lifecycle.
+     * Side effects:
+     * - Marks catalog queries stale after a real run.
+     */
+    onSuccess: (data) =>
+      data.dryRun
+        ? undefined
+        : client.invalidateQueries({ queryKey: legalRuleCatalogKey }),
+  });
+}
+
+/**
  * Business purpose: Read one persisted semantic scope authorization candidate and its pinned source citations.
  * Business rules:
  * - Catalog and scopeKey partition the query cache; missing/invalid keys disable the request.

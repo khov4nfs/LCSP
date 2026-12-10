@@ -103,6 +103,13 @@ const routes = [
     response: C.assessmentRuleImportResultSchema,
   },
   {
+    // Brings unchanged prepared results of an earlier catalog onto a draft catalog; changed rules are only reported.
+    method: "POST",
+    pattern: /^[^/]+\/carry-forward$/,
+    request: C.carryForwardRequestSchema,
+    response: C.carryForwardReportSchema,
+  },
+  {
     method: "POST",
     pattern: /^selections$/,
     request: C.legalRuleSelectionSchema,

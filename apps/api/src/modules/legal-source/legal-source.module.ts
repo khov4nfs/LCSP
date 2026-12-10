@@ -53,6 +53,7 @@ const Handlers = [GetActiveLegalSourceHandler];
   ],
   // All rule authoring paths share the same official-original admission provider.
   exports: [
+    LegalEffectiveProvisionService,
     LegalDocumentGraphService,
     LegalSourceAuthorityService,
     LegalSourceDocumentService,

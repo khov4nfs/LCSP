@@ -74,6 +74,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
    * - Exact semantic approval is required for every import item, including dry runs. Unresolved or contradictory exclusions reject.
    * - A rule with a queued or running Preparation run cannot be replaced; a result with the same legal material is acknowledged as a replay without a new revision, whichever path produced it.
    * - A declared exclusion is stored as the same reviewed, zero-Assessment-Rule result a Preparation run stores, so the catalog shows the rule in the same state after an import or a run.
+   * - When the carry-forward service supplies origins, a new revision records the earlier result it was carried from; the public request can never claim an origin.
    *
    * Execution flow:
    * 1. Lock the catalog at the expected revision and verify the pinned source.
@@ -125,6 +126,12 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
         // so everything below validates, approves and records them exactly like native entries.
         const portable = await resolvePortableImport(tx, request, items);
         const importDocument = portable.request;
+        // A carried-forward result remembers the result it copies, keyed by the rule it landed on in this catalog.
+        const carriedFrom = new Map<string, string>();
+        for (const { from, to } of portable.rebound) {
+          const origin = command.carriedForwardFrom.get(from);
+          if (origin) carriedFrom.set(to, origin);
+        }
         const entries = new Map(items.map((entry) => [entry.id, entry]));
         const entriesByLegalRuleId = new Map(
           items.map((entry) => [entry.legalRuleId, entry]),
@@ -495,6 +502,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
               inputSnapshot: input,
               inputFingerprint: fingerprint,
               output,
+              carriedForwardFromId: carriedFrom.get(input.legalRuleId) ?? null,
             },
           });
           await this.catalogs.record(
@@ -508,6 +516,9 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
               inputFingerprint: fingerprint,
               outputDigest: sha256Hex(canonicalJson(output)),
               revision,
+              ...(carriedFrom.has(input.legalRuleId) && {
+                carriedForwardFromId: carriedFrom.get(input.legalRuleId),
+              }),
             },
           );
           imported.push({
