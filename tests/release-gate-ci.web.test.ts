@@ -37,6 +37,13 @@ const releaseImageInputs = [
   "tests/release-images.py",
   "tests/test_release_docker_context.py",
   "deepagents/tests/integration/test_graphify_runtime_e2e.py",
+  "deepagents/sandbox/setup-graphify.sh",
+  "deepagents/tools/common/capabilities/platform/graphify_runtime.py",
+  "deepagents/tools/common/capabilities/platform/graphify_index.py",
+  "deepagents/tools/common/capabilities/platform/graphify_retrieval.py",
+  "deepagents/tools/common/capabilities/platform/graphify_trace.py",
+  "deepagents/tools/common/graphify_graph/**",
+  "deepagents/tests/integration/test_multi_repository_docker_e2e.py",
   "deepagents/tests/integration/test_docker_sandbox_e2e.py",
   "deepagents/tests/integration/test_local_agent_runtime_e2e.py",
   "deepagents/tests/integration/test_production_agent_server_image_e2e.py",
@@ -73,7 +80,7 @@ test("V2 release gate requires every applicable canonical suite", () => {
 });
 
 test("Docker E2E watches release-image suites and archive runtime contracts", () => {
-  // The candidate runner executes these five integration modules against four images;
+  // The candidate runner executes these six integration modules against four images;
   // their direct inputs must schedule Docker verification on PRs that change them.
   const dockerFilter = workflow.match(
     /^            docker:\n([\s\S]*?)(?=^            windows:)/m,
