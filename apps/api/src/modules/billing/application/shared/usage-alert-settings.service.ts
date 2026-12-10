@@ -128,6 +128,16 @@ export class UsageAlertSettingsService {
     if (!this.mail || !recipientEmail) return [];
     const utcDay = now.toISOString().slice(0, 10);
     const stateId = `${USAGE_ALERT_SETTINGS_ID}:notified:${utcDay}`;
+    /**
+     * Business purpose: Execute the daily alert check and persistence inside the lock scope.
+     * Business rules:
+     * - Reads current UTC day notified steps, dispatches only advanced +5% steps, and persists sent steps even on partial failure.
+     * Execution flow: 1. Query stateId. 2. Evaluate pending alerts. 3. Send emails and persist nextSteps in finally.
+     * Failure cases:
+     * - Rethrows SMTP errors after persisting any already-dispatched steps.
+     * Side effects:
+     * - Sends alert emails and upserts daily notification state in AiConfiguration.
+     */
     const runLocked = async (
       db: Pick<PrismaService, "$queryRaw" | "$executeRaw">,
     ) => {
