@@ -852,6 +852,42 @@ def test_discovery_ranges_name_relevant_rules_without_repeating_their_rationale(
     assert page["ranges"] == [{"rangeId": "r1", "ruleRelevance": ["rule-1"]}]
 
 
+def _relevance(rule_ids: list[str]) -> list[dict[str, str]]:
+    return [{"assessmentRuleId": rule_id, "evidenceNeed": "need", "rationale": "long text"} for rule_id in rule_ids]
+
+
+def test_discovery_ranges_name_only_rules_of_the_selected_scope_and_keep_the_total(tmp_path) -> None:
+    client = FakeClient()
+    client.repository_discovery_ranges = lambda record_id, *, offset, limit: {"ranges": [{
+        "rangeId": "r1", "ruleRelevance": _relevance(["rule-1", "rule-2", "rule-3"]),
+    }]}
+    run = _run(tmp_path, client)
+    run.audit_request = {"requestId": "req-1", "scopeMode": "SELECTED_RULES", "status": "RUNNING",
+                         "selectedRuleIds": ["rule-1"]}
+    tools = _tools(run)
+
+    page = json.loads(tools["get_repository_discovery_ranges"].invoke(
+        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5"}
+    ))
+
+    assert page["ranges"] == [{"rangeId": "r1", "ruleRelevance": ["rule-1"], "ruleRelevanceTotal": 3}]
+
+
+def test_discovery_ranges_bound_long_relevance_lists_for_a_full_rule_set(tmp_path) -> None:
+    client = FakeClient()
+    rule_ids = [f"rule-{index}" for index in range(177)]
+    client.repository_discovery_ranges = lambda record_id, *, offset, limit: {"ranges": [{
+        "rangeId": "r1", "ruleRelevance": _relevance(rule_ids),
+    }]}
+    tools = _tools(_run(tmp_path, client))
+
+    page = json.loads(tools["get_repository_discovery_ranges"].invoke(
+        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5"}
+    ))
+
+    assert page["ranges"] == [{"rangeId": "r1", "ruleRelevance": rule_ids[:20], "ruleRelevanceTotal": 177}]
+
+
 def test_discovery_details_bound_long_id_lists_and_keep_their_totals(tmp_path) -> None:
     client = FakeClient()
     ids = [f"range-{index}" for index in range(1000)]
