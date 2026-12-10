@@ -1207,7 +1207,7 @@ export class LegalSourceDocumentService {
    * Business rules:
    * - Ignore stale attempts, non-draft versions and already READY documents; failed outcomes cannot become successful extraction.
    * - Accepted pages/chunks require matching hashes, unique locators, bounded content and valid status-override locators.
-   * - Initial ingestion fills an unreviewed missing date. A fenced rechunk may replace a reviewed default with an unambiguous or officially verified date and recalculate the chunk default, preserving provision overrides.
+   * - Initial ingestion fills an unreviewed missing date. Any ingestion of an unreviewed document that has a start date (extracted or already stored) defaults its chunks to FUTURE or EFFECTIVE by that date instead of UNKNOWN, citing the commencement evidence or the stored date. A fenced rechunk may replace a reviewed default with an unambiguous or officially verified date and recalculate the chunk default, preserving provision overrides.
    * - A usable official heading replaces a file-name title or a legacy masthead in an accepted extraction.
    *
    * Execution flow:
@@ -1356,14 +1356,20 @@ export class LegalSourceDocumentService {
       const date =
         (refreshEffect ? official?.effectiveDate : undefined) ??
         commencement?.date;
-      const effectiveDate = date
+      const extractedEffectiveDate = date
         ? new Date(`${date}T00:00:00.000Z`)
         : undefined;
-      const ingestedAt = new Date();
-      const refreshedStatus =
-        refreshEffect && effectiveDate
-          ? dateBasedDocumentEffectStatus(effectiveDate, ingestedAt)
+      // A document that already carries a start date, but no administrator decision, still gets a
+      // date-based default on first ingestion instead of remaining UNKNOWN.
+      const storedEffectiveDate =
+        !extractedEffectiveDate && !provenance.legalEffectMetadata
+          ? (document.effectiveDate ?? undefined)
           : undefined;
+      const effectiveDate = extractedEffectiveDate ?? storedEffectiveDate;
+      const ingestedAt = new Date();
+      const refreshedStatus = effectiveDate
+        ? dateBasedDocumentEffectStatus(effectiveDate, ingestedAt)
+        : undefined;
       const defaultEffectStatus =
         refreshedStatus ??
         provenance.legalEffectMetadata?.status ??
@@ -1374,14 +1380,18 @@ export class LegalSourceDocumentService {
               .filter(Boolean)
               .join(" ")
           : (identifyOfficialLegalDocument(document.blobSha256 ?? "")
-              ?.sourcePage ?? null)
+              ?.sourcePage ??
+            // Non-UNKNOWN chunk status must cite its provenance for rule-set integrity validation.
+            (storedEffectiveDate
+              ? `legal-source-document-effective-date:${storedEffectiveDate.toISOString().slice(0, 10)}`
+              : null))
         : (provenance.legalEffectMetadata?.sourceRef ?? null);
 
       // Consume the intent on success, even if the file had no usable date.
       // Retaining a separate extracted citation lets the document view advance
       // from FUTURE at midnight without turning the default into a manual review.
       if (refreshEffect) delete nextProvenance.rechunkEffectAttempt;
-      if (refreshedStatus) {
+      if (refreshedStatus && refreshEffect) {
         delete nextProvenance.legalEffectMetadata;
         delete nextProvenance.extractedCommencement;
       }
@@ -1448,7 +1458,7 @@ export class LegalSourceDocumentService {
           ...(refreshEffect || commencement
             ? { provenance: nextProvenance }
             : {}),
-          ...(refreshedStatus
+          ...(refreshedStatus && extractedEffectiveDate
             ? { sourceEffectStatus: UNSTATED_DOCUMENT_EFFECT_STATUS }
             : {}),
           // Persist the extracted header title once during ingestion so UI queries read it directly from DB.
