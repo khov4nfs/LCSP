@@ -16,6 +16,7 @@ import {
   LEGAL_SOURCE_LIMITS,
   LEGAL_SOURCE_STRUCTURAL_INDEX,
   LEGAL_SOURCE_STRUCTURE_PROFILES,
+  matchesLegalChunkSearch,
   LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
   LEGAL_SOURCE_DOCUMENT_ORIGINS as Origins,
   LEGAL_SOURCE_IMPORT_REJECTION_REASONS as Reasons,
@@ -940,15 +941,16 @@ export class LegalSourceDocumentService {
   }
 
   /**
-   * Business purpose: Return a paginated view of persisted legal-document chunks within the caller's selected source scope.
+   * Business purpose: Return a paginated view of persisted legal-document chunks within the caller's selected source scope, supporting optional full-document search across provisions.
    *
    * Business rules:
    * - Apply supplied version and active-only filters before exposing chunks; preserve page and chunk-hash/effect provenance.
+   * - When `query.search` is provided, filter across all ordered chunks of the authorized document using `matchesLegalChunkSearch` before applying pagination so provisions outside page 1 remain discoverable.
    * - Reference previews use the deployed parser and graph revisions within the same source version.
    *
    * Execution flow:
    * 1. Find the scoped document or reject it.
-   * 2. Count and retrieve chunks ordered by page then identity, matching the exact locator when supplied.
+   * 2. If `query.search` is supplied, evaluate matching chunks across the entire document and load the requested slice; otherwise count and paginate directly via Prisma.
    * 3. Load or materialize the current derived graph for a nonempty page and resolve reference previews.
    * 4. Return the chunk content, provenance and requested pagination.
    *
@@ -990,15 +992,55 @@ export class LegalSourceDocumentService {
       legalSourceDocumentId: document.id,
       ...(input.query.locator ? { locator: input.query.locator } : {}),
     };
-    const [total, rows] = await Promise.all([
-      this.prisma.legalDocumentChunk.count({ where }),
-      this.prisma.legalDocumentChunk.findMany({
+    const skip = (input.query.page - 1) * input.query.pageSize;
+    const searchTerm = input.query.search?.trim();
+
+    let total: number;
+    let rows: Awaited<
+      ReturnType<typeof this.prisma.legalDocumentChunk.findMany>
+    >;
+    if (searchTerm) {
+      // Why: Searching provisions in the reader must inspect the whole document (not only page 1),
+      // including canonical/human Vietnamese locators ("Điều 27, Khoản 1") and hierarchy metadata.
+      // How: Load ordered lightweight fields for the already-authorized document, match via the shared
+      // contract helper, paginate matching IDs, then load full chunk rows for that slice only.
+      const candidates = await this.prisma.legalDocumentChunk.findMany({
         where,
         orderBy: [{ pageStart: "asc" }, { id: "asc" }],
-        skip: (input.query.page - 1) * input.query.pageSize,
-        take: input.query.pageSize,
-      }),
-    ]);
+        select: { id: true, locator: true, content: true, hierarchy: true },
+      });
+      const matchedIds = candidates
+        .filter((candidate) => matchesLegalChunkSearch(candidate, searchTerm))
+        .map((candidate) => candidate.id);
+      total = matchedIds.length;
+      const pageIds = matchedIds.slice(skip, skip + input.query.pageSize);
+      if (pageIds.length === 0) {
+        rows = [];
+      } else {
+        const fetched = await this.prisma.legalDocumentChunk.findMany({
+          where: { id: { in: pageIds } },
+          orderBy: [{ pageStart: "asc" }, { id: "asc" }],
+        });
+        const positionById = new Map(
+          pageIds.map((id, index) => [id, index] as const),
+        );
+        rows = [...fetched].sort(
+          (left, right) =>
+            (positionById.get(left.id) ?? 0) -
+            (positionById.get(right.id) ?? 0),
+        );
+      }
+    } else {
+      [total, rows] = await Promise.all([
+        this.prisma.legalDocumentChunk.count({ where }),
+        this.prisma.legalDocumentChunk.findMany({
+          where,
+          orderBy: [{ pageStart: "asc" }, { id: "asc" }],
+          skip,
+          take: input.query.pageSize,
+        }),
+      ]);
+    }
 
     // An older graph can outlive a deployment. Use current revisions so saved
     // chunks receive the updated links through the existing on-demand rebuild.

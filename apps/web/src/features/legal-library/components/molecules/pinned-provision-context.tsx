@@ -48,8 +48,9 @@ export function PinnedProvisionContext({
     : undefined;
   return parts.slice(0, -1).map((part, index) => {
     const parent = parts.slice(0, index + 1).join("::");
+    // Fall back to clauseHeading when clauseLeadIn is absent in point-level metadata.
     const context = part.startsWith("art-") ? hierarchy?.articleTitle
-      : part.startsWith("cl-") ? hierarchy?.clauseLeadIn
+      : part.startsWith("cl-") ? (hierarchy?.clauseLeadIn || hierarchy?.clauseHeading)
       : undefined;
     return (
       <PinnedParent

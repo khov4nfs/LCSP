@@ -4659,6 +4659,7 @@ export const enPages = {
     allStatuses: "All statuses",
     documentMeta: "{date} · {count} provisions",
     noMatchingDocuments: "No documents match your search.",
+    noMatchingProvisions: "No provisions match your search.",
     pageSizeLabel: "Provisions per page",
     previousPage: "Previous page",
     nextPage: "Next page",
