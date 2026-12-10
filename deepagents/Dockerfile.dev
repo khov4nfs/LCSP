@@ -18,10 +18,12 @@ WORKDIR /app/deepagents
 RUN uv sync --frozen --extra dev --no-install-project
 
 COPY deepagents/sandbox/setup-graphify.sh /tmp/lcsp-graphify-setup.sh
+COPY deepagents/sandbox/setup-markitdown.sh /tmp/lcsp-markitdown-setup.sh
 # Normalize a Windows checkout before Bash executes the test/runtime setup.
-RUN sed -i 's/\r$//' /tmp/lcsp-graphify-setup.sh \
+RUN sed -i 's/\r$//' /tmp/lcsp-graphify-setup.sh /tmp/lcsp-markitdown-setup.sh \
     && bash /tmp/lcsp-graphify-setup.sh \
-    && rm -f /tmp/lcsp-graphify-setup.sh \
+    && bash /tmp/lcsp-markitdown-setup.sh \
+    && rm -f /tmp/lcsp-graphify-setup.sh /tmp/lcsp-markitdown-setup.sh \
     && mkdir -p /workspace/repository /workspace/runtime \
     && chmod -R 1777 /workspace
 

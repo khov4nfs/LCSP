@@ -93,6 +93,7 @@ jobs:
               - 'deepagents/tests/integration/test_repository_retrieval_native.py'
               - 'deepagents/evals/repository_retrieval.py'
               - 'deepagents/sandbox/setup-graphify.sh'
+              - 'deepagents/sandbox/setup-markitdown.sh'
               - 'deepagents/tools/common/capabilities/platform/graphify_runtime.py'
               - 'deepagents/tools/common/capabilities/platform/graphify_index.py'
               - 'deepagents/tools/common/capabilities/platform/graphify_retrieval.py'

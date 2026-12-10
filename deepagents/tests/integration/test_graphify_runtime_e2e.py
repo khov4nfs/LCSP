@@ -109,6 +109,8 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
         assert "Graphify status: CANDIDATES" in prompts
         assert "src/retention.py:purge_after_days" in prompts
         assert "FILE_NOT_FOUND" in prompts
+        assert "Microsoft MarkItDown/0.1.10" in prompts
+        assert "MarkItDown output SHA-256" in prompts
         assert "DOCX body block 2 table row 1 cell 1" in prompts
         assert "PDF page 1" in prompts and "PDF retention policy" in prompts
         assert "sha256:" + hashlib.sha256(document).hexdigest() in prompts
@@ -118,6 +120,8 @@ def test_native_researcher_uses_graphify_and_root_cites_original_source(monkeypa
         assert cache.exit_code == 0 and cache.output.strip() == "2"
         receipts = backend.execute("find /workspace/runtime/document-markdown -maxdepth 1 -type f -name '*.json' | wc -l", timeout=10)
         assert receipts.exit_code == 0 and receipts.output.strip() == "2"
+        upstream = backend.execute("grep -lF 'Microsoft MarkItDown/0.1.10' /workspace/runtime/document-markdown/*.md | wc -l", timeout=10)
+        assert upstream.exit_code == 0 and upstream.output.strip() == "2"
         assert repository.download_files(["/docs/policy.docx", "/docs/policy.pdf"])[0].content == document
         assert repository.download_files(["/docs/policy.pdf"])[0].content == pdf
         assert "search_code_graph" in model.bound_tool_names[1]

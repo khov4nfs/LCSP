@@ -17,7 +17,10 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
-CONVERTER_VERSION = "lcsp-document-markdown-v1"
+CONVERTER_VERSION = "lcsp-document-markdown-v2"
+MARKITDOWN_VERSION = "0.1.10"
+MARKITDOWN_PYTHON = "/opt/lcsp-markitdown/bin/python"
+MARKITDOWN_DEPENDENCY_HASH = Path("/opt/lcsp-markitdown/dependency-sha256")
 MAX_INPUT_BYTES = 10 * 1024 * 1024
 MAX_XML_BYTES = 8 * 1024 * 1024
 MAX_PAGES = 100
@@ -151,6 +154,66 @@ def _pdf_blocks(data: bytes) -> list[tuple[str, str]]:
     return blocks
 
 
+def _engine_fingerprint() -> str:
+    """Business purpose: Bind cached Markdown to the installed conversion dependency set.
+
+    Business rules:
+    - The build-owned dependency fingerprint must be a canonical SHA-256.
+    Execution flow:
+    1. Read and validate the isolated conversion environment's fingerprint.
+    Failure cases:
+    - A missing or malformed fingerprint fails closed; do not reuse a different engine.
+    Side effects:
+    - Read-only access to image metadata.
+    """
+    fingerprint = MARKITDOWN_DEPENDENCY_HASH.read_text(encoding="ascii").strip()
+    if not re.fullmatch(r"[0-9a-f]{64}", fingerprint):
+        raise ValueError("Invalid MarkItDown dependency fingerprint")
+    return "sha256:" + fingerprint
+
+
+def _markitdown(data: bytes, suffix: str) -> str:
+    """Business purpose: Convert original bytes through Microsoft's local document engine.
+
+    Business rules:
+    - Only the fixed PDF/DOCX converters may run; no URL resolution, plugins, OCR, Azure or LLM.
+    - Send bounded original bytes through stdin and use a clean, resource-bounded child process.
+    Execution flow:
+    1. Select the explicit converter from the validated extension.
+    2. Run the isolated interpreter on an in-memory stream and validate its output.
+    Failure cases:
+    - A missing engine, timeout, parser error or oversized response fails conversion without silent fallback.
+    Side effects:
+    - Local conversion process only; no source mutation or model calls.
+    """
+    if suffix not in DOCUMENT_SUFFIXES or not data or len(data) > MAX_INPUT_BYTES:
+        raise ValueError("Invalid MarkItDown request")
+    program = """
+import io, sys
+from importlib.metadata import version
+from markitdown import StreamInfo
+from markitdown.converters import DocxConverter, PdfConverter
+assert version("markitdown") == "0.1.10"
+suffix = sys.argv[1]
+converter = PdfConverter() if suffix == ".pdf" else DocxConverter()
+result = converter.convert(io.BytesIO(sys.stdin.buffer.read()), StreamInfo(extension=suffix))
+markdown = result.markdown
+if not isinstance(markdown, str) or len(markdown) > 256000:
+    raise ValueError("MarkItDown output exceeds limit")
+sys.stdout.buffer.write(markdown.encode("utf-8"))
+"""
+    result = subprocess.run(
+        [MARKITDOWN_PYTHON, "-I", "-c", program, suffix],
+        input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        env={"PATH": "/opt/lcsp-markitdown/bin:/usr/local/bin:/usr/bin:/bin",
+             "HOME": "/workspace/runtime", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
+        timeout=15, check=False,
+    )
+    if result.returncode or len(result.stdout) > MAX_TEXT_CHARS * 4:
+        raise ValueError("MarkItDown conversion unavailable")
+    return result.stdout.decode("utf-8")
+
+
 def render_markdown(data: bytes, *, path: str, snapshot_id: str, commit: str, repository_key: str | None = None) -> str:
     """Business purpose: Convert repository document bytes to a reproducible Markdown investigation view.
 
@@ -165,7 +228,7 @@ def render_markdown(data: bytes, *, path: str, snapshot_id: str, commit: str, re
     Failure cases:
     - Unsupported, oversized, encrypted or invalid content raises a conversion error.
     Side effects:
-    - Pure conversion with no provider calls or source mutation.
+    - Local MarkItDown conversion and original-coordinate extraction; no provider calls or source mutation.
     """
     suffix = PurePosixPath(path).suffix.lower()
     if suffix not in DOCUMENT_SUFFIXES or not data or len(data) > MAX_INPUT_BYTES:
@@ -185,6 +248,8 @@ def render_markdown(data: bytes, *, path: str, snapshot_id: str, commit: str, re
         "path": path, "snapshotId": snapshot_id, "commitSha": commit,
         "repositoryKey": repository_key, "originalSha256": _sha(data),
         "converterVersion": CONVERTER_VERSION, "extractor": extractor,
+        "markdownEngine": "Microsoft MarkItDown/" + MARKITDOWN_VERSION,
+        "engineDependencySha256": _engine_fingerprint(),
     }
     lines = [
         "# Derived document Markdown — investigation only",
@@ -192,6 +257,17 @@ def render_markdown(data: bytes, *, path: str, snapshot_id: str, commit: str, re
         "Authority: CANDIDATE_ONLY. Markdown lines are not original source lines; do not cite them with cite_repository_source.",
         "Coverage limitation: " + limitation,
     ]
+    markdown = _markitdown(data, suffix)
+    lines.extend(["", "## Microsoft MarkItDown — document-wide retrieval view",
+                  "Document-wide conversion has no page/block alignment; verify against the original-coordinate section below.",
+                  "MarkItDown output SHA-256: " + _sha(markdown.encode("utf-8"))])
+    if not markdown.strip():
+        lines.append("> [Coverage gap: MarkItDown returned no text]")
+    for line in markdown.splitlines():
+        clean = "".join(ch if ord(ch) >= 32 or ch == "\t" else "\ufffd" for ch in line)
+        for start in range(0, max(1, len(clean)), 800):
+            lines.append("> " + clean[start:start + 800])
+    lines.extend(["", "## Original-coordinate verification view"])
     if not blocks:
         lines.append("Coverage gap: no supported text blocks.")
     for locator, text in blocks:
@@ -265,6 +341,8 @@ def materialize_markdown(
         "assessmentId": assessment_id, "snapshotId": snapshot_id, "commitSha": commit,
         "repositoryKey": repository_key, "path": path, "originalSha256": _sha(data),
         "converterVersion": CONVERTER_VERSION, "parserVersion": parser_version,
+        "markdownEngine": "Microsoft MarkItDown/" + MARKITDOWN_VERSION,
+        "engineDependencySha256": _engine_fingerprint(),
     }
     digest = hashlib.sha256(json.dumps(pins, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
     cache_dir.mkdir(mode=0o700, exist_ok=True)
@@ -463,7 +541,7 @@ if __name__ == "__main__":
     import resource
 
     # Bound parser expansion, CPU and output even for malicious compressed documents.
-    resource.setrlimit(resource.RLIMIT_AS, (768 * 1024 * 1024, 768 * 1024 * 1024))
+    resource.setrlimit(resource.RLIMIT_AS, (1024 * 1024 * 1024, 1024 * 1024 * 1024))
     resource.setrlimit(resource.RLIMIT_CPU, (15, 16))
     root_arg, path_arg, offset_arg, limit_arg = sys.argv[1:]
     print(json.dumps(markdown_window(_read_pinned_document(root_arg, path_arg), int(offset_arg), int(limit_arg)), ensure_ascii=True))

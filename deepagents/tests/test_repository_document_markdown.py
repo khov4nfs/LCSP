@@ -15,6 +15,14 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from tools.common.capabilities.platform import repository_document_markdown as doc
 
 
+@pytest.fixture(autouse=True)
+def isolated_engine_double(monkeypatch):
+    # The real, pinned Microsoft engine runs in the candidate Docker integration.
+    # These tests isolate LCSP source-coordinate and cache invariants.
+    monkeypatch.setattr(doc, "_engine_fingerprint", lambda: "sha256:" + "b" * 64)
+    monkeypatch.setattr(doc, "_markitdown", lambda _data, _suffix: "# Converted document")
+
+
 def sample_docx() -> bytes:
     xml = """<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
     <w:body>
@@ -28,6 +36,8 @@ def sample_docx() -> bytes:
 def docx_bytes(xml: str) -> bytes:
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as archive:
+        archive.writestr("[Content_Types].xml", '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+        archive.writestr("_rels/.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
         archive.writestr("word/document.xml", xml)
     return stream.getvalue()
 
@@ -62,6 +72,8 @@ def test_original_identity_and_locators_are_preserved(name, factory, expected):
     markdown = doc.render_markdown(data, **kwargs)
     assert markdown == doc.render_markdown(data, **kwargs)
     metadata = json.loads(markdown.splitlines()[1].removeprefix("Source provenance: "))
+    assert metadata["markdownEngine"] == "Microsoft MarkItDown/0.1.10"
+    assert "> # Converted document" in markdown
     assert metadata["path"] == name
     assert metadata["commitSha"] == "a" * 40
     assert metadata["snapshotId"] == "snapshot"
@@ -169,3 +181,14 @@ def test_runtime_cache_rejects_symlinked_artifacts(tmp_path):
     with pytest.raises(ValueError, match="Unsafe document cache artifact"):
         doc.materialize_markdown(data, **args)
     assert target.read_text() == "unchanged"
+
+
+def test_engine_failure_does_not_publish_a_legacy_fallback(tmp_path, monkeypatch):
+    def unavailable(*_args):
+        raise ValueError("MarkItDown conversion unavailable")
+    monkeypatch.setattr(doc, "_markitdown", unavailable)
+    cache = tmp_path / "documents"
+    with pytest.raises(ValueError, match="MarkItDown"):
+        doc.materialize_markdown(sample_docx(), path="policy.docx", snapshot_id="s",
+                                 commit="a" * 40, cache_dir=cache)
+    assert not list(cache.glob("*.md")) and not list(cache.glob("*.json"))
