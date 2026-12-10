@@ -324,10 +324,11 @@ describe("LegalSourceDocumentService.updateEffect", () => {
       locator: "art-10",
       legalEffectStatus: reviewed
         ? LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE
-        : LEGAL_SOURCE_CHUNK_STATUSES.UNKNOWN,
+        : // The extracted 2031 start date has not arrived, so the default is date-based FUTURE, not UNKNOWN.
+          LEGAL_SOURCE_CHUNK_STATUSES.FUTURE,
       legalStatusSourceRef: reviewed
         ? "https://vanban.chinhphu.vn/?docid=216334"
-        : null,
+        : clause,
     });
     const saved = tx.legalSourceDocument.update.mock.calls[0][0].data;
     if (reviewed) {
