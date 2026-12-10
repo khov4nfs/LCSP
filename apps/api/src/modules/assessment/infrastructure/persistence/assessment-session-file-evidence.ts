@@ -8,7 +8,8 @@ type SessionSourceEvidence = {
   lineEnd: number | null;
   excerptSha256: unknown;
   sourceExcerpt: unknown;
-  fileSha256: null;
+  fileSha256: string | null;
+  documentLocator?: unknown;
 };
 
 /**
@@ -63,7 +64,8 @@ export function summarizeSessionFileEvidence(
         lineEnd: typeof lineEnd === "number" ? lineEnd : null,
         excerptSha256,
         sourceExcerpt,
-        fileSha256: null,
+        fileSha256: typeof payload.originalSha256 === "string" && item.type === "REPOSITORY_DOCUMENT" ? payload.originalSha256 : null,
+        ...(item.type === "REPOSITORY_DOCUMENT" ? { documentLocator: payload.locator } : {}),
       });
     }
   }

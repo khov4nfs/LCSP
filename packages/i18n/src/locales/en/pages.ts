@@ -1716,6 +1716,7 @@ export const enPages = {
       },
       evidenceTypes: {
         REPOSITORY_SOURCE: "Repository source",
+        REPOSITORY_DOCUMENT: "Original repository document",
         SEARCH_COVERAGE: "Search coverage",
         HUMAN_ANSWER: "Human answer",
       },

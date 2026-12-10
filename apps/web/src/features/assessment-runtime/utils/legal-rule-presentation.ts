@@ -4,7 +4,7 @@ import type {
   AssessmentProvenanceArtifact,
   RuleAuditCatalog,
 } from "@lcsp/contracts/assessment-domain";
-import { ASSESSMENT_EVIDENCE_TYPES } from "@lcsp/contracts/assessment-domain";
+import { ASSESSMENT_EVIDENCE_TYPES, repositoryDocumentEvidencePayloadSchema, formatRepositoryDocumentSafeLocator } from "@lcsp/contracts/assessment-domain";
 import {
   legalDocumentDisplayName,
   type ActiveLegalLibrary,
@@ -378,6 +378,8 @@ export function buildLegalRulePresentationModel(params: {
           scopes?: Array<string | { kind?: string; path?: string } | null>;
           queries?: LegalRuleEvidenceItem["queries"];
         };
+        const document = accepted.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
+          ? repositoryDocumentEvidencePayloadSchema.safeParse(accepted.payload) : null;
         evidenceList.push({
           evidenceId: accepted.evidenceId,
           assessmentId: accepted.assessmentId,
@@ -391,6 +393,8 @@ export function buildLegalRulePresentationModel(params: {
               }
             : {}),
           repositoryKey: accepted.repositoryKey ?? null,
+          repositoryCommit: accepted.repositoryCommit,
+          ...(document?.success ? { documentProvenance: document.data } : {}),
           path: payload.path ?? null,
           startLine: payload.startLine ?? null,
           endLine: payload.endLine ?? null,
@@ -448,7 +452,7 @@ export function buildLegalRulePresentationModel(params: {
     evidenceList.length > 0
       ? evidenceList
           .map((e) =>
-            e.path
+            e.documentProvenance ? formatRepositoryDocumentSafeLocator(e.documentProvenance) : e.path
               ? `${e.path}${e.startLine ? `:${e.startLine}-${e.endLine}` : ""}`
               : e.evidenceId,
           )

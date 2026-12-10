@@ -1719,6 +1719,7 @@ export const viPages = {
       },
       evidenceTypes: {
         REPOSITORY_SOURCE: "Mã nguồn kho lưu trữ",
+        REPOSITORY_DOCUMENT: "Tài liệu gốc trong kho lưu trữ",
         SEARCH_COVERAGE: "Phạm vi tìm kiếm",
         HUMAN_ANSWER: "Câu trả lời của người dùng",
       },

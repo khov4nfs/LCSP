@@ -69,6 +69,7 @@ export function resolveLiveEvidenceSourceContext(
     provider: connection.provider,
     canonicalRepositoryUrl: connection.canonicalRepositoryUrl,
     commitSha: snapshot.commitSha,
+    snapshotId: snapshot.id,
   };
 }
 
