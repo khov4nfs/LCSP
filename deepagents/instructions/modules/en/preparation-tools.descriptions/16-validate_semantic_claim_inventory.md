@@ -1,0 +1,1 @@
+"validate_semantic_claim_inventory": "Validate discovery and source/reference review WITHOUT requiring Requirements. Reports the same authoring-readiness gaps as finalization (APPLICABILITY_AUTHORITY_MISSING). Fix grouped gaps before finalization."}

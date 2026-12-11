@@ -1,0 +1,9 @@
+"finalize_semantic_claim_inventory": "Explicit finalize discovery, persist immutable revision. Chưa cần Requirements nhưng inventory phải đủ hỗ trợ authoring; duty thiếu SCOPE/CONDITION bị từ chối APPLICABILITY_AUTHORITY_MISSING. Sửa owning claim file rồi commit.",
+  "conclude_no_operative_obligations": "Chỉ kết thúc khi mọi review unit bền vững và nguồn không phát biểu duty/prohibition/permission, finalize trả OPERATIVE_CLAIM_MISSING. API không tạo Rule Set. Nêu lý do fact; không bỏ unit chưa xong, loại nghĩa vụ thật hoặc tạo nghĩa vụ mới.",
+  "start_rule_authoring": "Chuyển cùng Agent từ frozen inventory ready sang Rule authoring đúng revision đó.",
+  "reopen_semantic_claim_inventory": "Explicit reopen discovery kèm reason, tăng revision, remap claim identities và invalidate ALL downstream candidates; frozen revision cũ bất biến.",
+  "author_legal_requirement": "Bind frozen claim IDs được chọn vào Requirement roles chính xác. Runtime dựng actor/action/text/provenance và coverage từ claims. Non-assessable reason chỉ performance external/non-repository, không sinh software duty thay thế.",
+  "remove_rule_candidate": "Xóa downstream candidate sai kèm reason. Xóa Requirement invalidate dependent AssessmentRules; không sửa frozen claims.",
+  "author_assessment_rule": "Chọn assessable Requirement parents. API dẫn xuất criteria chuẩn tắc, applicability và evidence; investigation focus tùy chọn không tạo duty.",
+  "commit_claims_tool": "Kiểm files xác định rồi persist đúng một COMPLETE batch. Circular references phải gồm cả files. Validation lỗi không commit; sửa keys bị báo và retry đúng contract. Không đổi source hoặc tự cấp identities.",
+  

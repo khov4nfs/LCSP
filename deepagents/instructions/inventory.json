@@ -1186,7 +1186,21 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/assessment-tools.descriptions/01-_applicability_elements.md",
+        "instructions/modules/en/assessment-tools.descriptions/02-cite_repository_source.md",
+        "instructions/modules/en/assessment-tools.descriptions/03-open_human_request.md",
+        "instructions/modules/en/assessment-tools.descriptions/04-search_code_graph.md",
+        "instructions/modules/en/assessment-tools.descriptions/05-cite_repository_document.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tools.descriptions/01-list_assessment_skills.md",
+        "instructions/modules/vi/assessment-tools.descriptions/02-start_rule_investigation.md",
+        "instructions/modules/vi/assessment-tools.descriptions/03-submit_final_report.md"
+      ]
     },
     {
       "sourceId": "assessment-tools.upstream",
@@ -1212,6 +1226,14 @@
           "symbolName": "approved_tool_specs",
           "integrationStatus": "BUNDLE_BOUND"
         }
+      ],
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/assessment-tools.upstream/01-get_assessment_context_detail.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tools.upstream/01-get_assessment_context_detail.md"
       ]
     },
     {
@@ -1344,7 +1366,24 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/framework.injected-policy/01-filesystem_system.md",
+        "instructions/modules/en/framework.injected-policy/02-schema-content.md",
+        "instructions/modules/en/framework.injected-policy/03-summary_prompt.md",
+        "instructions/modules/en/framework.injected-policy/04-todo_system.md",
+        "instructions/modules/en/framework.injected-policy/05-tool-edit_file.md",
+        "instructions/modules/en/framework.injected-policy/06-tool-task.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/framework.injected-policy/01-authority.md",
+        "instructions/modules/vi/framework.injected-policy/02-guidance-1.md",
+        "instructions/modules/vi/framework.injected-policy/03-guidance-2.md",
+        "instructions/modules/vi/framework.injected-policy/04-guidance-3.md",
+        "instructions/modules/vi/framework.injected-policy/05-guidance-4.md",
+        "instructions/modules/vi/framework.injected-policy/06-guidance-5.md"
+      ]
     },
     {
       "sourceId": "preparation-tools.descriptions",
@@ -1480,7 +1519,34 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/preparation-tools.descriptions/01-_account_heading_files.md",
+        "instructions/modules/en/preparation-tools.descriptions/02-_fingerprint.md",
+        "instructions/modules/en/preparation-tools.descriptions/03-_packet_field_repair.md",
+        "instructions/modules/en/preparation-tools.descriptions/04-add_to_packet_draft.md",
+        "instructions/modules/en/preparation-tools.descriptions/05-build_direct_draft_tools.md",
+        "instructions/modules/en/preparation-tools.descriptions/06-claim_path.md",
+        "instructions/modules/en/preparation-tools.descriptions/07-development_scope_overlay.md",
+        "instructions/modules/en/preparation-tools.descriptions/08-error.md",
+        "instructions/modules/en/preparation-tools.descriptions/09-get_next_legal_analysis_package.md",
+        "instructions/modules/en/preparation-tools.descriptions/10-invalid_arguments.md",
+        "instructions/modules/en/preparation-tools.descriptions/11-list_preparation_skills.md",
+        "instructions/modules/en/preparation-tools.descriptions/12-preparation_locale_overlay.md",
+        "instructions/modules/en/preparation-tools.descriptions/13-release_unconnected.md",
+        "instructions/modules/en/preparation-tools.descriptions/14-resolve_support.md",
+        "instructions/modules/en/preparation-tools.descriptions/15-source_review_operation.md",
+        "instructions/modules/en/preparation-tools.descriptions/16-validate_semantic_claim_inventory.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation-tools.descriptions/01-validate_compliance_rule_set.md",
+        "instructions/modules/vi/preparation-tools.descriptions/02-finalize_semantic_claim_inventory.md",
+        "instructions/modules/vi/preparation-tools.descriptions/03-discovery_status_tool.md",
+        "instructions/modules/vi/preparation-tools.descriptions/04-validate_compliance_rule_set-legacy.md",
+        "instructions/modules/vi/preparation-tools.descriptions/05-load_preparation_skill.md"
+      ]
     },
     {
       "sourceId": "preparation.authoring",
