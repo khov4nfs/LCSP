@@ -4108,3 +4108,23 @@ def test_native_root_projection_preserves_checkpoint_tool_results(tmp_path):
     assert metrics["projectedObservationCount"] >= 1
     assert metrics["toolObservationUtf8BytesSaved"] > 0
     assert metrics["toolObservationUtf8BytesBefore"] - metrics["toolObservationUtf8BytesAfter"] == metrics["toolObservationUtf8BytesSaved"]
+
+
+def test_root_and_researcher_use_registered_compact_summary_system(tmp_path, monkeypatch):
+    from middleware import model_governance
+    from runtime_instruction_bundle import production_runtime_bundle
+
+    bundle = production_runtime_bundle()
+    expected = json.loads(bundle.instruction("framework.injected-policy"))["assessment_summary_system"]
+    original = model_governance.governed_summarization_middleware
+    captured = {}
+
+    def observe(model, **kwargs):
+        captured[kwargs["role"]] = kwargs["system_prompt"]
+        return original(model, **kwargs)
+
+    monkeypatch.setattr(model_governance, "governed_summarization_middleware", observe)
+    run = _run(tmp_path, FakeClient())
+    create_assessment_root_agent(run=run, model=RootScriptedModel(responses=[]), governance=(), graph_tools=[])
+    assert captured == {"assessment-root": expected, RESEARCHER_NAME: expected}
+    assert len(expected.encode()) < len(bundle.instruction("assessment-root.system").encode()) // 10

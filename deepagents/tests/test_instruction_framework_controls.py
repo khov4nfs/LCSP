@@ -28,11 +28,13 @@ def test_all_declared_surfaces_have_structurally_registered_controls():
     validate_inventory(require_complete=True)
 
 
-def test_summary_boundary_verifies_system_template_history_and_actual_receipt():
+@pytest.mark.parametrize("compact", [False, True])
+def test_summary_boundary_verifies_system_template_history_and_actual_receipt(compact):
     from tests.test_assessment_root_agent import RootScriptedModel, EXECUTION, PINS
     with offline_instruction_bundle() as bundle:
-        system = bundle.instruction("assessment-root.system")
-        template = json.loads(bundle.instruction("framework.injected-policy"))["summary_prompt"]
+        policy = json.loads(bundle.instruction("framework.injected-policy"))
+        system = policy["assessment_summary_system"] if compact else bundle.instruction("assessment-root.system")
+        template = policy["summary_prompt"]
         receipts = []
         guard = ApprovedSummaryInstructions(system,
             receipt_context=lambda: {"run_id": EXECUTION, "component": "assessment-root", "locale": "vi", "pins": PINS},
@@ -51,6 +53,12 @@ def test_summary_boundary_verifies_system_template_history_and_actual_receipt():
         assert "Pinned actor distinctions" not in json.dumps(events)
         assert receipts[0]["promptsSha256"]["resolved_system_message"] == sha256(system.encode()).hexdigest()
         assert receipts[0]["summaryTemplateSha256"] == sha256(template.encode()).hexdigest()
+        assert receipts[0]["summaryContext"]["systemInstructionUtf8Bytes"] == len(system.encode())
+        assert receipts[0]["summaryContext"]["formattedHistoryPromptUtf8Bytes"] == len(request.messages[0].content.encode())
+        key = "framework.injected-policy:assessment_summary_system" if compact else "assessment-root.system"
+        assert receipts[0]["resolvedInstructionEntriesSha256"] == {key: sha256(system.encode()).hexdigest()}
+        if compact:
+            assert len(system) < len(bundle.instruction("assessment-root.system")) // 10
         request.messages = [HumanMessage(content="Unreviewed replacement summary instructions")]
         with pytest.raises(RuntimeInstructionBundleError, match="UNCONTROLLED_SUMMARY_TEMPLATE"):
             guard.wrap_model_call(request, lambda _: pytest.fail("must not invoke model"))

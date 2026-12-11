@@ -289,3 +289,12 @@ DeepAgents checks the composite default backend, and governed original-document
 reads still use the unchanged RootRun backend. The production-backend regression
 checks oversized result eviction, exact scratch artifact bytes, bounded native
 read_file recovery, source-write rejection and absence of an execute tool.
+
+Assessment Root and repository researcher compaction use the registered
+`framework.injected-policy:assessment_summary_system` field instead of replaying
+their full investigator system instructions. The existing native summary template,
+P19 pre-trim scope and ledger preservation, native overflow recovery and governed
+model stack remain intact. Summary receipts and HARNESS_SUMMARY_REQUEST expose
+system and formatted-history byte counts, not provider token usage. Frozen
+historical evaluation bundles without the field retain their exact approved role
+instructions. No new instruction identity or independent summary model is added.

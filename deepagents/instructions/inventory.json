@@ -1361,6 +1361,11 @@
           "filePath": "middleware/approved_instructions.py",
           "symbolName": "__init__",
           "integrationStatus": "PENDING_RUNTIME_CUTOVER"
+        },
+        {
+          "filePath": "assessment_root/agent.py",
+          "symbolName": "create_assessment_root_agent",
+          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
         }
       ],
       "translationProvenance": {
@@ -3203,28 +3208,28 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "assessment_root/agent.py::create_assessment_root_agent::5aa71414348fde5a::1",
+      "siteId": "assessment_root/agent.py::create_assessment_root_agent::343e6e6fe32a230b::1",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 342,
+      "lineNumber": 673,
       "symbolName": "create_assessment_root_agent",
-      "constructionSha256": "5aa71414348fde5aace634fba07372b47e2c23133e97a4b61027b69030370327",
-      "evidence": "system_prompt=root_prompt,",
+      "constructionSha256": "343e6e6fe32a230bfba9294d77d5d0e220aeb3a02ea38961ff29ef4378356f08",
+      "evidence": "system_prompt=assessment_summary_system if assessment_summary_system is not None else root_prompt,",
       "constructionType": "DUPLICATE_REFERENCE",
       "modelFacingConsumer": "assessment_root/agent.py::create_assessment_root_agent",
       "runtimeRole": "assessment-root",
       "runtimePhase": "ASSESSMENT",
       "contentAuthority": "LCSP_MAINTAINED",
       "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "assessment-root.system",
+      "viSourceId": "framework.injected-policy",
       "existingSourcePath": "assessment_root/agent.py",
       "placeholderSchema": {},
       "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
+      "dispositionEvidence": "Registered assessment summary system field is the context-extraction authority contract. Frozen historical evaluation bundles lacking the field retain their approved role composition."
     },
     {
-      "siteId": "assessment_root/agent.py::create_assessment_root_agent::5aa71414348fde5a::2",
+      "siteId": "assessment_root/agent.py::create_assessment_root_agent::5aa71414348fde5a::1",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 348,
+      "lineNumber": 342,
       "symbolName": "create_assessment_root_agent",
       "constructionSha256": "5aa71414348fde5aace634fba07372b47e2c23133e97a4b61027b69030370327",
       "evidence": "system_prompt=root_prompt,",
@@ -3279,23 +3284,23 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "assessment_root/agent.py::create_assessment_root_agent::f80878d89926f79f::1",
+      "siteId": "assessment_root/agent.py::create_assessment_root_agent::f68cb4b94e2b435e::1",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 331,
+      "lineNumber": 644,
       "symbolName": "create_assessment_root_agent",
-      "constructionSha256": "f80878d89926f79f6696a3d047a1e8e269b798d6f541424c5b8a419f38149b67",
-      "evidence": "system_prompt=researcher_prompt,",
+      "constructionSha256": "f68cb4b94e2b435e588788c66f67862b320b5766111ab8b310cf55e049cbd372",
+      "evidence": "system_prompt=assessment_summary_system if assessment_summary_system is not None else researcher_prompt,",
       "constructionType": "DUPLICATE_REFERENCE",
       "modelFacingConsumer": "assessment_root/agent.py::create_assessment_root_agent",
       "runtimeRole": "assessment-root",
       "runtimePhase": "ASSESSMENT",
       "contentAuthority": "LCSP_MAINTAINED",
       "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "repository-researcher.system",
+      "viSourceId": "framework.injected-policy",
       "existingSourcePath": "assessment_root/agent.py",
       "placeholderSchema": {},
       "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
+      "dispositionEvidence": "Registered assessment summary system field is the context-extraction authority contract. Frozen historical evaluation bundles lacking the field retain their approved role composition."
     },
     {
       "siteId": "assessment_root/delegation.py::nested_task_tool::93b8395f7f324460::1",
@@ -4730,26 +4735,6 @@
       "dispositionEvidence": "The description is read by the runtime manifest for hashing. This expression adds no tool or description to a model request."
     },
     {
-      "siteId": "ast:assessment_root/agent.py::create_assessment_root_agent::KEYWORD_SYSTEM_PROMPT::331:a1538912f5f11801",
-      "filePath": "assessment_root/agent.py",
-      "lineNumber": 331,
-      "symbolName": "create_assessment_root_agent",
-      "constructionSha256": "a1538912f5f118015b96d7389e90dfea9ab3817617b75feafab661f7ff3d52bf",
-      "evidence": "researcher_prompt",
-      "astKind": "KEYWORD_SYSTEM_PROMPT",
-      "constructionType": "DUPLICATE_REFERENCE",
-      "modelFacingConsumer": "assessment_root/agent.py::create_assessment_root_agent",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "repository-researcher.system",
-      "existingSourcePath": "assessment_root/agent.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
       "siteId": "ast:assessment_root/agent.py::create_assessment_root_agent::KEYWORD_SYSTEM_PROMPT::342:f6e00450565640ff",
       "filePath": "assessment_root/agent.py",
       "lineNumber": 342,
@@ -4790,12 +4775,12 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:assessment_root/agent.py::create_assessment_root_agent::KEYWORD_SYSTEM_PROMPT::348:f6e00450565640ff",
+      "siteId": "ast:assessment_root/agent.py::create_assessment_root_agent::KEYWORD_SYSTEM_PROMPT::644:af299af66be3c45c",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 348,
+      "lineNumber": 644,
       "symbolName": "create_assessment_root_agent",
-      "constructionSha256": "f6e00450565640ff9c2d7a77e426e04847e5411f2585737c0866205d3857a252",
-      "evidence": "root_prompt",
+      "constructionSha256": "af299af66be3c45c0c23b58f36357299a9e7e215fd6373f978a4db883565e29b",
+      "evidence": "assessment_summary_system if assessment_summary_system is not None else researcher_prompt",
       "astKind": "KEYWORD_SYSTEM_PROMPT",
       "constructionType": "DUPLICATE_REFERENCE",
       "modelFacingConsumer": "assessment_root/agent.py::create_assessment_root_agent",
@@ -4803,11 +4788,31 @@
       "runtimePhase": "ASSESSMENT",
       "contentAuthority": "LCSP_MAINTAINED",
       "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "assessment-root.system",
+      "viSourceId": "framework.injected-policy",
       "existingSourcePath": "assessment_root/agent.py",
       "placeholderSchema": {},
       "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
+      "dispositionEvidence": "Registered assessment summary system field is the context-extraction authority contract. Frozen historical evaluation bundles lacking the field retain their approved role composition."
+    },
+    {
+      "siteId": "ast:assessment_root/agent.py::create_assessment_root_agent::KEYWORD_SYSTEM_PROMPT::673:9052bc2c228735df",
+      "filePath": "assessment_root/agent.py",
+      "lineNumber": 673,
+      "symbolName": "create_assessment_root_agent",
+      "constructionSha256": "9052bc2c228735dfcf81a47c4386e0c23ce917caecfd665f33161f0fc98215df",
+      "evidence": "assessment_summary_system if assessment_summary_system is not None else root_prompt",
+      "astKind": "KEYWORD_SYSTEM_PROMPT",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "assessment_root/agent.py::create_assessment_root_agent",
+      "runtimeRole": "assessment-root",
+      "runtimePhase": "ASSESSMENT",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "SHARED_SOURCE_CONSUMER",
+      "viSourceId": "framework.injected-policy",
+      "existingSourcePath": "assessment_root/agent.py",
+      "placeholderSchema": {},
+      "migrationStatus": "SHARED_SOURCE_CONSUMER",
+      "dispositionEvidence": "Registered assessment summary system field is the context-extraction authority contract. Frozen historical evaluation bundles lacking the field retain their approved role composition."
     },
     {
       "siteId": "ast:assessment_root/context_projection.py::project_root_messages::INSTRUCTION_COMPOSITION::82:56c72ecbfbaaf5be",
@@ -11373,7 +11378,7 @@
         "middleware/approved_instructions.py",
         "middleware/model_governance.py"
       ],
-      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual template bytes."
+      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the registered assessment summary system field or exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual system and template bytes."
     },
     {
       "package": "deepagents",
@@ -11390,7 +11395,7 @@
         "middleware/approved_instructions.py",
         "middleware/model_governance.py"
       ],
-      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual template bytes."
+      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the registered assessment summary system field or exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual system and template bytes."
     },
     {
       "package": "deepagents",
@@ -11621,7 +11626,7 @@
         "middleware/approved_instructions.py",
         "middleware/model_governance.py"
       ],
-      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual template bytes."
+      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the registered assessment summary system field or exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual system and template bytes."
     },
     {
       "package": "langchain",

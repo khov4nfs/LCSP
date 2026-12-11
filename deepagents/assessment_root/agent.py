@@ -494,7 +494,7 @@ def create_assessment_root_agent(
     Business rules:
     - Only the Root has governed fact, decision and human-resolution tools; its researcher returns read-only candidate findings.
     - The benchmark-only opt-out removes the native delegate without adding replacement tools or changing Root authority.
-    - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call retains its investigator's own authority instructions.
+    - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call uses the registered context-extraction authority contract.
     - The metered runtime requires independent governed semantic review before each accepted decision; offline evaluations can explicitly opt in.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
@@ -532,6 +532,10 @@ def create_assessment_root_agent(
     runtime_locale = resolve_response_language(run.response_language)
     root_prompt = bundle.instruction("assessment-root.system")
     researcher_prompt = researcher_prompt_for_locale(runtime_locale)
+    # Summary inference is a separate operation, not an investigator turn. Use
+    # its compact approved system contract; frozen historical evaluation bundles
+    # without this field retain their exact approved role prompt.
+    assessment_summary_system = json.loads(bundle.instruction("framework.injected-policy")).get("assessment_summary_system")
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
     # Every production (metered) decision retains independent semantic review.
     # Offline scripted evaluations may opt in explicitly; neither arm bypasses the
@@ -637,7 +641,7 @@ def create_assessment_root_agent(
 
     researcher_middleware = [*governance, governed_summarization_middleware(
         model, backend=agent_backend, role=RESEARCHER_NAME, governance=governance,
-        system_prompt=researcher_prompt,
+        system_prompt=assessment_summary_system if assessment_summary_system is not None else researcher_prompt,
         receipt_context=lambda: {"run_id": run.execution_id, "component": RESEARCHER_NAME, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
         receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
         required_pins_provider=_summary_required_pins,
@@ -666,7 +670,7 @@ def create_assessment_root_agent(
                         # Before governance: its argument check and admission must see the schema the model is given.
                         *([DelegationMiddleware(run, allocation)] if delegation_enabled else []), *governance,
                         governed_summarization_middleware(model, backend=agent_backend, role=ASSESSMENT_ROOT_ROLE, governance=governance,
-                            system_prompt=root_prompt,
+                            system_prompt=assessment_summary_system if assessment_summary_system is not None else root_prompt,
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
                             receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
                             required_pins_provider=_summary_required_pins),
