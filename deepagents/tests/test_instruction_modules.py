@@ -137,3 +137,19 @@ def test_production_inventory_rejects_missing_module_declarations(tmp_path):
     target.write_text(json.dumps(inventory), encoding="utf-8")
     with pytest.raises(RuntimeInstructionBundleError, match="INSTRUCTION_MODULE_BILINGUAL_PAIR_REQUIRED"):
         validate_inventory(ROOT, target)
+
+
+def test_question_tool_and_schema_guidance_agree_with_single_question_gate():
+    from instruction_source_inventory import ROOT, INVENTORY
+
+    inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
+    entries = {row["sourceId"]: row for row in inventory["entries"]}
+    for identity, key in (
+        ("assessment-tools.upstream", "open_human_requests_batch"),
+        ("tools.schema-guidance", "OpenHumanRequestsBatchArgs.requests"),
+    ):
+        row = entries[identity]
+        en = json.loads(compose_instruction_asset(ROOT, row, "en", mirror_key="englishCandidatePath"))[key]
+        vi = json.loads(compose_instruction_asset(ROOT, row, "vi", mirror_key="vietnameseSourcePath"))[key]
+        assert "one" in en and "model turn" in en
+        assert "một câu hỏi" in vi
