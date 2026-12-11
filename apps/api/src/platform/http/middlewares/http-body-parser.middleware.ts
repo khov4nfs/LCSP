@@ -66,13 +66,17 @@ export function httpBodyParser(): RequestHandler {
       (json({ limit: "50mb" }) as RequestHandler)(req, res, next);
       return;
     }
-    // Each repository has its own Discovery run and submits its full artifact in one
-    // callback. Match the scan callback's per-request budget without raising other limits.
+    // Initial Discovery and Root can each submit the same full scanner artifact.
+    // Give both leased POST routes the same budget. Expansion and other writes
+    // retain the default ceiling and all controller validation remains in force.
     if (
       req.method === "POST" &&
-      /^\/internal\/assessment-discovery\/[\da-f-]{36}\/runs\/[\da-f-]{36}\/complete\/?$/i.test(
+      (/^\/internal\/assessment-discovery\/[\da-f-]{36}\/runs\/[\da-f-]{36}\/complete\/?$/i.test(
         req.path,
-      )
+      ) ||
+        /^\/internal\/assessment-runtime\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\/discovery\/?$/i.test(
+          req.path,
+        ))
     ) {
       (json({ limit: "50mb" }) as RequestHandler)(req, res, next);
       return;

@@ -8,7 +8,7 @@ import pytest
 
 from tools.common.capabilities.platform.docker_sandbox import DockerSandboxBackend, DockerSandboxSpec
 from tools.common.capabilities.platform.graphify_index import ensure_graphify_index
-from tools.common.capabilities.platform.graphify_retrieval import query_graphify, trace_graphify
+from tools.common.capabilities.platform.graphify_retrieval import query_graphify, trace_graphify, trace_graphify_batch
 from tools.common.capabilities.platform.repository_sandbox import repository_database_backend
 
 
@@ -36,6 +36,8 @@ def test_graphify_indexes_searches_and_reports_coverage_for_repository() -> None
         trace = trace_graphify(backend, receipt, "app.py", "greet")
         assert trace is not None and trace["status"] == "CANDIDATES"
         assert "app.py:main" in trace["callers"]
+        batch = trace_graphify_batch(backend, receipt, [("app.py", "greet"), ("app.py", "missing")], depth=3, limit=100)
+        assert batch == [trace, {"status": "NO_MATCH", "callers": [], "callees": [], "truncated": False}]
         reused = ensure_graphify_index(backend, ("repository",))
         assert reused.reused and reused.identity == receipt.identity
     finally:

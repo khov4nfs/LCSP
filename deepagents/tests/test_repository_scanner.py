@@ -721,12 +721,12 @@ def test_discovery_reuses_graphify_call_edges_without_claiming_reachability(
         return SimpleNamespace(
             exit_code=0,
             output=json.dumps(
-                {
+                [{
                     "status": "CANDIDATES",
                     "callers": ["app/routes.py:run_summary"],
                     "callees": ["openai/responses.py:create"],
                     "truncated": False,
-                }
+                }]
             ),
         )
 
@@ -744,7 +744,8 @@ def test_discovery_reuses_graphify_call_edges_without_claiming_reachability(
     assert len(commands) == 1
     assert "graphify_trace.py" in commands[0]
     assert receipt.identity.graph_path in commands[0]
-    assert "model.py summarize 3 100" in commands[0]
+    assert "--batch - 3 100" in commands[0]
+    assert '[["model.py", "summarize"]]' in commands[0]
 
 
 def test_discovery_records_graph_query_failure_as_unresolved_coverage(
@@ -809,12 +810,12 @@ def test_discovery_records_bounded_graph_trace_budget(tmp_path: Path) -> None:
         return SimpleNamespace(
             exit_code=0,
             output=json.dumps(
-                {
+                [{
                     "status": "CANDIDATES",
                     "callers": ["app/entry.py:entry"],
                     "callees": [],
                     "truncated": True,
-                }
+                }]
             ),
         )
 
@@ -839,6 +840,37 @@ def test_discovery_records_bounded_graph_trace_budget(tmp_path: Path) -> None:
         and "caller/callee results" in gap["detail"]
         for gap in enriched["knownGaps"]
     )
+
+
+def test_discovery_traces_distinct_symbols_with_one_verified_graph_read(tmp_path: Path) -> None:
+    for index in range(2):
+        (tmp_path / f"model_{index}.py").write_text(
+            f"def summarize_{index}(prompt):\n    return client.responses.create(input=prompt)\n",
+            encoding="utf-8",
+        )
+    discovery = scan_repository_discovery(
+        tmp_path, repository_id="repo-graph-batch", commit_sha="3" * 40,
+        graph_index_version="sha256:" + "4" * 64,
+    )
+    from tools.common.capabilities.platform.graphify_index import GraphifyIndexReceipt, graphify_identity
+
+    receipt = GraphifyIndexReceipt(graphify_identity(("pin",), multi=False), False)
+    commands = []
+
+    def execute(command, *, timeout):
+        commands.append(command)
+        return SimpleNamespace(exit_code=0, output=json.dumps([
+            {"status": "CANDIDATES", "callers": ["api.py:run"], "callees": [], "truncated": False},
+            {"status": "NO_MATCH", "callers": [], "callees": [], "truncated": False},
+        ]))
+
+    enriched = _enrich_repository_discovery_from_graph(discovery, execute=execute, graph_receipt=receipt)
+    ranges = {row["path"]: row for row in enriched["sourceRanges"] if row["signalType"] == "AI_SDK_CALL"}
+    assert len(commands) == 1
+    assert ranges["model_0.py"]["callers"] == ["api.py:run"]
+    assert ranges["model_1.py"]["callers"] == []
+    assert any(gap["path"] == "model_1.py" and gap["reason"] == "UNRESOLVED_REACHABILITY"
+               for gap in enriched["knownGaps"])
 
 
 def test_discovery_marks_wrapper_as_indirect_candidate_without_confirming_reachability(
@@ -1227,12 +1259,12 @@ def test_ensure_repository_discovery_persists_graph_enrichment_for_exact_cache_p
             return SimpleNamespace(
                 exit_code=0,
                 output=json.dumps(
-                    {
+                    [{
                         "status": "CANDIDATES",
                         "callers": ["app/jobs.py:summarize_job"],
                         "callees": [],
                         "truncated": False,
-                    }
+                    }]
                 ),
             )
 

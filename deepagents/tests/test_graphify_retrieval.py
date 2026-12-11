@@ -96,3 +96,18 @@ def test_structured_trace_rejects_path_before_execution(prepared):
 def test_structured_trace_rejects_malformed_result(prepared):
     backend = SimpleNamespace(execute=lambda *a, **kw: SimpleNamespace(exit_code=0, output='{"status":"CANDIDATES","truncated":false,"callers":[1],"callees":[]}'))
     assert graphify_retrieval.trace_graphify(backend, prepared, "b.py", "predict") is None
+
+
+def test_trace_batch_keeps_valid_coordinates_when_another_is_rejected(prepared):
+    commands = []
+
+    def execute(command, *, timeout):
+        commands.append(command)
+        return SimpleNamespace(exit_code=0, output='[{"status":"NO_MATCH","truncated":false,"callers":[],"callees":[]}]')
+
+    traces = graphify_retrieval.trace_graphify_batch(
+        SimpleNamespace(execute=execute), prepared, [("../secret.py", "predict"), ("b.py", "predict")], depth=2, limit=3,
+    )
+    assert traces == [None, {"status": "NO_MATCH", "truncated": False, "callers": [], "callees": []}]
+    assert len(commands) == 1
+    assert "../secret.py" not in commands[0]

@@ -35,7 +35,7 @@ def test_extraction_is_offline_unbounded_and_outside_source(multi, root):
     # Indexing time grows with the repository, so no time limit wraps it.
     assert "timeout" not in argv
     assert argv[argv.index(GRAPHIFY_BINARY) + 1:] == [
-        "extract", root, "--out", identity.output_dir, "--code-only", "--no-dedup", "--max-workers", "2",
+        "extract", root, "--out", identity.output_dir, "--code-only", "--no-dedup", "--no-cluster", "--max-workers", "2",
     ]
     assert identity.graph_path == identity.output_dir + "/graphify-out/graph.json"
     assert identity.output_dir.startswith("/workspace/runtime/graphify/")
