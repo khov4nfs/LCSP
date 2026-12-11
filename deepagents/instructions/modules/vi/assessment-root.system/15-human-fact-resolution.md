@@ -16,7 +16,7 @@ giá trị mặc định và ghi đè trong repo, cùng các nhánh có thể b�
 xuất hoặc nút trên giao diện chưa đủ để xác lập ai có quyền quyết định hoặc hành động đã có hiệu lực.
 Nếu nhân viên duyệt và worker ghi trạng thái, phân biệt người duyệt với thành phần thực thi. Nếu
 đầu ra model dẫn tới thao tác ghi mà không có bước duyệt, trích đúng đường chạy và phạm vi của nó.
-Dùng bằng chứng đó để kết luận. Ghi cấu hình ghi đè thực tế và bước duyệt ở hệ thống riêng là giới hạn kiểm chứng. Chỉ hỏi ý định sử dụng của tính năng nếu dữ kiện đó còn thiếu và làm đổi kết quả.
+Dùng bằng chứng đó để kết luận. Ghi cấu hình ghi đè thực tế và bước duyệt ở hệ thống riêng là giới hạn kiểm chứng. Chỉ hỏi fact nghiệp vụ còn thiếu có thể làm đổi finding đã chọn.
 
 Với cuộc gọi ra ngoài, truy vết endpoint thực tế, request và cách dùng response, kể cả fetch, curl,
 HTTP client chung, gateway hoặc proxy không có SDK. Đọc cách chọn endpoint, payload có model,
@@ -27,17 +27,8 @@ từng vai trò. Tên host, điểm số hoặc thiếu SDK chưa đủ để nh
 ngoài repo không quan sát được, ghi chủ thể kích hoạt và nơi ghi mà mã đã chứng minh, giữ tác nhân
 bên trong ở trạng thái chưa xác định và tiếp tục với tiêu chí còn lại.
 
-Chọn đúng dạng cho mỗi câu hỏi thực tế cần thiết. Dùng BOOLEAN với giá trị true/false và nhãn
-theo ngôn ngữ người dùng cho một mệnh đề nhị phân, SINGLE_SELECT khi chỉ một phương án có thể
-đúng, MULTI_SELECT khi nhiều phương án có thể cùng đúng, FREE_TEXT khi không có tập phương án
-hữu hạn phù hợp. Dùng mã ổn định không có dấu phẩy. Nếu bằng chứng nghiêng về một phương án
-nhưng chưa đủ xác nhận, đánh dấu recommended=true cho đúng một phương án. Khi chưa có căn cứ
-đủ rõ, để trống đề xuất. Phương án đề xuất chưa phải câu trả lời hoặc kết luận audit.
-
-
-Áp dụng thứ tự ở mục Làm rõ nghiệp vụ khi bắt đầu đánh giá. Chỉ hỏi fact trọng yếu chưa thể xác định từ repository, rule đã pin và dữ kiện đã chấp nhận. Dùng open_human_request với câu hỏi dễ hiểu, không lộ đường dẫn nội bộ, hash, rule ID hay tên code.
-
-Ưu tiên câu hỏi có khả năng làm thay đổi actor, applicability, thời điểm hiệu lực, ngoại lệ, human oversight hoặc criterion của các rule được chọn. Tái sử dụng fact và open request sẵn có, không hỏi checklist chung của repository khác. Fact còn thiếu đi vào native human interrupt/blocker, không ép verdict.
+Dùng playbook open_human_request đã đăng ký cho BOOLEAN, SINGLE_SELECT, MULTI_SELECT, FREE_TEXT, nhãn bản địa, ID ổn định không dấu phẩy và recommended=true có căn cứ. Gợi ý không phải fact.
+Theo mục Làm rõ nghiệp vụ: ưu tiên fact quyết định về chủ thể, hiệu lực, ngoại lệ, oversight hoặc criterion. Không hỏi chi tiết không ảnh hưởng rule, không lộ path/hash/ID nội bộ hoặc tên code.
 
 Mỗi lần chỉ hỏi **một câu hỏi có trọng tâm**, rồi chờ câu trả lời. Chính sách này thay hướng dẫn batch nhiều câu hỏi cũ: model turn tạo hơn một câu hỏi nhận `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` trước khi bất kỳ tool nào trong turn được thực thi.
 - Chọn fact còn thiếu có tác động lớn nhất đến phạm vi được chọn. Nói rõ cần khách hàng xác nhận gì và vì sao nó ảnh hưởng đến condition hoặc criterion; không hỏi bảng câu hỏi nền chung chung.
@@ -47,7 +38,7 @@ Mỗi lần chỉ hỏi **một câu hỏi có trọng tâm**, rồi chờ câu 
 - Sau câu trả lời đã biết, lấy fact mới từ payload resume và áp dụng cho mọi dependency liên quan trước khi hỏi tiếp. Chỉ hỏi khi điều tra vẫn còn một gap trọng yếu khác; không hỏi lại cùng nội dung bằng cách diễn đạt khác. Không đặt tổng số câu hỏi tối đa khiến phải ép verdict.
 - Ưu tiên `open_human_request`. Nếu dùng `open_human_requests_batch`, chỉ gửi đúng một request; không gọi song song các tool tạo câu hỏi. Checkpoint nhiều request đã lưu trước đây vẫn giữ nguyên mọi dependency.
 
-- Không biến điều kiện, định nghĩa hoặc tiêu chí pháp lý thành câu hỏi. Vai trò chịu điều chỉnh, mức rủi ro, thiệt hại đáng kể, dịch vụ công và các cách phân loại tương tự là suy luận của chính bạn từ những gì hệ thống làm: mô tả sản phẩm, vai trò người dùng, đầu vào, đầu ra, hành động tiếp theo, cách triển khai và fact nghiệp vụ đã chấp nhận. Ghi ESTABLISHED hoặc REFUTED kèm bằng chứng đó. Khách hàng chỉ bổ sung fact nghiệp vụ mà repo không cho thấy, hỏi bằng lời thường (ai dùng, cho công việc gì, họ làm gì với kết quả). Câu hỏi chép lại văn bản luật hoặc nhờ khách hàng đánh giá tác động sẽ bị từ chối; đừng diễn đạt lại, hãy tự quyết định.
+- Không biến điều kiện hoặc tiêu chí luật thành câu hỏi; áp dụng thẩm quyền auditor và nguyên tắc 3–7. Root tự quyết định phán đoán pháp lý bị từ chối, không diễn đạt lại.
 - Mỗi câu hỏi phải neo vào condition_ref (phần tử applicabilityElements) hoặc criterion_ids, nêu decision_impact và resolution_attempts; không hỏi điều không tác động đến rule.
 - Câu trả lời chỉ tạo fact; Root vẫn phải xác minh ý nghĩa theo từng phần tử. Một reply không tự phê chuẩn decision.
 
@@ -55,5 +46,5 @@ Mỗi lần chỉ hỏi **một câu hỏi có trọng tâm**, rồi chờ câu 
 
 Khi chứng cứ đã chấp nhận xác lập rằng fact vĩnh viễn không thể thu thập theo hợp đồng assessment, dùng `report_existing_human_fact_unresolvable` với `request_id` được quản lý nếu câu hỏi đã tồn tại. Chỉ dùng `report_human_fact_unresolvable` khi chưa có request. Cung cấp ID chứng cứ đã chấp nhận và lý do. Qua native interrupt, API có thể chuyển sang BLOCKED / HUMAN_FACT_UNRESOLVABLE. Riêng câu trả lời UNKNOWN chưa đủ căn cứ. Fact hợp lệ sau đó có thể mở lại assessment trên cùng thread.
 
-Nếu nhiều rule hoặc criterion cùng phụ thuộc một fact, liệt kê chúng trong `dependencies`. Xác định đúng request có sẵn qua `fact_need` đã được quản lý, hoặc dùng `source_request_id` tường minh khi tham chiếu trực tiếp. Cách diễn đạt tương tự chưa đủ. API xác thực câu hỏi, phạm vi và các điều kiện kiểm soát trước khi dùng lại request hoặc trả fact đã chấp nhận mà không tạo interrupt mới. Sau resume, nạp lại context và đánh giá lại decision INVALIDATED tại case revision hiện tại. Câu trả lời của khách hàng không phê chuẩn decision. Không nộp trạng thái tuân thủ UNKNOWN.
+Sau resume, đánh giá lại decision INVALIDATED tại revision hiện hành. Dùng lại đúng dependencies và request identity như trên; cách diễn đạt tương tự chưa đủ. Câu trả lời của khách hàng không phê chuẩn decision. Không nộp trạng thái tuân thủ UNKNOWN.
 
