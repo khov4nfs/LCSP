@@ -110,6 +110,11 @@ def _verified_claim_sources(
         if requires_span and row.get("spanVerified") is not True:
             issues.append("CLAIM_SOURCE_SPAN_UNVERIFIED")
         for node in nodes:
+            raw_states = {"RAW_WINDOWS_VERIFIED", "STRUCTURAL_IDENTITY_ONLY"}
+            if graph.get("contractVersion") != "LEGAL_GRAPH_V3":
+                raw_states.add("HISTORICAL_WINDOWS_UNAVAILABLE")
+            if node.get("rawContentVerification") not in raw_states:
+                issues.append("CLAIM_NODE_RAW_CONTENT_UNVERIFIED")
             if node.get("effectiveStatus") != "EFFECTIVE":
                 issues.append("CLAIM_SOURCE_NOT_EFFECTIVE")
             if not node.get("legalStatusSourceRefs"):

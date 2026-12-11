@@ -1,12 +1,16 @@
-import type {
-  ClaimSourceVerification,
-  LegalSemanticGraph,
+import {
+  LEGAL_EFFECT_KINDS,
+  type ClaimSourceVerification,
+  type LegalSemanticGraph,
 } from "@lcsp/contracts/compliance-rule-set";
 import {
   LEGAL_SOURCE_CHUNK_STATUSES as STATUS,
   type LegalDocumentNode,
 } from "@lcsp/contracts/legal-source";
-import { structuralHash } from "../../legal-source/domain/document-graph.js";
+import {
+  isRetrievalOnlyStructure,
+  structuralHash,
+} from "../../legal-source/domain/document-graph.js";
 import { sha256Hex } from "./compliance-rule-set-integrity.validator.js";
 import {
   effectiveSourceStatus,
@@ -22,7 +26,88 @@ export type PinnedClaimNode = Pick<
   | "content"
   | "contentFingerprint"
   | "legalEffectStatus"
-> & { materializationId: string; legalStatusSourceRefs: unknown };
+  | "nodeType"
+  | "label"
+  | "title"
+> & {
+  materializationId: string;
+  legalStatusSourceRefs: unknown;
+  _count: { children: number };
+  retrievalUnits: readonly {
+    unitId: string;
+    materializationId: string;
+    legalSourceVersionId: string;
+    legalDocumentNodeId: string;
+    ordinal: number;
+    contentStart: number;
+    contentEnd: number;
+    content: string;
+    contentSha256: string;
+  }[];
+};
+
+type RawContentVerification =
+  ClaimSourceVerification["claims"][number]["nodes"][number]["rawContentVerification"];
+
+/**
+ * Business purpose: Reverify complete unnormalized source text against committed retrieval-window hashes.
+ *
+ * Business rules:
+ * - Each window belongs to the same pinned node and must cover an exact contiguous UTF-16 range.
+ * - Recompute the raw UTF-8 digest and canonical unit identity; normalized node identity alone
+ *   cannot prove byte-for-byte preservation outside a claim's supported span.
+ * - Heading-only structural nodes legitimately have no retrieval windows. Historical V2 absence
+ *   is explicit, never represented as full raw verification.
+ * Execution flow:
+ * 1. Distinguish intentionally omitted structural windows from missing substantive windows.
+ * 2. Validate sorted window ordinals, pins, offsets, content, hashes and identities.
+ * 3. Confirm coverage extends from offset zero to the end of the original node.
+ * Failure cases:
+ * - Missing required windows or any corrupted, foreign, duplicated, incomplete or reordered
+ *   window yields a typed nonverified state instead of accepting the node's raw content.
+ * Side effects:
+ * - None: read-only comparison of persisted source metadata and text.
+ */
+function verifyRawContent(
+  node: PinnedClaimNode,
+  graph: LegalSemanticGraph,
+): RawContentVerification {
+  if (!node.retrievalUnits.length) {
+    if (
+      !node.content.length ||
+      isRetrievalOnlyStructure(node, node._count.children > 0)
+    ) {
+      return "STRUCTURAL_IDENTITY_ONLY";
+    }
+    return graph.contractVersion === "LEGAL_GRAPH_V3"
+      ? "RAW_WINDOWS_MISSING"
+      : "HISTORICAL_WINDOWS_UNAVAILABLE";
+  }
+  const units = [...node.retrievalUnits].sort((a, b) => a.ordinal - b.ordinal);
+  let offset = 0;
+  for (const [ordinal, unit] of units.entries()) {
+    const digest = sha256Hex(unit.content);
+    if (
+      unit.ordinal !== ordinal ||
+      unit.materializationId !== graph.materializationId ||
+      unit.legalSourceVersionId !== graph.legalSourceVersionId ||
+      unit.legalDocumentNodeId !== node.nodeId ||
+      unit.contentStart !== offset ||
+      !Number.isInteger(unit.contentEnd) ||
+      unit.contentEnd <= offset ||
+      unit.contentEnd > node.content.length ||
+      unit.content !== node.content.slice(offset, unit.contentEnd) ||
+      digest !== unit.contentSha256 ||
+      structuralHash([node.nodeId, ordinal, digest]) !== unit.unitId
+    ) {
+      return "RAW_WINDOWS_MISMATCH";
+    }
+    offset = unit.contentEnd;
+  }
+  return offset === node.content.length
+    ? "RAW_WINDOWS_VERIFIED"
+    : "RAW_WINDOWS_MISMATCH";
+}
 
 /**
  * Business purpose: Revalidate every source node and exact source-support span used by persisted claims.
@@ -78,6 +163,7 @@ export function verifyClaimSources(
             identity === id,
           fingerprint,
           rawHash: sha256Hex(node.content),
+          rawContentVerification: verifyRawContent(node, graph),
         },
       ] as const;
     }),
@@ -85,11 +171,17 @@ export function verifyClaimSources(
   // Only effect claims participate in the existing effect projection; unrelated
   // normative claims cannot change a node's status.
   const effectClaims = graph.claims.filter(
-    (claim) => claim.semanticFrame?.legalEffect,
+    (claim) =>
+      claim.semanticFrame?.legalEffect &&
+      claim.semanticFrame.legalEffect.kind !== LEGAL_EFFECT_KINDS.REFERENCES,
   );
+  const effectClaimIds = new Set(effectClaims.map((claim) => claim.claimId));
   const effectGraph = { ...graph, claims: effectClaims };
   const source = { nodes: [...nodes.values()] };
-  const effectIssues: string[] = [];
+  const effectIssues: string[] =
+    effectClaims.length && !graph.targetDate
+      ? ["LEGAL_EFFECT_TARGET_DATE_UNAVAILABLE"]
+      : [];
   const claims = graph.claims.map((claim) => {
     const issues: string[] = [];
     const boundIds = new Set(claim.sourceNodeIds);
@@ -104,8 +196,14 @@ export function verifyClaimSources(
       issues.push("INVALID_CLAIM_SOURCE_BINDING");
     }
     for (const id of [...boundIds, ...targetIds]) {
-      if (!verified.get(id)?.valid)
-        issues.push("SOURCE_NODE_IDENTITY_MISMATCH");
+      const check = verified.get(id);
+      if (!check?.valid) issues.push("SOURCE_NODE_IDENTITY_MISMATCH");
+      if (
+        check?.rawContentVerification === "RAW_WINDOWS_MISSING" ||
+        check?.rawContentVerification === "RAW_WINDOWS_MISMATCH"
+      ) {
+        issues.push("SOURCE_NODE_" + check.rawContentVerification);
+      }
     }
     const supportNodes = [...new Set([...boundIds, ...targetIds])].flatMap(
       (id) => (nodes.has(id) ? [nodes.get(id)!] : []),
@@ -137,7 +235,7 @@ export function verifyClaimSources(
         id,
         claim.sourceNodeIds,
       );
-      if (claim.state === "RELEVANT" || claim.semanticFrame?.legalEffect) {
+      if (claim.state === "RELEVANT" || effectClaimIds.has(claim.claimId)) {
         if (effectiveStatus !== STATUS.EFFECTIVE) {
           issues.push("CLAIM_SOURCE_NOT_EFFECTIVE:" + effectiveStatus);
         }
@@ -150,13 +248,14 @@ export function verifyClaimSources(
           structuralPath: node.structuralPath,
           contentFingerprint: check.fingerprint,
           contentSha256: check.rawHash,
+          rawContentVerification: check.rawContentVerification,
           recordedEffectStatus: node.legalEffectStatus,
           effectiveStatus,
           legalStatusSourceRefs: refs,
         },
       ];
     });
-    if (claim.semanticFrame?.legalEffect && (issues.length || !spanVerified)) {
+    if (effectClaimIds.has(claim.claimId) && (issues.length || !spanVerified)) {
       effectIssues.push("UNVERIFIED_LEGAL_EFFECT_CLAIM:" + claim.claimId);
     }
     return {

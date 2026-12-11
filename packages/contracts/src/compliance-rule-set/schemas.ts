@@ -812,6 +812,13 @@ export const claimSourceVerificationSchema = z.strictObject({
           structuralPath: z.string().min(1),
           contentFingerprint: sha256Schema,
           contentSha256: sha256Schema,
+          rawContentVerification: z.enum([
+            "RAW_WINDOWS_VERIFIED",
+            "STRUCTURAL_IDENTITY_ONLY",
+            "HISTORICAL_WINDOWS_UNAVAILABLE",
+            "RAW_WINDOWS_MISSING",
+            "RAW_WINDOWS_MISMATCH",
+          ]),
           recordedEffectStatus: z.enum(LEGAL_SOURCE_CHUNK_STATUSES),
           effectiveStatus: z.enum(LEGAL_SOURCE_CHUNK_STATUSES),
           legalStatusSourceRefs: z.array(z.string().min(1)),

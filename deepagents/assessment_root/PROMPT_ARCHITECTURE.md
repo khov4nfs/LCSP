@@ -33,8 +33,17 @@ verified spans for V3 or node-only historical claims, and passes the selected
 receipt to the independent semantic verifier. This is independent of legacy
 chunk citations; no extra model call or full-law prompt is needed. Historical
 V2 chunk-backed claims may lack a span, but a node-only claim without one cannot
-be accepted. The raw digest is an audit fingerprint, not a comparison with
-original PDF bytes or a historical raw full-node digest. The API remains the
+be accepted. For substantive V3 source nodes the server also verifies the
+complete raw text against the pinned contiguous retrieval-window hashes,
+offsets and unit identities. Missing or changed windows block the claim even
+when normalized node identity is unchanged. Heading-only structural nodes
+legitimately lack windows and retain an explicit STRUCTURAL_IDENTITY_ONLY
+receipt; their committed source-support spans still require exact hashes.
+Historical V2 missing windows are explicitly marked, not claimed as full raw
+verification. Non-reference effects without a pinned target date block
+readiness instead of falling back to recorded effectiveness. Verification
+checks the pinned extracted source, not a new extraction from original PDF
+bytes or current legislation outside the pinned corpus. The API remains the
 owner of the pinned Rule Set.
 
 ## Auditor authority and decision policy

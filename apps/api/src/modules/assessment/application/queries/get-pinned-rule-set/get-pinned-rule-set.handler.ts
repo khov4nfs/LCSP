@@ -83,6 +83,23 @@ export class GetPinnedRuleSetHandler implements IQueryHandler<GetPinnedRuleSetQu
         contentFingerprint: true,
         legalEffectStatus: true,
         legalStatusSourceRefs: true,
+        nodeType: true,
+        label: true,
+        title: true,
+        _count: { select: { children: true } },
+        retrievalUnits: {
+          select: {
+            unitId: true,
+            materializationId: true,
+            legalSourceVersionId: true,
+            legalDocumentNodeId: true,
+            ordinal: true,
+            contentStart: true,
+            contentEnd: true,
+            content: true,
+            contentSha256: true,
+          },
+        },
       },
     });
     return complianceRuleSetReadModelSchema.parse({

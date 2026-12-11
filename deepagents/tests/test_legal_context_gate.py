@@ -138,7 +138,8 @@ def _claim_derived_packet():
             {"claimId": claim["claimId"], "issues": [], "spanVerified": True,
              "nodes": [{"nodeId": claim["sourceNodeIds"][0], "documentId": "doc",
                         "structuralPath": "article/1", "contentFingerprint": "c" * 64,
-                        "contentSha256": "d" * 64, "recordedEffectStatus": "EFFECTIVE",
+                        "contentSha256": "d" * 64, "rawContentVerification": "RAW_WINDOWS_VERIFIED",
+                        "recordedEffectStatus": "EFFECTIVE",
                         "effectiveStatus": "EFFECTIVE", "legalStatusSourceRefs": ["official source"]}]}
             for claim in (anchor, exception, unrelated)
         ],
@@ -214,6 +215,7 @@ def test_node_only_claims_require_independent_source_receipt():
 def test_claim_source_receipt_rejects_hash_effect_and_stale_pins():
     for mutation, expected in (
         ({"contentSha256": "invalid"}, "INVALID_CLAIM_NODE_HASH"),
+        ({"rawContentVerification": "RAW_WINDOWS_MISMATCH"}, "CLAIM_NODE_RAW_CONTENT_UNVERIFIED"),
         ({"effectiveStatus": "REPEALED"}, "CLAIM_SOURCE_NOT_EFFECTIVE"),
         ({"legalStatusSourceRefs": []}, "SOURCE_STATUS_PROVENANCE_MISSING"),
     ):
