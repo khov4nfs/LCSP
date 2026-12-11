@@ -2259,7 +2259,13 @@
       "translationProvenance": {
         "translator": "Codex session-authorized source repair; full bundle review remains pending",
         "translationRevision": "r3"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/runtime.response-transform/01-template.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/runtime.response-transform/01-template.md"
+      ]
     },
     {
       "sourceId": "runtime.skill-catalogs",
@@ -2363,7 +2369,13 @@
       "translationProvenance": {
         "translator": "Codex session-authorized source repair; full bundle review remains pending",
         "translationRevision": "r3"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/runtime.structured-transform/01-template.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/runtime.structured-transform/01-template.md"
+      ]
     },
     {
       "sourceId": "skill.assessment-automated-outcomes",
