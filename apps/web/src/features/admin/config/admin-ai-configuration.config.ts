@@ -31,6 +31,7 @@ export const AI_FIELD_LABEL_KEYS = {
 export const AI_SETTINGS_TABS = {
   connections: "CONNECTIONS",
   models: "MODELS",
+  pricing: "PRICING",
   roles: "ROLES",
   monitoring: "MONITORING",
 } as const;
