@@ -14,7 +14,7 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage
 from langgraph.types import Command
 
-from assessment_root.agent import create_assessment_root_agent
+from assessment_root.agent import ASSESSMENT_ARTIFACT_ROOT, create_assessment_root_agent
 from assessment_root.delegation import current_allocation
 from assessment_root.failure_reasons import NativeCheckpointAuthorizationError, classify_runtime_failure
 from evals.run_manifest import save_runtime_manifest, settle_runtime_manifest
@@ -366,11 +366,13 @@ def _validate_resumed_checkpoint_scope(
     - Rejects null, non-mapping, missing, or malformed checkpoint metadata rather than skipping missing keys.
     - Permits pre-tenant legacy checkpoints ONLY when server-authoritative `resumeCheckpointId` ownership and all core pins match without ambiguity.
     - Validates checkpointed summary messages and offload history paths against current assessment/tenant pins before loading context.
+    - Native-evicted governed JSON must match its checkpointed receipt before scope validation; untrusted scratch bytes never supply authority.
 
     Execution flow:
     1. Validate configurable `thread_id` and empty `checkpoint_ns`.
     2. Validate presence, type, and exact match of core identity and pin fields in `saved.metadata` plus tenant ownership rules.
-    3. Verify checkpointed `_summarization_event` and offload history file scope when present on `saved.values`.
+    3. Verify receipt-bound native tool artifacts and checkpoint message scope.
+    4. Verify checkpointed `_summarization_event` and offload history file scope when present on `saved.values`.
 
     Failure cases:
     - Any mismatch, malformed metadata, missing required field, ambiguous legacy ownership, or cross-scope summary/offload artifact raises `RuntimeError`.
@@ -464,6 +466,7 @@ def _validate_resumed_checkpoint_scope(
         from middleware.working_context_policy import (
             assert_working_context_authority_preservation,
             classify_critical_legal_evidence_context,
+            recover_authoritative_offloads,
             validate_offload_history_scope,
         )
 
@@ -473,7 +476,15 @@ def _validate_resumed_checkpoint_scope(
         }
         msgs = values.get("messages") or []
         if msgs:
-            classified = classify_critical_legal_evidence_context(msgs, required_pins=expected_pins)
+            # Scope-check the original authority, not the clipped native preview.
+            # Do not inject the recovered payload into the graph or checkpoint.
+            try:
+                authority_view = recover_authoritative_offloads(
+                    msgs, run.backend, artifacts_root=ASSESSMENT_ARTIFACT_ROOT,
+                )
+            except AssertionError as exc:
+                raise NativeCheckpointAuthorizationError(f"native Root checkpoint authority recovery failed: {exc}") from exc
+            classified = classify_critical_legal_evidence_context(authority_view, required_pins=expected_pins)
             if classified["foreignContamination"]:
                 raise NativeCheckpointAuthorizationError(
                     "native Root checkpoint messages contain foreign scope contamination: "

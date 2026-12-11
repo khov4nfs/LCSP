@@ -11,7 +11,7 @@ from pathlib import Path
 import os
 
 from langchain.agents.middleware import AgentMiddleware, ModelCallLimitMiddleware, hook_config
-from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, ToolMessage
 
 import runtime_instruction_bundle
 from runtime_instruction_bundle import RuntimeInstructionBundleError
@@ -57,7 +57,7 @@ class ApprovedSummaryInstructions(AgentMiddleware):
         """Business purpose: Reject uncontrolled system additions or summary-template drift before inference.
 
         Business rules:
-        - The parent role's exact approved instruction composition governs summaries; history cannot become system authority.
+        - Only the exact registered summary system contract or approved role composition may govern summaries; history cannot become system authority.
         Execution flow:
         1. Validate system entry bytes and the approved template surrounding serialized history, then record actual hashes.
         Failure cases:
@@ -69,8 +69,14 @@ class ApprovedSummaryInstructions(AgentMiddleware):
         text = request.system_message.content if request.system_message else ""
         if text != (self.system_prompt or "") or request.tools or any(isinstance(message, SystemMessage) for message in request.messages):
             raise RuntimeInstructionBundleError("UNCONTROLLED_SUMMARY_INSTRUCTION")
-        identities = approved_system_entries(text, bundle)
-        template = json.loads(bundle.instruction("framework.injected-policy"))["summary_prompt"]
+        # The compact assessment summary contract is a registered field, not an
+        # independently composed investigator prompt. Other roles and frozen
+        # historical bundles retain their existing exact-entry validation.
+        framework_policy = json.loads(bundle.instruction("framework.injected-policy"))
+        summary_system = framework_policy.get("assessment_summary_system")
+        compact_system = isinstance(summary_system, str) and bool(summary_system.strip()) and text == summary_system
+        identities = [] if compact_system else approved_system_entries(text, bundle)
+        template = framework_policy["summary_prompt"]
         marker = "LCSP_SUMMARY_HISTORY_BOUNDARY_3bcfe235"
         prefix, suffix = template.format(messages=marker).split(marker)
         if len(request.messages) != 1 or not isinstance(request.messages[0], HumanMessage):
@@ -84,7 +90,15 @@ class ApprovedSummaryInstructions(AgentMiddleware):
                 prompts={"resolved_system_message": text, "summary_template": template}, tools=[], skill_hashes={})
             # Fingerprint actual loaded bytes rather than optional legacy digest metadata.
             receipt["resolvedInstructionEntriesSha256"] = {identity: sha256(bundle.instruction(identity).encode("utf-8")).hexdigest() for identity in identities}
+            if compact_system:
+                receipt["resolvedInstructionEntriesSha256"]["framework.injected-policy:assessment_summary_system"] = sha256(text.encode("utf-8")).hexdigest()
             receipt["summaryTemplateSha256"] = sha256(template.encode("utf-8")).hexdigest()
+            # Request-byte telemetry measures compaction overhead without logging
+            # legal or repository content and without estimating billed tokens.
+            receipt["summaryContext"] = {
+                "systemInstructionUtf8Bytes": len(text.encode("utf-8")),
+                "formattedHistoryPromptUtf8Bytes": len(prompt.encode("utf-8")),
+            }
             receipt["manifestSha256"] = stable_hash({key: value for key, value in receipt.items() if key != "manifestSha256"})
             if self.receipt_sink is not None:
                 self.receipt_sink(receipt)
@@ -96,6 +110,7 @@ class ApprovedSummaryInstructions(AgentMiddleware):
                 "manifest_sha256": receipt["manifestSha256"],
                 "runtime_instruction_bundle_sha256": receipt["instructionBundle"]["enRuntimeBundleDigest"],
                 "summary_template_sha256": receipt["summaryTemplateSha256"],
+                "summary_context": receipt["summaryContext"],
                 "component": receipt["component"],
             })
         return request
@@ -271,7 +286,14 @@ class ApprovedInstructionMiddleware(AgentMiddleware):
             metadata.update(self.presentation_context())
         if metadata.get("response_language") not in {"en", "vi"}:
             raise RuntimeInstructionBundleError("TRUSTED_RESPONSE_LANGUAGE_MISSING")
-        messages = [*request.messages, HumanMessage(content=json.dumps({"lcspTrustedRuntimeMetadata": metadata}, sort_keys=True))]
+        # Native summarization owns message visibility. Project only the effective
+        # Root request; the checkpoint and compaction history stay unmodified.
+        working_messages = request.messages
+        if "assessment-root.system" in source_ids:
+            from assessment_root.context_projection import project_root_messages
+
+            working_messages = project_root_messages(working_messages)
+        messages = [*working_messages, HumanMessage(content=json.dumps({"lcspTrustedRuntimeMetadata": metadata}, sort_keys=True))]
         tools = approved_tool_specs(request.tools or [], bundle)
         todo_instruction = None
         if any(item["function"]["name"] == "write_todos" for item in tools):
@@ -296,6 +318,21 @@ class ApprovedInstructionMiddleware(AgentMiddleware):
                 manifest["rootInstructionFullSha256"] = sha256(bundle.instruction("assessment-root.system").encode("utf-8")).hexdigest()
             if todo_instruction is not None:
                 manifest["resolvedInstructionEntriesSha256"]["framework.injected-policy:todo_system"] = sha256(todo_instruction.encode("utf-8")).hexdigest()
+            if "assessment-root.system" in source_ids:
+                # Measure only the actual visible text surfaces. These UTF-8 byte
+                # counts are diagnostic, not provider token estimates or billing inputs.
+                before = sum(len(m.content.encode("utf-8", errors="replace")) for m in request.messages
+                             if isinstance(m, ToolMessage) and isinstance(m.content, str))
+                after = sum(len(m.content.encode("utf-8", errors="replace")) for m in working_messages
+                            if isinstance(m, ToolMessage) and isinstance(m.content, str))
+                manifest["contextProjection"] = {
+                    "systemInstructionUtf8Bytes": len(text.encode("utf-8", errors="replace")),
+                    "toolCatalogJsonUtf8Bytes": len(json.dumps(tools, ensure_ascii=True, separators=(",", ":")).encode("utf-8")),
+                    "toolObservationUtf8BytesBefore": before,
+                    "toolObservationUtf8BytesAfter": after,
+                    "toolObservationUtf8BytesSaved": before - after,
+                    "projectedObservationCount": sum(old is not new for old, new in zip(request.messages, working_messages, strict=True)),
+                }
             from evals.run_manifest import stable_hash
             manifest["manifestSha256"] = stable_hash({key: value for key, value in manifest.items() if key != "manifestSha256"})
             if self.receipt_sink is not None:
@@ -313,6 +350,7 @@ class ApprovedInstructionMiddleware(AgentMiddleware):
                 "selected_skill_count": len(manifest["selectedSkillsSha256"]),
                 "configured_tool_count": len(tools), "message_count": len(messages),
                 "component": manifest["component"],
+                **({"context_projection": manifest["contextProjection"]} if "contextProjection" in manifest else {}),
             })
             receipt_dir = os.environ.get("LCSP_EVAL_MANIFEST_DIR")
             if receipt_dir:

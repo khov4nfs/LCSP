@@ -148,8 +148,9 @@ optional blocks from the already resolved, run-pinned bundle. Missing or
 ambiguous markers preserve full text. The receipt hashes the actual projected
 Root entry and system message, plus the full Root digest, phase and selected
 playbooks. The complete bundle digest remains unchanged by projection.
-Governed summarization continues to use the complete pinned Root instruction,
-so compaction cannot remove phase or legal invariants. A new run starts in
+Governed summarization uses the registered compact extraction contract and the
+native P19 preservation hooks. The resumed Root receives its approved phase
+projection, retaining every mandatory legal invariant. A new run starts in
 RECOVERY; the existing before-model context read reselects the phase after
 resume or a changed case revision. No extra phase polling, model call or
 checkpoint schema is introduced.
@@ -244,3 +245,85 @@ of semantic equivalence in a live multi-repository assessment.
 ## Governed adaptive harness research
 
 The evaluation-only Harness² adapter reuses the native Root graph and instruction loader, with exact context-local bundle identity in research checkpoints. Candidate guidance is additive and restricted to the Root catalog; ordinary execution retains the baseline and existing authority, tool permissions and completion rules. Adaptive DEV diagnostics may select a research proposal for re-probing, never a production version. See [research design and acceptance status](../../docs/research/governed-recursive-harness-optimization.md). Actual legal improvement requires independent review, authorized paired evaluation and untouched holdout; a scripted result does not establish it.
+
+### Native working-context projection
+
+DeepAgents owns compaction and message visibility; the approved Root model boundary
+projects only the current effective request. Exact repeated discovery overviews
+(with matching case revision, scope and pins) and hash-verified skill results may
+reference a full earlier ToolMessage in that request. The tool call and all current
+coverage and snapshot metadata remain intact. No checkpoint messages, authority
+records or evidence are changed. Missing, ambiguous or compacted anchors cannot
+justify projection. Historical pointer-only results are not anchors. Native summary
+and offload history remain available to the existing governed recovery flow.
+Provider token and legal-decision effects require paired live evaluation.
+
+The existing model-facing manifest and HARNESS_MODEL_REQUEST event record UTF-8
+byte counts for system instructions, the JSON tool catalog and text tool
+observations before/after request projection, including projected message count.
+These measurements deliberately exclude non-text blocks and provider serialization
+overhead. They are not provider tokens, cumulative usage or admission limits.
+The native graph regression observes both the actual model prompt and checkpoint;
+the async guard regression binds the byte measurements to the hashed receipt.
+
+Native compaction policy is now passed to the public SummarizationMiddleware
+constructor, using the existing role resolver. This replaces the separate
+post-construction private-field mutation path without changing the role policy
+or the conservative Anthropic Root counter. The governed summary runnable and
+P19 scope/ledger hooks remain: the pinned LangChain custom callable summarizer
+path bypasses its native overflow retry for summary generation, so replacing
+those governance hooks requires dedicated parity tests before migration.
+
+The request projection also reuses an identical approved skill catalog when it
+is still visible. The canonical bilingual context-economy module explains the
+`shownInToolCallId` reference protocol, including recovery when historical
+references no longer have a visible full observation. This avoids a redundant
+skill load or catalog listing without granting skill content evidence authority.
+
+The Root graph and its governed summarization share one native CompositeBackend
+with artifacts_root `/.lcsp/agent`. DeepAgents 0.7.44 derives its large tool
+result, media and conversation-history paths from that root; the previous raw
+filesystem backend used root-level artifact paths that the production read-only
+repository backend rejects. The default backend remains the same authorized
+repository view. Native command execution remains unavailable because
+DeepAgents checks the composite default backend, and governed original-document
+reads still use the unchanged RootRun backend. The production-backend regression
+checks oversized result eviction, exact scratch artifact bytes, bounded native
+read_file recovery, source-write rejection and absence of an execute tool.
+
+Assessment Root and repository researcher compaction use the registered
+`framework.injected-policy:assessment_summary_system` field instead of replaying
+their full investigator system instructions. The existing native summary template,
+P19 pre-trim scope and ledger preservation, native overflow recovery and governed
+model stack remain intact. Summary receipts and HARNESS_SUMMARY_REQUEST expose
+system and formatted-history byte counts, not provider token usage. Frozen
+historical evaluation bundles without the field retain their exact approved role
+instructions. No new instruction identity or independent summary model is added.
+
+The compact summary system explicitly retains developer/provider/deployer/operator/user
+role distinctions, applicability assumptions and unresolved identities without
+making new judgments. Sync/async compaction regressions assert this approved
+extraction contract, retain original fact/evidence history and offload paths,
+and independently check the resumed Root's full legal judgment invariants.
+These scripted tests validate the handoff, not live-model semantic quality.
+
+Authoritative Root JSON results carry a small SHA-256 receipt in the native
+ToolMessage artifact before filesystem eviction. Native filesystem and overflow
+replacement messages preserve that receipt. The existing governed summary hook
+recovers exact bytes only for deterministic scope/ledger classification, while
+the native summary model retains its bounded original request. Missing or
+changed receipt-bound bytes fail closed before inference. Historical eviction
+previews without receipts remain unresolved recovery requirements, never accepted
+records. No duplicate payload is stored in the artifact or sent to the model.
+Original-coordinate REPOSITORY_DOCUMENT evidence retains its locator, both
+hashes, extractor and repository identity in the same P19 ledger as other
+accepted evidence, including invalidation and canonical page recovery.
+
+The checkpoint authorization boundary uses the same runtime-owned artifact root
+and receipt verification before resuming graph execution, including records
+whose scope fields were absent from the native preview. Recovered JSON is used
+for deterministic scope validation only; the checkpoint and effective model
+history remain unchanged. Root filesystem permissions reserve native
+large_tool_results, conversation_history and blobs subtrees against model
+writes/deletion; native backend writes and bounded artifact reads remain
+available. Ordinary investigation scratch stays writable.

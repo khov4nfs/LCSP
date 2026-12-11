@@ -14,7 +14,7 @@ SURFACES = (
     ("deepagents", "deepagents/middleware/subagents.py", "DEFAULT_SUBAGENT_PROMPT", "Explicit subagent system_prompt; disable general-purpose profile"),
     ("deepagents", "deepagents/middleware/subagents.py", "_FORK_TASK_PREAMBLE", "Disable fork mode until a controlled adapter exists"),
     ("deepagents", "deepagents/middleware/subagents.py", "TaskToolSchema", "approved_tool_specs recursively resolves schema guidance and removes unapproved annotation examples"),
-    ("deepagents", "deepagents/middleware/summarization.py", "DEEPAGENTS_DEFAULT_SUMMARY_PROMPT", "create_summarization_middleware(summary_prompt=resolved_entry)"),
+    ("deepagents", "deepagents/middleware/summarization.py", "DEEPAGENTS_DEFAULT_SUMMARY_PROMPT", "SummarizationMiddleware(summary_prompt=resolved_entry) via create_governed_summarization_instance"),
     ("deepagents", "deepagents/middleware/summarization.py", "_MEDIA_REFERENCE_SUMMARY_PROMPT", "Include media-reference semantics in resolved summary_prompt"),
     ("deepagents", "deepagents/middleware/filesystem.py", "FilesystemMiddleware", "ApprovedInstructionMiddleware projects system/tool/schema instructions; native execution permissions remain intact"),
     ("deepagents", "deepagents/middleware/filesystem.py", "LIST_FILES_TOOL_DESCRIPTION", "approved_tool_specs(tool.ls)"),
@@ -81,7 +81,7 @@ def installed_surfaces():
         evidence = (
             "Explicit isolated mode and system_prompt on both delegates; general-purpose disabled under the shared profile lock. Unreviewed profile middleware or guard exclusion rejects graph construction."
             if inactive else
-            "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual template bytes."
+            "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the registered assessment summary system field or exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual system and template bytes."
             if summary else
             "ApprovedModelCallLimitMiddleware preserves native counters/routing and replaces generated terminal content with runtime.budget-finalization:HARD_STOP."
             if limit else

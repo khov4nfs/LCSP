@@ -12,6 +12,7 @@ from pydantic import Field
 import instruction_source_inventory
 import runtime_instruction_bundle as instructions
 from rule_set_preparation import selected_rule
+from selected_instruction_fixture import create_selected_instruction_fixture, replace_selected_instruction
 from tools.common.capabilities.platform.api_client import (
     SELECTED_RULE_INVALID_CALLBACK,
     SELECTED_RULE_INVALID_RESULT,
@@ -81,29 +82,7 @@ def runtime_assets(tmp_path, monkeypatch):
     monkeypatch.setattr(instruction_source_inventory, "ROOT", tmp_path)
     monkeypatch.setattr(selected_rule, "MODEL_GOVERNANCE_MIDDLEWARE", [])
     monkeypatch.setattr(selected_rule, "publish_agent_stream_event", lambda *args, **kwargs: None)
-    candidate = tmp_path / "instructions/candidates/r1"
-    candidate.mkdir(parents=True)
-    asset = candidate / "preparation.selected.txt"
-    asset.write_text("Instruction snapshot one", encoding="utf-8")
-    source = tmp_path / "instructions/vi"
-    source.mkdir(parents=True)
-    (source / "preparation-selected.md").write_text("Hướng dẫn gốc", encoding="utf-8")
-    (source / "preparation-semantic-review.md").write_text("Kiểm chứng độc lập", encoding="utf-8")
-    (candidate / "preparation.semantic-review.txt").write_text("Independent reviewer fixture", encoding="utf-8")
-    (tmp_path / "instructions/inventory.json").write_text(json.dumps({
-        "schemaVersion": "LCSP_EN_RUNTIME_BUNDLE_V1",
-        "bundleId": "test-live-instructions",
-        "requiredSourceIds": ["preparation.selected", "preparation.semantic-review"],
-        "entries": [{
-            "sourceId": "preparation.selected",
-            "vietnameseSourcePath": "instructions/vi/preparation-selected.md",
-            "englishCandidatePath": "instructions/candidates/r1/preparation.selected.txt",
-        }, {
-            "sourceId": "preparation.semantic-review",
-            "vietnameseSourcePath": "instructions/vi/preparation-semantic-review.md",
-            "englishCandidatePath": "instructions/candidates/r1/preparation.semantic-review.txt",
-        }],
-    }), encoding="utf-8")
+    asset = create_selected_instruction_fixture(tmp_path, "Instruction snapshot one")
     instructions.clear_runtime_bundle_cache()
     yield asset
     instructions.clear_runtime_bundle_cache()
@@ -126,7 +105,7 @@ def test_selected_preparation_does_not_install_account_call_quota(runtime_assets
 
 def test_native_selected_graph_refreshes_instruction_cache_and_processes_only_one_rule(runtime_assets):
     old_process_view = instructions.production_runtime_bundle()
-    runtime_assets.write_text("Instruction snapshot two", encoding="utf-8")
+    replace_selected_instruction(runtime_assets, "Instruction snapshot two")
     api, model = SelectedFixtureApi(), SelectedFixtureModel()
     result = selected_rule.run_selected_rule_preparation(api, "run-selected", model=model)
     assert result == {"state": "SUCCEEDED", "resultId": "result-run-selected"}
@@ -146,7 +125,7 @@ def test_native_selected_graph_refreshes_instruction_cache_and_processes_only_on
 def test_each_regeneration_picks_up_new_instruction_bytes(runtime_assets):
     api, model = SelectedFixtureApi(), SelectedFixtureModel()
     selected_rule.run_selected_rule_preparation(api, "run-one", model=model)
-    runtime_assets.write_text("Changed instruction for regeneration", encoding="utf-8")
+    replace_selected_instruction(runtime_assets, "Changed instruction for regeneration")
     selected_rule.run_selected_rule_preparation(api, "run-two", model=model)
     assert len(model.calls) == 2
     assert api.receipts[0][1]["content"] != api.receipts[1][1]["content"]
@@ -192,7 +171,7 @@ def test_unconfirmed_completion_never_rewrites_success_or_reruns_the_model(runti
 def test_selected_snapshot_is_fixed_for_the_entire_invocation(runtime_assets):
     with instructions.runtime_instruction_snapshot() as pinned:
         first = pinned.instruction("preparation.selected")
-        runtime_assets.write_text("Concurrent instruction edit", encoding="utf-8")
+        replace_selected_instruction(runtime_assets, "Concurrent instruction edit")
         assert instructions.production_runtime_bundle().instruction("preparation.selected") == first
     with instructions.runtime_instruction_snapshot() as new:
         assert new.instruction("preparation.selected") == "Concurrent instruction edit"
@@ -374,7 +353,7 @@ def governed_runtime_assets(runtime_assets, tmp_path, monkeypatch):
     # Each physical admission needs its own durable recovery database so reused
     # fixture IDs cannot collide across otherwise independent tests.
     monkeypatch.setenv("WORKER_RECOVERY_DB_PATH", str(tmp_path / "worker_recovery.db"))
-    runtime_assets.write_text("Governed instruction snapshot", encoding="utf-8")
+    replace_selected_instruction(runtime_assets, "Governed instruction snapshot")
     instructions.clear_runtime_bundle_cache()
     yield runtime_assets
     instructions.clear_runtime_bundle_cache()
@@ -824,3 +803,10 @@ def test_normalize_assessment_rule_hints_sanitizes_non_repo_phrases_in_investiga
         "Verify watermark configuration and unit tests",
     ]
 
+
+
+def test_selected_fixture_rejects_generated_mirror_only_edit(runtime_assets):
+    # Keep the production gate strict: mirror-only edits are never source authority.
+    runtime_assets.write_text("Unregistered mirror edit", encoding="utf-8")
+    with pytest.raises(instructions.RuntimeInstructionBundleError, match="INSTRUCTION_MODULE_MIRROR_DRIFT"):
+        instructions.production_runtime_bundle(fresh=True)

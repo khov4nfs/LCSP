@@ -40,6 +40,7 @@ from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
 from assessment_root.tool_contracts import describe_tool
 from assessment_root.tools import RootRun, build_root_tools
+from middleware.working_context_policy import stamp_authoritative_tool_result
 from rule_set_preparation.agent import _lookup_profile_key, _without_general_purpose_subagent
 from orchestration.graph_execution import agent_graph_config
 from tools.common.capabilities.platform.logging import get_logger
@@ -47,6 +48,7 @@ from tools.common.capabilities.platform.logging import get_logger
 ROOT_INSTRUCTIONS = (Path(__file__).with_name("instructions.md")).read_text(encoding="utf-8")
 ROOT_INSTRUCTIONS_VI = (Path(__file__).with_name("instructions.vi.md")).read_text(encoding="utf-8")
 ASSESSMENT_ROOT_ROLE = "assessment-root"
+ASSESSMENT_ARTIFACT_ROOT = "/.lcsp/agent"
 # Graph tools search; governed Root tools mint accepted source references.
 _GRAPH_TOOL_NAMES = {"search_code_graph", "trace_call_path", "search_code_text", "get_repository_architecture"}
 # Repository reads that touch no governed Root state.
@@ -171,49 +173,6 @@ def _runs_without_root_lock(request) -> bool:
     return False
 
 
-_DISCOVERY_KEYS = ("repositoryDiscovery", "repositoryDiscoveries")
-
-
-def _omit_repeated_discovery(request, result):
-    """Business purpose: Stop each context reload from copying the unchanged discovery overview into model history.
-
-    Business rules:
-    - Omit it only when an identical copy is still visible to the model, after the latest summarization cutoff.
-    - Pins, coverage and context tokens in the reload are always returned in full.
-
-    Execution flow:
-    1. Read the discovery fields of the new context result.
-    2. Find an earlier visible context result carrying the same values.
-    3. Replace those fields with a short pointer to the earlier result.
-
-    Failure cases:
-    - Non-JSON results, rejections and changed or summarized-away overviews are returned unchanged.
-
-    Side effects:
-    - Rewrites only this tool message's content.
-    """
-    if request.tool_call["name"] != "get_assessment_context" or not isinstance(result, ToolMessage):
-        return result
-    state = getattr(request, "state", None) or {}
-    cutoff = (state.get("_summarization_event") or {}).get("cutoff_index", 0)
-    try:
-        current = json.loads(result.content)
-        discovery = {key: current[key] for key in _DISCOVERY_KEYS if current.get(key) is not None}
-        if not discovery:
-            return result
-        for message in state.get("messages", [])[cutoff:]:
-            if not isinstance(message, ToolMessage) or message.name != "get_assessment_context":
-                continue
-            earlier = json.loads(message.content)
-            if {key: earlier[key] for key in _DISCOVERY_KEYS if earlier.get(key) is not None} == discovery:
-                for key in discovery:
-                    current[key] = {"unchanged": True, "shownInToolCallId": message.tool_call_id}
-                return result.model_copy(update={"content": json.dumps(current, ensure_ascii=False)})
-    except (ValueError, TypeError, AttributeError):
-        return result
-    return result
-
-
 class AssessmentCompletionMiddleware(AgentMiddleware):
     """Only API-owned COMPLETE ends the persistent workflow without an interrupt."""
 
@@ -238,16 +197,19 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Delegation and all-read turns bypass the Root tool lock; other tools may read or change shared state.
         Execution flow:
         1. Dispatch delegated research directly, or hold the run-local lock during a Root tool call.
+        2. Bind the original authoritative JSON digest before native result eviction.
         Failure cases:
         - Release the lock on failure or interruption and preserve the tool outcome.
         Side effects:
         - Runs the selected tool under its existing authority and checkpoint context.
         """
+        # Preserve raw tool results for native compaction, recovery and audit.
         if _runs_without_root_lock(request):
-            return _omit_repeated_discovery(request, handler(request))
+            return handler(request)
         # Root tools share repository evidence, checkpoint and decision state.
         with self._root_tools_lock:
-            return _omit_repeated_discovery(request, handler(request))
+            return stamp_authoritative_tool_result(handler(request), tool_name=request.tool_call["name"],
+                                                   tool_call_id=request.tool_call.get("id") or "")
 
     async def awrap_tool_call(self, request, handler):
         """Business purpose: Preserve Root tool serialization during asynchronous graph execution.
@@ -256,16 +218,19 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Research tasks and all-read turns can overlap; other tools have exclusive access to shared Root state.
         Execution flow:
         1. Await research directly or hold the async run-local lock for a Root tool.
+        2. Bind the same original authoritative JSON digest before native result eviction.
         Failure cases:
         - Release exclusive access on cancellation, interruption or failure.
         Side effects:
         - Runs the authorized tool with its existing async context and checkpoint.
         """
+        # Async follows the same request-only projection boundary.
         if _runs_without_root_lock(request):
-            return _omit_repeated_discovery(request, await handler(request))
+            return await handler(request)
         # Use an awaitable lock so pending tools do not block the event loop.
         async with self._async_root_tools_lock:
-            return _omit_repeated_discovery(request, await handler(request))
+            return stamp_authoritative_tool_result(await handler(request), tool_name=request.tool_call["name"],
+                                                   tool_call_id=request.tool_call.get("id") or "")
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
@@ -475,11 +440,12 @@ def root_permissions() -> list[FilesystemPermission]:
     """Business purpose: Give the Root investigation notes without granting changes to pinned source or runtime identity metadata.
 
     Business rules:
-    - Only the dedicated /.lcsp/agent/ subtree is writable; the repository marker and source remain read-only.
+    - Only user scratch within /.lcsp/agent/ is writable; native recovery artifacts, the marker and source remain read-only.
     - Native first-match rules deny reserved metadata and visible source writes; the production backend enforces the complete source-write boundary.
 
     Execution flow:
-    1. Allow scratch writes and repository reads, then deny all remaining writes.
+    1. Deny model writes to the artifact root and reserved native recovery subdirectories.
+    2. Allow other scratch writes and repository reads, then deny all remaining writes.
 
     Failure cases:
     - Native filesystem tools reject writes outside the dedicated agent subtree.
@@ -487,8 +453,15 @@ def root_permissions() -> list[FilesystemPermission]:
     Side effects:
     - Pure permission configuration; does not read or modify files.
     """
+    # Native backend operations retain direct write access; model tools cannot
+    # destroy a recoverable checkpoint by editing/deleting its offloaded history.
+    protected = [ASSESSMENT_ARTIFACT_ROOT]
+    for directory in ("large_tool_results", "conversation_history", "blobs"):
+        path = f"{ASSESSMENT_ARTIFACT_ROOT}/{directory}"
+        protected.extend((path, f"{path}/**"))
     return [
-        FilesystemPermission(["write"], ["/.lcsp/agent/**"], mode="allow"),
+        FilesystemPermission(["write"], protected, mode="deny"),
+        FilesystemPermission(["write"], [f"{ASSESSMENT_ARTIFACT_ROOT}/**"], mode="allow"),
         FilesystemPermission(["read"], ["/**"], mode="allow"),
         FilesystemPermission(["write"], ["/.lcsp/**", "/**"], mode="deny"),
     ]
@@ -535,7 +508,7 @@ def create_assessment_root_agent(
     Business rules:
     - Only the Root has governed fact, decision and human-resolution tools; its researcher returns read-only candidate findings.
     - The benchmark-only opt-out removes the native delegate without adding replacement tools or changing Root authority.
-    - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call retains its investigator's own authority instructions.
+    - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call uses the registered context-extraction authority contract.
     - The metered runtime requires independent governed semantic review before each accepted decision; offline evaluations can explicitly opt in.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
@@ -573,6 +546,10 @@ def create_assessment_root_agent(
     runtime_locale = resolve_response_language(run.response_language)
     root_prompt = bundle.instruction("assessment-root.system")
     researcher_prompt = researcher_prompt_for_locale(runtime_locale)
+    # Summary inference is a separate operation, not an investigator turn. Use
+    # its compact approved system contract; frozen historical evaluation bundles
+    # without this field retain their exact approved role prompt.
+    assessment_summary_system = json.loads(bundle.instruction("framework.injected-policy")).get("assessment_summary_system")
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
     # Every production (metered) decision retains independent semantic review.
     # Offline scripted evaluations may opt in explicitly; neither arm bypasses the
@@ -645,7 +622,10 @@ def create_assessment_root_agent(
         pins=run.pins or {"assessmentId": run.assessment_id},
         gold_revision=os.environ.get("LCSP_EVAL_GOLD_REVISION"),
     )
-    summary_backend = CompositeBackend(default=run.backend, routes={}, artifacts_root="/.lcsp/agent")
+    # One native artifact root covers filesystem result/media offload and
+    # conversation compaction. The default backend still enforces pinned-source
+    # read-only access; RootRun keeps it directly for governed document citations.
+    agent_backend = CompositeBackend(default=run.backend, routes={}, artifacts_root=ASSESSMENT_ARTIFACT_ROOT)
 
     def _summary_required_pins() -> dict[str, str]:
         """Business purpose: Supply the active assessment's immutable scope pins to governed summarization.
@@ -674,8 +654,8 @@ def create_assessment_root_agent(
         return pins
 
     researcher_middleware = [*governance, governed_summarization_middleware(
-        model, backend=summary_backend, role=RESEARCHER_NAME, governance=governance,
-        system_prompt=researcher_prompt,
+        model, backend=agent_backend, role=RESEARCHER_NAME, governance=governance,
+        system_prompt=assessment_summary_system if assessment_summary_system is not None else researcher_prompt,
         receipt_context=lambda: {"run_id": run.execution_id, "component": RESEARCHER_NAME, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
         receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
         required_pins_provider=_summary_required_pins,
@@ -693,7 +673,7 @@ def create_assessment_root_agent(
         compiled = create_deep_agent(
             name="lcsp-assessment-root",
             model=model,
-            backend=run.backend,
+            backend=agent_backend,
             system_prompt=root_prompt,
             tools=[*root_tools, *tools],
             # Evaluation changes only delegate availability; production keeps the existing default.
@@ -703,8 +683,8 @@ def create_assessment_root_agent(
             middleware=[TodoListMiddleware(system_prompt=__import__("json").loads(bundle.instruction("framework.injected-policy"))["todo_system"], tool_description=__import__("json").loads(bundle.instruction("framework.injected-policy"))["tool.write_todos"]),
                         # Before governance: its argument check and admission must see the schema the model is given.
                         *([DelegationMiddleware(run, allocation)] if delegation_enabled else []), *governance,
-                        governed_summarization_middleware(model, backend=summary_backend, role=ASSESSMENT_ROOT_ROLE, governance=governance,
-                            system_prompt=root_prompt,
+                        governed_summarization_middleware(model, backend=agent_backend, role=ASSESSMENT_ROOT_ROLE, governance=governance,
+                            system_prompt=assessment_summary_system if assessment_summary_system is not None else root_prompt,
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
                             receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
                             required_pins_provider=_summary_required_pins),

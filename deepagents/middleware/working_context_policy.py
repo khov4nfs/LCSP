@@ -74,6 +74,7 @@ _AUTHORITATIVE_ROOT_API_TOOLS = frozenset(
         "search_legal_source",
         "start_rule_investigation",
         "cite_repository_source",
+        "cite_repository_document",
         "record_search_coverage",
         "accept_case_fact",
         "submit_rule_decision",
@@ -110,6 +111,152 @@ _NON_AUTHORITATIVE_TOOLS = frozenset(
         "write_todos",
     }
 )
+
+# Native filesystem eviction and native overflow retry preserve ToolMessage.artifact.
+# Keep a small digest, not a second copy of the authoritative payload in checkpoints.
+_AUTHORITY_RECEIPT = "lcsp_authority_sha256"
+_NATIVE_EVICTION_PREFIX = "Tool result too large, the result of this tool call "
+
+
+def stamp_authoritative_tool_result(result: Any, *, tool_name: str, tool_call_id: str) -> Any:
+    """Business purpose: Bind native offload recovery to the original governed JSON response.
+
+    Business rules:
+    - Only authoritative Root tools with matching native message identity and a JSON status receive a receipt.
+    - The digest is checkpoint metadata, never new evidence or model-visible instruction.
+    - Preserve unrelated artifacts and all original model-visible bytes.
+    Execution flow:
+    1. Match the tool response to its native request and parse the complete JSON envelope.
+    2. Attach its SHA-256 to a copy of the ToolMessage artifact.
+    Failure cases:
+    - Non-authoritative, malformed, or mismatched results pass through unchanged.
+    Side effects:
+    - Pure message copy; no filesystem access, provider call, or domain write.
+    """
+    if (tool_name not in _AUTHORITATIVE_ROOT_API_TOOLS or not tool_call_id
+            or not isinstance(result, ToolMessage) or result.name != tool_name
+            or result.tool_call_id != tool_call_id or result.status == "error"
+            or not isinstance(result.content, str)):
+        return result
+    try:
+        body = json.loads(result.content)
+    except ValueError:
+        return result
+    if not isinstance(body, Mapping) or not isinstance(body.get("ok"), bool):
+        return result
+    if result.artifact is not None and not isinstance(result.artifact, Mapping):
+        return result
+    artifact = dict(result.artifact or {})
+    artifact[_AUTHORITY_RECEIPT] = hashlib.sha256(result.content.encode("utf-8")).hexdigest()
+    return result.model_copy(update={"artifact": artifact})
+
+
+def _authority_recovery_path(message: Any, backend: Any, *, artifacts_root: str | None = None) -> tuple[str, str] | None:
+    """Business purpose: Locate only a native-evicted governed response with a checkpointed digest.
+
+    Business rules:
+    - The trusted native tool-call identity determines the artifact path, not model prose.
+    - Intact responses require no storage read; non-authoritative messages are ignored.
+    Execution flow:
+    1. Check the message identity, receipt and currently visible content digest.
+    2. Resolve the native artifact root and sanitized tool-call ID; verify the eviction notice.
+    Failure cases:
+    - A malformed receipt or changed non-eviction payload raises before any summary call.
+    Side effects:
+    - Pure identity and digest validation; no backend access.
+    """
+    if (not isinstance(message, ToolMessage) or message.name not in _AUTHORITATIVE_ROOT_API_TOOLS
+            or not isinstance(message.artifact, Mapping) or _AUTHORITY_RECEIPT not in message.artifact):
+        return None
+    digest = message.artifact[_AUTHORITY_RECEIPT]
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise AssertionError("AUTHORITY_OFFLOAD_RECEIPT_INVALID")
+    if isinstance(message.content, str) and hashlib.sha256(message.content.encode("utf-8")).hexdigest() == digest:
+        return None
+    from deepagents.backends import CompositeBackend
+    from deepagents.backends.utils import sanitize_tool_call_id
+
+    root = artifacts_root if artifacts_root is not None else (backend.artifacts_root if isinstance(backend, CompositeBackend) else "/")
+    path = f"{root.rstrip('/')}/large_tool_results/{sanitize_tool_call_id(message.tool_call_id)}"
+    first_line = message.content.split("\n", 1)[0] if isinstance(message.content, str) else ""
+    if (not message.tool_call_id or not first_line.startswith(_NATIVE_EVICTION_PREFIX)
+            or not first_line.endswith(f"was saved in the filesystem at this path: {path}")):
+        raise AssertionError("AUTHORITY_OFFLOAD_IDENTITY_MISMATCH")
+    return path, digest
+
+
+def _verified_authority_message(message: ToolMessage, downloaded: Sequence[Any], digest: str) -> ToolMessage:
+    """Business purpose: Recover original authority for deterministic P19 classification only.
+
+    Business rules:
+    - Exact original UTF-8 bytes must match the digest captured before native eviction.
+    - A mutable scratch file alone can never establish authority.
+    Execution flow:
+    1. Validate the backend download and its SHA-256.
+    2. Decode and return an ephemeral message copy with the original JSON.
+    Failure cases:
+    - Missing, unreadable, malformed or changed bytes fail closed before inference.
+    Side effects:
+    - Pure message copy; no checkpoint or domain mutation.
+    """
+    item = downloaded[0] if len(downloaded) == 1 else None
+    content = getattr(item, "content", None)
+    if (getattr(item, "error", None) or not isinstance(content, bytes)
+            or hashlib.sha256(content).hexdigest() != digest):
+        raise AssertionError("AUTHORITY_OFFLOAD_CONTENT_MISMATCH")
+    return message.model_copy(update={"content": content.decode("utf-8")})
+
+
+def recover_authoritative_offloads(
+    messages: Sequence[Any], backend: Any, *, artifacts_root: str | None = None,
+) -> list[Any]:
+    """Business purpose: Verify evicted authority before synchronous governed compaction.
+
+    Business rules:
+    - Read only receipt-bound native artifacts; leave all other messages unchanged.
+    - The explicit artifact root, when supplied by the resume boundary, is trusted runtime configuration.
+    Execution flow:
+    1. Resolve each receipt-bound recovery path and verify exact downloaded bytes.
+    2. Return a classification-only view without modifying original messages.
+    Failure cases:
+    - Missing or tampered artifacts propagate before summary inference.
+    Side effects:
+    - May read the assessment-local scratch backend; never writes or invokes a model.
+    """
+    recovered = []
+    for message in messages:
+        identity = _authority_recovery_path(message, backend, artifacts_root=artifacts_root)
+        if identity is None:
+            recovered.append(message)
+            continue
+        path, digest = identity
+        recovered.append(_verified_authority_message(message, backend.download_files([path]), digest))
+    return recovered
+
+
+async def arecover_authoritative_offloads(messages: Sequence[Any], backend: Any) -> list[Any]:
+    """Business purpose: Verify evicted authority before asynchronous governed compaction.
+
+    Business rules:
+    - Apply the same receipt, scope and exact-byte requirements as synchronous recovery.
+    Execution flow:
+    1. Resolve each receipt-bound path and await the native backend download.
+    2. Return the verified classification-only view in original order.
+    Failure cases:
+    - Invalid receipts, unreadable or changed bytes abort before summary inference.
+    Side effects:
+    - May read the assessment-local scratch backend; no writes or model calls.
+    """
+    recovered = []
+    for message in messages:
+        identity = _authority_recovery_path(message, backend)
+        if identity is None:
+            recovered.append(message)
+            continue
+        path, digest = identity
+        recovered.append(_verified_authority_message(message, await backend.adownload_files([path]), digest))
+    return recovered
+
 
 _INVALIDATED_STATES = frozenset({"INVALIDATED", "SUPERSEDED", "RETRACTED", "REVOKED", "REJECTED", "STALE"})
 _NON_EFFECTIVE_LEGAL_STATUSES = frozenset({"REPEALED", "FUTURE", "UNKNOWN", "NOT_YET_EFFECTIVE", "SUPERSEDED"})
@@ -2241,6 +2388,40 @@ def classify_critical_legal_evidence_context(
         e_line = epayload.get("endLine") if epayload.get("endLine") is not None else (ev.get("endLine") if ev.get("endLine") is not None else fallback_end)
         esha = str(ev.get("contentSha256") or epayload.get("excerptSha256") or ev.get("excerptSha256") or "")
         ev_type = str(ev.get("type") or ev.get("evidenceType") or fallback_type)
+        if ev_type == "REPOSITORY_DOCUMENT":
+            # Document coordinates are never line ranges or Markdown-derived offsets.
+            locator = epayload.get("locator") or ev.get("locator")
+            coordinate_keys = {
+                "PDF_PAGE": ("page",),
+                "DOCX_PARAGRAPH": ("block",),
+                "DOCX_TABLE_CELL": ("block", "row", "cell"),
+            }
+            kind = locator.get("kind") if isinstance(locator, Mapping) else None
+            keys = coordinate_keys.get(kind) if isinstance(kind, str) else None
+            original = str(epayload.get("originalSha256") or ev.get("originalSha256") or "")
+            extractor = str(epayload.get("extractor") or ev.get("extractor") or "")
+            snapshot = str(epayload.get("snapshotId") or ev.get("snapshotId") or "")
+            commit = str(ev.get("repositoryCommit") or epayload.get("repositoryCommit") or "")
+            repository = str(ev.get("repositoryKey") or epayload.get("repositoryKey") or "")
+            if (not path_val or not keys or set(locator) != {"kind", *keys}
+                    or any(not isinstance(locator[key], int) or isinstance(locator[key], bool)
+                           or locator[key] < 1 for key in keys)
+                    or not re.fullmatch(r"sha256:[0-9a-f]{64}", original)
+                    or not re.fullmatch(r"sha256:[0-9a-f]{64}", esha)
+                    or not extractor or not snapshot or not commit):
+                unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:evidence:id={eid}:REPOSITORY_DOCUMENT")
+                return
+            provenance = {
+                "locator": {"kind": locator["kind"], **{key: locator[key] for key in keys}},
+                "originalSha256": original, "excerptSha256": esha, "extractor": extractor,
+                "snapshotId": snapshot, "repositoryCommit": commit, "repositoryKey": repository,
+            }
+            evidence_bucket.add(f"{eid}@{path_val}[{ev_type}]::provenance={_encode_ledger_json(provenance)}",
+                                recovery_key=eid)
+            if from_fresh_snapshot:
+                unresolved_bucket.remove_where(lambda item: item.startswith(f"UNVERIFIED_POST_OVERFLOW_REPLAY:evidence:{eid}:")
+                                               or item.startswith(f"INCOMPLETE_DETAIL_READ:evidence:id={eid}:"))
+            return
         loc_str = f"@{path_val}:{s_line}-{e_line}" if path_val and s_line is not None else (f"@{path_val}" if path_val else "")
         evidence_bucket.add(f"{eid}{loc_str}[{ev_type}]" + (f"::sha256={esha}" if esha else ""), recovery_key=eid)
         if from_fresh_snapshot:
@@ -2777,7 +2958,7 @@ def classify_critical_legal_evidence_context(
             for exc_item in payload.get("exceptions") or []:
                 if isinstance(exc_item, str) and exc_item.strip():
                     _record_authoritative_exception(exc_item, f"read_legal_source({doc_id},{locator})")
-            body_text = str(payload.get("text") or payload.get("originalText") or "")
+            body_text = str(payload.get("text") or payload.get("originalText") or payload.get("content") or "")
             if body_text:
                 lowered_body = body_text.lower()
                 for cue in _EXCEPTION_CUES:
@@ -2794,13 +2975,14 @@ def classify_critical_legal_evidence_context(
                 if isinstance(hit, Mapping) and hit.get("documentId"):
                     leads_bucket.add(f"legal_search_lead:{hit.get('documentId')}::{hit.get('locator') or ''}")
 
-        if tool_name in {"cite_repository_source", "record_search_coverage"}:
+        if tool_name in {"cite_repository_source", "cite_repository_document", "record_search_coverage"}:
             _process_evidence_record(
                 payload,
                 fallback_path=str(call_args.get("path") or ""),
                 fallback_start=call_args.get("start_line"),
                 fallback_end=call_args.get("end_line"),
-                fallback_type="SEARCH_COVERAGE" if tool_name == "record_search_coverage" else "REPOSITORY_SOURCE",
+                fallback_type={"record_search_coverage": "SEARCH_COVERAGE",
+                               "cite_repository_document": "REPOSITORY_DOCUMENT"}.get(tool_name, "REPOSITORY_SOURCE"),
             )
             for gap in payload.get("knownGaps") or []:
                 if isinstance(gap, str) and gap.strip():
@@ -3267,6 +3449,11 @@ def classify_critical_legal_evidence_context(
                 continue
 
             for text in fragments:
+                # Historical checkpoints may predate the receipt. A clipped preview
+                # is never a complete accepted JSON payload, even if it embeds JSON.
+                if text.startswith(_NATIVE_EVICTION_PREFIX):
+                    unresolved_bucket.add(f"AUTHORITATIVE_RESULT_RE_READ_REQUIRED:{resolved_name}:{tool_call_id or ''}")
+                    continue
                 payloads = _walk_json_payloads(text)
                 if not payloads:
                     _record_non_authoritative_text_clues(text, f"non_json:{resolved_name}", leads_bucket, rejected_bucket)
@@ -3360,6 +3547,7 @@ def classify_critical_legal_evidence_context(
                 "MISSING_REQUEST_REVISION",
                 "PENDING_FACT_VERIFICATION",
                 "UNVERIFIED_REQUEST_BINDING",
+                "AUTHORITATIVE_RESULT_RE_READ_REQUIRED",
             )
         )
     )
@@ -3927,12 +4115,15 @@ def create_governed_summarization_instance(
     backend: Any,
     role: str,
     summary_prompt: str,
+    *,
+    token_counter: Any = None,
 ) -> Any:
-    """Business purpose: Instantiate summarization middleware configured with the role's working-context policy.
+    """Business purpose: Instantiate native summarization with the role's working-context policy.
 
     Business rules:
     - Apply role-calibrated trigger, keep, argument truncation, and summary trim settings.
     - Attach the resolved working_context_policy for testability and runtime inspection.
+    - Configure the native constructor once; preserve the provider-specific token counter when supplied.
 
     Execution flow:
     1. Resolve the working-context policy for the given role and model.
@@ -3956,49 +4147,8 @@ def create_governed_summarization_instance(
         summary_prompt=summary_prompt,
         trim_tokens_to_summarize=policy.trim_tokens_to_summarize,
         truncate_args_settings=policy.truncate_args_settings,
+        # Keep framework defaults for callers without an explicit counter.
+        **({"token_counter": token_counter} if token_counter is not None else {}),
     )
-    middleware.working_context_policy = policy
-    return middleware
-
-
-def apply_working_context_policy(
-    middleware: Any,
-    role: str,
-    model: Any | None = None,
-    options: Mapping[str, Any] | None = None,
-) -> Any:
-    """Business purpose: Apply role-calibrated working-context compaction and retention policy to summarization middleware.
-
-    Business rules:
-    - Sets trigger and keep thresholds matching the role's policy.
-    - Preserves output headroom so generation does not fail context limits.
-    - Attaches working_context_policy to the middleware for runtime inspection.
-
-    Execution flow:
-    1. Resolve the working-context policy for the specified role and model.
-    2. Retrieve the underlying LangChain helper from the middleware.
-    3. Update trigger, keep, trim_tokens, and truncate_args settings.
-    4. Attach working_context_policy attribute and return middleware.
-
-    Failure cases:
-    - Missing helper or invalid policy parameters propagate errors.
-
-    Side effects:
-    - Mutates middleware configuration in-memory; no external side effects.
-    """
-    policy = resolve_working_context_policy(role, model, options)
-    helper = getattr(middleware, "_lc_helper", None)
-    if helper is not None:
-        helper.trigger = policy.trigger
-        helper._trigger_clauses = helper._normalize_trigger(helper.trigger)
-        helper.keep = helper._validate_context_size(policy.keep, "keep")
-        helper.trim_tokens_to_summarize = policy.trim_tokens_to_summarize
-        if hasattr(middleware, "truncate_args_settings"):
-            middleware.truncate_args_settings = policy.truncate_args_settings
-        if isinstance(policy.truncate_args_settings, Mapping):
-            if hasattr(middleware, "_truncate_args_trigger"):
-                middleware._truncate_args_trigger = policy.truncate_args_settings.get("trigger")
-            if hasattr(middleware, "_truncate_args_keep") and "keep" in policy.truncate_args_settings:
-                middleware._truncate_args_keep = policy.truncate_args_settings["keep"]
     middleware.working_context_policy = policy
     return middleware

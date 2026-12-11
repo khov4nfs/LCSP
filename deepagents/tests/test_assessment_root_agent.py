@@ -346,6 +346,7 @@ def test_document_citation_uses_only_original_runtime_receipt_and_no_model_hash(
     assert body["originalSha256"] == "sha256:" + hashlib.sha256(data).hexdigest()
     assert body["excerptSha256"] == "sha256:" + hashlib.sha256(b"Approval required").hexdigest()
     assert "excerpt" not in body
+    assert all(result[key] == body[key] for key in ("type", "locator", "originalSha256", "excerptSha256", "extractor"))
     assert json.loads(tool.invoke({"path": "../docs/policy.docx", "locator": locator}))["ok"] is False
     assert len(seen) == 1
 
@@ -1011,6 +1012,8 @@ def test_repository_discovery_expansion_rejects_untraced_model_claims(tmp_path) 
 
 
 def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_path, monkeypatch) -> None:
+    from langchain_core.tools import tool
+
     from assessment_root.boundary import sandbox_backend_factory
     from tools.common.capabilities.platform import graphify_index, repository_sandbox
 
@@ -1029,19 +1032,61 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     assert not hasattr(backend, "execute")
     run = RootRun(client=client, assessment_id=ASSESSMENT, thread_id=THREAD, execution_id=EXECUTION, backend=backend)
     run.adopt_context(context)
+    payload = "context-offload-marker\n" + "bounded candidate observation\n" * 4000
+    legal_payload = "Pinned legal body. " * 6000
+    client.legal_texts[("DOC-OFFLOAD", "art1")] = {
+        "documentId": "DOC-OFFLOAD", "locator": "art1",
+        "contentSha256": "sha256:" + hashlib.sha256(legal_payload.encode()).hexdigest(),
+        "legalEffectStatus": "EFFECTIVE", "content": legal_payload,
+        "exceptions": ["Except the pinned exception."],
+    }
+
+    @tool("search_code_text")
+    def large_observation(query: str) -> str:
+        """Return an oversized candidate observation for the native offload probe."""
+        return payload
+
     model = RootScriptedModel(responses=[
+        _call("search_code_text", {"query": "candidate"}, "oversized-source"),
+        _call("read_file", {"file_path": "/.lcsp/agent/large_tool_results/oversized-source", "offset": 0, "limit": 1}, "recover"),
+        _call("read_legal_source", {"document_id": "DOC-OFFLOAD", "locator": "art1"}, "oversized-legal"),
+        _call("write_file", {"file_path": "/.lcsp/agent/large_tool_results/oversized-legal", "content": "tampered"}, "deny-artifact"),
+        _call("write_file", {"file_path": "/.lcsp/agent/conversation_history/forged.md", "content": "forged"}, "deny-history"),
         _call("read_file", {"file_path": "/src/retention.py"}, "read"),
         _call("write_file", {"file_path": "/src/new.py", "content": "forbidden"}, "deny"),
         _call("write_file", {"file_path": "/.lcsp/agent/scratch.txt", "content": "scratch"}, "scratch"),
         *complete_root_messages(),
     ])
-    agent = create_assessment_root_agent(run=run, model=model, governance=(), graph_tools=[])
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), graph_tools=[large_observation])
     with activation:
         output = agent.invoke({"messages": [{"role": "user", "content": "start"}]},
                               config={"configurable": {"thread_id": THREAD}})
+        from deepagents.backends import CompositeBackend
+        from middleware.working_context_policy import (
+            classify_critical_legal_evidence_context, recover_authoritative_offloads,
+        )
+        legal_message = next(message for message in output["messages"] if isinstance(message, ToolMessage)
+                             and message.tool_call_id == "oversized-legal")
+        assert "/.lcsp/agent/large_tool_results/oversized-legal" in legal_message.content
+        view = recover_authoritative_offloads([legal_message], CompositeBackend(
+            default=backend, routes={}, artifacts_root="/.lcsp/agent"))
+        assert json.loads(view[0].content)["content"] == legal_payload
+        classified = classify_critical_legal_evidence_context(view)
+        assert any("DOC-OFFLOAD" in entry for entry in classified["legalCitations"])
+        assert any("pinned exception" in entry for entry in classified["legalExceptions"])
     replies = {message.tool_call_id: str(message.content) for message in output["messages"] if isinstance(message, ToolMessage)}
+    # Native FilesystemMiddleware must persist large results under the same
+    # governed scratch root as conversation history, never the pinned source tree.
+    assert "/.lcsp/agent/large_tool_results/oversized-source" in replies["oversized-source"]
+    assert len(replies["oversized-source"]) < len(payload)
+    assert "context-offload-marker" in replies["recover"]
+    assert (repo / ".lcsp" / "agent" / "large_tool_results" / "oversized-source").read_text() == payload
+    assert not (repo / "large_tool_results").exists()
     assert "keep_days = 7" in replies["read"]
     assert "denied" in replies["deny"].lower()
+    assert "denied" in replies["deny-artifact"].lower()
+    assert "denied" in replies["deny-history"].lower()
+    assert not (repo / ".lcsp" / "agent" / "conversation_history" / "forged.md").exists()
     assert not (repo / "src" / "new.py").exists()
     assert (repo / ".lcsp" / "agent" / "scratch.txt").read_text() == "scratch"
     assert "execute" not in model.bound_tool_names[0]
@@ -4022,28 +4067,6 @@ def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypa
         }
 
 
-def test_repeated_context_reload_omits_only_a_still_visible_unchanged_discovery() -> None:
-    from types import SimpleNamespace
-
-    from assessment_root.agent import _omit_repeated_discovery
-
-    def result(call_id: str, record: str) -> ToolMessage:
-        body = {"ok": True, "repositoryDiscovery": {"recordId": record}, "coverageSummary": {"totalRuleCount": 1}}
-        return ToolMessage(content=json.dumps(body), name="get_assessment_context", tool_call_id=call_id)
-
-    def reload(history: list[Any], new: ToolMessage, cutoff: int = 0) -> dict[str, Any]:
-        state = {"messages": history, "_summarization_event": {"cutoff_index": cutoff}}
-        request = SimpleNamespace(tool_call={"name": "get_assessment_context"}, state=state)
-        return json.loads(_omit_repeated_discovery(request, new).content)
-
-    first = result("one", "r1")
-    repeated = reload([first], result("two", "r1"))
-    assert repeated["repositoryDiscovery"] == {"unchanged": True, "shownInToolCallId": "one"}
-    assert repeated["coverageSummary"] == {"totalRuleCount": 1}
-    assert reload([first], result("two", "r2"))["repositoryDiscovery"] == {"recordId": "r2"}
-    assert reload([first], result("two", "r1"), cutoff=1)["repositoryDiscovery"] == {"recordId": "r1"}
-
-
 def test_question_control_is_required_for_the_model_and_optional_for_replayed_calls(tmp_path) -> None:
     from assessment_root.tools import OpenHumanRequestArgs
 
@@ -4078,3 +4101,57 @@ def test_rejection_hint_names_the_repair(code, meta, expected):
     from assessment_root.tools import _failure
 
     assert expected in _failure(AssessmentApiError(422, code, meta))["hint"]
+
+
+def test_native_root_projection_preserves_checkpoint_tool_results(tmp_path):
+    """The native graph persists raw observations but only replays distinct discovery text."""
+    class DiscoveryClient(FakeClient):
+        def repository_discovery_summary(self, repository_key=None):
+            return {"available": True, "discovery": {"recordId": "record-1", "overview": "candidate source " * 100}}
+
+    client = DiscoveryClient()
+    run = _run(tmp_path, client)
+    model = RootScriptedModel(responses=[
+        _call("get_assessment_context", {}, "context-one"),
+        _call("get_assessment_context", {}, "context-two"),
+        *complete_root_messages(),
+    ])
+    saver = InMemorySaver()
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=saver, graph_tools=[])
+    config = {"configurable": {"thread_id": THREAD}}
+    agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
+
+    raw = {m.tool_call_id: json.loads(m.content) for m in agent.get_state(config).values["messages"]
+           if isinstance(m, ToolMessage) and m.name == "get_assessment_context"}
+    assert raw["context-one"]["repositoryDiscovery"] == raw["context-two"]["repositoryDiscovery"]
+    assert raw["context-two"]["repositoryDiscovery"]["discovery"]["recordId"] == "record-1"
+
+    visible = {m.tool_call_id: json.loads(m.content) for m in model.prompts[-1]
+               if isinstance(m, ToolMessage) and m.name == "get_assessment_context"}
+    assert visible["context-one"]["repositoryDiscovery"] == raw["context-one"]["repositoryDiscovery"]
+    assert visible["context-two"]["repositoryDiscovery"] == {"unchanged": True, "shownInToolCallId": "context-one"}
+    assert visible["context-two"]["coverageSummary"] == raw["context-two"]["coverageSummary"]
+    metrics = run.prompt_manifest["contextProjection"]
+    assert metrics["projectedObservationCount"] >= 1
+    assert metrics["toolObservationUtf8BytesSaved"] > 0
+    assert metrics["toolObservationUtf8BytesBefore"] - metrics["toolObservationUtf8BytesAfter"] == metrics["toolObservationUtf8BytesSaved"]
+
+
+def test_root_and_researcher_use_registered_compact_summary_system(tmp_path, monkeypatch):
+    from middleware import model_governance
+    from runtime_instruction_bundle import production_runtime_bundle
+
+    bundle = production_runtime_bundle()
+    expected = json.loads(bundle.instruction("framework.injected-policy"))["assessment_summary_system"]
+    original = model_governance.governed_summarization_middleware
+    captured = {}
+
+    def observe(model, **kwargs):
+        captured[kwargs["role"]] = kwargs["system_prompt"]
+        return original(model, **kwargs)
+
+    monkeypatch.setattr(model_governance, "governed_summarization_middleware", observe)
+    run = _run(tmp_path, FakeClient())
+    create_assessment_root_agent(run=run, model=RootScriptedModel(responses=[]), governance=(), graph_tools=[])
+    assert captured == {"assessment-root": expected, RESEARCHER_NAME: expected}
+    assert len(expected.encode()) < len(bundle.instruction("assessment-root.system").encode()) // 10

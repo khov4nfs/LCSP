@@ -3372,8 +3372,8 @@ def build_root_tools(
             "type": "REPOSITORY_DOCUMENT", **identity,
             **{field: verified[field] for field in ("locator", "originalSha256", "excerptSha256", "extractor")},
         })
-        return {"ok": True, **identity, "locator": coordinate,
-                "originalSha256": verified["originalSha256"],
+        return {"ok": True, "type": "REPOSITORY_DOCUMENT", **identity,
+                **{field: verified[field] for field in ("locator", "originalSha256", "excerptSha256", "extractor")},
                 **({"excerpt": verified["excerpt"]} if len(verified["excerpt"].encode("utf-8")) <= _CITED_EXCERPT_MAX_BYTES else {}),
                 **result}
 

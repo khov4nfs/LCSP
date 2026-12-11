@@ -17,7 +17,7 @@ from middleware.working_context_policy import (
     KEEP_MODE_MESSAGES,
     KEEP_MODE_FRACTION,
     WorkingContextPolicy,
-    apply_working_context_policy,
+    create_governed_summarization_instance,
     assert_working_context_authority_preservation,
     normalize_working_context_role,
     resolve_working_context_policy,
@@ -221,3 +221,24 @@ def test_assert_working_context_authority_preservation():
             required_pins={"commit": "a000000000000000000000000000000000000001"},
         )
 
+
+
+def test_native_constructor_uses_resolved_policy_and_explicit_counter(monkeypatch):
+    model = ChatOpenAI(model="gpt-4o", api_key="fake-test-key")
+    monkeypatch.setenv("LCSP_WORKING_CONTEXT_TRIGGER_TOKENS", "48000")
+    monkeypatch.setenv("LCSP_WORKING_CONTEXT_KEEP_MESSAGES", "4")
+
+    def count(messages):
+        return len(list(messages))
+
+    middleware = create_governed_summarization_instance(
+        model, StateBackend(), ROLE_ASSESSMENT_ROOT, "Summarize {messages}",
+        token_counter=count,
+    )
+    policy = middleware.working_context_policy
+    assert middleware.token_counter is count
+    assert middleware._lc_helper.trigger == policy.trigger == ("tokens", 48000)
+    assert middleware._lc_helper.keep == policy.keep == ("messages", 4)
+    assert middleware._lc_helper.trim_tokens_to_summarize == policy.trim_tokens_to_summarize
+    assert middleware._truncate_args_trigger == policy.truncate_args_settings["trigger"]
+    assert middleware._truncate_args_keep == policy.truncate_args_settings["keep"]

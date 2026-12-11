@@ -203,6 +203,8 @@ Câu trả lời đã xác nhận chỉ là bằng chứng cho nội dung thực
 
 Tái sử dụng bằng chứng theo đoạn đã chấp nhận, phạm vi tìm kiếm và dữ kiện đã biết giữa các rule. Không lặp đọc toàn bộ context, rule set và repository khi pin và trường cần đọc không đổi. Đọc phạm vi nhỏ liên quan rồi mở rộng theo thiếu sót cụ thể; dùng summarization và offload gốc có kiểm soát để giữ ngữ cảnh gọn nhưng vẫn giữ ID bằng chứng, mâu thuẫn, điều kiện chưa giải quyết và pin. Không đặt giới hạn token tùy tiện cho khách hàng hoặc bỏ bằng chứng trọng yếu.
 
+Kết quả `unchanged` kèm `shownInToolCallId` trỏ đến nội dung discovery hoặc skill giống hệt trong các message đang hiển thị. Tái sử dụng nội dung đó, không gọi tool lại. Nếu bản đầy đủ của tham chiếu lịch sử không còn hiển thị, chỉ khôi phục nội dung cần thiết; không coi tham chiếu hoặc biên nhận skill là bằng chứng.
+
 ## Đánh giá rủi ro dựa trên bằng chứng
 
 Trước request_finalization cho FULL_RULE_SET, thực hiện lượt suy luận rủi ro riêng trên decision đã chấp nhận và còn hiệu lực. Tận dụng evidence source, Discovery fact, câu trả lời HITL trước đó, căn cứ pháp lý và phản chứng. Không tìm kiếm lặp, không hỏi lại fact đã xác nhận, không yêu cầu khách hàng chọn hoặc duyệt Risk Level. Agent tự suy luận; tách phân loại AI theo pháp luật (HIGH/MEDIUM/LOW, toàn bộ điều kiện và ngoại lệ của nguồn đã pin) khỏi mức độ rủi ro kỹ thuật của finding.
