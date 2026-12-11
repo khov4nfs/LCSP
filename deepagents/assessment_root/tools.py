@@ -1425,7 +1425,7 @@ def _convergence_guidance(
       least two different applicability/compliance outcomes; repeating one outcome is a repair problem, not flip-flopping.
     - A new case revision (a customer answer, a new fact) starts a fresh count because the facts changed.
     - The guidance names no verdict. It sends the Root to the one unresolved fact, accepted facts and open requests.
-    - Ask only for missing intended users, workflow or output use that can change a finding. Assumptions apply only to applicability.
+    - Ask only for a missing, answerable business fact that can change a finding. Assumptions apply only to applicability.
 
     Execution flow:
     1. Record the rejected outcome for the rule at the current case revision.
@@ -1450,7 +1450,7 @@ def _convergence_guidance(
         f"The verifier has rejected {len(outcomes)} proposals for this rule with different outcomes ({tried}). "
         "Stop switching outcomes: another variant will be rejected for the same unsettled point. "
         "Name the single material fact the issues above say the repository cannot settle, then check accepted facts "
-        "and open requests for it. Only use open_human_request for missing intended users, workflow or output use "
+        "and open requests for it. Only use open_human_request for a missing, answerable business fact "
         "that could change the finding. Record and cite complete SEARCH_COVERAGE. Use an 'Assumption:' rationale "
         "only for applicability. When bounded investigation is exhausted, "
         "mark the unsettled criterion NOT_DETERMINED with its gap so the rule is INSUFFICIENT_EVIDENCE. "
@@ -3803,7 +3803,7 @@ def build_root_tools(
                     "repairHints": (
                         [
                             "You submitted the exact same rejected decision proposal without adding new evidence or changing the verdict. "
-                            "Collect the missing evidence or coverage. Ask only for missing intended users, workflow or output use that could change the finding."
+                            "Collect the missing evidence or coverage. Ask only for a missing, answerable business fact that could change the finding."
                         ]
                         + list(verification.repair_hints)
                         if is_repeat
@@ -3813,7 +3813,7 @@ def build_root_tools(
                     "recoveryGuidance": (
                         "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
                         "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_EVIDENCE) before considering HITL; "
-                        "if material evidence remains insufficient, investigate further or ask for decisive missing product intent, "
+                        "if material evidence remains insufficient, investigate further or ask for a decisive missing business fact, "
                         "or, when the investigation is exhausted, mark the unsettled criterion NOT_DETERMINED with its gap."
                     ),
                     **({"convergenceGuidance": convergence} if convergence else {}),

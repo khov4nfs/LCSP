@@ -532,7 +532,7 @@ def create_assessment_root_agent(
     - Only the Root has governed fact, decision and human-resolution tools; its researcher returns read-only candidate findings.
     - The benchmark-only opt-out removes the native delegate without adding replacement tools or changing Root authority.
     - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call retains its investigator's own authority instructions.
-    - The metered runtime validates pinned evidence without a second model per rule. Independent model review is explicit opt-in for evaluation.
+    - The metered runtime requires independent governed semantic review before each accepted decision; offline evaluations can explicitly opt in.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
     - Isolated read-only delegates investigate concurrently and may delegate further inside their quota; the whole tree never holds more researchers than the assessment quota.

@@ -70,7 +70,10 @@ def inspect_legal_context(
                 issues.append("INVALID_LEGAL_SOURCE_REFERENCE")
                 continue
             old = sources.get(coordinate)
-            if old and old.get("contentSha256") != digest:
+            if old and (old.get("contentSha256") != digest or (
+                old.get("legalEffectStatus") and source.get("legalEffectStatus")
+                and old["legalEffectStatus"] != source["legalEffectStatus"]
+            )):
                 issues.append("CONFLICTING_LEGAL_SOURCE_HASH")
                 continue
             if old is None or "legalEffectStatus" in source:
@@ -146,8 +149,14 @@ def inspect_legal_context(
             or original.get("contentSha256") != pinned["contentSha256"]
             or not str(original.get("content") or "").strip()
             or not original.get("legalEffectStatus")
+            or (pinned.get("legalEffectStatus") not in (None, "UNKNOWN")
+                and original.get("legalEffectStatus") != pinned["legalEffectStatus"])
         ):
             issues.append("ORIGINAL_PROVISION_PROVENANCE_MISMATCH")
+            continue
+        # A successful read does not resolve an unknown legal effect; never turn it into readiness.
+        if original.get("legalEffectStatus") == "UNKNOWN":
+            issues.append("LEGAL_SOURCE_EFFECT_UNRESOLVED")
             continue
         # Return the actual original text and source effect, not a synthesized duty.
         verified_sources.append({key: original.get(key) for key in (

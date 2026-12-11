@@ -60,3 +60,15 @@ def test_criterion_binding_cannot_import_an_unselected_requirement():
     result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
     assert result["status"] == "BLOCKED"
     assert "INVALID_CRITERION_BINDING" in result["issues"]
+
+
+def test_unknown_effect_is_not_resolved_by_fetching_the_same_unknown_source():
+    packet, rule, requirements, relations = _packet()
+    source = requirements[0]["sources"][0]
+    source["legalEffectStatus"] = "UNKNOWN"
+    result = inspect_legal_context(
+        packet, rule, requirements, relations,
+        lambda *_: {**source, "content": "Original text"},
+    )
+    assert result["status"] == "BLOCKED"
+    assert "LEGAL_SOURCE_EFFECT_UNRESOLVED" in result["issues"]

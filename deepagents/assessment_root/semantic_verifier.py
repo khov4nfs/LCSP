@@ -684,7 +684,7 @@ def verify_rule_decision_proposal(
                 "prose inside known_gaps, and do NOT keep citing old incomplete coverage IDs once a complete "
                 "record_search_coverage(known_gaps=[]) is recorded. If complete bounded investigation cannot settle "
                 "an external criterion, mark it NOT_DETERMINED and record the gap. Ask only about decisive missing "
-                "product intent (intended users, workflow or output use). An applicability assumption cannot settle a criterion."
+                "business fact (including actual deployment when material to the selected predicate). An applicability assumption cannot settle a criterion."
             )
         else:
             # Why: "record coverage" alone made the model record again and resubmit without citing it.
@@ -846,7 +846,7 @@ def verify_rule_decision_proposal(
             "NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.",
             "NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).",
             "INSUFFICIENT_EVIDENCE: only when bounded investigation could not settle a criterion and no plain customer fact would; mark that criterion NOT_DETERMINED with its gap (what is missing, what you tried) and cite the complete SEARCH_COVERAGE.",
-            "RECOVER_EVIDENCE: reuse accepted facts and investigate only the missing material lead. A stated assumption may support applicability, never a criterion outcome. Ask only for decisive missing product intent (intended users, workflow or output use).",
+            "RECOVER_EVIDENCE: reuse accepted facts and investigate only the missing material lead. A stated assumption may support applicability, never a criterion outcome. Ask only for decisive missing business fact (including actual deployment when material to the selected predicate).",
         ])
     return SemanticVerificationResult(
         verified=verified,

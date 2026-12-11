@@ -2162,9 +2162,8 @@ def test_a_human_question_must_hang_on_a_legal_source_element_or_a_criterion(tmp
     ("Which statutory risk category does LCSP fall into?", "AUDIT_JUDGMENT_REQUIRES_ROOT"),
     ("What compliance verdict should we record for LCSP's assessment workflow?", "AUDIT_JUDGMENT_REQUIRES_ROOT"),
     ("LCSP thuộc nhóm rủi ro nào theo luật?", "AUDIT_JUDGMENT_REQUIRES_ROOT"),
-    ("Has this feature been deployed to production?", "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"),
-    ("Đội vận hành đã báo cáo sự cố nào?", "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"),
-    ("Văn bản đã ban hành ghi nội dung gì?", "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"),
+    ("Please upload all compliance documents", "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"),
+    ("Cung cấp toàn bộ hồ sơ", "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"),
     ("Ai quyết định khóa tài khoản khách hàng sau khi hệ thống đưa ra đề xuất?",
      "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION"),
 ])
@@ -3856,7 +3855,7 @@ def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_revie
 
 
 @pytest.mark.parametrize("source_state", ["ACCEPTED", None])
-def test_metered_root_submits_multiple_rules_in_one_turn_without_individual_model_review(tmp_path, monkeypatch, source_state):
+def test_metered_root_submits_multiple_rules_in_one_turn_with_independent_model_review(tmp_path, monkeypatch, source_state):
     from langchain.agents.middleware import AgentMiddleware
 
     from assessment_root import semantic_verifier
@@ -3866,8 +3865,13 @@ def test_metered_root_submits_multiple_rules_in_one_turn_without_individual_mode
         """Model-free marker for the production metering branch of graph construction."""
 
     monkeypatch.setattr(usage_metering, "UsageMeteringMiddleware", TestMeteringMiddleware)
-    monkeypatch.setattr(semantic_verifier, "run_independent_semantic_verifier",
-                        lambda *_: pytest.fail("Per-rule review must not dispatch a second model call"))
+    reviewed = []
+
+    def review(_model, payload):
+        reviewed.append(payload)
+        return {"status": "ENTAILS"}
+
+    monkeypatch.setattr(semantic_verifier, "run_independent_semantic_verifier", review)
     evidence_id = "99999999-9999-4999-8999-999999999999"
     coverage_id = "55555555-5555-4555-8555-555555555555"
 
@@ -3906,6 +3910,8 @@ def test_metered_root_submits_multiple_rules_in_one_turn_without_individual_mode
     decisions = [data["decision"] for kind, data in client.calls if kind == "decision"]
     if source_state == "ACCEPTED":
         assert {entry["assessmentRuleId"] for entry in decisions} == {"ER-1", "ER-2"}
+        assert {row["pins"]["assessmentRuleId"] for row in reviewed} == {"ER-1", "ER-2"}
+        assert all(row["proposedVerdict"]["rationale"] == body["rationale"] for row in reviewed)
         assert all(entry["repositoryCommit"] == COMMIT for entry in decisions)
     else:
         assert not decisions

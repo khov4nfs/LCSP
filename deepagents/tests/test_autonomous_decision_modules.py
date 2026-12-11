@@ -307,7 +307,7 @@ def test_canonical_proposition_reuse_and_hitl_necessity_heldout() -> None:
     assert non_material.allow_hitl is False
     assert non_material.code == "NON_MATERIAL_HUMAN_REQUEST"
 
-    # Administrative evidence remains outside the source-code assessment even when material.
+    # A specific material external fact remains eligible without asking for an entire dossier.
     genuine = evaluate_hitl_necessity(
         question="Does the third-party vendor hold a current ISO/IEC 27001 audit certificate?",
         unresolved_fact="vendor_audit_certificate",
@@ -315,8 +315,8 @@ def test_canonical_proposition_reuse_and_hitl_necessity_heldout() -> None:
         criterion_ids=["C-1"],
         accepted_facts=accepted,
     )
-    assert genuine.allow_hitl is False
-    assert genuine.code == "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"
+    assert genuine.allow_hitl is True
+    assert genuine.code == "HITL_REQUIRED"
 
     # Regression: 'auth' inside 'authority' must never misclassify supervisory-authority DPIA filing as TECHNICAL.
     dpia = evaluate_hitl_necessity(
@@ -326,8 +326,8 @@ def test_canonical_proposition_reuse_and_hitl_necessity_heldout() -> None:
         criterion_ids=["C-1"],
         accepted_facts=[],
     )
-    assert dpia.allow_hitl is False
-    assert dpia.code == "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"
+    assert dpia.allow_hitl is True
+    assert dpia.code == "HITL_REQUIRED"
 
 
 def test_reachability_and_hash_mismatch_guards() -> None:
@@ -805,7 +805,7 @@ def test_rejections_that_flip_between_outcomes_point_to_a_single_fact_instead_of
     guidance = third["convergenceGuidance"]
     assert "Stop switching outcomes" in guidance
     assert "open_human_request" in guidance and "Assumption:" in guidance
-    assert "missing intended users, workflow or output use" in guidance
+    assert "a missing, answerable business fact" in guidance
     assert "only for applicability" in guidance
 
 
