@@ -3,15 +3,23 @@ import type {
   LegalDiscoveryRunState as PrismaRunState,
   Prisma,
 } from "@prisma/client";
-import { AUDIT_DECISIONS, AUDIT_EVENT_TYPES } from "@lcsp/contracts/audit";
+import {
+  AUDIT_ACTOR_TYPES,
+  AUDIT_DECISIONS,
+  AUDIT_EVENT_TYPES,
+  AUDIT_REDACTION_STATUSES,
+} from "@lcsp/contracts/audit";
+import { AUTH_USER_ROLES, USER_ACCESS_STATUSES } from "@lcsp/contracts/auth";
 import {
   LEGAL_DISCOVERY_CANDIDATE_STATUSES,
   LEGAL_DISCOVERY_EFFECT_STATES,
   LEGAL_DISCOVERY_JOB_KINDS,
+  LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES,
   LEGAL_DISCOVERY_RUN_STATES,
   LEGAL_DISCOVERY_SOURCES,
   LEGAL_DISCOVERY_SYSTEM_ACTOR,
   backfillProgressSchema,
+  legalDiscoveryEmailOutboxPayloadSchema,
   type BackfillBatchProgress,
   type JobState,
   type LegalDiscoveryEffectState,
@@ -21,10 +29,19 @@ import {
   type RawCandidate,
 } from "@lcsp/contracts/legal-discovery";
 import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
+import {
+  buildOutboxMessageInput,
+  OUTBOX_AGGREGATE_TYPES,
+} from "@lcsp/contracts/outbox";
 
-import { toPrismaLegalSourceLifecycleStatus } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
+import {
+  toPrismaAuthUserRole,
+  toPrismaLegalSourceLifecycleStatus,
+  toPrismaUserAccessStatus,
+} from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
+import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import {
   candidateKeyFor,
   isCandidatePresentInLibrary,
@@ -58,6 +75,12 @@ const SOURCE_URL_PREFIXES: Record<LegalDiscoverySource, readonly string[]> = {
 
 const STATUS = LEGAL_DISCOVERY_CANDIDATE_STATUSES;
 
+/** What one discovered document did to the store; `reviewableCandidateId` is set when an administrator can now review it. */
+type CandidateResult = {
+  outcome: "created" | "merged" | "skipped";
+  reviewableCandidateId?: string;
+};
+
 /** Persists what the discovery worker found: candidates, job cursors and failures; never touches the library. */
 @Injectable()
 export class LegalDiscoveryIngestionService {
@@ -65,6 +88,7 @@ export class LegalDiscoveryIngestionService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditWriterService,
     private readonly backfill: LegalDiscoveryBackfillService,
+    private readonly outbox: OutboxRepository,
   ) {}
 
   /**
@@ -83,6 +107,8 @@ export class LegalDiscoveryIngestionService {
    *   filtered-out candidate becomes reviewable when a later copy passes the relevance filter.
    * - Below-threshold items are stored as FILTERED_OUT so the filter can be tuned and they are not re-scored.
    * - Posting the same page twice changes nothing.
+   * - A non-backfill page that makes at least one candidate newly reviewable (created as PENDING_REVIEW, or promoted
+   *   from FILTERED_OUT) queues one email per ACTIVE administrator inside the same transaction; a backfill page never does.
    * - A Gazette baseline page is persisted once and leaves the RSS date cursor intact.
    * - A backfill page names the cursor its batch started from. The job row is locked first, so two posts of the
    *   same page are handled one after the other, and a page whose starting cursor is no longer the stored one (a
@@ -92,14 +118,16 @@ export class LegalDiscoveryIngestionService {
    * Execution flow:
    * 1. In one transaction (locking the backfill job row first) read the library documents once.
    * 2. For each candidate: merge into an existing row, skip if already in the library, otherwise create it.
-   * 3. Unless the page is stale, advance the job cursor and last-success time; write one audit event with the counts.
+   * 3. Unless the backfill, queue the administrator emails for the newly reviewable candidates.
+   * 4. Unless the page is stale, advance the job cursor and last-success time; write one audit event with the counts.
    *
    * Failure cases:
    * - Any failure (including the audit write) rolls back candidates and cursor together, so the worker re-posts
    *   the same page on its next run.
    *
    * Side effects:
-   * - Writes candidates, the job state and one audit event (actor `legal-discovery`) in a single transaction.
+   * - Writes candidates, the job state, one audit event (actor `legal-discovery`) and one outbox email row per active
+   *   administrator in a single transaction.
    */
   async recordPage(input: {
     source: LegalDiscoverySource;
@@ -138,10 +166,19 @@ export class LegalDiscoveryIngestionService {
         select: { title: true, documentId: true, sourceUrl: true },
       });
       const counts = { created: 0, merged: 0, skipped: 0 };
+      const reviewableCandidateIds: string[] = [];
       for (const item of input.candidates) {
-        const outcome = await this.recordCandidate(tx, item, library);
-        counts[outcome] += 1;
+        const result = await this.recordCandidate(tx, item, library);
+        counts[result.outcome] += 1;
+        if (result.reviewableCandidateId)
+          reviewableCandidateIds.push(result.reviewableCandidateId);
       }
+      if (!isBackfill)
+        await this.enqueueAdminEmails(tx, {
+          source: input.source,
+          candidateIds: reviewableCandidateIds,
+          correlationId: input.correlationId,
+        });
       const stale =
         isBackfill &&
         input.fromCursor !== undefined &&
@@ -196,12 +233,77 @@ export class LegalDiscoveryIngestionService {
   }
 
   /**
+   * Business purpose: Make sure administrators hear, by email, about legal documents this run made newly reviewable, without the email ever being lost or held up by SMTP.
+   *
+   * Business rules:
+   * - Only candidates an administrator can review now count: created as PENDING_REVIEW, or promoted from FILTERED_OUT. Filtered-out, merged-only and skipped items never trigger email.
+   * - Every ACTIVE administrator gets their own outbox row, so a failed send retries for that administrator only. Customers and suspended administrators get nothing.
+   * - No reviewable candidates or no active administrator means no row and no error.
+   * - Rows are written in the page transaction, so the email exists exactly when the candidates do; a repeated page creates no new candidates and therefore no new rows.
+   *
+   * Execution flow:
+   * 1. Return when the run produced no reviewable candidate.
+   * 2. Read the ACTIVE administrators.
+   * 3. Enqueue one `newCandidatesEmail` outbox row per administrator carrying only opaque ids.
+   *
+   * Failure cases:
+   * - Any database error propagates and rolls back the whole page, so the worker re-posts it.
+   *
+   * Side effects:
+   * - Writes outbox rows inside the caller's transaction; delivery (preference, locale, SMTP) happens later in the outbox publisher.
+   */
+  private async enqueueAdminEmails(
+    tx: Prisma.TransactionClient,
+    input: {
+      source: LegalDiscoverySource;
+      candidateIds: readonly string[];
+      correlationId: string;
+    },
+  ): Promise<void> {
+    if (input.candidateIds.length === 0) return;
+    const admins = await tx.user.findMany({
+      where: {
+        role: toPrismaAuthUserRole(AUTH_USER_ROLES.admin),
+        accessStatus: toPrismaUserAccessStatus(USER_ACCESS_STATUSES.active),
+      },
+      select: { id: true },
+    });
+    for (const admin of admins) {
+      const payload = legalDiscoveryEmailOutboxPayloadSchema.parse({
+        recipientUserId: admin.id,
+        source: input.source,
+        candidateIds: [...input.candidateIds],
+        correlationId: input.correlationId,
+      });
+      await this.outbox.enqueue(
+        buildOutboxMessageInput({
+          aggregateType: OUTBOX_AGGREGATE_TYPES.legalSource,
+          aggregateId: input.source,
+          eventType: LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES.newCandidatesEmail,
+          correlationId: input.correlationId,
+          causationId: input.correlationId,
+          actor: {
+            id: LEGAL_DISCOVERY_SYSTEM_ACTOR,
+            type: AUDIT_ACTOR_TYPES.service,
+          },
+          result: "NEW_CANDIDATES",
+          redactionStatus: AUDIT_REDACTION_STATUSES.redacted,
+          idempotencyKey: `legal-discovery-email:${input.correlationId}:${admin.id}`,
+          payload,
+        }),
+        tx,
+      );
+    }
+  }
+
+  /**
    * Business purpose: Decide what a single discovered document means for the candidate store.
    *
    * Business rules:
    * - Merge into an existing candidate when the key matches; otherwise skip a law already in the library; else
    *   create a candidate (PENDING_REVIEW when the filter passed, FILTERED_OUT when not).
    * - A merge only counts when it adds a new source reference.
+   * - Reports the candidate id when an administrator can now review it (created passing the filter, or promoted).
    *
    * Execution flow:
    * 1. Compute the candidate key and source reference.
@@ -221,9 +323,9 @@ export class LegalDiscoveryIngestionService {
       documentId: string;
       sourceUrl: string;
     }>,
-  ): Promise<"created" | "merged" | "skipped"> {
+  ): Promise<CandidateResult> {
     if (item.effectStatus !== null && !isProposableEffect(item.effectStatus))
-      return "skipped";
+      return { outcome: "skipped" };
     const candidateKey = candidateKeyFor(item);
     const ref: SourceRef = {
       source: item.source,
@@ -240,8 +342,8 @@ export class LegalDiscoveryIngestionService {
         library,
       )
     )
-      return "skipped";
-    await tx.legalDiscoveryCandidate.create({
+      return { outcome: "skipped" };
+    const created = await tx.legalDiscoveryCandidate.create({
       data: {
         candidateKey,
         status: toPrismaCandidateStatus(
@@ -259,7 +361,10 @@ export class LegalDiscoveryIngestionService {
         matchedReasons: item.matchedReasons,
       },
     });
-    return "created";
+    return {
+      outcome: "created",
+      ...(item.passedFilter ? { reviewableCandidateId: created.id } : {}),
+    };
   }
 
   /**
@@ -274,7 +379,7 @@ export class LegalDiscoveryIngestionService {
    *
    * Execution flow:
    * 1. Return skipped when the reference is already recorded.
-   * 2. Otherwise update the row and return merged.
+   * 2. Otherwise update the row and return merged, naming the candidate when it was promoted to PENDING_REVIEW.
    *
    * Failure cases:
    * - Database errors propagate and roll back the page transaction.
@@ -285,6 +390,7 @@ export class LegalDiscoveryIngestionService {
   private async mergeIntoExisting(
     tx: Prisma.TransactionClient,
     existing: {
+      id: string;
       candidateKey: string;
       status: string;
       importUrl: string;
@@ -298,14 +404,14 @@ export class LegalDiscoveryIngestionService {
     },
     item: RawCandidate,
     ref: SourceRef,
-  ): Promise<"merged" | "skipped"> {
+  ): Promise<CandidateResult> {
     const refs = (existing.sourceRefs as SourceRef[]) ?? [];
     if (
       refs.some(
         (r) => r.source === ref.source && r.externalId === ref.externalId,
       )
     )
-      return "skipped";
+      return { outcome: "skipped" };
     const reopen =
       existing.status === toPrismaCandidateStatus(STATUS.filteredOut) &&
       item.passedFilter;
@@ -325,7 +431,10 @@ export class LegalDiscoveryIngestionService {
           : {}),
       },
     });
-    return "merged";
+    return {
+      outcome: "merged",
+      ...(reopen ? { reviewableCandidateId: existing.id } : {}),
+    };
   }
 
   /**

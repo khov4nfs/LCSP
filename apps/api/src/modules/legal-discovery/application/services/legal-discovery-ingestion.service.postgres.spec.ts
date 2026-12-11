@@ -1,16 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it } from "@jest/globals";
+import { AUTH_USER_ROLES, USER_ACCESS_STATUSES } from "@lcsp/contracts/auth";
 import {
   LEGAL_DISCOVERY_CANDIDATE_STATUSES,
   LEGAL_DISCOVERY_JOB_KINDS,
+  LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES,
   LEGAL_DISCOVERY_SOURCES,
   LEGAL_DISCOVERY_SYSTEM_ACTOR,
   type RawCandidate,
 } from "@lcsp/contracts/legal-discovery";
 
-import { toPrismaLegalSourceLifecycleStatus } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
+import {
+  toPrismaAuthUserRole,
+  toPrismaLegalSourceLifecycleStatus,
+  toPrismaUserAccessStatus,
+} from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
+import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import {
   LEGAL_SOURCE_LIFECYCLE_STATUSES,
   type LegalSourceLifecycleStatus,
@@ -68,6 +75,7 @@ const keyOf = (number: string) =>
         { enqueue: () => Promise.resolve("unused") } as never,
         { get: () => ({ vbplBackfillEnabled: false }) } as never,
       ),
+      new OutboxRepository(prisma),
     );
     const createdKeys: string[] = [];
     const versionIds: string[] = [];
@@ -354,6 +362,7 @@ const keyOf = (number: string) =>
           writeInTx: () => Promise.reject(new Error("audit unavailable")),
         } as unknown as AuditWriterService,
         {} as never,
+        new OutboxRepository(prisma),
       );
       const number = uniqueNumber();
       const key = track(number);
@@ -372,6 +381,263 @@ const keyOf = (number: string) =>
         }),
       ).toBeNull();
       expect((await service.getJobState(SOURCE, DISCOVER)).cursor).toBeNull();
+    });
+
+    describe("admin email outbox", () => {
+      const EVENT = LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES.newCandidatesEmail;
+      const userIds: string[] = [];
+      const correlationIds: string[] = [];
+
+      const seedUser = async (
+        role: keyof typeof AUTH_USER_ROLES,
+        access: keyof typeof USER_ACCESS_STATUSES = "active",
+      ) => {
+        const id = `ld-email-${randomUUID()}`;
+        userIds.push(id);
+        await prisma.user.create({
+          data: {
+            id,
+            email: `${id}@example.test`,
+            passwordHash: "x",
+            emailVerified: true,
+            failedLoginCount: 0,
+            role: toPrismaAuthUserRole(AUTH_USER_ROLES[role]),
+            accessStatus: toPrismaUserAccessStatus(
+              USER_ACCESS_STATUSES[access],
+            ),
+          },
+        });
+        return id;
+      };
+
+      const run = (
+        candidates: RawCandidate[],
+        over: Partial<Parameters<typeof service.recordPage>[0]> = {},
+      ) => {
+        const correlationId = randomUUID();
+        correlationIds.push(correlationId);
+        return service
+          .recordPage({
+            source: SOURCE,
+            jobKind: DISCOVER,
+            candidates,
+            nextCursor: "2026-12-01",
+            correlationId,
+            ...over,
+          })
+          .then(() => correlationId);
+      };
+
+      const emailRows = (correlationId: string) =>
+        prisma.outboxMessage
+          .findMany({
+            where: {
+              eventType: EVENT,
+              payload: { path: ["correlationId"], equals: correlationId },
+            },
+          })
+          .then((rows) =>
+            rows.map(
+              (r) =>
+                r.payload as {
+                  recipientUserId: string;
+                  candidateIds: string[];
+                },
+            ),
+          );
+
+      const candidateId = async (key: string) =>
+        (
+          await prisma.legalDiscoveryCandidate.findUniqueOrThrow({
+            where: { candidateKey: key },
+          })
+        ).id;
+
+      afterEach(async () => {
+        for (const correlationId of correlationIds)
+          await prisma.outboxMessage.deleteMany({
+            where: {
+              eventType: EVENT,
+              payload: { path: ["correlationId"], equals: correlationId },
+            },
+          });
+        correlationIds.length = 0;
+        await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+        userIds.length = 0;
+      });
+
+      it("enqueues one row per active admin listing only the reviewable candidates", async () => {
+        const admins = [await seedUser("admin"), await seedUser("admin")];
+        const suspended = await seedUser("admin", "suspended");
+        const customer = await seedUser("customer");
+        const [n1, n2, n3] = [uniqueNumber(), uniqueNumber(), uniqueNumber()];
+        const keys = [track(n1), track(n2), track(n3)];
+
+        const correlationId = await run([
+          candidate({ documentNumber: n1 }),
+          candidate({ documentNumber: n2 }),
+          candidate({ documentNumber: n3, passedFilter: false }),
+        ]);
+
+        const rows = await emailRows(correlationId);
+        const recipients = rows.map((r) => r.recipientUserId);
+        expect(recipients).toEqual(expect.arrayContaining(admins));
+        expect(recipients).not.toContain(suspended);
+        expect(recipients).not.toContain(customer);
+        const expected = [
+          await candidateId(keys[0]),
+          await candidateId(keys[1]),
+        ];
+        for (const row of rows)
+          expect([...row.candidateIds].sort()).toEqual([...expected].sort());
+      });
+
+      it("enqueues nothing when the same page is posted again", async () => {
+        await seedUser("admin");
+        const number = uniqueNumber();
+        track(number);
+        const item = candidate({ documentNumber: number });
+        await run([item]);
+        const second = await run([item]);
+        expect(await emailRows(second)).toHaveLength(0);
+      });
+
+      it("enqueues nothing for filtered-out, merged-only or already-in-library items", async () => {
+        await seedUser("admin");
+        const filtered = uniqueNumber();
+        track(filtered);
+        expect(
+          await emailRows(
+            await run([
+              candidate({ documentNumber: filtered, passedFilter: false }),
+            ]),
+          ),
+        ).toHaveLength(0);
+
+        const merged = uniqueNumber();
+        track(merged);
+        await run([candidate({ documentNumber: merged })]);
+        const second = await run([
+          candidate({
+            source: LEGAL_DISCOVERY_SOURCES.vbpl,
+            documentNumber: merged,
+            sourceUrl:
+              "https://vbpl.vn/van-ban/chi-tiet/x--11111111-2222-3333-4444-555555555555",
+          }),
+        ]);
+        expect(await emailRows(second)).toHaveLength(0);
+
+        const inLibrary = uniqueNumber();
+        track(inLibrary);
+        await seedLibraryDocument({
+          title: "Đã có trong thư viện",
+          documentId: `nghi-dinh-so-${keyOf(inLibrary).toLowerCase()}-ve-mot-viec`,
+          sourceUrl: `https://congbao.chinhphu.vn/van-ban/lib-${randomUUID()}.htm`,
+        });
+        expect(
+          await emailRows(
+            await run([candidate({ documentNumber: inLibrary })]),
+          ),
+        ).toHaveLength(0);
+      });
+
+      it("enqueues nothing for a backfill page", async () => {
+        await seedUser("admin");
+        const before = await prisma.legalDiscoveryJobState.findFirst({
+          where: { source: "VBPL", jobKind: "BACKFILL" },
+        });
+        const number = uniqueNumber();
+        track(number);
+        try {
+          const correlationId = await run(
+            [
+              candidate({
+                source: LEGAL_DISCOVERY_SOURCES.vbpl,
+                documentNumber: number,
+                sourceUrl:
+                  "https://vbpl.vn/van-ban/chi-tiet/y--11111111-2222-3333-4444-555555555555",
+              }),
+            ],
+            {
+              source: LEGAL_DISCOVERY_SOURCES.vbpl,
+              jobKind: LEGAL_DISCOVERY_JOB_KINDS.backfill,
+              fromCursor: before?.cursor ?? null,
+              nextCursor: "1",
+            },
+          );
+          expect(await emailRows(correlationId)).toHaveLength(0);
+          expect(
+            await prisma.legalDiscoveryCandidate.count({
+              where: { candidateKey: keyOf(number) },
+            }),
+          ).toBe(1);
+        } finally {
+          if (!before)
+            await prisma.legalDiscoveryJobState.deleteMany({
+              where: { source: "VBPL", jobKind: "BACKFILL" },
+            });
+        }
+      });
+
+      it("emails a filtered-out candidate that a second sighting promotes to reviewable", async () => {
+        const admin = await seedUser("admin");
+        const number = uniqueNumber();
+        const key = track(number);
+        await run([candidate({ documentNumber: number, passedFilter: false })]);
+        const correlationId = await run([
+          candidate({
+            source: LEGAL_DISCOVERY_SOURCES.vbpl,
+            documentNumber: number,
+            sourceUrl:
+              "https://vbpl.vn/van-ban/chi-tiet/z--11111111-2222-3333-4444-555555555555",
+          }),
+        ]);
+        const rows = await emailRows(correlationId);
+        const mine = rows.find((r) => r.recipientUserId === admin);
+        expect(mine?.candidateIds).toEqual([await candidateId(key)]);
+      });
+
+      it("rolls the email rows back together with the page when the audit write fails", async () => {
+        await seedUser("admin");
+        const failing = new LegalDiscoveryIngestionService(
+          prisma,
+          {
+            writeInTx: () => Promise.reject(new Error("audit unavailable")),
+          } as unknown as AuditWriterService,
+          {} as never,
+          new OutboxRepository(prisma),
+        );
+        const number = uniqueNumber();
+        track(number);
+        const correlationId = randomUUID();
+        correlationIds.push(correlationId);
+        await expect(
+          failing.recordPage({
+            source: SOURCE,
+            jobKind: DISCOVER,
+            candidates: [candidate({ documentNumber: number })],
+            nextCursor: "2026-12-09",
+            correlationId,
+          }),
+        ).rejects.toThrow("audit unavailable");
+        expect(await emailRows(correlationId)).toHaveLength(0);
+      });
+
+      it("stores candidates without error and enqueues no email when no admin exists", async () => {
+        const baseline = await prisma.user.count({
+          where: {
+            role: toPrismaAuthUserRole(AUTH_USER_ROLES.admin),
+            accessStatus: toPrismaUserAccessStatus(USER_ACCESS_STATUSES.active),
+          },
+        });
+        const number = uniqueNumber();
+        const key = track(number);
+        const correlationId = await run([
+          candidate({ documentNumber: number }),
+        ]);
+        expect(await emailRows(correlationId)).toHaveLength(baseline);
+        expect(await candidateId(key)).toEqual(expect.any(String));
+      });
     });
 
     it("records the system actor on the page audit event", async () => {
