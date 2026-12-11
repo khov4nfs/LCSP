@@ -33,6 +33,7 @@ import {
 } from "../../config/admin-ai-configuration.config";
 import Link from "next/link";
 import { useAdminModelPricingOverviewQuery } from "@/lib/api/admin-pricing-queries";
+import { PRICING_ASSIGNMENT_STATUSES } from "@lcsp/contracts/billing";
 import { AdminPricingPage } from "./admin-pricing-page";
 import { AdminAiSelect } from "../molecules/admin-ai-fields";
 import { AdminAiConnectionFields } from "../molecules/admin-ai-connection-fields";
@@ -96,7 +97,7 @@ export function AdminAiConfigurationForm({
   const selectedModels = useWatch({ control: form.control, name: "models" });
   const selectedRoles = useWatch({ control: form.control, name: "roles" });
   const pricingOverview = useAdminModelPricingOverviewQuery({
-    status: "ACTIVE",
+    status: PRICING_ASSIGNMENT_STATUSES.active,
   });
   // Why: Surface active tariff coverage directly inside the Roles tab so admins see missing tariffs before saving.
   const activeTariffModels = new Set(
