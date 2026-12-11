@@ -5,6 +5,7 @@ neither a model nor customer data may select or include a file.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,24 @@ def packaged_skill_mirror(root: Path, source_id: str) -> Path | None:
     return path
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Business purpose: Prevent duplicate keys from silently overriding instruction authority.
+
+    Business rules:
+    - Every JSON key has exactly one owner within its object.
+    Execution flow:
+    1. Convert ordered key/value pairs into a dictionary only when all keys are unique.
+    Failure cases:
+    - Duplicate keys raise a stable instruction format error.
+    Side effects:
+    - Pure validation; no file writes or runtime mutations.
+    """
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_JSON_DUPLICATE_KEY")
+    return result
+
+
 def compose_instruction_asset(
     root: Path, row: dict[str, Any], locale: str, *, mirror_key: str,
     verify_mirror: bool = True,
@@ -48,6 +67,7 @@ def compose_instruction_asset(
     - Existing atomic entries retain their original path; composed entries must match their
       compatibility mirror exactly before a runtime or compiler can consume them.
     - No interpolation, dynamic inclusion, user input, or ordering by filesystem enumeration.
+    - JSON catalog fragments must assemble into one nonempty object with unique keys.
 
     Execution flow:
     1. Resolve the registered mirror path and validate the declared module list.
@@ -100,6 +120,19 @@ def compose_instruction_asset(
             raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_EMPTY")
         parts.append(content)
     assembled = "".join(parts)
+    # Catalog fragments are exact ordered slices of a single JSON object. Parse
+    # the complete object before accepting or regenerating any mirror.
+    format_key = "englishModuleFormat" if locale == "en" else "vietnameseModuleFormat"
+    module_format = row.get(format_key, "TEXT")
+    if module_format == "JSON_OBJECT":
+        try:
+            parsed = json.loads(assembled, object_pairs_hook=_unique_json_object)
+        except (ValueError, TypeError) as error:
+            raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_JSON_INVALID") from error
+        if not isinstance(parsed, dict) or not parsed:
+            raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_JSON_INVALID")
+    elif module_format != "TEXT":
+        raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_FORMAT_INVALID")
     if verify_mirror:
         # Runtime, compiler and packaged skill loader must observe the same approved bytes.
         package = packaged_skill_mirror(root, identity) if locale == "en" else None

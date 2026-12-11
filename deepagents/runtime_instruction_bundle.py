@@ -232,6 +232,10 @@ def _load_registered_instruction_assets() -> tuple["ApprovedEnglishRuntimeBundle
         source_id = _required_string(row.get("sourceId"), "INSTRUCTION_ENTRY_ID_INVALID")
         if source_id in entries:
             raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_DUPLICATE")
+        # The production inventory is entirely canonical-module owned; a removed
+        # declaration must not fall back to a generated mirror as instruction authority.
+        if not row.get("englishModules") or not row.get("vietnameseModules"):
+            raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_BILINGUAL_PAIR_REQUIRED")
         try:
             # Assemble the registered modules before overlays and run-local snapshot hashing.
             origin = compose_instruction_asset(ROOT, row, "vi", mirror_key="vietnameseSourcePath")
