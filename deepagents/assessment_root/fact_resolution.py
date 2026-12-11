@@ -684,7 +684,9 @@ def is_repository_observable_question(
     attempts_text = " ".join(resolution_attempts).lower()
     # External/legal facts remain external even if investigation notes mention
     # a code path. Never let wording in attempted searches override materiality.
-    category = classify_fact_category(combined)
+    # An intended workflow describes how people should use the feature. Other technical
+    # terms in the question still require investigation of the actual implementation.
+    category = classify_fact_category(combined_lower.replace("intended workflow", ""))
     if category in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"]):
         return False
     if any(m in combined_lower for m in _CODE_WIRING_MARKERS):
@@ -714,6 +716,32 @@ _NON_MATERIAL_IMPACT_MARKERS = (
 )
 
 
+# Assessment evaluates the pinned software. Do not turn missing live operations or external
+# records into an interview. Match what the question asks for, not words in the legal anchor.
+_OUTSIDE_REPOSITORY_QUESTION = re.compile(
+    r"\b(?:deploy(?:ed|ment)|go[ -]?live|live override|prod(?:uction)? rollout)\b"
+    r"|\b(?:in production|(?:live|production) (?:process|workflow|environment|instance|login[ -]logs?))\b"
+    r"|\b(?:triển khai|đã đưa vào vận hành|môi trường (?:thực tế|đang chạy)|bản đang chạy)\b"
+    # Past exposure to real users is an operational fact even when deployment is unnamed.
+    r"|\b(?:rolled out|released|enabled) (?:\w+ ){0,5}(?:customers|real users|the public)\b"
+    r"|\bđã (?:bật|mở|cung cấp) (?:\w+ ){0,5}(?:khách hàng thật|người dùng thật)\b"
+    r"|\b(?:report(?:ed)? (?:\w+ ){0,3}(?:harm|damage|incidents?)|incident reports?)\b"
+    r"|\b(?:báo cáo|ghi nhận) (?:\w+ ){0,3}(?:sự cố|thiệt hại)\b"
+    r"|\b(?:experienced|suffered) (?:\w+ ){0,3}(?:losses|harm|damages?|outages?)\b"
+    r"|\b(?:gặp lỗi|bị lỗi) (?:\w+ ){0,4}(?:thiệt hại|tổn thất|gián đoạn)\b"
+    # Regulator correspondence is external; the feature's intended audience or output can still be relevant.
+    r"|\b(?:issued (?:notice|documents?|determination|a written)|audit certificates?|"
+    r"(?:regulatory|dpia) (?:filing|registration)|supervisory authority)\b"
+    r"|\b(?:regulator(?:y authority)? [^?.!]{0,60}(?:written notice|signed letter)|"
+    r"signed (?:regulator|regulatory|government) (?:letter|notice|decision))\b"
+    r"|\b(?:outside (?:this|the) repository|ngoài (?:repo|kho mã)|"
+    r"cơ quan quản lý đã (?:ban hành|thông báo|xếp loại)|"
+    r"công văn (?:của|từ) cơ quan (?:nhà nước|quản lý)|"
+    r"văn bản (?:đã |được )?(?:ban hành|gửi|ký|công bố))\b",
+    re.IGNORECASE,
+)
+
+
 # shortcut: catches explicit verdict phrasing, extend with reviewed examples when paraphrases escape.
 _AUDIT_JUDGMENT_QUESTION = re.compile(
     r"\b(?:has|is|was) (?:this|the|your) (?:ai )?system (?:been )?"
@@ -728,9 +756,17 @@ _AUDIT_JUDGMENT_QUESTION = re.compile(
     r"|\b(?:quy định|nghĩa vụ|điều khoản) này có áp dụng\b"
     r"|\bhệ thống (?:này |của bạn )?có tuân thủ (?:quy định|nghĩa vụ|điều khoản)\b"
     r"|\bbạn (?:đánh giá|xếp|chọn) (?:mức độ |mức )?rủi ro\b"
-    # Asking how serious an effect could be is the impact judgment itself.
-    r"|\b(?:thiệt hại|tổn hại|ảnh hưởng|rủi ro) (?:đáng kể|nghiêm trọng)\b"
-    r"|\bsignificant(?:ly)? (?:harm|damage|impact|risk|affect)",
+    # Match a request to classify the subject while allowing a question about an issued determination.
+    r"|\b(?:which|what) (?:statutory |legal )?risk (?:category|class|tier|level) "
+    r"(?:does [^?.!]{1,60} (?:fall into|belong to)|is [^?.!]{1,60} in|(?:should|would) (?:we|you) (?:assign|record|use))\b"
+    r"|\b(?:which|what) (?:compliance|legal) (?:verdict|classification|conclusion) (?:should|would|do) (?:we|you)\b"
+    r"|\b(?:thuộc|xếp vào) (?:nhóm|mức|loại) rủi ro nào(?=\s*(?:theo (?:luật|quy định)\b|[?.!]?\s*$))"
+    # Require a hypothetical effect, so a polite modal asking for a past report stays factual.
+    r"|\b(?:có thể|có khả năng) (?:(?:gây(?: ra)?|dẫn đến) [^?.!]{0,60})?"
+    r"(?:thiệt hại|tổn hại|ảnh hưởng|rủi ro) (?:đáng kể|nghiêm trọng)\b"
+    r"|\b(?:can|could|would|might) [^?.!]{0,80}\b(?:"
+    r"(?:cause|pose|lead to|result in) significant (?:harm|damage|impact|risk)|"
+    r"significantly (?:harm|damage|impact|affect))\b",
     re.IGNORECASE,
 )
 
@@ -740,8 +776,12 @@ _JUDGMENT_ELICITING_QUESTION = re.compile(
     r"|\bin your (?:opinion|view|judg(?:e)?ment|assessment|estimation)\b"
     r"|\bwould you (?:classify|consider|categori[sz]e|rate|deem)\b"
     r"|\bdo you agree\b"
-    r"|\bplease confirm (?:that )?(?:the |this |your )?(?:ai )?"
-    r"(?:system|rule|obligation|conclusion|assessment|finding|classification|risk)\b"
+    # Match a request to confirm a conclusion separately from the repository-scope check.
+    r"|\bplease confirm (?:that )?(?:the |this |your )?(?:audit )?"
+    r"(?:conclusion|finding|classification|verdict|risk (?:rating|classification|level))\b"
+    r"|\bplease confirm (?:that )?[^?.!]{0,100}\b(?:high[- ]risk|(?:is|are) (?:not )?(?:non[- ]?)?compliant|"
+    r"complies with|meets (?:the |this )?(?:legal |statutory )?(?:requirement|obligation)|"
+    r"(?:applies to|is applicable to|is subject to))\b"
     r"|\b(?:is|are) (?:this|the|your) (?:ai )?(?:system|use case|use|deployment|application|service|activity) "
     r"(?:considered|regarded|deemed|classified|categori[sz]ed|designated|treated) (?:as|to be)\b"
     r"|\bdoes (?:this|the|your) (?:ai )?(?:system|use case|application|service) "
@@ -818,19 +858,19 @@ def evaluate_hitl_necessity(
       (2) repository observability (including structural source/symbol evidence),
       (3) materiality to an anchored criterion or applicability condition, and
       (4) material & unresolved external facts.
-    - Root owns applicability, compliance, and risk judgments. External facts, including
-      the existence of a specific official determination, can still qualify.
+    - Root owns applicability, compliance, and risk judgments. Only decisive product intent
+      can qualify for human clarification. Actual operations and outside records are out of scope.
 
     Execution flow:
     1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
     2. Reject questions that delegate an audit judgment to the customer, including ones that copy the
        anchored legal condition or criterion back to them.
-    3. Check repository observability (semantic category + structural source citations in attempts/evidence).
+    3. Reject outside-scope requests and check repository observability against scoped evidence.
     4. Check already-established facts via canonical proposition identity + lexical overlap.
     5. Otherwise allow native HITL.
 
     Failure cases:
-    - Delegated judgments, non-material, repo-observable, or duplicate requests return allow_hitl=False with structured disposition.
+    - Outside-scope, delegated, non-material, repo-observable, and duplicate requests are refused.
 
     Side effects:
     - None: pure necessity evaluation.
@@ -846,8 +886,8 @@ def evaluate_hitl_necessity(
             reason="Human request lacks material impact on an anchored criterion or applicability condition.",
         )
 
-    # Check the customer question alone: the legal anchor may legitimately name a risk class.
-    normalized_question = " ".join(question.split())
+    # Legal anchors can mention outside duties. Classify the words the customer is asked to answer.
+    normalized_question = " ".join(unicodedata.normalize("NFC", question).split())
     if (
         _AUDIT_JUDGMENT_QUESTION.search(normalized_question)
         or _JUDGMENT_ELICITING_QUESTION.search(normalized_question)
@@ -861,10 +901,23 @@ def evaluate_hitl_necessity(
                 "Root must determine applicability, compliance and risk from pinned law and evidence; the "
                 "customer is never asked to judge their own system and rewording this question does not help. "
                 "Decide the element yourself from what the system does in the repository (product purpose, users, "
-                "inputs, outputs, downstream actions, deployment) and accepted business facts, then record "
+                "inputs, outputs and downstream actions) and accepted business facts, then record "
                 "ESTABLISHED or REFUTED with that evidence. Ask only for a plain business fact the repository "
                 "cannot show, in everyday words; if nothing settles an applicability condition, presume it holds "
                 "and start that rationale with 'Assumption:'."
+            ),
+        )
+
+    requested_fact = " ".join(unicodedata.normalize("NFC", unresolved_fact).split())
+    if _OUTSIDE_REPOSITORY_QUESTION.search(f"{normalized_question} {requested_fact}"):
+        return HITLNecessityResult(
+            allow_hitl=False,
+            disposition="CONTINUE_ASSESSMENT",
+            code="OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE",
+            reason=(
+                "Continue from the pinned Assessment Rule and repository evidence. Actual deployment, "
+                "reported incidents and outside records are outside this source-code assessment. "
+                "If a required criterion still lacks evidence, record NOT_DETERMINED and the evidence gap."
             ),
         )
 
@@ -876,7 +929,7 @@ def evaluate_hitl_necessity(
             reason=(
                 "Trace the pinned implementation from entrypoint to the consequential effect. "
                 "Check the final writer, authorization, approval gates, branch configuration and bypasses. "
-                "Ask only about an explicit material off-repository fact that the trace cannot establish."
+                "Ask only for missing product intent about the assessed feature when it would change the result."
             ),
         )
 

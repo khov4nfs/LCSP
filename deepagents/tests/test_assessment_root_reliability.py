@@ -279,7 +279,8 @@ def test_captured_genuine_packet_can_be_reinvestigated_then_pause_for_human_fact
         "legalRequirements": [dict(basis[0])], "contextRelations": [],
     }
     client.legal_texts[(source["documentId"], source["locator"])] = source
-    plan = [{"content": "Establish actual operator and deployment facts before revising the original packet", "status": "in_progress"}]
+    # Keep the captured decision immutable while testing an allowed question about product intent.
+    plan = [{"content": "Clarify the intended audience and use of the AI output", "status": "in_progress"}]
     model = RootScriptedModel(responses=[
         _call("get_assessment_context", {}, "reload"),
         _call("get_rule_decision", {"assessment_rule_id": rule_id}, "original"),
@@ -288,9 +289,9 @@ def test_captured_genuine_packet_can_be_reinvestigated_then_pause_for_human_fact
         _call("write_todos", {"todos": plan}, "plan"),
         _call("open_human_request", {
             "assessment_rule_id": rule_id, "criterion_ids": [criterion_id],
-            "question": "Who operates the service, and has it been put into actual use?",
-            "unresolved_fact": "Actual operator and deployment facts",
-            "decision_impact": ["Determines which source-stated actor and activity need investigation"],
+            "question": "Who is the intended user of the AI output, and what are they expected to do with it?",
+            "unresolved_fact": "Intended audience and use of the AI output",
+            "decision_impact": ["Determines the intended use to compare with the selected criterion"],
             "resolution_attempts": ["Re-read the original decision, its evidence-backed description and the pinned provision"],
         }, "human"),
     ])

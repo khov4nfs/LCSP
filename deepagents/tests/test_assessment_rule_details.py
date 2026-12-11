@@ -541,6 +541,48 @@ def _detail_request(rule_ids, *, request_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa
             "selectedRuleIds": list(rule_ids)}
 
 
+@pytest.mark.parametrize("large", [False, True])
+def test_rule_batch_uses_one_authorized_read_and_bounds_the_combined_reply(tmp_path, large):
+    client = RuleDetailClient(large=large)
+    first = client.rule_set_override["assessmentRules"][0]
+    client.rule_set_override["assessmentRules"] += [
+        {**first, "assessmentRuleId": "ER-2"}, {**first, "assessmentRuleId": "ER-3", "concept": "Denied rule"},
+    ]
+    client.current_context["auditRequest"] = _detail_request(["ER-1", "ER-2"])
+    tools = _tools(_run(tmp_path, client))
+    client.calls.clear()
+
+    result = json.loads(tools["get_assessment_rule"].invoke({"assessment_rule_ids": ["ER-1", "ER-2", "ER-3"]}))
+
+    assert result["ok"] is True
+    assert [kind for kind, _ in client.calls] == ["context", "rule_set"]
+    allowed_first, allowed_second, denied = result["rules"]
+    assert denied == {"ok": False, "assessmentRuleId": "ER-3", "code": "RULE_NOT_IN_AUDIT_REQUEST"}
+    assert len(json.dumps(result, ensure_ascii=False).encode()) <= 16_384
+    if large:
+        assert allowed_first["detailRequired"] and allowed_second["detailRequired"]
+        detail = json.loads(tools["get_assessment_rule_detail"].invoke({
+            "assessment_rule_id": "ER-2", "detail_token": allowed_second["detailToken"],
+            "pointer": "/assessmentRule/assessmentRuleId",
+        }))
+        assert detail["detail"]["value"] == "ER-2"
+    else:
+        assert allowed_first == client.expected_payload()
+        assert allowed_second["assessmentRule"]["assessmentRuleId"] == "ER-2"
+
+
+def test_rule_batch_never_fetches_rules_for_an_entirely_unauthorized_selection(tmp_path):
+    client = RuleDetailClient()
+    client.current_context["auditRequest"] = _detail_request(["ER-1"])
+    tools = _tools(_run(tmp_path, client))
+    client.calls.clear()
+
+    result = json.loads(tools["get_assessment_rule"].invoke({"assessment_rule_ids": ["ER-2", "ER-3"]}))
+
+    assert all(row["code"] == "RULE_NOT_IN_AUDIT_REQUEST" for row in result["rules"])
+    assert client.calls == [("context", None)]
+
+
 @pytest.mark.parametrize("patch", [
     {"requestId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"},
     {"scopeMode": "FULL_RULE_SET"},

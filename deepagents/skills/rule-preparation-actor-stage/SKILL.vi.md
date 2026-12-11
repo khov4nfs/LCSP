@@ -1,6 +1,6 @@
 ---
 name: rule-preparation-actor-stage
-description: Phân loại actor và giai đoạn nghĩa vụ pháp lý cho development-only rule catalog.
+description: Phân biệt chủ thể, hành vi chịu điều chỉnh và giai đoạn trách nhiệm theo nguồn luật đã pin.
 ---
 # Phân loại chủ thể và giai đoạn — Preparation
 
@@ -25,7 +25,7 @@ Không bãi bỏ/đánh NOT_APPLICABLE, không dùng NO_REQUIREMENT cho một du
 
 ## Quy tắc bỏ qua hoàn toàn phần chỉ liên quan deployment
 
-Trong bản projection DEVELOPMENT_ONLY, không đưa Điều/Khoản/Điểm, AssessmentRule hoặc đoạn context chỉ dành cho deploy, production operation, sử dụng hay quản lý nhà nước. Nếu một khoản trộn nhiều chủ thể thì phải tách từng hành vi; chỉ bỏ nhánh non-development, giữ nhánh developer có căn cứ.
+Tách các chủ thể và hành vi trong cùng điều khoản. Giữ mọi nghĩa vụ trong inventory và xác định riêng hành vi hệ thống có thể kiểm chứng, hành vi bên ngoài và quan hệ phụ thuộc thực sự được nguồn luật xác lập.
 
 Việc chung số Điều hoặc chung chủ đề không phải quan hệ material. Ngoại lệ phải được xác minh cùng nguồn/quan hệ hướng, chỉ giữ predicate tối thiểu. Full legal ledger và validation không được cắt.
 

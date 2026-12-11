@@ -1,5 +1,25 @@
 # Lessons Learned — Working Index
 
+### [2026-12-11] [ASSESSMENT/GROUPED-RULE-READS] Combine work inside one governed read
+- **Context / Symptom**: Reading several rules repeated the whole case and Rule Set retrieval. Rule submission immediately requested the same case context again.
+- **Root Cause**: The tool was single-rule only and reused a helper that always reloaded context. Compaction consumed only single-rule packets.
+- **Resolution & Invariant**: Read selected rules as a bounded group using fresh authority for that tool call. Preserve each successful rule's citation and detail pointer through compaction. Never reuse the legal projection across tool calls, since a rule's source metadata can change without changing its public version.
+
+### [2026-12-11] [ASSESSMENT/HITL-PARAPHRASES] Distinguish actual events from intended product use
+- **Context / Symptom**: A source-repository ground-check found six indirect phrasings that opened out-of-scope questions and two intended-use phrasings that were wrongly rejected.
+- **Root Cause**: The guard relied on explicit deployment and incident terms, while bare authority and notice terms also appeared in questions about product audiences and outputs.
+- **Resolution & Invariant**: Test paraphrases that describe actual release, experienced harm and issued correspondence, including Vietnamese wording. Preserve intended audience and generated-output questions as positive controls. Treat these tests as scoped regressions rather than evidence of complete language coverage.
+
+### [2026-12-11] [ASSESSMENT/REPOSITORY-QUESTION-SCOPE] Use the selected rule and clarify product intent
+- **Context / Symptom**: Root guidance postponed questions about actual deployment and outside records, then allowed asking them later. It also directed a fresh reading of the law before every verdict.
+- **Root Cause**: The runtime instructions and question gate treated missing external operations as eligible assessment inputs and gave normalized Assessment Rule context a secondary role.
+- **Resolution & Invariant**: Start from the pinned Assessment Rule and the customer's pinned repository. Open the exact legal provision only for a decision-relevant gap. Ask for missing intended users, workflow or output use only when decisive. Do not persist questions about deployment, reported incidents, issued external records or delegated judgments. Record evidence gaps and proceed.
+
+### [2026-12-11] [ASSESSMENT/MULTI-RULE-TURNS] Separate provenance validation from model review
+- **Context / Symptom**: Normal metered runs invoked an extra model review for each rule. Strict evidence checks depended on whether that reviewer was installed.
+- **Root Cause**: Graph construction enabled model review through the metering flag, and decision tools used the optional judge as the authority signal.
+- **Resolution & Invariant**: Run read-only investigations concurrently within the researcher quota. Allow distinct rule submissions in one decision-only turn and serialize their writes under current revision checks. Require authoritative evidence separately from optional evaluation-only model review.
+
 ### [2026-12-06] [BILLING/INTENTIONAL-FREE-BUCKETS] Blank secondary prices mean no charge
 - **Context / Symptom**: The owner explicitly defines an unset cache/reasoning price as intentionally free, rather than incomplete pricing requiring reconciliation.
 - **Root Cause**: Shared calculators, validation and settlement treated missing secondary rates or legacy UNSUPPORTED buckets as errors; the TTL form also required every override price.
@@ -904,8 +924,18 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Let `LegalProvisionHeading` own the reader's `Điều / Khoản / Điểm` rendering (eliminating duplicate parent queries), and back `ProvisionSearch` with full-document backend `search` across both active library and assessment-pinned chunk endpoints, skipping locator page-jumping and keeping the search input mounted while searching.
 - **Verification**: Web JSDOM and NestJS Jest unit tests reproduced both failures (RED) and pass (GREEN), and the Chromium Playwright smoke test verified both assessment-pinned and direct `/laws` flows.
 
+### [2026-12-10] [ASSESSMENT/VERIFIER] Use rule pins and verified document coordinates
+- **Root cause**: The verifier overlaid a fixed activity label on the pinned rule and dropped document provenance when projecting the reviewed excerpt.
+- **Invariant**: Determine legal scope from authorized rule context. Send only accepted, referenced document excerpts with their reverified original locator, original digest, excerpt digest, extractor and snapshot. Reject divergent coordinates before review.
+- **Verification**: The native submission regression reproduced the hardcoded scope and accepted mismatched original coordinate. It now checks the complete projected evidence and blocks altered coordinate, hash, extractor and snapshot values before the judge is called.
+
 ### [2026-12-10] [API-OUTBOX/HITL-EMAIL] Lease outbox delivery outside DB transactions and suppress duplicate waiting-round emails
 - **Context / Symptom**: Customers continued receiving duplicate HITL notification emails for the same Assessment even after `LCSP-440` added outbox coalescing and `PENDING`/`FAILED` queue suppression.
 - **Root Cause**: First, `OutboxPublisherService` invoked external SMTP I/O inside `withPendingBatchByEventType` (Prisma's default 5s interactive `$transaction`); any slow SMTP call triggered a transaction timeout rollback after email delivery had already succeeded, reverting `OutboxMessage` to `PENDING` for immediate re-send. Second, once an email transitioned to `PUBLISHED`, `hasPendingEventForAggregate` no longer detected it, so subsequent `open_human_request` batches or races with a new `batchKey` while the owner still had unanswered `OPEN` notifications (and no `HUMAN_ANSWER_RECORDED` audit event) queued and sent another email.
 - **Resolution & Invariant**: Lease eligible `humanInputEmail` rows in a short transaction via `OutboxRepository.claimPendingBatchByEventType`, invoke SMTP outside any DB transaction, and finalize `PUBLISHED` (clearing temporary lease fields) in a separate short transaction. Enforce a shared waiting-round guard (`findBlockingPublishedHumanInputEmail`) at both enqueue and delivery time so at most one HITL notification email is sent per Assessment waiting round until the customer records `HUMAN_ANSWER_RECORDED`.
 - **Verification**: RED/GREEN Jest unit tests in `outbox.repository.spec.ts`, `outbox-publisher.service.spec.ts`, `prisma-notifications.repository.spec.ts`, and `human-request-email-delivery.service.spec.ts`, plus `tsc -b`, ESLint, `check:business-logic-docs`, `check:contracts`, and `check:imports`.
+
+### [2026-12-11] [EVAL/P18] Preserve historical scores when question policy changes
+- **Root cause**: The legacy P18 scripts expected a new interrupt for deployment facts, including after an irrelevant or no-fact answer. The current question gate declines those requests.
+- **Invariant**: Keep historical fixtures and their gold scoring immutable. Check the current guard's rejection code and absence of a new persisted request, decision or report. Resume traces start at the checkpoint, so the original source search can precede the resumed trace.
+- **Verification**: Four P18 tests reproduced the mismatch before the change. All 15 P18 tests and 59 Assessment question regressions passed, with the holdout fixture matching the Git blob at HEAD.

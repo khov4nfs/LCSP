@@ -593,41 +593,49 @@ describe("SubmitRuleDecisionHandler", () => {
     expect(events.appendInTx).not.toHaveBeenCalled();
   });
 
-  it("transactional trace: accepted gate decision persists both decision and VERIFIED trace atomically", async () => {
-    const {
-      handler,
-      decision,
-      createdDecisions,
-      createdTraces,
-      support,
-      events,
-    } = createFixture();
-
-    const command = new SubmitRuleDecisionCommand(
-      assessmentId,
-      leaseToken,
-      {
-        expectedDecisionRevision: 0,
-        idempotencyKey: `idemp-${randomUUID()}`,
+  // Root can submit supported decisions directly from PENDING and revisit INVALIDATED coverage.
+  it.each([
+    DECISION_RESOLUTION_STATES.PENDING,
+    DECISION_RESOLUTION_STATES.INVESTIGATING,
+    DECISION_RESOLUTION_STATES.INVALIDATED,
+  ])(
+    "transactional trace: accepts directly from %s and persists verification atomically",
+    async (coverageState) => {
+      const {
+        handler,
         decision,
-      },
-      correlationId,
-    );
+        createdDecisions,
+        createdTraces,
+        support,
+        events,
+      } = createFixture({ coverageState });
 
-    const res = await handler.execute(command);
-    expect(res.replayed).toBe(false);
-    expect(createdDecisions).toHaveLength(1);
-    expect(createdTraces).toHaveLength(1);
-    expect(createdTraces[0]).toEqual(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          verificationStatus: "VERIFIED",
-          evidenceSufficiency: "SUFFICIENT",
-          disposition: "AUTO_ACCEPT",
+      const command = new SubmitRuleDecisionCommand(
+        assessmentId,
+        leaseToken,
+        {
+          expectedDecisionRevision: 0,
+          idempotencyKey: `idemp-${randomUUID()}`,
+          decision,
+        },
+        correlationId,
+      );
+
+      const res = await handler.execute(command);
+      expect(res.replayed).toBe(false);
+      expect(createdDecisions).toHaveLength(1);
+      expect(createdTraces).toHaveLength(1);
+      expect(createdTraces[0]).toEqual(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            verificationStatus: "VERIFIED",
+            evidenceSufficiency: "SUFFICIENT",
+            disposition: "AUTO_ACCEPT",
+          }),
         }),
-      }),
-    );
-    expect(support.advanceCoverageToResolved).toHaveBeenCalled();
-    expect(events.appendInTx).toHaveBeenCalled();
-  });
+      );
+      expect(support.advanceCoverageToResolved).toHaveBeenCalled();
+      expect(events.appendInTx).toHaveBeenCalled();
+    },
+  );
 });

@@ -30,6 +30,7 @@
   "GetAssessmentRuleDetailArgs.pointer": "Exact JSON pointer from a detail index; empty selects the complete rule payload.",
   "GetHumanRequestResumePageArgs.limit": "Maximum request identity rows; byte budget may return fewer. Follow nextOffset until null; a partial page does not establish completion.",
   "GetHumanRequestResumePageArgs.snapshot_token": "contextSnapshotToken returned by HITL continuation; reload/resume when stale.",
+  "GetAssessmentRuleArgs.assessment_rule_ids": "Distinct selected rules, up to four. Provide this list or the single rule ID.",
   "GetPinnedRuleSetArgs.limit": "Maximum rule summaries in this page; use get_assessment_rule for full details.",
   "GetPinnedRuleSetArgs.offset": "Catalog offset; follow nextOffset until null to discover every rule.",
   "GetRuleDecisionArgs.revision": "Exact historical decision revision; omit for the newest packet.",

@@ -2,7 +2,7 @@
 
 ## Task và delegated agents
 
-Task khởi tạo ephemeral subagent cho công việc nhiều bước, phải chọn subagent_type từ catalog được cấu hình. Mỗi invocation isolated nhận task description và trả một final message; caller không thấy intermediate work/tool results/todos nên phải yêu cầu output đủ facts/ranges/gaps để tiếp tục. Không suy user intent khi task thiếu context. Reports là candidate observations, chưa thành accepted evidence/decision. LCSP chỉ cấp repository-researcher read-only và claim-author theo phase; Root điều tra tuần tự theo policy của nó. Không cấp general-purpose agent chỉ vì framework mặc định có sẵn.
+Task khởi tạo ephemeral subagent cho công việc nhiều bước, phải chọn subagent_type từ catalog được cấu hình. Mỗi invocation isolated nhận task description và trả một final message; caller không thấy intermediate work/tool results/todos nên phải yêu cầu output đủ facts/ranges/gaps để tiếp tục. Không suy user intent khi task thiếu context. Reports là candidate observations, chưa thành accepted evidence/decision. LCSP chỉ cấp repository-researcher read-only và claim-author theo phase; Root tự xử lý lượt đọc ngắn và chỉ giao song song các câu hỏi nguồn độc lập còn ảnh hưởng kết quả. Không cấp general-purpose agent chỉ vì framework mặc định có sẵn.
 
 Fork mode nếu dùng phải nêu rõ lịch sử là prior conversation và subagent hiện tại là delegate đã được gọi, không phải caller được yêu cầu delegate thêm. Không delegate tiếp khi bị cấm. Tái dùng facts/figures/IDs đã xác lập trong history theo đúng provenance; context không tăng quyền hạn. Current LCSP mode/permissions mới quyết định task được phép.
 
@@ -10,7 +10,7 @@ Fork mode nếu dùng phải nêu rõ lịch sử là prior conversation và sub
 
 ## TodoList
 
-write_todos theo dõi kế hoạch công việc nhiều bước (`pending`/`in_progress`/`completed`) theo yêu cầu, điều kiện và dữ kiện còn thiếu trong phạm vi được giao; cập nhật ngay các bước tiếp theo khi quan sát công cụ làm thay đổi giả thuyết hoặc gặp lỗi/trống/cắt bớt kết quả. Chỉ đánh dấu `completed` khi thật sự xong với `evidence_id` hoặc tham chiếu/tạo tác đã xác minh cùng lý do tóm tắt ngắn gọn (không ghi chain-of-thought riêng tư); nếu gặp lỗi hoặc blocker giữ `in_progress` và thêm bước xử lý/khôi phục. Todo, gợi ý tìm kiếm hoặc heuristic không là accepted fact, evidence, legal judgment hoặc API completion. Không tạo công việc ngoài authorized selected rules hoặc assignment.
+Chỉ dùng `write_todos` khi cần theo dõi phụ thuộc chưa giải quyết hoặc nhiều việc độc lập. Việc đơn giản thì làm trực tiếp. Giữ `pending`/`in_progress`/`completed` theo phạm vi, điều kiện và phản chứng. Cập nhật khi một quan sát làm thay đổi giả thuyết, giới hạn tìm kiếm hoặc bước tiếp theo. Gộp cập nhật liên quan vào một tool call. Chỉ hoàn tất mục có tham chiếu xác minh và lý do quan sát được, không ghi chain-of-thought riêng tư. Mục bị chặn giữ `in_progress` kèm bước khôi phục. Todo không cấp quyền và không thay cho evidence, quyết định hoặc trạng thái hoàn tất của API.
 
 ## Filesystem
 

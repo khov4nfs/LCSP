@@ -1,5 +1,6 @@
 """Provider-free instruction wiring regression; not a semantic accuracy benchmark."""
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,18 @@ from runtime_instruction_bundle import production_runtime_bundle, registered_ins
 pytestmark = pytest.mark.production_instruction_bundle
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_registered_model_instructions_do_not_expose_legacy_scope_modes():
+    entries = json.loads((ROOT / "instructions/inventory.json").read_text(encoding="utf-8"))["entries"]
+    active = production_runtime_bundle(fresh=True)
+    mode = re.compile(r"\b(?:FULL_SOURCE|DEVELOPMENT_ONLY)\b", re.IGNORECASE)
+
+    # Check the resolved English runtime as well as the registered Vietnamese sources.
+    for entry in entries:
+        source_id = entry["sourceId"]
+        assert mode.search(active.instruction(source_id)) is None, source_id
+        assert mode.search((ROOT / entry["vietnameseSourcePath"]).read_text(encoding="utf-8")) is None, source_id
 
 
 def _norm_ws(text: str) -> str:
@@ -37,10 +50,12 @@ def test_registered_scope_guidance_preserves_historical_and_evidence_authority()
         return active
 
     root = english("assessment-root.system")
-    assert "canonical product scope is software and AI development activities" in root
-    assert "historical rule-set pin, including FULL_SOURCE" in root
+    assert "Assess only rules authorized by the API, including historical pins" in root
+    assert "Determine the regulated actor, lifecycle stage, operative action, qualifiers and exceptions from the pinned rule" in root
     assert "Do not infer NOT_APPLICABLE or NON_COMPLIANT merely from missing evidence" in root
     assert "use the existing human-fact path" in root
+    assert "can be requested as a document or reference" not in root
+    assert "Có thể xin tài liệu hoặc số tham chiếu" not in (ROOT / "assessment_root/instructions.vi.md").read_text(encoding="utf-8")
     researcher = english("repository-researcher.system")
     assert "production configuration" in _norm_ws(researcher)
     assert "without asking customers or deciding applicability or compliance" in _norm_ws(researcher)
@@ -65,6 +80,6 @@ def test_runtime_bundle_assigns_risk_dependent_scope_to_root_before_hitl():
     assert "recommended=true" in guidance and "MULTI_SELECT" in guidance
     assert "Trace decision authority from the entrypoint to the state change" in root
     assert "enforced approval or bypass" in bundle.instruction("repository-researcher.system")
-    assert "A completed search alone does not settle decision authority." in guidance
+    assert "Root evaluates the rule’s applicability, compliance and risk itself." in guidance
     assert "AUDIT_JUDGMENT_REQUIRES_ROOT" in guidance
     assert "pinned classification conditions and exceptions during rule investigation" in skill

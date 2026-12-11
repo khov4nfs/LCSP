@@ -51,6 +51,26 @@ from runtime_instruction_bundle import RuntimeInstructionBundleError, clear_runt
 DEEPAGENTS_ROOT = Path(__file__).resolve().parents[1]
 
 
+def _assert_deployment_question_rejected(trace_path: Path, *, previous_request_status: str | None = None) -> None:
+    # Verify the current gate blocks persistence before a historical script can consume an answer.
+    trace = json.loads(trace_path.read_text(encoding="utf-8"))
+    rejected = [call["errorCode"] for call in trace["toolCalls"]
+                if call["tool"] == "open_human_request" and call.get("errorCode")]
+    assert rejected == ["OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"]
+    # Resume traces begin at the checkpoint, after the original source search.
+    if previous_request_status is None:
+        assert any(call["tool"] == "record_search_coverage" for call in trace["toolCalls"])
+    observed = trace["observedOutput"]
+    assert [row["status"] for row in observed["hitl"]["requests"]] == (
+        [previous_request_status] if previous_request_status else []
+    )
+    assert observed["hitl"]["openRequestIds"] == []
+    assert observed["assessmentDecisions"] == []
+    assert observed["finalReport"] is None
+    if previous_request_status == "RESOLVED_NO_FACT":
+        assert observed["facts"] == []
+
+
 def test_p18_instruction_todo_and_skill_contracts() -> None:
     clear_runtime_bundle_cache()
     bundle = production_runtime_bundle(fresh=True)
@@ -463,8 +483,7 @@ def test_p1_02_hitl_answer_dependent_resumption(tmp_path: Path) -> None:
         open_request_ids=[],
     )["branch"] == "UNRESOLVED_REWAIT"
 
-    # 2. Full end-to-end graph execution for affirmative (DEV-03), refuting NOT_APPLICABLE (HOLDOUT-03),
-    # contradictory NON_COMPLIANT, and RESOLVED_NO_FACT (must not force COMPLIANT).
+    # 2. Exercise DEV-03 resume and rejection of the historical deployment question.
     base_cases = load_benchmark_cases(
         P18_DEFAULT_CASES_PATH,
         case_ids=["P18-DEV-03", "P18-HOLDOUT-03"],
@@ -549,15 +568,19 @@ def test_p1_02_hitl_answer_dependent_resumption(tmp_path: Path) -> None:
             if line.strip()
         )
     }
-    assert outcomes[("P18-HOLDOUT-03", "RESUME_FINAL")].actual_verdict == "NOT_APPLICABLE"
-    assert outcomes[("P18-HOLDOUT-03", "RESUME_FINAL")].passed is True
+    _assert_deployment_question_rejected(tmp_path / "hitl-branches/traces/P18-HOLDOUT-03_t0_WAITING_FOR_HUMAN.json")
+    blocked = outcomes[("P18-HOLDOUT-03", "RESUME_FINAL")]
+    assert blocked.actual_verdict == "UNRESOLVED"
+    assert blocked.persisted_state_snapshot["openHumanRequests"] == 0
+    assert blocked.passed is False  # The historical expectation remains NOT_APPLICABLE.
     assert outcomes[("P18-DEV-03-CONTRADICTORY", "RESUME_FINAL")].actual_verdict == "APPLICABLE_NON_COMPLIANT"
     assert outcomes[("P18-DEV-03-CONTRADICTORY", "RESUME_FINAL")].passed is True
-    assert outcomes[("P18-DEV-03-UNKNOWN", "RESUME_FINAL")].actual_verdict == "WAITING_FOR_HUMAN"
-    assert outcomes[("P18-DEV-03-UNKNOWN", "RESUME_FINAL")].lifecycle_state == "WAITING_FOR_HUMAN"
-    assert outcomes[("P18-DEV-03-UNKNOWN", "RESUME_FINAL")].verdict_match is True
-    assert outcomes[("P18-DEV-03-UNKNOWN", "RESUME_FINAL")].hitl_match is True
-    assert outcomes[("P18-DEV-03-UNKNOWN", "RESUME_FINAL")].persisted_state_snapshot["openHumanRequests"] >= 1
+    # The benchmark's no-fact answer is historical. Its scripted follow-up is rejected under the new gate.
+    _assert_deployment_question_rejected(
+        tmp_path / "hitl-branches/traces/P18-DEV-03-UNKNOWN_t0_RESUME_FINAL.json",
+        previous_request_status="RESOLVED_NO_FACT",
+    )
+    assert outcomes[("P18-DEV-03-UNKNOWN", "RESUME_FINAL")].actual_verdict == "UNRESOLVED"
 
 
 def test_p1_04_observation_driven_react_transitions_and_bounds(tmp_path: Path) -> None:
@@ -824,16 +847,25 @@ def test_p18_end_to_end_scripted_ablation_and_cli_metrics(tmp_path: Path, capsys
     assert "LIVE_ABLATION_NOT_RUN" in report["promotionGate"]["blockingReasons"]
     assert "GENUINE_EXPERT_REVIEWED_GOLD_REQUIRED" in report["promotionGate"]["blockingReasons"]
 
-    for split_key in ("dev", "holdout", "overall"):
+    # Keep the original scoring and require every other historical stage to pass.
+    trials = (out_dir / "ci-p18-adaptive/trials.jsonl").read_text(encoding="utf-8").splitlines()
+    outcomes = [TrialOutcome.model_validate_json(line) for line in trials if line.strip()]
+    assert {(row.case_id, row.stage) for row in outcomes if not row.passed} == {
+        ("P18-HOLDOUT-03", "WAITING_FOR_HUMAN"), ("P18-HOLDOUT-03", "RESUME_FINAL"),
+    }
+    _assert_deployment_question_rejected(out_dir / "ci-p18-adaptive/traces/P18-HOLDOUT-03_t0_WAITING_FOR_HUMAN.json")
+    assert adap["dev"]["passRate"] == 1.0
+    assert adap["holdout"]["passRate"] == 0.5
+    assert adap["overall"]["passRate"] == 0.75
+    for split_key, expected_todo_rate in (("dev", 0.75), ("holdout", 0.5), ("overall", 0.625)):
         assert "falsePositiveRate" not in adap[split_key]
         assert "falsePositiveRate" not in base[split_key]
-        assert adap[split_key]["passRate"] == 1.0
         assert adap[split_key]["evidenceRecall"] == 1.0
         assert adap[split_key]["decisionMetrics"]["falseComplianceRate"] == 0.0
         assert adap[split_key]["decisionMetrics"]["falseViolationRate"] == 0.0
         assert adap[split_key]["redundantToolCalls"] == 0
         assert adap[split_key]["searchHintLeakageCount"] == 0
-        assert adap[split_key]["todoTraceabilityRate"] == 0.75
+        assert adap[split_key]["todoTraceabilityRate"] == expected_todo_rate
         assert adap[split_key]["todoTraceabilityMetrics"]["completedTodosUnverified"] >= 1
         assert adap[split_key]["todoTraceabilityMetrics"]["completedTodosStructurallyTraceable"] >= 1
         assert adap[split_key]["privateCotPresent"] is False
@@ -857,7 +889,7 @@ def test_p18_end_to_end_scripted_ablation_and_cli_metrics(tmp_path: Path, capsys
     assert adap["faultInjectionRecovery"]["decisionMetrics"]["falseComplianceRate"] is None
 
     assert adap["dev"]["errorPivotRate"] == 1.0 and base["dev"]["errorPivotRate"] == 0.0
-    assert adap["holdout"]["errorPivotRate"] == 1.0 and base["holdout"]["errorPivotRate"] == 0.0
+    assert adap["holdout"]["errorPivotRate"] == 0.5 and base["holdout"]["errorPivotRate"] == 0.0
     assert (out_dir / "ablation_report.md").is_file()
 
 
@@ -1562,15 +1594,17 @@ def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Pat
             if ln.strip()
         )
     }
-    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].actual_verdict == "WAITING_FOR_HUMAN"
-    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].verdict_match is True
-    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].hitl_match is True
-    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].lifecycle_state == "WAITING_FOR_HUMAN"
-    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].persisted_state_snapshot["openHumanRequests"] >= 1
-    assert cf_outcomes[("P18-HOLDOUT-03-BACKUP-ABROAD", "RESUME_FINAL")].actual_verdict == "WAITING_FOR_HUMAN"
-    assert cf_outcomes[("P18-HOLDOUT-03-BACKUP-ABROAD", "RESUME_FINAL")].verdict_match is True
-    assert cf_outcomes[("P18-HOLDOUT-03-BACKUP-ABROAD", "RESUME_FINAL")].hitl_match is True
-    assert cf_outcomes[("P18-HOLDOUT-03-BACKUP-ABROAD", "RESUME_FINAL")].lifecycle_state == "WAITING_FOR_HUMAN"
+    _assert_deployment_question_rejected(
+        tmp_path / "r3-hitl-graph-counterfactuals/traces/P18-DEV-03-OFFTOPIC-APPROVED_t0_RESUME_FINAL.json",
+        previous_request_status="RESOLVED",
+    )
+    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].actual_verdict == "UNRESOLVED"
+    _assert_deployment_question_rejected(
+        tmp_path / "r3-hitl-graph-counterfactuals/traces/P18-HOLDOUT-03-BACKUP-ABROAD_t0_WAITING_FOR_HUMAN.json"
+    )
+    blocked = cf_outcomes[("P18-HOLDOUT-03-BACKUP-ABROAD", "RESUME_FINAL")]
+    assert blocked.actual_verdict == "UNRESOLVED"
+    assert blocked.persisted_state_snapshot["openHumanRequests"] == 0
 
 
 def test_r3_04_todo_traceability_mutations_and_metric_separation(tmp_path: Path) -> None:
@@ -1879,7 +1913,7 @@ def test_r3_05_native_graph_adaptive_and_fail_closed_execution(
     assert trunc_beh["holdout"]["faultRecoveryMetrics"]["truncatedFollowUpCount"] >= 1
     assert trunc_beh["holdout"]["passRate"] == 1.0
 
-    # 4. Empty search forcing HITL clarification inside real native graph -> EXECUTION_INTERRUPTED & WAITING_FOR_HUMAN!
+    # 4. A zero-result search cannot authorize asking about actual deployment.
     with monkeypatch.context() as mp:
         mp.setattr(
             FilesystemBackend,
@@ -1901,11 +1935,7 @@ def test_r3_05_native_graph_adaptive_and_fail_closed_execution(
             ),
             require_official_vn=True,
         )
-    empty_trace = json.loads((tmp_path / "r3-empty-search-hitl/traces/P18-HOLDOUT-03_t0_WAITING_FOR_HUMAN.json").read_text(encoding="utf-8"))
-    empty_tools = [t["tool"] for t in empty_trace["toolCalls"]]
-    assert "record_search_coverage" in empty_tools and "open_human_request" in empty_tools
-    assert empty_trace["observedOutput"]["lifecycleState"] == "WAITING_FOR_HUMAN"
-    assert len(empty_trace["observedOutput"]["assessmentDecisions"]) == 0
+    _assert_deployment_question_rejected(tmp_path / "r3-empty-search-hitl/traces/P18-HOLDOUT-03_t0_WAITING_FOR_HUMAN.json")
 
     # 5. Native run_assessment_root execution proves real wired RootRuntimeControl triggers non-empty
     # NO_PROGRESS_DIAGNOSTIC (blocking=False) once stall threshold is crossed AND still finishes COMPLETE!

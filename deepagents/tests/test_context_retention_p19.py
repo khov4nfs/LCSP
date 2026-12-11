@@ -71,6 +71,29 @@ def _sha256(text: str) -> str:
     return hashlib.sha256(" ".join(text.split()).strip().encode("utf-8")).hexdigest()
 
 
+def test_grouped_rule_reads_preserve_only_authorized_citations_through_compaction():
+    # Successful rows bind each rule's own citation. A denied row never becomes legal memory.
+    rows = [
+        {"ok": allowed, "assessmentRule": {"assessmentRuleId": rule_id, "assessmentRuleVersion": "v1"},
+         "legalSources": [{"documentId": document, "locator": "Article 1", "legalEffectStatus": "EFFECTIVE",
+                           "contentSha256": "sha256:" + digest * 64}]}
+        for allowed, rule_id, document, digest in (
+            (True, "rule-first", "doc-first", "a"),
+            (True, "rule-second", "doc-second", "b"),
+            (False, "rule-denied", "doc-denied", "c"),
+        )
+    ]
+    message = ToolMessage(content=json.dumps({"ok": True, "rules": rows}), name="get_assessment_rule", tool_call_id="rules-batch")
+    classified = classify_critical_legal_evidence_context([message])
+    citations = "\n".join(classified["legalCitations"])
+    assert "doc-first" in citations and "doc-second" in citations
+    assert "doc-denied" not in citations
+    # Recover the same legal bindings after the original tool result is no longer in the model window.
+    summary = preserve_critical_context_in_summary("Working notes.", [message])
+    compacted = HumanMessage(content=summary, additional_kwargs={"lc_source": "summarization"})
+    assert classify_critical_legal_evidence_context([compacted])["legalCitations"] == classified["legalCitations"]
+
+
 def test_p19_summary_contract_instructions_and_skills() -> None:
     clear_runtime_bundle_cache()
     bundle = production_runtime_bundle(fresh=True)

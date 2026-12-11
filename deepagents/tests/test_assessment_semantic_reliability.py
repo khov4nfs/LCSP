@@ -20,11 +20,12 @@ The scripted scenarios cover these 11 previously observed failure patterns:
 
 from __future__ import annotations
 
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from assessment_root.agent import ROOT_INSTRUCTIONS, create_assessment_root_agent
@@ -121,6 +122,17 @@ def _setup_semantic_test(
     return client, run
 
 
+def _read_question_rejection(graph, config, goal):
+    # Observe the real tool result before the scripted model needs a new investigation turn.
+    with closing(graph.stream({"messages": [{"role": "user", "content": goal}]}, config, stream_mode="updates")) as stream:
+        for update in stream:
+            assert "__interrupt__" not in update
+            for message in update.get("tools", {}).get("messages", []):
+                if isinstance(message, ToolMessage) and message.tool_call_id == "human":
+                    return message.content
+    raise AssertionError("No response to the human request")
+
+
 def test_repository_description_cannot_prove_or_refute_operator_legal_identity(tmp_path):
     """Pattern 1: Source code README cannot establish that operator is or is not a state agency."""
     rule_id = "ANM-2025-Art23-Rule-Docs"
@@ -144,17 +156,11 @@ def test_repository_description_cannot_prove_or_refute_operator_legal_identity(t
 
     graph = create_assessment_root_agent(run=run, model=model, governance=(), graph_tools=[], checkpointer=InMemorySaver())
     config = {"configurable": {"thread_id": THREAD}}
-    result = graph.invoke({"messages": [{"role": "user", "content": f"Investigate rule {rule_id}"}]}, config)
+    response = _read_question_rejection(graph, config, f"Investigate rule {rule_id}")
 
-    assert result["__interrupt__"][0].value["requestIds"] == client.open_requests
-    assert client.open_requests == ["99999999-9999-4999-8999-999999999999"]
-    human_writes = [body for kind, body in client.calls if kind == "human"]
-    assert len(human_writes) == 1
-    assert human_writes[0]["assessmentRuleId"] == rule_id
-    assert human_writes[0]["question"] == "What is the legal organizational form of the entity operating this deployment?"
-    assert human_writes[0]["unresolvedFact"] == "Operator legal organizational status"
-    assert human_writes[0]["expectedCaseRevision"] == client.case_revision
-    assert not any(call[0] == "decision" for call in client.calls)
+    # This deployment question cannot interrupt the customer or establish an operator classification.
+    assert not any(kind in {"human", "decision"} for kind, _ in client.calls)
+    assert "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE" in response
 
 
 def test_negative_conditions_cannot_be_inferred_from_absent_repository_files(tmp_path):
@@ -180,10 +186,11 @@ def test_negative_conditions_cannot_be_inferred_from_absent_repository_files(tmp
 
     graph = create_assessment_root_agent(run=run, model=model, governance=(), graph_tools=[], checkpointer=InMemorySaver())
     config = {"configurable": {"thread_id": THREAD}}
-    result = graph.invoke({"messages": [{"role": "user", "content": f"Investigate rule {rule_id}"}]}, config)
+    response = _read_question_rejection(graph, config, f"Investigate rule {rule_id}")
 
-    assert result["__interrupt__"][0].value["requestIds"] == client.open_requests
-    assert not any(call[0] == "decision" for call in client.calls)
+    # Repository silence establishes neither directive absence nor eligibility for HITL.
+    assert not any(kind in {"human", "decision"} for kind, _ in client.calls)
+    assert "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE" in response
 
 
 def test_customer_fact_authority_takes_precedence_over_source_code_observation(tmp_path):
@@ -527,9 +534,11 @@ def test_organizational_records_cannot_be_inferred_absent_without_bounded_covera
 
     graph = create_assessment_root_agent(run=run, model=model, governance=(), graph_tools=[], checkpointer=InMemorySaver())
     config = {"configurable": {"thread_id": THREAD}, "callbacks": [run.trace]}
-    result = graph.invoke({"messages": [{"role": "user", "content": "Investigate risk dossier"}]}, config)
+    response = _read_question_rejection(graph, config, "Investigate risk dossier")
 
-    assert result["__interrupt__"][0].value["requestIds"] == client.open_requests
+    # Authenticated source coverage remains usable, with the external record gap intact.
+    assert not any(kind in {"human", "decision"} for kind, _ in client.calls)
+    assert "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE" in response
     assert any(call[0] == "evidence" for call in client.calls)
 
 

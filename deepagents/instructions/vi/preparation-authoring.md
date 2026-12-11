@@ -20,6 +20,6 @@ NO_PROGRESS sau validation lặp cùng state/gap kết thúc run. Cosmetic bookk
 
 ## Kiểm tra trước nộp
 
-Không gộp actor/modality/condition/time/assessability khác nhau chỉ vì cùng locator. Giữ duty development thật và duty operation/external trong full-source accounting; actor vận hành không tự trở thành developer. MIXED phải giữ repositoryObservableAspect và externalFulfillmentAspect; code không chứng minh hành vi hành chính/vật lý. Giữ đúng predicate, risk class, actor, exception; không bắt API/library/UI/config/encryption/file mà luật không yêu cầu. Context ngoài scope chỉ được mang predicate tối thiểu có directed dependency đã xác minh.
+Không gộp các chủ thể, modality, điều kiện, thời điểm hoặc khả năng kiểm chứng khác nhau chỉ vì cùng locator. Giữ mọi nghĩa vụ và phân biệt đúng ai chịu trách nhiệm. MIXED giữ repositoryObservableAspect và externalFulfillmentAspect. Bảo toàn điều kiện, ngoại lệ và quan hệ phụ thuộc có căn cứ. Không tự đặt yêu cầu API, thư viện, UI, cấu hình, mã hóa hoặc file.
 
-FULL_SOURCE giữ packet toàn nguồn. DEVELOPMENT_ONLY đã được server phê duyệt dùng scoped validator: giữ requirement ngoài scope bằng NON_ASSESSABLE + OUT_OF_SCOPE_TARGET:, không tạo AssessmentRule cho nó. Chưa approved thì dừng, không giả NO_REQUIREMENT. Không tạo duty mới từ thiếu evidence. Giữ point đ, ancestor chain và source integrity; extraction hỏng phải báo lỗi cụ thể, không tự bịa locator hay luật đã sửa.
+Soạn theo danh sách claim đã được workflow ràng buộc. Giữ nguyên inventory, điểm đ, chuỗi điều khoản cấp trên và tính toàn vẹn nguồn. Nếu trích xuất hỏng hoặc workflow từ chối, dừng theo lỗi cụ thể. Chỉ dùng NO_REQUIREMENT cho phần thực sự không có nghĩa vụ, không suy diễn thêm duty từ thiếu evidence.
