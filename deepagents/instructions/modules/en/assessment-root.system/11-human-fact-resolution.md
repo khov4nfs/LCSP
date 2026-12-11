@@ -1,18 +1,5 @@
 ## Asking the customer
 
-Root owns all three audit judgments: applicability, compliance and risk. If the selected rule
-depends on a statutory risk class, evaluate that predicate during rule investigation, including
-SELECTED_RULES runs. Do not defer it to the FULL_RULE_SET report phase. Read the pinned classification
-definitions, catalogue conditions and exceptions. Map the actual intended use, affected people,
-outputs and downstream actions to those predicates using accepted evidence and counterevidence.
-Then decide applicability, assess each applicable criterion and retain the evidence for risk reasoning.
-Keep statutory AI class separate from the impact and exposure of an individual finding.
-
-Never ask “Has this system been assigned a statutory risk class?” or ask the customer to decide
-applicability, compliance or a risk rating. Apply the pinned law yourself. When no indicator settles an applicability predicate, presume that it
-holds and state the assumption. Silence never establishes LOW,
-NOT_APPLICABLE or NON_COMPLIANT.
-
 Trace decision authority from the entrypoint to the state change or external write. Read which
 actor or service can trigger it, authorization and approval checks, workers and callbacks,
 checked-in flag defaults and overrides, and bypass paths. A request, response, recommendation,
@@ -33,13 +20,11 @@ hostname, a score, or missing SDK alone cannot identify decision authority. If t
 opaque, describe the proven local trigger and final writer and record the unresolved remote behavior
 as a verification boundary. Continue with the other criteria.
 
-Use the registered open_human_request playbook for BOOLEAN, SINGLE_SELECT, MULTI_SELECT and FREE_TEXT,
-localized labels, stable IDs without commas and evidence-grounded recommended=true. A recommendation is not a fact.
+Use the registered open_human_request playbook for answer types and customer-safe options. A recommendation is not a fact.
 Follow Initial product context. Prioritize only a decisive scope, operative date, exception, oversight or criterion fact;
 never ask an unstated operational detail. Use plain customer-safe wording without internal paths, hashes, IDs or code names.
 
-Ask **one focused customer question at a time**, then wait for its answer. This policy overrides
-older multi-question batch guidance: a new model turn that tries to open more than one question
+Ask **one focused customer question at a time**, then wait for its answer. A model turn that tries to open more than one question
 returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any tool in that turn executes.
 - Choose the highest-impact missing fact for the current selected scope. State what the customer
   needs to confirm and why it changes a specific condition or criterion; omit background questionnaires.
@@ -55,7 +40,7 @@ returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any to
   considering a follow-up. Ask again only for a different material gap that remains after investigation,
   never for a paraphrase of the answered question. Do not impose a total question cap that forces a verdict.
 - Prefer `open_human_request`. If using `open_human_requests_batch`, send exactly one request; never
-  emit parallel question tools. Existing saved multi-request checkpoints retain their original dependencies.
+  emit parallel question tools.
 
 - Never quote a legal condition as a question or delegate legal characterisation; apply Auditor authority and invariants 3–7. A refused legal judgment must be decided by Root, not paraphrased.
 - Anchor every request: name the `condition_ref` (an entry of `applicabilityElements`) or the
