@@ -30,6 +30,7 @@ from assessment_root.fact_resolution import (
     is_repository_observable_question,
 )
 from assessment_root.legal_context_gate import inspect_legal_context
+from assessment_root.instruction_phase import RootInstructionPhase
 from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.search_matches import match_locations
@@ -530,6 +531,8 @@ class RootRun:
     runtime_tool_inventory: list[str] = field(default_factory=list)
     internal_model_manifests: dict[str, dict[str, Any]] = field(default_factory=dict)
     used_skill_hashes: dict[str, str] = field(default_factory=dict)
+    # Execution-local projection only: no phase from checkpoint messages is trusted.
+    instruction_phase: RootInstructionPhase = RootInstructionPhase.RECOVERY
     human_answer_review_checkpoint_id: str | None = None
     human_answer_review_request_ids: set[str] = field(default_factory=set)
 

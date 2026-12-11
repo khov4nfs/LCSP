@@ -36,6 +36,7 @@ from assessment_root.delegation import (
 )
 from assessment_root.researcher import RESEARCHER_NAME, researcher_prompt_for_locale, researcher_subagent
 from assessment_root.skills import ALLOWED as ASSESSMENT_SKILLS
+from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
 from assessment_root.tool_contracts import describe_tool
 from assessment_root.tools import RootRun, build_root_tools
@@ -281,6 +282,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Reads API context and may end native graph execution; no decision is written.
         """
         context = self.run.client.context()
+        # Reuse the existing authoritative read on every model turn, including
+        # resumed/compacted graphs. Never derive a phase from assistant history.
+        self.run.instruction_phase = select_root_instruction_phase(context, self.run.assessment_id)
         if context["lifecycleState"] in {"COMPLETE", "PAUSED", "FAILED"} or (context.get("auditRequest") or {}).get("status") == "COMPLETED":
             return {"jump_to": "end"}
         return None
@@ -707,6 +711,7 @@ def create_assessment_root_agent(
                         AssessmentCompletionMiddleware(run),
                         *middleware,
                         ApprovedInstructionMiddleware(["assessment-root.system", "runtime.response-language", "runtime.context-identifiers"],
+                            root_phase_provider=lambda: run.instruction_phase,
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language,
                                 "pins": run.pins or {"assessmentId": run.assessment_id}, "skill_names": ASSESSMENT_SKILLS, "selected_skills": run.used_skill_hashes},
                             receipt_sink=lambda manifest: setattr(run, "prompt_manifest", manifest),
