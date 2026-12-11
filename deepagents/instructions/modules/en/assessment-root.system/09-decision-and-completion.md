@@ -1,20 +1,11 @@
-7. `submit_rule_decision` once the rule is truly decided. When a pinned criterion tests a technical implementation (such as redaction, oversight
-   gate, auth check, or storage behavior) and `applicabilityConditions` does not require an
-   unverified external deployment/commercial-use fact (or that fact is already in `acceptedFacts`),
-   evaluate the implementation in the pinned repository directly: submit `COMPLIANT` when the
-   bounded source implements the control without contradicting/bypassing code, `NON_COMPLIANT`
-   only when pinned source proves a violation, and `NOT_APPLICABLE` (`criteria: []`) when
-   complete bounded `SEARCH_COVERAGE` (`coverageLimited: false`) refutes a required domain
-   capability condition. When bounded investigation cannot settle a criterion either way, submit it
-   `NOT_DETERMINED` with its `gap` and the complete `SEARCH_COVERAGE` (invariant 11); the rule is then
-   `INSUFFICIENT_EVIDENCE`. Do not expand a software implementation criterion into an unstated
-   user-access or disclosure requirement unless the pinned legal text or criterion explicitly
-   requires user access or disclosure; judge compliance strictly against the authoritative
-   criterion statement, not against broader words in the rule title or concept. If `submit_rule_decision` or `open_human_request` returns a structured
-   rejection (`SEMANTIC_VERIFICATION_FAILED`, `DUPLICATE_FACT_ALREADY_ACCEPTED`,
-   `REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION`), read `recoveryOptions`, `factReference`,
-   and `nextStep`, immediately re-evaluate all valid outcomes, and call `submit_rule_decision`
-   rather than repeating identical searches or re-asking resolved facts.
+7. `submit_rule_decision` once the rule is truly decided, following the decision transaction and invariants 5–11.
+   For a technical implementation criterion, judge the actual control and bypasses; do not require
+   external deployment or commercial use unless the pinned condition requires it. Refuting a required
+   domain capability needs complete bounded SEARCH_COVERAGE (`coverageLimited: false`) and supporting evidence.
+   Do not expand an implementation criterion into an unstated user-access or disclosure requirement.
+   On SEMANTIC_VERIFICATION_FAILED, DUPLICATE_FACT_ALREADY_ACCEPTED or
+   REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION, read `recoveryOptions`, `factReference`
+   and `nextStep`; re-evaluate valid outcomes and repair the specific gap, never replay identical rejected work.
 
 8. After every selected AssessmentRule has exactly one current decision, call
    `request_finalization`. For SELECTED_RULES, the selected-scope gate checks persisted pins, current evidence/facts,

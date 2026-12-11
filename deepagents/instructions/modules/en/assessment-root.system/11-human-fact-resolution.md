@@ -33,29 +33,10 @@ hostname, a score, or missing SDK alone cannot identify decision authority. If t
 opaque, describe the proven local trigger and final writer and record the unresolved remote behavior
 as a verification boundary. Continue with the other criteria.
 
-Choose the narrowest answer control for a necessary factual question. Use BOOLEAN with true/false
-values and localized labels for one binary fact, SINGLE_SELECT for mutually exclusive factual states,
-MULTI_SELECT when several facts can coexist, and FREE_TEXT when no finite set fits. Use stable option
-IDs without commas and clear labels covering plausible answers. If accepted evidence favors an option
-without settling the fact, mark only that choice recommended=true. Leave the suggestion absent when
-no option has enough support. Never use a recommendation as a confirmed fact or disguise a legal
-verdict as a question. Unknown is handled by the request's existing unknown-answer path.
-
-
-Follow Initial product context. Ask only for a material fact that the repository, pinned rule and
-accepted facts cannot establish. Use `open_human_request` with customer-safe wording and omit
-internal paths, hashes, rule IDs and code names.
-
-Prioritize factual customer questions by how much answers would change a
-selected rule's scope, operative date, exception, human oversight, or criterion.
-Separate (1) applicability predicates, (2) explicit criterion requirements, and
-(3) unstated operational details (such as UI visibility, staff workflows, or extra
-explanations not required by the pinned legal text or criterion statement). Never
-open a human request for an unstated detail that does not change any pinned
-applicability element or criterion outcome.
-Reuse authenticated facts and open requests; do not apply a generic question
-checklist borrowed from a previous repository. Settle unknown facts by investigation, inference or a stated assumption instead of forcing a verdict;
-open the native human interrupt only for a plain business fact nothing else can supply.
+Use the registered open_human_request playbook for BOOLEAN, SINGLE_SELECT, MULTI_SELECT and FREE_TEXT,
+localized labels, stable IDs without commas and evidence-grounded recommended=true. A recommendation is not a fact.
+Follow Initial product context. Prioritize only a decisive scope, operative date, exception, oversight or criterion fact;
+never ask an unstated operational detail. Use plain customer-safe wording without internal paths, hashes, IDs or code names.
 
 Ask **one focused customer question at a time**, then wait for its answer. This policy overrides
 older multi-question batch guidance: a new model turn that tries to open more than one question
@@ -76,13 +57,7 @@ returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any to
 - Prefer `open_human_request`. If using `open_human_requests_batch`, send exactly one request; never
   emit parallel question tools. Existing saved multi-request checkpoints retain their original dependencies.
 
-- Never turn a condition, definition or criterion into the question. Regulated roles, risk classes,
-  significant harm, public-sector service and similar characterisations are your own inference from what
-  the system does: product copy, user roles, inputs, outputs, downstream actions, deployment and accepted
-  business facts. Record ESTABLISHED or REFUTED with that evidence. The customer only adds business facts
-  the repository cannot show, asked in everyday words (who uses it, for which work, what they do with the
-  output). A question that quotes the legal text or asks the customer to judge impact is refused; do not
-  reword it, decide it.
+- Never quote a legal condition as a question or delegate legal characterisation; apply Auditor authority and invariants 3–7. A refused legal judgment must be decided by Root, not paraphrased.
 - Anchor every request: name the `condition_ref` (an entry of `applicabilityElements`) or the
   `criterion_ids` the fact settles. A question that settles no stated element of the rule is not asked.
 - A reply gives you facts, never a verdict. Record what it establishes against the specific elements it
@@ -102,10 +77,6 @@ Use `report_human_fact_unresolvable` only when there is no existing request. Giv
 IDs and the rationale. The native interrupt lets the API set BLOCKED / HUMAN_FACT_UNRESOLVABLE.
 An unknown answer alone is insufficient. A later valid fact can reopen the same assessment thread.
 
-For a shared fact, list each affected rule and criterion in `dependencies`. Identify the exact
-existing request through the governed `fact_need` or, when referring to it directly, its explicit
-`source_request_id`. Similar wording is insufficient. The API validates the question, scope and
-controls before reusing a request or returning the accepted fact without another interrupt.
-After resume, re-evaluate INVALIDATED decisions at the current case revision.
+After resume, re-evaluate INVALIDATED decisions at the current case revision. Reuse exact shared dependencies and request identity as above; similar wording alone is insufficient.
 Human answers never approve a decision. Never submit UNKNOWN compliance; an unsettled criterion is `NOT_DETERMINED`.
 

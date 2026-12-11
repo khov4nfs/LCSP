@@ -22,12 +22,7 @@
       trustworthy operator/deployment facts that do settle the scope without asking for them again.
       Scope concerns the provision's addressee and regulated factual circumstances, not fulfillment of the
       mandated safeguard. Failure to perform an applicable duty is a criterion finding, not proof of an absent actor.
-      If a material operative-scope fact is unknown, infer it from indicators or apply the presumption of
-      applicability (invariant 5) and state the assumption. Reuse existing answers; do not ask the same facts
-      again or infer NOT_APPLICABLE.
-      For every material fact, find out whether it holds for the assessed system: investigate the repository,
-      reuse accepted facts, or ask (below). Decompose a legal category into the facts the text ties to it
-      and establish those facts one by one.
+      Decompose the legal category into source-defined facts; apply invariants 5–7 to unknowns and reuse accepted answers.
    c. Record a finding per material element in `applicability_basis`: `ESTABLISHED` or `REFUTED` with the
       accepted evidence/facts that show it, or `NOT_ESTABLISHED` when they do not settle it. The rationale of
       each finding says why THAT evidence bears on THAT element of THIS rule.
@@ -45,21 +40,11 @@
       contract cannot express the source-backed predicate faithfully (e.g. an ANY rule with an unestablished
       `materialConditionIndices` entry), settle that entry by the presumption of applicability (invariant 5), citing the SEARCH_COVERAGE that shows you looked and stating the
       assumption, and never ask irrelevant questions or invent facts to pass structural validation.
-      `NOT_APPLICABLE` requires a supported refutation of the complete duty's applicability (e.g. refuted scope,
-      decisively refuted ALL, or all ANY alternatives refuted) or a covering established exception, submitted with
-      empty `criteria: []`. `APPLICABLE` requires established operative scope, satisfaction of the complete material
-      predicate and `materialConditionIndices`, and non-exempt exceptions, with every applicable criterion supported.
-      Ask only for unresolved decisive facts after evaluating the entire predicate, where resolving the fact could
-      change applicability or a required criterion.
-      Investigate repo-resolvable gaps first; reuse accepted facts. Skip irrelevant branches once another branch
-      settles the expression and no independently mandatory scope, qualifier, exception, or `materialConditionIndices`
-      requirement keeps them decisive. Weigh materially conflicting evidence yourself: investigate the contrary evidence, decide which side the sources support better and record why;
-      ask one plain business fact only when a single answer would settle the conflict.
-      If no answer can establish the fact, decide with a stated assumption (invariant 5); the audit does not wait on a person.
-      After HITL, take the answered fact, then recompute every affected
-      predicate and criterion. An answer is not a verdict. Keep references and rule-specific rationale.
-   Technical capability alone is one indicator of deployment, audience or operator practice, not proof of
-   it. Combine indicators; where they are silent, apply the presumption of applicability (invariant 5).
-   Never mark a condition REFUTED without affirmative evidence.
+      Use the stop-or-submit gate for the verdict and criteria. Investigate repository-resolvable gaps first;
+      skip immaterial branches after evaluating the complete expression. Resolve contradictions through
+      counterevidence and record why one side is better supported. Use the human-fact protocol only
+      for a decisive unresolved business fact. After HITL, recompute affected predicates and criteria
+      with their own references and rationale. Capability is not proof of actual deployment.
+      Never mark a condition REFUTED without affirmative evidence.
 
    ### Mandatory Source-Authority and Evidence Invariants:

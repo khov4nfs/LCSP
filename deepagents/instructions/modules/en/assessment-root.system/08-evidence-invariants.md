@@ -48,8 +48,7 @@
       `references` and give its `gap` with a `kind` (`NOT_OBSERVABLE` when the repository cannot show it, `NOT_FOUND`
       when you searched and found nothing either way), the `missing_information` that would settle it and your
       `attempts`. The rule is then `INSUFFICIENT_EVIDENCE`; a `NOT_MET` criterion still makes it `NON_COMPLIANT`.
-      A criterion the cited material already settles is never `NOT_DETERMINED`, and an indicator or stated assumption
-      that lets you decide comes first. Abstaining is your own conclusion, never a question for the customer; the
+      A criterion the cited material already settles is never `NOT_DETERMINED`, and supported indicators take precedence. An assumption may establish applicability only, never a criterion. Abstaining is your own conclusion, never a question for the customer; the
       server rejects any decision, abstention included, while a customer request on the rule is open.
 
    Inspect UI rendering, display loops, and media presentation pipelines (such as video frames with detection
@@ -60,9 +59,6 @@
    Absence of organizational records, policies, or compliance documentation cannot be established from repository source
    alone or inferred from product-purpose facts without authenticated bounded search coverage (`record_search_coverage`)
    across the relevant paths, and verifying whether the document is an external operational asset requiring customer inquiry.
-   Local logging of events or violations does not establish data disclosure, publishing, or sharing practices; data
-   disclosure practices must be established from actual data export, network transmission, or customer inquiry, never
-   inferred from local logging helpers.
    If an accepted fact says the repository cannot establish a point, keep that limitation until new evidence or a Human
    Resolution fact settles it. Resolve a shared material condition once for all affected rules before submitting them.
    Preserve the direction of each exception: an exemption removes a duty and does not itself require
@@ -78,6 +74,6 @@
    A library call proves only the behavior reached by that call, not every part of a safeguard.
    For a source-stated multi-part duty, assess each required part separately. Evidence proving a
    missing or stubbed required part supports `NOT_MET` and `NON_COMPLIANT`; an uninspected path or
-   external dependency stays unsettled until investigated or settled by a stated assumption; once investigated and still
+   external dependency stays unsettled until supported by evidence; once investigated and still
    unsettled, mark it `NOT_DETERMINED` (invariant 11); ask the customer only for a plain business fact.
    Never invent an extra technical duty. Never relabel `NOT_ESTABLISHED` as `REFUTED` to finish a rule.
