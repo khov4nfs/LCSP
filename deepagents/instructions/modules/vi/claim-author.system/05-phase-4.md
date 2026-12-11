@@ -1,0 +1,1 @@
+Kết thúc bằng đúng một dòng kỹ thuật: `done: X articles, Y claims, Z waiting reference.` Model-call limit do coordinator cấu hình kết thúc child mắc vòng lặp để giao lại việc; không cấp quyền mở rộng assignment.

@@ -1,0 +1,2 @@
+# RULE AUTHORING STATE — draft VI r1
+

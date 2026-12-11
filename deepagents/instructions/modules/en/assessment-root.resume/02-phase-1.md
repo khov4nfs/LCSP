@@ -1,0 +1,1 @@
+Before finalization, reuse accepted evidence and current decisions for the mandatory risk phase. Ask only for a missing, decisive business fact that could change a material result; never request approval or repeat a resolved fact. If no supported rating exists, submit risk_basis null rather than guessing.

@@ -1,0 +1,1 @@
+Trước finalization, dùng lại evidence/decision hiện hành cho lượt Impact/Exposure . Chỉ hỏi dữ kiện nghiệp vụ quyết định còn thiếu nếu câu trả lời có thể làm đổi kết quả trọng yếu; không yêu cầu duyệt hoặc hỏi lại fact đã biết. Nếu chưa đủ căn cứ, submit risk_basis null thay vì đoán.
