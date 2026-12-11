@@ -17,13 +17,13 @@ _SKILLS = {
     "rule-preparation-actor-stage": "Distinguish legal addressees, regulated activities, and development from deployment and operations.",
     "rule-preparation-mixed-claims": "Separate legal modalities and actors in a single clause without losing material modifiers.",
     "rule-preparation-material-context": "Retain material legal ancestors, definitions, conditions, exceptions and references.",
-    "rule-preparation-scope-quality": "Audit developer-only selection without inventing duties or deleting legal-source accounting.",
+    "rule-preparation-scope-quality": "Verify source accounting and system assessability across the regulated lifecycle.",
 }
 _SKILLS_VI = {
     "rule-preparation-actor-stage": "Xác định chủ thể, hành vi và giai đoạn trách nhiệm theo nguồn luật đã pin.",
     "rule-preparation-mixed-claims": "Tách nghĩa vụ/quyền và chủ thể hỗn hợp, giữ đúng điều kiện và ngoại lệ.",
     "rule-preparation-material-context": "Giữ quan hệ định nghĩa, phạm vi, điều kiện, ngoại lệ và hiệu lực có căn cứ.",
-    "rule-preparation-scope-quality": "Đối soát scope development, không xóa nghĩa vụ thật hoặc tạo nghĩa vụ mới.",
+    "rule-preparation-scope-quality": "Đối soát phạm vi toàn hệ thống và hạch toán nghĩa vụ có căn cứ.",
 }
 # Model-visible error results are deliberately independent of exception text:
 # local filenames, paths and host configuration must never enter a tool response.

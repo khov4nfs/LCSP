@@ -2222,7 +2222,19 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.assessment-system-boundaries/01-overview.md",
+        "instructions/modules/en/skill.assessment-system-boundaries/02-section-1.md",
+        "instructions/modules/en/skill.assessment-system-boundaries/03-section-2.md",
+        "instructions/modules/en/skill.assessment-system-boundaries/04-section-3.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.assessment-system-boundaries/01-overview.md",
+        "instructions/modules/vi/skill.assessment-system-boundaries/02-section-1.md",
+        "instructions/modules/vi/skill.assessment-system-boundaries/03-section-2.md",
+        "instructions/modules/vi/skill.assessment-system-boundaries/04-section-3.md"
+      ]
     },
     {
       "sourceId": "skill.rule-preparation-actor-stage",
@@ -2248,7 +2260,23 @@
       "translationProvenance": {
         "translator": "LCSP-540 agent-generated English candidate from Vietnamese maintained source; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r2"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.rule-preparation-actor-stage/01-overview.md",
+        "instructions/modules/en/skill.rule-preparation-actor-stage/02-section-1.md",
+        "instructions/modules/en/skill.rule-preparation-actor-stage/03-section-2.md",
+        "instructions/modules/en/skill.rule-preparation-actor-stage/04-section-3.md",
+        "instructions/modules/en/skill.rule-preparation-actor-stage/05-section-4.md",
+        "instructions/modules/en/skill.rule-preparation-actor-stage/06-section-5.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/01-overview.md",
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/02-section-1.md",
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/03-section-2.md",
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/04-section-3.md",
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/05-section-4.md",
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/06-section-5.md"
+      ]
     },
     {
       "sourceId": "skill.rule-preparation-material-context",
@@ -2326,7 +2354,25 @@
       "translationProvenance": {
         "translator": "LCSP-540 agent-generated English candidate from Vietnamese maintained source; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r2"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.rule-preparation-scope-quality/01-overview.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/02-section-1.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/03-section-2.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/04-section-3.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/05-section-4.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/06-section-5.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/07-section-6.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/01-overview.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/02-section-1.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/03-section-2.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/04-section-3.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/05-section-4.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/06-section-5.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/07-section-6.md"
+      ]
     },
     {
       "sourceId": "tools.schema-guidance",

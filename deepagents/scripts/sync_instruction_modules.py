@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 
-from instruction_modules import compose_instruction_asset
+from instruction_modules import compose_instruction_asset, packaged_skill_mirror
 from instruction_source_inventory import INVENTORY, ROOT, safe_path
 from runtime_instruction_bundle import RuntimeInstructionBundleError
 
@@ -45,6 +45,12 @@ def main() -> None:
             pending[mirror] = compose_instruction_asset(
                 ROOT, row, locale, mirror_key=mirror_key, verify_mirror=args.check,
             )
+            # The package view is generated from the same canonical English skill modules.
+            package = packaged_skill_mirror(ROOT, row["sourceId"]) if locale == "en" else None
+            if package is not None and package != mirror:
+                if package in pending:
+                    raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_DUPLICATE_MIRROR")
+                pending[package] = pending[mirror]
     if not args.check:
         for path, content in pending.items():
             path.write_text(content, encoding="utf-8")

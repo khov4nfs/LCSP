@@ -76,3 +76,22 @@ def test_actual_inventory_composes_all_bilingual_assets_without_changing_runtime
     compiled = ApprovedEnglishRuntimeBundle.load(ROOT, manifest)
     assert compiled.entries.keys() == reference.entries.keys()
     assert all(compiled.instruction(key) == reference.instruction(key) for key in reference.entries)
+
+
+
+def test_packaged_skill_mirror_must_equal_canonical_modules(tmp_path):
+    row = _fixture(tmp_path)
+    row["sourceId"] = "skill.example"
+    for locale, field in (("en", "englishModules"), ("vi", "vietnameseModules")):
+        old = tmp_path / "instructions" / "modules" / locale / "root"
+        old.rename(old.with_name("skill.example"))
+        row[field] = [path.replace("/root/", "/skill.example/") for path in row[field]]
+    package = tmp_path / "skills" / "example" / "SKILL.md"
+    package.parent.mkdir(parents=True)
+    package.write_text("Authority\n\nWorkflow\n", encoding="utf-8")
+    assert compose_instruction_asset(tmp_path, row, "en", mirror_key="englishCandidatePath") == package.read_text(encoding="utf-8")
+    package.write_text("Drift", encoding="utf-8")
+    with pytest.raises(RuntimeInstructionBundleError, match="INSTRUCTION_MODULE_MIRROR_DRIFT"):
+        compose_instruction_asset(tmp_path, row, "en", mirror_key="englishCandidatePath")
+    # Regeneration reads canonical modules without treating a stale mirror as input.
+    assert compose_instruction_asset(tmp_path, row, "en", mirror_key="englishCandidatePath", verify_mirror=False) == "Authority\n\nWorkflow\n"
