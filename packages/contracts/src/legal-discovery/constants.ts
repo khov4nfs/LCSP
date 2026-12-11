@@ -85,3 +85,8 @@ export const LEGAL_DISCOVERY_ERROR_CODES = {
 } as const;
 export type LegalDiscoveryErrorCode =
   (typeof LEGAL_DISCOVERY_ERROR_CODES)[keyof typeof LEGAL_DISCOVERY_ERROR_CODES];
+
+/** Outbox event that asks the API to email one administrator about newly reviewable candidates from one discovery run. */
+export const LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES = {
+  newCandidatesEmail: "event.legal-discovery.new-candidates-email.v1",
+} as const;
