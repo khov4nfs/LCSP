@@ -52,6 +52,76 @@ def _claim_closure_issues(graph: dict[str, Any], bindings: list[dict[str, Any]])
     return issues
 
 
+def _verified_claim_sources(
+    rule_set: dict[str, Any], graph: dict[str, Any],
+    claims: dict[str, Any], requirements: list[dict[str, Any]],
+) -> tuple[list[str], list[dict[str, Any]]]:
+    """Business purpose: Require server-recomputed node integrity and effect for the selected claim closure.
+
+    Business rules:
+    - Bind the receipt to the exact Rule Set, source version, materialization and target date.
+    - Every bound claim needs matching node identities, verified status and source provenance.
+    - V3 and node-only historical claims require exact source-support span verification.
+    Execution flow:
+    1. Resolve only claim IDs bound to the selected directed Requirement closure.
+    2. Validate receipt identity and each claim's complete node list and span status.
+    3. Return the verified selected receipts and blocking issues for Root and semantic review.
+    Failure cases:
+    - Missing, stale, incomplete or non-effective verification blocks the verdict.
+    Side effects:
+    - Pure validation of leased API data; no model calls or source mutations.
+    """
+    bound_ids = {b["claimId"] for row in requirements for b in row.get("claimBindings") or []}
+    if not bound_ids:
+        return [], []
+    receipt = rule_set.get("claimSourceVerification")
+    if not isinstance(receipt, dict) or any(
+        receipt.get(key) != value for key, value in (
+            ("ruleSetVersionId", rule_set.get("ruleSetVersionId")),
+            ("legalSourceVersionId", rule_set.get("legalSourceVersionId")),
+            ("materializationId", graph.get("materializationId")),
+            ("targetDate", graph.get("targetDate")),
+        )
+    ) or not receipt.get("ruleSetVersionId") or not receipt.get("materializationId"):
+        return ["CLAIM_SOURCE_VERIFICATION_UNAVAILABLE"], []
+    rows = receipt.get("claims")
+    if not isinstance(rows, list) or not isinstance(receipt.get("effectIssues"), list):
+        return ["INVALID_CLAIM_SOURCE_VERIFICATION"], []
+    by_id = {row.get("claimId"): row for row in rows}
+    if len(by_id) != len(rows):
+        return ["INVALID_CLAIM_SOURCE_VERIFICATION"], []
+    issues = list(receipt["effectIssues"])
+    selected = []
+    for identity in sorted(bound_ids):
+        claim = claims.get(identity) or {}
+        row = by_id.get(identity)
+        if not row or not isinstance(row.get("issues"), list) or not isinstance(row.get("nodes"), list):
+            issues.append("MISSING_CLAIM_SOURCE_VERIFICATION")
+            continue
+        issues.extend(row["issues"])
+        nodes = row["nodes"]
+        node_ids = [node.get("nodeId") for node in nodes]
+        if not node_ids or len(set(node_ids)) != len(node_ids) or set(node_ids) != set(claim.get("sourceNodeIds") or []):
+            issues.append("INCOMPLETE_CLAIM_NODE_VERIFICATION")
+        requires_span = graph.get("contractVersion") == "LEGAL_GRAPH_V3" or any(
+            not req.get("sources") and any(b["claimId"] == identity for b in req.get("claimBindings") or [])
+            for req in requirements
+        )
+        if requires_span and row.get("spanVerified") is not True:
+            issues.append("CLAIM_SOURCE_SPAN_UNVERIFIED")
+        for node in nodes:
+            if node.get("effectiveStatus") != "EFFECTIVE":
+                issues.append("CLAIM_SOURCE_NOT_EFFECTIVE")
+            if not node.get("legalStatusSourceRefs"):
+                issues.append("SOURCE_STATUS_PROVENANCE_MISSING")
+            if any(not isinstance(node.get(key), str) or len(node[key]) != 64
+                   or any(char not in "0123456789abcdef" for char in node[key])
+                   for key in ("nodeId", "contentFingerprint", "contentSha256")):
+                issues.append("INVALID_CLAIM_NODE_HASH")
+        selected.append(row)
+    return issues, selected
+
+
 def inspect_legal_context(
     rule_set: dict[str, Any],
     rule: dict[str, Any],
@@ -197,6 +267,10 @@ def inspect_legal_context(
         elif not requirement.get("sources"):
             issues.append("MISSING_REQUIREMENT_PROVENANCE")
 
+    # Claim provenance is independently checked against persisted source nodes,
+    # even when a claim has no legacy chunk citation.
+    claim_issues, claim_verification = _verified_claim_sources(rule_set, graph, claims, requirements)
+    issues.extend(claim_issues)
     # Legacy packets lacking the normalized fields need source review, not guessed defaults.
     if fallback_reasons:
         if not sources:
@@ -205,7 +279,8 @@ def inspect_legal_context(
     if not sources and not all(row.get("claimBindings") for row in requirements):
         issues.append("MISSING_LEGAL_PROVENANCE")
     if issues:
-        return {"status": "BLOCKED", "issues": sorted(set(issues)), "sourceReads": []}
+        return {"status": "BLOCKED", "issues": sorted(set(issues)), "sourceReads": [],
+                **({"claimSourceVerification": claim_verification} if claim_verification else {})}
 
     verified_sources = []
     for document_id, locator in sorted(required_reads):
@@ -244,4 +319,5 @@ def inspect_legal_context(
         "issues": sorted(set(issues)),
         "fallbackReasons": sorted(set(fallback_reasons)),
         "sourceReads": verified_sources,
+        **({"claimSourceVerification": claim_verification} if claim_verification else {}),
     }

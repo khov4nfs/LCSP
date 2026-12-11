@@ -793,11 +793,41 @@ export const complianceRuleSetResolvedSourceSchema = z
   })
   .strict();
 
+/** Independently recomputed source-node provenance for the leased Assessment reader. */
+export const claimSourceVerificationSchema = z.strictObject({
+  ruleSetVersionId: z.string().uuid(),
+  legalSourceVersionId: z.string().uuid(),
+  materializationId: sha256Schema,
+  targetDate: z.string().date().nullable(),
+  effectIssues: z.array(z.string()),
+  claims: z.array(
+    z.strictObject({
+      claimId: z.string().min(1),
+      issues: z.array(z.string()),
+      spanVerified: z.boolean(),
+      nodes: z.array(
+        z.strictObject({
+          nodeId: sha256Schema,
+          documentId: z.string().min(1),
+          structuralPath: z.string().min(1),
+          contentFingerprint: sha256Schema,
+          contentSha256: sha256Schema,
+          recordedEffectStatus: z.enum(LEGAL_SOURCE_CHUNK_STATUSES),
+          effectiveStatus: z.enum(LEGAL_SOURCE_CHUNK_STATUSES),
+          legalStatusSourceRefs: z.array(z.string().min(1)),
+        }),
+      ),
+    }),
+  ),
+});
+export type ClaimSourceVerification = z.infer<typeof claimSourceVerificationSchema>;
+
 /** The single runtime reader contract: the explicit ACTIVE rule set. */
 export const complianceRuleSetReadModelSchema = z
   .object({
     claimInventory: claimInventoryBindingSchema.optional(),
     semanticGraph: legalSemanticGraphSchema.optional(),
+    claimSourceVerification: claimSourceVerificationSchema.optional(),
     ruleSetVersionId: z.string().uuid(),
     version: z.string().min(1),
     legalSourceVersionId: z.string().uuid(),

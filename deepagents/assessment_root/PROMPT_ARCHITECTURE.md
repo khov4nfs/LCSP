@@ -21,8 +21,21 @@ structural readiness. Claim-derived selected requirements cannot silently omit
 their bindings. Historical non-V3 packets retain the existing compatibility
 path. This is a deterministic structural regression check, not a new
 interpretation engine, a fresh source-node hash validation or proof of current
-legal effect. Valid closed V3 packets incur no extra legal-source read or
-model call for this check. The API remains the owner of the pinned Rule Set.
+legal effect. The leased Rule Set read now independently reloads the source nodes from the
+exact pinned materialization and source version, recomputes each canonical
+normalized fingerprint and node identity, computes the raw UTF-8 content digest,
+and revalidates the exact committed UTF-16 source-support slice hashes using
+the canonical source-support gate. The API reapplies the pinned target-date
+legal-effect projection and requires EFFECTIVE status and recorded status
+provenance for relevant bound claims. Unverified effect inputs block readiness.
+Root verifies receipt pins and complete selected claim-node membership, requires
+verified spans for V3 or node-only historical claims, and passes the selected
+receipt to the independent semantic verifier. This is independent of legacy
+chunk citations; no extra model call or full-law prompt is needed. Historical
+V2 chunk-backed claims may lack a span, but a node-only claim without one cannot
+be accepted. The raw digest is an audit fingerprint, not a comparison with
+original PDF bytes or a historical raw full-node digest. The API remains the
+owner of the pinned Rule Set.
 
 ## Auditor authority and decision policy
 - Root evaluates regulated role, scope, risk, applicability and criteria from pinned law and evidence. The question gate in `fact_resolution.py` refuses customer legal judgments and bulk external document requests, without treating external business facts as categorically ineligible.

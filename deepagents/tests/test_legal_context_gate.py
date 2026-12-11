@@ -123,11 +123,25 @@ def _claim_derived_packet():
     exception = {**anchor, "claimId": "exception", "claimType": "EXCEPTION",
                  "sourceNodeIds": ["b" * 64]}
     unrelated = {**exception, "claimId": "unrelated"}
+    packet["ruleSetVersionId"] = "rules"
     packet["semanticGraph"] = {
         "contractVersion": "LEGAL_GRAPH_V3", "legalSourceVersionId": "v",
+        "materializationId": "m" * 64, "targetDate": "2026-12-11",
         "claims": [anchor, exception, unrelated],
         "relations": [{"relationId": "exception-to-duty", "kind": "EXCEPTION_TO",
                        "fromClaimId": "exception", "toClaimId": "duty", "referenceId": None}],
+    }
+    packet["claimSourceVerification"] = {
+        "ruleSetVersionId": "rules", "legalSourceVersionId": "v",
+        "materializationId": "m" * 64, "targetDate": "2026-12-11", "effectIssues": [],
+        "claims": [
+            {"claimId": claim["claimId"], "issues": [], "spanVerified": True,
+             "nodes": [{"nodeId": claim["sourceNodeIds"][0], "documentId": "doc",
+                        "structuralPath": "article/1", "contentFingerprint": "c" * 64,
+                        "contentSha256": "d" * 64, "recordedEffectStatus": "EFFECTIVE",
+                        "effectiveStatus": "EFFECTIVE", "legalStatusSourceRefs": ["official source"]}]}
+            for claim in (anchor, exception, unrelated)
+        ],
     }
     rule["semanticAuthority"] = "CLAIM_DERIVED"
     requirements[0]["exceptions"] = ["Specific exception"]
@@ -184,3 +198,41 @@ def test_claim_derived_duplicate_binding_cannot_collapse_to_a_valid_set():
     result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
     assert result["status"] == "BLOCKED"
     assert "DUPLICATE_CLAIM_BINDING" in result["issues"]
+
+
+def test_node_only_claims_require_independent_source_receipt():
+    packet, rule, requirements, relations = _claim_derived_packet()
+    rule["sources"] = []
+    requirements[0]["sources"] = []
+    assert inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})["status"] == "STRUCTURED_READY"
+    packet.pop("claimSourceVerification")
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "CLAIM_SOURCE_VERIFICATION_UNAVAILABLE" in result["issues"]
+
+
+def test_claim_source_receipt_rejects_hash_effect_and_stale_pins():
+    for mutation, expected in (
+        ({"contentSha256": "invalid"}, "INVALID_CLAIM_NODE_HASH"),
+        ({"effectiveStatus": "REPEALED"}, "CLAIM_SOURCE_NOT_EFFECTIVE"),
+        ({"legalStatusSourceRefs": []}, "SOURCE_STATUS_PROVENANCE_MISSING"),
+    ):
+        packet, rule, requirements, relations = _claim_derived_packet()
+        packet["claimSourceVerification"]["claims"][0]["nodes"][0].update(mutation)
+        result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+        assert result["status"] == "BLOCKED" and expected in result["issues"]
+    packet, rule, requirements, relations = _claim_derived_packet()
+    packet["claimSourceVerification"]["materializationId"] = "other"
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "CLAIM_SOURCE_VERIFICATION_UNAVAILABLE" in result["issues"]
+
+
+def test_claim_source_span_and_effect_inputs_must_be_verified():
+    packet, rule, requirements, relations = _claim_derived_packet()
+    packet["claimSourceVerification"]["claims"][0]["spanVerified"] = False
+    packet["claimSourceVerification"]["effectIssues"] = ["UNVERIFIED_LEGAL_EFFECT_CLAIM:amendment"]
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "CLAIM_SOURCE_SPAN_UNVERIFIED" in result["issues"]
+    assert "UNVERIFIED_LEGAL_EFFECT_CLAIM:amendment" in result["issues"]
