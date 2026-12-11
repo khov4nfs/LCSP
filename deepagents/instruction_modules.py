@@ -60,11 +60,16 @@ def compose_instruction_asset(
     if not owner.is_relative_to(module_root) or owner != module_root / locale / identity:
         raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_PATH_INVALID")
     parts = []
+    resolved_paths: set[Path] = set()
     for relative in declared:
         path = safe_path(root, relative)
-        if path.parent != owner or path.suffix != ".md" or path == mirror:
+        if path.parent != owner or path.suffix != ".md" or path == mirror or path in resolved_paths:
             raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_PATH_INVALID")
-        content = path.read_text(encoding="utf-8")
+        resolved_paths.add(path)
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as error:
+            raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_MISSING_OR_INVALID") from error
         if not content.strip():
             raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_EMPTY")
         parts.append(content)

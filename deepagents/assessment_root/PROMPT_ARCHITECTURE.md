@@ -5,15 +5,15 @@ candidate observations for Root to verify against the pinned repository.
 
 ## Stable authority separation
 - The selected pinned Assessment Rule supplies criteria, applicability elements and linked legal requirements. Root opens an exact pinned provision only to settle a material gap.
-- Accepted customer answers establish the explicit facts they contain. New questions cover only missing intended users, workflow or output use when the answer can change the verdict.
+- Accepted customer answers establish the explicit facts they contain. New questions cover only decisive, answerable business facts that bounded repository investigation and accepted facts cannot settle, including actual deployment when material to the selected predicate.
 - Pinned source citations support bounded implementation observations. Original-coordinate document citations support what the document states.
 - Skills and Graphify help locate evidence. Root verifies supporting and contrary spans before citing them.
 - The server owns rule selection, pin validity, evidence acceptance, completion and risk lifecycle. Historical selections retain their bound rule authority.
 
 ## Auditor authority and decision policy
-- Root evaluates regulated role, scope, risk, applicability and criteria from pinned law and evidence. The question gate in `fact_resolution.py` refuses requests for customer legal judgments and questions about deployment, reported incidents or issued documents.
+- Root evaluates regulated role, scope, risk, applicability and criteria from pinned law and evidence. The question gate in `fact_resolution.py` refuses customer legal judgments and bulk external document requests, without treating external business facts as categorically ineligible.
 - Read selected rules in groups of up to four. Share source investigation across rules with the same implementation. Use parallel native `task` calls only for independent material questions that need delegation. Ready rules can be submitted together in one model turn, with the runtime serializing governed writes.
-- Each submission passes deterministic evidence, reference and pin validation. The independent model verifier is opt-in for governed evaluation. Its input uses the pinned rule context and verified document excerpt coordinates and digests.
+- Each production submission passes deterministic legal-context, evidence, reference and pin validation followed by governed independent model review. Offline evaluations can explicitly opt in. Its input uses the pinned rule context and verified document excerpt coordinates and digests.
 - Identifiers returned by governed tools are reference-based and validated by the
   harness on submission, so the Root works from the context it holds. It reloads only on
   `CONTEXT_SNAPSHOT_STALE`, after a compaction dropped an item, or to see a new customer
@@ -26,6 +26,30 @@ candidate observations for Root to verify against the pinned repository.
 - Compaction preserves submitted decisions and stated assumptions so the same element is
   not decided twice.
 - When bounded investigation leaves a criterion unsettled, Root records it as `NOT_DETERMINED` with a gap and cited complete `SEARCH_COVERAGE`. The rule outcome is `INSUFFICIENT_EVIDENCE` unless an applicable criterion is `NOT_MET`, which makes it `NON_COMPLIANT`. In an independent evaluation, the judge can reject an abstention when a cited reference settles it or an eligible business answer would settle it.
+
+## Registered modular instruction architecture (LCSP-442)
+
+The existing inventory remains the single selector of 66 instruction identities and
+their roles, phases, tool playbooks, schemas, framework overrides and skills.
+The ten long-form role/phase instructions now use ordered bilingual modules under
+`instructions/modules/{en,vi}/<sourceId>/`. Small single-purpose entries (including
+Claim Author, resume/continuation, individual tool playbooks and skills) stay atomic;
+structured framework/tool assets retain their existing JSON-key modularity.
+
+- **Canonical source:** edit the relevant module, not the flattened mirror.
+- **Assembly:** inventory order, exact concatenation, no model-controlled selection.
+  Runtime and compiled manifest loaders verify the mirror before applying existing
+  Harness² overlays and computing run-local instruction digests.
+- **Compatibility:** previous EN/VI paths remain generated mirrors for direct readers,
+  tests and external references. No new source IDs, tool permissions or orchestration.
+- **Maintenance:** from `deepagents`, run
+  `uv run python -m scripts.sync_instruction_modules` after editing modules;
+  use `--check` to validate without writing. The inventory checks ownership,
+  missing files, foreign paths, duplicate declarations and orphan modules.
+- **Safety:** this mechanical migration deliberately preserves exact resolved text
+  before overlays. It is not evidence of reduced tokens or better legal accuracy.
+  Future semantic deduplication should use pinned paired evaluations; mandatory
+  authority and safety invariants must always be present.
 
 ## Skill routing
 Call list_assessment_skills only after source reconnaissance. Use
