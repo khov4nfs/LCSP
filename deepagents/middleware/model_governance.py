@@ -631,10 +631,9 @@ def governed_summarization_middleware(model, *, backend, role: str,
     - Fail closed if the installed Deep Agents helper no longer exposes required governance or summary integration points.
 
     Execution flow:
-    1. Construct the standard summarization middleware for the requested model and backend.
+    1. Resolve the role policy and construct native summarization with the chosen counter and backend.
     2. Verify that its internal helper exposes `_summary_model` and replace it with the governed runnable.
-    3. Apply the role's working-context policy.
-    4. When P19 preservation applies to the role, wrap summary creation and path binding with `preserve_critical_context_in_summary`.
+    3. When P19 preservation applies to the role, wrap summary creation and path binding with `preserve_critical_context_in_summary`.
 
     Failure cases:
     - Raise RuntimeError when required Deep Agents integration points are absent so summaries cannot silently bypass governance or preservation.
@@ -642,8 +641,11 @@ def governed_summarization_middleware(model, *, backend, role: str,
     Side effects:
     - Mutates the newly constructed middleware's summary-model configuration; future summarization invokes the governed model stack.
     """
-    from deepagents.middleware.summarization import create_summarization_middleware
-    from middleware.working_context_policy import ROLE_ASSESSMENT_ROOT, normalize_working_context_role
+    from middleware.working_context_policy import (
+        ROLE_ASSESSMENT_ROOT,
+        create_governed_summarization_instance,
+        normalize_working_context_role,
+    )
 
     from runtime_instruction_bundle import runtime_instruction
     normalized_role = normalize_working_context_role(role)
@@ -652,11 +654,13 @@ def governed_summarization_middleware(model, *, backend, role: str,
     token_counter = count_tokens_approximately
     if normalized_role == ROLE_ASSESSMENT_ROOT and model_protocol(model) == "anthropic":
         token_counter = partial(count_tokens_approximately, chars_per_token=2.0)
-    middleware = create_summarization_middleware(
-        model, backend, summary_prompt=runtime_instruction("framework.injected-policy", "summary_prompt"),
+    # Configure trigger, keep and argument truncation through the native public
+    # constructor. Do not mutate helper-private policy fields after construction.
+    configured = create_governed_summarization_instance(
+        model, backend, role, runtime_instruction("framework.injected-policy", "summary_prompt"),
         token_counter=token_counter,
     )
-    helper = getattr(middleware, "_lc_helper", None)
+    helper = getattr(configured, "_lc_helper", None)
     if helper is None or not hasattr(helper, "_summary_model"):
         raise RuntimeError(
             "Deep Agents summarization internals changed; governance cannot be guaranteed"
@@ -673,7 +677,6 @@ def governed_summarization_middleware(model, *, backend, role: str,
         ROLE_REPOSITORY_RESEARCHER,
         _encode_ledger_json,
         _extract_preserved_block_body,
-        apply_working_context_policy,
         preserve_critical_context_in_summary,
         validate_offload_history_scope,
         validate_pre_summarization_scope,
@@ -685,7 +688,6 @@ def governed_summarization_middleware(model, *, backend, role: str,
         else normalized_role in {ROLE_ASSESSMENT_ROOT, ROLE_REPOSITORY_RESEARCHER}
     )
 
-    configured = apply_working_context_policy(middleware, role=role, model=model)
     configured.p19_preservation_enabled = should_preserve_p19
     if not should_preserve_p19:
         return configured

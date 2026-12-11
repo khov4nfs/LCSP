@@ -3927,12 +3927,15 @@ def create_governed_summarization_instance(
     backend: Any,
     role: str,
     summary_prompt: str,
+    *,
+    token_counter: Any = None,
 ) -> Any:
-    """Business purpose: Instantiate summarization middleware configured with the role's working-context policy.
+    """Business purpose: Instantiate native summarization with the role's working-context policy.
 
     Business rules:
     - Apply role-calibrated trigger, keep, argument truncation, and summary trim settings.
     - Attach the resolved working_context_policy for testability and runtime inspection.
+    - Configure the native constructor once; preserve the provider-specific token counter when supplied.
 
     Execution flow:
     1. Resolve the working-context policy for the given role and model.
@@ -3956,49 +3959,8 @@ def create_governed_summarization_instance(
         summary_prompt=summary_prompt,
         trim_tokens_to_summarize=policy.trim_tokens_to_summarize,
         truncate_args_settings=policy.truncate_args_settings,
+        # Keep framework defaults for callers without an explicit counter.
+        **({"token_counter": token_counter} if token_counter is not None else {}),
     )
-    middleware.working_context_policy = policy
-    return middleware
-
-
-def apply_working_context_policy(
-    middleware: Any,
-    role: str,
-    model: Any | None = None,
-    options: Mapping[str, Any] | None = None,
-) -> Any:
-    """Business purpose: Apply role-calibrated working-context compaction and retention policy to summarization middleware.
-
-    Business rules:
-    - Sets trigger and keep thresholds matching the role's policy.
-    - Preserves output headroom so generation does not fail context limits.
-    - Attaches working_context_policy to the middleware for runtime inspection.
-
-    Execution flow:
-    1. Resolve the working-context policy for the specified role and model.
-    2. Retrieve the underlying LangChain helper from the middleware.
-    3. Update trigger, keep, trim_tokens, and truncate_args settings.
-    4. Attach working_context_policy attribute and return middleware.
-
-    Failure cases:
-    - Missing helper or invalid policy parameters propagate errors.
-
-    Side effects:
-    - Mutates middleware configuration in-memory; no external side effects.
-    """
-    policy = resolve_working_context_policy(role, model, options)
-    helper = getattr(middleware, "_lc_helper", None)
-    if helper is not None:
-        helper.trigger = policy.trigger
-        helper._trigger_clauses = helper._normalize_trigger(helper.trigger)
-        helper.keep = helper._validate_context_size(policy.keep, "keep")
-        helper.trim_tokens_to_summarize = policy.trim_tokens_to_summarize
-        if hasattr(middleware, "truncate_args_settings"):
-            middleware.truncate_args_settings = policy.truncate_args_settings
-        if isinstance(policy.truncate_args_settings, Mapping):
-            if hasattr(middleware, "_truncate_args_trigger"):
-                middleware._truncate_args_trigger = policy.truncate_args_settings.get("trigger")
-            if hasattr(middleware, "_truncate_args_keep") and "keep" in policy.truncate_args_settings:
-                middleware._truncate_args_keep = policy.truncate_args_settings["keep"]
     middleware.working_context_policy = policy
     return middleware

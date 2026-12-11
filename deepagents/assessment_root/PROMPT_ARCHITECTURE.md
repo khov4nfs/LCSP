@@ -264,3 +264,11 @@ These measurements deliberately exclude non-text blocks and provider serializati
 overhead. They are not provider tokens, cumulative usage or admission limits.
 The native graph regression observes both the actual model prompt and checkpoint;
 the async guard regression binds the byte measurements to the hashed receipt.
+
+Native compaction policy is now passed to the public SummarizationMiddleware
+constructor, using the existing role resolver. This replaces the separate
+post-construction private-field mutation path without changing the role policy
+or the conservative Anthropic Root counter. The governed summary runnable and
+P19 scope/ledger hooks remain: the pinned LangChain custom callable summarizer
+path bypasses its native overflow retry for summary generation, so replacing
+those governance hooks requires dedicated parity tests before migration.
