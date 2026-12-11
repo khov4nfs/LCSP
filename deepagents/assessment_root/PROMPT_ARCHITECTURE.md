@@ -278,3 +278,14 @@ is still visible. The canonical bilingual context-economy module explains the
 `shownInToolCallId` reference protocol, including recovery when historical
 references no longer have a visible full observation. This avoids a redundant
 skill load or catalog listing without granting skill content evidence authority.
+
+The Root graph and its governed summarization share one native CompositeBackend
+with artifacts_root `/.lcsp/agent`. DeepAgents 0.7.44 derives its large tool
+result, media and conversation-history paths from that root; the previous raw
+filesystem backend used root-level artifact paths that the production read-only
+repository backend rejects. The default backend remains the same authorized
+repository view. Native command execution remains unavailable because
+DeepAgents checks the composite default backend, and governed original-document
+reads still use the unchanged RootRun backend. The production-backend regression
+checks oversized result eviction, exact scratch artifact bytes, bounded native
+read_file recovery, source-write rejection and absence of an execute tool.

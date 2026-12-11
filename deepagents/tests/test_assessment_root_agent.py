@@ -1011,6 +1011,8 @@ def test_repository_discovery_expansion_rejects_untraced_model_claims(tmp_path) 
 
 
 def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_path, monkeypatch) -> None:
+    from langchain_core.tools import tool
+
     from assessment_root.boundary import sandbox_backend_factory
     from tools.common.capabilities.platform import graphify_index, repository_sandbox
 
@@ -1029,17 +1031,33 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     assert not hasattr(backend, "execute")
     run = RootRun(client=client, assessment_id=ASSESSMENT, thread_id=THREAD, execution_id=EXECUTION, backend=backend)
     run.adopt_context(context)
+    payload = "context-offload-marker\n" + "bounded candidate observation\n" * 4000
+
+    @tool("search_code_text")
+    def large_observation(query: str) -> str:
+        """Return an oversized candidate observation for the native offload probe."""
+        return payload
+
     model = RootScriptedModel(responses=[
+        _call("search_code_text", {"query": "candidate"}, "oversized-source"),
+        _call("read_file", {"file_path": "/.lcsp/agent/large_tool_results/oversized-source", "offset": 0, "limit": 1}, "recover"),
         _call("read_file", {"file_path": "/src/retention.py"}, "read"),
         _call("write_file", {"file_path": "/src/new.py", "content": "forbidden"}, "deny"),
         _call("write_file", {"file_path": "/.lcsp/agent/scratch.txt", "content": "scratch"}, "scratch"),
         *complete_root_messages(),
     ])
-    agent = create_assessment_root_agent(run=run, model=model, governance=(), graph_tools=[])
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), graph_tools=[large_observation])
     with activation:
         output = agent.invoke({"messages": [{"role": "user", "content": "start"}]},
                               config={"configurable": {"thread_id": THREAD}})
     replies = {message.tool_call_id: str(message.content) for message in output["messages"] if isinstance(message, ToolMessage)}
+    # Native FilesystemMiddleware must persist large results under the same
+    # governed scratch root as conversation history, never the pinned source tree.
+    assert "/.lcsp/agent/large_tool_results/oversized-source" in replies["oversized-source"]
+    assert len(replies["oversized-source"]) < len(payload)
+    assert "context-offload-marker" in replies["recover"]
+    assert (repo / ".lcsp" / "agent" / "large_tool_results" / "oversized-source").read_text() == payload
+    assert not (repo / "large_tool_results").exists()
     assert "keep_days = 7" in replies["read"]
     assert "denied" in replies["deny"].lower()
     assert not (repo / "src" / "new.py").exists()

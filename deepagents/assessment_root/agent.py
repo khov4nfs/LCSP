@@ -604,7 +604,10 @@ def create_assessment_root_agent(
         pins=run.pins or {"assessmentId": run.assessment_id},
         gold_revision=os.environ.get("LCSP_EVAL_GOLD_REVISION"),
     )
-    summary_backend = CompositeBackend(default=run.backend, routes={}, artifacts_root="/.lcsp/agent")
+    # One native artifact root covers filesystem result/media offload and
+    # conversation compaction. The default backend still enforces pinned-source
+    # read-only access; RootRun keeps it directly for governed document citations.
+    agent_backend = CompositeBackend(default=run.backend, routes={}, artifacts_root="/.lcsp/agent")
 
     def _summary_required_pins() -> dict[str, str]:
         """Business purpose: Supply the active assessment's immutable scope pins to governed summarization.
@@ -633,7 +636,7 @@ def create_assessment_root_agent(
         return pins
 
     researcher_middleware = [*governance, governed_summarization_middleware(
-        model, backend=summary_backend, role=RESEARCHER_NAME, governance=governance,
+        model, backend=agent_backend, role=RESEARCHER_NAME, governance=governance,
         system_prompt=researcher_prompt,
         receipt_context=lambda: {"run_id": run.execution_id, "component": RESEARCHER_NAME, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
         receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
@@ -652,7 +655,7 @@ def create_assessment_root_agent(
         compiled = create_deep_agent(
             name="lcsp-assessment-root",
             model=model,
-            backend=run.backend,
+            backend=agent_backend,
             system_prompt=root_prompt,
             tools=[*root_tools, *tools],
             # Evaluation changes only delegate availability; production keeps the existing default.
@@ -662,7 +665,7 @@ def create_assessment_root_agent(
             middleware=[TodoListMiddleware(system_prompt=__import__("json").loads(bundle.instruction("framework.injected-policy"))["todo_system"], tool_description=__import__("json").loads(bundle.instruction("framework.injected-policy"))["tool.write_todos"]),
                         # Before governance: its argument check and admission must see the schema the model is given.
                         *([DelegationMiddleware(run, allocation)] if delegation_enabled else []), *governance,
-                        governed_summarization_middleware(model, backend=summary_backend, role=ASSESSMENT_ROOT_ROLE, governance=governance,
+                        governed_summarization_middleware(model, backend=agent_backend, role=ASSESSMENT_ROOT_ROLE, governance=governance,
                             system_prompt=root_prompt,
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
                             receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
