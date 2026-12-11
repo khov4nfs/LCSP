@@ -598,8 +598,11 @@ def test_submit_decision_binds_pins_versions_and_idempotency_from_server_state(t
         ],
         "compliance": "COMPLIANT",
     }
+    # One serialized decision uses the context already read for its pins and revision.
+    before = len(client.calls)
     first = json.loads(tools["submit_rule_decision"].invoke(args))
     assert first["ok"] is True and first["decisionRevision"] == 1
+    assert [kind for kind, _ in client.calls[before:]] == ["context", "rule_set", "decision"]
     request = next(b for kind, b in client.calls if kind == "decision")
     decision = request["decision"]
     assert decision["assessmentRuleVersion"] == "v1"
@@ -2155,6 +2158,13 @@ def test_a_human_question_must_hang_on_a_legal_source_element_or_a_criterion(tmp
 @pytest.mark.parametrize("tool_name", ["open_human_request", "open_human_requests_batch"])
 @pytest.mark.parametrize(("question", "code"), [
     ("Has this system been classified as a high-risk AI system?", "AUDIT_JUDGMENT_REQUIRES_ROOT"),
+    # A different phrasing must not let either HITL entry point persist a delegated judgment.
+    ("Which statutory risk category does LCSP fall into?", "AUDIT_JUDGMENT_REQUIRES_ROOT"),
+    ("What compliance verdict should we record for LCSP's assessment workflow?", "AUDIT_JUDGMENT_REQUIRES_ROOT"),
+    ("LCSP thuộc nhóm rủi ro nào theo luật?", "AUDIT_JUDGMENT_REQUIRES_ROOT"),
+    ("Has this feature been deployed to production?", "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"),
+    ("Đội vận hành đã báo cáo sự cố nào?", "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"),
+    ("Văn bản đã ban hành ghi nội dung gì?", "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"),
     ("Ai quyết định khóa tài khoản khách hàng sau khi hệ thống đưa ra đề xuất?",
      "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION"),
 ])
@@ -3421,9 +3431,9 @@ def test_delegated_report_contract_is_loaded_from_registered_assets():
     child = bundle.instruction("repository-researcher.system")
     for label in ("QUESTION", "FINDINGS", "COUNTEREVIDENCE", "COVERAGE", "UNRESOLVED"):
         assert label in root and label in child
-    assert "independently re-read its supporting and contrary spans" in root
-    assert "authenticated runtime-traced searches and reads" in root
-    assert "Root-confirmed material evidence" in root
+    assert "independently checks the reported supporting and contrary spans against the pinned source" in root
+    assert "uses authenticated runtime traces from parent and children" in root
+    assert "records accepted evidence with the applicable citation tool" in root
     assert "do not silently pick one" in child
     assert "candidate leads only" in child
 
@@ -3646,8 +3656,8 @@ def test_delegated_reconciliation_contradiction_order_and_blocked_completion_gat
             # Use open_human_request with valid schema after finalization blocker so the graph pauses at HITL.
             _call("open_human_request", {
                 "assessment_rule_id": "ER-1",
-                "question": "Is the assessed system deployed in production?",
-                "unresolved_fact": "Production deployment status",
+                "question": "Which team should use the results of this feature?",
+                "unresolved_fact": "Intended audience of the feature output",
                 "decision_impact": ["Determines operative scope"],
                 "resolution_attempts": ["Checked config.py and main.py"],
                 "criterion_ids": ["C-1"],
@@ -3845,7 +3855,89 @@ def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_revie
     assert reviewed and "keep_days = 7" in json.dumps(reviewed[0]), out
 
 
-@pytest.mark.parametrize("tamper", [None, "originalSha256", "contentSha256", "extractor", "snapshotId"])
+@pytest.mark.parametrize("source_state", ["ACCEPTED", None])
+def test_metered_root_submits_multiple_rules_in_one_turn_without_individual_model_review(tmp_path, monkeypatch, source_state):
+    from langchain.agents.middleware import AgentMiddleware
+
+    from assessment_root import semantic_verifier
+    from middleware import usage_metering
+
+    class TestMeteringMiddleware(AgentMiddleware):
+        """Model-free marker for the production metering branch of graph construction."""
+
+    monkeypatch.setattr(usage_metering, "UsageMeteringMiddleware", TestMeteringMiddleware)
+    monkeypatch.setattr(semantic_verifier, "run_independent_semantic_verifier",
+                        lambda *_: pytest.fail("Per-rule review must not dispatch a second model call"))
+    evidence_id = "99999999-9999-4999-8999-999999999999"
+    coverage_id = "55555555-5555-4555-8555-555555555555"
+
+    class MultiRuleClient(FakeClient):
+        def rule_set(self):
+            result = super().rule_set()
+            result["assessmentRules"].append({**result["assessmentRules"][0], "assessmentRuleId": "ER-2"})
+            return result
+
+        def context(self):
+            result = super().context()
+            result["coverage"].append({**result["coverage"][0], "assessmentRuleId": "ER-2"})
+            result["evidence"] = [
+                {"evidenceId": evidence_id, "type": "REPOSITORY_SOURCE", "state": source_state,
+                 "repositoryCommit": COMMIT, "contentSha256": "sha256:" + hashlib.sha256(b"keep_days = 7").hexdigest(),
+                 "payload": {"path": "src/retention.py", "startLine": 3, "endLine": 3}},
+                {"evidenceId": coverage_id, "type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": COMMIT,
+                 "payload": {"queries": [{"tool": "grep", "query": "keep_days", "truncated": False}],
+                             "inspectedEntryPoints": ["src/retention.py"], "knownGaps": []}},
+            ]
+            return result
+
+    # One Root model turn emits two distinct rule decisions against the same pinned evidence.
+    refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ref} for ref in (evidence_id, coverage_id)]
+    body = {"applicability": "APPLICABLE", "rationale": "Retention is configured.", "compliance": "COMPLIANT",
+            "legal_context_ids": ["LR-1"], "references": refs,
+            "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "keep_days = 7", "references": refs}]}
+    calls = [{"name": "submit_rule_decision", "id": rule_id, "args": {"assessment_rule_id": rule_id, **body}}
+             for rule_id in ("ER-1", "ER-2")]
+    client = MultiRuleClient()
+    model = RootScriptedModel(responses=[AIMessage(content="", tool_calls=calls), *complete_root_messages()])
+    agent = create_assessment_root_agent(run=_run(tmp_path, client), model=model, graph_tools=[],
+                                         governance=[TestMeteringMiddleware()], checkpointer=InMemorySaver())
+    result = agent.invoke({"messages": [{"role": "user", "content": "Assess both selected rules"}]},
+                          config={"configurable": {"thread_id": THREAD}})
+    decisions = [data["decision"] for kind, data in client.calls if kind == "decision"]
+    if source_state == "ACCEPTED":
+        assert {entry["assessmentRuleId"] for entry in decisions} == {"ER-1", "ER-2"}
+        assert all(entry["repositoryCommit"] == COMMIT for entry in decisions)
+    else:
+        assert not decisions
+        responses = [json.loads(message.content) for message in result["messages"]
+                     if isinstance(message, ToolMessage) and message.tool_call_id in {"ER-1", "ER-2"}]
+        assert len(responses) == 2
+        assert all(f"STALE_OR_INVALID_EVIDENCE:{evidence_id}" in row["issues"] for row in responses)
+
+
+@pytest.mark.parametrize("mode", ["duplicate", "mixed"])
+def test_multiple_rule_submissions_reject_a_duplicate_rule_or_sibling_finalization(tmp_path, mode):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    client = FakeClient()
+    middleware = AssessmentCompletionMiddleware(_run(tmp_path, client))
+    # Each accepted multi-rule turn must contain independent rule decisions only.
+    calls = [
+        {"name": "submit_rule_decision", "args": {"assessment_rule_id": rule_id}, "id": f"submit-{index}"}
+        for index, rule_id in enumerate(("ER-1", "ER-1" if mode == "duplicate" else "ER-2"))
+    ]
+    if mode == "mixed":
+        calls.append({"name": "request_finalization", "args": {}, "id": "premature-finalization"})
+
+    feedback = middleware.after_model({"messages": [AIMessage(content="", tool_calls=calls)]}, None)
+
+    assert feedback["jump_to"] == "model"
+    assert len(feedback["messages"]) == len(calls)
+    assert all(json.loads(message.content)["code"] == "INVALID_RULE_DECISION_BATCH" for message in feedback["messages"])
+    assert not any(kind in {"decision", "finalization"} for kind, _ in client.calls)
+
+
+@pytest.mark.parametrize("tamper", [None, "originalSha256", "contentSha256", "extractor", "snapshotId", "locator"])
 def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypatch, tamper) -> None:
     evidence_id = "99999999-9999-4999-8999-999999999999"
     coverage_id = "55555555-5555-4555-8555-555555555555"
@@ -3862,6 +3954,8 @@ def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypa
     }
     if tamper == "contentSha256":
         document[tamper] = "sha256:" + "f" * 64
+    elif tamper == "locator":
+        document["payload"][tamper] = {"kind": "PDF_PAGE", "page": 2}
     elif tamper:
         document["payload"][tamper] = "tampered"
 
@@ -3903,7 +3997,23 @@ def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypa
         assert "EVIDENCE_EXCERPT_HASH_MISMATCH" in json.dumps(out) or "STALE_OR_INVALID_EVIDENCE" in json.dumps(out), out
     else:
         assert reads and reads[0][0] == "/docs/policy.pdf"
-        assert reviewed and "Retention policy: seven days." in json.dumps(reviewed[0]), out
+        assert reviewed, out
+        review = reviewed[0]
+        assert "scope" not in review
+        assert review["pins"]["repositorySnapshotId"] == PINS["repositorySnapshotId"]
+        assert review["pins"]["ruleSetVersionId"] == PINS["ruleSetVersionId"]
+        document_ref = next(row for row in review["evidenceExcerpts"] if row["evidenceId"] == evidence_id)
+        assert document_ref["referenceRole"] == "DIRECT_REFERENCE"
+        assert document_ref["contentSha256"] == digest
+        assert document_ref["payload"] == {
+            "path": "docs/policy.pdf",
+            "snapshotId": PINS["repositorySnapshotId"],
+            "locator": locator,
+            "originalSha256": original,
+            "extractor": extractor,
+            "excerpt": "Retention policy: seven days.",
+            "excerptSha256": digest,
+        }
 
 
 def test_repeated_context_reload_omits_only_a_still_visible_unchanged_discovery() -> None:

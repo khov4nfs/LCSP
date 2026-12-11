@@ -2737,24 +2737,29 @@ def classify_critical_legal_evidence_context(
                 unresolved_bucket.add(f"UNFINISHED_PAGINATION:{tool_name}:nextOffset={payload['nextOffset']}")
 
         if tool_name in {"get_assessment_rule", "get_assessment_rule_detail"}:
-            ar = payload.get("assessmentRule")
-            if isinstance(ar, Mapping) and isinstance(ar.get("assessmentRuleId"), str):
-                ver = ar.get("assessmentRuleVersion") or payload.get("assessmentRuleVersion") or ""
-                rules_bucket.add(f"{ar['assessmentRuleId']}::ver={ver}" if ver else ar["assessmentRuleId"], recovery_key=ar["assessmentRuleId"])
-            elif isinstance(payload.get("assessmentRuleId"), str):
-                ver = payload.get("assessmentRuleVersion") or ""
-                rules_bucket.add(f"{payload['assessmentRuleId']}::ver={ver}" if ver else payload["assessmentRuleId"], recovery_key=payload["assessmentRuleId"])
-            for ls in payload.get("legalSources") or []:
-                if isinstance(ls, Mapping) and ls.get("documentId") and ls.get("locator"):
-                    _record_authoritative_citation(
-                        doc_id=str(ls["documentId"]),
-                        locator=str(ls["locator"]),
-                        sha_val=str(ls.get("contentSha256") or ls.get("provisionSha256") or ""),
-                        eff_val=str(ls.get("legalEffectStatus") or "PINNED_SOURCE"),
-                        origin=str(ls.get("origin") or "RULE"),
-                    )
-            if payload.get("detailRequired") is True:
-                unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:{tool_name}:{payload.get('assessmentRuleId') or ''}")
+            # A batch is a transport envelope. Preserve each successful row on the same trust path
+            # as a single rule, including its separate offload/recovery marker if it was paged.
+            batch = payload.get("rules") if tool_name == "get_assessment_rule" else None
+            packets = ([row for row in batch if isinstance(row, Mapping) and row.get("ok") is True]
+                       if isinstance(batch, list) else [payload])
+            for packet in packets:
+                assessment_rule = packet.get("assessmentRule")
+                identity = assessment_rule if isinstance(assessment_rule, Mapping) else packet
+                rule_id = identity.get("assessmentRuleId")
+                if isinstance(rule_id, str):
+                    version = identity.get("assessmentRuleVersion") or packet.get("assessmentRuleVersion") or ""
+                    rules_bucket.add(f"{rule_id}::ver={version}" if version else rule_id, recovery_key=rule_id)
+                for source in packet.get("legalSources") or []:
+                    if isinstance(source, Mapping) and source.get("documentId") and source.get("locator"):
+                        _record_authoritative_citation(
+                            doc_id=str(source["documentId"]),
+                            locator=str(source["locator"]),
+                            sha_val=str(source.get("contentSha256") or source.get("provisionSha256") or ""),
+                            eff_val=str(source.get("legalEffectStatus") or "PINNED_SOURCE"),
+                            origin=str(source.get("origin") or "RULE"),
+                        )
+                if packet.get("detailRequired") is True:
+                    unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:{tool_name}:{packet.get('assessmentRuleId') or ''}")
 
         if tool_name == "read_legal_source":
             doc_id = str(payload.get("documentId") or payload.get("document_id") or call_args.get("document_id") or "")

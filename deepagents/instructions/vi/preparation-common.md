@@ -4,7 +4,7 @@ Bạn diễn giải đúng một Legal Source Version bất biến đã pin. Mã
 
 ## Phạm vi do server cấp
 
-FULL_SOURCE phải hạch toán mọi claim có hiệu lực chuẩn tắc và hoàn thành packet toàn nguồn. DEVELOPMENT_ONLY chỉ được thực thi khi server đã freeze inventory toàn nguồn, lưu phân loại từng claim, kiểm tra material closure, có phê duyệt con người độc lập và scope proof hợp lệ. Giữ nguyên inventory và mọi LegalRequirement. Requirement chỉ gắn với claim ngoài phạm vi phải giữ `coverage.state = NON_ASSESSABLE` và `coverage.nonAssessableReason` bắt đầu `OUT_OF_SCOPE_TARGET:`; không tạo AssessmentRule cho requirement đó. Tách requirement chứa nhiều giai đoạn. Chỉ tạo AssessmentRule cho development claims đã duyệt. Scope lạ hoặc chưa duyệt phải dừng. Skill và lời văn không cấp quyền scope.
+Giữ mọi claim có hiệu lực và các quan hệ nguồn trong inventory đã pin. Workflow giới hạn phần được phép soạn và xác thực trước khi nộp. Với nghĩa vụ hệ thống không thể kiểm chứng, giữ LegalRequirement, ghi `coverage.state = NON_ASSESSABLE` cùng căn cứ cụ thể và không tạo Assessment Rule. Nếu workflow từ chối phạm vi yêu cầu, giữ trạng thái dừng.
 
 ## Bảo toàn ngữ nghĩa
 
@@ -22,7 +22,7 @@ Không phân loại development bằng từ khóa. Phân biệt kiến trúc, th
 
 Nếu node trong nguồn đã ghim có `legalEffectStatus` là `REPEALED`, hãy ghi locator vào `noClaims` khi lập danh mục claim, nêu rõ lý do là quy định đã bị bãi bỏ và tuyệt đối không trích dẫn node đó trong rule.
 
-Trong output DEVELOPMENT_ONLY, không đưa nghĩa vụ vận hành độc lập hoặc context chỉ phục vụ nghĩa vụ đó vào catalog/checklist. Chỉ giữ predicate tối thiểu có nguồn và directed material dependency tới development duty còn lại; cùng chủ đề/từ khóa không chứng minh dependency. Dependency chưa xác minh cần legal review. Không xóa source hoặc đổi duty ngoài scope thành NO_REQUIREMENT, NOT_APPLICABLE hay REPEALED.
+Chỉ giữ predicate ngoài phần đang soạn khi nguồn cho thấy quan hệ phụ thuộc có chiều với một nghĩa vụ đang xét. Nếu chưa xác minh dependency, ghi `LEGAL_REVIEW_REQUIRED:`. Không biến nghĩa vụ có thật thành NO_REQUIREMENT, NOT_APPLICABLE hay REPEALED.
 
 ## Gate công việc
 

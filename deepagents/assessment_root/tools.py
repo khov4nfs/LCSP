@@ -87,6 +87,8 @@ _RULE_DETAIL_MAX_BYTES = 4096
 _RULE_INLINE_MAX_BYTES = 16_384
 _RULE_CATALOG_MAX_BYTES = 4096
 _RULE_DETAIL_MAX_POINTER = 512
+_RULE_BATCH_MAX_RULES = 4
+_RULE_BATCH_ENVELOPE_BYTES = 1024
 
 
 def _repo_path(value: Any) -> str:
@@ -766,6 +768,33 @@ class GetRuleArgs(_Args):
     assessment_rule_id: str
 
 
+class GetAssessmentRuleArgs(_Args):
+    assessment_rule_id: str | None = None
+    assessment_rule_ids: list[Annotated[str, StringConstraints(min_length=1, max_length=128)]] | None = Field(
+        default=None, min_length=1, max_length=_RULE_BATCH_MAX_RULES,
+        description="Use for a group of distinct selected rules. Provide this list or the single rule ID.",
+    )
+
+    @model_validator(mode="after")
+    def validate_rule_selection(self) -> GetAssessmentRuleArgs:
+        """Business purpose: Accept one rule or a bounded group of rules for legal context retrieval.
+
+        Business rules:
+        - Single-rule callers keep their existing input. A group contains distinct rule IDs.
+        Execution flow:
+        1. Require one input shape. 2. Reject duplicate IDs in a group.
+        Failure cases:
+        - Ambiguous or duplicate selections are rejected before reading the case.
+        Side effects:
+        - Pure validation, with no read of case or rule authority.
+        """
+        if (self.assessment_rule_id is None) == (self.assessment_rule_ids is None):
+            raise ValueError("Specify one assessment_rule_id or a group in assessment_rule_ids.")
+        if self.assessment_rule_ids is not None and len(set(self.assessment_rule_ids)) != len(self.assessment_rule_ids):
+            raise ValueError("Grouped assessment rules must be distinct.")
+        return self
+
+
 class GetPinnedRuleSetArgs(_Args):
     offset: int = Field(default=0, ge=0, description="Catalog offset; follow nextOffset until null to discover every rule.")
     limit: int = Field(default=10, ge=1, le=50, description="Maximum summaries requested; the response byte bound may return fewer. Follow actual nextOffset and use get_assessment_rule for full details.")
@@ -1394,8 +1423,8 @@ def _convergence_guidance(
     - A rule needs guidance only after at least three rejected proposals at the same case revision that carry at
       least two different applicability/compliance outcomes; repeating one outcome is a repair problem, not flip-flopping.
     - A new case revision (a customer answer, a new fact) starts a fresh count because the facts changed.
-    - The guidance names no verdict. It sends the Root to the one open fact, the accepted facts and open requests,
-      then a plain-business-fact question or a stated assumption, and never to a customer's legal judgment.
+    - The guidance names no verdict. It sends the Root to the one unresolved fact, accepted facts and open requests.
+    - Ask only for missing intended users, workflow or output use that can change a finding. Assumptions apply only to applicability.
 
     Execution flow:
     1. Record the rejected outcome for the rule at the current case revision.
@@ -1420,9 +1449,9 @@ def _convergence_guidance(
         f"The verifier has rejected {len(outcomes)} proposals for this rule with different outcomes ({tried}). "
         "Stop switching outcomes: another variant will be rejected for the same unsettled point. "
         "Name the single material fact the issues above say the repository cannot settle, then check accepted facts "
-        "and open requests for it. If none covers it and the customer can plausibly know it as a plain business fact, "
-        "open ONE open_human_request for it now, anchored on the condition or criterion. Otherwise record a complete "
-        "SEARCH_COVERAGE and decide with a stated 'Assumption:' rationale, or, when the investigation is exhausted, "
+        "and open requests for it. Only use open_human_request for missing intended users, workflow or output use "
+        "that could change the finding. Record and cite complete SEARCH_COVERAGE. Use an 'Assumption:' rationale "
+        "only for applicability. When bounded investigation is exhausted, "
         "mark the unsettled criterion NOT_DETERMINED with its gap so the rule is INSUFFICIENT_EVIDENCE. "
         "Never ask the customer to choose the legal outcome."
     )
@@ -2448,13 +2477,14 @@ def _rule_detail_view(
 def _rule_detail_response(
     run: RootRun, payload: dict[str, Any], *, detail_token: str | None = None,
     pointer: str = "", offset: int = 0, max_items: int = 10, max_chars: int = 2000,
+    reply_max_bytes: int = _RULE_DETAIL_MAX_BYTES,
 ) -> dict[str, Any]:
     """Business purpose: Bind bounded legal-detail reads to the full pinned payload and preserve its authority.
 
     Business rules:
     - A consistency token binds this case, thread, pins, source scope, authorized audit request and every field of the rule projection.
     - Foreign or changed content is rejected before returning a selected value or fragment.
-    - The complete serialized success reply, including identity metadata, must fit 4,096 UTF-8 bytes.
+    - The complete serialized success reply must fit its byte allocation, at most 4,096 UTF-8 bytes.
     Execution flow:
     1. Hash the authoritative full projection and compare any supplied token.
     2. Resolve the exact selected node and reserve reply bytes for its identity envelope.
@@ -2484,7 +2514,7 @@ def _rule_detail_response(
     }
     try:
         value = _rule_detail_pointer(payload, pointer)
-        byte_limit = _RULE_DETAIL_MAX_BYTES - len(json.dumps(
+        byte_limit = reply_max_bytes - len(json.dumps(
             {**reply, "detail": None}, ensure_ascii=False, default=str,
         ).encode("utf-8")) + len("null")
         reply["detail"] = _rule_detail_view(value, pointer, offset, max_items, max_chars, byte_limit)
@@ -2494,18 +2524,19 @@ def _rule_detail_response(
             raise
         return {"ok": False, "code": code,
                 "hint": "Use an indexed pointer and its nextOffset; read a parent JSON fragment for oversized keys."}
-    if len(json.dumps(reply, ensure_ascii=False, default=str).encode("utf-8")) > _RULE_DETAIL_MAX_BYTES:
+    if len(json.dumps(reply, ensure_ascii=False, default=str).encode("utf-8")) > reply_max_bytes:
         raise RuntimeError("rule detail reply exceeded its measured byte bound")
     return reply
 def build_root_tools(
-    run: RootRun, *, semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+    run: RootRun, *, semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    require_authoritative_context: bool = False,
 ) -> list[StructuredTool]:
     """Business purpose: Expose the governed investigation and reporting operations of one customer Assessment Root.
 
     Business rules:
     - All tools share this Root run and its authoritative case pins; the model owns semantic conclusions.
     - Schema validation and API failure feedback must not fabricate accepted evidence or positive verdicts.
-    - The production graph injects its governed semantic reviewer; this tool must not construct an independent provider route.
+    - Metered assessments require authoritative decision context even when no evaluation judge is injected.
     Execution flow:
     1. Bind context, discovery, legal-source, repository-evidence, decision, human-resolution and report functions to this run.
     2. Wrap the named functions with concise model instructions, typed schemas and API problem feedback.
@@ -2516,6 +2547,8 @@ def build_root_tools(
     - Constructs tool objects; invocation performs the documented API writes or native interrupts.
     """
     client = run.client
+    # Strict evidence provenance is a runtime requirement, independent of optional model review.
+    strict_decision_context = require_authoritative_context or semantic_judge is not None
 
     def list_assessment_skills() -> dict[str, Any]:
         """Business purpose:
@@ -3049,14 +3082,18 @@ def build_root_tools(
                     "hint": "The pinned catalog identity cannot fit a reply; the inventory remains unresolved."}
         return result
 
-    def _read_assessment_rule(assessment_rule_id: str) -> dict[str, Any]:
+    def _read_assessment_rule(
+        assessment_rule_id: str, *, refreshed_rule_set: dict[str, Any] | None = None,
+        refresh_context: bool = True,
+    ) -> dict[str, Any]:
         """Business purpose: Load one pinned rule together with the legal requirements and source-defined context needed to assess it.
 
         Business rules:
-        - Current leased audit-request membership is checked before any pinned rule content is retrieved.
+        - Current leased audit-request membership is checked before any pinned rule content is returned.
+        - A caller may reuse context and a rule set read in the same governed operation. No legal payload is cached between operations.
         - Rules must belong to the pinned Rule Set; applicability addresses come from linked requirements, not guessed conditions.
         Execution flow:
-        1. Refresh server-owned request scope and reject a rule outside its explicit selection.
+        1. Refresh or use the caller's freshly adopted request scope and reject a rule outside its selection.
         2. Find the requested rule and collect its outgoing context relations and related requirements.
         3. Cache the linked applicability addresses for anchored human questions.
         4. Return the full rule, requirements, context, applicability elements and provisions worth reading.
@@ -3067,10 +3104,11 @@ def build_root_tools(
         Side effects:
         - Reads leased context and the Rule Set API; updates only execution-local scope, revision and applicability caches.
         """
-        run.adopt_context(client.context())
+        if refresh_context:
+            run.adopt_context(client.context())
         if run.audit_request is not None and assessment_rule_id not in run.audit_request["selectedRuleIds"]:
             return {"ok": False, "code": "RULE_NOT_IN_AUDIT_REQUEST"}
-        rule_set = client.rule_set()
+        rule_set = refreshed_rule_set if refreshed_rule_set is not None else client.rule_set()
         rule = next(
             (r for r in rule_set["assessmentRules"] if r["assessmentRuleId"] == assessment_rule_id),
             None,
@@ -3098,28 +3136,48 @@ def build_root_tools(
             # What the legal source says decides whether this duty reaches a system. Address each element by
             # (legalRequirementId, kind, index) in applicability_basis and in human questions.
             "applicabilityElements": elements,
-            # Read these with read_legal_source before concluding what an element means; use
-            # search_legal_source to find the provisions that define or limit a term.
+            # Source locators resolve a precise ambiguity left by the structured rule packet.
             "legalSources": _legal_sources(rule, requirements, relations),
         }
 
-    def get_assessment_rule(assessment_rule_id: str) -> dict[str, Any]:
+    def get_assessment_rule(
+        assessment_rule_id: str | None = None, assessment_rule_ids: list[str] | None = None,
+    ) -> dict[str, Any]:
         """Business purpose: Load a pinned rule without forcing its complete legal contract into one model turn.
 
         Business rules:
         - Small results retain the complete prior projection; large results expose every field through governed detail reads.
         - The full authoritative payload still populates applicability anchors; an index cannot support a legal verdict.
+        - A group shares one leased case read and one fresh pinned Rule Set read while retaining per-rule membership and a shared reply limit.
 
         Execution flow:
-        1. Load the rule and all linked legal context through the existing governed API.
-        2. Return its full payload when it fits, otherwise return a content-bound navigation index.
+        1. Load server authority and the pinned rule context for one rule or a group of selected rules.
+        2. Return complete packets when they fit their allocation, or content-bound indexes for exact follow-up reads.
 
         Failure cases:
-        - Missing rules retain RULE_NOT_IN_RULE_SET; invalid legal metadata fails without inventing a substitute rule.
+        - Missing or unselected rules retain individual errors; denied rows include only their requested identifier.
 
         Side effects:
         - Read-only API access and in-memory applicability caches; no domain or filesystem writes.
         """
+        if assessment_rule_ids is not None:
+            run.adopt_context(client.context())
+            selected = set(run.audit_request["selectedRuleIds"]) if run.audit_request is not None else None
+            # Fetch the full server packet once only if any requested rule is authorized by the current lease scope.
+            rule_set = client.rule_set() if selected is None or selected.intersection(assessment_rule_ids) else None
+            row_budget = (_RULE_INLINE_MAX_BYTES - _RULE_BATCH_ENVELOPE_BYTES) // len(assessment_rule_ids)
+            rows = []
+            for rule_id in assessment_rule_ids:
+                payload = _read_assessment_rule(rule_id, refreshed_rule_set=rule_set, refresh_context=False)
+                if not payload["ok"]:
+                    rows.append({"assessmentRuleId": rule_id, **payload})
+                elif len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) > row_budget:
+                    rows.append(_rule_detail_response(run, payload, reply_max_bytes=min(row_budget, _RULE_DETAIL_MAX_BYTES)))
+                else:
+                    rows.append(payload)
+            return {"ok": True, "rules": rows}
+        if assessment_rule_id is None:
+            return {"ok": False, "code": "INVALID_TOOL_ARGUMENTS"}
         payload = _read_assessment_rule(assessment_rule_id)
         if not payload["ok"] or len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) <= _RULE_INLINE_MAX_BYTES:
             return payload
@@ -3559,12 +3617,8 @@ def build_root_tools(
                 else {}
             ),
         }
-        # Why: Run independent semantic verification (Tasks 08 & 09, P0-02) before sending the decision
-        # to the server gate. Never hardcode counterevidence_checked=True.
-        # Production review fails closed on missing authoritative context rather
-        # than silently bypassing the verifier. Scripted tool fixtures retain
-        # the existing explicit no-review seam.
-        if semantic_judge is not None and (
+        # Fail closed on missing authority even when the Root is the only model deciding the rule.
+        if strict_decision_context and (
             not isinstance(ctx_for_verify.get("evidence"), list)
             or not isinstance(ctx_for_verify.get("facts"), list)
         ):
@@ -3579,7 +3633,7 @@ def build_root_tools(
                 if isinstance(f, dict) and (f.get("factId") or f.get("id"))
             }
             # Hydrate only the actual decision closure in production. Unrelated
-            # evidence remains metadata and cannot consume reviewer context or
+            # evidence remains metadata and cannot consume decision context or
             # authorize this decision. Retain the legacy scripted test seam.
             references_for_review = [
                 *decision["references"],
@@ -3600,9 +3654,9 @@ def build_root_tools(
                     continue
                 eid = str(e.get("evidenceId") or e.get("id"))
                 payload = e.get("payload")
-                if e.get("type") == "REPOSITORY_DOCUMENT" and (semantic_judge is None or eid in review_ids):
-                    # Always re-extract the original coordinate, even if a
-                    # caller or persisted payload included an excerpt.
+                if e.get("type") == "REPOSITORY_DOCUMENT" and (not strict_decision_context or eid in review_ids):
+                    # Bind the re-extracted excerpt and its locator together before
+                    # either reaches the reviewer. Ignore persisted excerpt text.
                     try:
                         if not isinstance(payload, dict):
                             raise ValueError("Missing document provenance")
@@ -3615,16 +3669,19 @@ def build_root_tools(
                                 or identity["repositoryCommit"] != e.get("repositoryCommit")
                                 or verified["originalSha256"] != payload.get("originalSha256")
                                 or verified["extractor"] != payload.get("extractor")
+                                or verified["locator"] != payload["locator"]
                                 or verified["excerptSha256"] != e.get("contentSha256")):
                             raise ValueError("Document evidence integrity mismatch")
-                        ev_map[eid] = {**e, "documentVerified": True, "payload": {**payload, "excerpt": verified["excerpt"]}}
+                        ev_map[eid] = {**e, "documentVerified": True, "payload": {
+                            **payload, "excerpt": verified["excerpt"], "excerptSha256": verified["excerptSha256"],
+                        }}
                     except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
                         safe_payload = {k: v for k, v in (payload or {}).items() if k != "excerpt"} if isinstance(payload, dict) else {}
                         ev_map[eid] = {**e, "documentVerified": False, "excerptHashMismatch": True, "payload": safe_payload}
                     continue
                 if (
                     e.get("type") == "REPOSITORY_SOURCE"
-                    and (semantic_judge is None or eid in review_ids)
+                    and (not strict_decision_context or eid in review_ids)
                     and isinstance(payload, dict)
                     and not payload.get("excerpt")
                     and payload.get("path")
@@ -3650,7 +3707,7 @@ def build_root_tools(
                             expected_sha = e.get("contentSha256") or payload.get("excerptSha256")
                             actual_sha = "sha256:" + hashlib.sha256(snippet.encode("utf-8")).hexdigest()
                             hash_mismatch = (
-                                actual_sha != expected_sha if semantic_judge is not None
+                                actual_sha != expected_sha if strict_decision_context
                                 else bool(expected_sha and actual_sha != expected_sha)
                             )
                             ev_map[eid] = {
@@ -3663,8 +3720,9 @@ def build_root_tools(
                         pass
                 ev_map[eid] = e
             authority = None
-            if semantic_judge is not None or args.assessment_rule_id not in run.rule_criterion_details:
-                authority = _read_assessment_rule(args.assessment_rule_id)
+            if strict_decision_context or args.assessment_rule_id not in run.rule_criterion_details:
+                # The case context was freshly adopted at the start of this serialized submission.
+                authority = _read_assessment_rule(args.assessment_rule_id, refresh_context=False)
                 if authority.get("ok") is not True:
                     return authority
                 if run.case_revision != decision["caseRevision"]:
@@ -3707,6 +3765,7 @@ def build_root_tools(
                 authoritative_rule_context=rule_context,
                 pinned_commit=run.pins.get("repositoryCommit"),
                 pinned_repositories={key: pin["commit"] for key, pin in run.repositories.items()} if run.multi else None,
+                require_authoritative_evidence=strict_decision_context,
                 semantic_judge=semantic_judge,
             )
             if not verification.verified:
@@ -3723,7 +3782,7 @@ def build_root_tools(
                     "repairHints": (
                         [
                             "You submitted the exact same rejected decision proposal without adding new evidence or changing the verdict. "
-                            "Collect genuinely new evidence/coverage or open a necessary native HITL request if material evidence is missing."
+                            "Collect the missing evidence or coverage. Ask only for missing intended users, workflow or output use that could change the finding."
                         ]
                         + list(verification.repair_hints)
                         if is_repeat
@@ -3733,7 +3792,7 @@ def build_root_tools(
                     "recoveryGuidance": (
                         "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
                         "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_EVIDENCE) before considering HITL; "
-                        "if material evidence remains insufficient, investigate further, ask one plain business fact, "
+                        "if material evidence remains insufficient, investigate further or ask for decisive missing product intent, "
                         "or, when the investigation is exhausted, mark the unsettled criterion NOT_DETERMINED with its gap."
                     ),
                     **({"convergenceGuidance": convergence} if convergence else {}),
@@ -4760,8 +4819,8 @@ def build_root_tools(
              "Read a bounded page of the current audit request\'s per-rule coverage using coverageSummary.snapshotToken. Follow nextOffset until null for the complete inventory. A stale token requires reloading context; this read cannot decide or finalize a rule."),
         tool(get_pinned_rule_set, GetPinnedRuleSetArgs, "get_pinned_rule_set",
              "Discover only the audit request\'s authorized rules in pages capped at 4096 UTF-8 bytes. The requested limit is a maximum; follow the actual nextOffset until null. Rows with detailRequired retain identity only: use get_assessment_rule. Preserve progress; a page never defines the whole scope."),
-        tool(get_assessment_rule, GetRuleArgs, "get_assessment_rule",
-             "Load one authorized rule and its pinned legal context. Large results return detailRequired with a token and index; use get_assessment_rule_detail to read complete relevant criteria, requirements, applicabilityElements and legalSources. An index is not legal evidence."),
+        tool(get_assessment_rule, GetAssessmentRuleArgs, "get_assessment_rule",
+             "Load one authorized rule or up to four selected rules via assessment_rule_ids. Read detailRequired rows through get_assessment_rule_detail before using partial criteria, requirements or legal provisions. An index is not legal evidence."),
         tool(get_assessment_rule_detail, GetAssessmentRuleDetailArgs, "get_assessment_rule_detail",
              "Read an exact node from a pinned rule detail index. VALUE is complete; INDEX requires child reads. Concatenate TEXT_FRAGMENT/JSON_FRAGMENT pages in Unicode-code-point order until nextOffset=null; parse complete JSON fragments afterward. Never decide from partial legal text; stale tokens require reloading the rule."),
         tool(get_rule_decision, GetRuleDecisionArgs, "get_rule_decision",

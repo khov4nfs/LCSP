@@ -22,10 +22,10 @@ def test_multiple_questions_are_rejected_before_any_tool_effect_and_one_shared_q
 
     question = {
         "assessment_rule_id": "ER-1", "criterion_ids": ["C-1"],
-        "question": "How long are production login logs retained?",
-        "unresolved_fact": "Production login-log retention period",
-        "decision_impact": ["Establishes the retention period for the selected criteria"],
-        "resolution_attempts": ["Reviewed the configuration and accepted operational facts"],
+        "question": "Which team is expected to use the AI output, and for what work?",
+        "unresolved_fact": "Expected users and business purpose of the AI output",
+        "decision_impact": ["Establishes the intended users for the selected criteria"],
+        "resolution_attempts": ["Reviewed the product entrypoint and accepted facts"],
         "dependencies": [{"assessment_rule_id": "ER-2", "criterion_ids": ["C-2"]}],
     }
     second = {**question, "question": "Who is the privacy contact?", "unresolved_fact": "Privacy contact"}

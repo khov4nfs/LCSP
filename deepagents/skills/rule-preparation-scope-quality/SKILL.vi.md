@@ -1,8 +1,8 @@
 ---
 name: rule-preparation-scope-quality
-description: Kiểm tra scope selection development-only, không tạo shadow law và không lạm dụng NO_REQUIREMENT.
+description: Kiểm tra phạm vi pháp lý và khả năng kiểm chứng mà không tạo nghĩa vụ mới.
 ---
-# Quality Gate cho DEVELOPMENT_ONLY
+# Kiểm tra phạm vi Assessment Rule
 
 ## Tiền điều kiện
 Server sở hữu target scope, pinned legal source/claims có trace và draft/candidate được chuẩn bị đúng validation contract. Không dùng giao diện mock như production evidence.
@@ -15,7 +15,7 @@ Server sở hữu target scope, pinned legal source/claims có trace và draft/c
 5. Material context closure đầy đủ; ancestor/child không double count.
 6. Chỉ phần repository-verifiable của MIXED được đưa thành technical criterion; external vẫn là duty trong legal ledger.
 7. Không tạo API, framework, sản phẩm hay hồ sơ kỹ thuật bắt buộc nếu luật không có predicate đó.
-8. Tài liệu scope review phải có source hash, version, reviewer; gate API chưa hỗ trợ DEVELOPMENT_ONLY thì không được activate scoped Rule Set.
+8. Dùng đúng nguồn và thẩm quyền đã được workflow xác thực. Kết quả phân tích không cấp quyền kích hoạt Rule Set.
 9. Mỗi AssessmentRule phải khai báo đúng một `mainGroup` thuộc 11 giá trị chuẩn (`CONSENT_AND_NOTICE`, `DATA_SUBJECT_RIGHTS`, `DATA_SHARING_AND_TRANSFER`, `DATA_MODEL_LIFECYCLE`, `CYBERSECURITY_TECHNICAL_CONTROLS`, `INCIDENT_AND_BREACH_RESPONSE`, `AI_RISK_MANAGEMENT_ASSURANCE`, `USER_FACING_TRANSPARENCY`, `HUMAN_OVERSIGHT_INTERVENTION`, `PROHIBITED_FUNCTIONS_CONTENT_SAFETY`, `AUDIT_TRACEABILITY_ACCOUNTABILITY`) phù hợp nhất với nghĩa vụ chính.
 
 ## Negative controls
@@ -49,11 +49,11 @@ Không sinh `investigationGoals` hay `requiredEvidence` yêu cầu các hạng m
 
 **Negative controls:** Hình ảnh camera có bounding box không mặc định là nội dung hình ảnh/video tổng hợp do AI tạo ra; phải xác định đối tượng đầu ra và thực tế pipeline theo điều kiện luật. Không thấy tài liệu trong repository không chứng minh cơ quan, tổ chức đã không thực hiện phê duyệt/báo cáo/thông báo ở bên ngoài. Chủ thể/điều kiện chưa có căn cứ phải điều tra hoặc HITL, không tự gán APPLICABLE/NOT_APPLICABLE.
 
-Nếu chưa có scope ledger, validator và approval phía server, kết quả phải ghi **REVIEW_REQUIRED**, không tuyên bố đã kích hoạt catalog development-only. Đây là nhãn review, không phải enum API.
+Khi còn mâu thuẫn trọng yếu về nguồn hoặc thẩm quyền, trình bày phần còn vướng để rà soát pháp lý.
 
 ## Quality Gate chống rò rỉ điều khoản/context chỉ dành cho deploy
 
-DEVELOPMENT_ONLY view không được chứa bất kỳ Điều/Khoản/Điểm, criterion, nhiệm vụ audit hoặc đoạn diễn giải nào chỉ thuộc deploy, vận hành production, sử dụng hay công tác quản lý nhà nước. Chỉ được giữ một predicate pháp lý tối thiểu khi có directed edge đã xác minh tới một development claim, đủ nguồn/locator và điều kiện/ngoại lệ.
+Chỉ dẫn chi tiết pháp lý ngoài phần đang soạn nếu có quan hệ phụ thuộc có chiều, đủ nguồn và điều kiện hoặc ngoại lệ cần thiết để giải thích nghĩa vụ đang xét.
 
 Context edge đang chờ hoặc không chứng minh được không được tự giữ. Khoản mixed chưa tách mệnh đề thì đánh dấu REVIEW_REQUIRED, không đưa nguyên văn hỗn hợp vào development review. Test phải xác nhận sourceText bị loại không rò rỉ, chứ không chỉ kiểm số lượng AssessmentRule.
 

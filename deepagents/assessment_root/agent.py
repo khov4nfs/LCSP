@@ -293,12 +293,13 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - A model final message cannot substitute for selected-scope or full-report completion.
         - A new model turn may request at most one customer question, including batch and unresolvable-fact tools.
         - Reject the whole tool turn when it would ask multiple questions, request more researcher quota than the assessment holds or mix delegated research with other calls.
+        - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
         Execution flow:
         1. Inspect the model response.
-        2. Return tool feedback for a turn that violates the question or delegation limits.
+        2. Return tool feedback for a turn that violates the question, delegation or decision batch limits.
         3. Reload canonical status and request another tool-using turn if unfinished.
         Failure cases:
-        - Multiple questions return HUMAN_REQUEST_INVALID; invalid delegation batches return tool feedback without executing any call in the turn.
+        - Multiple questions return HUMAN_REQUEST_INVALID; invalid delegation or decision batches return tool feedback without executing any call in the turn.
         - Open human blockers without native interrupt reject completion.
         Side effects:
         - Reads API context and adds a native continuation message; no legal decision is persisted.
@@ -326,6 +327,26 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 ],
                 "jump_to": "model",
             }
+        # Do not let a co-issued finalization race a batch of rule decisions or
+        # let one turn submit two contradictory revisions of the same rule.
+        decisions = [call for call in response.tool_calls if call["name"] == "submit_rule_decision"]
+        if len(decisions) > 1:
+            rule_ids = [call["args"].get("assessment_rule_id") for call in decisions]
+            if (len(decisions) != len(response.tool_calls)
+                    or not all(isinstance(rule_id, str) and rule_id.strip() for rule_id in rule_ids)
+                    or len(set(rule_ids)) != len(rule_ids)):
+                feedback = json.dumps({
+                    "ok": False,
+                    "code": "INVALID_RULE_DECISION_BATCH",
+                    "hint": "Submit each selected rule once in a decision-only turn; finalize after receiving the decision results.",
+                })
+                return {
+                    "messages": [
+                        ToolMessage(content=feedback, tool_call_id=call["id"], name=call["name"])
+                        for call in response.tool_calls
+                    ],
+                    "jump_to": "model",
+                }
         question_count = 0
         for call in response.tool_calls:
             if call["name"] in {"open_human_request", "report_human_fact_unresolvable"}:
@@ -428,13 +449,14 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             or "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION" in recent_tool_text
             or self._stagnant_turns >= 2
         ):
+            # Recovery starts from the same pinned obligation as the first decision.
             base_msg += (
-                "\n\n[DECISION_RECOVERY_GUIDANCE] Re-evaluate the authoritative legal criterion under "
-                "DEVELOPMENT_ONLY scope across the valid canonical outcomes: COMPLIANT (if source/facts establish the control), "
+                "\n\n[DECISION_RECOVERY_GUIDANCE] Re-evaluate the pinned obligation and criteria: "
+                "COMPLIANT (if source/facts establish every applicable criterion), "
                 "NON_COMPLIANT (only if source/facts prove a violation), NOT_APPLICABLE (if applicability is refuted), or "
                 "INSUFFICIENT_EVIDENCE (if bounded investigation cannot settle a criterion). "
                 "If material evidence remains insufficient, recover via accepted fact reuse, bounded investigation, "
-                "or a decision with a stated assumption (presumption of applicability) — never fabricate a verdict and "
+                "or a stated assumption solely for applicability. Never fabricate a verdict and "
                 "do not fall back to HITL for repo-observable code or for any judgment you can make yourself. "
                 "When the investigation is exhausted and no plain customer fact would settle it, mark that criterion "
                 "NOT_DETERMINED with its gap and cite the complete search coverage rather than looping or forcing a verdict."
@@ -510,7 +532,7 @@ def create_assessment_root_agent(
     - Only the Root has governed fact, decision and human-resolution tools; its researcher returns read-only candidate findings.
     - The benchmark-only opt-out removes the native delegate without adding replacement tools or changing Root authority.
     - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call retains its investigator's own authority instructions.
-    - Production metering also governs independent semantic review; scripted rehearsals may explicitly enable the reviewer without changing production policy.
+    - The metered runtime validates pinned evidence without a second model per rule. Independent model review is explicit opt-in for evaluation.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
     - Isolated read-only delegates investigate concurrently and may delegate further inside their quota; the whole tree never holds more researchers than the assessment quota.
@@ -548,14 +570,11 @@ def create_assessment_root_agent(
     root_prompt = bundle.instruction("assessment-root.system")
     researcher_prompt = researcher_prompt_for_locale(runtime_locale)
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
-    # Why: The reviewer is another model invocation owned by this Root lease.
-    # Reuse the governed tool-free runnable and the configured Root model; never
-    # resolve an unmetered provider from an evaluation environment variable.
-    # A native task persists the completed review before any payment interrupt
-    # or domain write, so Continue can consume the same review on tool replay.
+    # Metering still owns the Root and researcher calls. Do not infer per-rule
+    # model review from metering; opted-in evaluations keep the governed native task.
     semantic_judge = None
-    metered_review = any(isinstance(item, UsageMeteringMiddleware) for item in governance)
-    if metered_review or semantic_verification:
+    metered_run = any(isinstance(item, UsageMeteringMiddleware) for item in governance)
+    if semantic_verification:
         from assessment_root.semantic_verifier import run_independent_semantic_verifier
         from langgraph.func import task
         from langgraph.types import interrupt
@@ -590,12 +609,12 @@ def create_assessment_root_agent(
             - May invoke the metered review task or pause the current Root checkpoint.
             """
             result = _semantic_review_task(payload).result()
-            if metered_review and result.get("paymentRequiredAfterSettlement") is True:
+            if metered_run and result.get("paymentRequiredAfterSettlement") is True:
                 interrupt({"reason": "PAYMENT_REQUIRED", "targetExecutionId": run.execution_id})
             return result
 
         semantic_judge = _judge
-    root_tools = build_root_tools(run, semantic_judge=semantic_judge)
+    root_tools = build_root_tools(run, semantic_judge=semantic_judge, require_authoritative_context=metered_run)
     # Fingerprint only the prompts and tools actually enabled for this arm so delegation-on vs
     # delegation-off manifests differ in both toolDescriptionsSha256 and promptsSha256.
     manifest_prompts = {
@@ -661,7 +680,7 @@ def create_assessment_root_agent(
     native_tools: dict[str, BaseTool] = {}
     researcher_tools = [*tools, nested_task_tool(native_tools, _ROOT_TOOL_DESCRIPTIONS["task"])]
     # Wallet slots exist only for metered calls; unmetered rehearsals keep full overlap.
-    permits = BoundedSemaphore(MAX_CONCURRENT_RESEARCH_MODEL_CALLS) if metered_review else None
+    permits = BoundedSemaphore(MAX_CONCURRENT_RESEARCH_MODEL_CALLS) if metered_run else None
     researcher_middleware = [ResearcherDelegationMiddleware(run, allocation, permits), *researcher_middleware]
     # The default general-purpose subagent would inherit the governed tools; disable it so the
     # researcher is the only delegate and it holds none of them.

@@ -82,7 +82,10 @@ def test_actual_inventory_compiler_reports_every_missing_translation_without_out
 def test_scope_and_child_authority_in_vi_drafts():
     scope = (ROOT / "instructions/vi/preparation-development.md").read_text(encoding="utf-8")
     child = (ROOT / "instructions/vi/claim-author.md").read_text(encoding="utf-8")
-    assert all(value in scope for value in ("FULL_SOURCE", "DEVELOPMENT_ONLY", "NON_ASSESSABLE", "OUT_OF_SCOPE_TARGET:", "scope proof"))
+    # Retain legal accounting and ambiguity handling after removing mode switches from the prompt.
+    assert all(value in scope for value in (
+        "mọi claim có hiệu lực", "NON_ASSESSABLE", "coverage.nonAssessableReason", "LEGAL_REVIEW_REQUIRED:",
+    ))
     assert "Không delegate" in child and "commit_claims" in child
 
 
@@ -127,7 +130,7 @@ def test_vi_playbooks_preserve_unmodified_text_and_check_updated_guidance():
     # These registered playbooks intentionally supersede the legacy embedded text.
     revised_guidance = {
         "submit_rule_decision": ("mọi nhánh ANY bị bác bỏ", "hiệu lực nguồn UNKNOWN", "không ép verdict"),
-        "open_human_request": ("bỏ qua nhánh không ảnh hưởng", "lặp câu đã được trả lời", "câu trả lời không phải verdict"),
+        "open_human_request": ("Bỏ qua nhánh không ảnh hưởng", "không bao giờ hỏi lại bằng lời khác", "không quyết định kết quả"),
     }
     for name in set().union(*(set(values) for values in maps.values())):
         row = rows[f"assessment-tool.{name}.guidance"]

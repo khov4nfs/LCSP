@@ -62,9 +62,18 @@ def test_root_starts_with_product_context_before_rule_specific_external_question
     assert system.index("## Initial product context") < system.index("## Decision transaction")
     initial = system.split("## Initial product context", 1)[1].split("\n## ", 1)[0]
     assert "intended users, business workflow, or use of AI output" in initial
-    assert "defer deployment, release, reports, documents and legal status" in initial
+    assert "Do not ask about actual deployment, reported incidents, or issued documents" in initial
     assert "after the initial repository pass" in guidance
     assert "production login-log retention" not in system
+    transaction = system.split("## Decision transaction", 1)[1].split("\n## ", 1)[0]
+    # The selected rule supplies evaluation criteria. Only a decision-relevant gap calls for the exact pinned provision.
+    assert "Start from the pinned Assessment Rule" in transaction
+    assert "only when a precise, decision-relevant gap remains" in transaction
+    assert "Investigate independent selected rules concurrently" in transaction
+    assert "Submit ready rules in one model turn" in transaction
+    # The direct path still needs the accepted coverage required by the decision gate.
+    assert "Record and cite a complete `SEARCH_COVERAGE`" in transaction
+    assert "including positive findings" in transaction
 
 
 def test_rejects_missing_or_unsafe_assets_and_duplicates(tmp_path):

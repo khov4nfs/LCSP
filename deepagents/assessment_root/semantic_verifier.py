@@ -123,7 +123,7 @@ def run_independent_semantic_verifier(model: Any, payload: dict[str, Any]) -> di
     - Returns ENTAILS, CONTRADICTS, or INSUFFICIENT_EVIDENCE with an optional structured issueCode.
 
     Execution flow:
-    1. Prompt the model with the criterion-vs-evidence payload under DEVELOPMENT_ONLY scope.
+    1. Prompt the model with the pinned criteria and cited evidence.
     2. Parse the structured JSON verdict.
 
     Failure cases:
@@ -191,6 +191,7 @@ def verify_rule_decision_proposal(
     pinned_commit: str | None = None,
     pinned_repositories: dict[str, str] | None = None,
     counterevidence_checked: bool | None = None,
+    require_authoritative_evidence: bool = False,
     semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
 ) -> SemanticVerificationResult:
     """Business purpose: Independently verify a proposed RuleDecision before server submission.
@@ -198,6 +199,8 @@ def verify_rule_decision_proposal(
     Business rules:
     - Never hardcodes is_fresh=True or has_material_conflict=False.
     - Freshness is derived from evidence acceptance state and pinned_commit match.
+    - Runtime decisions require accepted and hydrated evidence whether or not a model reviewer is present.
+    - The judge reviews pinned legal elements and verified document coordinates, with evidence confined to the cited decision and fact references.
     - Conflict is derived from opposite-polarity referenced facts or contradictory criterion rationales.
     - Counterevidence is derived from explicit receipt or presence of ACCEPTED SEARCH_COVERAGE evidence.
     - Never returns AUTO_ACCEPT disposition when verification issues remain.
@@ -205,7 +208,7 @@ def verify_rule_decision_proposal(
 
     Execution flow:
     1. Validate evidence and confirmed-fact references, legal-context IDs against the rule's linked requirements, freshness, and excerpt hashes.
-    2. Check criterion-level entailment, rationale consistency, and DEVELOPMENT_ONLY reachability rules.
+    2. Check criterion-level entailment, rationale consistency, and reachability where required by the pinned criterion.
     3. Verify bound SEARCH_COVERAGE and evaluate overall evidence sufficiency.
 
     Failure cases:
@@ -217,6 +220,8 @@ def verify_rule_decision_proposal(
     """
     issues: list[str] = []
     repair_hints: list[str] = []
+    # Loose fixtures keep their diagnostics. A real decision cannot trade provenance for a faster run.
+    strict_evidence = require_authoritative_evidence or semantic_judge is not None
 
     applicability = str(decision.get("applicability") or "")
     compliance = str(decision.get("compliance") or "")
@@ -323,19 +328,18 @@ def verify_rule_decision_proposal(
             return bool(expected and ev.get("repositoryCommit") == expected)
         return not pinned_commit or ev.get("repositoryCommit") == pinned_commit
 
-    # Check only the actual evidence closure. When the production judge is
-    # enabled, absent acceptance metadata or source hydration is not authority.
+    # The runtime always requires explicit acceptance and source hydration on the referenced evidence closure.
     stale_or_invalid_ev = [
         eid for eid in review_evidence_ids
         if eid in evidence_by_id and (
             evidence_by_id[eid].get("state") not in (None, "ACCEPTED")
-            or (semantic_judge is not None and evidence_by_id[eid].get("state") != "ACCEPTED")
+            or (strict_evidence and evidence_by_id[eid].get("state") != "ACCEPTED")
             or not _source_pin_matches(evidence_by_id[eid])
             or (evidence_by_id[eid].get("type") == "REPOSITORY_DOCUMENT"
                 and (evidence_by_id[eid].get("documentVerified") is not True
                      or not (evidence_by_id[eid].get("payload") or {}).get("excerpt")))
             or (
-                semantic_judge is not None
+                strict_evidence
                 and evidence_by_id[eid].get("type") == "REPOSITORY_SOURCE"
                 and not (evidence_by_id[eid].get("payload") or {}).get("excerpt")
             )
@@ -414,7 +418,7 @@ def verify_rule_decision_proposal(
                         f"Criterion {crit_id} is NOT_DETERMINED but cites no recorded search coverage. Run the searches that bear on it, "
                         "call record_search_coverage with known_gaps=[] and no truncated query, and add the returned evidenceId to this criterion's references."
                     )
-            if semantic_judge is None and crit_outcome == "MET" and any(
+            if not strict_evidence and crit_outcome == "MET" and any(
                 m in crit_rationale.lower() for m in _NEGATIVE_RATIONALE_MARKERS
             ):
                 has_material_conflict = True
@@ -428,7 +432,7 @@ def verify_rule_decision_proposal(
                 f"criterion {crit_id.lower()}",
             }
             if (
-                semantic_judge is None and crit_statement and not is_placeholder_stmt
+                not strict_evidence and crit_statement and not is_placeholder_stmt
                 and crit_refs and crit_outcome in {"MET", "NOT_MET"}
             ):
                 stmt_stems = _normalized_stem_set(crit_statement)
@@ -458,8 +462,7 @@ def verify_rule_decision_proposal(
                     fact_by_id.get(fid, {}).get("authority") in {"HUMAN_PROVIDED", "HUMAN_CONFIRMED"}
                     for fid in fact_ids
                 )
-                # Offline lexical stem overlap runs ONLY when semantic_judge is absent (scripted offline checks),
-                # never overriding independent LLM semantic verification or authoritative HUMAN-confirmed facts.
+                # Lexical overlap is an offline diagnostic and does not override authoritative human facts.
                 if (
                     combined_ev
                     and stmt_stems
@@ -489,12 +492,7 @@ def verify_rule_decision_proposal(
             if not any(c.get("outcome") == "NOT_MET" for c in criteria):
                 issues.append("NON_COMPLIANT_REQUIRES_NOT_MET_CRITERION")
                 repair_hints.append("At least one criterion must be NOT_MET with supporting evidence or bounded search coverage.")
-            # Legacy offline diagnostic heuristics are not a semantic authority.
-            # In the live/production path the independent judge sees the actual
-            # criterion and cited evidence, including negative findings.
-            # P0-02: Separate semantic evidence verification from deterministic regex/keyword shortcuts.
-            # Never read agent rationale (c_rat) to certify concrete violations; check only actual
-            # source excerpts when semantic_judge is not supplied, and prefer semantic_judge when active.
+            # Legacy offline heuristics do not establish violations for runtime decisions.
             _CALLER_CONCEPT_STEMS = frozenset({
                 "caller", "call", "invoc", "invok", "wire", "wir", "connect",
                 "entrypoint", "endpoint", "integrat", "rout", "sink",
@@ -522,10 +520,10 @@ def verify_rule_decision_proposal(
                     re.search(r"\b(notimplementederror|raw_pii|plaintext|unencrypted)\b", c_excerpts)
                     or ("raise " not in c_excerpts and "if " not in c_excerpts and "def " in c_excerpts and "pass" in c_excerpts)
                 )
-                if semantic_judge is None and argues_absence_of_caller and not excerpt_shows_defect:
+                if not strict_evidence and argues_absence_of_caller and not excerpt_shows_defect:
                     issues.append("UNSUPPORTED_NON_COMPLIANT_FROM_ABSENCE_OF_CALLER")
                     repair_hints.append(
-                        "Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. "
+                        "A missing caller or entrypoint alone does not prove NON_COMPLIANT. "
                         "If source code implements the technical control required by the criterion, mark MET/COMPLIANT; "
                         "if reachability is genuinely uncertain, trace the callers and entry points further, decide from what the source shows, and mark NON_COMPLIANT only with concrete violating code."
                     )
@@ -545,7 +543,7 @@ def verify_rule_decision_proposal(
                 and bool(re.search(r"=\s*true\b", str((oev.get("payload") or {}).get("excerpt") or "").lower()))
                 for oeid, oev in evidence_by_id.items()
             )
-            if semantic_judge is None and cited_disabled_source and other_enabled_source and not any(
+            if not strict_evidence and cited_disabled_source and other_enabled_source and not any(
                 m in rationale.lower() for m in ("reachable", "entry point", "imported by", "wired in", "active path")
             ):
                 issues.append("REACHABILITY_VERIFICATION_REQUIRED")
@@ -588,7 +586,7 @@ def verify_rule_decision_proposal(
     # zero truncated queries; NON_COMPLIANT backed by a positive REPOSITORY_SOURCE violation
     # remains valid even if unrelated search areas record metadata/coverage notes.
     allow_nonempty_gaps = (
-        semantic_judge is None and applicability == "APPLICABLE"
+        not strict_evidence and applicability == "APPLICABLE"
         and compliance == "NON_COMPLIANT" and has_positive_source
     )
 
@@ -684,9 +682,9 @@ def verify_rule_decision_proposal(
                 f"Referenced SEARCH_COVERAGE ({', '.join(bad_cov_ids)}) contains known gaps or truncated queries; "
                 "the server requires complete cited investigation. Do NOT put '0 hits / absent README / complete search' "
                 "prose inside known_gaps, and do NOT keep citing old incomplete coverage IDs once a complete "
-                "record_search_coverage(known_gaps=[]) is recorded. If the missing criterion depends on unobservable "
-                "external organizational conduct (such as filings or approvals outside code), infer it from indicators and state the assumption, ask one plain business fact via open_human_request, "
-                "or, once a complete coverage of what you did search is recorded, mark that criterion NOT_DETERMINED with its gap, instead of repeating submit_rule_decision."
+                "record_search_coverage(known_gaps=[]) is recorded. If complete bounded investigation cannot settle "
+                "an external criterion, mark it NOT_DETERMINED and record the gap. Ask only about decisive missing "
+                "product intent (intended users, workflow or output use). An applicability assumption cannot settle a criterion."
             )
         else:
             # Why: "record coverage" alone made the model record again and resubmit without citing it.
@@ -734,8 +732,16 @@ def verify_rule_decision_proposal(
     # applicability-only decisions. Unrelated accepted evidence cannot authorize
     # this packet; the investigator must explicitly cite material counterevidence.
     if not issues and semantic_judge is not None and applicability in {"APPLICABLE", "NOT_APPLICABLE"}:
+        # Scope comes from the pinned criteria and legal context. The judge
+        # needs the original coordinates of reverified documents to assess
+        # the cited excerpt without receiving unchecked payload keys.
+        evidence_fields = (
+            "path", "startLine", "endLine", "excerpt", "excerptSha256",
+            "scopes", "queries", "knownGaps", "inspectedEntryPoints",
+            "directSourceFallbacks", "answer", "statement",
+        )
+        document_fields = ("snapshotId", "locator", "originalSha256", "extractor")
         judge_payload = {
-            "scope": "DEVELOPMENT_ONLY",
             "pins": {
                 key: decision.get(key) for key in (
                     "assessmentRuleId", "assessmentRuleVersion", "ruleSetVersionId",
@@ -770,11 +776,7 @@ def verify_rule_decision_proposal(
                     "referenceRole": "DIRECT_REFERENCE" if eid in evidence_ids else "FACT_SUPPORT",
                     "payload": {
                         key: (ev.get("payload") or {}).get(key)
-                        for key in (
-                            "path", "startLine", "endLine", "excerpt", "excerptSha256",
-                            "scopes", "queries", "knownGaps", "inspectedEntryPoints",
-                            "directSourceFallbacks", "answer", "statement"
-                        )
+                        for key in evidence_fields + (document_fields if ev.get("type") == "REPOSITORY_DOCUMENT" else ())
                         if key in (ev.get("payload") or {})
                     },
                 }
@@ -782,6 +784,7 @@ def verify_rule_decision_proposal(
                 if (ev := evidence_by_id.get(eid)) is not None
                 and ev.get("state") in (None, "ACCEPTED")
                 and not ev.get("excerptHashMismatch")
+                and (ev.get("type") != "REPOSITORY_DOCUMENT" or ev.get("documentVerified") is True)
             ],
             "confirmedFacts": [
                 {
@@ -832,11 +835,11 @@ def verify_rule_decision_proposal(
     recovery_options: tuple[str, ...] = ()
     if not verified:
         recovery_options = tuple([
-            "COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.",
+            "COMPLIANT: when cited evidence and accepted facts support every applicable pinned criterion.",
             "NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.",
             "NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).",
             "INSUFFICIENT_EVIDENCE: only when bounded investigation could not settle a criterion and no plain customer fact would; mark that criterion NOT_DETERMINED with its gap (what is missing, what you tried) and cite the complete SEARCH_COVERAGE.",
-            "RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or decide with a stated assumption; open native HITL only for a plain business fact no indicator suggests.",
+            "RECOVER_EVIDENCE: reuse accepted facts and investigate only the missing material lead. A stated assumption may support applicability, never a criterion outcome. Ask only for decisive missing product intent (intended users, workflow or output use).",
         ])
     return SemanticVerificationResult(
         verified=verified,

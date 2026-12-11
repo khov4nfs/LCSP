@@ -1,23 +1,19 @@
 # LCSP Assessment Prompt Architecture
 
-Assessment Root remains the only legal decision agent. The repository researcher
-is read-only, and no coding agent is introduced.
+Assessment Root owns legal decisions. The read-only repository researcher returns
+candidate observations for Root to verify against the pinned repository.
 
 ## Stable authority separation
-- Pinned effective legal provisions: source of legal duties and criteria.
-- Accepted customer facts: operator practices, deployment and external policies.
-- Pinned source citations: bounded technical implementation observations.
-- Optional skills and graph queries: research aids, NEVER legal authority.
-- Completion Gate: server-owned request completion and lifecycle checks.
+- The selected pinned Assessment Rule supplies criteria, applicability elements and linked legal requirements. Root opens an exact pinned provision only to settle a material gap.
+- Accepted customer answers establish the explicit facts they contain. New questions cover only missing intended users, workflow or output use when the answer can change the verdict.
+- Pinned source citations support bounded implementation observations. Original-coordinate document citations support what the document states.
+- Skills and Graphify help locate evidence. Root verifies supporting and contrary spans before citing them.
+- The server owns rule selection, pin validity, evidence acceptance, completion and risk lifecycle. Historical selections retain their bound rule authority.
 
 ## Auditor authority and decision policy
-LCSP's Root works like a coding agent specialised in audit: it is the auditor, the
-legal reviewer and the decision-maker.
-- It decides every judgment of the audit itself (regulated role, scope, territory, risk
-  class, harm, applicability, criterion outcome) from pinned law and evidence. The
-  customer is never asked to decide or classify: the question gate in
-  `fact_resolution.py` refuses such questions, and the independent semantic verifier
-  checks the resulting decision.
+- Root evaluates regulated role, scope, risk, applicability and criteria from pinned law and evidence. The question gate in `fact_resolution.py` refuses requests for customer legal judgments and questions about deployment, reported incidents or issued documents.
+- Read selected rules in groups of up to four. Share source investigation across rules with the same implementation. Use parallel native `task` calls only for independent material questions that need delegation. Ready rules can be submitted together in one model turn, with the runtime serializing governed writes.
+- Each submission passes deterministic evidence, reference and pin validation. The independent model verifier is opt-in for governed evaluation. Its input uses the pinned rule context and verified document excerpt coordinates and digests.
 - Identifiers returned by governed tools are reference-based and validated by the
   harness on submission, so the Root works from the context it holds. It reloads only on
   `CONTEXT_SNAPSHOT_STALE`, after a compaction dropped an item, or to see a new customer
@@ -29,13 +25,7 @@ legal reviewer and the decision-maker.
   questions rare and answerable.
 - Compaction preserves submitted decisions and stated assumptions so the same element is
   not decided twice.
-- A criterion that bounded investigation cannot settle is the auditor's own conclusion, not a failure and not a
-  question: the Root marks it `NOT_DETERMINED` with a gap (`NOT_OBSERVABLE` or `NOT_FOUND`), the missing
-  information and its attempts, and cites the complete `SEARCH_COVERAGE`; the rule is then `INSUFFICIENT_EVIDENCE`
-  (any `NOT_MET` still makes it `NON_COMPLIANT`). The server accepts it only as a deferral with that proof, and the
-  independent semantic judge rejects an abstention the cited evidence already settles or a plain business fact the
-  customer could simply be asked. Silence never becomes COMPLIANT or NON_COMPLIANT; abstention never replaces a
-  decision the evidence supports.
+- When bounded investigation leaves a criterion unsettled, Root records it as `NOT_DETERMINED` with a gap and cited complete `SEARCH_COVERAGE`. The rule outcome is `INSUFFICIENT_EVIDENCE` unless an applicable criterion is `NOT_MET`, which makes it `NON_COMPLIANT`. In an independent evaluation, the judge can reject an abstention when a cited reference settles it or an eligible business answer would settle it.
 
 ## Skill routing
 Call list_assessment_skills only after source reconnaissance. Use
@@ -60,6 +50,36 @@ decisions, model mapping and retrieval gaps. Compare applicability correctness,
 criterion coverage, evidence line precision, over-questioning, false positives
 and token cost before promotion. Never release based solely on prompt length
 or a green structural test. No production deployment is included.
+
+### Instruction revision verification
+
+The baseline is the working bundle on `develop` at `5499d1e5a560d1bdc13fcae20684a1e121d4ecc8`, including prior local changes. Measures use `production_runtime_bundle(fresh=True)` after canonical composition, including its overlays.
+
+| Registered instruction | Characters before → after | UTF-8 bytes before → after |
+|---|---:|---:|
+| `assessment-root.system` | 66,874 → 56,490 | 66,910 → 56,526 |
+| `assessment-root.semantic-verifier` | 3,393 → 2,528 | 3,393 → 2,528 |
+| `framework.injected-policy` | 20,732 → 15,268 | 20,755 → 15,281 |
+| `claim-author.system` | 722 → 808 | 722 → 808 |
+
+Baseline digest `2dc84caa01d18e9ce9df57c4b8ad42bfb08aed7b207a34a70bbe6404b4b16c68`. Benchmarked candidate digest `7587f7db18b4cadedcc536448317371161d80d963937d6eb7f0656855d7c4dd9`. After incorporating the compaction guidance from `develop` at `addbc80f4`, the resolved Root prompt contains 56,570 characters and 56,606 UTF-8 bytes. The rebased bundle digest is `63d7d38fdd5c3e2fbf7dff30e51b054456d14b9b64aa1d6e4fca556b65ae9f43`.
+
+| Public reference | LCSP adaptation and registered instruction | Verification |
+|---|---|---|
+| [OpenAI Harness Engineering](https://openai.com/index/harness-engineering/) | Keep the entry point focused and load specific evidence as needed in `assessment-root.system`. | Runtime bundle tests check grouping, pinned Rule-first retrieval and eligible product questions. |
+| [Anthropic multi-agent research](https://www.anthropic.com/research/multi-agent-research-system) | Send one bounded factual brief per independent research area and check the cited spans at Root via `assessment-root.system` and `repository-researcher.system`. | Native task tests exercise quotas and conflicting or unsupported candidate reports with scripted models. |
+| [Anthropic context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) | Keep exact references through the existing compaction and resume paths. Use `framework.injected-policy` to skip planning overhead on straightforward rules. | P19 regressions preserve current pins, references and authority across compaction and restart. |
+| [Anthropic effective agents](https://www.anthropic.com/research/building-effective-agents) | Use the direct decision path when evidence settles it. Governed evaluations can use `assessment-root.semantic-verifier` with cited evidence and verified document coordinates. | Tool tests capture the judge payload, with negative cases for stale snapshot, changed locator, original hash, excerpt hash and extractor. |
+
+The [third-party prompt catalog revision](https://github.com/jujumilk3/leaked-system-prompts/tree/2bffdfe275e5dc4725b23e20c330e036ef438802) was checked for filenames and provenance. Runtime wording and changes rely on the LCSP contracts and the first-party references above.
+
+The historical P18 scripted corpus expects a customer interrupt for the deployed export region in `P18-HOLDOUT-03`. The runtime returns `OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE` before persisting a request. The P18 regressions verify that response, the absence of a new request or unsupported decision, and the original historical mismatches. The historical corpus and scoring retain their original expectations. Native resume with eligible product facts is exercised separately.
+
+### Real-model latency diagnostic
+
+One isolated native Root run used `anthropic-primary` (`claude-sonnet-4-6`), the benchmarked bundle above and a Git archive of LCSP at `5499d1e5a560d1bdc13fcae20684a1e121d4ecc8`. The two rules were `VN-PDPL-91-ART11-CL1` and `VN-ETHICS-05-ART3-CL1-PTB`. The benchmark API adapter accepted two decisions and a final JSON report at **261.503 seconds** from Root start. Callback counts were **39 tool calls**, **29 successful model invocations** and **zero customer questions**. The trial used literal source retrieval without a bound Graphify index or child `task` calls. The paid trial was run before the rebase.
+
+The metered benchmark attempt paused at admission with zero provider calls. The separate standalone diagnostic used the existing local evaluation route with an in-memory API adapter. These timings cover Root execution through report JSON, with the repository already available. Production admission, hydration, persistence, PDF export, legal accuracy and whole-catalog latency remain unmeasured.
 
 
 ## Assessment response language
