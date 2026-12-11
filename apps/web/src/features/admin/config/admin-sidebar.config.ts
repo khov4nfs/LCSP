@@ -63,6 +63,11 @@ export const ADMIN_NAV_ITEMS = [
     icon: ActivityIcon,
   },
   {
+    href: "/admin/pricing",
+    labelKey: "pages.admin.sidebar.navPricing",
+    icon: ScaleIcon,
+  },
+  {
     href: "/admin/model-reconciliation",
     labelKey: "pages.admin.sidebar.navModelReconciliation",
     icon: ActivityIcon,

@@ -19,8 +19,10 @@ import { AdminAccountMenu } from "../organisms/admin-account-menu";
 export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
   const pathname = usePathname();
   const [aiOpen, setAiOpen] = useState(
-    pathname.startsWith("/admin/ai-configuration") ||
-      pathname.startsWith("/admin/usage"),
+    Boolean(
+      pathname?.startsWith("/admin/ai-configuration") ||
+        pathname?.startsWith("/admin/usage"),
+    ),
   );
   const aiGroupHrefs = new Set(["/admin/ai-configuration", "/admin/usage"]);
   const aiGroupItems = ADMIN_NAV_ITEMS.filter((item) =>
@@ -101,7 +103,9 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <SlidersHorizontalIcon className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="truncate">AI Management</span>
+                  <span className="truncate">
+                    {resolveAppMessage("pages.admin.aiConfiguration.title")}
+                  </span>
                 </span>
                 <ChevronDownIcon
                   className={cn(
