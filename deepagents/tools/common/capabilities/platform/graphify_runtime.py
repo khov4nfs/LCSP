@@ -12,6 +12,9 @@ GRAPHIFY_UPSTREAM = "10e7522ede1b4ddd1421bdc6c710988dfe9bc35a"
 GRAPHIFY_BINARY = "/opt/lcsp-graphify/bin/graphify"
 RUNTIME_ROOT = "/workspace/runtime/graphify"
 MAX_QUERY_CHARS = 2000
+# Raw AST and clustered indexes publish different graph formats. Separate their
+# receipts so Discovery only reuses results from the configured index format.
+_GRAPHIFY_INDEX_FORMAT = "ast-raw-v1"
 
 
 @dataclass(frozen=True)
@@ -58,7 +61,7 @@ def graphify_identity(markers: tuple[str, ...], *, multi: bool) -> GraphifyIndex
     """Business purpose: Identify the graph of exactly the hydrated repository pins.
 
     Business rules:
-    - Use ordered, runtime-owned hydration markers, the layout, and the upstream revision; no customer query selects an index.
+    - Use ordered, runtime-owned hydration markers, the layout, the upstream revision and the graph format; no customer query selects an index.
     Execution flow:
     1. Validate marker count and presence.
     2. Hash a canonical JSON payload so different layouts, revisions or pins never reuse an identity.
@@ -71,7 +74,7 @@ def graphify_identity(markers: tuple[str, ...], *, multi: bool) -> GraphifyIndex
         raise ValueError("Missing hydration marker")
     if multi != (len(markers) > 1):
         raise ValueError("Hydration layout does not match markers")
-    payload = json.dumps([GRAPHIFY_UPSTREAM, multi, markers], ensure_ascii=False, separators=(",", ":"))
+    payload = json.dumps([GRAPHIFY_UPSTREAM, _GRAPHIFY_INDEX_FORMAT, multi, markers], ensure_ascii=False, separators=(",", ":"))
     return GraphifyIndexIdentity(hashlib.sha256(payload.encode("utf-8")).hexdigest(), multi)
 
 
@@ -104,21 +107,22 @@ def graphify_extract_command(identity: GraphifyIndexIdentity) -> str:
 
     Business rules:
     - Graphify indexes only the selected hydration layout, with output outside subject source and no semantic LLM extraction.
+    - Queries and static call tracing read node and edge data directly. Community analysis is outside the runtime index contract.
     - The caller must provide a fresh output directory or verify a matching cache receipt before invoking extraction.
     - Extraction has no time limit: how long it takes grows with the repository.
     Execution flow:
     1. Derive the source root from the trusted layout and the output path from its validated stamp.
-    2. Construct the pinned CLI invocation with code-only, no dedup and two workers.
+    2. Construct the pinned CLI invocation for the raw code graph with two workers.
     Failure cases:
     - Invalid identity raises ValueError. Execution and cache validation belong to the calling lifecycle.
     Side effects:
     - None here; running the returned command creates graph artifacts in sandbox runtime storage.
     """
     root = "/workspace/repositories" if identity.multi else "/workspace/repository"
-    # Do not let fuzzy entity merging erase distinct source locations. Original
-    # source remains authoritative; even extracted edges are candidate evidence.
+    # Publish the raw node and edge extract without waiting for community analysis.
+    # Keep exact source locations. Extracted edges remain investigation candidates.
     return _offline_command([
-        "extract", root, "--out", identity.output_dir, "--code-only", "--no-dedup",
+        "extract", root, "--out", identity.output_dir, "--code-only", "--no-dedup", "--no-cluster",
         "--max-workers", "2",
     ])
 

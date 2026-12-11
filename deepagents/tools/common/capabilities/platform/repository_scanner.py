@@ -1939,7 +1939,7 @@ def _enrich_repository_discovery_from_graph(
 
     Execution flow:
     1. Copy the scanner artifact and identify unique invocation symbols by exact path.
-    2. Trace a bounded set in both directions against the already pinned graph index.
+    2. Trace the bounded set in both directions with a single read of the pinned graph index.
     3. Populate bounded caller/callee priorities or record fail-closed range and artifact gaps.
     4. Recompute the coverage ledger and integrity digest without changing cache pins.
 
@@ -2023,7 +2023,7 @@ def _enrich_repository_discovery_from_graph(
 
     from types import SimpleNamespace
 
-    from .graphify_retrieval import trace_graphify
+    from .graphify_retrieval import trace_graphify_batch
 
     unresolved_edge = (
         "Graphify static CALLS edges do not establish dependency-injection, interface, async-job, "
@@ -2035,14 +2035,17 @@ def _enrich_repository_discovery_from_graph(
         reason="UNRESOLVED_REACHABILITY",
         detail=unresolved_edge,
     )
-    for (path, symbol), source_ranges in ordered_candidates:
-        try:
-            payload = trace_graphify(
-                SimpleNamespace(execute=execute), graph_receipt, f"{graph_path_prefix}{path}", symbol,
-                depth=DEFAULT_DISCOVERY_GRAPH_TRACE_DEPTH, limit=DEFAULT_DISCOVERY_GRAPH_RESULT_LIMIT,
-            )
-        except Exception:
-            payload = None
+    # One sandbox command verifies the graph checksum and builds the call adjacency
+    # once. Each coordinate still gets its own coverage and unresolved markers.
+    targets = [(f"{graph_path_prefix}{path}", symbol) for (path, symbol), _ in ordered_candidates]
+    try:
+        traces = trace_graphify_batch(
+            SimpleNamespace(execute=execute), graph_receipt, targets,
+            depth=DEFAULT_DISCOVERY_GRAPH_TRACE_DEPTH, limit=DEFAULT_DISCOVERY_GRAPH_RESULT_LIMIT,
+        )
+    except (OSError, RuntimeError, ValueError):
+        traces = [None] * len(targets)
+    for ((path, symbol), source_ranges), payload in zip(ordered_candidates, traces, strict=True):
         if payload is None or payload["status"] != "CANDIDATES":
             detail = (
                 f"Graphify could not return a structured caller/callee trace for {path}:{symbol}; "

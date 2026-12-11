@@ -1,5 +1,10 @@
 # Lessons Learned — Working Index
 
+### [2026-12-11] [ASSESSMENT/DISCOVERY-COLD-START] Admit the complete artifact and batch static traces
+- **Context / Symptom**: An LCSP repository assessment with two selected rules failed before its first model call. The sandbox produced a 7,691,837-byte Discovery artifact and spent time opening the same large graph once per symbol.
+- **Root Cause**: The leased Root Discovery callback was missing the route-specific body budget already granted to standalone Discovery completion. The scanner ran guarded static traces individually and built a clustered index for readers that need only code and call relationships.
+- **Resolution & Invariant**: Give the two full-artifact callbacks the same bounded parser budget and preserve the existing guards and schema validation. Version the unclustered graph cache and verify its checksum once per bounded trace batch. Retain independent status and coverage for each coordinate and require original-source evidence.
+
 ### [2026-12-11] [ASSESSMENT/GROUPED-RULE-READS] Combine work inside one governed read
 - **Context / Symptom**: Reading several rules repeated the whole case and Rule Set retrieval. Rule submission immediately requested the same case context again.
 - **Root Cause**: The tool was single-rule only and reused a helper that always reloaded context. Compaction consumed only single-rule packets.

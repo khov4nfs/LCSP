@@ -8,7 +8,7 @@ from typing import Literal
 
 from .graphify_index import MAX_GRAPH_BYTES, GraphifyIndexReceipt
 from .graphify_runtime import graphify_query_command
-from .graphify_trace import _source_path
+from .graphify_trace import MAX_TRACE_TARGETS, _source_path, _symbol
 
 _MAX_RESULT_CHARS = 12_000
 
@@ -141,6 +141,22 @@ def trace_graphify(
         data = json.loads(output)
     except ValueError:
         return None
+    return _validated_trace(data, limit)
+
+
+def _validated_trace(data: object, limit: int) -> dict | None:
+    """Business purpose: Accept only bounded static caller and callee candidates.
+
+    Business rules:
+    - Each result has a known status, bounded coordinates and an explicit truncation flag.
+    Execution flow:
+    1. Check the projected status and candidate fields before returning the result.
+    Failure cases:
+    - Unrecognized or malformed projections stay unavailable.
+    Side effects:
+    - Pure shape validation. No result is promoted to evidence.
+    """
+    # Discovery and the public trace tool use the same candidate validation.
     if (not isinstance(data, dict) or data.get("status") not in {"CANDIDATES", "AMBIGUOUS", "NO_MATCH"}
             or type(data.get("truncated")) is not bool):
         return None
@@ -154,3 +170,62 @@ def trace_graphify(
         if data["status"] != "CANDIDATES" and rows:
             return None
     return data
+
+
+def trace_graphify_batch(
+    backend: object, receipt: GraphifyIndexReceipt, targets: list[tuple[str, str]], *, depth: int, limit: int,
+) -> list[dict | None]:
+    """Business purpose: Resolve Discovery's bounded symbol traces with one pinned graph read.
+
+    Business rules:
+    - The receipt fixes the graph. Every input is a repository-relative, source-qualified symbol.
+    - Results stay in input order and carry individual coverage limits.
+    Execution flow:
+    1. Validate coordinates and encode them as data for the trusted graph projection.
+    2. Read the verified graph under the existing shared lock and validate each returned result.
+    Failure cases:
+    - Invalid bounds raise ValueError. Invalid coordinates stay unresolved individually.
+    - Execution failure or an incomplete response leaves all requested coordinates unresolved.
+    Side effects:
+    - Reads the pinned graph only. Does not execute source, call a model or accept evidence.
+    """
+    if not targets:
+        return []
+    identity = receipt.identity
+    root = "/workspace/repositories" if identity.multi else "/workspace/repository"
+    if (len(targets) > MAX_TRACE_TARGETS or type(depth) is not int or not 1 <= depth <= 6
+            or type(limit) is not int or not 1 <= limit <= 100):
+        raise ValueError("Invalid Graphify trace batch")
+    # Reserve the original positions so an invalid source coordinate cannot
+    # suppress candidates from the other files in this Discovery run.
+    accepted = [
+        (index, (path, symbol))
+        for index, (path, symbol) in enumerate(targets)
+        if path and len(path) <= 1000 and _source_path(path, root) == path
+        and _symbol(symbol) and len(symbol) <= 500 and all(ord(c) >= 32 for c in path + symbol)
+    ]
+    traces: list[dict | None] = [None] * len(targets)
+    if not accepted:
+        return traces
+    # JSON escapes embedded line breaks. A quoted heredoc passes it as
+    # literal input and keeps even large batches outside argv limits.
+    command = shlex.join([
+        "env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin",
+        "python3", "-I", "/app/deepagents/tools/common/capabilities/platform/graphify_trace.py",
+        identity.graph_path, root, "--batch", "-", str(depth), str(limit),
+    ])
+    payload = json.dumps([coordinate for _, coordinate in accepted])
+    command += f" <<'LCSP_GRAPHIFY_TRACE_TARGETS'\n{payload}\nLCSP_GRAPHIFY_TRACE_TARGETS\n"
+    result = _execute_guarded(backend, receipt, command)
+    output = str(getattr(result, "output", "") or "")
+    if getattr(result, "exit_code", 1) != 0 or len(output) > len(accepted) * 120_000:
+        return traces
+    try:
+        data = json.loads(output)
+    except ValueError:
+        return traces
+    if not isinstance(data, list) or len(data) != len(accepted):
+        return traces
+    for (index, _), row in zip(accepted, data, strict=True):
+        traces[index] = _validated_trace(row, limit)
+    return traces
