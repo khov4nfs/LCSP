@@ -148,6 +148,33 @@ describe("httpBodyParser (route-specific JSON and raw body limits)", () => {
     expect((await post(firstRun + "/fail", 7_932_589)).status).toBe(413);
   }, 15_000);
 
+  it("admits the observed Root Discovery artifact and keeps the expansion route bounded", async () => {
+    const route =
+      "/internal/assessment-runtime/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/discovery";
+    app.post([route, route + "/expansions"], (_req, res) =>
+      res.json({ ok: true }),
+    );
+    const prefix = '{"sourceRanges":["';
+    const suffix = '"]}';
+    const observedBytes = 7_691_837;
+    const body =
+      prefix +
+      "x".repeat(observedBytes - prefix.length - suffix.length) +
+      suffix;
+
+    expect(
+      (await request(app).post(route).type("json").send(body)).status,
+    ).toBe(200);
+    expect(
+      (
+        await request(app)
+          .post(route + "/expansions")
+          .type("json")
+          .send(body)
+      ).status,
+    ).toBe(413);
+  });
+
   it("accepts small payload <= 1 MiB on unconfigured internal endpoints", async () => {
     const smallData = "x".repeat(10 * 1024); // 10 KB
     const res = await request(app)
