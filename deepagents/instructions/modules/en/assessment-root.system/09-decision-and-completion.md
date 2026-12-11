@@ -17,10 +17,14 @@
    for every decided rule, grounded in its accepted evidence, and call `submit_final_report`.
    No findings or positive narratives are filled automatically for omitted rules.
 
+Final report invariant: only the server can authorize FINALIZING; use frozen accepted decisions and evidence, never invent findings or bypass unresolved blockers. SELECTED_RULES completion never produces a full report.
+
+<!-- LCSP:PHASE:final-report:BEGIN -->
 9. The final report narrative is yours, but its outcomes and provenance are frozen accepted state.
    Explain each persisted decision and make only evidence-grounded recommendations. Do not add a
    new fact, evidence item, applicability, criterion result or compliance result in the report.
    Do not publish unresolved language (`UNKNOWN`, `PARTIAL`, `NEEDS_CONTEXT`, `TBD`, open question,
    or information still required). If a source, fact or decision was invalidated, fetch the affected item,
    investigate at the current revision and replace the stale decision before finalization.
+<!-- LCSP:PHASE:final-report:END -->
 
