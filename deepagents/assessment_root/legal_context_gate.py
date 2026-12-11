@@ -6,6 +6,11 @@ from typing import Any, Callable
 from assessment_root.client import AssessmentApiError
 
 
+# Mirror the closed LEGAL_SOURCE_CHUNK_STATUSES contract; a missing or unknown
+# source effect must not become structural readiness through truthiness.
+_LEGAL_EFFECTS = frozenset(("EFFECTIVE", "REPEALED", "FUTURE", "UNKNOWN"))
+
+
 def inspect_legal_context(
     rule_set: dict[str, Any],
     rule: dict[str, Any],
@@ -46,6 +51,9 @@ def inspect_legal_context(
         issues.append("MISSING_OR_DUPLICATE_LEGAL_REQUIREMENT")
     if not set(rule.get("contextRelationIds") or []).issubset(relation_ids):
         issues.append("MISSING_CONTEXT_RELATION")
+    # The directed closure may not silently collapse repeated relation identities.
+    if None in relation_ids or len(relation_ids) != len(relations):
+        issues.append("MISSING_OR_DUPLICATE_CONTEXT_RELATION")
     criteria = rule.get("criteria") or []
     if not criteria or len({row.get("criterionId") for row in criteria}) != len(criteria):
         issues.append("MISSING_OR_DUPLICATE_CRITERION")
@@ -69,6 +77,10 @@ def inspect_legal_context(
             if not all(isinstance(value, str) and value.strip() for value in (*coordinate, digest)):
                 issues.append("INVALID_LEGAL_SOURCE_REFERENCE")
                 continue
+            effect = source.get("legalEffectStatus")
+            if effect is not None and (not isinstance(effect, str) or effect not in _LEGAL_EFFECTS):
+                issues.append("INVALID_LEGAL_SOURCE_EFFECT")
+                continue
             old = sources.get(coordinate)
             if old and (old.get("contentSha256") != digest or (
                 old.get("legalEffectStatus") and source.get("legalEffectStatus")
@@ -76,13 +88,15 @@ def inspect_legal_context(
             )):
                 issues.append("CONFLICTING_LEGAL_SOURCE_HASH")
                 continue
-            if old is None or "legalEffectStatus" in source:
+            if old is None or effect is not None:
                 sources[coordinate] = source
-            if "legalEffectStatus" not in source or source.get("legalEffectStatus") == "UNKNOWN":
+            if effect in (None, "UNKNOWN"):
                 required_reads.add(coordinate)
 
     for relation in relations:
         target, source = relation.get("toLegalRequirementId"), relation.get("toSourceRef")
+        if relation.get("fromLegalRequirementId") not in by_id:
+            issues.append("INVALID_CONTEXT_RELATION_ORIGIN")
         if target and target not in by_id:
             issues.append("MISSING_CONTEXT_REQUIREMENT")
         if bool(target) == bool(source):
@@ -148,7 +162,8 @@ def inspect_legal_context(
             or original.get("locator") != locator
             or original.get("contentSha256") != pinned["contentSha256"]
             or not str(original.get("content") or "").strip()
-            or not original.get("legalEffectStatus")
+            or not isinstance(original.get("legalEffectStatus"), str)
+            or original["legalEffectStatus"] not in _LEGAL_EFFECTS
             or (pinned.get("legalEffectStatus") not in (None, "UNKNOWN")
                 and original.get("legalEffectStatus") != pinned["legalEffectStatus"])
         ):

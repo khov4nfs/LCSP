@@ -72,3 +72,44 @@ def test_unknown_effect_is_not_resolved_by_fetching_the_same_unknown_source():
     )
     assert result["status"] == "BLOCKED"
     assert "LEGAL_SOURCE_EFFECT_UNRESOLVED" in result["issues"]
+
+
+def test_invalid_source_effect_never_establishes_structural_readiness():
+    packet, rule, requirements, relations = _packet()
+    requirements[0]["sources"][0]["legalEffectStatus"] = "INVALID"
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "INVALID_LEGAL_SOURCE_EFFECT" in result["issues"]
+
+
+def test_null_source_effect_requires_exact_pinned_read():
+    packet, rule, requirements, relations = _packet()
+    source = requirements[0]["sources"][0]
+    source["legalEffectStatus"] = None
+    calls = []
+
+    def read(document_id, locator):
+        calls.append((document_id, locator))
+        return {**source, "content": "Original text", "legalEffectStatus": "EFFECTIVE"}
+
+    result = inspect_legal_context(packet, rule, requirements, relations, read)
+    assert calls == [("doc", "Article 1 Clause 1")]
+    assert result["status"] == "PINNED_SOURCE_REVIEW"
+    result = inspect_legal_context(
+        packet, rule, requirements, relations,
+        lambda *_: {**source, "content": "Original text", "legalEffectStatus": "INVALID"},
+    )
+    assert result["status"] == "BLOCKED"
+    assert "ORIGINAL_PROVISION_PROVENANCE_MISMATCH" in result["issues"]
+
+
+def test_context_relation_identity_and_origin_must_be_valid():
+    packet, rule, requirements, relations = _packet()
+    relation = {"relationId": "r", "fromLegalRequirementId": "unrelated",
+                "toLegalRequirementId": "lr", "toSourceRef": None}
+    relations.extend([relation, dict(relation)])
+    rule["contextRelationIds"] = ["r"]
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "MISSING_OR_DUPLICATE_CONTEXT_RELATION" in result["issues"]
+    assert "INVALID_CONTEXT_RELATION_ORIGIN" in result["issues"]

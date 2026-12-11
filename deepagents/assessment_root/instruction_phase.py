@@ -96,7 +96,7 @@ def project_root_instruction(text: str, phase: RootInstructionPhase) -> RootInst
     2. Remove the full-risk or final-report block only for the known inactive phase.
     3. Return the effective text and actual playbook selection for the invocation receipt.
     Failure cases:
-    - Unknown phase, missing, duplicated, overlapping or reversed markers retain full recovery guidance.
+    - Invalid phase or malformed marker placement selects RECOVERY and preserves the complete approved instruction; no optional guidance is discarded.
     Side effects:
     - Pure string projection; no disk reads, model calls, schema or permissions changes.
     """

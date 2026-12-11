@@ -110,6 +110,7 @@ def test_native_before_model_reselects_phase_after_resume_or_invalidation():
     assert run.instruction_phase == Phase.RECOVERY
 
 
+@pytest.mark.production_instruction_bundle
 def test_main_guard_receipt_hashes_the_actual_projection():
     from middleware.approved_instructions import ApprovedInstructionMiddleware
     from test_assessment_root_agent import RootScriptedModel, EXECUTION, PINS
@@ -124,6 +125,8 @@ def test_main_guard_receipt_hashes_the_actual_projection():
         receipt_sink=receipts.append)
     request = SimpleNamespace(messages=[], tools=[], model=RootScriptedModel(responses=[]))
     request.override = lambda **updates: SimpleNamespace(**{**vars(request), **updates})
+    # This test must compare the middleware and expected text against the same
+    # composed production bundle, not the synthetic pre-overlay pytest fixture.
     full = production_runtime_bundle().instruction("assessment-root.system")
     for phase in (Phase.INVESTIGATION, Phase.RISK_PREPARATION, Phase.FINAL_REPORT):
         actual = guard.wrap_model_call(request, lambda value: value)

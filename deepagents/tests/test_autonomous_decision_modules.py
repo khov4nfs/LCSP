@@ -559,7 +559,7 @@ def test_unrelated_search_coverage_does_not_suppress_hitl_and_independent_judge_
     )
     assert res_hitl.allow_hitl is True
 
-    # Independent semantic judge receives NO agent rationale and can reject contradictions.
+    # The independent judge reviews the submitted rationale as a claim, not as evidence.
     seen_payloads: list[dict] = []
 
     def _fake_judge(payload: dict) -> dict:
@@ -598,7 +598,12 @@ def test_unrelated_search_coverage_does_not_suppress_hitl_and_independent_judge_
         pinned_commit="abc",
         semantic_judge=_fake_judge,
     )
-    assert seen_payloads and "rationale" not in str(seen_payloads[0]["proposedVerdict"])
+    assert len(seen_payloads) == 1
+    proposed = seen_payloads[0]["proposedVerdict"]
+    assert proposed["rationale"] == "Missing rate limiter."
+    assert proposed["rationaleTruncated"] is False
+    assert proposed["criteria"][0]["rationale"] == "Missing threshold."
+    assert proposed["criteria"][0]["rationaleTruncated"] is False
     assert ver.verified is False
     assert "INDEPENDENT_JUDGE_REJECTED" in ver.issues
 
