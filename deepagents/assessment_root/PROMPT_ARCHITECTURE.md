@@ -51,6 +51,41 @@ structured framework/tool assets retain their existing JSON-key modularity.
   Future semantic deduplication should use pinned paired evaluations; mandatory
   authority and safety invariants must always be present.
 
+## Semantic deduplication (LCSP-442)
+
+The decision transaction and evidence invariants are the canonical locations for
+applicability, criterion outcomes, uncertainty, and the stop/submit policy.
+The pinned-authority, applicability, submission and human-resolution modules
+now refer to those contracts instead of restating them. The question-control
+format remains in the registered tool playbook; stable IDs, one-question-per-turn,
+native interrupt, dependencies and resume rules stay in Root. Explicit
+applicability assumptions never establish a criterion.
+
+The approved model-facing catalog keeps concise tool contracts (purpose,
+preconditions, failure handling and side effects), with the full risk catalogue
+procedure maintained in the Root risk module. Only descriptions change; names,
+schemas, tool visibility, authorization, validation and receipts remain intact.
+
+Measured source characters, compared with the modularization-only HEAD
+`239a5437`:
+
+| Asset | Before | After |
+|---|---:|---:|
+| Assessment Root EN (before overlays) | 56,620 | 50,276 |
+| Assessment Root VI | 54,256 | 50,159 |
+| Six edited EN tool descriptions | 6,794 | 3,022 |
+| Three edited VI tool descriptions | 2,644 | 1,403 |
+
+These are exact character comparisons, not provider token or latency measurements.
+The effective English request also contains overlays, tool schemas, messages and
+runtime metadata. Measure input tokens on paired pinned runs before claiming
+billing or accuracy gains. Preparation already selects discovery, authoring or
+direct-draft guidance and tool sets from trusted runtime state
+(`phase_instructions`, `PreparationPhaseMiddleware`). Skills are on demand.
+Do not lazily omit Root legal, security, evidence, completion or risk invariants;
+phase-aware Root playbook loading would require separate lifecycle/receipt tests,
+including resume and compaction.
+
 ## Skill routing
 Call list_assessment_skills only after source reconnaissance. Use
 load_assessment_skill for an allowlisted method when an observed capability and
