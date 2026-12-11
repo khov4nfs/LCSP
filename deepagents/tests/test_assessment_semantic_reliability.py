@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, SystemMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from assessment_root.agent import ROOT_INSTRUCTIONS, create_assessment_root_agent
@@ -534,7 +534,7 @@ def test_organizational_records_cannot_be_inferred_absent_without_bounded_covera
 
 
 def test_model_compaction_preserves_legal_actor_distinctions(tmp_path, monkeypatch):
-    """Pattern 9: Context compaction keeps the auditor judgment rules in the system prompt."""
+    """Pattern 9: Compact extraction preserves actor distinctions; resumed Root retains judgment authority."""
     import deepagents.middleware.summarization as native_summary
     monkeypatch.setattr(native_summary, "compute_summarization_defaults", lambda _: {
         "trigger": ("messages", 8), "keep": ("messages", 1), "truncate_args_settings": None,
@@ -564,9 +564,23 @@ def test_model_compaction_preserves_legal_actor_distinctions(tmp_path, monkeypat
     summary_calls = [op for op in operations if "Context Extraction Assistant" in str(op.messages)]
     assert summary_calls
     from runtime_instruction_bundle import runtime_instruction
-    assert summary_calls[0].system_message.content == runtime_instruction("assessment-root.system")
-    assert "Auditor Judgment over Legal Characterisations" in summary_calls[0].system_message.content
-    assert "Presumption of Applicability, never of Non-Applicability" in summary_calls[0].system_message.content
+    summary_system = runtime_instruction("framework.injected-policy", "assessment_summary_system")
+    assert summary_calls[0].system_message.content == summary_system
+    assert "Distinguish developer, provider, deployer, operator and user" in summary_system
+    assert "applicability assumptions and unresolved identities separate" in summary_system
+    assert "not an investigator, legal decision-maker, or customer interviewer" in summary_system
+    assert "Software has educational proctoring purpose." in str(summary_calls[0].messages)
+
+    # The extracted context is data, not a substitute for the investigator's
+    # approved legal judgment rules in the effective post-compaction model call.
+    resumed = [m.content for prompt in model.prompts for m in prompt
+               if isinstance(m, SystemMessage) and isinstance(m.content, str)
+               and "Auditor Judgment over Legal Characterisations" in m.content]
+    assert resumed, "post-compaction Root lost legal judgment authority"
+    assert all("Presumption of Applicability, never of Non-Applicability" in text for text in resumed)
+    assert any("operator legal identity remains unconfirmed" in str(prompt)
+               for prompt in model.prompts
+               if any(isinstance(m, SystemMessage) and m.content in resumed for m in prompt))
 
 
 def test_researcher_findings_cannot_be_promoted_into_accepted_facts_without_root_verification(tmp_path):

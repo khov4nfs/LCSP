@@ -298,3 +298,10 @@ model stack remain intact. Summary receipts and HARNESS_SUMMARY_REQUEST expose
 system and formatted-history byte counts, not provider token usage. Frozen
 historical evaluation bundles without the field retain their exact approved role
 instructions. No new instruction identity or independent summary model is added.
+
+The compact summary system explicitly retains developer/provider/deployer/operator/user
+role distinctions, applicability assumptions and unresolved identities without
+making new judgments. Sync/async compaction regressions assert this approved
+extraction contract, retain original fact/evidence history and offload paths,
+and independently check the resumed Root's full legal judgment invariants.
+These scripted tests validate the handoff, not live-model semantic quality.
