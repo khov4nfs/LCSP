@@ -53,6 +53,11 @@ export const ADMIN_NAV_ITEMS = [
     icon: ActivityIcon,
   },
   {
+    href: "/admin/ai-configuration",
+    labelKey: "pages.admin.aiConfiguration.title",
+    icon: ScaleIcon,
+  },
+  {
     href: "/admin/usage",
     labelKey: "pages.admin.sidebar.navUsage",
     icon: ActivityIcon,

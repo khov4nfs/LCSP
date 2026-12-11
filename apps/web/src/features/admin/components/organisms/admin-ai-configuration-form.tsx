@@ -31,6 +31,10 @@ import {
   AI_SETTINGS_FORM_ID,
   AI_ROLE_LABEL_KEYS,
 } from "../../config/admin-ai-configuration.config";
+import Link from "next/link";
+import { useAdminModelPricingOverviewQuery } from "@/lib/api/admin-pricing-queries";
+import { PRICING_ASSIGNMENT_STATUSES } from "@lcsp/contracts/billing";
+import { AdminPricingPage } from "./admin-pricing-page";
 import { AdminAiSelect } from "../molecules/admin-ai-fields";
 import { AdminAiConnectionFields } from "../molecules/admin-ai-connection-fields";
 import { AdminAiModelFields } from "../molecules/admin-ai-model-fields";
@@ -91,6 +95,16 @@ export function AdminAiConfigurationForm({
     name: "connections",
   });
   const selectedModels = useWatch({ control: form.control, name: "models" });
+  const selectedRoles = useWatch({ control: form.control, name: "roles" });
+  const pricingOverview = useAdminModelPricingOverviewQuery({
+    status: PRICING_ASSIGNMENT_STATUSES.active,
+  });
+  // Why: Surface active tariff coverage directly inside the Roles tab so admins see missing tariffs before saving.
+  const activeTariffModels = new Set(
+    (pricingOverview.data?.coverage ?? [])
+      .filter((item) => item.rates !== null)
+      .map((item) => item.resolvedModel),
+  );
   // URL state survives reload and does not remount/reset the unsaved configuration form.
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get("tab");
@@ -199,6 +213,13 @@ export function AdminAiConfigurationForm({
               <span className="ml-2 text-xs tabular-nums text-muted-foreground">
                 {models.fields.length}
               </span>
+            </TabsTrigger>
+            <TabsTrigger
+              className="min-h-11 justify-center whitespace-normal px-2 sm:px-4 sm:whitespace-nowrap"
+              value={AI_SETTINGS_TABS.pricing}
+              data-testid="ai-tab-pricing"
+            >
+              Pricing
             </TabsTrigger>
             <TabsTrigger
               className="min-h-11 justify-center whitespace-normal px-2 sm:px-4 sm:whitespace-nowrap"
@@ -414,6 +435,9 @@ export function AdminAiConfigurationForm({
               )}
             </section>
           </TabsContent>
+          <TabsContent value={AI_SETTINGS_TABS.pricing}>
+            <AdminPricingPage />
+          </TabsContent>
           <TabsContent value={AI_SETTINGS_TABS.roles}>
             <section className="space-y-5">
               <p className="max-w-2xl text-sm text-muted-foreground">
@@ -454,6 +478,37 @@ export function AdminAiConfigurationForm({
                           </option>
                         ))}
                     </AdminAiSelect>
+                    {(() => {
+                      const resolvedId =
+                        selectedRoles?.[role] ||
+                        (role !== "default" ? selectedRoles?.default : "");
+                      const modelEntry = selectedModels.find(
+                        (m) => m.id === resolvedId,
+                      );
+                      if (!modelEntry || !pricingOverview.data) return null;
+                      const hasTariff = activeTariffModels.has(modelEntry.model);
+                      return (
+                        <div className="mt-1.5 flex items-center gap-2 text-xs">
+                          <span
+                            className={
+                              hasTariff
+                                ? "rounded-sm bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-400"
+                                : "rounded-sm bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-400"
+                            }
+                          >
+                            {hasTariff ? "Tariff ACTIVE" : "Missing Tariff"}
+                          </span>
+                          {!hasTariff ? (
+                            <Link
+                              href="/admin/ai-configuration?tab=PRICING"
+                              className="text-primary underline-offset-2 hover:underline"
+                            >
+                              Configure in Pricing
+                            </Link>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
                   </div>
                 ))}
               </div>
