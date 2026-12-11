@@ -636,7 +636,13 @@
       "translationProvenance": {
         "translator": "LCSP-467 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.record_repository_discovery_expansion.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.record_repository_discovery_expansion.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.record_search_coverage.guidance",
@@ -662,7 +668,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.record_search_coverage.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.record_search_coverage.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.report_human_fact_unresolvable.guidance",
@@ -688,7 +700,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.report_human_fact_unresolvable.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.report_human_fact_unresolvable.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.request_finalization.guidance",
@@ -714,7 +732,15 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.request_finalization.guidance/01-eligibility.md",
+        "instructions/modules/en/assessment-tool.request_finalization.guidance/02-phase-contract-1.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.request_finalization.guidance/01-eligibility.md",
+        "instructions/modules/vi/assessment-tool.request_finalization.guidance/02-phase-contract-1.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.search_code_graph.guidance",
@@ -740,7 +766,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.search_code_graph.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.search_code_graph.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.search_code_text.guidance",
@@ -766,7 +798,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.search_code_text.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.search_code_text.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.search_legal_source.guidance",
@@ -792,7 +830,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.search_legal_source.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.search_legal_source.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.start_rule_investigation.guidance",

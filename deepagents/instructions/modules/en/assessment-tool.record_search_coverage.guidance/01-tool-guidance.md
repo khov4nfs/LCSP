@@ -1,0 +1,1 @@
+WHEN: recording the actual bounded investigation, including positive and negative findings. READ: inspected entrypoints and direct source fallbacks. NEXT: retain uncovered paths, truncation and negative controls. FAILURE: zero hits cannot establish global absence or external organizational behavior.
