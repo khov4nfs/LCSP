@@ -1,0 +1,1 @@
+WHEN: A selected criterion depends on a reachable call/effect. READ: exact repository-relative file:symbol (include repository key for multi-repo), static caller/callee candidates and truncation. NEXT: verify call sites, conditions, effects and negative branches on pinned source. FAILURE: static edges do not establish runtime reachability.

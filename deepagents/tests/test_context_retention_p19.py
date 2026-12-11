@@ -130,8 +130,16 @@ def test_p19_summary_contract_instructions_and_skills() -> None:
         en_md = (DEEPAGENTS_ROOT / "skills" / skill_name / "SKILL.md").read_text(encoding="utf-8")
         vi_md = (DEEPAGENTS_ROOT / "skills" / skill_name / "SKILL.vi.md").read_text(encoding="utf-8")
         assert load_skill(skill_name, "en")["instructions"].strip() == en_md.strip()
-        assert "never promote summary notes into evidence" in en_md.lower()
-        assert "không tự nâng summary thành evidence" in vi_md.lower()
+        # Skills supply investigation techniques; the always-loaded Root and
+        # framework compaction policy own the evidence non-promotion invariant.
+        assert "## Non-authority" in en_md
+        assert "## Không có thẩm quyền" in vi_md
+
+    from assessment_root.instruction_phase import RootInstructionPhase, project_root_instruction
+
+    for phase in RootInstructionPhase:
+        view = project_root_instruction(bundle.instruction("assessment-root.system"), phase)
+        assert "never self-promote summary text into accepted evidence" in view.text
 
 
 def test_p19_authority_aware_classification_rejects_untrusted_surfaces() -> None:

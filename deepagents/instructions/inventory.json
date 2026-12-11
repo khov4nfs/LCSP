@@ -36,7 +36,15 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-root.continuation/01-execution.md",
+        "instructions/modules/en/assessment-root.continuation/02-phase-1.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-root.continuation/01-execution.md",
+        "instructions/modules/vi/assessment-root.continuation/02-phase-1.md"
+      ]
     },
     {
       "sourceId": "assessment-root.resume",
@@ -62,7 +70,15 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-root.resume/01-execution.md",
+        "instructions/modules/en/assessment-root.resume/02-phase-1.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-root.resume/01-execution.md",
+        "instructions/modules/vi/assessment-root.resume/02-phase-1.md"
+      ]
     },
     {
       "sourceId": "assessment-root.system",
@@ -164,7 +180,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.accept_case_fact.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.accept_case_fact.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.cite_repository_document.guidance",
@@ -190,7 +212,13 @@
       "translationProvenance": {
         "translator": "LCSP-448 maintained bilingual tool playbook; no independent legal acceptance claimed",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.cite_repository_document.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.cite_repository_document.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.cite_repository_source.guidance",
@@ -216,7 +244,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.cite_repository_source.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.cite_repository_source.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_assessment_context.guidance",
@@ -242,7 +276,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_assessment_context.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_assessment_context.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_assessment_rule.guidance",
@@ -268,7 +308,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_assessment_rule.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_assessment_rule.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_pinned_rule_set.guidance",
@@ -294,7 +340,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_pinned_rule_set.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_pinned_rule_set.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_repository_architecture.guidance",
@@ -320,7 +372,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_repository_architecture.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_repository_architecture.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_repository_discovery_details.guidance",
@@ -351,7 +409,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_repository_discovery_details.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_repository_discovery_details.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_repository_discovery_ranges.guidance",
@@ -382,7 +446,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_repository_discovery_ranges.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_repository_discovery_ranges.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_rule_decision.guidance",
@@ -408,7 +478,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_rule_decision.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_rule_decision.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.list_assessment_skills.guidance",
@@ -434,7 +510,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.list_assessment_skills.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.list_assessment_skills.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.load_assessment_skill.guidance",
@@ -460,7 +542,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.load_assessment_skill.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.load_assessment_skill.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.open_human_request.guidance",
@@ -486,7 +574,22 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.open_human_request.guidance/01-eligibility.md",
+        "instructions/modules/en/assessment-tool.open_human_request.guidance/02-control-1.md",
+        "instructions/modules/en/assessment-tool.open_human_request.guidance/03-control-2.md",
+        "instructions/modules/en/assessment-tool.open_human_request.guidance/04-control-3.md",
+        "instructions/modules/en/assessment-tool.open_human_request.guidance/05-answer-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.open_human_request.guidance/01-eligibility.md",
+        "instructions/modules/vi/assessment-tool.open_human_request.guidance/02-control-1.md",
+        "instructions/modules/vi/assessment-tool.open_human_request.guidance/03-control-2.md",
+        "instructions/modules/vi/assessment-tool.open_human_request.guidance/04-control-3.md",
+        "instructions/modules/vi/assessment-tool.open_human_request.guidance/05-control-4.md",
+        "instructions/modules/vi/assessment-tool.open_human_request.guidance/06-answer-contract.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.read_legal_source.guidance",
@@ -512,7 +615,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.read_legal_source.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.read_legal_source.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.record_repository_discovery_expansion.guidance",
@@ -543,7 +652,13 @@
       "translationProvenance": {
         "translator": "LCSP-467 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.record_repository_discovery_expansion.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.record_repository_discovery_expansion.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.record_search_coverage.guidance",
@@ -569,7 +684,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.record_search_coverage.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.record_search_coverage.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.report_human_fact_unresolvable.guidance",
@@ -595,7 +716,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.report_human_fact_unresolvable.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.report_human_fact_unresolvable.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.request_finalization.guidance",
@@ -621,7 +748,15 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.request_finalization.guidance/01-eligibility.md",
+        "instructions/modules/en/assessment-tool.request_finalization.guidance/02-phase-contract-1.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.request_finalization.guidance/01-eligibility.md",
+        "instructions/modules/vi/assessment-tool.request_finalization.guidance/02-phase-contract-1.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.search_code_graph.guidance",
@@ -647,7 +782,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.search_code_graph.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.search_code_graph.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.search_code_text.guidance",
@@ -673,7 +814,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.search_code_text.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.search_code_text.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.search_legal_source.guidance",
@@ -699,7 +846,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.search_legal_source.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.search_legal_source.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.start_rule_investigation.guidance",
@@ -725,7 +878,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.start_rule_investigation.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.start_rule_investigation.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.submit_final_report.guidance",
@@ -751,7 +910,15 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.submit_final_report.guidance/01-eligibility.md",
+        "instructions/modules/en/assessment-tool.submit_final_report.guidance/02-submission-contract-1.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.submit_final_report.guidance/01-eligibility.md",
+        "instructions/modules/vi/assessment-tool.submit_final_report.guidance/02-submission-contract-1.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.submit_rule_decision.guidance",
@@ -777,7 +944,16 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.submit_rule_decision.guidance/01-eligibility.md",
+        "instructions/modules/en/assessment-tool.submit_rule_decision.guidance/02-submission-contract-1.md",
+        "instructions/modules/en/assessment-tool.submit_rule_decision.guidance/03-submission-contract-2.md",
+        "instructions/modules/en/assessment-tool.submit_rule_decision.guidance/04-submission-contract-3.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.submit_rule_decision.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.trace_call_path.guidance",
@@ -803,7 +979,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.trace_call_path.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.trace_call_path.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tools.descriptions",
@@ -1004,7 +1186,21 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/assessment-tools.descriptions/01-_applicability_elements.md",
+        "instructions/modules/en/assessment-tools.descriptions/02-cite_repository_source.md",
+        "instructions/modules/en/assessment-tools.descriptions/03-open_human_request.md",
+        "instructions/modules/en/assessment-tools.descriptions/04-search_code_graph.md",
+        "instructions/modules/en/assessment-tools.descriptions/05-cite_repository_document.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tools.descriptions/01-list_assessment_skills.md",
+        "instructions/modules/vi/assessment-tools.descriptions/02-start_rule_investigation.md",
+        "instructions/modules/vi/assessment-tools.descriptions/03-submit_final_report.md"
+      ]
     },
     {
       "sourceId": "assessment-tools.upstream",
@@ -1030,6 +1226,14 @@
           "symbolName": "approved_tool_specs",
           "integrationStatus": "BUNDLE_BOUND"
         }
+      ],
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/assessment-tools.upstream/01-get_assessment_context_detail.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tools.upstream/01-get_assessment_context_detail.md"
       ]
     },
     {
@@ -1056,7 +1260,17 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/claim-author.system/01-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/claim-author.system/01-execution.md",
+        "instructions/modules/vi/claim-author.system/02-phase-1.md",
+        "instructions/modules/vi/claim-author.system/03-phase-2.md",
+        "instructions/modules/vi/claim-author.system/04-phase-3.md",
+        "instructions/modules/vi/claim-author.system/05-phase-4.md"
+      ]
     },
     {
       "sourceId": "framework.file-deletion",
@@ -1082,6 +1296,12 @@
           "symbolName": "approved_tool_specs",
           "integrationStatus": "BUNDLE_BOUND"
         }
+      ],
+      "englishModules": [
+        "instructions/modules/en/framework.file-deletion/01-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/framework.file-deletion/01-contract.md"
       ]
     },
     {
@@ -1146,7 +1366,24 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/framework.injected-policy/01-filesystem_system.md",
+        "instructions/modules/en/framework.injected-policy/02-schema-content.md",
+        "instructions/modules/en/framework.injected-policy/03-summary_prompt.md",
+        "instructions/modules/en/framework.injected-policy/04-todo_system.md",
+        "instructions/modules/en/framework.injected-policy/05-tool-edit_file.md",
+        "instructions/modules/en/framework.injected-policy/06-tool-task.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/framework.injected-policy/01-authority.md",
+        "instructions/modules/vi/framework.injected-policy/02-guidance-1.md",
+        "instructions/modules/vi/framework.injected-policy/03-guidance-2.md",
+        "instructions/modules/vi/framework.injected-policy/04-guidance-3.md",
+        "instructions/modules/vi/framework.injected-policy/05-guidance-4.md",
+        "instructions/modules/vi/framework.injected-policy/06-guidance-5.md"
+      ]
     },
     {
       "sourceId": "preparation-tools.descriptions",
@@ -1282,7 +1519,34 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/preparation-tools.descriptions/01-_account_heading_files.md",
+        "instructions/modules/en/preparation-tools.descriptions/02-_fingerprint.md",
+        "instructions/modules/en/preparation-tools.descriptions/03-_packet_field_repair.md",
+        "instructions/modules/en/preparation-tools.descriptions/04-add_to_packet_draft.md",
+        "instructions/modules/en/preparation-tools.descriptions/05-build_direct_draft_tools.md",
+        "instructions/modules/en/preparation-tools.descriptions/06-claim_path.md",
+        "instructions/modules/en/preparation-tools.descriptions/07-development_scope_overlay.md",
+        "instructions/modules/en/preparation-tools.descriptions/08-error.md",
+        "instructions/modules/en/preparation-tools.descriptions/09-get_next_legal_analysis_package.md",
+        "instructions/modules/en/preparation-tools.descriptions/10-invalid_arguments.md",
+        "instructions/modules/en/preparation-tools.descriptions/11-list_preparation_skills.md",
+        "instructions/modules/en/preparation-tools.descriptions/12-preparation_locale_overlay.md",
+        "instructions/modules/en/preparation-tools.descriptions/13-release_unconnected.md",
+        "instructions/modules/en/preparation-tools.descriptions/14-resolve_support.md",
+        "instructions/modules/en/preparation-tools.descriptions/15-source_review_operation.md",
+        "instructions/modules/en/preparation-tools.descriptions/16-validate_semantic_claim_inventory.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation-tools.descriptions/01-validate_compliance_rule_set.md",
+        "instructions/modules/vi/preparation-tools.descriptions/02-finalize_semantic_claim_inventory.md",
+        "instructions/modules/vi/preparation-tools.descriptions/03-discovery_status_tool.md",
+        "instructions/modules/vi/preparation-tools.descriptions/04-validate_compliance_rule_set-legacy.md",
+        "instructions/modules/vi/preparation-tools.descriptions/05-load_preparation_skill.md"
+      ]
     },
     {
       "sourceId": "preparation.authoring",
@@ -1361,7 +1625,17 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.authoring-state/01-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.authoring-state/01-execution.md",
+        "instructions/modules/vi/preparation.authoring-state/02-phase-1.md",
+        "instructions/modules/vi/preparation.authoring-state/03-phase-2.md",
+        "instructions/modules/vi/preparation.authoring-state/04-phase-3.md",
+        "instructions/modules/vi/preparation.authoring-state/05-phase-4.md"
+      ]
     },
     {
       "sourceId": "preparation.common",
@@ -1441,7 +1715,16 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.continuation/01-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.continuation/01-execution.md",
+        "instructions/modules/vi/preparation.continuation/02-phase-1.md",
+        "instructions/modules/vi/preparation.continuation/03-phase-2.md",
+        "instructions/modules/vi/preparation.continuation/04-phase-3.md"
+      ]
     },
     {
       "sourceId": "preparation.development-overlay",
@@ -1581,7 +1864,16 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.history/01-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.history/01-execution.md",
+        "instructions/modules/vi/preparation.history/02-phase-1.md",
+        "instructions/modules/vi/preparation.history/03-phase-2.md",
+        "instructions/modules/vi/preparation.history/04-phase-3.md"
+      ]
     },
     {
       "sourceId": "preparation.history-counts",
@@ -1614,7 +1906,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.history-counts/01-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.history-counts/01-contract.md"
+      ]
     },
     {
       "sourceId": "preparation.materialized-source-guidance",
@@ -1640,7 +1938,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.materialized-source-guidance/01-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.materialized-source-guidance/01-contract.md"
+      ]
     },
     {
       "sourceId": "preparation.observation-errors",
@@ -1671,7 +1975,17 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.observation-errors/01-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.observation-errors/01-authority.md",
+        "instructions/modules/vi/preparation.observation-errors/02-guidance-1.md",
+        "instructions/modules/vi/preparation.observation-errors/03-guidance-2.md",
+        "instructions/modules/vi/preparation.observation-errors/04-guidance-3.md",
+        "instructions/modules/vi/preparation.observation-errors/05-guidance-4.md"
+      ]
     },
     {
       "sourceId": "preparation.presentation",
@@ -1697,7 +2011,18 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.presentation/01-authority.md",
+        "instructions/modules/en/preparation.presentation/02-guidance-1.md",
+        "instructions/modules/en/preparation.presentation/03-guidance-2.md",
+        "instructions/modules/en/preparation.presentation/04-guidance-3.md",
+        "instructions/modules/en/preparation.presentation/05-guidance-4.md",
+        "instructions/modules/en/preparation.presentation/06-guidance-5.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.presentation/01-contract.md"
+      ]
     },
     {
       "sourceId": "preparation.selected",
@@ -1883,7 +2208,15 @@
       "translationProvenance": {
         "translator": "Codex session-authorized source repair; full bundle review remains pending",
         "translationRevision": "r3"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/runtime.budget-finalization/01-trimmed_tool_result_placeholder.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/runtime.budget-finalization/01-trimmed_tool_result_placeholder.md"
+      ]
     },
     {
       "sourceId": "runtime.context-identifiers",
@@ -1909,7 +2242,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/runtime.context-identifiers/01-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/runtime.context-identifiers/01-contract.md"
+      ]
     },
     {
       "sourceId": "runtime.response-language",
@@ -1945,7 +2284,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/runtime.response-language/01-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/runtime.response-language/01-contract.md"
+      ]
     },
     {
       "sourceId": "runtime.response-transform",
@@ -1988,7 +2333,13 @@
       "translationProvenance": {
         "translator": "Codex session-authorized source repair; full bundle review remains pending",
         "translationRevision": "r3"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/runtime.response-transform/01-template.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/runtime.response-transform/01-template.md"
+      ]
     },
     {
       "sourceId": "runtime.skill-catalogs",
@@ -2049,7 +2400,17 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/runtime.skill-catalogs/01-assessment-automated-outcomes.md",
+        "instructions/modules/en/runtime.skill-catalogs/02-rule-preparation-actor-stage.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/runtime.skill-catalogs/01-assessment-system-boundaries.md",
+        "instructions/modules/vi/runtime.skill-catalogs/02-rule-preparation-actor-stage.md"
+      ]
     },
     {
       "sourceId": "runtime.structured-transform",
@@ -2092,7 +2453,13 @@
       "translationProvenance": {
         "translator": "Codex session-authorized source repair; full bundle review remains pending",
         "translationRevision": "r3"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/runtime.structured-transform/01-template.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/runtime.structured-transform/01-template.md"
+      ]
     },
     {
       "sourceId": "skill.assessment-automated-outcomes",
@@ -2118,7 +2485,19 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.assessment-automated-outcomes/01-overview.md",
+        "instructions/modules/en/skill.assessment-automated-outcomes/02-activation.md",
+        "instructions/modules/en/skill.assessment-automated-outcomes/03-investigation.md",
+        "instructions/modules/en/skill.assessment-automated-outcomes/04-non-authority.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.assessment-automated-outcomes/01-overview.md",
+        "instructions/modules/vi/skill.assessment-automated-outcomes/02-activation.md",
+        "instructions/modules/vi/skill.assessment-automated-outcomes/03-investigation.md",
+        "instructions/modules/vi/skill.assessment-automated-outcomes/04-non-authority.md"
+      ]
     },
     {
       "sourceId": "skill.assessment-controls-and-claims",
@@ -2144,7 +2523,19 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.assessment-controls-and-claims/01-overview.md",
+        "instructions/modules/en/skill.assessment-controls-and-claims/02-activation.md",
+        "instructions/modules/en/skill.assessment-controls-and-claims/03-investigation.md",
+        "instructions/modules/en/skill.assessment-controls-and-claims/04-non-authority.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.assessment-controls-and-claims/01-overview.md",
+        "instructions/modules/vi/skill.assessment-controls-and-claims/02-activation.md",
+        "instructions/modules/vi/skill.assessment-controls-and-claims/03-investigation.md",
+        "instructions/modules/vi/skill.assessment-controls-and-claims/04-non-authority.md"
+      ]
     },
     {
       "sourceId": "skill.assessment-data-lifecycle",
@@ -2170,7 +2561,19 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.assessment-data-lifecycle/01-overview.md",
+        "instructions/modules/en/skill.assessment-data-lifecycle/02-activation.md",
+        "instructions/modules/en/skill.assessment-data-lifecycle/03-investigation.md",
+        "instructions/modules/en/skill.assessment-data-lifecycle/04-non-authority.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.assessment-data-lifecycle/01-overview.md",
+        "instructions/modules/vi/skill.assessment-data-lifecycle/02-activation.md",
+        "instructions/modules/vi/skill.assessment-data-lifecycle/03-investigation.md",
+        "instructions/modules/vi/skill.assessment-data-lifecycle/04-non-authority.md"
+      ]
     },
     {
       "sourceId": "skill.assessment-model-integrity",
@@ -2196,7 +2599,19 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.assessment-model-integrity/01-overview.md",
+        "instructions/modules/en/skill.assessment-model-integrity/02-activation.md",
+        "instructions/modules/en/skill.assessment-model-integrity/03-investigation.md",
+        "instructions/modules/en/skill.assessment-model-integrity/04-non-authority.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.assessment-model-integrity/01-overview.md",
+        "instructions/modules/vi/skill.assessment-model-integrity/02-activation.md",
+        "instructions/modules/vi/skill.assessment-model-integrity/03-investigation.md",
+        "instructions/modules/vi/skill.assessment-model-integrity/04-non-authority.md"
+      ]
     },
     {
       "sourceId": "skill.assessment-system-boundaries",
@@ -2222,7 +2637,19 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.assessment-system-boundaries/01-overview.md",
+        "instructions/modules/en/skill.assessment-system-boundaries/02-section-1.md",
+        "instructions/modules/en/skill.assessment-system-boundaries/03-section-2.md",
+        "instructions/modules/en/skill.assessment-system-boundaries/04-section-3.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.assessment-system-boundaries/01-overview.md",
+        "instructions/modules/vi/skill.assessment-system-boundaries/02-section-1.md",
+        "instructions/modules/vi/skill.assessment-system-boundaries/03-section-2.md",
+        "instructions/modules/vi/skill.assessment-system-boundaries/04-section-3.md"
+      ]
     },
     {
       "sourceId": "skill.rule-preparation-actor-stage",
@@ -2248,7 +2675,23 @@
       "translationProvenance": {
         "translator": "LCSP-540 agent-generated English candidate from Vietnamese maintained source; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r2"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.rule-preparation-actor-stage/01-overview.md",
+        "instructions/modules/en/skill.rule-preparation-actor-stage/02-section-1.md",
+        "instructions/modules/en/skill.rule-preparation-actor-stage/03-section-2.md",
+        "instructions/modules/en/skill.rule-preparation-actor-stage/04-section-3.md",
+        "instructions/modules/en/skill.rule-preparation-actor-stage/05-section-4.md",
+        "instructions/modules/en/skill.rule-preparation-actor-stage/06-section-5.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/01-overview.md",
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/02-section-1.md",
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/03-section-2.md",
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/04-section-3.md",
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/05-section-4.md",
+        "instructions/modules/vi/skill.rule-preparation-actor-stage/06-section-5.md"
+      ]
     },
     {
       "sourceId": "skill.rule-preparation-material-context",
@@ -2274,7 +2717,21 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.rule-preparation-material-context/01-overview.md",
+        "instructions/modules/en/skill.rule-preparation-material-context/02-inputs.md",
+        "instructions/modules/en/skill.rule-preparation-material-context/03-procedure.md",
+        "instructions/modules/en/skill.rule-preparation-material-context/04-negative-controls.md",
+        "instructions/modules/en/skill.rule-preparation-material-context/05-output.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.rule-preparation-material-context/01-overview.md",
+        "instructions/modules/vi/skill.rule-preparation-material-context/02-inputs.md",
+        "instructions/modules/vi/skill.rule-preparation-material-context/03-procedure.md",
+        "instructions/modules/vi/skill.rule-preparation-material-context/04-negative-controls.md",
+        "instructions/modules/vi/skill.rule-preparation-material-context/05-output.md"
+      ]
     },
     {
       "sourceId": "skill.rule-preparation-mixed-claims",
@@ -2300,7 +2757,23 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/01-overview.md",
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/02-inputs.md",
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/03-procedure.md",
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/04-negative-controls.md",
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/05-output.md",
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/06-action-state-review.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/01-overview.md",
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/02-inputs.md",
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/03-procedure.md",
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/04-negative-controls.md",
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/05-output.md",
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/06-action-state-review.md"
+      ]
     },
     {
       "sourceId": "skill.rule-preparation-scope-quality",
@@ -2326,7 +2799,25 @@
       "translationProvenance": {
         "translator": "LCSP-540 agent-generated English candidate from Vietnamese maintained source; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r2"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.rule-preparation-scope-quality/01-overview.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/02-section-1.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/03-section-2.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/04-section-3.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/05-section-4.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/06-section-5.md",
+        "instructions/modules/en/skill.rule-preparation-scope-quality/07-section-6.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/01-overview.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/02-section-1.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/03-section-2.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/04-section-3.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/05-section-4.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/06-section-5.md",
+        "instructions/modules/vi/skill.rule-preparation-scope-quality/07-section-6.md"
+      ]
     },
     {
       "sourceId": "tools.schema-guidance",
@@ -2527,7 +3018,33 @@
       "translationProvenance": {
         "translator": "Codex session-authored schema translation; independent bundle review remains pending",
         "translationRevision": "r4"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/tools.schema-guidance/01-acceptfactargs-evidence_ids.md",
+        "instructions/modules/en/tools.schema-guidance/02-citerepositorysourceargs-start_line.md",
+        "instructions/modules/en/tools.schema-guidance/03-factneeddiscoveryrefargs-content_digest.md",
+        "instructions/modules/en/tools.schema-guidance/04-getassessmentruledetailargs-detail_token.md",
+        "instructions/modules/en/tools.schema-guidance/05-getpinnedrulesetargs-limit.md",
+        "instructions/modules/en/tools.schema-guidance/06-openhumanrequestargs-question.md",
+        "instructions/modules/en/tools.schema-guidance/07-recordrepositorydiscoveryexpansionargs-record_id.md",
+        "instructions/modules/en/tools.schema-guidance/08-reportunresolvablehumanfactargs-unavailability_rationale.md",
+        "instructions/modules/en/tools.schema-guidance/09-submitdecisionargs-applicability_basis.md",
+        "instructions/modules/en/tools.schema-guidance/10-preparation-authoring_limit.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/tools.schema-guidance/01-citerepositorysourceargs-path.md",
+        "instructions/modules/vi/tools.schema-guidance/02-recordsearchcoverageargs-inspected_entry_points.md",
+        "instructions/modules/vi/tools.schema-guidance/03-decisionreference-id.md",
+        "instructions/modules/vi/tools.schema-guidance/04-readlegalsourceargs-locator.md",
+        "instructions/modules/vi/tools.schema-guidance/05-openhumanrequestargs-choices.md",
+        "instructions/modules/vi/tools.schema-guidance/06-provisionargs-locator.md",
+        "instructions/modules/vi/tools.schema-guidance/07-preparation-source_blocked_path.md",
+        "instructions/modules/vi/tools.schema-guidance/08-getassessmentruledetailargs-max_chars.md",
+        "instructions/modules/vi/tools.schema-guidance/09-reportexistingunresolvablehumanfactargs-request_id.md",
+        "instructions/modules/vi/tools.schema-guidance/10-factneeddiscoveryrefargs-content_digest.md"
+      ]
     },
     {
       "sourceId": "assessment-root.semantic-verifier",

@@ -1,0 +1,8 @@
+## Investigation
+- Trace model loading, input preprocessing, sampling and output semantics.
+- Compare local class labels to upstream taxonomy only if authoritative metadata exists.
+- Examine confidence filtering, aggregation, thresholds and downstream decisions.
+- Check model variants, fallback configs, unreachable mock wrappers and actual consumer call chains, not labels, imports or README alone.
+- Seek counter-evidence showing gated bypasses or silent errors; pivot search strategy on missing/truncated hits rather than repeating failing queries.
+- Separate verified source discrepancies from speculative reliability risks.
+

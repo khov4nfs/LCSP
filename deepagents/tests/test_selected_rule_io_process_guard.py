@@ -87,9 +87,15 @@ def test_packaged_skill_copies_and_development_overlay_match_runtime_registry():
     )
     for runtime, packaged in pairs:
         assert text(runtime) == text(packaged)
-        assert "INPUT" in text(runtime) and "OUTPUT" in text(runtime) and "PROCESS" in text(runtime)
+        if "rule-preparation-actor-stage" in runtime:
+            # Actor-stage owns source-backed attribution; scope-quality owns
+            # the complete INPUT/OUTPUT/PROCESS criterion review.
+            assert "actor, modality, act, object, trigger and timing" in text(runtime)
+            assert "stage alone does not decide assessability" in text(runtime)
+        else:
+            assert "INPUT" in text(runtime) and "OUTPUT" in text(runtime) and "PROCESS" in text(runtime)
     assert "INPUT" in text("skills/rule-preparation-scope-quality/SKILL.vi.md")
-    assert "QUY TRÌNH" in text("skills/rule-preparation-actor-stage/SKILL.vi.md")
+    assert "Xác định giai đoạn chịu điều chỉnh" in text("skills/rule-preparation-actor-stage/SKILL.vi.md")
 
 
 def test_generated_output_schema_preserves_existing_evidence_contract():

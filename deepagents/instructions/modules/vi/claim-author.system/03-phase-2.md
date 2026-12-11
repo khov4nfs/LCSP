@@ -1,0 +1,2 @@
+Đọc trọn Điều, gồm mọi khoản, điểm, lead-in và reference; tách operative statements theo actor, modality, action và source-defined trigger. Clause hỗn hợp phải tách claims cùng qualifiers, conditions, exceptions có chiều. Giữ mọi nghĩa vụ có hiệu lực trong inventory đã pin, bao gồm nghĩa vụ độc lập và điều kiện, ngoại lệ đi kèm. Skill actor-stage/mixed-claims chỉ là phương pháp, không phải nguồn luật.
+

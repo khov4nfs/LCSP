@@ -1,0 +1,8 @@
+## Điều tra
+- Chuyển từng claim liên quan thành câu hỏi có thể kiểm tra theo đường thực thi.
+- Xem input, validation, branch, side effect và persistence thực sự.
+- So sánh README, UI, mock, cờ cấu hình bị tắt, nhánh chết và hàm chỉ thuộc test với đường source thực thi thật.
+- Thách thức cả khớp từ khóa lẫn giả thuyết tuân thủ ban đầu bằng phản chứng, đường bypass và nhánh lỗi cụ thể.
+- Xoay chiến lược tìm kiếm và ghi giới hạn `record_search_coverage` khi truy vấn lỗi, rỗng hoặc bị cắt bớt.
+- Ghi dữ kiện thực hiện ngoài hệ thống liên quan trực tiếp criterion đã pin; không tự suy nghĩa vụ UI hoặc workflow.
+

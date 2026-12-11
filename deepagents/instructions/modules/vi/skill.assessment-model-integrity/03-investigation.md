@@ -1,0 +1,8 @@
+## Điều tra
+- Truy vết model loading, input preprocessing, lấy mẫu và cách diễn giải output.
+- Chỉ đối chiếu nhãn/index với taxonomy đáng tin cậy khi metadata có thật.
+- Xem confidence filter, aggregation, threshold và hành động downstream.
+- Kiểm tra model variant, cấu hình fallback, mock không được gọi và những nơi tiêu thụ output thực tế, không chỉ tin vào nhãn hay README.
+- Tìm phản chứng về bypass qua cấu hình hoặc lỗi âm thầm; xoay chiến lược khi search thiếu/cắt bớt thay vì lặp truy vấn lỗi.
+- Tách sai lệch được source chứng minh với rủi ro kỹ thuật mới là giả thuyết.
+

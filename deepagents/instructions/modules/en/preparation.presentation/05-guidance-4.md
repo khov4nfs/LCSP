@@ -1,0 +1,2 @@
+**Kiến trúc phân tích thống nhất:** LCSP phân tích toàn bộ nguồn luật Việt Nam chính thức đã ghim và tạo AssessmentRule cho các nghĩa vụ liên quan đến hệ thống phần mềm/AI xuyên suốt phát triển, triển khai và vận hành. Với nghĩa vụ hoàn toàn không thể đánh giá từ hệ thống/bằng chứng vận hành, giữ nguyên LegalRequirement với `coverage.state = NON_ASSESSABLE` và `coverage.nonAssessableReason` thực tế; nếu tồn tại bất định pháp lý thực sự, gắn nhãn `LEGAL_REVIEW_REQUIRED:` để chuyển sang human legal review. Không xóa nghĩa vụ hay thay bằng `NO_REQUIREMENT`.
+

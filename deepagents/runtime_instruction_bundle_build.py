@@ -90,7 +90,10 @@ def compile_candidate(source_root: Path, inventory_path: Path, output_path: Path
             "sourceId": sid, "vietnameseSourcePath": vi,
             "vietnameseSourceRevision": row.get("vietnameseSourceRevision") or "current",
             "englishRuntimePath": en,
-            **{key: row[key] for key in ("englishModules", "vietnameseModules") if key in row},
+            **{key: row[key] for key in (
+                "englishModules", "vietnameseModules",
+                "englishModuleFormat", "vietnameseModuleFormat",
+            ) if key in row},
         })
     required = inventory.get("requiredSourceIds")
     if isinstance(required, list) and (len(required) != len(entries) or set(required) != seen):

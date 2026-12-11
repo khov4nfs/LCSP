@@ -1,0 +1,1 @@
+WHEN: first call with no context, or when a tool reports a stale snapshot; not on every resume. READ: server pins, selected rules, accepted facts, open human blockers and decision revisions. NEXT: use the IDs it returns directly. FAILURE: a stale snapshot is fetched again; the server rejects any wrong ID.

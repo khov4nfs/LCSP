@@ -1,0 +1,1 @@
+READ: API-accepted facts, actual legal predicate, materialConditionIndices, source references and contrary evidence. 

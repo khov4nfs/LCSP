@@ -183,7 +183,7 @@ def test_preparation_quality_skills_explain_real_negative_controls_bilingually()
     vi = (Path(__file__).parents[1] / "skills/rule-preparation-scope-quality/SKILL.vi.md").read_text(encoding="utf-8")
     assert en == read_preparation_skill("rule-preparation-scope-quality", "vi")["body"]
     assert "bounding boxes" in en
-    assert "không mặc định" in vi
+    assert "không mặc nhiên là nội dung do AI tổng hợp" in vi
     assert "external" in en.lower() and "ngoài" in vi.lower()
     assert "LEGAL_REVIEW_REQUIRED:" in en
     assert "REVIEW_REQUIRED" in vi
@@ -233,8 +233,8 @@ def test_runtime_preparation_prompts_account_for_repealed_nodes():
 
 def test_material_context_skill_requires_verified_material_link():
     en = read_preparation_skill("rule-preparation-material-context", "en")["body"]
-    assert "Unrelated context must not leak" in en
-    assert "verified" in en
+    assert "Require a pinned source locator and verified directed relation" in en
+    assert "proximity or topic similarity is not materiality" in en
     assert "LEGAL_REVIEW_REQUIRED:" in en
 
 

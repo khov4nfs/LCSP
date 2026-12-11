@@ -1,0 +1,1 @@
+KHI DÙNG: nạp ngữ cảnh cho tối đa bốn rule đã được cấp quyền qua assessment_rule_ids. ĐỌC: tiêu chí, điều kiện, ngoại lệ và yêu cầu pháp lý liên kết. TIẾP: xác minh đoạn mã gốc. Chỉ mở đúng điều khoản đã pin nếu còn điểm trọng yếu chưa rõ. LỖI: giữ riêng rule bị từ chối hoặc thiếu. Dùng get_assessment_rule_detail nếu dòng có detailRequired.

@@ -1,0 +1,7 @@
+## Investigation
+- Trace intake, processing, persistence/cache/logging, network transfers and deletion.
+- Verify related access controls and effective source checks if material.
+- Inspect alternative sinks, disabled encryption/retention toggles, keyword false positives and failure routes; compare local versus external state.
+- Distinguish repository source claims, test fixtures and search hints from live code paths and authenticated operational facts.
+- Pivot on empty or truncated searches before recording bounded coverage, contradictions and unresolved external factual predicates.
+

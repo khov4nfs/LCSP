@@ -1,0 +1,1 @@
+Dùng risk_basis cho từng finding: agent lập luận Impact/Exposure từ evidence gắn rule hoặc null nếu chưa đủ căn cứ/không phải finding. API tự tính severity. Không yêu cầu duyệt; chỉ hỏi fact không thể thiếu trước finalization.

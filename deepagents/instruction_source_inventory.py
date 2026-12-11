@@ -195,15 +195,13 @@ def validate_inventory(root: Path = ROOT, inventory_path: Path = INVENTORY, *, r
             raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_MISSING_OR_INVALID") from error
         if not content.strip():
             raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_EMPTY")
-        # Composed assets share the same source identity and consumer coverage.
-        # A bilingual role must not silently fall back to an old monolithic language.
-        if ("englishModules" in row) != ("vietnameseModules" in row):
+        # All canonical identities own both language module lists. The generated
+        # outputs cannot become authority when either declaration is removed.
+        if not row.get("englishModules") or not row.get("vietnameseModules"):
             raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_BILINGUAL_PAIR_REQUIRED")
         from instruction_modules import compose_instruction_asset
-        if "vietnameseModules" in row:
-            compose_instruction_asset(root, row, "vi", mirror_key="vietnameseSourcePath")
-        if "englishModules" in row:
-            compose_instruction_asset(root, row, "en", mirror_key="englishCandidatePath")
+        compose_instruction_asset(root, row, "vi", mirror_key="vietnameseSourcePath")
+        compose_instruction_asset(root, row, "en", mirror_key="englishCandidatePath")
         for field in ("runtimeRole", "instructionKind", "runtimeEntryId"):
             if not row.get(field):
                 raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_METADATA_MISSING")

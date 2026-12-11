@@ -1,0 +1,1 @@
+WHEN: Narrow a rule-driven investigation to candidate symbols or paths. READ: Graphify literal symbol/path hints and coverage status; not exact regex filters. NEXT: verify original pinned source with native grep/read_file. FAILURE: ambiguous, missing, truncated or unavailable graph output does not prove absence.

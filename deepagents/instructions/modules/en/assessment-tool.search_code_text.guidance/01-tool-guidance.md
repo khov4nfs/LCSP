@@ -1,0 +1,1 @@
+WHEN: Find literal text in the pinned source. READ: native source matches and truncation. NEXT: read exact lines and broaden only when needed for a material question. FAILURE: zero hits or truncated search never proves universal absence.

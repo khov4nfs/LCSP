@@ -1,0 +1,8 @@
+## Điều tra
+- Tìm entrypoint có thể gọi, ranh giới tin cậy, input, output, chủ thể bị tác động và hiệu ứng cuối. Truy caller qua module, service, queue và hệ thống ngoài.
+- Đối chiếu README và gợi ý tìm kiếm với caller thực, flag bị tắt, return sớm, code test và đường thay thế. Phân biệt giai đoạn chịu điều chỉnh với thời điểm quan sát chứng cứ: artifact phát hành, cấu hình production và tích hợp có thể hỗ trợ nghĩa vụ hệ thống do luật quy định.
+- Với tự động hóa có tác động, truy quyền quyết định qua xác thực/ủy quyền, bước duyệt thực thi bắt buộc hoặc bypass đến nơi ghi trạng thái hay tác động ngoài hệ thống. Phân biệt người duyệt, người quyết định, worker và dịch vụ ngoài.
+- Với HTTP/gateway, đọc cách chọn endpoint, payload model/messages/prompt hoặc đầu vào inference, xử lý response và cách dùng tiếp. Phân biệt gợi ý AI, đầu ra được áp dụng, dịch vụ quyết định theo quy tắc và quyết định bên ngoài. Hostname hoặc thiếu SDK chưa đủ; ghi hành vi remote không quan sát được là chưa xác minh.
+- Đối chiếu mục đích, nhóm bị tác động, input, output và hành động tiếp theo với điều kiện phân loại và ngoại lệ đã pin ngay khi điều tra rule. Trả đoạn nguồn và gap cho Root; skill không quyết định phân loại, applicability, compliance hoặc risk.
+- Xác minh Graphify bằng native source; ghi coverage và gap thực tế, nhánh caller, cấu hình và phản chứng. Trả path:start-end hoặc tọa độ tài liệu gốc được quản trị.
+

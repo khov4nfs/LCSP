@@ -1,0 +1,10 @@
+{
+  "validate_compliance_rule_set": "Chọn mô tả đúng execution contract của server: legacy kiểm complete packet/draft, frozen authoring kiểm đúng revision không arguments, Direct Draft kiểm persisted draft không arguments. Chỉ trả mechanical gaps; không xác nhận approval pháp lý.",
+  "submit_compliance_rule_set": "Chọn mô tả theo execution contract server: chỉ submit exact validated draft/packet qua integrity/Completion Gate đúng một lần; rejection trả exact gaps để sửa. Không tự tạo quyền publication từ prose.",
+  "get_applicable_legal_state": "Lấy legal effects có ngày từ nguồn cho đúng provision, gồm relations đã xác minh, ngày, evidence, unresolved targets và conflicts. Không sửa source; review chưa xong hoặc ngày chưa rõ không chứng minh applicability.",
+  "get_semantic_closure": "Đọc typed semantic closure đã xác minh của operative anchor hoặc aggregation tương thích. Chỉ applicability, qualification, exception, temporal branches, definitions/context reachable mới được bind Requirement.",
+  "get_claim_inventory": "Đọc exact claims gồm statement, actor/action/provenance, relations, unaccounted claims hoặc Requirements từng bounded page. Theo requestedLimit/appliedLimit/offset/returnedCount/hasMore/nextOffset; limit trên 20 bị cap và báo lại. Dùng claim_id lấy đúng một claim.",
+  "get_rule_authoring_context": "Chọn LEGAL_NORMATIVE operative anchors đã xác minh từ frozen inventory; get_semantic_closure cung cấp compatible bindings và authoringArguments khi cần. Không dùng global role pool; global inventory chỉ diagnostic/navigation. Page tối đa 40, cursor explicit.",
+  "get_rule_authoring_status": "Projection chỉ đọc: exact IDs/titles Requirements, AssessmentRules, unbound claims theo role, rejection chưa sửa và next actions. Lấy legalRequirementId cho author_assessment_rule. Không là authority thứ hai; page tối đa 40.",
+  "validate_semantic_claim_inventory": "Kiểm discovery/source/reference review không đòi Requirements. Trả readiness gaps như finalize, gồm APPLICABILITY_AUTHORITY_MISSING. Sửa grouped gaps trước finalize.",
+  
