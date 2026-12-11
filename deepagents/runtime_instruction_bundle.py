@@ -212,7 +212,8 @@ def _load_registered_instruction_assets() -> tuple["ApprovedEnglishRuntimeBundle
     Side effects:
     - Read-only local file access.
     """
-    from instruction_source_inventory import ROOT, safe_path
+    from instruction_source_inventory import ROOT
+    from instruction_modules import compose_instruction_asset
 
     try:
         inventory = json.loads((ROOT / "instructions/inventory.json").read_text(encoding="utf-8"))
@@ -232,8 +233,11 @@ def _load_registered_instruction_assets() -> tuple["ApprovedEnglishRuntimeBundle
         if source_id in entries:
             raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_DUPLICATE")
         try:
-            origin = safe_path(ROOT, row.get("vietnameseSourcePath")).read_text(encoding="utf-8")
-            english = safe_path(ROOT, row.get("englishCandidatePath")).read_text(encoding="utf-8")
+            # Assemble the registered modules before overlays and run-local snapshot hashing.
+            origin = compose_instruction_asset(ROOT, row, "vi", mirror_key="vietnameseSourcePath")
+            english = compose_instruction_asset(ROOT, row, "en", mirror_key="englishCandidatePath")
+        except RuntimeInstructionBundleError:
+            raise
         except (OSError, UnicodeError, TypeError, ValueError) as error:
             raise RuntimeInstructionBundleError("INSTRUCTION_ASSET_MISSING_OR_INVALID") from error
         if not origin.strip() or not english.strip():
@@ -450,6 +454,12 @@ class ApprovedEnglishRuntimeBundle:
                 raise RuntimeInstructionBundleError("RUNTIME_BUNDLE_DUPLICATE_SOURCE_ID")
             vietnamese = _read_asset(root, item.get("vietnameseSourcePath"), "RUNTIME_BUNDLE_SOURCE_MISSING_OR_INVALID")
             english = _read_asset(root, item.get("englishRuntimePath"), "RUNTIME_BUNDLE_RUNTIME_MISSING_OR_INVALID")
+            # Compiled manifests carry the same optional ordered module declarations.
+            from instruction_modules import compose_instruction_asset
+            if "vietnameseModules" in item:
+                vietnamese = compose_instruction_asset(root, item, "vi", mirror_key="vietnameseSourcePath").encode("utf-8")
+            if "englishModules" in item:
+                english = compose_instruction_asset(root, item, "en", mirror_key="englishRuntimePath").encode("utf-8")
             source_revision = item.get("vietnameseSourceRevision") or "current"
             entries[source_id] = RuntimeInstructionEntry(
                 source_id=source_id,

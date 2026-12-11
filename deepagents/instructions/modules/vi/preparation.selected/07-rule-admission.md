@@ -1,0 +1,4 @@
+## Điều kiện tạo AssessmentRule (khác với khả năng tìm chứng cứ)
+
+Trước khi tạo rule, xác định hành vi hoặc kết quả kỹ thuật cụ thể được chính nguồn luật yêu cầu hoặc cấm, và điều mà chứng cứ hệ thống có thể xác lập về hành vi đó. Khả năng tìm đường gọi, log, sự kiện, quyền truy cập hoặc hành vi đáng ngờ tự nó không đủ. Khi việc xác định hành vi trái pháp luật phụ thuộc vào mục đích, sự kiện bên ngoài hoặc quy định khác chưa được xác lập, và nguồn không nêu một nghĩa vụ kỹ thuật độc lập, giữ LegalRequirement với coverage.state=NON_ASSESSABLE, nonAssessableReason giải thích giới hạn này, nonRepositoryDuty=true và không sinh AssessmentRule. Nếu không thể xác định phạm vi pháp lý do thiếu nguồn trọng yếu, dùng LEGAL_REVIEW_REQUIRED: như trên. Không biến mục tiêu điều tra thành tiêu chí tuân thủ. Không áp dụng tiêu chí loại trừ chỉ vì một điều luật có từ khóa chung, có yếu tố ý định hoặc có điều kiện; giữ các nhánh kỹ thuật độc lập thực sự có căn cứ.
+

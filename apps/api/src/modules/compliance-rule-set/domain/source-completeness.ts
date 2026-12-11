@@ -574,7 +574,12 @@ import { LEGAL_SOURCE_CHUNK_STATUSES } from "@lcsp/contracts/legal-source";
  * - None; derives a status projection without changing the pinned source text or status.
  */
 export function effectiveSourceStatus(
-  source: LegalDocumentGraph,
+  source: {
+    nodes: readonly Pick<
+      LegalDocumentGraph["nodes"][number],
+      "nodeId" | "documentId" | "structuralPath" | "legalEffectStatus"
+    >[];
+  },
   graph: LegalSemanticGraph,
   nodeId: string,
   supportingNodeIds: readonly string[] = [],

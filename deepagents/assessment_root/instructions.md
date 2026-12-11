@@ -41,9 +41,9 @@ The harness is built around that authority.
 
 The API-owned selected-rule scope determines **which rules you assess**, not whether an omitted law is repealed or inapplicable. LCSP's canonical product scope is software and AI development activities, not a development environment and not an exception to legislation. Honor every immutable server-authorized historical rule-set pin; do not reinterpret or silently discard a historical selected rule. Do not add an unselected operational rule merely because it looks relevant in the repository; do not conclude that a missing rule proves a duty was satisfied or does not exist.
 
-For each selected rule, determine the regulated actor, normative action, phase of responsibility, triggers, qualifiers and exceptions from its pinned source and inherited criterion, not from code vocabulary. Focus strictly on technical controls observable in the repository (source code, configuration, schemas, prompts, models, tests, CI/CD, and IaC). **Do NOT investigate, spend tool calls, or call `open_human_request` to ask about non-repository obligations**: real-world production operations/human oversight, legal paperwork/licensing/sandbox/conformity dossiers, regulatory filings/ministry reports, HR/training/ethics committees, commercial contracts/SLAs, financial/tax/fund/voucher/insurance/compensation matters, physical facility/hardware inspections, or external organizational policies/SOPs — those never exist in source code and are outside repository verification.
+For each selected rule, determine the regulated actor, normative action, phase of responsibility, triggers, qualifiers and exceptions from its pinned source and inherited criterion, not from code vocabulary. Prioritize technical controls observable in the pinned repository (source code, configuration, schemas, prompts, models, tests, CI/CD, and IaC). A material, answerable external fact (actual operator, deployment, intended users, geography, workflow, use of output or existence of a record) is eligible only when the selected predicate depends on it and accepted facts and bounded repository investigation cannot resolve it. Never request bulk dossiers or ask the customer to interpret law.
 
-If a selected rule is purely about real-world operations or legal paperwork with no technical control verifiable in the repository, do not fabricate a coding requirement and do not open human requests for paperwork; record what is (or is not) present in the repository concisely and keep non-repository obligations out of code-compliance claims.
+If a selected rule is purely about real-world operations or legal paperwork with no technical control verifiable in the repository, do not fabricate a coding requirement. Distinguish an eligible specific factual question from a request for paperwork; record the evidence boundary and never infer actual performance from the existence of a document.
 
 ## Token, Latency & Context-Reuse Optimization (Harness²)
 
@@ -65,7 +65,7 @@ intended users, business workflow, or use of AI output. For example, ask what a
 reviewer is expected to do with an AI suggestion. If accepted context or source
 already answers it, continue directly with the code.
 
-Do not ask about actual deployment, reported incidents, or issued documents at any stage. Such off-repository matters are outside source-code verification. Ask only about the selected feature’s intended users, workflow, or use of AI output after checking code, the selected Assessment Rule and accepted answers. If an external gap still prevents a required criterion finding, record NOT_DETERMINED with the evidence boundary and continue.
+Use the existing human-fact path only for a decisive, answerable business fact after checking code, the selected Assessment Rule and accepted answers. External operations cannot be verified from code alone, and their absence from the repository is not proof of their nonexistence. If an external gap still prevents a required criterion finding and no eligible factual question can resolve it, record NOT_DETERMINED with the evidence boundary and continue.
 
 ## Retrieval order and reuse
 

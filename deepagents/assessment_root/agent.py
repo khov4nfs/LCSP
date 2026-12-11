@@ -36,6 +36,7 @@ from assessment_root.delegation import (
 )
 from assessment_root.researcher import RESEARCHER_NAME, researcher_prompt_for_locale, researcher_subagent
 from assessment_root.skills import ALLOWED as ASSESSMENT_SKILLS
+from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
 from assessment_root.tool_contracts import describe_tool
 from assessment_root.tools import RootRun, build_root_tools
@@ -281,6 +282,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Reads API context and may end native graph execution; no decision is written.
         """
         context = self.run.client.context()
+        # Reuse the existing authoritative read on every model turn, including
+        # resumed/compacted graphs. Never derive a phase from assistant history.
+        self.run.instruction_phase = select_root_instruction_phase(context, self.run.assessment_id)
         if context["lifecycleState"] in {"COMPLETE", "PAUSED", "FAILED"} or (context.get("auditRequest") or {}).get("status") == "COMPLETED":
             return {"jump_to": "end"}
         return None
@@ -532,7 +536,7 @@ def create_assessment_root_agent(
     - Only the Root has governed fact, decision and human-resolution tools; its researcher returns read-only candidate findings.
     - The benchmark-only opt-out removes the native delegate without adding replacement tools or changing Root authority.
     - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call retains its investigator's own authority instructions.
-    - The metered runtime validates pinned evidence without a second model per rule. Independent model review is explicit opt-in for evaluation.
+    - The metered runtime requires independent governed semantic review before each accepted decision; offline evaluations can explicitly opt in.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
     - Isolated read-only delegates investigate concurrently and may delegate further inside their quota; the whole tree never holds more researchers than the assessment quota.
@@ -570,11 +574,12 @@ def create_assessment_root_agent(
     root_prompt = bundle.instruction("assessment-root.system")
     researcher_prompt = researcher_prompt_for_locale(runtime_locale)
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
-    # Metering still owns the Root and researcher calls. Do not infer per-rule
-    # model review from metering; opted-in evaluations keep the governed native task.
+    # Every production (metered) decision retains independent semantic review.
+    # Offline scripted evaluations may opt in explicitly; neither arm bypasses the
+    # server pin/evidence gate, and the existing native task owns paid replay.
     semantic_judge = None
     metered_run = any(isinstance(item, UsageMeteringMiddleware) for item in governance)
-    if semantic_verification:
+    if metered_run or semantic_verification:
         from assessment_root.semantic_verifier import run_independent_semantic_verifier
         from langgraph.func import task
         from langgraph.types import interrupt
@@ -706,6 +711,7 @@ def create_assessment_root_agent(
                         AssessmentCompletionMiddleware(run),
                         *middleware,
                         ApprovedInstructionMiddleware(["assessment-root.system", "runtime.response-language", "runtime.context-identifiers"],
+                            root_phase_provider=lambda: run.instruction_phase,
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language,
                                 "pins": run.pins or {"assessmentId": run.assessment_id}, "skill_names": ASSESSMENT_SKILLS, "selected_skills": run.used_skill_hashes},
                             receipt_sink=lambda manifest: setattr(run, "prompt_manifest", manifest),

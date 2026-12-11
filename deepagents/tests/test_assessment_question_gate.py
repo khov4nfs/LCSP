@@ -86,30 +86,19 @@ def test_plain_business_facts_are_still_asked(question):
     assert _evaluate(question, PUBLIC_SERVICE).allow_hitl is True
 
 
-@pytest.mark.parametrize(
-    "question",
-    [
-        # The selected feature's intended workflow stays in scope; actual operation and outside records do not.
-        "Hệ thống được triển khai cho những nhóm người dùng nào, ở nước nào?",
-        "Who reviews the AI recommendation before it is applied in your live process?",
-        "Please confirm that the system runs in production for paying customers.",
-        "Did any customer report significant harm after acting on a production assessment?",
-        "Could you confirm whether any customer reported significant harm after a production assessment?",
-        "Khách hàng có báo cáo thiệt hại nghiêm trọng sau khi dùng kết quả trên môi trường thực tế không?",
-        "Which statutory risk category did the regulator assign in its written notice for this deployment?",
-        "Cơ quan quản lý đã thông báo LCSP thuộc nhóm rủi ro nào trong văn bản đã gửi?",
-        "Đến nay hệ thống đã go-live chưa?",
-        "Đội support đã ghi nhận sự cố nào sau khi dùng tính năng này?",
-        "Văn bản đã ban hành quy định gì về tính năng này?",
-        # Check indirect phrasing without the obvious deployment, incident, or issued-document keywords.
-        "Has this feature been rolled out to any customers yet?",
-        "Ứng dụng đã bật cho khách hàng thật chưa?",
-        "Have users experienced losses after following the AI output?",
-        "Có người dùng nào gặp lỗi gây thiệt hại khi dùng tính năng chưa?",
-        "What did the signed regulator letter say about your product?",
-        "Công văn của cơ quan nhà nước ghi gì về sản phẩm này?",
-    ],
-)
-def test_actual_operations_and_issued_records_are_outside_source_scope(question):
+@pytest.mark.parametrize("question", [
+    "Has this feature been deployed to production?",
+    "Hệ thống được triển khai cho những nhóm người dùng nào, ở nước nào?",
+    "Which approval mode is currently configured in your live deployment?",
+])
+def test_material_external_business_facts_remain_eligible(question):
+    assert _evaluate(question, PUBLIC_SERVICE).allow_hitl is True
+
+
+@pytest.mark.parametrize("question", [
+    "Please upload all compliance documents",
+    "Cung cấp toàn bộ hồ sơ",
+])
+def test_bulk_external_document_requests_are_rejected(question):
     result = _evaluate(question, PUBLIC_SERVICE)
     assert (result.allow_hitl, result.code) == (False, "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE")

@@ -1676,8 +1676,8 @@ export function buildLegalRetrievalUnits(
  * Side effects:
  * - None: the predicate reads node metadata and content without changing the canonical graph.
  */
-function isRetrievalOnlyStructure(
-  node: LegalDocumentNode,
+export function isRetrievalOnlyStructure(
+  node: Pick<LegalDocumentNode, "content" | "nodeType" | "label" | "title">,
   hasChildren: boolean,
 ): boolean {
   const lines = node.content

@@ -183,8 +183,15 @@ def test_scoped_development_rules_are_not_legal_exemptions() -> None:
     assert "## Phân biệt giai đoạn trách nhiệm và phạm vi quy tắc" in ROOT_INSTRUCTIONS_VI
     assert "not an exception to legislation" in ROOT_INSTRUCTIONS
     assert "không phải ngoại lệ luật" in ROOT_INSTRUCTIONS_VI
-    # Preserve the restriction against requesting non-repository paperwork and operations.
-    assert "call `open_human_request` to ask about non-repository obligations" in ROOT_INSTRUCTIONS
-    assert "không gọi `open_human_request` để hỏi" in ROOT_INSTRUCTIONS_VI
-    assert "existing human-fact path" in ROOT_INSTRUCTIONS
+    # A repository boundary is not a legal exemption: a decisive external fact
+    # is eligible, but bulk dossiers and delegated legal judgments are not.
+    from runtime_instruction_bundle import production_runtime_bundle
+
+    runtime = production_runtime_bundle().instruction("assessment-root.system")
+    for prompt in (runtime, ROOT_INSTRUCTIONS):
+        assert "Never request bulk dossiers or ask the customer to interpret law" in prompt
+        assert "existing human-fact path" in prompt
+        assert "bounded repository investigation cannot resolve it" in prompt
+    assert "Không yêu cầu hồ sơ hàng loạt hoặc yêu cầu khách hàng diễn giải luật" in ROOT_INSTRUCTIONS_VI
+    assert "địa điểm triển khai" in ROOT_INSTRUCTIONS_VI
     assert "HITL native" in ROOT_INSTRUCTIONS_VI

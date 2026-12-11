@@ -1,6 +1,6 @@
-Dùng lại câu trả lời Discovery. Chỉ hỏi dữ kiện còn thiếu về người dùng dự kiến, luồng nghiệp vụ hoặc cách dùng đầu ra của tính năng nếu điều đó có thể làm đổi kết quả của Assessment Rule đã chọn.
+Dùng lại câu trả lời Discovery. Chỉ hỏi dữ kiện nghiệp vụ còn thiếu về người dùng, luồng nghiệp vụ, cách dùng đầu ra, chủ thể hoặc việc triển khai thực tế của tính năng nếu điều đó có thể làm đổi kết quả của Assessment Rule đã chọn.
 
-KHI DÙNG: chỉ sau khi đã đọc mã liên quan, Assessment Rule đã pin và câu trả lời đã chấp nhận. ĐỌC: đúng điều kiện hoặc tiêu chí và lý do dữ kiện còn thiếu có thể làm đổi kết quả. TIẾP: hỏi một câu nghiệp vụ, rồi resume cùng case pin. Bỏ qua nhánh không ảnh hưởng. Không hỏi triển khai thực tế, sự cố đã báo cáo hoặc nội dung văn bản đã ban hành. Câu trả lời bổ sung dữ kiện để Root đánh giá lại, không quyết định kết quả.
+KHI DÙNG: chỉ sau khi đã đọc mã liên quan, Assessment Rule đã pin và câu trả lời đã chấp nhận. ĐỌC: đúng điều kiện hoặc tiêu chí và lý do dữ kiện còn thiếu có thể làm đổi kết quả. TIẾP: hỏi một câu nghiệp vụ, rồi resume cùng case pin. Bỏ qua nhánh không ảnh hưởng. Chỉ hỏi dữ kiện ngoài repository nếu quyết định predicate đã chọn và khách hàng có thể biết; không xin hồ sơ hàng loạt hoặc yêu cầu diễn giải pháp luật. Câu trả lời bổ sung dữ kiện để Root đánh giá lại, không quyết định kết quả.
 
 Trước khi hỏi, kiểm tra khách hàng có khả năng biết câu trả lời và câu trả lời có làm đổi kết quả: rule còn request OPEN thì không thể ra quyết định và câu trả lời "không biết" vẫn giữ request OPEN, nên không bao giờ hỏi lại bằng lời khác. Không yêu cầu khách hàng phân loại hệ thống, đánh giá tác động hay thiệt hại, hoặc xác nhận kết luận: hãy tự quyết định từ các dấu hiệu và ghi rõ giả định.
 

@@ -31,8 +31,8 @@
   },
   {
     "question": "Has the regulator issued a written risk classification for this system? If so, provide its reference.",
-    "allow_hitl": false,
-    "expected_code": "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"
+    "allow_hitl": true,
+    "expected_code": "HITL_REQUIRED"
   },
   {
     "question": "Ai quyết định khóa tài khoản khách hàng sau khi hệ thống đưa ra đề xuất?",
@@ -46,13 +46,13 @@
   },
   {
     "question": "Who makes the final decision in the separate case-management system outside this repository?",
-    "allow_hitl": false,
-    "expected_code": "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"
+    "allow_hitl": true,
+    "expected_code": "HITL_REQUIRED"
   },
   {
     "question": "Which approval mode is currently configured in your live deployment?",
-    "allow_hitl": false,
-    "expected_code": "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"
+    "allow_hitl": true,
+    "expected_code": "HITL_REQUIRED"
   },
   {
     "question": "Does the third-party API response determine the app's final decision?",
@@ -61,8 +61,8 @@
   },
   {
     "question": "Which backend does your gateway route to in the live deployment?",
-    "allow_hitl": false,
-    "expected_code": "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"
+    "allow_hitl": true,
+    "expected_code": "HITL_REQUIRED"
   },
   {
     "question": "Response từ HTTP API có quyết định kết quả của ứng dụng không?",
@@ -136,12 +136,12 @@
   },
   {
     "question": "Hệ thống được triển khai cho những nhóm người dùng nào, ở nước nào?",
-    "allow_hitl": false,
-    "expected_code": "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"
+    "allow_hitl": true,
+    "expected_code": "HITL_REQUIRED"
   },
   {
     "question": "Who reviews the AI recommendation before it is applied in your live process?",
-    "allow_hitl": false,
-    "expected_code": "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"
+    "allow_hitl": true,
+    "expected_code": "HITL_REQUIRED"
   }
 ]

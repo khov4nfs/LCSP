@@ -230,11 +230,14 @@ def approved_tool_specs(tools, bundle):
 class ApprovedInstructionMiddleware(AgentMiddleware):
     """Innermost guard: framework/profile defaults cannot override bundle text."""
 
-    def __init__(self, source_ids, *, receipt_context=None, receipt_sink=None, presentation_context=None):
+    def __init__(self, source_ids, *, receipt_context=None, receipt_sink=None, presentation_context=None,
+                 root_phase_provider=None):
         self.source_ids = source_ids
         self.receipt_context = receipt_context
         self.receipt_sink = receipt_sink
         self.presentation_context = presentation_context
+        # Only Root installs a trusted phase selector; all other roles retain exact entries.
+        self.root_phase_provider = root_phase_provider
 
     def _request(self, request):
         """Business purpose: Construct the final approved English model request and its actual instruction receipt.
@@ -251,8 +254,17 @@ class ApprovedInstructionMiddleware(AgentMiddleware):
         bundle = runtime_instruction_bundle.production_runtime_bundle()
         if any(isinstance(message, SystemMessage) for message in request.messages):
             raise RuntimeInstructionBundleError("UNCONTROLLED_SYSTEM_INSTRUCTION")
-        source_ids = self.source_ids() if callable(self.source_ids) else self.source_ids
-        text = "\n\n".join(bundle.instruction(identity) for identity in source_ids)
+        source_ids = tuple(self.source_ids() if callable(self.source_ids) else self.source_ids)
+        resolved = {identity: bundle.instruction(identity) for identity in source_ids}
+        root_view = None
+        if self.root_phase_provider is not None:
+            from assessment_root.instruction_phase import project_root_instruction
+            if source_ids.count("assessment-root.system") != 1:
+                raise RuntimeInstructionBundleError("ROOT_PHASE_SOURCE_INVALID")
+            root_view = project_root_instruction(resolved["assessment-root.system"], self.root_phase_provider())
+            resolved["assessment-root.system"] = root_view.text
+        # Build the final request only from the pinned bundle or its closed phase projection.
+        text = "\n\n".join(resolved[identity] for identity in source_ids)
         context = getattr(getattr(request, "runtime", None), "context", None)
         metadata = {key: context.get(key) if isinstance(context, dict) else getattr(context, key, None) for key in ("response_language", "assessment_id", "execution_id", "preparation_run_id")}
         if self.presentation_context is not None:
@@ -276,7 +288,12 @@ class ApprovedInstructionMiddleware(AgentMiddleware):
             manifest = settle_runtime_manifest(manifest, selected_skill_hashes=selected)
             manifest["toolSchemasSha256"] = {item["function"]["name"]: sha256(json.dumps(item["function"]["parameters"], sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest() for item in tools}
             # The receipt follows the resolved request even for composed runtime entries.
-            manifest["resolvedInstructionEntriesSha256"] = {identity: sha256(bundle.instruction(identity).encode("utf-8")).hexdigest() for identity in source_ids}
+            manifest["resolvedInstructionEntriesSha256"] = {identity: sha256(resolved[identity].encode("utf-8")).hexdigest() for identity in source_ids}
+            if root_view is not None:
+                # Bind the actual projected text to its full pinned source and selected playbooks.
+                manifest["rootInstructionPhase"] = root_view.phase.value
+                manifest["rootInstructionPlaybooks"] = list(root_view.playbooks)
+                manifest["rootInstructionFullSha256"] = sha256(bundle.instruction("assessment-root.system").encode("utf-8")).hexdigest()
             if todo_instruction is not None:
                 manifest["resolvedInstructionEntriesSha256"]["framework.injected-policy:todo_system"] = sha256(todo_instruction.encode("utf-8")).hexdigest()
             from evals.run_manifest import stable_hash

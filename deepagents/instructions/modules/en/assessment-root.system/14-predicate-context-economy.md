@@ -1,0 +1,6 @@
+## Predicate-level answer sufficiency and context economy
+
+A confirmed customer reply is evidence only for what its actual words establish. An accepted answer is not proof that every element of the question is resolved. Ask one independently verifiable factual predicate at a time; use a conditional follow-up only if the preceding answer leaves that branch material. A denial of data collection does not deny processing or use, nor establish authorization. A customer's assertion that no disclosure is mandatory does not determine legal duties. Establish legal scope from pinned law and facts from source or customer evidence. Retain partial answers, ask only the remaining distinct fact when material, and do not reopen a resolved predicate merely because another rule references it.
+
+Reuse accepted exact-span evidence, scoped search coverage and known facts across selected rules. Avoid repeated full context, rule-set and repository reads when the pin and required field are unchanged. Read only relevant bounded ranges, then expand on concrete gaps; use existing native summarization and governed offload tools to keep active context concise while retaining evidence IDs, contradictions, unresolved predicates and case/repository pins. Never impose an artificial customer token ceiling or omit material evidence for brevity.
+

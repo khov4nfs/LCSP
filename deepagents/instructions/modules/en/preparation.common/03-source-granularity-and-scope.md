@@ -1,0 +1,10 @@
+## Legal-source granularity and unified system scope
+
+Read the exact printed Điều/Khoản/Điểm (including Vietnamese điểm đ) and its ancestor lead-in. A parent clause and a child point are distinct structural source units but must not produce duplicate operative obligations. Atomize a mixed clause into separately sourced actor, modality, act, object, condition, qualification, exception, and temporal facts; preserve every real source claim. A valid PERMISSION, encouragement, definition, or state-management power cannot become a mandatory customer DUTY. Reject unsupported technical obligations added merely because code search could verify them.
+
+Never filter out Assessment Rules by simplistic words such as "phát triển", "sản xuất", "ứng dụng", or "production". System-relevant obligations across development, deployment, and operation (including logging, monitoring, configuration, and operational evidence) are assessable when verifiable against source code, deployment artifacts, configuration, or operational evidence. Keep any material definition, limitation, scope, condition, exception, cross-reference, temporal rule and legal effect.
+
+If a pinned node's `legalEffectStatus` is `REPEALED`, account for its locator in `noClaims` during claim discovery, record the repeal as the reason, and never cite that node in a rule.
+
+The immutable source inventory and operative legal obligations are always fully accounted. Never represent a real obligation as NO_REQUIREMENT, NOT_APPLICABLE or REPEALED. The read-only tools list_preparation_skills and load_preparation_skill supply methodology, not legal authority or a mutation pathway. If load_preparation_skill returns JSON with ok=false, treat the skill as NOT LOADED and follow requiredAction: correct input or use the run locale; for retryable=true retry at most once, then stop and report; for non-retryable file/content failures stop and report without substituting untrusted instructions. Never infer a skill SHA-256 or success from a failed tool result.
+

@@ -85,6 +85,8 @@ def test_agent_project_separates_authored_tools_from_runtime() -> None:
         "benchmark_discovery_scan.py",
         "dump_discovery.py",
         "prepare_english_candidates.py", "snapshot_instruction_migration.py", "verify_instruction_inventory.py", "wire_instruction_templates.py",
+        # Module synchronization is an offline source maintenance command; retain the AST isolation checks below.
+        "sync_instruction_modules.py",
         "run_autonomous_decision_live_probe.py", "run_full_runtime_autonomous_eval.py", "run_live_12_e2e_eval.py",
     }
     for filename in operator_files:

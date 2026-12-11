@@ -29,6 +29,8 @@ from assessment_root.fact_resolution import (
     find_matching_accepted_fact,
     is_repository_observable_question,
 )
+from assessment_root.legal_context_gate import inspect_legal_context
+from assessment_root.instruction_phase import RootInstructionPhase
 from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.search_matches import match_locations
@@ -529,6 +531,8 @@ class RootRun:
     runtime_tool_inventory: list[str] = field(default_factory=list)
     internal_model_manifests: dict[str, dict[str, Any]] = field(default_factory=dict)
     used_skill_hashes: dict[str, str] = field(default_factory=dict)
+    # Execution-local projection only: no phase from checkpoint messages is trusted.
+    instruction_phase: RootInstructionPhase = RootInstructionPhase.RECOVERY
     human_answer_review_checkpoint_id: str | None = None
     human_answer_review_request_ids: set[str] = field(default_factory=set)
 
@@ -1424,7 +1428,7 @@ def _convergence_guidance(
       least two different applicability/compliance outcomes; repeating one outcome is a repair problem, not flip-flopping.
     - A new case revision (a customer answer, a new fact) starts a fresh count because the facts changed.
     - The guidance names no verdict. It sends the Root to the one unresolved fact, accepted facts and open requests.
-    - Ask only for missing intended users, workflow or output use that can change a finding. Assumptions apply only to applicability.
+    - Ask only for a missing, answerable business fact that can change a finding. Assumptions apply only to applicability.
 
     Execution flow:
     1. Record the rejected outcome for the rule at the current case revision.
@@ -1449,7 +1453,7 @@ def _convergence_guidance(
         f"The verifier has rejected {len(outcomes)} proposals for this rule with different outcomes ({tried}). "
         "Stop switching outcomes: another variant will be rejected for the same unsettled point. "
         "Name the single material fact the issues above say the repository cannot settle, then check accepted facts "
-        "and open requests for it. Only use open_human_request for missing intended users, workflow or output use "
+        "and open requests for it. Only use open_human_request for a missing, answerable business fact "
         "that could change the finding. Record and cite complete SEARCH_COVERAGE. Use an 'Assumption:' rationale "
         "only for applicability. When bounded investigation is exhausted, "
         "mark the unsettled criterion NOT_DETERMINED with its gap so the rule is INSUFFICIENT_EVIDENCE. "
@@ -3116,9 +3120,16 @@ def build_root_tools(
         if rule is None:
             return {"ok": False, "code": "RULE_NOT_IN_RULE_SET"}
         linked = set(rule["legalRequirementIds"])
-        relations = [r for r in rule_set["contextRelations"] if r["fromLegalRequirementId"] in linked]
-        related = {r["toLegalRequirementId"] for r in relations if r.get("toLegalRequirementId")}
-        requirements = [lr for lr in rule_set["legalRequirements"] if lr["legalRequirementId"] in linked | related]
+        # Resolve the entire directed requirement closure, not just one hop.
+        # Cycles terminate through the visited set; related context never adds selected rules.
+        related = set(linked)
+        while True:
+            relations = [r for r in rule_set["contextRelations"] if r["fromLegalRequirementId"] in related]
+            targets = {r["toLegalRequirementId"] for r in relations if r.get("toLegalRequirementId")}
+            if targets.issubset(related):
+                break
+            related.update(targets)
+        requirements = [lr for lr in rule_set["legalRequirements"] if lr["legalRequirementId"] in related]
         elements = _applicability_elements([lr for lr in requirements if lr["legalRequirementId"] in linked])
         run.rule_elements[assessment_rule_id] = {
             (item["legalRequirementId"], item["kind"], item["index"]): item["text"] for item in elements
@@ -3138,6 +3149,11 @@ def build_root_tools(
             "applicabilityElements": elements,
             # Source locators resolve a precise ambiguity left by the structured rule packet.
             "legalSources": _legal_sources(rule, requirements, relations),
+            # Canonical API read models always carry legalSourceVersionId; partial
+            # provider-free historical adapters do not implement that read contract.
+            **({"legalContextGate": inspect_legal_context(
+                rule_set, rule, requirements, relations, client.legal_source_text,
+            )} if "legalSourceVersionId" in rule_set else {}),
         }
 
     def get_assessment_rule(
@@ -3725,6 +3741,13 @@ def build_root_tools(
                 authority = _read_assessment_rule(args.assessment_rule_id, refresh_context=False)
                 if authority.get("ok") is not True:
                     return authority
+                # Recompute legal readiness from fresh server authority on every submission.
+                # Model-provided IDs or cached notes cannot bypass missing original context.
+                legal_gate = authority.get("legalContextGate")
+                if legal_gate is not None and legal_gate["status"] == "BLOCKED":
+                    return {"ok": False, "code": "LEGAL_CONTEXT_INCOMPLETE",
+                            "issues": legal_gate["issues"],
+                            "hint": "Reload the pinned rule and resolve the reported legal-source gap. Do not infer a verdict from missing law."}
                 if run.case_revision != decision["caseRevision"]:
                     return {"ok": False, "code": "STALE_CASE_REVISION",
                             "hint": "Case authority changed while reading the rule. Reload context and rebuild the decision."}
@@ -3732,7 +3755,8 @@ def build_root_tools(
             # applicability elements and exceptions, not the investigator's summary.
             rule_context = (
                 {key: authority.get(key) for key in (
-                    "assessmentRule", "legalRequirements", "contextRelations", "applicabilityElements"
+                    "assessmentRule", "legalRequirements", "contextRelations", "applicabilityElements",
+                    "legalSources", "legalContextGate",
                 )}
                 if authority is not None else None
             )
@@ -3782,7 +3806,7 @@ def build_root_tools(
                     "repairHints": (
                         [
                             "You submitted the exact same rejected decision proposal without adding new evidence or changing the verdict. "
-                            "Collect the missing evidence or coverage. Ask only for missing intended users, workflow or output use that could change the finding."
+                            "Collect the missing evidence or coverage. Ask only for a missing, answerable business fact that could change the finding."
                         ]
                         + list(verification.repair_hints)
                         if is_repeat
@@ -3792,7 +3816,7 @@ def build_root_tools(
                     "recoveryGuidance": (
                         "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
                         "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_EVIDENCE) before considering HITL; "
-                        "if material evidence remains insufficient, investigate further or ask for decisive missing product intent, "
+                        "if material evidence remains insufficient, investigate further or ask for a decisive missing business fact, "
                         "or, when the investigation is exhausted, mark the unsettled criterion NOT_DETERMINED with its gap."
                     ),
                     **({"convergenceGuidance": convergence} if convergence else {}),

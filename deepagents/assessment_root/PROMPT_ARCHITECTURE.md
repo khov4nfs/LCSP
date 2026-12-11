@@ -5,15 +5,51 @@ candidate observations for Root to verify against the pinned repository.
 
 ## Stable authority separation
 - The selected pinned Assessment Rule supplies criteria, applicability elements and linked legal requirements. Root opens an exact pinned provision only to settle a material gap.
-- Accepted customer answers establish the explicit facts they contain. New questions cover only missing intended users, workflow or output use when the answer can change the verdict.
+- Accepted customer answers establish the explicit facts they contain. New questions cover only decisive, answerable business facts that bounded repository investigation and accepted facts cannot settle, including actual deployment when material to the selected predicate.
 - Pinned source citations support bounded implementation observations. Original-coordinate document citations support what the document states.
 - Skills and Graphify help locate evidence. Root verifies supporting and contrary spans before citing them.
 - The server owns rule selection, pin validity, evidence acceptance, completion and risk lifecycle. Historical selections retain their bound rule authority.
 
+## Claim-derived legal-context integrity
+
+For a pinned LEGAL_GRAPH_V3, the Assessment Root legal-context gate reuses
+`rule_set_preparation.semantic_closure.semantic_closure` to compare the supplied
+claim-role set against the canonical closure of the bound operative anchors.
+A genuine but unrelated claim ID, a wrong role, a missing exception or
+definition, a duplicated binding or a foreign graph version cannot establish
+structural readiness. Claim-derived selected requirements cannot silently omit
+their bindings. Historical non-V3 packets retain the existing compatibility
+path. This is a deterministic structural regression check, not a new
+interpretation engine, a fresh source-node hash validation or proof of current
+legal effect. The leased Rule Set read now independently reloads the source nodes from the
+exact pinned materialization and source version, recomputes each canonical
+normalized fingerprint and node identity, computes the raw UTF-8 content digest,
+and revalidates the exact committed UTF-16 source-support slice hashes using
+the canonical source-support gate. The API reapplies the pinned target-date
+legal-effect projection and requires EFFECTIVE status and recorded status
+provenance for relevant bound claims. Unverified effect inputs block readiness.
+Root verifies receipt pins and complete selected claim-node membership, requires
+verified spans for V3 or node-only historical claims, and passes the selected
+receipt to the independent semantic verifier. This is independent of legacy
+chunk citations; no extra model call or full-law prompt is needed. Historical
+V2 chunk-backed claims may lack a span, but a node-only claim without one cannot
+be accepted. For substantive V3 source nodes the server also verifies the
+complete raw text against the pinned contiguous retrieval-window hashes,
+offsets and unit identities. Missing or changed windows block the claim even
+when normalized node identity is unchanged. Heading-only structural nodes
+legitimately lack windows and retain an explicit STRUCTURAL_IDENTITY_ONLY
+receipt; their committed source-support spans still require exact hashes.
+Historical V2 missing windows are explicitly marked, not claimed as full raw
+verification. Non-reference effects without a pinned target date block
+readiness instead of falling back to recorded effectiveness. Verification
+checks the pinned extracted source, not a new extraction from original PDF
+bytes or current legislation outside the pinned corpus. The API remains the
+owner of the pinned Rule Set.
+
 ## Auditor authority and decision policy
-- Root evaluates regulated role, scope, risk, applicability and criteria from pinned law and evidence. The question gate in `fact_resolution.py` refuses requests for customer legal judgments and questions about deployment, reported incidents or issued documents.
+- Root evaluates regulated role, scope, risk, applicability and criteria from pinned law and evidence. The question gate in `fact_resolution.py` refuses customer legal judgments and bulk external document requests, without treating external business facts as categorically ineligible.
 - Read selected rules in groups of up to four. Share source investigation across rules with the same implementation. Use parallel native `task` calls only for independent material questions that need delegation. Ready rules can be submitted together in one model turn, with the runtime serializing governed writes.
-- Each submission passes deterministic evidence, reference and pin validation. The independent model verifier is opt-in for governed evaluation. Its input uses the pinned rule context and verified document excerpt coordinates and digests.
+- Each production submission passes deterministic legal-context, evidence, reference and pin validation followed by governed independent model review. Offline evaluations can explicitly opt in. Its input uses the pinned rule context and verified document excerpt coordinates and digests.
 - Identifiers returned by governed tools are reference-based and validated by the
   harness on submission, so the Root works from the context it holds. It reloads only on
   `CONTEXT_SNAPSHOT_STALE`, after a compaction dropped an item, or to see a new customer
@@ -26,6 +62,103 @@ candidate observations for Root to verify against the pinned repository.
 - Compaction preserves submitted decisions and stated assumptions so the same element is
   not decided twice.
 - When bounded investigation leaves a criterion unsettled, Root records it as `NOT_DETERMINED` with a gap and cited complete `SEARCH_COVERAGE`. The rule outcome is `INSUFFICIENT_EVIDENCE` unless an applicable criterion is `NOT_MET`, which makes it `NON_COMPLIANT`. In an independent evaluation, the judge can reject an abstention when a cited reference settles it or an eligible business answer would settle it.
+
+## Registered modular instruction architecture (LCSP-442)
+
+The existing inventory remains the single selector of 66 instruction identities and
+their roles, phases, tool playbooks, schemas, framework overrides and skills.
+The ten long-form role/phase instructions now use ordered bilingual modules under
+`instructions/modules/{en,vi}/<sourceId>/`. Small single-purpose entries (including
+Claim Author, resume/continuation, individual tool playbooks and skills) stay atomic;
+structured framework/tool assets retain their existing JSON-key modularity.
+
+- **Canonical source:** edit the relevant module, not the flattened mirror.
+- **Assembly:** inventory order, exact concatenation, no model-controlled selection.
+  Runtime and compiled manifest loaders verify the mirror before applying existing
+  Harness² overlays and computing run-local instruction digests.
+- **Compatibility:** previous EN/VI paths remain generated mirrors for direct readers,
+  tests and external references. No new source IDs, tool permissions or orchestration.
+- **Maintenance:** from `deepagents`, run
+  `uv run python -m scripts.sync_instruction_modules` after editing modules;
+  use `--check` to validate without writing. The inventory checks ownership,
+  missing files, foreign paths, duplicate declarations and orphan modules.
+- **Safety:** this mechanical migration deliberately preserves exact resolved text
+  before overlays. It is not evidence of reduced tokens or better legal accuracy.
+  Future semantic deduplication should use pinned paired evaluations; mandatory
+  authority and safety invariants must always be present.
+
+## Semantic deduplication (LCSP-442)
+
+The decision transaction and evidence invariants are the canonical locations for
+applicability, criterion outcomes, uncertainty, and the stop/submit policy.
+The pinned-authority, applicability, submission and human-resolution modules
+now refer to those contracts instead of restating them. The question-control
+format remains in the registered tool playbook; stable IDs, one-question-per-turn,
+native interrupt, dependencies and resume rules stay in Root. Explicit
+applicability assumptions never establish a criterion.
+
+The approved model-facing catalog keeps concise tool contracts (purpose,
+preconditions, failure handling and side effects), with the full risk catalogue
+procedure maintained in the Root risk module. Only descriptions change; names,
+schemas, tool visibility, authorization, validation and receipts remain intact.
+
+Measured source characters, compared with the modularization-only HEAD
+`239a5437`:
+
+| Asset | Before | After |
+|---|---:|---:|
+| Assessment Root EN (before overlays) | 56,620 | 50,276 |
+| Assessment Root VI | 54,256 | 50,159 |
+| Six edited EN tool descriptions | 6,794 | 3,022 |
+| Three edited VI tool descriptions | 2,644 | 1,403 |
+
+These are exact character comparisons, not provider token or latency measurements.
+The effective English request also contains overlays, tool schemas, messages and
+runtime metadata. Measure input tokens on paired pinned runs before claiming
+billing or accuracy gains. Preparation already selects discovery, authoring or
+direct-draft guidance and tool sets from trusted runtime state
+(`phase_instructions`, `PreparationPhaseMiddleware`). Skills are on demand.
+## Phase-aware Root playbook projection
+
+Every Root model turn uses the existing canonical API context read in
+`AssessmentCompletionMiddleware.before_model`. The closed phase selector
+requires matching assessment identity, explicit authorized scope, complete
+coverage row identities and no open human dependencies. It never trusts
+checkpoint text, a model classification, a tool-message string or a user
+request as phase authority.
+
+| Server state | Optional playbooks |
+|---|---|
+| ACTIVE, pending/invalidated rule or SELECTED_RULES | None |
+| ACTIVE, FULL_RULE_SET, all selected rules RESOLVED with current decision IDs | Full risk |
+| FINALIZING, FULL_RULE_SET with complete coverage | Full risk + final report |
+| Missing/legacy/malformed/waiting/contradictory context | Full recovery instruction |
+
+Risk preparation is a **prompt routing phase**, not a new persisted legal
+lifecycle; only request_finalization can create or refresh the real risk
+token. Rule-level statutory classification, the pinned catalogue including
+46-row refutation, medium-risk condition/exclusion, evidence/authority,
+legal-context gate, HITL and completion invariants stay in every projection.
+The full-risk playbook adds finding impact/exposure and the risk submission
+wire protocol. Final-report narrative guidance is loaded only when needed.
+No executable tool is hidden or newly authorized.
+
+The final ApprovedInstructionMiddleware projects two explicitly delimited
+optional blocks from the already resolved, run-pinned bundle. Missing or
+ambiguous markers preserve full text. The receipt hashes the actual projected
+Root entry and system message, plus the full Root digest, phase and selected
+playbooks. The complete bundle digest remains unchanged by projection.
+Governed summarization continues to use the complete pinned Root instruction,
+so compaction cannot remove phase or legal invariants. A new run starts in
+RECOVERY; the existing before-model context read reselects the phase after
+resume or a changed case revision. No extra phase polling, model call or
+checkpoint schema is introduced.
+
+This is model-context lazy inclusion, not filesystem lazy loading: trusted
+assets remain eagerly validated in the immutable bundle. Provider token
+savings and semantic correctness require actual paired runs; structural tests
+cover routing, invalidation, invariant retention, historical fallback and
+receipt fidelity.
 
 ## Skill routing
 Call list_assessment_skills only after source reconnaissance. Use
@@ -71,9 +204,16 @@ Baseline digest `2dc84caa01d18e9ce9df57c4b8ad42bfb08aed7b207a34a70bbe6404b4b16c6
 | [Anthropic context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) | Keep exact references through the existing compaction and resume paths. Use `framework.injected-policy` to skip planning overhead on straightforward rules. | P19 regressions preserve current pins, references and authority across compaction and restart. |
 | [Anthropic effective agents](https://www.anthropic.com/research/building-effective-agents) | Use the direct decision path when evidence settles it. Governed evaluations can use `assessment-root.semantic-verifier` with cited evidence and verified document coordinates. | Tool tests capture the judge payload, with negative cases for stale snapshot, changed locator, original hash, excerpt hash and extractor. |
 
-The [third-party prompt catalog revision](https://github.com/jujumilk3/leaked-system-prompts/tree/2bffdfe275e5dc4725b23e20c330e036ef438802) was checked for filenames and provenance. Runtime wording and changes rely on the LCSP contracts and the first-party references above.
+The [third-party prompt catalog revision](https://github.com/jujumilk3/leaked-system-prompts/tree/2bffdfe275e5dc4725b23e20c330e036ef438802) is an unofficial collection. A follow-up source review read two full samples at that exact revision; their provenance is not independent vendor attestation. The transferable patterns and their LCSP implementation boundaries are:
 
-The historical P18 scripted corpus expects a customer interrupt for the deployed export region in `P18-HOLDOUT-03`. The runtime returns `OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE` before persisting a request. The P18 regressions verify that response, the absence of a new request or unsupported decision, and the original historical mismatches. The historical corpus and scoring retain their original expectations. Native resume with eligible product facts is exercised separately.
+| Exact sample | Observed pattern | LCSP application and limitation |
+|---|---|---|
+| [Codex CLI, 2026-09-02](https://github.com/jujumilk3/leaked-system-prompts/blob/2bffdfe275e5dc4725b23e20c330e036ef438802/openai-codex-cli_20260902.md), blob `07ebf1594cd58544c3a0955b7f65e875a07943f4` | Skills discovered by catalog and read on demand; proportional verification, concurrent independent reads, continuation after compaction | Inventory-owned modules, bounded skill routing, native task grouping and preserved references. No write or execution authority on customer repositories. |
+| [Claude Code, 2026-09-02](https://github.com/jujumilk3/leaked-system-prompts/blob/2bffdfe275e5dc4725b23e20c330e036ef438802/anthropic-claude-code_20260902.md), blob `628972087d1b658df0faed1cea11710e36cb2ecf` | Read-only exploration delegates, selective orchestration, indexed memory, runtime hooks for recurring enforcement | Root independently rechecks candidate spans; trusted runtime phase selection and deterministic legal-context gate enforce the LCSP authority contract. Memory is never legal evidence. |
+
+These samples motivate architecture only. Runtime wording and changes rely on the LCSP contracts and the first-party references above. Static checks, character counts and scripted tests do not establish improved legal accuracy or token cost.
+
+The historical P18 scripted corpus expects a customer interrupt for the deployed export region in `P18-HOLDOUT-03`. The restored bounded external-fact policy permits that question only when the selected predicate depends on the answer and prior investigation cannot resolve it. The scripted resume regression expects `NOT_APPLICABLE` for the original answer and `WAITING_FOR_HUMAN` for the counterfactual unresolved backup-transfer case. The historical corpus and scoring retain their original expectations; this is not a live-model result.
 
 ### Real-model latency diagnostic
 
