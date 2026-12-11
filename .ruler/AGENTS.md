@@ -19,6 +19,24 @@ Rules:
 - Do not include unrelated files in the commit.
 - If the task requires changes owned by another worker, report the dependency instead of implementing that worker's scope.
 
+## Modular agent instruction maintenance
+
+- Edit the canonical module under `deepagents/instructions/modules/{en,vi}/<sourceId>/` for a composed instruction. Preserve bilingual intent, registered source IDs, inventory order, and all authority, safety, evidence and lifecycle invariants. Do not hand-edit the generated compatibility mirrors.
+- When changing a prompt, update the relevant module and regenerate its mirrors:
+
+  ```bash
+  cd deepagents
+  uv run python -m scripts.sync_instruction_modules
+  ```
+
+- Check consistency without writing any files (from `deepagents`):
+
+  ```bash
+  uv run python -m scripts.sync_instruction_modules --check
+  ```
+
+- Run focused instruction inventory, runtime bundle and affected workflow tests. Deduplicate repeated guidance only when its remaining canonical location preserves the same constraints. Do not claim token savings or semantic improvements without measured evidence.
+
 ## Mandatory business-logic documentation (project-wide)
 
 - **Before implementing or modifying a production handler or business-logic function**, write a structured explanation of the business behavior. TypeScript/JavaScript: a JSDoc block immediately before the function/method declaration. Python agents: a docstring as the first statement in the function body. A class-level comment alone is not sufficient for its `execute()` or other methods.
