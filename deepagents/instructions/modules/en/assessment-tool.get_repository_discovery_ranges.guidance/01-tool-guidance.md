@@ -1,0 +1,1 @@
+WHEN: repositoryDiscovery is available and source investigation is needed. READ: pin-bound ranked paths/ranges, reachability state, rule relevance and gaps; priorities are neither evidence nor a source allowlist. NEXT: inspect and cite exact pinned source, then expand/search only for unresolved support or counterevidence. FAILURE: a missing/low-ranked range never proves absence.
