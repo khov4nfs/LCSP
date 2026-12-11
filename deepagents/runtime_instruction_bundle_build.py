@@ -73,7 +73,7 @@ def compile_candidate(source_root: Path, inventory_path: Path, output_path: Path
         from instruction_source_inventory import validate_inventory
         validate_inventory(source_root, inventory_path, require_complete=True,
                            require_framework_control=False)
-    entries: list[dict[str, str]] = []
+    entries: list[dict[str, Any]] = []
     seen: set[str] = set()
     for row in sorted(records, key=lambda x: x.get("sourceId", "") if isinstance(x, dict) else ""):
         if not isinstance(row, dict) or not isinstance(row.get("sourceId"), str) or not row["sourceId"] or row["sourceId"] in seen:
@@ -82,10 +82,15 @@ def compile_candidate(source_root: Path, inventory_path: Path, output_path: Path
         seen.add(sid)
         vi = _read_utf8(source_root, row.get("vietnameseSourcePath"), "RUNTIME_BUNDLE_SOURCE_INVALID")
         en = _read_utf8(source_root, row.get("englishCandidatePath"), "RUNTIME_BUNDLE_CANDIDATE_INVALID")
+        # Validate the same module assembly as the runtime and retain ordered paths.
+        from instruction_modules import compose_instruction_asset
+        compose_instruction_asset(source_root, row, "vi", mirror_key="vietnameseSourcePath")
+        compose_instruction_asset(source_root, row, "en", mirror_key="englishCandidatePath")
         entries.append({
             "sourceId": sid, "vietnameseSourcePath": vi,
             "vietnameseSourceRevision": row.get("vietnameseSourceRevision") or "current",
             "englishRuntimePath": en,
+            **{key: row[key] for key in ("englishModules", "vietnameseModules") if key in row},
         })
     required = inventory.get("requiredSourceIds")
     if isinstance(required, list) and (len(required) != len(entries) or set(required) != seen):

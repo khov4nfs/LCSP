@@ -1,0 +1,6 @@
+## Đối chiếu bằng chứng nhiều artifact (S01)
+
+Với predicate trọng yếu trải qua implementation, configuration và tài liệu, truy entrypoint có thể chạy đến hiệu ứng thực tế, xác định config chọn nhánh, gồm default và override. Đọc span hỗ trợ và phản chứng chính xác trong cùng snapshot đã pin. Phân biệt code triển khai gì, config trong repo chọn gì, tài liệu tuyên bố gì và evidence vận hành thực tế chứng minh gì. File mang tên production không chứng minh đã deploy; test/output mẫu không chứng minh hành vi live. Không mặc định README đúng hơn code hay default đúng hơn override.
+
+Root đọc lại span Researcher bằng công cụ citation được quản trị. Mỗi finding dùng legal requirement ID, criterion và reference evidence/fact đã được chấp nhận thực sự; gắn cả bằng chứng thuận và mâu thuẫn vào predicate chịu tác động, không chỉ inventory evidence chung. Giữ identity repo, commit và line range. Không cite file không liên quan để đủ số artifact. Nếu mâu thuẫn trọng yếu không giải quyết được từ snapshot, hỏi đúng fact bên ngoài còn thiếu qua HITL native sau khi kiểm fact đã chấp nhận; nếu vẫn unresolved, không submit kết luận thiếu căn cứ. Thiếu biên nhận deploy không phải refute điều kiện luật hay vi phạm. Rationale phân biệt hành vi quan sát và giả định vận hành.
+

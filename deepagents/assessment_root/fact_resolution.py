@@ -716,28 +716,15 @@ _NON_MATERIAL_IMPACT_MARKERS = (
 )
 
 
-# Assessment evaluates the pinned software. Do not turn missing live operations or external
-# records into an interview. Match what the question asks for, not words in the legal anchor.
+# External facts can establish a selected rule's actor, trigger, exception or
+# criterion; words such as "deployment" must not disqualify an otherwise
+# material fact. Reject only requests for bulk external compliance paperwork.
+# This is a narrow scope guard, not a semantic classifier or legal verdict.
 _OUTSIDE_REPOSITORY_QUESTION = re.compile(
-    r"\b(?:deploy(?:ed|ment)|go[ -]?live|live override|prod(?:uction)? rollout)\b"
-    r"|\b(?:in production|(?:live|production) (?:process|workflow|environment|instance|login[ -]logs?))\b"
-    r"|\b(?:triển khai|đã đưa vào vận hành|môi trường (?:thực tế|đang chạy)|bản đang chạy)\b"
-    # Past exposure to real users is an operational fact even when deployment is unnamed.
-    r"|\b(?:rolled out|released|enabled) (?:\w+ ){0,5}(?:customers|real users|the public)\b"
-    r"|\bđã (?:bật|mở|cung cấp) (?:\w+ ){0,5}(?:khách hàng thật|người dùng thật)\b"
-    r"|\b(?:report(?:ed)? (?:\w+ ){0,3}(?:harm|damage|incidents?)|incident reports?)\b"
-    r"|\b(?:báo cáo|ghi nhận) (?:\w+ ){0,3}(?:sự cố|thiệt hại)\b"
-    r"|\b(?:experienced|suffered) (?:\w+ ){0,3}(?:losses|harm|damages?|outages?)\b"
-    r"|\b(?:gặp lỗi|bị lỗi) (?:\w+ ){0,4}(?:thiệt hại|tổn thất|gián đoạn)\b"
-    # Regulator correspondence is external; the feature's intended audience or output can still be relevant.
-    r"|\b(?:issued (?:notice|documents?|determination|a written)|audit certificates?|"
-    r"(?:regulatory|dpia) (?:filing|registration)|supervisory authority)\b"
-    r"|\b(?:regulator(?:y authority)? [^?.!]{0,60}(?:written notice|signed letter)|"
-    r"signed (?:regulator|regulatory|government) (?:letter|notice|decision))\b"
-    r"|\b(?:outside (?:this|the) repository|ngoài (?:repo|kho mã)|"
-    r"cơ quan quản lý đã (?:ban hành|thông báo|xếp loại)|"
-    r"công văn (?:của|từ) cơ quan (?:nhà nước|quản lý)|"
-    r"văn bản (?:đã |được )?(?:ban hành|gửi|ký|công bố))\b",
+    r"\b(?:upload|provide|send|submit)\s+(?:the\s+)?(?:entire|complete|all|full)\s+"
+    r"(?:[\w/-]+\s+){0,5}(?:dossiers?|records?|documents?|paperwork|filings?)\b"
+    r"|\b(?:gửi|nộp|cung cấp|tải lên)\s+(?:toàn bộ|tất cả|đầy đủ)\s+"
+    r"(?:hồ sơ|giấy tờ|tài liệu|văn bản)\b",
     re.IGNORECASE,
 )
 
@@ -858,8 +845,9 @@ def evaluate_hitl_necessity(
       (2) repository observability (including structural source/symbol evidence),
       (3) materiality to an anchored criterion or applicability condition, and
       (4) material & unresolved external facts.
-    - Root owns applicability, compliance, and risk judgments. Only decisive product intent
-      can qualify for human clarification. Actual operations and outside records are out of scope.
+    - Root owns applicability, compliance, and risk judgments. A decisive, answerable
+      external business fact can qualify, including actual actor, use or deployment facts.
+      Do not expand the selected audit into a bulk external compliance-document request.
 
     Execution flow:
     1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
@@ -908,16 +896,15 @@ def evaluate_hitl_necessity(
             ),
         )
 
-    requested_fact = " ".join(unicodedata.normalize("NFC", unresolved_fact).split())
-    if _OUTSIDE_REPOSITORY_QUESTION.search(f"{normalized_question} {requested_fact}"):
+    # Classify the requested action, not incidental words in the agent-authored fact label.
+    if _OUTSIDE_REPOSITORY_QUESTION.search(normalized_question):
         return HITLNecessityResult(
             allow_hitl=False,
             disposition="CONTINUE_ASSESSMENT",
             code="OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE",
             reason=(
-                "Continue from the pinned Assessment Rule and repository evidence. Actual deployment, "
-                "reported incidents and outside records are outside this source-code assessment. "
-                "If a required criterion still lacks evidence, record NOT_DETERMINED and the evidence gap."
+                "Do not request a bulk external compliance dossier. Ask only one material, answerable "
+                "business fact tied to the selected rule, or record a bounded evidence gap."
             ),
         )
 
@@ -929,7 +916,7 @@ def evaluate_hitl_necessity(
             reason=(
                 "Trace the pinned implementation from entrypoint to the consequential effect. "
                 "Check the final writer, authorization, approval gates, branch configuration and bypasses. "
-                "Ask only for missing product intent about the assessed feature when it would change the result."
+                "Ask only for a missing non-repository business fact when it would change the result."
             ),
         )
 

@@ -195,6 +195,15 @@ def validate_inventory(root: Path = ROOT, inventory_path: Path = INVENTORY, *, r
             raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_MISSING_OR_INVALID") from error
         if not content.strip():
             raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_EMPTY")
+        # Composed assets share the same source identity and consumer coverage.
+        # A bilingual role must not silently fall back to an old monolithic language.
+        if ("englishModules" in row) != ("vietnameseModules" in row):
+            raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_BILINGUAL_PAIR_REQUIRED")
+        from instruction_modules import compose_instruction_asset
+        if "vietnameseModules" in row:
+            compose_instruction_asset(root, row, "vi", mirror_key="vietnameseSourcePath")
+        if "englishModules" in row:
+            compose_instruction_asset(root, row, "en", mirror_key="englishCandidatePath")
         for field in ("runtimeRole", "instructionKind", "runtimeEntryId"):
             if not row.get(field):
                 raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_METADATA_MISSING")
@@ -220,6 +229,13 @@ def validate_inventory(root: Path = ROOT, inventory_path: Path = INVENTORY, *, r
     owned_files = {path.resolve() for path in source_folder.rglob("*") if path.is_file() and path.suffix in {".md", ".json"}}
     if owned_files - paths:
         raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_UNREGISTERED_FILE")
+    # Every physical module must have exactly one inventory owner. An orphan is
+    # never silently included or mistaken for active policy by a maintainer.
+    module_paths = [safe_path(root, path) for row in payload["entries"]
+                    for key in ("englishModules", "vietnameseModules") for path in row.get(key, [])]
+    owned_modules = {path.resolve() for path in (root / "instructions" / "modules").rglob("*.md")}
+    if len(set(module_paths)) != len(module_paths) or owned_modules != set(module_paths):
+        raise RuntimeInstructionBundleError("INSTRUCTION_MODULE_COVERAGE_DRIFT")
     declared = payload["constructionSites"]
     # Instruction edits do not require a checksum/approval revision. Audit
     # construction *surfaces*, not hashes of their text or source-line numbers.

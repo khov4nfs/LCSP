@@ -90,11 +90,17 @@ def test_grounded_condition_logic_is_consistent_across_runtime_and_reference_gui
     for prompt in (bundle.instruction("assessment-root.system"), ROOT_INSTRUCTIONS):
         assert "all alternatives must be affirmatively refuted to defeat ANY" in prompt
         assert "NOT UNKNOWN remains unknown" in prompt
-        assert "Skip irrelevant branches once another branch" in prompt
-        assert "recompute every affected" in prompt
         assert "it needs a `REFUTED` condition or an" not in prompt
+    # Deduplication changes prose, not the short-circuit or resume obligations.
+    runtime = bundle.instruction("assessment-root.system")
+    assert "skip immaterial branches after evaluating the complete expression" in runtime
+    assert "recompute affected predicates and criteria" in runtime
+    assert "Skip irrelevant branches once another branch" in ROOT_INSTRUCTIONS
+    assert "recompute every affected" in ROOT_INSTRUCTIONS
     assert "NOT UNKNOWN vẫn chưa xác định" in ROOT_INSTRUCTIONS_VI
-    assert "bác bỏ mọi nhánh ANY" in ROOT_INSTRUCTIONS_VI
+    assert "chỉ khi mọi nhánh đều bị bác bỏ bằng phản chứng mới bác bỏ phép tuyển" in ROOT_INSTRUCTIONS_VI
+    assert "bỏ qua nhánh không trọng yếu sau khi xét toàn bộ biểu thức" in ROOT_INSTRUCTIONS_VI
+    assert "đánh giá lại predicate và criterion bị ảnh hưởng" in ROOT_INSTRUCTIONS_VI
     schema = json.loads(bundle.instruction("tools.schema-guidance"))
     assert "all alternatives must be affirmatively refuted to defeat ANY" in schema[
         "SubmitDecisionArgs.applicability_basis"

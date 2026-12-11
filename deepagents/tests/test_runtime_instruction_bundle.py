@@ -62,7 +62,9 @@ def test_root_starts_with_product_context_before_rule_specific_external_question
     assert system.index("## Initial product context") < system.index("## Decision transaction")
     initial = system.split("## Initial product context", 1)[1].split("\n## ", 1)[0]
     assert "intended users, business workflow, or use of AI output" in initial
-    assert "Do not ask about actual deployment, reported incidents, or issued documents" in initial
+    assert "A material, answerable external fact" in initial
+    assert "Never request bulk dossiers" in initial
+    assert "legalContextGate" in system
     assert "after the initial repository pass" in guidance
     assert "production login-log retention" not in system
     transaction = system.split("## Decision transaction", 1)[1].split("\n## ", 1)[0]

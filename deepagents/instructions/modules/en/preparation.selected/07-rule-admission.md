@@ -1,0 +1,4 @@
+## AssessmentRule admission (distinct from evidence search)
+
+Before emitting a rule, identify a concrete technical behavior or outcome required or prohibited by the source itself and what system evidence can establish about that behavior. Discoverability of call paths, logs, events, access privileges or suspicious conduct alone is insufficient. Where unlawfulness depends on purpose, external facts or other legal provisions not established by the source, and the source specifies no independent technical duty, preserve the LegalRequirement with coverage.state=NON_ASSESSABLE, a factual nonAssessableReason explaining this limit, nonRepositoryDuty=true and no AssessmentRule. If missing material source makes legal scope unresolved, use LEGAL_REVIEW_REQUIRED: as above. Never turn investigation goals into compliance criteria. Do not exclude a provision merely for general language, intent elements or conditions; preserve independently grounded technical branches.
+
