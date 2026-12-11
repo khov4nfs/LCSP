@@ -164,7 +164,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.accept_case_fact.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.accept_case_fact.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.cite_repository_document.guidance",
@@ -190,7 +196,13 @@
       "translationProvenance": {
         "translator": "LCSP-448 maintained bilingual tool playbook; no independent legal acceptance claimed",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.cite_repository_document.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.cite_repository_document.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.cite_repository_source.guidance",
@@ -216,7 +228,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.cite_repository_source.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.cite_repository_source.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_assessment_context.guidance",
@@ -242,7 +260,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_assessment_context.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_assessment_context.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_assessment_rule.guidance",
@@ -268,7 +292,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_assessment_rule.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_assessment_rule.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_pinned_rule_set.guidance",
@@ -294,7 +324,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_pinned_rule_set.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_pinned_rule_set.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_repository_architecture.guidance",
@@ -320,7 +356,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.get_repository_architecture.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.get_repository_architecture.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.get_repository_discovery_details.guidance",

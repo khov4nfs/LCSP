@@ -1,0 +1,1 @@
+WHEN: Map a candidate system boundary. READ: Graphify code-only navigation leads and coverage gaps. NEXT: verify modules, configs and docs through native source reads. FAILURE: graph summaries do not establish deployment or operator practice.
