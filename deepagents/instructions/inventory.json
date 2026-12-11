@@ -1467,7 +1467,17 @@
       "translationProvenance": {
         "translator": "LCSP-540 agent-generated English candidate from Vietnamese maintained source; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r2"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.development-overlay/01-scope.md",
+        "instructions/modules/en/preparation.development-overlay/02-administrative-controls.md",
+        "instructions/modules/en/preparation.development-overlay/03-semantic-gate.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.development-overlay/01-scope.md",
+        "instructions/modules/vi/preparation.development-overlay/02-administrative-controls.md",
+        "instructions/modules/vi/preparation.development-overlay/03-semantic-gate.md"
+      ]
     },
     {
       "sourceId": "preparation.direct",
@@ -1493,7 +1503,17 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.direct/01-direct-authoring.md",
+        "instructions/modules/en/preparation.direct/02-legal-accounting.md",
+        "instructions/modules/en/preparation.direct/03-decision-ledger.md",
+        "instructions/modules/en/preparation.direct/04-action-fidelity.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.direct/01-direct-authoring.md",
+        "instructions/modules/vi/preparation.direct/02-action-fidelity.md"
+      ]
     },
     {
       "sourceId": "preparation.discovery",
@@ -1519,7 +1539,18 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.discovery/01-claim-discovery.md",
+        "instructions/modules/en/preparation.discovery/02-stage-and-negative-controls.md",
+        "instructions/modules/en/preparation.discovery/03-material-context.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.discovery/01-discovery-1.md",
+        "instructions/modules/vi/preparation.discovery/02-discovery-2.md",
+        "instructions/modules/vi/preparation.discovery/03-discovery-3.md",
+        "instructions/modules/vi/preparation.discovery/04-discovery-4.md"
+      ]
     },
     {
       "sourceId": "preparation.history",
@@ -1697,7 +1728,31 @@
       "translationProvenance": {
         "translator": "LCSP-540 agent-generated English candidate from Vietnamese maintained source; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r2"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.selected/01-role.md",
+        "instructions/modules/en/preparation.selected/02-unified-scope.md",
+        "instructions/modules/en/preparation.selected/03-self-references.md",
+        "instructions/modules/en/preparation.selected/04-external-duties.md",
+        "instructions/modules/en/preparation.selected/05-source-authority.md",
+        "instructions/modules/en/preparation.selected/06-semantic-gate.md",
+        "instructions/modules/en/preparation.selected/07-rule-admission.md",
+        "instructions/modules/en/preparation.selected/08-output-contract.md",
+        "instructions/modules/en/preparation.selected/09-examples.md",
+        "instructions/modules/en/preparation.selected/10-hierarchical-context.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.selected/01-role.md",
+        "instructions/modules/vi/preparation.selected/02-unified-scope.md",
+        "instructions/modules/vi/preparation.selected/03-self-references.md",
+        "instructions/modules/vi/preparation.selected/04-external-duties.md",
+        "instructions/modules/vi/preparation.selected/05-source-authority.md",
+        "instructions/modules/vi/preparation.selected/06-semantic-gate.md",
+        "instructions/modules/vi/preparation.selected/07-rule-admission.md",
+        "instructions/modules/vi/preparation.selected/08-output-contract.md",
+        "instructions/modules/vi/preparation.selected/09-examples.md",
+        "instructions/modules/vi/preparation.selected/10-hierarchical-context.md"
+      ]
     },
     {
       "sourceId": "preparation.semantic-review",
@@ -1724,7 +1779,17 @@
       "translationProvenance": {
         "translator": "Vietnamese counterpart of existing develop English verifier; no change to English runtime text; independent legal acceptance not established",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/preparation.semantic-review/01-review-contract.md",
+        "instructions/modules/en/preparation.semantic-review/02-self-references.md",
+        "instructions/modules/en/preparation.semantic-review/03-hierarchical-context.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/preparation.semantic-review/01-review-contract.md",
+        "instructions/modules/vi/preparation.semantic-review/02-self-references.md",
+        "instructions/modules/vi/preparation.semantic-review/03-hierarchical-context.md"
+      ]
     },
     {
       "sourceId": "repository-researcher.system",
@@ -2488,7 +2553,21 @@
       "translationProvenance": {
         "translator": "LCSP-437 implementation candidate; independent semantic verifier",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-root.semantic-verifier/01-role-and-authority.md",
+        "instructions/modules/en/assessment-root.semantic-verifier/02-legal-entailment.md",
+        "instructions/modules/en/assessment-root.semantic-verifier/03-criterion-evidence.md",
+        "instructions/modules/en/assessment-root.semantic-verifier/04-abstention.md",
+        "instructions/modules/en/assessment-root.semantic-verifier/05-output-contract.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-root.semantic-verifier/01-role-and-authority.md",
+        "instructions/modules/vi/assessment-root.semantic-verifier/02-legal-entailment.md",
+        "instructions/modules/vi/assessment-root.semantic-verifier/03-criterion-evidence.md",
+        "instructions/modules/vi/assessment-root.semantic-verifier/04-abstention.md",
+        "instructions/modules/vi/assessment-root.semantic-verifier/05-output-contract.md"
+      ]
     }
   ],
   "constructionSites": [

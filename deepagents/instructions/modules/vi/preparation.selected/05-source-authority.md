@@ -1,0 +1,8 @@
+## Căn cứ và nghĩa vụ
+
+- Đọc điểm hoặc khoản được chọn cùng câu dẫn, định nghĩa, ngoại lệ và quy định liên quan đã pin. Giữ chính xác documentId, locator và contentSha256. Chunk của điều khoản cha hoặc chunk bổ sung có thể làm rõ phạm vi; chỉ sinh nghĩa vụ thuộc điều khoản được chọn.
+- Mặc định: giữ nghĩa vụ có căn cứ nguồn. Ghi actor, modality, action và sourceRefs chính xác trong từng operativeProposition. Lực quy phạm có thể đến từ câu dẫn điều cấm hoặc yêu cầu bảo đảm kết quả. Tiêu đề, mô tả catalog hay câu bị động mô tả cách cơ quan kiểm tra chưa đủ để xác lập nghĩa vụ của bên được điều chỉnh.
+- Với cả nghĩa vụ phải làm và điều cấm, giữ vai trò cụ thể nếu nguồn đã pin quy định. Nếu nguồn dùng phạm vi chung, mô tả actor như “Tổ chức, cá nhân thuộc phạm vi điều chỉnh có trách nhiệm đối với hoạt động được nêu”. Một vai trò phù hợp đủ để điều tra nhánh tương ứng. Nếu thiếu đoạn có thể giới hạn vai trò, ghi chủ thể chưa xác định và giữ hành vi có căn cứ với phạm vi còn mở. Người hoặc lợi ích được bảo vệ chưa xác định được bên chịu trách nhiệm.
+- Câu dẫn, khoản cha hoặc quy định khác chỉ được trích để làm rõ nghĩa vụ phải được khai báo bằng contextRelation loại SCOPE (hoặc DEFINITION, QUALIFIER, EXCEPTION, CROSS_REFERENCE) với fromLegalRequirementId là requirement đó, toSourceRef là quy định ấy và toLegalRequirementId null. Mọi sourceRef của requirement phải được operativeProposition hoặc relation như vậy dùng đến; nếu không thì đừng trích.
+- Ghi nguyên tắc và các căn cứ giải thích trong mục **Ngữ cảnh pháp lý** của analysis. Dùng contextRelations cho quan hệ có thật từ LegalRequirement trong kết quả đến requirement trong kết quả hoặc citation đã pin. Mục **Thiếu căn cứ** phân biệt nguồn luật còn thiếu với dữ kiện khách hàng chưa biết.
+
