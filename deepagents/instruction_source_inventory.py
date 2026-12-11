@@ -195,6 +195,12 @@ def validate_inventory(root: Path = ROOT, inventory_path: Path = INVENTORY, *, r
             raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_MISSING_OR_INVALID") from error
         if not content.strip():
             raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_EMPTY")
+        # Composed assets share the same source identity and consumer coverage.
+        from instruction_modules import compose_instruction_asset
+        if "vietnameseModules" in row:
+            compose_instruction_asset(root, row, "vi", mirror_key="vietnameseSourcePath")
+        if "englishModules" in row:
+            compose_instruction_asset(root, row, "en", mirror_key="englishCandidatePath")
         for field in ("runtimeRole", "instructionKind", "runtimeEntryId"):
             if not row.get(field):
                 raise RuntimeInstructionBundleError("INSTRUCTION_SOURCE_METADATA_MISSING")
