@@ -115,3 +115,21 @@ def test_multi_repository_discovery_requires_exact_match():
 def test_duplicate_provider_call_ids_are_not_anchors():
     first, second, third = discovery("one"), discovery("one"), discovery("three")
     assert project_root_messages([first, second, third]) == [first, second, third]
+
+
+def test_skill_catalog_reuses_only_the_exact_visible_metadata():
+    body = {"ok": True, "locale": "en", "skills": [
+        {"name": "skill-a", "when_relevant": "Trace a relevant control. " * 12},
+        {"name": "skill-b", "when_relevant": "Read only relevant source spans. " * 12},
+    ]}
+    first = ToolMessage(name="list_assessment_skills", tool_call_id="one", content=json.dumps(body))
+    second = first.model_copy(update={"tool_call_id": "two"})
+    projected = project_root_messages([first, second])
+    assert json.loads(projected[1].content)["skills"] == {"unchanged": True, "shownInToolCallId": "one"}
+    assert json.loads(second.content)["skills"] == body["skills"]
+    assert project_root_messages([second])[0] is second
+
+    changed = second.model_copy(update={"content": json.dumps({**body, "locale": "vi"})})
+    assert project_root_messages([first, changed])[1] is changed
+    malformed = second.model_copy(update={"content": json.dumps({**body, "skills": {"unchanged": True}})})
+    assert project_root_messages([malformed, second]) == [malformed, second]

@@ -15,7 +15,7 @@ def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
     """Business purpose: Reduce repeated immutable observations in Root inference.
 
     Business rules:
-    - Only successful discovery and hash-verified non-normative skills qualify;
+    - Only successful discovery, exact skill catalogs and hash-verified non-normative skills qualify;
       pins, coverage, facts, decisions, and tool-call identities remain intact.
     - A pointer must refer to a full earlier observation in this effective request.
     Execution flow:
@@ -35,7 +35,7 @@ def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
         # Native compaction determines visibility; never consult a raw-history cutoff.
         if (
             not isinstance(message, ToolMessage)
-            or message.name not in {"get_assessment_context", "load_assessment_skill"}
+            or message.name not in {"get_assessment_context", "list_assessment_skills", "load_assessment_skill"}
             or message.status != "success"
             or not isinstance(message.content, str)
             or not message.tool_call_id
@@ -60,6 +60,24 @@ def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
                     continue
                 identity = {"pins": body["pins"], "caseRevision": body["caseRevision"],
                             "decisionScopeId": body["decisionScopeId"], "discovery": fields}
+            elif message.name == "list_assessment_skills":
+                # Catalog metadata is non-normative; compare every entry and the
+                # locale, and keep the original visible rather than chaining pointers.
+                skills = body.get("skills")
+                if (
+                    body.get("locale") not in {"en", "vi"}
+                    or not isinstance(skills, list)
+                    or not skills
+                    or any(
+                        not isinstance(skill, dict)
+                        or not isinstance(skill.get("name"), str)
+                        or not isinstance(skill.get("when_relevant"), str)
+                        for skill in skills
+                    )
+                ):
+                    continue
+                fields = {"skills": skills}
+                identity = body
             else:
                 instructions = body.get("instructions")
                 # A receipt alone is not proof that the skill bytes remain visible.

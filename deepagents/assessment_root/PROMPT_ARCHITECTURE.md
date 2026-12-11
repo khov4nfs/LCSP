@@ -272,3 +272,9 @@ or the conservative Anthropic Root counter. The governed summary runnable and
 P19 scope/ledger hooks remain: the pinned LangChain custom callable summarizer
 path bypasses its native overflow retry for summary generation, so replacing
 those governance hooks requires dedicated parity tests before migration.
+
+The request projection also reuses an identical approved skill catalog when it
+is still visible. The canonical bilingual context-economy module explains the
+`shownInToolCallId` reference protocol, including recovery when historical
+references no longer have a visible full observation. This avoids a redundant
+skill load or catalog listing without granting skill content evidence authority.
