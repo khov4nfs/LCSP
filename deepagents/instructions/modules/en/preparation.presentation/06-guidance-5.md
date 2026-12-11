@@ -1,0 +1,1 @@
+Với một khoản hỗn hợp, phải tách từng chủ thể × hành vi × dạng quy phạm và giữ điều kiện/ngoại lệ có quan hệ hướng tới nghĩa vụ tương ứng. Giữ đúng chủ thể của từng nghĩa vụ và mọi điều kiện pháp lý trọng yếu có liên kết.

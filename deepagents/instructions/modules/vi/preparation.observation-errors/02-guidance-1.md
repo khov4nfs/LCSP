@@ -1,0 +1,2 @@
+Observation tại đúng pinned source version đã có mà không có thông tin mới: novelty=NONE. Tái dùng existing evidence, xem location/source khác, đổi strategy hoặc submit completion chỉ khi không còn material work. NO_PROGRESS nghĩa action trước không tạo evidence/state advancement; đánh giá lại, không retry cùng input vô hạn. Parallel calls từ cùng decision chưa thể phản ứng feedback của nhau; runtime quản counters, revision và terminal NoProgressDetected. Những observations không tự thành legal fact.
+
