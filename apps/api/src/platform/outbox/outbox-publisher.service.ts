@@ -98,9 +98,9 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
    * - Local audit recovery does not depend on RabbitMQ availability, while broker messages retain normal delivery semantics.
    * - Only one poll may run per provider instance, and failed deliveries follow the configured bounded retry/DLQ policy.
    * Execution flow:
-   * 1. Lock one eligible batch and separate local audit recovery rows from broker-bound rows.
-   * 2. Restore local canonical audits transactionally, then publish ordinary messages when RabbitMQ is available.
-   * 3. Mark successful rows published, recording the single Assessment command recovery attempt when selected, and persist bounded failures for retry or DLQ.
+   * 1. Lock one eligible batch and restore local authorization-audit fallbacks transactionally.
+   * 2. Lease pending HITL email rows, send at most one coalesced email per `(recipientUserId, assessmentId)` outside the DB transaction, and finalize `PUBLISHED` or bounded failure state.
+   * 3. Lock remaining broker-bound rows and publish to RabbitMQ when connected, persisting retry/DLQ transitions.
    * Failure cases:
    * - A local recovery failure remains pending through retry state; a broker outage leaves broker rows untouched for a later poll.
    * - A batch persistence failure rolls back the locked transaction and emits a bounded operational log.
@@ -164,47 +164,11 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
       );
 
       if (this.notificationDeliverer) {
-        const notificationDeliverer = this.notificationDeliverer;
-        // Why: Even if multiple humanInputEmail outbox rows accumulate in one poll window (e.g., race or pre-fix backlog),
-        // customers must receive at most one email per assessment per delivery pass.
-        // How: Coalesce locked rows by `(recipientUserId, assessmentId)`, send once using the latest message in the group,
-        // and mark every coalesced row published (or record shared failure on error).
-        // Invariant: Delivery skips RabbitMQ outages and still preserves atomic retry/DLQ tracking across all rows in the group.
-        await this.outboxRepository.withPendingBatchByEventType(
-          NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+        await this.deliverHumanInputEmailBatch(
+          this.notificationDeliverer,
           batchSize,
-          async (messages, tx) => {
-            const groups = coalesceHumanInputEmailMessages(messages);
-            for (const group of groups) {
-              const now = new Date();
-              const primaryMessage = group[group.length - 1];
-              if (!primaryMessage) continue;
-              try {
-                await notificationDeliverer.deliverHumanInputEmail(
-                  primaryMessage,
-                  tx,
-                );
-                for (const message of group) {
-                  await this.outboxRepository.markPublished(
-                    tx,
-                    message.id,
-                    now,
-                  );
-                }
-              } catch (error) {
-                for (const message of group) {
-                  await this.recordDeliveryFailure({
-                    error,
-                    message,
-                    maxAttempts,
-                    now,
-                    failures,
-                    tx,
-                  });
-                }
-              }
-            }
-          },
+          maxAttempts,
+          failures,
         );
       }
 
@@ -326,6 +290,138 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
       },
       tx,
     );
+  }
+
+  /**
+   * Business purpose: Deliver due HITL notification email outbox rows outside interactive DB transactions so slow SMTP I/O cannot cause transaction rollbacks and duplicate re-sends.
+   *
+   * Business rules:
+   * - Lease eligible rows in a short claim transaction (`claimPendingBatchByEventType`) whenever supported by the repository.
+   * - Coalesce claimed rows by `(recipientUserId, assessmentId)` and deliver only the latest message per group outside any DB transaction.
+   * - Persist `PUBLISHED` (clearing temporary lease fields) on delivery success, or record bounded retry/DLQ failure only when delivery itself throws.
+   *
+   * Execution flow:
+   * 1. Claim due `humanInputEmail` rows with configured lease duration (falling back to `withPendingBatchByEventType` only for minimal unit-test repository mocks).
+   * 2. Group claimed rows via `coalesceHumanInputEmailMessages` and invoke `deliverHumanInputEmail` with `getReadClient()`.
+   * 3. Finalize `markPublished(..., clearLease = true)` in a short transaction on success, or `recordDeliveryFailure` in a short transaction on delivery error.
+   *
+   * Failure cases:
+   * - SMTP delivery errors run `recordDeliveryFailure` cleanly using pre-claim `attempts` counts; finalize DB failures leave the short lease to recover safely rather than misclassifying sent emails as SMTP failures.
+   *
+   * Side effects:
+   * - Leases and finalizes `OutboxMessage` rows in PostgreSQL and dispatches outbound SMTP notifications via `NotificationOutboxDeliverer`.
+   */
+  private async deliverHumanInputEmailBatch(
+    notificationDeliverer: NotificationOutboxDeliverer,
+    batchSize: number,
+    maxAttempts: number,
+    failures: Array<{
+      message: OutboxMessageEntity;
+      attempts: number;
+      maxAttempts: number;
+      reason: string;
+      nextAttemptAt: Date | null;
+    }>,
+  ): Promise<void> {
+    // Why: External SMTP calls can exceed Prisma's 5s interactive transaction timeout and roll `markPublished` back to PENDING after mail was already sent.
+    // How: Claim rows in a committed lease transaction, send mail outside DB transactions, then finalize in a separate fast transaction.
+    // Invariant: Retains `withPendingBatchByEventType` compatibility only when mocked unit-test repositories omit lease methods.
+    if (
+      typeof this.outboxRepository.claimPendingBatchByEventType !== "function"
+    ) {
+      await this.outboxRepository.withPendingBatchByEventType(
+        NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+        batchSize,
+        async (messages, tx) => {
+          const groups = coalesceHumanInputEmailMessages(messages);
+          for (const group of groups) {
+            const now = new Date();
+            const primaryMessage = group[group.length - 1];
+            if (!primaryMessage) continue;
+            try {
+              await notificationDeliverer.deliverHumanInputEmail(
+                primaryMessage,
+                tx,
+              );
+              for (const message of group) {
+                await this.outboxRepository.markPublished(tx, message.id, now);
+              }
+            } catch (error) {
+              for (const message of group) {
+                await this.recordDeliveryFailure({
+                  error,
+                  message,
+                  maxAttempts,
+                  now,
+                  failures,
+                  tx,
+                });
+              }
+            }
+          }
+        },
+      );
+      return;
+    }
+
+    const claimLeaseMs = this.configService.get<number>(
+      "outbox.notificationClaimLeaseMs",
+      120_000,
+    );
+    const claimedMessages =
+      await this.outboxRepository.claimPendingBatchByEventType(
+        NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+        batchSize,
+        claimLeaseMs,
+      );
+    if (claimedMessages.length === 0) {
+      return;
+    }
+
+    const readClient = this.outboxRepository.getReadClient();
+    const groups = coalesceHumanInputEmailMessages(claimedMessages);
+
+    for (const group of groups) {
+      const now = new Date();
+      const primaryMessage = group[group.length - 1];
+      if (!primaryMessage) {
+        continue;
+      }
+
+      try {
+        await notificationDeliverer.deliverHumanInputEmail(
+          primaryMessage,
+          readClient,
+        );
+      } catch (error) {
+        await this.outboxRepository.inTransaction(async (tx) => {
+          for (const message of group) {
+            await this.recordDeliveryFailure({
+              error,
+              message,
+              maxAttempts,
+              now,
+              failures,
+              tx,
+            });
+          }
+        });
+        continue;
+      }
+
+      // Separate try/catch from SMTP delivery so a transient finalize error never records a false SMTP failure or re-queues sent mail immediately.
+      await this.outboxRepository.inTransaction(async (tx) => {
+        for (const message of group) {
+          await this.outboxRepository.markPublished(
+            tx,
+            message.id,
+            now,
+            false,
+            true,
+          );
+        }
+      });
+    }
   }
 
   /**

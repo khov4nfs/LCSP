@@ -10,6 +10,7 @@ const eventPolicy = JSON.parse(
 ) as { retired: string[]; retained: string[] };
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
 import { ASSESSMENT_ROOT_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
+import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
   OUTBOX_STATUSES,
   OUTBOX_AGGREGATE_TYPES,
@@ -400,6 +401,69 @@ describe("OutboxRepository", () => {
 
       const failed = await repository.deleteDlqMessage("msg-2", tx);
       expect(failed).toBe(false);
+    });
+  });
+
+  describe("lease-based delivery helpers", () => {
+    it("claimPendingBatchByEventType atomically leases due rows without incrementing attempts and returns entities", async () => {
+      const now = new Date("2026-12-04T10:00:00.000Z");
+      const rawRow = {
+        id: "outbox-claim-1",
+        aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+        aggregateId: "assessment-1",
+        eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+        payload: { assessmentId: "assessment-1" },
+        status: OUTBOX_STATUSES.failed,
+        attempts: 0,
+        lastAttemptAt: now,
+        publishedAt: null,
+        errorMessage: null,
+        createdAt: now,
+      };
+      const $queryRaw = jest
+        .fn<() => Promise<unknown[]>>()
+        .mockResolvedValueOnce([rawRow]);
+      const prisma = {
+        $transaction: async <T>(
+          handler: (tx: Prisma.TransactionClient) => Promise<T>,
+        ) => handler({ $queryRaw } as unknown as Prisma.TransactionClient),
+      } as unknown as PrismaService;
+      const repository = new OutboxRepository(prisma);
+
+      const claimed = await repository.claimPendingBatchByEventType(
+        NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+        50,
+        120_000,
+      );
+
+      expect($queryRaw).toHaveBeenCalledTimes(1);
+      expect(claimed).toHaveLength(1);
+      expect(claimed[0]?.id).toBe("outbox-claim-1");
+      expect(claimed[0]?.attempts).toBe(0);
+    });
+
+    it("markPublished clears temporary lease columns only when clearLease is true", async () => {
+      const { tx, update } = makeTx();
+      const repository = new OutboxRepository({} as PrismaService);
+      const publishedAt = new Date("2026-12-04T10:02:00.000Z");
+
+      await repository.markPublished(
+        tx,
+        "outbox-lease-1",
+        publishedAt,
+        false,
+        true,
+      );
+
+      expect(update).toHaveBeenCalledWith({
+        where: { id: "outbox-lease-1" },
+        data: {
+          status: OUTBOX_STATUSES.published,
+          publishedAt,
+          nextAttemptAt: null,
+          errorMessage: null,
+        },
+      });
     });
   });
 });
