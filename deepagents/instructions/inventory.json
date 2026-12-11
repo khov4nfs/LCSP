@@ -2208,7 +2208,15 @@
       "translationProvenance": {
         "translator": "Codex session-authorized source repair; full bundle review remains pending",
         "translationRevision": "r3"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/runtime.budget-finalization/01-trimmed_tool_result_placeholder.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/runtime.budget-finalization/01-trimmed_tool_result_placeholder.md"
+      ]
     },
     {
       "sourceId": "runtime.context-identifiers",
@@ -2392,7 +2400,17 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/runtime.skill-catalogs/01-assessment-automated-outcomes.md",
+        "instructions/modules/en/runtime.skill-catalogs/02-rule-preparation-actor-stage.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/runtime.skill-catalogs/01-assessment-system-boundaries.md",
+        "instructions/modules/vi/runtime.skill-catalogs/02-rule-preparation-actor-stage.md"
+      ]
     },
     {
       "sourceId": "runtime.structured-transform",
@@ -3000,7 +3018,33 @@
       "translationProvenance": {
         "translator": "Codex session-authored schema translation; independent bundle review remains pending",
         "translationRevision": "r4"
-      }
+      },
+      "englishModuleFormat": "JSON_OBJECT",
+      "englishModules": [
+        "instructions/modules/en/tools.schema-guidance/01-acceptfactargs-evidence_ids.md",
+        "instructions/modules/en/tools.schema-guidance/02-citerepositorysourceargs-start_line.md",
+        "instructions/modules/en/tools.schema-guidance/03-factneeddiscoveryrefargs-content_digest.md",
+        "instructions/modules/en/tools.schema-guidance/04-getassessmentruledetailargs-detail_token.md",
+        "instructions/modules/en/tools.schema-guidance/05-getpinnedrulesetargs-limit.md",
+        "instructions/modules/en/tools.schema-guidance/06-openhumanrequestargs-question.md",
+        "instructions/modules/en/tools.schema-guidance/07-recordrepositorydiscoveryexpansionargs-record_id.md",
+        "instructions/modules/en/tools.schema-guidance/08-reportunresolvablehumanfactargs-unavailability_rationale.md",
+        "instructions/modules/en/tools.schema-guidance/09-submitdecisionargs-applicability_basis.md",
+        "instructions/modules/en/tools.schema-guidance/10-preparation-authoring_limit.md"
+      ],
+      "vietnameseModuleFormat": "JSON_OBJECT",
+      "vietnameseModules": [
+        "instructions/modules/vi/tools.schema-guidance/01-citerepositorysourceargs-path.md",
+        "instructions/modules/vi/tools.schema-guidance/02-recordsearchcoverageargs-inspected_entry_points.md",
+        "instructions/modules/vi/tools.schema-guidance/03-decisionreference-id.md",
+        "instructions/modules/vi/tools.schema-guidance/04-readlegalsourceargs-locator.md",
+        "instructions/modules/vi/tools.schema-guidance/05-openhumanrequestargs-choices.md",
+        "instructions/modules/vi/tools.schema-guidance/06-provisionargs-locator.md",
+        "instructions/modules/vi/tools.schema-guidance/07-preparation-source_blocked_path.md",
+        "instructions/modules/vi/tools.schema-guidance/08-getassessmentruledetailargs-max_chars.md",
+        "instructions/modules/vi/tools.schema-guidance/09-reportexistingunresolvablehumanfactargs-request_id.md",
+        "instructions/modules/vi/tools.schema-guidance/10-factneeddiscoveryrefargs-content_digest.md"
+      ]
     },
     {
       "sourceId": "assessment-root.semantic-verifier",
