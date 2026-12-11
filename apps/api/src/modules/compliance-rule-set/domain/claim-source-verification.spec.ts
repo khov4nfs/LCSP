@@ -17,7 +17,9 @@ describe("independent pinned claim-source verification", () => {
       ...node,
       materializationId: source.materializationId,
       _count: {
-        children: source.nodes.filter((child) => child.parentNodeId === node.nodeId).length,
+        children: source.nodes.filter(
+          (child) => child.parentNodeId === node.nodeId,
+        ).length,
       },
       retrievalUnits: source.retrievalUnits
         .filter((unit) => unit.legalDocumentNodeId === node.nodeId)
@@ -30,8 +32,9 @@ describe("independent pinned claim-source verification", () => {
     const claim = graph.claims.find(
       (entry) =>
         entry.state === "RELEVANT" &&
-        entry.sourceNodeIds.every((id) =>
-          rows.find((node) => node.nodeId === id)?.retrievalUnits.length,
+        entry.sourceNodeIds.every(
+          (id) =>
+            rows.find((node) => node.nodeId === id)?.retrievalUnits.length,
         ),
     )!;
     const id = claim.sourceNodeIds[0];
