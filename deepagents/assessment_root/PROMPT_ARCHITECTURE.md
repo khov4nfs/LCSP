@@ -244,3 +244,15 @@ of semantic equivalence in a live multi-repository assessment.
 ## Governed adaptive harness research
 
 The evaluation-only Harness² adapter reuses the native Root graph and instruction loader, with exact context-local bundle identity in research checkpoints. Candidate guidance is additive and restricted to the Root catalog; ordinary execution retains the baseline and existing authority, tool permissions and completion rules. Adaptive DEV diagnostics may select a research proposal for re-probing, never a production version. See [research design and acceptance status](../../docs/research/governed-recursive-harness-optimization.md). Actual legal improvement requires independent review, authorized paired evaluation and untouched holdout; a scripted result does not establish it.
+
+### Native working-context projection
+
+DeepAgents owns compaction and message visibility; the approved Root model boundary
+projects only the current effective request. Exact repeated discovery overviews
+(with matching case revision, scope and pins) and hash-verified skill results may
+reference a full earlier ToolMessage in that request. The tool call and all current
+coverage and snapshot metadata remain intact. No checkpoint messages, authority
+records or evidence are changed. Missing, ambiguous or compacted anchors cannot
+justify projection. Historical pointer-only results are not anchors. Native summary
+and offload history remain available to the existing governed recovery flow.
+Provider token and legal-decision effects require paired live evaluation.

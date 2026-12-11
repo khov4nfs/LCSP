@@ -171,49 +171,6 @@ def _runs_without_root_lock(request) -> bool:
     return False
 
 
-_DISCOVERY_KEYS = ("repositoryDiscovery", "repositoryDiscoveries")
-
-
-def _omit_repeated_discovery(request, result):
-    """Business purpose: Stop each context reload from copying the unchanged discovery overview into model history.
-
-    Business rules:
-    - Omit it only when an identical copy is still visible to the model, after the latest summarization cutoff.
-    - Pins, coverage and context tokens in the reload are always returned in full.
-
-    Execution flow:
-    1. Read the discovery fields of the new context result.
-    2. Find an earlier visible context result carrying the same values.
-    3. Replace those fields with a short pointer to the earlier result.
-
-    Failure cases:
-    - Non-JSON results, rejections and changed or summarized-away overviews are returned unchanged.
-
-    Side effects:
-    - Rewrites only this tool message's content.
-    """
-    if request.tool_call["name"] != "get_assessment_context" or not isinstance(result, ToolMessage):
-        return result
-    state = getattr(request, "state", None) or {}
-    cutoff = (state.get("_summarization_event") or {}).get("cutoff_index", 0)
-    try:
-        current = json.loads(result.content)
-        discovery = {key: current[key] for key in _DISCOVERY_KEYS if current.get(key) is not None}
-        if not discovery:
-            return result
-        for message in state.get("messages", [])[cutoff:]:
-            if not isinstance(message, ToolMessage) or message.name != "get_assessment_context":
-                continue
-            earlier = json.loads(message.content)
-            if {key: earlier[key] for key in _DISCOVERY_KEYS if earlier.get(key) is not None} == discovery:
-                for key in discovery:
-                    current[key] = {"unchanged": True, "shownInToolCallId": message.tool_call_id}
-                return result.model_copy(update={"content": json.dumps(current, ensure_ascii=False)})
-    except (ValueError, TypeError, AttributeError):
-        return result
-    return result
-
-
 class AssessmentCompletionMiddleware(AgentMiddleware):
     """Only API-owned COMPLETE ends the persistent workflow without an interrupt."""
 
@@ -243,11 +200,12 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Side effects:
         - Runs the selected tool under its existing authority and checkpoint context.
         """
+        # Preserve raw tool results for native compaction, recovery and audit.
         if _runs_without_root_lock(request):
-            return _omit_repeated_discovery(request, handler(request))
+            return handler(request)
         # Root tools share repository evidence, checkpoint and decision state.
         with self._root_tools_lock:
-            return _omit_repeated_discovery(request, handler(request))
+            return handler(request)
 
     async def awrap_tool_call(self, request, handler):
         """Business purpose: Preserve Root tool serialization during asynchronous graph execution.
@@ -261,11 +219,12 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Side effects:
         - Runs the authorized tool with its existing async context and checkpoint.
         """
+        # Async follows the same request-only projection boundary.
         if _runs_without_root_lock(request):
-            return _omit_repeated_discovery(request, await handler(request))
+            return await handler(request)
         # Use an awaitable lock so pending tools do not block the event loop.
         async with self._async_root_tools_lock:
-            return _omit_repeated_discovery(request, await handler(request))
+            return await handler(request)
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:

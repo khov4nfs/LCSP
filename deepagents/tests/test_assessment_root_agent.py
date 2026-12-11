@@ -4022,28 +4022,6 @@ def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypa
         }
 
 
-def test_repeated_context_reload_omits_only_a_still_visible_unchanged_discovery() -> None:
-    from types import SimpleNamespace
-
-    from assessment_root.agent import _omit_repeated_discovery
-
-    def result(call_id: str, record: str) -> ToolMessage:
-        body = {"ok": True, "repositoryDiscovery": {"recordId": record}, "coverageSummary": {"totalRuleCount": 1}}
-        return ToolMessage(content=json.dumps(body), name="get_assessment_context", tool_call_id=call_id)
-
-    def reload(history: list[Any], new: ToolMessage, cutoff: int = 0) -> dict[str, Any]:
-        state = {"messages": history, "_summarization_event": {"cutoff_index": cutoff}}
-        request = SimpleNamespace(tool_call={"name": "get_assessment_context"}, state=state)
-        return json.loads(_omit_repeated_discovery(request, new).content)
-
-    first = result("one", "r1")
-    repeated = reload([first], result("two", "r1"))
-    assert repeated["repositoryDiscovery"] == {"unchanged": True, "shownInToolCallId": "one"}
-    assert repeated["coverageSummary"] == {"totalRuleCount": 1}
-    assert reload([first], result("two", "r2"))["repositoryDiscovery"] == {"recordId": "r2"}
-    assert reload([first], result("two", "r1"), cutoff=1)["repositoryDiscovery"] == {"recordId": "r1"}
-
-
 def test_question_control_is_required_for_the_model_and_optional_for_replayed_calls(tmp_path) -> None:
     from assessment_root.tools import OpenHumanRequestArgs
 

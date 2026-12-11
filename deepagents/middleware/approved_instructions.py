@@ -271,7 +271,14 @@ class ApprovedInstructionMiddleware(AgentMiddleware):
             metadata.update(self.presentation_context())
         if metadata.get("response_language") not in {"en", "vi"}:
             raise RuntimeInstructionBundleError("TRUSTED_RESPONSE_LANGUAGE_MISSING")
-        messages = [*request.messages, HumanMessage(content=json.dumps({"lcspTrustedRuntimeMetadata": metadata}, sort_keys=True))]
+        # Native summarization owns message visibility. Project only the effective
+        # Root request; the checkpoint and compaction history stay unmodified.
+        working_messages = request.messages
+        if "assessment-root.system" in source_ids:
+            from assessment_root.context_projection import project_root_messages
+
+            working_messages = project_root_messages(working_messages)
+        messages = [*working_messages, HumanMessage(content=json.dumps({"lcspTrustedRuntimeMetadata": metadata}, sort_keys=True))]
         tools = approved_tool_specs(request.tools or [], bundle)
         todo_instruction = None
         if any(item["function"]["name"] == "write_todos" for item in tools):
