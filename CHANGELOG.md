@@ -5,6 +5,10 @@ do not rewrite older entries unless correcting a factual error.
 
 ## Unreleased
 
+### 2026-12-11 — Academic delivery preparation (LCSP-451)
+
+- Added a centralized candidate handover index, installation and configuration guidance, database/demo inventory, AI dependency and evidence inventory, and explicit release acceptance checklist. No release approval, final tag or production deployment is implied.
+
 ### 2026-10-14 — Proxy routing and release documentation
 
 #### Added

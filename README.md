@@ -106,6 +106,10 @@ flowchart LR
 | `docs`               | Product, architecture, and operational documentation.                                         |
 | `reports`            | Durable release, migration, and verification evidence.                                        |
 
+## Academic delivery (Fall 2026)
+
+See [the delivery entry point](delivery/README.md) for installation, configuration, demo data, AI resources and the release checklist. This is a candidate handover; the current-SHA release gates still apply.
+
 ## Getting started
 
 ### Requirements
@@ -173,7 +177,7 @@ The APX credential pool is a list of secrets, even though it is comma-separated.
 
 The Prisma schema is maintained in `apps/api/prisma/schema.prisma`, and the ordered migration history is in `apps/api/prisma/migrations`. The development dispatcher and API test workflow use Prisma migrations. Production schema changes belong to the reviewed release process; do not run a production migration from a developer shell.
 
-The latest checked-in migration is `20261013132644_re_generate_db`. It reconciles schema constraints and indexes and removes the unused `WizardProfile` table and type. The table drop is destructive if rows remain; production retention eligibility and application status are **not verified**. See the [release report](reports/releases/2026-10-14-production-release.md) before treating this migration as production-ready.
+The migration directory is the authority for the latest checked-in migration. Review all pending migrations for destructive changes and verify them against a disposable database before promoting a release. Historical production receipts do not establish current migration status.
 
 ## Testing and checks
 
@@ -199,7 +203,7 @@ The API end-to-end test command provisions its project-managed disposable Postgr
 
 ## Production deployment
 
-The declared production services are Web, API, and Agent Runtime, backed by PostgreSQL and RabbitMQ and deployed through the [Fogewise workflow](.github/workflows/fogewise-deploy.yml). PM2 scripts remain manual repair tooling for non-Fogewise hosts; they are not the current production deployment authority. The repository's [`Deploy Production` workflow](.github/workflows/deploy.yml) is manually dispatched, so merging to `develop` does not itself deploy application code.
+The declared production application services are Web, API, Agent Runtime bridge, and Agent Runtime server, with PostgreSQL, RabbitMQ and the declared Redis dependency and deployed through the [Fogewise workflow](.github/workflows/fogewise-deploy.yml). PM2 scripts remain manual repair tooling for non-Fogewise hosts; they are not the current production deployment authority. The repository's [`Deploy Production` workflow](.github/workflows/deploy.yml) is manually dispatched, so merging to `develop` does not itself deploy application code.
 
 Production changes must come from reviewed source and converge on an exact merged SHA. Prisma migrations are source-controlled and belong to the reviewed release process. Do not run a production migration from a developer shell. Deployment credentials remain outside Git; operational procedures belong in the maintained deployment controls, not in this README.
 
