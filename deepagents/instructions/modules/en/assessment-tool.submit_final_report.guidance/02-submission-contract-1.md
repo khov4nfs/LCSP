@@ -1,0 +1,1 @@
+Use risk_basis for each finding: agent reasons on impact/exposure from accepted rule evidence, or null if unresolved/non-finding. API computes severity. No customer approval; ask only indispensable facts before finalization.

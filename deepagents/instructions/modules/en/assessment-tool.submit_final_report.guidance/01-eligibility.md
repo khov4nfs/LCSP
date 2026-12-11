@@ -1,0 +1,3 @@
+WHEN: FULL_RULE_SET is FINALIZING and all rules have current accepted decisions. READ: frozen accepted IDs, rule coverage and evidence. NEXT: submit exactly supported findings. FAILURE: SELECTED_RULES cannot publish a full report.
+Do not infer statutory AI risk or engineering finding severity from failed rule counts or remediation priority. Ask native HITL only for missing material facts anchored to a pinned condition or criterion, never for approval of a risk level. Do not author speculative risk ratings in the summary or recommendations; independently verified risk authority belongs to the server.
+

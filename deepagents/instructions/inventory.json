@@ -862,7 +862,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.start_rule_investigation.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.start_rule_investigation.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.submit_final_report.guidance",
@@ -888,7 +894,15 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.submit_final_report.guidance/01-eligibility.md",
+        "instructions/modules/en/assessment-tool.submit_final_report.guidance/02-submission-contract-1.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.submit_final_report.guidance/01-eligibility.md",
+        "instructions/modules/vi/assessment-tool.submit_final_report.guidance/02-submission-contract-1.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.submit_rule_decision.guidance",
@@ -914,7 +928,16 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.submit_rule_decision.guidance/01-eligibility.md",
+        "instructions/modules/en/assessment-tool.submit_rule_decision.guidance/02-submission-contract-1.md",
+        "instructions/modules/en/assessment-tool.submit_rule_decision.guidance/03-submission-contract-2.md",
+        "instructions/modules/en/assessment-tool.submit_rule_decision.guidance/04-submission-contract-3.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.submit_rule_decision.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tool.trace_call_path.guidance",
@@ -940,7 +963,13 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/assessment-tool.trace_call_path.guidance/01-tool-guidance.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/assessment-tool.trace_call_path.guidance/01-tool-guidance.md"
+      ]
     },
     {
       "sourceId": "assessment-tools.descriptions",
