@@ -56,6 +56,9 @@ describe("HumanRequestEmailDeliveryService", () => {
     emailEnabled?: boolean;
     openCount?: number;
     policy?: string;
+    siblingPublishedOutbox?: { id: string; publishedAt: Date } | null;
+    answerAuditAfterEmail?: { id: string } | null;
+    priorOpenNotification?: { id: string; createdAt: Date } | null;
     sendImpl?: (msg: MailMessage) => Promise<MailSendResult>;
   }) {
     const tx = {
@@ -87,6 +90,19 @@ describe("HumanRequestEmailDeliveryService", () => {
       },
       notification: {
         count: jest.fn(() => Promise.resolve(options?.openCount ?? 2)),
+        findFirst: jest.fn(() =>
+          Promise.resolve(options?.priorOpenNotification ?? null),
+        ),
+      },
+      outboxMessage: {
+        findFirst: jest.fn(() =>
+          Promise.resolve(options?.siblingPublishedOutbox ?? null),
+        ),
+      },
+      auditEvent: {
+        findFirst: jest.fn(() =>
+          Promise.resolve(options?.answerAuditAfterEmail ?? null),
+        ),
       },
     } as unknown as Prisma.TransactionClient;
 
@@ -212,5 +228,33 @@ describe("HumanRequestEmailDeliveryService", () => {
       resolutionState: "OPEN",
     });
     expect(countCall.where).not.toHaveProperty("batchKey");
+  });
+
+  it("skips duplicate email delivery when a sibling humanInputEmail row was already PUBLISHED for the same unanswered waiting round", async () => {
+    const { service, tx, send } = buildService({
+      siblingPublishedOutbox: {
+        id: "outbox-sibling-published",
+        publishedAt: new Date("2026-12-04T10:00:03.000Z"),
+      },
+      answerAuditAfterEmail: null,
+    });
+
+    await service.deliverHumanInputEmail(makeOutboxMessage(), tx);
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("delivers email when a sibling PUBLISHED row is older than a recorded HUMAN_ANSWER_RECORDED audit event", async () => {
+    const { service, tx, send } = buildService({
+      siblingPublishedOutbox: {
+        id: "outbox-older-round",
+        publishedAt: new Date("2026-12-04T09:50:00.000Z"),
+      },
+      answerAuditAfterEmail: { id: "audit-answer-1" },
+    });
+
+    await service.deliverHumanInputEmail(makeOutboxMessage(), tx);
+
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });
