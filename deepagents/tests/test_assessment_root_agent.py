@@ -346,6 +346,7 @@ def test_document_citation_uses_only_original_runtime_receipt_and_no_model_hash(
     assert body["originalSha256"] == "sha256:" + hashlib.sha256(data).hexdigest()
     assert body["excerptSha256"] == "sha256:" + hashlib.sha256(b"Approval required").hexdigest()
     assert "excerpt" not in body
+    assert all(result[key] == body[key] for key in ("type", "locator", "originalSha256", "excerptSha256", "extractor"))
     assert json.loads(tool.invoke({"path": "../docs/policy.docx", "locator": locator}))["ok"] is False
     assert len(seen) == 1
 
@@ -1032,6 +1033,13 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     run = RootRun(client=client, assessment_id=ASSESSMENT, thread_id=THREAD, execution_id=EXECUTION, backend=backend)
     run.adopt_context(context)
     payload = "context-offload-marker\n" + "bounded candidate observation\n" * 4000
+    legal_payload = "Pinned legal body. " * 6000
+    client.legal_texts[("DOC-OFFLOAD", "art1")] = {
+        "documentId": "DOC-OFFLOAD", "locator": "art1",
+        "contentSha256": "sha256:" + hashlib.sha256(legal_payload.encode()).hexdigest(),
+        "legalEffectStatus": "EFFECTIVE", "content": legal_payload,
+        "exceptions": ["Except the pinned exception."],
+    }
 
     @tool("search_code_text")
     def large_observation(query: str) -> str:
@@ -1041,6 +1049,7 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     model = RootScriptedModel(responses=[
         _call("search_code_text", {"query": "candidate"}, "oversized-source"),
         _call("read_file", {"file_path": "/.lcsp/agent/large_tool_results/oversized-source", "offset": 0, "limit": 1}, "recover"),
+        _call("read_legal_source", {"document_id": "DOC-OFFLOAD", "locator": "art1"}, "oversized-legal"),
         _call("read_file", {"file_path": "/src/retention.py"}, "read"),
         _call("write_file", {"file_path": "/src/new.py", "content": "forbidden"}, "deny"),
         _call("write_file", {"file_path": "/.lcsp/agent/scratch.txt", "content": "scratch"}, "scratch"),
@@ -1050,6 +1059,19 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     with activation:
         output = agent.invoke({"messages": [{"role": "user", "content": "start"}]},
                               config={"configurable": {"thread_id": THREAD}})
+        from deepagents.backends import CompositeBackend
+        from middleware.working_context_policy import (
+            classify_critical_legal_evidence_context, recover_authoritative_offloads,
+        )
+        legal_message = next(message for message in output["messages"] if isinstance(message, ToolMessage)
+                             and message.tool_call_id == "oversized-legal")
+        assert "/.lcsp/agent/large_tool_results/oversized-legal" in legal_message.content
+        view = recover_authoritative_offloads([legal_message], CompositeBackend(
+            default=backend, routes={}, artifacts_root="/.lcsp/agent"))
+        assert json.loads(view[0].content)["content"] == legal_payload
+        classified = classify_critical_legal_evidence_context(view)
+        assert any("DOC-OFFLOAD" in entry for entry in classified["legalCitations"])
+        assert any("pinned exception" in entry for entry in classified["legalExceptions"])
     replies = {message.tool_call_id: str(message.content) for message in output["messages"] if isinstance(message, ToolMessage)}
     # Native FilesystemMiddleware must persist large results under the same
     # governed scratch root as conversation history, never the pinned source tree.

@@ -148,8 +148,9 @@ optional blocks from the already resolved, run-pinned bundle. Missing or
 ambiguous markers preserve full text. The receipt hashes the actual projected
 Root entry and system message, plus the full Root digest, phase and selected
 playbooks. The complete bundle digest remains unchanged by projection.
-Governed summarization continues to use the complete pinned Root instruction,
-so compaction cannot remove phase or legal invariants. A new run starts in
+Governed summarization uses the registered compact extraction contract and the
+native P19 preservation hooks. The resumed Root receives its approved phase
+projection, retaining every mandatory legal invariant. A new run starts in
 RECOVERY; the existing before-model context read reselects the phase after
 resume or a changed case revision. No extra phase polling, model call or
 checkpoint schema is introduced.
@@ -305,3 +306,15 @@ making new judgments. Sync/async compaction regressions assert this approved
 extraction contract, retain original fact/evidence history and offload paths,
 and independently check the resumed Root's full legal judgment invariants.
 These scripted tests validate the handoff, not live-model semantic quality.
+
+Authoritative Root JSON results carry a small SHA-256 receipt in the native
+ToolMessage artifact before filesystem eviction. Native filesystem and overflow
+replacement messages preserve that receipt. The existing governed summary hook
+recovers exact bytes only for deterministic scope/ledger classification, while
+the native summary model retains its bounded original request. Missing or
+changed receipt-bound bytes fail closed before inference. Historical eviction
+previews without receipts remain unresolved recovery requirements, never accepted
+records. No duplicate payload is stored in the artifact or sent to the model.
+Original-coordinate REPOSITORY_DOCUMENT evidence retains its locator, both
+hashes, extractor and repository identity in the same P19 ledger as other
+accepted evidence, including invalidation and canonical page recovery.

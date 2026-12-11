@@ -3,7 +3,6 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import subprocess
 import unittest
 
 
@@ -30,15 +29,13 @@ class InstructionRepairTests(unittest.TestCase):
                     (row['candidatePath'], row['candidateSha256']),
                     (row['previousCandidatePath'], row['previousCandidateSha256']),
                 ]:
-                    # Verify historical release evidence against immutable Git bytes,
-                    # independent of the active upstream instruction text.
+                    # Exact snapshots from 9dae7a0e290da100aad48d5a03d9257f02c33371,
+                    # independently matched to the original R3 SHA-256 evidence.
+                    # CI shallow checkouts need no historical Git object.
                     if row['sourceId'] == 'assessment-tools.upstream' and path in {
                         source_path, row['candidatePath'],
                     }:
-                        data = subprocess.check_output(
-                            ['git', 'show', f'9dae7a0e290da100aad48d5a03d9257f02c33371:deepagents/{path}'],
-                            cwd=ROOT.parent,
-                        )
+                        data = (ROOT / 'instructions/revisions/r3/historical' / Path(path).name).read_bytes()
                     else:
                         data = (ROOT / path).read_bytes()
                     self.assertEqual(hashlib.sha256(data).hexdigest(), expected)

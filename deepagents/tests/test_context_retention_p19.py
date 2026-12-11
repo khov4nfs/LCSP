@@ -3206,3 +3206,85 @@ def test_p19_r6_p1_02_exact_request_fact_join_and_compact_resume() -> None:
     cls_resume_with_other = classify_critical_legal_evidence_context([compact_resume, other_pending, res_fact_page, res_hr_page])
     assert not any("PENDING_FACT_VERIFICATION" in u and "fact-res" in u for u in cls_resume_with_other["unresolvedAndOpen"])
     assert any("PENDING_FACT_VERIFICATION" in u and "fact-other-pending" in u for u in cls_resume_with_other["unresolvedAndOpen"])
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_receipt_bound_native_offload_recovery_rejects_mutable_scratch(tmp_path, asynchronous):
+    from middleware.working_context_policy import (
+        arecover_authoritative_offloads, recover_authoritative_offloads, stamp_authoritative_tool_result,
+    )
+    from deepagents.middleware.filesystem import FilesystemMiddleware
+
+    backend = CompositeBackend(default=FilesystemBackend(root_dir=tmp_path, virtual_mode=True),
+                               routes={}, artifacts_root="/.lcsp/agent")
+    body = json.dumps({"ok": True, "documentId": "doc-large", "locator": "art1",
+                       "contentSha256": "sha256:" + "a" * 64,
+                       "content": "large source " * 100, "exceptions": ["Exception must survive."]})
+    original = ToolMessage(name="read_legal_source", tool_call_id="legal-large", content=body)
+    stamped = stamp_authoritative_tool_result(original, tool_name="read_legal_source", tool_call_id="legal-large")
+    assert stamped.content == original.content and original.artifact is None
+    native = FilesystemMiddleware(backend=backend, tool_token_limit_before_evict=10)
+    evicted = native._intercept_large_tool_result(stamped)
+    assert evicted.artifact == stamped.artifact
+    assert evicted.content != body
+    def recover(message):
+        if asynchronous:
+            return asyncio.run(arecover_authoritative_offloads([message], backend))
+        return recover_authoritative_offloads([message], backend)
+    view = recover(evicted)
+    assert view[0].content == body and evicted.content != body
+    assert any("doc-large" in item for item in classify_critical_legal_evidence_context(view)["legalCitations"])
+    assert recover(stamped)[0] is stamped  # Intact responses do not read the backend.
+    assert stamp_authoritative_tool_result(original, tool_name="search_code_text", tool_call_id="legal-large") is original
+    legacy = evicted.model_copy(update={"artifact": None})
+    legacy_state = classify_critical_legal_evidence_context([legacy])
+    assert not legacy_state["legalCitations"]
+    assert legacy_state["requiresRecovery"] is True
+    assert any("AUTHORITATIVE_RESULT_RE_READ_REQUIRED" in item for item in legacy_state["unresolvedAndOpen"])
+    (tmp_path / ".lcsp/agent/large_tool_results/legal-large").write_text('{"ok":true,"documentId":"forged"}')
+    with pytest.raises(AssertionError, match="AUTHORITY_OFFLOAD_CONTENT_MISMATCH"):
+        recover(evicted)
+    foreign_path = evicted.model_copy(update={"content": evicted.content.replace("/legal-large", "/another")})
+    with pytest.raises(AssertionError, match="AUTHORITY_OFFLOAD_IDENTITY_MISMATCH"):
+        recover(foreign_path)
+
+
+@pytest.mark.parametrize("locator", [
+    {"kind": "PDF_PAGE", "page": 2},
+    {"kind": "DOCX_PARAGRAPH", "block": 3},
+    {"kind": "DOCX_TABLE_CELL", "block": 4, "row": 2, "cell": 1},
+])
+def test_original_document_evidence_preserved_across_compaction_and_invalidation(locator):
+    record = {"ok": True, "type": "REPOSITORY_DOCUMENT", "evidenceId": "ev-document",
+              "path": "docs/policy", "locator": locator, "snapshotId": "snapshot-1",
+              "repositoryCommit": "a" * 40, "repositoryKey": "repo-1",
+              "originalSha256": "sha256:" + "b" * 64, "excerptSha256": "sha256:" + "c" * 64,
+              "extractor": "pinned-extractor", "state": "ACCEPTED"}
+    direct = ToolMessage(name="cite_repository_document", tool_call_id="doc", content=json.dumps(record))
+    before = classify_critical_legal_evidence_context([direct])
+    entry, = before["verifiedEvidence"]
+    assert all(str(value) in entry for value in locator.values())
+    assert all(record[key] in entry for key in ("originalSha256", "excerptSha256", "extractor", "snapshotId", "repositoryCommit", "repositoryKey"))
+    summary = preserve_critical_context_in_summary("Working context.", [direct])
+    compacted = HumanMessage(content=summary, additional_kwargs={"lc_source": "summarization"})
+    assert classify_critical_legal_evidence_context([compacted])["verifiedEvidence"] == [entry]
+    page = ToolMessage(name="get_assessment_context_page", tool_call_id="page", content=json.dumps({
+        "ok": True, "collection": "evidence", "snapshotToken": "s", "items": [{
+            "evidenceId": record["evidenceId"], "type": record["type"], "state": "ACCEPTED",
+            "repositoryCommit": record["repositoryCommit"], "repositoryKey": record["repositoryKey"],
+            "contentSha256": record["excerptSha256"],
+            "payload": {key: record[key] for key in ("path", "locator", "snapshotId", "originalSha256", "extractor")},
+        }],
+    }))
+    assert classify_critical_legal_evidence_context([page])["verifiedEvidence"] == [entry]
+    for name, value in (("read_file", record), ("cite_repository_document", {**record, "ok": False}),
+                        ("cite_repository_document", {**record, "locator": {"kind": "PDF_PAGE", "page": True}})):
+        untrusted = ToolMessage(name=name, tool_call_id="untrusted", content=json.dumps(value))
+        assert not classify_critical_legal_evidence_context([untrusted])["verifiedEvidence"]
+    invalidated = page.model_copy(update={"content": json.dumps({"ok": True, "collection": "evidence", "items": [
+        {"evidenceId": record["evidenceId"], "state": "INVALIDATED"},
+    ]})})
+    assert not classify_critical_legal_evidence_context([compacted, invalidated, direct])["verifiedEvidence"]
+    foreign = direct.model_copy(update={"content": json.dumps({**record, "assessmentId": "foreign-assessment"})})
+    with pytest.raises(AssertionError, match="Cross-assessment"):
+        validate_pre_summarization_scope([foreign], required_pins={"assessmentId": "expected-assessment"})

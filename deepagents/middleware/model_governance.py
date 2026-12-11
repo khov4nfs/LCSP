@@ -678,6 +678,8 @@ def governed_summarization_middleware(model, *, backend, role: str,
         _encode_ledger_json,
         _extract_preserved_block_body,
         preserve_critical_context_in_summary,
+        recover_authoritative_offloads,
+        arecover_authoritative_offloads,
         validate_offload_history_scope,
         validate_pre_summarization_scope,
     )
@@ -733,7 +735,7 @@ def governed_summarization_middleware(model, *, backend, role: str,
           unresolved predicates, and contradictions without promoting summary text into evidence.
 
         Execution flow:
-        1. Resolve active scope pins and run `validate_pre_summarization_scope` before model inference.
+        1. Resolve active scope pins, verify native-evicted authority and run `validate_pre_summarization_scope` before model inference.
         2. Invoke the underlying summary helper synchronously.
         3. Post-process the summary against the complete pre-trim message history.
 
@@ -745,11 +747,12 @@ def governed_summarization_middleware(model, *, backend, role: str,
         - Invokes the governed internal summarization model once when pre-summarization scope is valid.
         """
         pins = _resolve_pins()
-        validate_pre_summarization_scope(messages_to_summarize, required_pins=pins)
+        authoritative_history = recover_authoritative_offloads(messages_to_summarize, backend)
+        validate_pre_summarization_scope(authoritative_history, required_pins=pins)
         raw_summary = orig_create_summary(messages_to_summarize)
         return preserve_critical_context_in_summary(
             raw_summary,
-            messages_to_summarize,
+            authoritative_history,
             required_pins=pins,
             role=normalized_role,
         )
@@ -762,7 +765,7 @@ def governed_summarization_middleware(model, *, backend, role: str,
         - Mirrors synchronous critical-context preservation and isolation enforcement for async runs.
 
         Execution flow:
-        1. Resolve active scope pins and run `validate_pre_summarization_scope` before async model inference.
+        1. Resolve active scope pins, verify native-evicted authority asynchronously and run `validate_pre_summarization_scope` before inference.
         2. Await the underlying summary helper.
         3. Post-process the summary against the complete pre-trim message history.
 
@@ -774,11 +777,12 @@ def governed_summarization_middleware(model, *, backend, role: str,
         - Invokes the governed internal summarization model once asynchronously when scope is valid.
         """
         pins = _resolve_pins()
-        validate_pre_summarization_scope(messages_to_summarize, required_pins=pins)
+        authoritative_history = await arecover_authoritative_offloads(messages_to_summarize, backend)
+        validate_pre_summarization_scope(authoritative_history, required_pins=pins)
         raw_summary = await orig_acreate_summary(messages_to_summarize)
         return preserve_critical_context_in_summary(
             raw_summary,
-            messages_to_summarize,
+            authoritative_history,
             required_pins=pins,
             role=normalized_role,
         )

@@ -40,6 +40,7 @@ from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
 from assessment_root.tool_contracts import describe_tool
 from assessment_root.tools import RootRun, build_root_tools
+from middleware.working_context_policy import stamp_authoritative_tool_result
 from rule_set_preparation.agent import _lookup_profile_key, _without_general_purpose_subagent
 from orchestration.graph_execution import agent_graph_config
 from tools.common.capabilities.platform.logging import get_logger
@@ -195,6 +196,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Delegation and all-read turns bypass the Root tool lock; other tools may read or change shared state.
         Execution flow:
         1. Dispatch delegated research directly, or hold the run-local lock during a Root tool call.
+        2. Bind the original authoritative JSON digest before native result eviction.
         Failure cases:
         - Release the lock on failure or interruption and preserve the tool outcome.
         Side effects:
@@ -205,7 +207,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             return handler(request)
         # Root tools share repository evidence, checkpoint and decision state.
         with self._root_tools_lock:
-            return handler(request)
+            return stamp_authoritative_tool_result(handler(request), tool_name=request.tool_call["name"],
+                                                   tool_call_id=request.tool_call.get("id") or "")
 
     async def awrap_tool_call(self, request, handler):
         """Business purpose: Preserve Root tool serialization during asynchronous graph execution.
@@ -214,6 +217,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Research tasks and all-read turns can overlap; other tools have exclusive access to shared Root state.
         Execution flow:
         1. Await research directly or hold the async run-local lock for a Root tool.
+        2. Bind the same original authoritative JSON digest before native result eviction.
         Failure cases:
         - Release exclusive access on cancellation, interruption or failure.
         Side effects:
@@ -224,7 +228,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             return await handler(request)
         # Use an awaitable lock so pending tools do not block the event loop.
         async with self._async_root_tools_lock:
-            return await handler(request)
+            return stamp_authoritative_tool_result(await handler(request), tool_name=request.tool_call["name"],
+                                                   tool_call_id=request.tool_call.get("id") or "")
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
