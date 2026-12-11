@@ -11,6 +11,47 @@ from assessment_root.client import AssessmentApiError
 _LEGAL_EFFECTS = frozenset(("EFFECTIVE", "REPEALED", "FUTURE", "UNKNOWN"))
 
 
+def _claim_closure_issues(graph: dict[str, Any], bindings: list[dict[str, Any]]) -> list[str]:
+    """Business purpose: Revalidate the committed V3 normative claim closure for a requirement.
+
+    Business rules:
+    - Only the canonical preparation closure algorithm determines required claim IDs and roles.
+    - A binding to a real claim is insufficient when its role is wrong, unrelated, or a
+      source-defined modifier is omitted.
+    - This structural check does not establish the truth or legal effect of source text.
+    Execution flow:
+    1. Compare the supplied claim-role pairs and identify operative anchors.
+    2. Compute the canonical closure for those anchors using the pinned graph.
+    3. Reject missing, unrelated or duplicate pairs and invalid anchors.
+    Failure cases:
+    - Malformed graph or absent normative anchor returns an explicit blocking issue instead of guessing legal context.
+    Side effects:
+    - Pure in-memory validation; does not query the source, invoke a model or change authority.
+    """
+    from rule_set_preparation.semantic_closure import semantic_closure
+
+    supplied = {(binding.get("claimId"), binding.get("role")) for binding in bindings}
+    if len(supplied) != len(bindings):
+        return ["DUPLICATE_CLAIM_BINDING"]
+    anchors = sorted(claim_id for claim_id, role in supplied if role == "OPERATIVE_PROPOSITION")
+    if not anchors:
+        return ["LEGAL_NORMATIVE_ANCHOR_REQUIRED"]
+    try:
+        expected = {
+            (item["claimId"], item["role"])
+            for anchor in anchors
+            for item in semantic_closure(graph, anchor)["claims"]
+        }
+    except (ValueError, KeyError, TypeError):
+        return ["INVALID_SEMANTIC_CLOSURE"]
+    issues = []
+    if supplied - expected:
+        issues.append("BINDING_OUTSIDE_SEMANTIC_CLOSURE")
+    if expected - supplied:
+        issues.append("INCOMPLETE_SEMANTIC_CLOSURE")
+    return issues
+
+
 def inspect_legal_context(
     rule_set: dict[str, Any],
     rule: dict[str, Any],
@@ -45,7 +86,21 @@ def inspect_legal_context(
     by_id = {row.get("legalRequirementId"): row for row in requirements}
     relation_ids = {row.get("relationId") for row in relations}
     graph = rule_set.get("semanticGraph") or {}
-    claims = {row.get("claimId"): row for row in graph.get("claims") or []}
+    claim_rows = graph.get("claims") or []
+    claims = {row.get("claimId"): row for row in claim_rows}
+    v3_graph = graph.get("contractVersion") == "LEGAL_GRAPH_V3"
+    claim_derived = rule.get("semanticAuthority") == "CLAIM_DERIVED"
+    if v3_graph:
+        graph_relations = graph.get("relations") or []
+        graph_relation_ids = {row.get("relationId") for row in graph_relations}
+        if (
+            graph.get("legalSourceVersionId") != rule_set.get("legalSourceVersionId")
+            or None in claims or len(claims) != len(claim_rows)
+            or None in graph_relation_ids or len(graph_relation_ids) != len(graph_relations)
+        ):
+            issues.append("INVALID_PINNED_SEMANTIC_GRAPH")
+    elif claim_derived and not claims:
+        issues.append("CLAIM_GRAPH_UNAVAILABLE")
 
     if not linked or not linked.issubset(by_id) or len(by_id) != len(requirements):
         issues.append("MISSING_OR_DUPLICATE_LEGAL_REQUIREMENT")
@@ -133,6 +188,12 @@ def inspect_legal_context(
                 for binding in bindings
             ):
                 issues.append("INVALID_CLAIM_BINDING")
+            elif v3_graph:
+                # Reuse the same typed closure as Rule Set Preparation; a valid ID
+                # alone cannot substitute for a missing exception or definition.
+                issues.extend(_claim_closure_issues(graph, bindings))
+        elif claim_derived and v3_graph and requirement.get("legalRequirementId") in linked:
+            issues.append("MISSING_CLAIM_BINDINGS")
         elif not requirement.get("sources"):
             issues.append("MISSING_REQUIREMENT_PROVENANCE")
 

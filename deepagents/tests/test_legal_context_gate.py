@@ -113,3 +113,74 @@ def test_context_relation_identity_and_origin_must_be_valid():
     assert result["status"] == "BLOCKED"
     assert "MISSING_OR_DUPLICATE_CONTEXT_RELATION" in result["issues"]
     assert "INVALID_CONTEXT_RELATION_ORIGIN" in result["issues"]
+
+
+def _claim_derived_packet():
+    packet, rule, requirements, relations = _packet()
+    anchor = {"claimId": "duty", "claimType": "DUTY", "state": "RELEVANT",
+              "semanticAuthority": "LEGAL_NORMATIVE", "legalSourceVersionId": "v",
+              "sourceNodeIds": ["a" * 64]}
+    exception = {**anchor, "claimId": "exception", "claimType": "EXCEPTION",
+                 "sourceNodeIds": ["b" * 64]}
+    unrelated = {**exception, "claimId": "unrelated"}
+    packet["semanticGraph"] = {
+        "contractVersion": "LEGAL_GRAPH_V3", "legalSourceVersionId": "v",
+        "claims": [anchor, exception, unrelated],
+        "relations": [{"relationId": "exception-to-duty", "kind": "EXCEPTION_TO",
+                       "fromClaimId": "exception", "toClaimId": "duty", "referenceId": None}],
+    }
+    rule["semanticAuthority"] = "CLAIM_DERIVED"
+    requirements[0]["exceptions"] = ["Specific exception"]
+    requirements[0]["claimBindings"] = [
+        {"claimId": "duty", "role": "OPERATIVE_PROPOSITION", "index": 0},
+        {"claimId": "exception", "role": "EXCEPTION", "index": 0},
+    ]
+    return packet, rule, requirements, relations
+
+
+def test_claim_derived_complete_typed_closure_preserves_rule_first():
+    result = inspect_legal_context(
+        *_claim_derived_packet(), lambda *_: (_ for _ in ()).throw(AssertionError("unexpected read")),
+    )
+    assert result["status"] == "STRUCTURED_READY"
+    assert not result["sourceReads"]
+
+
+def test_claim_derived_missing_exception_cannot_be_replaced_by_unrelated_claim():
+    packet, rule, requirements, relations = _claim_derived_packet()
+    requirements[0]["claimBindings"][1]["claimId"] = "unrelated"
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "INCOMPLETE_SEMANTIC_CLOSURE" in result["issues"]
+    assert "BINDING_OUTSIDE_SEMANTIC_CLOSURE" in result["issues"]
+
+
+def test_claim_derived_wrong_role_blocks_even_with_correct_claim_id():
+    packet, rule, requirements, relations = _claim_derived_packet()
+    requirements[0]["claimBindings"][1]["role"] = "CONTEXT"
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "INCOMPLETE_SEMANTIC_CLOSURE" in result["issues"]
+    assert "BINDING_OUTSIDE_SEMANTIC_CLOSURE" in result["issues"]
+
+
+def test_claim_derived_missing_bindings_or_foreign_graph_blocks():
+    packet, rule, requirements, relations = _claim_derived_packet()
+    requirements[0].pop("claimBindings")
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "MISSING_CLAIM_BINDINGS" in result["issues"]
+
+    packet, rule, requirements, relations = _claim_derived_packet()
+    packet["semanticGraph"]["legalSourceVersionId"] = "foreign"
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "INVALID_PINNED_SEMANTIC_GRAPH" in result["issues"]
+
+
+def test_claim_derived_duplicate_binding_cannot_collapse_to_a_valid_set():
+    packet, rule, requirements, relations = _claim_derived_packet()
+    requirements[0]["claimBindings"].append(dict(requirements[0]["claimBindings"][0]))
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "DUPLICATE_CLAIM_BINDING" in result["issues"]

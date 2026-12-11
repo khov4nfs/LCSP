@@ -10,6 +10,20 @@ candidate observations for Root to verify against the pinned repository.
 - Skills and Graphify help locate evidence. Root verifies supporting and contrary spans before citing them.
 - The server owns rule selection, pin validity, evidence acceptance, completion and risk lifecycle. Historical selections retain their bound rule authority.
 
+## Claim-derived legal-context integrity
+
+For a pinned LEGAL_GRAPH_V3, the Assessment Root legal-context gate reuses
+`rule_set_preparation.semantic_closure.semantic_closure` to compare the supplied
+claim-role set against the canonical closure of the bound operative anchors.
+A genuine but unrelated claim ID, a wrong role, a missing exception or
+definition, a duplicated binding or a foreign graph version cannot establish
+structural readiness. Claim-derived selected requirements cannot silently omit
+their bindings. Historical non-V3 packets retain the existing compatibility
+path. This is a deterministic structural regression check, not a new
+interpretation engine, a fresh source-node hash validation or proof of current
+legal effect. Valid closed V3 packets incur no extra legal-source read or
+model call for this check. The API remains the owner of the pinned Rule Set.
+
 ## Auditor authority and decision policy
 - Root evaluates regulated role, scope, risk, applicability and criteria from pinned law and evidence. The question gate in `fact_resolution.py` refuses customer legal judgments and bulk external document requests, without treating external business facts as categorically ineligible.
 - Read selected rules in groups of up to four. Share source investigation across rules with the same implementation. Use parallel native `task` calls only for independent material questions that need delegation. Ready rules can be submitted together in one model turn, with the runtime serializing governed writes.
