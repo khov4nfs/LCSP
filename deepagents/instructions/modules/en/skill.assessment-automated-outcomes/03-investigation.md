@@ -1,0 +1,8 @@
+## Investigation
+- Trace input through models/rules, thresholds, outputs and enforcement effects.
+- Distinguish recommendations from automated action.
+- Verify reachable human review, appeals, override and recovery paths against live callers.
+- Inspect alternate configurations, disabled feature flags, bypasses, dead branches, test-only stubs and error handling.
+- Challenge keyword hits before concluding oversight exists, pivoting search scope on zero/truncated results.
+- Report causal paths, source ranges, contrary evidence, potential consequences, verified affected scope and external unknowns.
+

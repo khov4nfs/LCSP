@@ -1,0 +1,8 @@
+## Investigation
+- Convert relevant product claims into falsifiable reachable execution questions.
+- Verify inputs, validations, branches, side effects and persistence.
+- Contrast README, UI, mocks, disabled feature flags, dead code and test-only helpers with actual reachable execution paths.
+- Challenge both keyword-matched safeguards and preliminary compliance hypotheses through explicit counterexamples, bypass routes and error cases.
+- Pivot query strategy and document `record_search_coverage` bounds when searches fail, return empty, or truncate.
+- Identify external fulfillment facts relevant to an explicit pinned criterion; do not infer additional UI or workflow duties.
+

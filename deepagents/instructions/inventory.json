@@ -2118,7 +2118,19 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.assessment-automated-outcomes/01-overview.md",
+        "instructions/modules/en/skill.assessment-automated-outcomes/02-activation.md",
+        "instructions/modules/en/skill.assessment-automated-outcomes/03-investigation.md",
+        "instructions/modules/en/skill.assessment-automated-outcomes/04-non-authority.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.assessment-automated-outcomes/01-overview.md",
+        "instructions/modules/vi/skill.assessment-automated-outcomes/02-activation.md",
+        "instructions/modules/vi/skill.assessment-automated-outcomes/03-investigation.md",
+        "instructions/modules/vi/skill.assessment-automated-outcomes/04-non-authority.md"
+      ]
     },
     {
       "sourceId": "skill.assessment-controls-and-claims",
@@ -2144,7 +2156,19 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.assessment-controls-and-claims/01-overview.md",
+        "instructions/modules/en/skill.assessment-controls-and-claims/02-activation.md",
+        "instructions/modules/en/skill.assessment-controls-and-claims/03-investigation.md",
+        "instructions/modules/en/skill.assessment-controls-and-claims/04-non-authority.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.assessment-controls-and-claims/01-overview.md",
+        "instructions/modules/vi/skill.assessment-controls-and-claims/02-activation.md",
+        "instructions/modules/vi/skill.assessment-controls-and-claims/03-investigation.md",
+        "instructions/modules/vi/skill.assessment-controls-and-claims/04-non-authority.md"
+      ]
     },
     {
       "sourceId": "skill.assessment-data-lifecycle",
@@ -2170,7 +2194,19 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.assessment-data-lifecycle/01-overview.md",
+        "instructions/modules/en/skill.assessment-data-lifecycle/02-activation.md",
+        "instructions/modules/en/skill.assessment-data-lifecycle/03-investigation.md",
+        "instructions/modules/en/skill.assessment-data-lifecycle/04-non-authority.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.assessment-data-lifecycle/01-overview.md",
+        "instructions/modules/vi/skill.assessment-data-lifecycle/02-activation.md",
+        "instructions/modules/vi/skill.assessment-data-lifecycle/03-investigation.md",
+        "instructions/modules/vi/skill.assessment-data-lifecycle/04-non-authority.md"
+      ]
     },
     {
       "sourceId": "skill.assessment-model-integrity",
@@ -2196,7 +2232,19 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.assessment-model-integrity/01-overview.md",
+        "instructions/modules/en/skill.assessment-model-integrity/02-activation.md",
+        "instructions/modules/en/skill.assessment-model-integrity/03-investigation.md",
+        "instructions/modules/en/skill.assessment-model-integrity/04-non-authority.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.assessment-model-integrity/01-overview.md",
+        "instructions/modules/vi/skill.assessment-model-integrity/02-activation.md",
+        "instructions/modules/vi/skill.assessment-model-integrity/03-investigation.md",
+        "instructions/modules/vi/skill.assessment-model-integrity/04-non-authority.md"
+      ]
     },
     {
       "sourceId": "skill.assessment-system-boundaries",
@@ -2302,7 +2350,21 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.rule-preparation-material-context/01-overview.md",
+        "instructions/modules/en/skill.rule-preparation-material-context/02-inputs.md",
+        "instructions/modules/en/skill.rule-preparation-material-context/03-procedure.md",
+        "instructions/modules/en/skill.rule-preparation-material-context/04-negative-controls.md",
+        "instructions/modules/en/skill.rule-preparation-material-context/05-output.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.rule-preparation-material-context/01-overview.md",
+        "instructions/modules/vi/skill.rule-preparation-material-context/02-inputs.md",
+        "instructions/modules/vi/skill.rule-preparation-material-context/03-procedure.md",
+        "instructions/modules/vi/skill.rule-preparation-material-context/04-negative-controls.md",
+        "instructions/modules/vi/skill.rule-preparation-material-context/05-output.md"
+      ]
     },
     {
       "sourceId": "skill.rule-preparation-mixed-claims",
@@ -2328,7 +2390,23 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
-      }
+      },
+      "englishModules": [
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/01-overview.md",
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/02-inputs.md",
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/03-procedure.md",
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/04-negative-controls.md",
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/05-output.md",
+        "instructions/modules/en/skill.rule-preparation-mixed-claims/06-action-state-review.md"
+      ],
+      "vietnameseModules": [
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/01-overview.md",
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/02-inputs.md",
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/03-procedure.md",
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/04-negative-controls.md",
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/05-output.md",
+        "instructions/modules/vi/skill.rule-preparation-mixed-claims/06-action-state-review.md"
+      ]
     },
     {
       "sourceId": "skill.rule-preparation-scope-quality",
