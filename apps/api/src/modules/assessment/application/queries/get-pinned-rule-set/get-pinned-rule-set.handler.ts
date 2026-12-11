@@ -57,10 +57,16 @@ export class GetPinnedRuleSetHandler implements IQueryHandler<GetPinnedRuleSetQu
     if (!graph) return ruleSet;
     // Read the exact committed graph, including effect targets, independently
     // of the semantic claim read model. Never read the current active source.
-    const nodeIds = [...new Set(graph.claims.flatMap((claim) => [
-      ...claim.sourceNodeIds,
-      ...(claim.semanticFrame?.legalEffect?.targets ?? []).map((target) => target.nodeId),
-    ]))];
+    const nodeIds = [
+      ...new Set(
+        graph.claims.flatMap((claim) => [
+          ...claim.sourceNodeIds,
+          ...(claim.semanticFrame?.legalEffect?.targets ?? []).map(
+            (target) => target.nodeId,
+          ),
+        ]),
+      ),
+    ];
     const nodes = await this.prisma.legalDocumentNode.findMany({
       where: {
         materializationId: graph.materializationId,
@@ -81,7 +87,11 @@ export class GetPinnedRuleSetHandler implements IQueryHandler<GetPinnedRuleSetQu
     });
     return complianceRuleSetReadModelSchema.parse({
       ...ruleSet,
-      claimSourceVerification: verifyClaimSources(ruleSet.ruleSetVersionId, graph, nodes),
+      claimSourceVerification: verifyClaimSources(
+        ruleSet.ruleSetVersionId,
+        graph,
+        nodes,
+      ),
     });
   }
 }
