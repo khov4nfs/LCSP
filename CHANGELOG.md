@@ -5,6 +5,7 @@ do not rewrite older entries unless correcting a factual error.
 
 ## Unreleased
 
+- LCSP-451: add `scripts/demo-up.mjs` (one-command local demo setup with a seeded `lcsp_demo` database), `scripts/make-release.sh` (submission zip with source, schema and data SQL, accounts and third-party list) and `docs/release/INSTALL.vi.md`.
 ### 2026-12-11 — Academic delivery preparation (LCSP-451)
 
 - Added a centralized candidate handover index, installation and configuration guidance, database/demo inventory, AI dependency and evidence inventory, and explicit release acceptance checklist. No release approval, final tag or production deployment is implied.
