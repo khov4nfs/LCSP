@@ -82,9 +82,47 @@ runtime metadata. Measure input tokens on paired pinned runs before claiming
 billing or accuracy gains. Preparation already selects discovery, authoring or
 direct-draft guidance and tool sets from trusted runtime state
 (`phase_instructions`, `PreparationPhaseMiddleware`). Skills are on demand.
-Do not lazily omit Root legal, security, evidence, completion or risk invariants;
-phase-aware Root playbook loading would require separate lifecycle/receipt tests,
-including resume and compaction.
+## Phase-aware Root playbook projection
+
+Every Root model turn uses the existing canonical API context read in
+`AssessmentCompletionMiddleware.before_model`. The closed phase selector
+requires matching assessment identity, explicit authorized scope, complete
+coverage row identities and no open human dependencies. It never trusts
+checkpoint text, a model classification, a tool-message string or a user
+request as phase authority.
+
+| Server state | Optional playbooks |
+|---|---|
+| ACTIVE, pending/invalidated rule or SELECTED_RULES | None |
+| ACTIVE, FULL_RULE_SET, all selected rules RESOLVED with current decision IDs | Full risk |
+| FINALIZING, FULL_RULE_SET with complete coverage | Full risk + final report |
+| Missing/legacy/malformed/waiting/contradictory context | Full recovery instruction |
+
+Risk preparation is a **prompt routing phase**, not a new persisted legal
+lifecycle; only request_finalization can create or refresh the real risk
+token. Rule-level statutory classification, the pinned catalogue including
+46-row refutation, medium-risk condition/exclusion, evidence/authority,
+legal-context gate, HITL and completion invariants stay in every projection.
+The full-risk playbook adds finding impact/exposure and the risk submission
+wire protocol. Final-report narrative guidance is loaded only when needed.
+No executable tool is hidden or newly authorized.
+
+The final ApprovedInstructionMiddleware projects two explicitly delimited
+optional blocks from the already resolved, run-pinned bundle. Missing or
+ambiguous markers preserve full text. The receipt hashes the actual projected
+Root entry and system message, plus the full Root digest, phase and selected
+playbooks. The complete bundle digest remains unchanged by projection.
+Governed summarization continues to use the complete pinned Root instruction,
+so compaction cannot remove phase or legal invariants. A new run starts in
+RECOVERY; the existing before-model context read reselects the phase after
+resume or a changed case revision. No extra phase polling, model call or
+checkpoint schema is introduced.
+
+This is model-context lazy inclusion, not filesystem lazy loading: trusted
+assets remain eagerly validated in the immutable bundle. Provider token
+savings and semantic correctness require actual paired runs; structural tests
+cover routing, invalidation, invariant retention, historical fallback and
+receipt fidelity.
 
 ## Skill routing
 Call list_assessment_skills only after source reconnaissance. Use

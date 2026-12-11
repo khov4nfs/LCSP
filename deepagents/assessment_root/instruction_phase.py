@@ -53,7 +53,7 @@ def select_root_instruction_phase(context: dict[str, Any], assessment_id: str) -
         return recovery
     scope = request.get("scopeMode")
     ids = request.get("selectedRuleIds")
-    if (scope not in {"SELECTED_RULES", "FULL_RULE_SET"} or not isinstance(ids, list)
+    if (not isinstance(scope, str) or scope not in {"SELECTED_RULES", "FULL_RULE_SET"} or not isinstance(ids, list)
             or not ids or any(not isinstance(item, str) or not item for item in ids)
             or len(set(ids)) != len(ids)):
         return recovery
@@ -65,7 +65,7 @@ def select_root_instruction_phase(context: dict[str, Any], assessment_id: str) -
         if not isinstance(identity, str) or identity not in ids or identity in rows:
             return recovery
         state = row.get("resolutionState")
-        if state not in {"PENDING", "INVESTIGATING", "RESOLVED", "INVALIDATED"}:
+        if not isinstance(state, str) or state not in {"PENDING", "INVESTIGATING", "RESOLVED", "INVALIDATED"}:
             return recovery
         if state == "RESOLVED" and (
             not isinstance(row.get("currentDecisionId"), str) or not row["currentDecisionId"]
