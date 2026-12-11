@@ -240,7 +240,10 @@ export function verifyClaimSources(
         if (effectiveStatus !== STATUS.EFFECTIVE) {
           issues.push("CLAIM_SOURCE_NOT_EFFECTIVE:" + effectiveStatus);
         }
-        if (!refs.length) issues.push(COMPLIANCE_RULE_SET_FAILURE_CODES.SOURCE_STATUS_PROVENANCE_MISSING);
+        if (!refs.length)
+          issues.push(
+            COMPLIANCE_RULE_SET_FAILURE_CODES.SOURCE_STATUS_PROVENANCE_MISSING,
+          );
       }
       return [
         {
