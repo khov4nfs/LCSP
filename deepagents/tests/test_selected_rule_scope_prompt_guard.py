@@ -104,10 +104,12 @@ def test_selected_prompt_keeps_authority_nationalsecurity_and_document_only_duti
         "Chủ quản hệ thống an ninh quốc gia",
         # The localized prompt makes the exclusion explicit in the evidence fields.
         "Vận hành thực tế hoặc hồ sơ pháp lý thuần túy",
-        "Không bao giờ đưa \"bằng chứng vận hành thực tế\" hoặc \"hồ sơ/tài liệu ngoại hệ thống\" vào `investigationGoals` hoặc `requiredEvidence`",
+        "Chứng cứ vận hành hoặc tài liệu chỉ bổ sung cho nghĩa vụ có khía cạnh kiểm chứng qua hệ thống",
     ):
         assert phrase in vi, phrase
-    assert "do not exclude an assessable duty solely because repository evidence is insufficient" not in en
+    assert "Lack of static repository evidence alone does not establish legal non-assessability" in en
+    assert "Thiếu bằng chứng trong mã tĩnh chưa đủ để kết luận nghĩa vụ không thể đánh giá" in vi
+    assert "artifact triển khai, log hoặc chứng cứ giao nhận vận hành liên quan" in vi
 
 
 def test_selected_prompt_and_repair_require_every_cited_source_to_be_accounted_for():
