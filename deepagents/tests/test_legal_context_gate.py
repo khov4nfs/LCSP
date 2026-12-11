@@ -1,0 +1,62 @@
+"""Provider-free legal-context gate controls: structural readiness is not legal acceptance."""
+from copy import deepcopy
+
+from assessment_root.legal_context_gate import inspect_legal_context
+
+
+def _packet():
+    source = {"documentId": "doc", "locator": "Article 1 Clause 1",
+              "contentSha256": "sha256:" + "a" * 64, "legalEffectStatus": "EFFECTIVE"}
+    requirement = {
+        "legalRequirementId": "lr", "sources": [source],
+        "operativePropositions": [{"actor": "provider", "modality": "OBLIGATION", "action": "notify"}],
+        "applicabilityConditions": ["uses AI"], "qualifiers": [], "exceptions": [],
+    }
+    rule = {"legalRequirementIds": ["lr"], "criteria": [
+        {"criterionId": "c", "statement": "notify", "legalRequirementIds": ["lr"]},
+    ], "sources": [source]}
+    return {"legalSourceVersionId": "v"}, rule, [requirement], []
+
+
+def test_complete_rule_first_requires_no_original_read():
+    result = inspect_legal_context(*_packet(), lambda *_: (_ for _ in ()).throw(AssertionError("unexpected read")))
+    assert result == {"status": "STRUCTURED_READY", "issues": [], "fallbackReasons": [], "sourceReads": []}
+
+
+def test_source_only_dependency_reads_exact_pinned_coordinate():
+    packet, rule, requirements, relations = _packet()
+    source = {"documentId": "doc", "locator": "Article 2", "contentSha256": "sha256:" + "b" * 64}
+    relations.append({"relationId": "r", "fromLegalRequirementId": "lr",
+                      "toLegalRequirementId": None, "toSourceRef": source})
+    rule["contextRelationIds"] = ["r"]
+    calls = []
+
+    def read(document_id, locator):
+        calls.append((document_id, locator))
+        return {**source, "content": "Original exception", "legalEffectStatus": "EFFECTIVE"}
+
+    result = inspect_legal_context(packet, rule, requirements, relations, read)
+    assert calls == [("doc", "Article 2")]
+    assert result["status"] == "PINNED_SOURCE_REVIEW"
+    assert result["sourceReads"][0]["content"] == "Original exception"
+
+
+def test_mismatched_original_and_missing_dependency_block():
+    packet, rule, requirements, relations = _packet()
+    rule["contextRelationIds"] = ["missing"]
+    assert inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})["status"] == "BLOCKED"
+    rule.pop("contextRelationIds")
+    requirements[0].pop("operativePropositions")
+    wrong = {**deepcopy(requirements[0]["sources"][0]), "contentSha256": "sha256:" + "c" * 64,
+             "content": "Changed provision"}
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: wrong)
+    assert result["status"] == "BLOCKED"
+    assert "ORIGINAL_PROVISION_PROVENANCE_MISMATCH" in result["issues"]
+
+
+def test_criterion_binding_cannot_import_an_unselected_requirement():
+    packet, rule, requirements, relations = _packet()
+    rule["criteria"][0]["legalRequirementIds"] = ["unrelated"]
+    result = inspect_legal_context(packet, rule, requirements, relations, lambda *_: {})
+    assert result["status"] == "BLOCKED"
+    assert "INVALID_CRITERION_BINDING" in result["issues"]

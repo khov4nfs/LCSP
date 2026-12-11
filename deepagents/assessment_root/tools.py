@@ -29,6 +29,7 @@ from assessment_root.fact_resolution import (
     find_matching_accepted_fact,
     is_repository_observable_question,
 )
+from assessment_root.legal_context_gate import inspect_legal_context
 from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.search_matches import match_locations
@@ -3116,9 +3117,16 @@ def build_root_tools(
         if rule is None:
             return {"ok": False, "code": "RULE_NOT_IN_RULE_SET"}
         linked = set(rule["legalRequirementIds"])
-        relations = [r for r in rule_set["contextRelations"] if r["fromLegalRequirementId"] in linked]
-        related = {r["toLegalRequirementId"] for r in relations if r.get("toLegalRequirementId")}
-        requirements = [lr for lr in rule_set["legalRequirements"] if lr["legalRequirementId"] in linked | related]
+        # Resolve the entire directed requirement closure, not just one hop.
+        # Cycles terminate through the visited set; related context never adds selected rules.
+        related = set(linked)
+        while True:
+            relations = [r for r in rule_set["contextRelations"] if r["fromLegalRequirementId"] in related]
+            targets = {r["toLegalRequirementId"] for r in relations if r.get("toLegalRequirementId")}
+            if targets.issubset(related):
+                break
+            related.update(targets)
+        requirements = [lr for lr in rule_set["legalRequirements"] if lr["legalRequirementId"] in related]
         elements = _applicability_elements([lr for lr in requirements if lr["legalRequirementId"] in linked])
         run.rule_elements[assessment_rule_id] = {
             (item["legalRequirementId"], item["kind"], item["index"]): item["text"] for item in elements
@@ -3138,6 +3146,11 @@ def build_root_tools(
             "applicabilityElements": elements,
             # Source locators resolve a precise ambiguity left by the structured rule packet.
             "legalSources": _legal_sources(rule, requirements, relations),
+            # Canonical API read models always carry legalSourceVersionId; partial
+            # provider-free historical adapters do not implement that read contract.
+            **({"legalContextGate": inspect_legal_context(
+                rule_set, rule, requirements, relations, client.legal_source_text,
+            )} if "legalSourceVersionId" in rule_set else {}),
         }
 
     def get_assessment_rule(
@@ -3725,6 +3738,13 @@ def build_root_tools(
                 authority = _read_assessment_rule(args.assessment_rule_id, refresh_context=False)
                 if authority.get("ok") is not True:
                     return authority
+                # Recompute legal readiness from fresh server authority on every submission.
+                # Model-provided IDs or cached notes cannot bypass missing original context.
+                legal_gate = authority.get("legalContextGate")
+                if legal_gate is not None and legal_gate["status"] == "BLOCKED":
+                    return {"ok": False, "code": "LEGAL_CONTEXT_INCOMPLETE",
+                            "issues": legal_gate["issues"],
+                            "hint": "Reload the pinned rule and resolve the reported legal-source gap. Do not infer a verdict from missing law."}
                 if run.case_revision != decision["caseRevision"]:
                     return {"ok": False, "code": "STALE_CASE_REVISION",
                             "hint": "Case authority changed while reading the rule. Reload context and rebuild the decision."}
@@ -3732,7 +3752,8 @@ def build_root_tools(
             # applicability elements and exceptions, not the investigator's summary.
             rule_context = (
                 {key: authority.get(key) for key in (
-                    "assessmentRule", "legalRequirements", "contextRelations", "applicabilityElements"
+                    "assessmentRule", "legalRequirements", "contextRelations", "applicabilityElements",
+                    "legalSources", "legalContextGate",
                 )}
                 if authority is not None else None
             )

@@ -753,16 +753,23 @@ def verify_rule_decision_proposal(
             "proposedVerdict": {
                 "applicability": applicability,
                 "compliance": compliance,
+                # Review the submitted, observable explanation, not hidden model reasoning.
+                # Keep the exact bounded text: a truncated assumption must never look complete.
+                "rationale": rationale[:8000],
+                "rationaleTruncated": len(rationale) > 8000,
                 "references": decision.get("references") or [],
                 "legalContextRefs": decision.get("legalContextRefs") or [],
                 "applicabilityBasis": [
                     {key: basis.get(key) for key in (
                         "legalRequirementId", "kind", "index", "finding", "references"
-                    )}
+                    )} | {"rationale": str(basis.get("rationale") or "")[:8000],
+                          "rationaleTruncated": len(str(basis.get("rationale") or "")) > 8000}
                     for basis in (decision.get("applicabilityBasis") or [])
                 ],
                 "criteria": [
                     {key: c.get(key) for key in ("criterionId", "outcome", "references", "gap") if key in c}
+                    | {"rationale": str(c.get("rationale") or "")[:8000],
+                       "rationaleTruncated": len(str(c.get("rationale") or "")) > 8000}
                     for c in criteria
                 ],
             },

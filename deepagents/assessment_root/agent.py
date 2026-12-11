@@ -570,11 +570,12 @@ def create_assessment_root_agent(
     root_prompt = bundle.instruction("assessment-root.system")
     researcher_prompt = researcher_prompt_for_locale(runtime_locale)
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
-    # Metering still owns the Root and researcher calls. Do not infer per-rule
-    # model review from metering; opted-in evaluations keep the governed native task.
+    # Every production (metered) decision retains independent semantic review.
+    # Offline scripted evaluations may opt in explicitly; neither arm bypasses the
+    # server pin/evidence gate, and the existing native task owns paid replay.
     semantic_judge = None
     metered_run = any(isinstance(item, UsageMeteringMiddleware) for item in governance)
-    if semantic_verification:
+    if metered_run or semantic_verification:
         from assessment_root.semantic_verifier import run_independent_semantic_verifier
         from langgraph.func import task
         from langgraph.types import interrupt
