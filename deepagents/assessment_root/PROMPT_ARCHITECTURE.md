@@ -318,3 +318,12 @@ records. No duplicate payload is stored in the artifact or sent to the model.
 Original-coordinate REPOSITORY_DOCUMENT evidence retains its locator, both
 hashes, extractor and repository identity in the same P19 ledger as other
 accepted evidence, including invalidation and canonical page recovery.
+
+The checkpoint authorization boundary uses the same runtime-owned artifact root
+and receipt verification before resuming graph execution, including records
+whose scope fields were absent from the native preview. Recovered JSON is used
+for deterministic scope validation only; the checkpoint and effective model
+history remain unchanged. Root filesystem permissions reserve native
+large_tool_results, conversation_history and blobs subtrees against model
+writes/deletion; native backend writes and bounded artifact reads remain
+available. Ordinary investigation scratch stays writable.

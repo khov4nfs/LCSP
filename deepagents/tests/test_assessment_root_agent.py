@@ -1050,6 +1050,8 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
         _call("search_code_text", {"query": "candidate"}, "oversized-source"),
         _call("read_file", {"file_path": "/.lcsp/agent/large_tool_results/oversized-source", "offset": 0, "limit": 1}, "recover"),
         _call("read_legal_source", {"document_id": "DOC-OFFLOAD", "locator": "art1"}, "oversized-legal"),
+        _call("write_file", {"file_path": "/.lcsp/agent/large_tool_results/oversized-legal", "content": "tampered"}, "deny-artifact"),
+        _call("write_file", {"file_path": "/.lcsp/agent/conversation_history/forged.md", "content": "forged"}, "deny-history"),
         _call("read_file", {"file_path": "/src/retention.py"}, "read"),
         _call("write_file", {"file_path": "/src/new.py", "content": "forbidden"}, "deny"),
         _call("write_file", {"file_path": "/.lcsp/agent/scratch.txt", "content": "scratch"}, "scratch"),
@@ -1082,6 +1084,9 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     assert not (repo / "large_tool_results").exists()
     assert "keep_days = 7" in replies["read"]
     assert "denied" in replies["deny"].lower()
+    assert "denied" in replies["deny-artifact"].lower()
+    assert "denied" in replies["deny-history"].lower()
+    assert not (repo / ".lcsp" / "agent" / "conversation_history" / "forged.md").exists()
     assert not (repo / "src" / "new.py").exists()
     assert (repo / ".lcsp" / "agent" / "scratch.txt").read_text() == "scratch"
     assert "execute" not in model.bound_tool_names[0]

@@ -48,6 +48,7 @@ from tools.common.capabilities.platform.logging import get_logger
 ROOT_INSTRUCTIONS = (Path(__file__).with_name("instructions.md")).read_text(encoding="utf-8")
 ROOT_INSTRUCTIONS_VI = (Path(__file__).with_name("instructions.vi.md")).read_text(encoding="utf-8")
 ASSESSMENT_ROOT_ROLE = "assessment-root"
+ASSESSMENT_ARTIFACT_ROOT = "/.lcsp/agent"
 # Graph tools search; governed Root tools mint accepted source references.
 _GRAPH_TOOL_NAMES = {"search_code_graph", "trace_call_path", "search_code_text", "get_repository_architecture"}
 # Repository reads that touch no governed Root state.
@@ -439,11 +440,12 @@ def root_permissions() -> list[FilesystemPermission]:
     """Business purpose: Give the Root investigation notes without granting changes to pinned source or runtime identity metadata.
 
     Business rules:
-    - Only the dedicated /.lcsp/agent/ subtree is writable; the repository marker and source remain read-only.
+    - Only user scratch within /.lcsp/agent/ is writable; native recovery artifacts, the marker and source remain read-only.
     - Native first-match rules deny reserved metadata and visible source writes; the production backend enforces the complete source-write boundary.
 
     Execution flow:
-    1. Allow scratch writes and repository reads, then deny all remaining writes.
+    1. Deny model writes to the artifact root and reserved native recovery subdirectories.
+    2. Allow other scratch writes and repository reads, then deny all remaining writes.
 
     Failure cases:
     - Native filesystem tools reject writes outside the dedicated agent subtree.
@@ -451,8 +453,15 @@ def root_permissions() -> list[FilesystemPermission]:
     Side effects:
     - Pure permission configuration; does not read or modify files.
     """
+    # Native backend operations retain direct write access; model tools cannot
+    # destroy a recoverable checkpoint by editing/deleting its offloaded history.
+    protected = [ASSESSMENT_ARTIFACT_ROOT]
+    for directory in ("large_tool_results", "conversation_history", "blobs"):
+        path = f"{ASSESSMENT_ARTIFACT_ROOT}/{directory}"
+        protected.extend((path, f"{path}/**"))
     return [
-        FilesystemPermission(["write"], ["/.lcsp/agent/**"], mode="allow"),
+        FilesystemPermission(["write"], protected, mode="deny"),
+        FilesystemPermission(["write"], [f"{ASSESSMENT_ARTIFACT_ROOT}/**"], mode="allow"),
         FilesystemPermission(["read"], ["/**"], mode="allow"),
         FilesystemPermission(["write"], ["/.lcsp/**", "/**"], mode="deny"),
     ]
@@ -616,7 +625,7 @@ def create_assessment_root_agent(
     # One native artifact root covers filesystem result/media offload and
     # conversation compaction. The default backend still enforces pinned-source
     # read-only access; RootRun keeps it directly for governed document citations.
-    agent_backend = CompositeBackend(default=run.backend, routes={}, artifacts_root="/.lcsp/agent")
+    agent_backend = CompositeBackend(default=run.backend, routes={}, artifacts_root=ASSESSMENT_ARTIFACT_ROOT)
 
     def _summary_required_pins() -> dict[str, str]:
         """Business purpose: Supply the active assessment's immutable scope pins to governed summarization.

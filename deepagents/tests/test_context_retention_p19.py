@@ -3288,3 +3288,53 @@ def test_original_document_evidence_preserved_across_compaction_and_invalidation
     foreign = direct.model_copy(update={"content": json.dumps({**record, "assessmentId": "foreign-assessment"})})
     with pytest.raises(AssertionError, match="Cross-assessment"):
         validate_pre_summarization_scope([foreign], required_pins={"assessmentId": "expected-assessment"})
+
+
+@pytest.mark.parametrize("mode", ["valid", "tampered", "missing", "foreign"])
+def test_checkpoint_resume_validates_evicted_authority_before_graph_invocation(tmp_path, mode):
+    from deepagents.middleware.filesystem import FilesystemMiddleware
+    from assessment_root.failure_reasons import NativeCheckpointAuthorizationError
+    from middleware.working_context_policy import stamp_authoritative_tool_result
+
+    raw_backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
+    backend = CompositeBackend(default=raw_backend, routes={}, artifacts_root="/.lcsp/agent")
+    # Put identity after the clipped first line so the native preview cannot
+    # prove scope. The digest authenticates bytes, not assessment ownership.
+    body = json.dumps({"ok": True, "content": "long provision " * 400,
+                       "assessmentId": "foreign-assessment" if mode == "foreign" else ASSESSMENT,
+                       "documentId": "doc-1", "locator": "art1"})
+    message = ToolMessage(name="read_legal_source", tool_call_id="resume-authority", content=body)
+    receipt = stamp_authoritative_tool_result(message, tool_name=message.name, tool_call_id=message.tool_call_id)
+    native = FilesystemMiddleware(backend=backend, tool_token_limit_before_evict=10)
+    evicted = native._intercept_large_tool_result(receipt)
+    path = tmp_path / ".lcsp/agent/large_tool_results/resume-authority"
+    assert path.is_file()
+    assert evicted.content != body
+    if mode == "tampered":
+        path.write_text(body + " ", encoding="utf-8")
+    elif mode == "missing":
+        path.unlink()
+    run = SimpleNamespace(
+        pins=dict(PINS), source_path_prefix=None, repository_set_digest=None,
+        case_revision=1, tenant_id=None, backend=raw_backend,
+    )
+    saved = SimpleNamespace(
+        config={"configurable": {"thread_id": THREAD, "checkpoint_ns": "", "checkpoint_id": "ck-native"}},
+        metadata={
+            "assessment_id": ASSESSMENT, "rule_set_version_id": PINS["ruleSetVersionId"],
+            "repository_snapshot_id": PINS["repositorySnapshotId"], "repository_commit": COMMIT,
+            "source_path_prefix": None, "assessment_root_audit_request_id": None,
+        },
+        values={"messages": [evicted]},
+    )
+    args = dict(assessment_id=ASSESSMENT, run=run,
+                claim={"assessmentId": ASSESSMENT, "resumeCheckpointId": "ck-native"},
+                audit_request_id=None, expected_thread_id=THREAD,
+                expected_checkpoint_id="ck-native", human_wait_recovery=False)
+    if mode == "valid":
+        _validate_resumed_checkpoint_scope(saved, **args)
+        assert saved.values["messages"][0] is evicted
+    else:
+        reason = "foreign scope contamination" if mode == "foreign" else "authority recovery failed"
+        with pytest.raises(NativeCheckpointAuthorizationError, match=reason):
+            _validate_resumed_checkpoint_scope(saved, **args)

@@ -151,7 +151,7 @@ def stamp_authoritative_tool_result(result: Any, *, tool_name: str, tool_call_id
     return result.model_copy(update={"artifact": artifact})
 
 
-def _authority_recovery_path(message: Any, backend: Any) -> tuple[str, str] | None:
+def _authority_recovery_path(message: Any, backend: Any, *, artifacts_root: str | None = None) -> tuple[str, str] | None:
     """Business purpose: Locate only a native-evicted governed response with a checkpointed digest.
 
     Business rules:
@@ -176,7 +176,7 @@ def _authority_recovery_path(message: Any, backend: Any) -> tuple[str, str] | No
     from deepagents.backends import CompositeBackend
     from deepagents.backends.utils import sanitize_tool_call_id
 
-    root = backend.artifacts_root if isinstance(backend, CompositeBackend) else "/"
+    root = artifacts_root if artifacts_root is not None else (backend.artifacts_root if isinstance(backend, CompositeBackend) else "/")
     path = f"{root.rstrip('/')}/large_tool_results/{sanitize_tool_call_id(message.tool_call_id)}"
     first_line = message.content.split("\n", 1)[0] if isinstance(message.content, str) else ""
     if (not message.tool_call_id or not first_line.startswith(_NATIVE_EVICTION_PREFIX)
@@ -207,11 +207,14 @@ def _verified_authority_message(message: ToolMessage, downloaded: Sequence[Any],
     return message.model_copy(update={"content": content.decode("utf-8")})
 
 
-def recover_authoritative_offloads(messages: Sequence[Any], backend: Any) -> list[Any]:
+def recover_authoritative_offloads(
+    messages: Sequence[Any], backend: Any, *, artifacts_root: str | None = None,
+) -> list[Any]:
     """Business purpose: Verify evicted authority before synchronous governed compaction.
 
     Business rules:
     - Read only receipt-bound native artifacts; leave all other messages unchanged.
+    - The explicit artifact root, when supplied by the resume boundary, is trusted runtime configuration.
     Execution flow:
     1. Resolve each receipt-bound recovery path and verify exact downloaded bytes.
     2. Return a classification-only view without modifying original messages.
@@ -222,7 +225,7 @@ def recover_authoritative_offloads(messages: Sequence[Any], backend: Any) -> lis
     """
     recovered = []
     for message in messages:
-        identity = _authority_recovery_path(message, backend)
+        identity = _authority_recovery_path(message, backend, artifacts_root=artifacts_root)
         if identity is None:
             recovered.append(message)
             continue
