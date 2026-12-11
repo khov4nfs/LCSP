@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { Injectable } from "@nestjs/common";
 import type {
   LegalDiscoveryRunState as PrismaRunState,
@@ -239,7 +241,7 @@ export class LegalDiscoveryIngestionService {
    * - Only candidates an administrator can review now count: created as PENDING_REVIEW, or promoted from FILTERED_OUT. Filtered-out, merged-only and skipped items never trigger email.
    * - Every ACTIVE administrator gets their own outbox row, so a failed send retries for that administrator only. Customers and suspended administrators get nothing.
    * - No reviewable candidates or no active administrator means no row and no error.
-   * - Rows are written in the page transaction, so the email exists exactly when the candidates do; a repeated page creates no new candidates and therefore no new rows.
+   * - Rows are written in the page transaction, so the email exists exactly when the candidates do; a repeated page creates no new candidates and therefore no new rows. The row identity is the administrator plus the set of candidates, so pages that share a request id are still each emailed.
    *
    * Execution flow:
    * 1. Return when the run produced no reviewable candidate.
@@ -268,6 +270,11 @@ export class LegalDiscoveryIngestionService {
       },
       select: { id: true },
     });
+    // Keyed by content, not by request id: two pages of one run may share a correlation id yet must each be emailed,
+    // while the same set of candidates can only ever be queued once per administrator.
+    const candidateSetDigest = createHash("sha256")
+      .update([...input.candidateIds].sort().join(","))
+      .digest("hex");
     for (const admin of admins) {
       const payload = legalDiscoveryEmailOutboxPayloadSchema.parse({
         recipientUserId: admin.id,
@@ -288,7 +295,7 @@ export class LegalDiscoveryIngestionService {
           },
           result: "NEW_CANDIDATES",
           redactionStatus: AUDIT_REDACTION_STATUSES.redacted,
-          idempotencyKey: `legal-discovery-email:${input.correlationId}:${admin.id}`,
+          idempotencyKey: `legal-discovery-email:${admin.id}:${candidateSetDigest}`,
           payload,
         }),
         tx,

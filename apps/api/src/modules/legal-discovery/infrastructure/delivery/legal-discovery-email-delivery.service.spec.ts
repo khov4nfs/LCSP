@@ -205,7 +205,7 @@ describe("LegalDiscoveryEmailDeliveryService", () => {
     expect(sent?.text).toContain("và 2 văn bản khác");
   });
 
-  it("reads only still-reviewable candidates, newest first", async () => {
+  it("reads only still-reviewable candidates, newest first with undated ones last", async () => {
     const { service, tx, findMany } = build();
     await service.deliverLegalDiscoveryEmail(message(), tx);
     expect(findMany).toHaveBeenCalledWith(
@@ -216,7 +216,10 @@ describe("LegalDiscoveryEmailDeliveryService", () => {
             LEGAL_DISCOVERY_CANDIDATE_STATUSES.pendingReview,
           ),
         },
-        orderBy: [{ issuedDate: "desc" }, { id: "asc" }],
+        orderBy: [
+          { issuedDate: { sort: "desc", nulls: "last" } },
+          { id: "asc" },
+        ],
       }),
     );
   });

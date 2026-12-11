@@ -49,7 +49,7 @@ export class LegalDiscoveryEmailDeliveryService implements LegalDiscoveryEmailDe
    * Business rules:
    * - Only an ACTIVE administrator is mailed; a suspended, demoted or deleted recipient is skipped.
    * - An administrator who turned email notifications off is skipped; the default locale is Vietnamese.
-   * - Only candidates still PENDING_REVIEW at send time are listed, newest issue date first; at most ten are shown while the subject carries the true count. If none remain the email is skipped.
+   * - Only candidates still PENDING_REVIEW at send time are listed, newest issue date first with undated ones last; at most ten are shown while the subject carries the true count. If none remain the email is skipped.
    * - The review link comes only from the configured trusted web origin, never from a request header.
    * - A skipped email completes the outbox row (no retry); only a transport failure is retried.
    *
@@ -133,7 +133,7 @@ export class LegalDiscoveryEmailDeliveryService implements LegalDiscoveryEmailDe
           LEGAL_DISCOVERY_CANDIDATE_STATUSES.pendingReview,
         ),
       },
-      orderBy: [{ issuedDate: "desc" }, { id: "asc" }],
+      orderBy: [{ issuedDate: { sort: "desc", nulls: "last" } }, { id: "asc" }],
       select: {
         id: true,
         title: true,

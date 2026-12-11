@@ -579,6 +579,28 @@ const keyOf = (number: string) =>
         }
       });
 
+      it("emails every page even when two pages share one correlation id", async () => {
+        const admin = await seedUser("admin");
+        const correlationId = randomUUID();
+        correlationIds.push(correlationId);
+        const [n1, n2] = [uniqueNumber(), uniqueNumber()];
+        const [k1, k2] = [track(n1), track(n2)];
+        for (const number of [n1, n2])
+          await service.recordPage({
+            source: SOURCE,
+            jobKind: DISCOVER,
+            candidates: [candidate({ documentNumber: number })],
+            nextCursor: "2026-12-01",
+            correlationId,
+          });
+        const mine = (await emailRows(correlationId)).filter(
+          (r) => r.recipientUserId === admin,
+        );
+        expect(mine.flatMap((r) => r.candidateIds).sort()).toEqual(
+          [await candidateId(k1), await candidateId(k2)].sort(),
+        );
+      });
+
       it("emails a filtered-out candidate that a second sighting promotes to reviewable", async () => {
         const admin = await seedUser("admin");
         const number = uniqueNumber();
