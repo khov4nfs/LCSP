@@ -256,3 +256,11 @@ records or evidence are changed. Missing, ambiguous or compacted anchors cannot
 justify projection. Historical pointer-only results are not anchors. Native summary
 and offload history remain available to the existing governed recovery flow.
 Provider token and legal-decision effects require paired live evaluation.
+
+The existing model-facing manifest and HARNESS_MODEL_REQUEST event record UTF-8
+byte counts for system instructions, the JSON tool catalog and text tool
+observations before/after request projection, including projected message count.
+These measurements deliberately exclude non-text blocks and provider serialization
+overhead. They are not provider tokens, cumulative usage or admission limits.
+The native graph regression observes both the actual model prompt and checkpoint;
+the async guard regression binds the byte measurements to the hashed receipt.

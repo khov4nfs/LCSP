@@ -4056,3 +4056,37 @@ def test_rejection_hint_names_the_repair(code, meta, expected):
     from assessment_root.tools import _failure
 
     assert expected in _failure(AssessmentApiError(422, code, meta))["hint"]
+
+
+def test_native_root_projection_preserves_checkpoint_tool_results(tmp_path):
+    """The native graph persists raw observations but only replays distinct discovery text."""
+    class DiscoveryClient(FakeClient):
+        def repository_discovery_summary(self, repository_key=None):
+            return {"available": True, "discovery": {"recordId": "record-1", "overview": "candidate source " * 100}}
+
+    client = DiscoveryClient()
+    run = _run(tmp_path, client)
+    model = RootScriptedModel(responses=[
+        _call("get_assessment_context", {}, "context-one"),
+        _call("get_assessment_context", {}, "context-two"),
+        *complete_root_messages(),
+    ])
+    saver = InMemorySaver()
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=saver, graph_tools=[])
+    config = {"configurable": {"thread_id": THREAD}}
+    agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
+
+    raw = {m.tool_call_id: json.loads(m.content) for m in agent.get_state(config).values["messages"]
+           if isinstance(m, ToolMessage) and m.name == "get_assessment_context"}
+    assert raw["context-one"]["repositoryDiscovery"] == raw["context-two"]["repositoryDiscovery"]
+    assert raw["context-two"]["repositoryDiscovery"]["discovery"]["recordId"] == "record-1"
+
+    visible = {m.tool_call_id: json.loads(m.content) for m in model.prompts[-1]
+               if isinstance(m, ToolMessage) and m.name == "get_assessment_context"}
+    assert visible["context-one"]["repositoryDiscovery"] == raw["context-one"]["repositoryDiscovery"]
+    assert visible["context-two"]["repositoryDiscovery"] == {"unchanged": True, "shownInToolCallId": "context-one"}
+    assert visible["context-two"]["coverageSummary"] == raw["context-two"]["coverageSummary"]
+    metrics = run.prompt_manifest["contextProjection"]
+    assert metrics["projectedObservationCount"] >= 1
+    assert metrics["toolObservationUtf8BytesSaved"] > 0
+    assert metrics["toolObservationUtf8BytesBefore"] - metrics["toolObservationUtf8BytesAfter"] == metrics["toolObservationUtf8BytesSaved"]

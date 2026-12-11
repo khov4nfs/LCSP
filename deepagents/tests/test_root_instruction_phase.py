@@ -138,3 +138,39 @@ def test_main_guard_receipt_hashes_the_actual_projection():
         assert receipt["rootInstructionFullSha256"] == sha256(full.encode()).hexdigest()
         assert receipt["resolvedInstructionEntriesSha256"]["assessment-root.system"] == sha256(expected.text.encode()).hexdigest()
         assert receipt["promptsSha256"]["resolved_system_message"] == sha256(expected.text.encode()).hexdigest()
+
+
+@pytest.mark.production_instruction_bundle
+@pytest.mark.asyncio
+async def test_approved_request_projection_receipt_measures_effective_bytes():
+    from evals.run_manifest import stable_hash
+    from middleware.approved_instructions import ApprovedInstructionMiddleware
+    from test_assessment_root_agent import RootScriptedModel, EXECUTION, PINS
+    from test_context_projection import discovery
+
+    receipts = []
+    original = [discovery("one"), discovery("two")]
+    guard = ApprovedInstructionMiddleware(["assessment-root.system"],
+        root_phase_provider=lambda: Phase.INVESTIGATION,
+        presentation_context=lambda: {"response_language": "vi"},
+        receipt_context=lambda: {"run_id": EXECUTION, "component": "assessment-root",
+                                 "locale": "vi", "pins": PINS},
+        receipt_sink=receipts.append)
+    request = SimpleNamespace(messages=original, tools=[], model=RootScriptedModel(responses=[]))
+    request.override = lambda **updates: SimpleNamespace(**{**vars(request), **updates})
+
+    async def capture(value):
+        return value
+
+    actual = await guard.awrap_model_call(request, capture)
+    metrics = receipts[-1]["contextProjection"]
+    assert metrics["projectedObservationCount"] == 1
+    assert metrics["toolObservationUtf8BytesBefore"] == sum(len(m.content.encode()) for m in original)
+    assert metrics["toolObservationUtf8BytesAfter"] == sum(len(m.content.encode()) for m in actual.messages[:2])
+    assert metrics["toolObservationUtf8BytesSaved"] > 0
+    assert metrics["systemInstructionUtf8Bytes"] == len(actual.system_message.content.encode())
+    assert original[1] is request.messages[1]
+    assert '"recordId": "r1"' in original[1].content
+    assert receipts[-1]["manifestSha256"] == stable_hash({
+        key: value for key, value in receipts[-1].items() if key != "manifestSha256"
+    })
