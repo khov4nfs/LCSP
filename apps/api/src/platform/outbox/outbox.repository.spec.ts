@@ -10,6 +10,7 @@ const eventPolicy = JSON.parse(
 ) as { retired: string[]; retained: string[] };
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
 import { ASSESSMENT_ROOT_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
+import { LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/legal-discovery";
 import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
   OUTBOX_STATUSES,
@@ -464,6 +465,30 @@ describe("OutboxRepository", () => {
           errorMessage: null,
         },
       });
+    });
+  });
+  describe("broker batch exclusions", () => {
+    it("never lets the broker batch pick up locally delivered email events", async () => {
+      const $queryRaw = jest
+        .fn<(...args: unknown[]) => Promise<unknown[]>>()
+        .mockResolvedValue([]);
+      const prisma = {
+        $transaction: async <T>(
+          handler: (tx: Prisma.TransactionClient) => Promise<T>,
+        ) => handler({ $queryRaw } as unknown as Prisma.TransactionClient),
+      } as unknown as PrismaService;
+
+      await new OutboxRepository(prisma).withPendingBatch(50, () =>
+        Promise.resolve(null),
+      );
+
+      const interpolated = $queryRaw.mock.calls[0]?.slice(1) ?? [];
+      expect(interpolated).toContain(
+        NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      );
+      expect(interpolated).toContain(
+        LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES.newCandidatesEmail,
+      );
     });
   });
 });

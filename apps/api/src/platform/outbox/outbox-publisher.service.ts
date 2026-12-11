@@ -17,6 +17,7 @@ import {
   OUTBOX_AUDIT_EVENT_TYPES,
   OUTBOX_STATUSES,
 } from "@lcsp/contracts/outbox";
+import { LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/legal-discovery";
 import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
   HttpException,
@@ -36,6 +37,10 @@ import { OutboxMessageEntity } from "./outbox-message.entity.js";
 import { OutboxRepository } from "./outbox.repository.js";
 import type { RabbitMqMessageHeaders } from "./rabbitmq.client.js";
 import { RabbitMqClient } from "./rabbitmq.client.js";
+import {
+  LEGAL_DISCOVERY_EMAIL_DELIVERER,
+  type LegalDiscoveryEmailDeliverer,
+} from "./legal-discovery-email-deliverer.port.js";
 import {
   NOTIFICATION_OUTBOX_DELIVERER,
   type NotificationOutboxDeliverer,
@@ -66,6 +71,9 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
     @Optional()
     @Inject(NOTIFICATION_OUTBOX_DELIVERER)
     private readonly notificationDeliverer?: NotificationOutboxDeliverer,
+    @Optional()
+    @Inject(LEGAL_DISCOVERY_EMAIL_DELIVERER)
+    private readonly legalDiscoveryDeliverer?: LegalDiscoveryEmailDeliverer,
   ) {}
 
   /**
@@ -166,6 +174,15 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
       if (this.notificationDeliverer) {
         await this.deliverHumanInputEmailBatch(
           this.notificationDeliverer,
+          batchSize,
+          maxAttempts,
+          failures,
+        );
+      }
+
+      if (this.legalDiscoveryDeliverer) {
+        await this.deliverLegalDiscoveryEmailBatch(
+          this.legalDiscoveryDeliverer,
           batchSize,
           maxAttempts,
           failures,
@@ -420,6 +437,80 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
             true,
           );
         }
+      });
+    }
+  }
+
+  /**
+   * Business purpose: Deliver due legal-discovery admin email rows outside DB transactions so slow SMTP I/O never rolls back a finalize and re-sends mail.
+   *
+   * Business rules:
+   * - One row mails one administrator, so rows are delivered individually with no coalescing; a failure retries only that row.
+   * - Rows are leased in a short claim transaction, mailed outside any transaction, then finalized in a separate short transaction.
+   *
+   * Execution flow:
+   * 1. Claim due `newCandidatesEmail` rows with the configured notification lease.
+   * 2. For each row, deliver through the legal-discovery deliverer with the read client.
+   * 3. On success mark the row published and clear its lease; on a delivery error record bounded retry/DLQ for that row and continue with the next.
+   *
+   * Failure cases:
+   * - SMTP errors run `recordDeliveryFailure` with the pre-claim attempt count; a finalize failure leaves the short lease to recover rather than recording a false SMTP failure.
+   *
+   * Side effects:
+   * - Leases and finalizes `OutboxMessage` rows and dispatches outbound SMTP email through the deliverer.
+   */
+  private async deliverLegalDiscoveryEmailBatch(
+    deliverer: LegalDiscoveryEmailDeliverer,
+    batchSize: number,
+    maxAttempts: number,
+    failures: Array<{
+      message: OutboxMessageEntity;
+      attempts: number;
+      maxAttempts: number;
+      reason: string;
+      nextAttemptAt: Date | null;
+    }>,
+  ): Promise<void> {
+    const claimLeaseMs = this.configService.get<number>(
+      "outbox.notificationClaimLeaseMs",
+      120_000,
+    );
+    const claimed = await this.outboxRepository.claimPendingBatchByEventType(
+      LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES.newCandidatesEmail,
+      batchSize,
+      claimLeaseMs,
+    );
+    if (claimed.length === 0) {
+      return;
+    }
+
+    const readClient = this.outboxRepository.getReadClient();
+    for (const message of claimed) {
+      const now = new Date();
+      try {
+        await deliverer.deliverLegalDiscoveryEmail(message, readClient);
+      } catch (error) {
+        await this.outboxRepository.inTransaction(async (tx) => {
+          await this.recordDeliveryFailure({
+            error,
+            message,
+            maxAttempts,
+            now,
+            failures,
+            tx,
+          });
+        });
+        continue;
+      }
+
+      await this.outboxRepository.inTransaction(async (tx) => {
+        await this.outboxRepository.markPublished(
+          tx,
+          message.id,
+          now,
+          false,
+          true,
+        );
       });
     }
   }
