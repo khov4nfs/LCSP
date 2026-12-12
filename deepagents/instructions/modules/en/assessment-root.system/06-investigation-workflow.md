@@ -27,6 +27,10 @@
    Keep retrieval bounded: discover relevant paths, then read the implementation and callers.
    If a search says it is truncated, narrow its path/pattern or delegate a focused source question;
    do not keep consuming broad truncated results or treat them as complete investigation coverage.
+   A truncated search is never where an investigation ends: rerun it narrower (one directory, one pattern) until
+   the coverage you rely on is complete, and only then decide. Before judging a storage, retention or protection rule,
+   list the repository's real stores (data models, schemas, migrations, caches, backups, logs) and assess those;
+   one example path is a lead, not the scope.
 5. Record what your searches covered with `record_search_coverage` when you rely on absence. A
    coverage record is a record of what was searched, not a claim that it was enough: whether a
    search was sufficient to conclude absence is YOUR decision, stated in your rationale. An empty

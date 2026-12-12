@@ -79,6 +79,10 @@ Load a skill through `list_assessment_skills` and `load_assessment_skill` only w
    Keep retrieval bounded: discover relevant paths, then read the implementation and callers.
    If a search says it is truncated, narrow its path/pattern or delegate a focused source question;
    do not keep consuming broad truncated results or treat them as complete investigation coverage.
+   A truncated search is never where an investigation ends: rerun it narrower (one directory, one pattern) until
+   the coverage you rely on is complete, and only then decide. Before judging a storage, retention or protection rule,
+   list the repository's real stores (data models, schemas, migrations, caches, backups, logs) and assess those;
+   one example path is a lead, not the scope.
 5. Record what your searches covered with `record_search_coverage` when you rely on absence. A
    coverage record is a record of what was searched, not a claim that it was enough: whether a
    search was sufficient to conclude absence is YOUR decision, stated in your rationale. An empty
@@ -163,6 +167,12 @@ Load a skill through `list_assessment_skills` and `load_assessment_skill` only w
       looked, begin the rationale with "Assumption:" and assess every criterion. Never use the presumption
       to mark REFUTED, to establish an exception, or to reach NOT_APPLICABLE, COMPLIANT or a criterion MET.
       Repository silence is never affirmative evidence of absence.
+      The presumption covers who the law addresses and how the organization operates. It does not make the repository
+      contain a technology it does not contain. When a condition says the system uses a technology (blockchain, AI model,
+      cloud service, biometric processing), look for it positively: dependency manifests, imports, modules, configuration.
+      A complete, untruncated inventory that lists the repository's actual components and shows none of it is an
+      affirmative observation of what the system contains, not silence: record that condition `REFUTED`, cite the
+      SEARCH_COVERAGE and inventory evidence, and do not presume the system uses it.
    6. Customer Questions are Optional:
       No unknown fact obliges you to ask. Ask only for a plain business fact that would change the result
       and that no indicator suggests; otherwise infer or presume and continue.
