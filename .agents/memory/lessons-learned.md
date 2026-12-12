@@ -944,3 +944,27 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root cause**: The legacy P18 scripts expected a new interrupt for deployment facts, including after an irrelevant or no-fact answer. The current question gate declines those requests.
 - **Invariant**: Keep historical fixtures and their gold scoring immutable. Check the current guard's rejection code and absence of a new persisted request, decision or report. Resume traces start at the checkpoint, so the original source search can precede the resumed trace.
 - **Verification**: Four P18 tests reproduced the mismatch before the change. All 15 P18 tests and 59 Assessment question regressions passed, with the holdout fixture matching the Git blob at HEAD.
+
+### [2026-12-12] [AGENTS/PII] Verify native model boundaries and serialized source values
+- **Context / Symptom**: Repository reads appeared raw in the backend. Native model-prompt tests showed email and known credentials were already redacted by PIIMiddleware, while phone values and escaped credential assignments needed additional coverage.
+- **Root Cause**: Reviewing only the backend missed before-model middleware. Source excerpts serialized into JSON also contain escaped quotes and line boundaries that plain-source assignment patterns can miss.
+- **Resolution & Invariant**: Trace Root and Researcher governance to the next model call. Reuse native PII middleware, detect supported phone values and serialized credential values, and redact only values while preserving source files and line coordinates.
+- **Verification**: Native read_file, content grep and reread tests cover Root and Researcher. Sync/async tool and review-input tests cover plain and JSON excerpts. Regression checks preserve ordinary numbers, dates, field names and original source.
+
+### [2026-12-12] [API/ASSESSMENT-PRIVACY] Hash public redacted exports separately from immutable originals
+- **Context / Symptom**: Model-bound PII guards did not protect all historical evidence, question, activity, report or download views. A stored report and a directly rendered PDF exposed synthetic contact values in focused tests.
+- **Root Cause**: Public projections and downloads used different sanitizer paths, while final-report loading returned verified original bytes. The old credential text regex could also consume JSON quote delimiters.
+- **Resolution & Invariant**: Verify owner and immutable original integrity first, project supported sensitive values out of public data, and hash actual export bytes. Preserve original evidence/source digests separately. Keep control-option values stable for submissions and redact display labels and history. Preserve serialized JSON separators.
+- **Verification**: Regression tests cover provenance, report hashes, immutable original payloads, public events, question views and partial exports with durable-audit failure behavior. Chromium PDF extraction confirms contact placeholders, with API and TypeScript checks passing.
+
+### [2026-12-12] [PRIVACY/CREDENTIAL-ALIASES] Check named fields at each disclosure boundary
+- **Context / Symptom**: Synthetic PAT, cookie, connection and environment-key values survived public projections and native model detectors under alternate field names.
+- **Root Cause**: Public, stream and source detectors had different alias sets; substring token matching cannot safely replace an explicit credential classifier.
+- **Resolution & Invariant**: Use explicit credential families with prefix-aware environment aliases. Preserve snapshot/paging tokens, usage counters, public keys and integrity hashes. Detect literal values without consuming source/JSON delimiters.
+- **Verification**: RED/GREEN alias matrices in API and Python, native model hook tests for short and delimiter-rich values, and negative metadata controls; no real credential required.
+
+### [2026-12-12] [PII/NUMERIC-JSON] Preserve JSON syntax when protecting numeric identifiers
+- **Context / Symptom**: New privacy rules exposed differences between source strings and numeric JSON fields; generic card detection can also recognize a bank account by coincidence.
+- **Root Cause**: Native PII redaction inserts unquoted text markers, which cannot replace JSON numeric values safely. Applying the generic card redactor first also bypassed a later numeric-field check. Basic keyword matching additionally masked harmless authentication descriptions.
+- **Resolution & Invariant**: Apply labelled/literal privacy rules first, then block supported unquoted numeric identity/account disclosures before generic card redaction. API projections quote numeric replacement markers while preserving source-string quoting. Require canonical Basic Base64 with a colon; handle Unicode escapes in named literals.
+- **Verification**: RED/GREEN tests cover order, native agent non-dispatch, JSON parsing, Unicode, and Basic prose. Native Root/Researcher, sync/async hooks, public exports and real Chromium PDF tests retain original source and integrity metadata.

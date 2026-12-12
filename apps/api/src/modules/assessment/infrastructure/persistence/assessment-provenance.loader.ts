@@ -1,3 +1,4 @@
+import { redactAssessmentPublicValue } from "../../../../platform/text/assessment-public-redaction.js";
 import { humanRequestDependenciesOf } from "./assessment-human-request-dependencies.js";
 import { factNeedViewOf } from "./assessment-fact-need.js";
 import { createHash } from "node:crypto";
@@ -36,6 +37,7 @@ export class AssessmentProvenanceLoader {
    * Business purpose: Export the complete, verifiable provenance of an Assessment for its owning customer.
    *
    * Business rules:
+   * - Public evidence and narrative values are redacted before computing the exported checksum.
    * - Only CUSTOMER may read provenance, and only for an Assessment owned by that customer; ADMIN remains metadata-only.
    * - Every record and reference must retain the same Assessment and immutable pins.
    * - A confirmed-fact reference names the decision's case revision. Its fact may originate in an earlier revision, but never after that decision.
@@ -683,7 +685,8 @@ export class AssessmentProvenanceLoader {
       notRequested: totalPinned - requested,
     };
 
-    const stableProvenancePayload = {
+    // Hash the safe read-only projection so evidence/fact/answer views and downloads agree.
+    const stableProvenancePayload = redactAssessmentPublicValue({
       schemaVersion: ASSESSMENT_PROVENANCE_SCHEMA_VERSION,
       assessmentId: assessment.id,
       name: assessment.name,
@@ -699,7 +702,7 @@ export class AssessmentProvenanceLoader {
       coverage,
       events,
       artifacts,
-    };
+    });
 
     const contentFingerprintSha256 = createHash("sha256")
       .update(JSON.stringify(stableProvenancePayload))

@@ -47,7 +47,7 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
               assessmentRuleId: "RULE-CROSS-BORDER",
               criterionIds: ["CRIT-TIA-1"],
               question:
-                "Hệ thống có chuyển dữ liệu cá nhân ra nước ngoài không?",
+                "Hệ thống có chuyển dữ liệu cá nhân ra nước ngoài không? Contact reviewer@example.com",
               unresolvedFact:
                 "Chưa xác định luồng chuyển dữ liệu xuyên biên giới.",
               decisionImpact: [
@@ -139,6 +139,8 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
       assessmentRuleId: { in: ["RULE-CROSS-BORDER"] },
     });
     expect(res.caseRevision).toBe(3);
+    // Historical authored questions can contain contact values before output redaction was enabled.
+    expect(JSON.stringify(res)).not.toContain("reviewer@example.com");
     expect(res.requests).toHaveLength(1);
     expect(res.requests[0]?.legalCitations).toHaveLength(1);
     expect(res.requests[0]?.dependencies[0]?.criterionIds).toEqual([

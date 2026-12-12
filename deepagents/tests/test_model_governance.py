@@ -20,6 +20,10 @@ def test_model_governance_redacts_standard_and_lcsp_credentials() -> None:
     assert set(pii_middleware) == {
         "email",
         "credit_card",
+        # The common governance stack also covers supported phone formats.
+        "phone_number",
+        "personal_data",
+        "numeric_personal_data",
         "github_token",
         "bearer_token",
         "aws_access_key",

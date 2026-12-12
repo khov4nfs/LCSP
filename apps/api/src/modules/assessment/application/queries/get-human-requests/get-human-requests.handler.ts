@@ -7,6 +7,7 @@ import { PrismaService } from "../../../../../infrastructure/prisma/prisma.servi
 import { humanRequestDependenciesOf } from "../../../infrastructure/persistence/assessment-human-request-dependencies.js";
 import { AssessmentHumanRequestSupport } from "../../../infrastructure/persistence/assessment-human-request-support.service.js";
 import { GetHumanRequestsQuery } from "./get-human-requests.query.js";
+import { redactAssessmentPublicValue } from "../../../../../platform/text/assessment-public-redaction.js";
 
 @QueryHandler(GetHumanRequestsQuery)
 export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQuery> {
@@ -18,6 +19,7 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
    * Business purpose: Return an owner's canonical questions with every dependent rule.
    * Business rules:
    * - Ownership is verified before exposing request and case revisions.
+   * - Historical answer and question text is privacy-projected; exact option values remain valid submission identities.
    * Execution flow:
    * 1. Authorize the owner and read the current case revision.
    * 2. Load questions, normalized dependencies and any typed FactNeed, then build the view from the stored questions and pinned citations.
@@ -49,7 +51,7 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
       return {
         caseRevision: current.caseRevision,
         requests: await Promise.all(
-          rows.map((row) => {
+          rows.map(async (row) => {
             const deps = humanRequestDependenciesOf(row);
             const byKey = new Map<string, HumanRequestLegalCitation>();
             for (const dep of deps) {
@@ -98,7 +100,16 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
                 }
               }
             }
-            return this.support.view(row, [...byKey.values()]);
+            const view = await this.support.view(row, [...byKey.values()]);
+            // Choice values are frozen control identities. Redact their labels and the read-only narrative.
+            const { choices, ...narrative } = view;
+            return {
+              ...redactAssessmentPublicValue(narrative),
+              choices: choices.map(({ value, ...choice }) => ({
+                ...redactAssessmentPublicValue(choice),
+                value,
+              })),
+            };
           }),
         ),
       };

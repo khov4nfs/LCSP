@@ -555,113 +555,137 @@ it("reloads a race winner through an owner-scoped metadata allowlist", async () 
   });
 });
 
-it("[RED][ASM-RBAC-01] returns no sensitive export bytes when business audit persistence fails", async () => {
-  const exportId = randomUUID();
-  const evidenceId = randomUUID();
-  const content = ruleAuditExportSchema.parse({
-    schemaVersion: RULE_AUDIT_EXPORT_SCHEMA_VERSION,
-    kind: RULE_AUDIT_EXPORT_KINDS.PARTIAL_SELECTED_RULE_AUDIT,
-    exportId,
-    requestId: REQUEST,
-    assessmentId: ASSESSMENT,
-    ruleSetVersionId: RULE_SET,
-    ruleSetDigest: "digest",
-    repositorySnapshotId: SNAPSHOT,
-    repositoryCommit: COMMIT,
-    requestRevision: 1,
-    requestedRuleIds: ["Rule-1"],
-    includedRuleIds: ["Rule-1"],
-    notRequestedRuleCount: 19,
-    exportedAt: "2026-11-23T00:00:00.000Z",
-    results: [
-      {
-        assessmentRuleId: "Rule-1",
-        assessmentRuleVersion: "v1",
-        decisionId: DECISION,
-        decisionRevision: 1,
-        decision: {
+it.each([false, true])(
+  "returns safe export bytes only after durable audit (available=%s)",
+  async (auditAvailable) => {
+    const exportId = randomUUID();
+    const evidenceId = randomUUID();
+    const content = ruleAuditExportSchema.parse({
+      schemaVersion: RULE_AUDIT_EXPORT_SCHEMA_VERSION,
+      kind: RULE_AUDIT_EXPORT_KINDS.PARTIAL_SELECTED_RULE_AUDIT,
+      exportId,
+      requestId: REQUEST,
+      assessmentId: ASSESSMENT,
+      ruleSetVersionId: RULE_SET,
+      ruleSetDigest: "digest",
+      repositorySnapshotId: SNAPSHOT,
+      repositoryCommit: COMMIT,
+      requestRevision: 1,
+      requestedRuleIds: ["Rule-1"],
+      includedRuleIds: ["Rule-1"],
+      notRequestedRuleCount: 19,
+      exportedAt: "2026-11-23T00:00:00.000Z",
+      results: [
+        {
           assessmentRuleId: "Rule-1",
           assessmentRuleVersion: "v1",
-          scopeId: ASSESSMENT_DECISION_SCOPE,
-          ruleSetVersionId: RULE_SET,
-          repositorySnapshotId: SNAPSHOT,
-          repositoryCommit: COMMIT,
-          caseRevision: 1,
-          legalContextRefs: [{ legalContextId: "LR-1" }],
-          applicability: RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE,
-          rationale: "The requirement does not apply to this scope.",
-          references: [
-            {
-              type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
-              evidenceId,
-            },
-          ],
-          criteria: [],
-          compliance: null,
+          decisionId: DECISION,
+          decisionRevision: 1,
+          decision: {
+            assessmentRuleId: "Rule-1",
+            assessmentRuleVersion: "v1",
+            scopeId: ASSESSMENT_DECISION_SCOPE,
+            ruleSetVersionId: RULE_SET,
+            repositorySnapshotId: SNAPSHOT,
+            repositoryCommit: COMMIT,
+            caseRevision: 1,
+            legalContextRefs: [{ legalContextId: "LR-1" }],
+            applicability: RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE,
+            rationale: "Contact reviewer@example.com at +1-202-555-0147.",
+            references: [
+              {
+                type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+                evidenceId,
+              },
+            ],
+            criteria: [],
+            compliance: null,
+          },
+          evidence: [],
+          legalBasis: {
+            concept: "Retention",
+            legalIntent: "Records must be retained.",
+            legalRequirements: [],
+          },
         },
-        evidence: [],
-        legalBasis: {
-          concept: "Retention",
-          legalIntent: "Records must be retained.",
-          legalRequirements: [],
+      ],
+    });
+    const write = jest.fn<AuditWriterService["write"]>();
+    if (auditAvailable) write.mockResolvedValue(undefined);
+    else write.mockRejectedValue(new Error("private audit database error"));
+    const findFirst = jest.fn<() => Promise<unknown>>().mockResolvedValue({
+      exportId,
+      assessmentId: ASSESSMENT,
+      requestId: REQUEST,
+      content,
+      contentSha256: sha256Hex(canonicalJson(content)),
+      request: {
+        assessmentCase: { assessment: { ownerId: OWNER } },
+      },
+    });
+    const ServiceWithAudit = AssessmentRuleAuditService as unknown as new (
+      prisma: PrismaService,
+      outbox: OutboxRepository,
+      support: AssessmentCaseSupport,
+      auditWriter: AuditWriterService,
+    ) => AssessmentRuleAuditService;
+    const service = new ServiceWithAudit(
+      {
+        assessmentRuleAuditExport: {
+          findFirst,
         },
-      },
-    ],
-  });
-  const write = jest
-    .fn<AuditWriterService["write"]>()
-    .mockRejectedValue(new Error("private audit database error"));
-  const findFirst = jest.fn<() => Promise<unknown>>().mockResolvedValue({
-    exportId,
-    assessmentId: ASSESSMENT,
-    requestId: REQUEST,
-    content,
-    contentSha256: sha256Hex(canonicalJson(content)),
-    request: {
-      assessmentCase: { assessment: { ownerId: OWNER } },
-    },
-  });
-  const ServiceWithAudit = AssessmentRuleAuditService as unknown as new (
-    prisma: PrismaService,
-    outbox: OutboxRepository,
-    support: AssessmentCaseSupport,
-    auditWriter: AuditWriterService,
-  ) => AssessmentRuleAuditService;
-  const service = new ServiceWithAudit(
-    {
-      assessmentRuleAuditExport: {
-        findFirst,
-      },
-    } as unknown as PrismaService,
-    {} as OutboxRepository,
-    {} as AssessmentCaseSupport,
-    { write } as unknown as AuditWriterService,
-  );
+      } as unknown as PrismaService,
+      {} as OutboxRepository,
+      {} as AssessmentCaseSupport,
+      { write } as unknown as AuditWriterService,
+    );
 
-  const failure = (await service
-    .downloadExport(ASSESSMENT, OWNER, "corr-download", REQUEST, exportId)
-    .catch((error: unknown) => error)) as {
-    getResponse(): unknown;
-    getStatus(): number;
-  };
-
-  expect(failure.getStatus()).toBe(503);
-  expect(JSON.stringify(failure.getResponse())).not.toContain(
-    "private audit database error",
-  );
-  expect(findFirst).toHaveBeenCalledWith(
-    expect.objectContaining({
-      where: {
+    if (auditAvailable) {
+      // The stored checksum remains authoritative; the response checksum covers the redacted copy.
+      const result = await service.downloadExport(
+        ASSESSMENT,
+        OWNER,
+        "corr-download",
+        REQUEST,
         exportId,
-        assessmentId: ASSESSMENT,
-        requestId: REQUEST,
-        request: {
-          assessmentCase: { assessment: { ownerId: OWNER } },
+      );
+      expect(result.content.toString("utf8")).not.toContain(
+        "reviewer@example.com",
+      );
+      expect(result.content.toString("utf8")).not.toContain("+1-202-555-0147");
+      expect(result.contentSha256).toBe(
+        sha256Hex(result.content.toString("utf8")),
+      );
+      expect(result.sourceArtifactSha256).toBe(
+        sha256Hex(canonicalJson(content)),
+      );
+      return;
+    }
+    const failure = (await service
+      .downloadExport(ASSESSMENT, OWNER, "corr-download", REQUEST, exportId)
+      .catch((error: unknown) => error)) as {
+      getResponse(): unknown;
+      getStatus(): number;
+    };
+
+    expect(failure.getStatus()).toBe(503);
+    expect(JSON.stringify(failure.getResponse())).not.toContain(
+      "private audit database error",
+    );
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          exportId,
+          assessmentId: ASSESSMENT,
+          requestId: REQUEST,
+          request: {
+            assessmentCase: { assessment: { ownerId: OWNER } },
+          },
         },
-      },
-    }),
-  );
-});
+      }),
+    );
+  },
+);
 
 it("versions a later Rule 9 request and reuses an unchanged accepted Rule 3 decision", async () => {
   const f = submitFixture();

@@ -257,6 +257,28 @@ async function assertFooterPagination(bytes: Buffer): Promise<void> {
 }
 
 describe("AssessmentPdfRenderer", () => {
+  it("redacts customer contacts in directly rendered report text", async () => {
+    // Cover direct renderer callers and generated narrative, beyond the stored-artifact loader.
+    const report = fixture();
+    report.ruleDetails[0].legalIntent =
+      'Contact reviewer@example.com at +1-202-555-0147. customerName = "Synthetic Customer"; passportNumber = "B1234567"; CCCD: 001090123456';
+
+    const bytes = await render(report);
+    const parser = new PDFParse({ data: bytes });
+    try {
+      const extracted = await parser.getText();
+      expect(extracted.text).not.toContain("reviewer@example.com");
+      expect(extracted.text).not.toContain("+1-202-555-0147");
+      expect(extracted.text).toContain("REDACTED_EMAIL");
+      // PDF rendering must apply the same local privacy rules as JSON exports.
+      expect(extracted.text).not.toContain("Synthetic Customer");
+      expect(extracted.text).not.toContain("B1234567");
+      expect(extracted.text).not.toContain("001090123456");
+      expect(extracted.text).toContain("REDACTED_PERSONAL_DATA");
+    } finally {
+      await parser.destroy();
+    }
+  });
   jest.setTimeout(30_000);
 
   const render = async (

@@ -157,6 +157,54 @@ describe("AssessmentReportLoader locale read projection", () => {
 
   const loader = new AssessmentReportLoader(mockPrisma, mockStorage);
 
+  it("redacts a legacy stored report and hashes the returned bytes separately from the original", async () => {
+    // Integrity is checked against immutable original bytes before creating a safe download.
+    const sensitiveReport = {
+      ...canonicalReport,
+      summary: "Contact reviewer@example.com at +1-202-555-0147.",
+    };
+    const raw = JSON.stringify(sensitiveReport);
+    const originalHash = sha256Hex(raw);
+    const privateLoader = new AssessmentReportLoader(
+      {
+        assessmentArtifact: {
+          findFirst: () =>
+            Promise.resolve({
+              ...artifactRow,
+              contentSha256: `sha256:${originalHash}`,
+              sizeBytes: Buffer.byteLength(raw),
+              storageRef: JSON.stringify({
+                artifact_id: artifactId,
+                total_size: Buffer.byteLength(raw),
+                hash: originalHash,
+                chunks: ["chunk-0"],
+              }),
+            }),
+        },
+        repositorySnapshot: { findFirst: () => Promise.resolve(null) },
+      } as unknown as PrismaService,
+      {
+        readAndReconstruct: () => Promise.resolve(raw),
+      } as unknown as ArtifactStorageService,
+    );
+    const result = await privateLoader.load({
+      assessmentId,
+      artifactId,
+      sessionUserId: userId,
+      subjectRole: AUTH_USER_ROLES.customer,
+      correlationId: "privacy-projection",
+    });
+    expect(result.content.toString("utf8")).not.toContain(
+      "reviewer@example.com",
+    );
+    expect(result.content.toString("utf8")).not.toContain("+1-202-555-0147");
+    expect(result.sourceArtifactSha256).toBe(originalHash);
+    expect(result.contentSha256).toBe(
+      sha256Hex(result.content.toString("utf8")),
+    );
+    expect(result.contentSha256).not.toBe(originalHash);
+  });
+
   it("accepts equivalent Git commit pins when persisted metadata uses uppercase hex", async () => {
     const uppercaseCommit = canonicalReport.pins.repositoryCommit.toUpperCase();
     const loader = new AssessmentReportLoader(

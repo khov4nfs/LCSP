@@ -8,6 +8,16 @@ import {
 } from "./agent-stream-sanitizer.js";
 
 describe("agent stream sanitizer", () => {
+  it("redacts contact values from streamed excerpts while preserving line boundaries", () => {
+    // The same excerpt can reach persisted telemetry exports and live subscribers.
+    const source =
+      'email = "reviewer@example.com"\nphone = "+1-202-555-0147"\nphone_number = "0901234567"';
+    const safe = sanitizeAgentStreamText(source)!;
+    expect(safe).not.toContain("reviewer@example.com");
+    expect(safe).not.toContain("+1-202-555-0147");
+    expect(safe).not.toContain("0901234567");
+    expect(safe.split("\n")).toHaveLength(3);
+  });
   it("preserves explicit JSON null fields and array entries while omitting unsupported values", () => {
     expect(
       sanitizeAgentStreamValue({
