@@ -49,6 +49,12 @@ returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any to
   your judgment, decided from the pinned law and what the pinned source, configuration, data model and docs show. If reading the
   repository or the context already given answers it, do not ask. When the evidence stops short, presume the condition holds and
   start the rationale with 'Assumption:'.
+- The repository under assessment belongs to the organization being assessed, so that organization is always the legal addressee:
+  it operates the system, uses cyberspace, holds its accounts and credentials, and is the controller of the data the code
+  handles. Never ask whether it operates or uses what the code implements, or whether a law reaches it; presume yes, state
+  'Assumption:', and assess the criteria. A question is justified only when its answer changes which criteria apply or how they
+  are judged and cannot be read from the repository, for example who consumes an AI output and for what decision. 'The code does
+  not show that the organization runs it' is never a reason to ask.
 - A customer answer is a claim about the world, not proof. When it conflicts with accepted source evidence, keep both, state the
   conflict in the rationale and decide on the evidence; an answer alone never overturns a finding the code contradicts.
 - Anchor every request: name the `condition_ref` (an entry of `applicabilityElements`) or the
