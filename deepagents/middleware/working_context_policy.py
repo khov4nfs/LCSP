@@ -174,12 +174,16 @@ def _authority_recovery_path(message: Any, backend: Any, *, artifacts_root: str 
     from deepagents.backends.utils import sanitize_tool_call_id
 
     root = artifacts_root if artifacts_root is not None else (backend.artifacts_root if isinstance(backend, CompositeBackend) else "/")
-    path = f"{root.rstrip('/')}/large_tool_results/{sanitize_tool_call_id(message.tool_call_id)}"
     first_line = message.content.split("\n", 1)[0] if isinstance(message.content, str) else ""
-    if (not message.tool_call_id or not first_line.startswith(_NATIVE_EVICTION_PREFIX)
-            or not first_line.endswith(f"was saved in the filesystem at this path: {path}")):
+    if not message.tool_call_id or not first_line.startswith(_NATIVE_EVICTION_PREFIX):
         raise AssertionError("AUTHORITY_OFFLOAD_IDENTITY_MISMATCH")
-    return path, digest
+    # Threads checkpointed before the artifact root was configured evicted under "/"; both roots are trusted runtime
+    # configuration, and the notice must still name exactly the path derived from this native tool-call identity.
+    for candidate_root in (root, "/"):
+        path = f"{candidate_root.rstrip('/')}/large_tool_results/{sanitize_tool_call_id(message.tool_call_id)}"
+        if first_line.endswith(f"was saved in the filesystem at this path: {path}"):
+            return path, digest
+    raise AssertionError("AUTHORITY_OFFLOAD_IDENTITY_MISMATCH")
 
 
 def _verified_authority_message(message: ToolMessage, downloaded: Sequence[Any], digest: str) -> ToolMessage:
