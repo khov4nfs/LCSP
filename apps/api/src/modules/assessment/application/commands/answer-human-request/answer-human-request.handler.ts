@@ -345,10 +345,14 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
         row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT ||
         row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN;
       // Preserve exact option IDs and audit values. Only free-text interpretation uses canonical text.
-      const safeAnswer = answer === null || structured ? answer : normalizeAnswerText(answer);
+      const safeAnswer =
+        answer === null || structured ? answer : normalizeAnswerText(answer);
       // Visible labels can expand text. Reject before writes rather than exceed the existing fact contract.
-      if (safeAnswer !== null && (!safeAnswer.trim() ||
-          safeAnswer.length > ASSESSMENT_DOMAIN_LIMITS.MAX_STATEMENT_LENGTH)) {
+      if (
+        safeAnswer !== null &&
+        (!safeAnswer.trim() ||
+          safeAnswer.length > ASSESSMENT_DOMAIN_LIMITS.MAX_STATEMENT_LENGTH)
+      ) {
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_ANSWER_INVALID,
           input.correlationId,

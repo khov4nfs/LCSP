@@ -294,16 +294,18 @@ describe("GetRootContextHandler locale authority", () => {
       checkpointId: null,
       resolvedFactId: null,
       // Root receives visible controls while storage and replay identity remain untouched.
-      answers: [{
-        answer: "Công ty\u202e Việt",
-        requestDigest: "a".repeat(64),
-        idempotencyKey: "answer-key-123",
-        actorId: "owner",
-        answeredAt: new Date().toISOString(),
-        caseRevision: 1,
-        requestRevision: 1,
-        doesNotKnow: false,
-      }],
+      answers: [
+        {
+          answer: "Công ty\u202e Việt",
+          requestDigest: "a".repeat(64),
+          idempotencyKey: "answer-key-123",
+          actorId: "owner",
+          answeredAt: new Date().toISOString(),
+          caseRevision: 1,
+          requestRevision: 1,
+          doesNotKnow: false,
+        },
+      ],
       dependencies: [
         { assessmentRuleId: "RULE-SELECTED", criterionIds: ["criterion-1"] },
       ],

@@ -319,11 +319,16 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
           checkpointId: row.checkpointId,
           resolvedFactId: row.resolvedFactId,
           // Project answer text only; retain identifiers and replay metadata verbatim.
-          answers: Array.isArray(row.answers) ? row.answers.map((entry) =>
-            entry && typeof entry === "object" && !Array.isArray(entry) && typeof entry.answer === "string"
-              ? { ...entry, answer: normalizeAnswerText(entry.answer) }
-              : entry,
-          ) : row.answers,
+          answers: Array.isArray(row.answers)
+            ? row.answers.map((entry) =>
+                entry &&
+                typeof entry === "object" &&
+                !Array.isArray(entry) &&
+                typeof entry.answer === "string"
+                  ? { ...entry, answer: normalizeAnswerText(entry.answer) }
+                  : entry,
+              )
+            : row.answers,
           dependencies: humanRequestDependenciesOf(row),
           ...(row.factNeed ? { factNeed: factNeedViewOf(row.factNeed) } : {}),
         })),
