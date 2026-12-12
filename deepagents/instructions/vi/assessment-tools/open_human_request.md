@@ -1,4 +1,4 @@
-Dùng lại câu trả lời Discovery. Chỉ hỏi dữ kiện nghiệp vụ còn thiếu về người dùng, luồng nghiệp vụ, cách dùng đầu ra, chủ thể hoặc việc triển khai thực tế của tính năng nếu điều đó có thể làm đổi kết quả của Assessment Rule đã chọn.
+Chỉ hỏi ngữ cảnh nghiệp vụ mà thông tin người dùng đã cung cấp và repository chưa làm rõ: về người dùng, luồng nghiệp vụ, cách dùng đầu ra, chủ thể hoặc việc triển khai thực tế của tính năng nếu điều đó có thể làm đổi kết quả của Assessment Rule đã chọn.
 
 KHI DÙNG: chỉ sau khi đã đọc mã liên quan, Assessment Rule đã pin và câu trả lời đã chấp nhận. ĐỌC: đúng điều kiện hoặc tiêu chí và lý do dữ kiện còn thiếu có thể làm đổi kết quả. TIẾP: hỏi một câu nghiệp vụ, rồi resume cùng case pin. Bỏ qua nhánh không ảnh hưởng. Chỉ hỏi dữ kiện ngoài repository nếu quyết định predicate đã chọn và khách hàng có thể biết; không xin hồ sơ hàng loạt hoặc yêu cầu diễn giải pháp luật. Câu trả lời bổ sung dữ kiện để Root đánh giá lại, không quyết định kết quả.
 
