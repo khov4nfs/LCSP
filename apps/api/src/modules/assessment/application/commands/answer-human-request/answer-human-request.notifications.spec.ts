@@ -61,10 +61,16 @@ describe("AnswerHumanRequestHandler notification lifecycle", () => {
         update: jest.fn(() => Promise.resolve({})),
       },
       assessmentEvidence: {
-        create: jest.fn(() => Promise.resolve({})),
+        // Preserve the Prisma argument shape so typed Jest assertions can inspect persisted evidence.
+        create: jest.fn((_input: { data: Record<string, unknown> }) =>
+          Promise.resolve({}),
+        ),
       },
       assessmentCaseFact: {
-        create: jest.fn(() => Promise.resolve({})),
+        // Fact writes accept data too; a zero-argument mock makes toHaveBeenCalledWith fail typechecking.
+        create: jest.fn((_input: { data: Record<string, unknown> }) =>
+          Promise.resolve({}),
+        ),
       },
       assessmentCaseFactEvidence: {
         create: jest.fn(() => Promise.resolve({})),
