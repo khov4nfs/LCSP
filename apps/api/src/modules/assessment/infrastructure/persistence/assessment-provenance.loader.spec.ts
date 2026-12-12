@@ -435,11 +435,11 @@ describe("AssessmentProvenanceLoader", () => {
     const record = buildValidRecord();
     const original =
       'email = "reviewer@example.com"\nphone_number = "0901234567"';
-    Object.assign(record.domainCase.evidence[0]!.payload, {
+    Object.assign(record.domainCase.evidence[0].payload, {
       excerpt: original,
       phone: "+1-202-555-0147",
     });
-    record.domainCase.facts[0]!.statement = "Contact reviewer@example.com";
+    record.domainCase.facts[0].statement = "Contact reviewer@example.com";
     const loader = new AssessmentProvenanceLoader({
       assessment: { findUnique: () => Promise.resolve(record) },
     } as unknown as PrismaService);
@@ -458,11 +458,11 @@ describe("AssessmentProvenanceLoader", () => {
       expect(exported).not.toContain(value);
     }
     expect(result.acceptedEvidence[0]?.contentSha256).toBe(
-      record.domainCase.evidence[0]!.contentSha256,
+      record.domainCase.evidence[0].contentSha256,
     );
     expect(result.checksumSha256).toBe(result.contentFingerprintSha256);
     expect(
-      (record.domainCase.evidence[0]!.payload as Record<string, unknown>)
+      (record.domainCase.evidence[0].payload as Record<string, unknown>)
         .excerpt,
     ).toBe(original);
   });
