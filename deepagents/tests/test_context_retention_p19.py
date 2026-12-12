@@ -1272,7 +1272,7 @@ class PidModel(BaseChatModel):
                 ("cite_repository_source", {{"path": PAYLOAD["verifiedEvidence"]["path"], "start_line": 1, "end_line": 2}}),
                 ("search_legal_source", {{"query": "filler 1"}}),
                 ("search_legal_source", {{"query": "filler 2"}}),
-                ("open_human_request", {{"assessment_rule_id": PAYLOAD["ruleIds"][0], "criterion_ids": ["C-1"], "question": "Emergency hold?", "unresolved_fact": "Hold status", "decision_impact": ["Eligibility"], "resolution_attempts": ["Checked code"]}}),
+                ("open_human_request", {{"assessment_rule_id": PAYLOAD["ruleIds"][0], "criterion_ids": ["C-1"], "question": "Does your team have an emergency hold in force?", "unresolved_fact": "Hold status", "decision_impact": ["Eligibility"], "resolution_attempts": ["Checked code"]}}),
             ]
             name, args = calls[min(self.step - 1, len(calls) - 1)]
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="", tool_calls=[{{"name": name, "args": args, "id": f"tc-p1-{{self.step}}"}}]))])

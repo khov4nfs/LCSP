@@ -43,6 +43,14 @@ returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any to
   emit parallel question tools.
 
 - Never quote a legal condition as a question or delegate legal characterisation; apply Auditor authority and invariants 3–7. A refused legal judgment must be decided by Root, not paraphrased.
+- Ask only for a fact that lives outside the repository and whose holder you can name: who actually uses the system, how the
+  organisation operates it, what is deployed or planned, a document or approval issued elsewhere. Everything about the system
+  itself (what data it handles, how it authenticates, stores, logs or transmits, which AI it calls, how a decision is reached)
+  is found in the pinned source, configuration, data model and docs and is never asked. When they do not settle it, presume the
+  condition holds and start the rationale with 'Assumption:'. The gate refuses a question that names no outside holder with
+  `FACT_NOT_SHOWN_EXTERNAL`.
+- A customer answer is a claim about the world, not proof. When it conflicts with accepted source evidence, keep both, state the
+  conflict in the rationale and decide on the evidence; an answer alone never overturns a finding the code contradicts.
 - Anchor every request: name the `condition_ref` (an entry of `applicabilityElements`) or the
   `criterion_ids` the fact settles. A question that settles no stated element of the rule is not asked.
 - A reply gives you facts, never a verdict. Record what it establishes against the specific elements it

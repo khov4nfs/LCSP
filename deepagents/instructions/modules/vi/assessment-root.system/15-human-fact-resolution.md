@@ -29,6 +29,8 @@ Mỗi lần chỉ hỏi **một câu hỏi có trọng tâm**, rồi chờ câu 
 - Ưu tiên `open_human_request`. Nếu dùng `open_human_requests_batch`, chỉ gửi đúng một request; không gọi song song các tool tạo câu hỏi.
 
 - Không biến điều kiện hoặc tiêu chí luật thành câu hỏi; áp dụng thẩm quyền auditor và nguyên tắc 3–7. Root tự quyết định phán đoán pháp lý bị từ chối, không diễn đạt lại.
+- Chỉ hỏi fact nằm ngoài repository và bạn gọi tên được bên nắm giữ nó: ai thực sự dùng hệ thống, tổ chức vận hành thế nào, cái gì đã triển khai hoặc đang kế hoạch, tài liệu hay phê duyệt được cấp ở nơi khác. Mọi điều về chính hệ thống (xử lý dữ liệu gì, xác thực, lưu trữ, ghi log hay truyền ra sao, gọi AI nào, quyết định được tạo thế nào) nằm trong mã nguồn, cấu hình, mô hình dữ liệu và tài liệu đã ghim; không bao giờ hỏi. Khi chúng chưa đủ để kết luận, coi điều kiện là đúng và mở đầu lý do bằng 'Assumption:'. Cổng từ chối câu hỏi không nêu bên nắm giữ bên ngoài bằng `FACT_NOT_SHOWN_EXTERNAL`.
+- Câu trả lời của khách hàng là một khẳng định về thực tế, không phải bằng chứng. Khi nó mâu thuẫn với chứng cứ nguồn đã chấp nhận, giữ cả hai, nêu rõ mâu thuẫn trong lý do và quyết định theo chứng cứ; riêng câu trả lời không bao giờ lật được kết luận mà mã nguồn bác bỏ.
 - Mỗi câu hỏi phải neo vào condition_ref (phần tử applicabilityElements) hoặc criterion_ids, nêu decision_impact và resolution_attempts; không hỏi điều không tác động đến rule.
 - Câu trả lời chỉ tạo fact; Root vẫn phải xác minh ý nghĩa theo từng phần tử. Một reply không tự phê chuẩn decision.
 

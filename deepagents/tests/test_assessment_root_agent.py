@@ -1381,7 +1381,7 @@ def test_root_human_batch_tool_unknown_response(tmp_path) -> None:
             {
                 "assessment_rule_id": "ER-1",
                 "criterion_ids": ["C-1"],
-                "question": "Question 1?",
+                "question": "Who is responsible for question 1?",
                 "unresolved_fact": "Fact 1",
                 "decision_impact": ["Impact 1"],
                 "resolution_attempts": ["Attempt 1"],
@@ -1390,7 +1390,7 @@ def test_root_human_batch_tool_unknown_response(tmp_path) -> None:
             {
                 "assessment_rule_id": "ER-1",
                 "criterion_ids": ["C-1"],
-                "question": "Question 2?",
+                "question": "Who is responsible for question 2?",
                 "unresolved_fact": "Fact 2",
                 "decision_impact": ["Impact 2"],
                 "resolution_attempts": ["Attempt 2"],

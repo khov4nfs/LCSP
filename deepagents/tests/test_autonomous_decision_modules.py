@@ -548,8 +548,8 @@ def test_unrelated_search_coverage_does_not_suppress_hitl_and_independent_judge_
         },
     }
     res_hitl = evaluate_hitl_necessity(
-        question="Does the system process biometric facial recognition data?",
-        unresolved_fact="Whether biometric facial recognition data is processed.",
+        question="Do your end users submit facial recognition images in production?",
+        unresolved_fact="Whether end users submit biometric facial recognition data.",
         decision_impact=["Determines biometric liveness applicability."],
         resolution_attempts=["Searched /src for biometric; 0 hits."],
         accepted_evidence=[unrelated_cov],
