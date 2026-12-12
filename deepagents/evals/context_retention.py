@@ -2242,7 +2242,7 @@ def run_p19_production_compaction_and_resume_trial(
                         {
                             "assessment_rule_id": rule_id,
                             "criterion_ids": ["C-1"],
-                            "question": "Please re-confirm with your team the emergency hold status.",
+                            "question": "Re-confirm emergency hold status.",
                             "unresolved_fact": "Emergency hold status",
                             "decision_impact": ["Eligibility"],
                             "resolution_attempts": ["Lost earlier answer after compaction"],

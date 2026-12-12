@@ -102,17 +102,3 @@ def test_material_external_business_facts_remain_eligible(question):
 def test_bulk_external_document_requests_are_rejected(question):
     result = _evaluate(question, PUBLIC_SERVICE)
     assert (result.allow_hitl, result.code) == (False, "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE")
-
-
-@pytest.mark.parametrize(
-    "question",
-    [
-        "Hiện tại, hệ thống AI/dịch vụ đang được đánh giá có xử lý dữ liệu cá nhân không?",
-        "Does the system process personal data?",
-        "Does the service encrypt stored records at rest?",
-    ],
-)
-def test_a_question_about_the_system_itself_is_investigated_not_asked(question):
-    result = _evaluate(question, "Điều 30 khoản 3")
-
-    assert (result.allow_hitl, result.code) == (False, "FACT_NOT_SHOWN_EXTERNAL")

@@ -467,7 +467,7 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
     question = {
         "assessment_rule_id": "ER-1",
         "condition_ref": condition_ref,
-        "question": f"Please ask your team to clarify the external fact for {scenario}.",
+        "question": f"Please clarify the external fact for {scenario}.",
         "unresolved_fact": f"External fact for {scenario}",
         "decision_impact": ["Resolves the decisive condition before concluding applicability"],
         "resolution_attempts": ["Checked pinned repository sources and accepted facts"],
@@ -624,7 +624,7 @@ def test_unresolved_unknown_answer_stays_open_with_no_forced_decision(tmp_path):
     question = {
         "assessment_rule_id": "ER-1",
         "condition_ref": {"legal_requirement_id": "LR-1", "kind": "APPLICABILITY_CONDITION", "index": 0},
-        "question": "Does your organization transfer personal data outside the jurisdiction?",
+        "question": "Does the system transfer personal data outside the jurisdiction?",
         "unresolved_fact": "Cross-border data transfer status",
         "decision_impact": ["Determines whether the negated condition is established"],
         "resolution_attempts": ["Checked pinned repository sources"],

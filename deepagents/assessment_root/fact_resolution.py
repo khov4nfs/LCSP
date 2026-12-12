@@ -74,20 +74,6 @@ _OPERATIONAL_MARKERS = (
     "tuyển dụng", "khách hàng", "doanh nghiệp", "thực tế",
 )
 
-# A customer may be asked only for a fact held outside the repository: who actually uses the system,
-# how an organisation operates, or what is planned. Anything that does not name such a holder is an
-# investigation task, so the allow-list below replaces an ever-growing list of forbidden questions.
-_EXTERNAL_SUBJECT_MARKERS = (
-    "user", "people", "external part", "third part", "bên thứ ba", "người dùng", "employees", "staff", "team", "reviewer", "approver", "operator",
-    "vendor", "partner", "regulator", "regulatory", "authority", "issued", "certificate", "licen",
-    "registered", "cơ quan", "giấy phép", "chứng nhận", "văn bản", "intended", "planned", "roadmap", "launch", "released",
-    "who ", "which country", "which region", "which market", "owner", "owns", "responsible",
-    "retention", "register", "how long", "how often", "bao lâu", "bao nhiêu lần", "chịu trách nhiệm", "lưu giữ",
-    "người dùng", "nhân viên", "đội ngũ", "quy trình", "chính sách", "dự định", "kế hoạch",
-    "tổ chức", "công ty", "đối tác", "nhà cung cấp", "người phê duyệt", "người xem xét",
-    "ai trong", "ai là", "thị trường", "quốc gia",
-)
-
 _TECHNICAL_MARKERS = (
     "source code", "codebase", "repository", "endpoint", "api", "schema",
     "database", "dockerfile", "docker", "kubernetes", "ci/cd", "auth",
@@ -869,11 +855,10 @@ def evaluate_hitl_necessity(
        anchored legal condition or criterion back to them.
     3. Reject outside-scope requests and check repository observability against scoped evidence.
     4. Check already-established facts via canonical proposition identity + lexical overlap.
-    5. Refuse unless the question names an actor, organisation, deployment or plan outside the repository.
-    6. Otherwise allow native HITL.
+    5. Otherwise allow native HITL.
 
     Failure cases:
-    - Outside-scope, delegated, non-material, repo-observable, duplicate and not-shown-external requests are refused.
+    - Outside-scope, delegated, non-material, repo-observable, and duplicate requests are refused.
 
     Side effects:
     - None: pure necessity evaluation.
@@ -1046,24 +1031,6 @@ def evaluate_hitl_necessity(
                 reason="An equivalent ACCEPTED fact or resolved FactNeed already establishes this proposition.",
                 matched_fact=match,
             )
-
-    # Default deny: a question is asked only when it names who or what outside the repository holds the fact.
-    # A fact about the system's own data, code, behaviour or classification is found by investigating.
-    lowered_combined = combined.lower()
-    if category != FACT_CATEGORIES["OPERATIONAL"] and not _has_category_marker(
-        lowered_combined, _EXTERNAL_SUBJECT_MARKERS
-    ):
-        return HITLNecessityResult(
-            allow_hitl=False,
-            disposition="INVESTIGATE_FURTHER",
-            code="FACT_NOT_SHOWN_EXTERNAL",
-            reason=(
-                "Ask the customer only for a fact that lives outside the repository: who actually uses the system, "
-                "how the organisation operates it, what is deployed or planned. This question names no such holder. "
-                "Settle it from the pinned source, configuration, data model and docs instead; when they do not "
-                "settle it, presume the condition holds and start the rationale with 'Assumption:'."
-            ),
-        )
 
     return HITLNecessityResult(
         allow_hitl=True,
