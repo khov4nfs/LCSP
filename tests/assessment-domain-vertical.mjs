@@ -321,34 +321,6 @@ const runtime = (assessmentId, route, opts) =>
 const customerHttp = (method, route, token, body) =>
   http(method, route, { body, token, worker: false });
 
-// This Root vertical deliberately uses an unavailable pre-scope scanner and a
-// local scripted Root repository. Settle Discovery through its real lease
-// protocol so Root exercises the supported fallback, not a bypass of admission.
-async function settleFixtureDiscovery(assessmentId, token) {
-  const route = `/assessments/${assessmentId}/discovery-runs/latest`;
-  const latest = await customerHttp("GET", route, token);
-  eq(latest.status, 200, JSON.stringify(latest.body));
-  ok(latest.body.data.available, "setup automatically enqueues Discovery");
-  eq(latest.body.data.runs.length, 1, "one pinned repository scan");
-  const [run] = latest.body.data.runs;
-  eq(run.status, "QUEUED");
-  const workerRoute = `/internal/assessment-discovery/${assessmentId}/runs/${run.runId}`;
-  const claim = await http("POST", `${workerRoute}/claim`);
-  eq(claim.status, 200, JSON.stringify(claim.body));
-  eq(claim.body.data.alreadyCompleted, false);
-  const failed = await http("POST", `${workerRoute}/fail`, {
-    body: {
-      leaseToken: claim.body.data.leaseToken,
-      errorCode: "VERTICAL_FIXTURE_SCANNER_UNAVAILABLE",
-    },
-  });
-  eq(failed.status, 200, JSON.stringify(failed.body));
-  const settled = await customerHttp("GET", route, token);
-  eq(settled.status, 200, JSON.stringify(settled.body));
-  eq(settled.body.data.runs[0].status, "FAILED");
-  eq(settled.body.data.runs[0].discovery.available, false);
-}
-
 try {
   logPhase("DATABASE_AND_API_READY", "COMPLETE");
   // ---- compliance rule set P1 (legalSource A) through the real COMPLIANCE_RULE_SET path ---------------------------------
@@ -600,10 +572,6 @@ try {
       owner.token,
       fullAuditRequest,
     );
-    const blockedAudit = await submitFullAudit();
-    eq(blockedAudit.status, 409, JSON.stringify(blockedAudit.body));
-    eq(blockedAudit.body.problem.code, "ASSESSMENT_EXECUTION_LEASE_HELD");
-    await settleFixtureDiscovery(A.id, owner.token);
     const audit = await submitFullAudit();
     eq(audit.status, 201, JSON.stringify(audit.body));
     eq(audit.body.data.requested, ruleCount);
@@ -947,7 +915,6 @@ try {
       owner.token,
     );
     eq(selectedSetup.status, 201, JSON.stringify(selectedSetup.body));
-    await settleFixtureDiscovery(selectedAssessment.id, owner.token);
     const selectedCatalog = await customerHttp(
       "GET",
       `/assessments/${selectedAssessment.id}/rules?offset=0&limit=100`,
@@ -1465,7 +1432,6 @@ try {
       ).status,
       201,
     );
-    await settleFixtureDiscovery(completedByRoot.id, owner.token);
     const terminalCatalog = await customerHttp(
       "GET",
       `/assessments/${completedByRoot.id}/rules?offset=0&limit=100`,
