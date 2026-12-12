@@ -541,6 +541,11 @@ jobs:
         working-directory: deepagents
     steps:
       - uses: actions/checkout@v4
+        with:
+          # tests/test_instruction_repair_r3.py verifies release evidence against
+          # immutable historical Git objects (`git show <sha>:path`), which a
+          # shallow clone does not contain.
+          fetch-depth: 0
 
       # Bind checkpoint fixtures to the PostgreSQL service port allocated for this matrix job.
       - name: Configure isolated Python service endpoints

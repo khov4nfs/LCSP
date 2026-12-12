@@ -2,6 +2,7 @@ import { jest } from "@jest/globals";
 import { AUDIT_DECISIONS, AUDIT_RESOURCE_TYPES } from "@lcsp/contracts/audit";
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
 import { ASSESSMENT_DISCOVERY_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
+import { LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/legal-discovery";
 import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
   GITHUB_INTEGRATION_ERROR_CODES,
@@ -22,6 +23,7 @@ import type { Prisma } from "@prisma/client";
 
 import type { AuditWriterService } from "../audit/audit-writer.service.js";
 import { authorizationDecisionKey } from "../rbac/authorization-decision-key.js";
+import type { LegalDiscoveryEmailDeliverer } from "./legal-discovery-email-deliverer.port.js";
 import type { NotificationOutboxDeliverer } from "./notification-outbox-deliverer.port.js";
 import { OutboxMessageEntity } from "./outbox-message.entity.js";
 import { OutboxPublisherService } from "./outbox-publisher.service.js";
@@ -1204,5 +1206,156 @@ describe("OutboxPublisherService", () => {
       expect.any(Date),
       expect.any(Date),
     );
+  });
+  describe("legal discovery admin email rows", () => {
+    const makeEmailMessage = (id: string) =>
+      makeMessage({
+        id,
+        aggregateType: OUTBOX_AGGREGATE_TYPES.legalSource,
+        aggregateId: "CONG_BAO",
+        eventType: LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES.newCandidatesEmail,
+        payload: {
+          recipientUserId: `user-${id}`,
+          source: "CONG_BAO",
+          candidateIds: ["c1"],
+          correlationId: `corr-${id}`,
+        },
+      });
+
+    function build(options: {
+      messages: OutboxMessageEntity[];
+      deliver: LegalDiscoveryEmailDeliverer["deliverLegalDiscoveryEmail"];
+      withDeliverer?: boolean;
+    }) {
+      const readClient = {
+        marker: "read",
+      } as unknown as Prisma.TransactionClient;
+      const finalizeTx = {
+        marker: "fin",
+      } as unknown as Prisma.TransactionClient;
+      const claim = jest
+        .fn<ClaimPendingBatchByEventTypeFn>()
+        .mockImplementation((eventType) =>
+          Promise.resolve(
+            eventType === LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES.newCandidatesEmail
+              ? options.messages
+              : [],
+          ),
+        );
+      const markPublished = jest.fn<MarkPublishedFn>().mockResolvedValue();
+      const markFailure = jest.fn<MarkFailureFn>().mockResolvedValue(undefined);
+      const hitl = jest
+        .fn<NotificationOutboxDeliverer["deliverHumanInputEmail"]>()
+        .mockResolvedValue(undefined);
+      const service = new OutboxPublisherService(
+        makeOutboxRepository({
+          withPendingBatch: jest
+            .fn<WithPendingBatchFn>()
+            .mockResolvedValue(null),
+          claimPendingBatchByEventType: claim,
+          getReadClient: jest.fn<GetReadClientFn>().mockReturnValue(readClient),
+          inTransaction: jest
+            .fn<InTransactionFn>()
+            .mockImplementation((handler) => handler(finalizeTx)),
+          markPublished,
+          markFailure,
+        }),
+        makeRabbitMqClient({
+          ensureConnected: jest
+            .fn<EnsureConnectedFn>()
+            .mockResolvedValue(undefined),
+        }),
+        makeConfigService({}),
+        makeAuditWriter(),
+        { deliverHumanInputEmail: hitl },
+        options.withDeliverer === false
+          ? undefined
+          : { deliverLegalDiscoveryEmail: options.deliver },
+      );
+      return {
+        service,
+        claim,
+        markPublished,
+        markFailure,
+        hitl,
+        readClient,
+        finalizeTx,
+      };
+    }
+
+    it("delivers a claimed row through the deliverer and marks it published with clearLease", async () => {
+      const msg = makeEmailMessage("e1");
+      const deliver = jest
+        .fn<LegalDiscoveryEmailDeliverer["deliverLegalDiscoveryEmail"]>()
+        .mockResolvedValue(undefined);
+      const t = build({ messages: [msg], deliver });
+
+      await t.service.poll();
+
+      expect(t.claim).toHaveBeenCalledWith(
+        LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES.newCandidatesEmail,
+        50,
+        expect.any(Number),
+      );
+      expect(deliver).toHaveBeenCalledWith(msg, t.readClient);
+      expect(t.markPublished).toHaveBeenCalledWith(
+        t.finalizeTx,
+        "e1",
+        expect.any(Date),
+        false,
+        true,
+      );
+    });
+
+    it("retries only the failing recipient's row and still delivers the next one", async () => {
+      const first = makeEmailMessage("e1");
+      const second = makeEmailMessage("e2");
+      const deliver = jest
+        .fn<LegalDiscoveryEmailDeliverer["deliverLegalDiscoveryEmail"]>()
+        .mockRejectedValueOnce(new Error("SMTP ETIMEDOUT"))
+        .mockResolvedValueOnce(undefined);
+      const t = build({ messages: [first, second], deliver });
+
+      await t.service.poll();
+
+      expect(deliver).toHaveBeenCalledTimes(2);
+      expect(t.markFailure).toHaveBeenCalledTimes(1);
+      expect(t.markFailure.mock.calls[0]?.[0]).toBe(t.finalizeTx);
+      expect(t.markFailure.mock.calls[0]?.[1]).toBe("e1");
+      expect(t.markPublished).toHaveBeenCalledTimes(1);
+      expect(t.markPublished).toHaveBeenCalledWith(
+        t.finalizeTx,
+        "e2",
+        expect.any(Date),
+        false,
+        true,
+      );
+    });
+
+    it("skips the batch when no deliverer is provided", async () => {
+      const deliver =
+        jest.fn<LegalDiscoveryEmailDeliverer["deliverLegalDiscoveryEmail"]>();
+      const t = build({ messages: [], deliver, withDeliverer: false });
+
+      await t.service.poll();
+
+      expect(t.claim).not.toHaveBeenCalledWith(
+        LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES.newCandidatesEmail,
+        expect.anything(),
+        expect.anything(),
+      );
+      expect(deliver).not.toHaveBeenCalled();
+    });
+
+    it("leaves HITL routing untouched: only humanInputEmail rows reach the HITL deliverer", async () => {
+      const deliver = jest
+        .fn<LegalDiscoveryEmailDeliverer["deliverLegalDiscoveryEmail"]>()
+        .mockResolvedValue(undefined);
+      const t = build({ messages: [makeEmailMessage("e1")], deliver });
+
+      await t.service.poll();
+
+      expect(t.hitl).not.toHaveBeenCalled();
+    });
   });
 });

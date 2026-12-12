@@ -41,7 +41,7 @@ would pollute the single open DRAFT and block manual work.
   path where an unreviewed document reaches the ACTIVE corpus.
 - Not a general crawler. No arbitrary URL crawling or bulk scraping; only the two configured sources.
 - Deferred, not built now: weekly full-corpus reconciliation, unresolved-reference re-checks,
-  "effective date upcoming" alerts, email/push notification of new candidates (v1 is in-app list and count).
+  "effective date upcoming" alerts, push notification of new candidates (v1 is in-app list and count; the admin email for new candidates is specified in `2026-12-11-legal-discovery-admin-email-design.md`).
 
 ## Constraints
 
