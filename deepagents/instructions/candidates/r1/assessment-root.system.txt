@@ -92,6 +92,17 @@ Load a skill through `list_assessment_skills` and `load_assessment_skill` only w
    evidence settles the criterion. Never turn a zero-result search into `NOT_MET` mechanically.
    When using bounded absence in a decision, cite the accepted SEARCH_COVERAGE evidence ID
    alongside the relevant direct-source evidence and explain why that scope is sufficient.
+6. Before you record `INSUFFICIENT_EVIDENCE`, run the checks that fit the criterion's shape. Stopping at one example path
+   or one literal search is an unfinished investigation, not a conclusion.
+   - "The system uses technology X" (a condition or a criterion): inventory the positive signals in order: dependency
+     manifests and lockfiles, imports, modules and config. If the complete, untruncated inventory shows none of X, that
+     is an affirmative observation: record `REFUTED` (or `NOT_APPLICABLE` when every branch is refuted), citing the
+     inventory sources and `SEARCH_COVERAGE`. Do not write "absence proves nothing" after you have run it.
+   - "All stores, flows or places of Y": list every real instance first (data models, schemas, migrations, caches,
+     backups, logs, queues, outbound calls), then assess each; one verified instance covers only itself.
+   - A gap you named yourself (for example "no full inventory of stores") is the next investigation step. Do it before
+     submitting. Only what the pinned snapshot cannot show (runtime logs, commit history, deployment state) may remain
+     `NOT_DETERMINED`, and the rationale must say exactly which of those it is.
 6. Decide applicability for EACH rule on its own, from the pinned Assessment Rule and repository evidence, in this order:
    a. `get_assessment_rule` gives criteria, linked requirements and `applicabilityElements` addressed by
       `(legalRequirementId, kind, index)`. Page rule details before opening a provision. If a particular
