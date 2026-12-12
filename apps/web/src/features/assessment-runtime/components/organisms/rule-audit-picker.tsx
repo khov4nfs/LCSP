@@ -1,4 +1,7 @@
 "use client";
+import { skipToken, useQuery } from "@tanstack/react-query";
+import type { AssessmentRuntimeControlResult } from "@lcsp/contracts/evidence";
+import { ASSESSMENT_RUNTIME_CONTROL_STATES } from "@lcsp/contracts/evidence";
 import { LoadingText } from "@/components/atoms/loading-text";
 import { PANEL_STATES, PanelState } from "@/components/molecules/panel-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -119,6 +122,14 @@ export function RuleAuditPicker({
   onViewProgress?: () => void;
   onOpenTopUpModal?: () => void;
 }) {
+  // A resume the control channel already acknowledged is no longer "paused", so the run card agrees with the header badge.
+  const resumeRequested =
+    // Subscribe to the header's control cache entry without issuing a second request.
+    useQuery<AssessmentRuntimeControlResult>({
+      queryKey: ["assessment-runtime-control", assessmentId],
+      queryFn: skipToken,
+    }).data?.state === ASSESSMENT_RUNTIME_CONTROL_STATES.resumeRequested;
+  const effectivelyPaused = paused && !resumeRequested;
   // Start wallet polling/invalidation observation lazily once blocked so unclicked catalog mounts emit zero billing requests.
   const [blockedWalletSnapshot, setBlockedWalletSnapshot] = useState<{
     snapshot: ReturnType<typeof useBillingWalletQuery>["data"];
@@ -689,7 +700,7 @@ export function RuleAuditPicker({
           })}
           // Disable per-rule and header retry controls while either submission or retry is in flight.
           retrying={retry.isPending || submit.isPending}
-          paused={paused}
+          paused={effectivelyPaused}
           onReviewResult={(ruleId) => onViewFindings?.(ruleId)}
           // Why: Wire per-rule Retry directly to SELECTED_RULES with `[ruleId]` so restoring a single failed rule never re-runs completed siblings.
           // How: Guard by `canStart` so an active run cannot double-submit while failed/completed/cancelled runs dispatch immediately.
