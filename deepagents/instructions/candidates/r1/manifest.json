@@ -25,9 +25,9 @@
       "sourceId": "assessment-root.system",
       "vietnameseSourcePath": "assessment_root/instructions.vi.md",
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
-      "vietnameseSourceSha256": "66709a7c1762c330f26a2b47e27a411d819b9c0a3d0cca482a02741a073f4c27",
+      "vietnameseSourceSha256": "81bb4d9f90fba48f3a34c98db5125c4f75a1beaefbef445b6f33d9d7fd14a40e",
       "englishRuntimePath": "instructions/candidates/r1/assessment-root.system.txt",
-      "englishRuntimeSha256": "f0611554c484fae48314f4468c1ef17e8039da3c8068808a19f5be1de91cd3b5"
+      "englishRuntimeSha256": "ab32e8094dd865606dbd56501f6b54851ef8a5d0274df4daf4439b378a3ccf30"
     },
     {
       "sourceId": "assessment-tool.accept_case_fact.guidance",
