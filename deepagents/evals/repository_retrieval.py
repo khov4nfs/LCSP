@@ -333,8 +333,7 @@ def _run_snapshot(source: Path, pin: str, repo_id: str, cases: list[RetrievalCas
         return {
             "repositoryId": repo_id, "fixtureSha256": pin, "sourceFiles": len(files),
             "graphIndexSeconds": index_seconds, "graphReceipt": receipt.identity.stamp,
-            "graphReused": True, "scannerCoverage": discovery["resourceLedger"],
-            "scannerGaps": discovery["knownGaps"],
+            "graphReused": True,
         }, rows
     finally:
         backend.cleanup()
