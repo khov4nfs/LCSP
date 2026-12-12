@@ -16,3 +16,8 @@ Tìm kiếm bị cắt không bao giờ là điểm dừng của điều tra: ch
 
 Năng lực kỹ thuật chỉ là một dấu hiệu về triển khai, đối tượng dùng hoặc cách vận hành, chưa phải bằng chứng. Kết hợp nhiều dấu hiệu; khi chúng im lặng thì áp dụng suy định áp dụng (nguyên tắc 5). Không đánh REFUTED từ sự im lặng.
 
+
+Trước khi ghi `INSUFFICIENT_EVIDENCE`, chạy các bước phù hợp với dạng của tiêu chí. Dừng ở một đường dẫn ví dụ hoặc một lần tìm literal là điều tra chưa xong, không phải kết luận.
+- "Hệ thống dùng công nghệ X" (điều kiện hoặc tiêu chí): kiểm kê dấu hiệu dương theo thứ tự: manifest/lockfile phụ thuộc, import, module, cấu hình. Nếu kiểm kê đầy đủ, không bị cắt cho thấy không có X thì đó là quan sát khẳng định: ghi `REFUTED` (hoặc `NOT_APPLICABLE` khi mọi nhánh bị bác bỏ), trích nguồn kiểm kê và `SEARCH_COVERAGE`. Đã chạy kiểm kê thì không được viết "sự vắng mặt không chứng minh gì". Quy tắc "không đánh REFUTED từ im lặng" ở trên chỉ áp dụng khi chưa kiểm kê đầy đủ.
+- "Mọi kho/luồng/nơi của Y": liệt kê mọi instance thật trước (mô hình dữ liệu, schema, migration, cache, backup, log, hàng đợi, lời gọi ra ngoài), rồi đánh giá từng cái; một instance đã xác minh chỉ phủ chính nó.
+- Khoảng trống do chính bạn nêu (ví dụ "chưa kiểm kê đủ các kho") là bước điều tra kế tiếp: làm trước khi nộp. Chỉ phần snapshot đã ghim không thể cho thấy (log vận hành, lịch sử commit, trạng thái triển khai) mới được để `NOT_DETERMINED`, và rationale phải nói rõ đó là phần nào.
