@@ -23,6 +23,7 @@ import {
   AuthDecision as PrismaAuthDecision,
   AuthPrimaryEmailAddressPolicy as PrismaAuthPrimaryEmailAddressPolicy,
   AuthUserRole as PrismaAuthUserRole,
+  UserAccessStatus as PrismaUserAccessStatus,
   BillingReconciliationState as PrismaBillingReconciliationState,
   CreditLedgerSource as PrismaCreditLedgerSource,
   CustomerTariffDraftStatus as PrismaCustomerTariffDraftStatus,
@@ -58,9 +59,11 @@ import {
   AUTH_BACKUP_EMAIL_POLICIES,
   AUTH_PRIMARY_EMAIL_ADDRESS_POLICIES,
   AUTH_USER_ROLES,
+  USER_ACCESS_STATUSES,
   type AuthBackupEmailPolicy,
   type AuthPrimaryEmailAddressPolicy,
   type AuthUserRole,
+  type UserAccessStatus,
 } from "@lcsp/contracts/auth";
 
 import {
@@ -176,6 +179,11 @@ const AUTH_USER_ROLE_TO_PRISMA = {
   [AUTH_USER_ROLES.admin]: PrismaAuthUserRole.ADMIN,
   [AUTH_USER_ROLES.customer]: PrismaAuthUserRole.CUSTOMER,
 } as const satisfies Record<AuthUserRole, PrismaAuthUserRole>;
+
+const USER_ACCESS_STATUS_TO_PRISMA = {
+  [USER_ACCESS_STATUSES.active]: PrismaUserAccessStatus.ACTIVE,
+  [USER_ACCESS_STATUSES.suspended]: PrismaUserAccessStatus.SUSPENDED,
+} as const satisfies Record<UserAccessStatus, PrismaUserAccessStatus>;
 
 const PRISMA_AUTH_USER_ROLE_TO_CONTRACT = {
   [PrismaAuthUserRole.ADMIN]: AUTH_USER_ROLES.admin,
@@ -491,6 +499,12 @@ export function toPrismaAuditExportStatus(
 
 export function toPrismaAuthUserRole(role: AuthUserRole): PrismaAuthUserRole {
   return AUTH_USER_ROLE_TO_PRISMA[role];
+}
+
+export function toPrismaUserAccessStatus(
+  status: UserAccessStatus,
+): PrismaUserAccessStatus {
+  return USER_ACCESS_STATUS_TO_PRISMA[status];
 }
 
 export function fromPrismaAuthUserRole(role: PrismaAuthUserRole): AuthUserRole {

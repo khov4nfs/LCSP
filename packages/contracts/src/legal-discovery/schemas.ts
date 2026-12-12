@@ -241,3 +241,14 @@ export const libraryDocumentsQuerySchema = z.strictObject({
   source: sourceSchema,
 });
 export type LibraryDocumentsQuery = z.infer<typeof libraryDocumentsQuerySchema>;
+
+/** Outbox payload for the per-administrator "new legal documents to review" email; opaque ids only, never titles. */
+export const legalDiscoveryEmailOutboxPayloadSchema = z.object({
+  recipientUserId: z.string().min(1),
+  source: sourceSchema,
+  candidateIds: z.array(z.string().min(1)).min(1),
+  correlationId: z.string().min(1),
+});
+export type LegalDiscoveryEmailOutboxPayload = z.infer<
+  typeof legalDiscoveryEmailOutboxPayloadSchema
+>;

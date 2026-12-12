@@ -81,6 +81,7 @@ async function problemOf(promise: Promise<unknown>) {
         prisma,
         audit,
         backfill,
+        outbox as never,
       );
       return { backfill, ingestion, outbox };
     };
