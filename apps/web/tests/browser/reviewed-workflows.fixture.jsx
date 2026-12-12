@@ -13,6 +13,8 @@ import grouping from "../../src/public/assets/mocks/rule-grouping-review.json";
 import details from "../../src/public/assets/mocks/localized-assessment-detail.json";
 import reports from "../../src/public/assets/mocks/localized-assessment-wire.json";
 import artifact from "../../src/public/assets/mocks/reviewed-report-browser.json";
+import hiddenControls from "../../src/public/assets/mocks/hitl-hidden-controls.json";
+import { HumanAnswerExchange } from "../../src/features/assessment-runtime/components/molecules/human-answer-exchange";
 const id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -77,9 +79,12 @@ globalThis.fetch = async (input, init) => {
   }
   if (url.endsWith("/report")) {
     state.reportReads += 1;
+    // Mutate a copy only so normal browser fixtures retain their original report narrative.
+    const report = structuredClone(reports.reports["ASSESSMENT_FINAL_REPORT_V2:vi"]);
+    if (location.pathname === "/hidden-report") report.ruleDetails[0].legalIntent = hiddenControls.reportNarrative;
     return Response.json({
       ok: true,
-      data: reports.reports["ASSESSMENT_FINAL_REPORT_V2:vi"],
+      data: report,
     });
   }
   const detail = structuredClone(details.vi);
@@ -92,6 +97,11 @@ createRoot(document.getElementById("root")).render(
     <QueryClientProvider client={client}>
       {pathname === "/preparation" ? (
         <PreparationFixture />
+      ) : pathname === "/hidden-report" ? (
+        <>
+          <HumanAnswerExchange exchange={hiddenControls} />
+          <AssessmentReportView assessmentId={id} />
+        </>
       ) : pathname === "/report" ? (
         <AssessmentReportView assessmentId={id} />
       ) : (

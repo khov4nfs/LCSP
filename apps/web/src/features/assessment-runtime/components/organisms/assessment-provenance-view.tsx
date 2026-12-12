@@ -1,5 +1,8 @@
 "use client";
 
+// Reveal controls only in rendered text so stored content and action identities stay intact.
+import { revealHiddenText } from "@lcsp/contracts/shared";
+
 import Link from "next/link";
 import {
   ArrowLeftIcon,
@@ -169,7 +172,7 @@ export function AssessmentProvenanceView({
             {backLink}
             <div>
               <h1 className="text-xl font-semibold tracking-tight">
-                {data.name}
+                {revealHiddenText(data.name)}
               </h1>
               <p className="text-xs text-muted-foreground">
                 {copy("provenance.title")}
@@ -203,7 +206,7 @@ export function AssessmentProvenanceView({
                 </CardTitle>
                 {data.pins?.pinnedAt ? (
                   <span className="text-xs text-muted-foreground">
-                    Pinned At: {new Date(data.pins.pinnedAt).toLocaleString()}
+                    Pinned At: {revealHiddenText(new Date(data.pins.pinnedAt).toLocaleString())}
                   </span>
                 ) : null}
               </div>
@@ -220,15 +223,15 @@ export function AssessmentProvenanceView({
                       className="space-y-1.5 rounded-lg border border-border/70 bg-muted/20 p-3"
                     >
                       <div className="font-medium text-foreground">
-                        {repository.repositoryKey} ·{" "}
-                        {repository.repositoryFullName}
+                        {revealHiddenText(repository.repositoryKey)} ·{revealHiddenText(" ")}
+                        {revealHiddenText(repository.repositoryFullName)}
                       </div>
                       <dl className="grid gap-1 text-xs">
                         <div className="flex flex-wrap items-baseline gap-1.5">
                           <dt className="font-medium text-muted-foreground">Commit:</dt>
                           <dd>
                             <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground break-all">
-                              {repository.repositoryCommit}
+                              {revealHiddenText(repository.repositoryCommit)}
                             </code>
                           </dd>
                         </div>
@@ -236,7 +239,7 @@ export function AssessmentProvenanceView({
                           <div className="flex flex-wrap items-baseline gap-1.5">
                             <dt className="font-medium text-muted-foreground">Path:</dt>
                             <dd className="font-mono break-all">
-                              {repository.sourcePathPrefix}
+                              {revealHiddenText(repository.sourcePathPrefix)}
                             </dd>
                           </div>
                         ) : null}
@@ -247,10 +250,10 @@ export function AssessmentProvenanceView({
               ) : (
                 <dl className="space-y-1.5">
                   <div>
-                    <dt className="inline font-medium text-foreground">Commit:</dt>{" "}
+                    <dt className="inline font-medium text-foreground">Commit:</dt>{revealHiddenText(" ")}
                     <dd className="inline">
                       <code className="font-mono text-foreground">
-                        {data.pins?.repositoryCommit ?? "N/A"}
+                        {revealHiddenText(data.pins?.repositoryCommit ?? "N/A")}
                       </code>
                     </dd>
                   </div>
@@ -272,11 +275,11 @@ export function AssessmentProvenanceView({
                     Legal Source Version
                   </dt>
                   <dd className="font-medium text-foreground">
-                    {data.pins?.ruleSet?.legalSourceVersion
+                    {revealHiddenText(data.pins?.ruleSet?.legalSourceVersion
                       ? legalLibraryVersionLabel(
                           data.pins.ruleSet.legalSourceVersion,
                         )
-                      : "N/A"}
+                      : "N/A")}
                   </dd>
                 </div>
                 <div className="space-y-0.5">
@@ -296,8 +299,8 @@ export function AssessmentProvenanceView({
                       {copy("context.selectedProgressValue", {
                         done: scope.ready,
                         total: scope.requested,
-                      })}{" "}
-                      ·{" "}
+                      })}{revealHiddenText(" ")}
+                      ·{revealHiddenText(" ")}
                       {copy("ruleAudit.notRequested", {
                         count: scope.notRequested,
                       })}
@@ -322,7 +325,7 @@ export function AssessmentProvenanceView({
               {copy("provenance.lineage")}
             </span>
             <Badge variant="secondary" className="mt-0.5">
-              {formatProvenanceExecutionState(data.runtime?.executionState)}
+              {revealHiddenText(formatProvenanceExecutionState(data.runtime?.executionState))}
             </Badge>
           </div>
           <div>
@@ -353,28 +356,28 @@ export function AssessmentProvenanceView({
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
                     <CardTitle className="text-sm font-medium">
-                      {hr.question}
+                      {revealHiddenText(hr.question)}
                     </CardTitle>
                     <Badge
                       variant={hr.status === "RESOLVED" ? "default" : "outline"}
                     >
-                      {formatProvenanceHumanStatus(hr.status)}
+                      {revealHiddenText(formatProvenanceHumanStatus(hr.status))}
                     </Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2 text-xs">
                   <p className="text-muted-foreground">
                     <span className="font-medium text-foreground">
-                      {appLocale === LOCALES[1]
+                      {revealHiddenText(appLocale === LOCALES[1]
                         ? "Thông tin cần làm rõ:"
-                        : "Information needed:"}
-                    </span>{" "}
-                    {hr.unresolvedFact}
+                        : "Information needed:")}
+                    </span>{revealHiddenText(" ")}
+                    {revealHiddenText(hr.unresolvedFact)}
                   </p>
                   {hr.answers.length > 0 ? (
                     <div className="space-y-1.5 rounded-md bg-muted/50 p-2.5">
                       <span className="font-medium text-foreground">
-                        {appLocale === LOCALES[1] ? "Trả lời:" : "Answer:"}
+                        {revealHiddenText(appLocale === LOCALES[1] ? "Trả lời:" : "Answer:")}
                       </span>
                       {hr.answers.map((ans, idx) => (
                         <div
@@ -385,10 +388,10 @@ export function AssessmentProvenanceView({
                             {ans.doesNotKnow ? "Marked as unknown" : ans.answer}
                           </p>
                           <span className="text-muted-foreground">
-                            {appLocale === LOCALES[1]
+                            {revealHiddenText(appLocale === LOCALES[1]
                               ? "Trả lời lúc "
-                              : "Answered at "}
-                            {new Date(ans.answeredAt).toLocaleString()}
+                              : "Answered at ")}
+                            {revealHiddenText(new Date(ans.answeredAt).toLocaleString())}
                           </span>
                         </div>
                       ))}
@@ -424,7 +427,7 @@ export function AssessmentProvenanceView({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant="outline" data-authority={fact.authority}>
-                        {formatProvenanceFactAuthority(fact.authority)}
+                        {revealHiddenText(formatProvenanceFactAuthority(fact.authority))}
                       </Badge>
                       {fact.evidenceIds.length > 0 ? (
                         <span className="text-muted-foreground">
@@ -433,10 +436,10 @@ export function AssessmentProvenanceView({
                       ) : null}
                     </div>
                     {questionContext ? (
-                      <p className="text-muted-foreground">{questionContext}</p>
+                      <p className="text-muted-foreground">{revealHiddenText(questionContext)}</p>
                     ) : null}
                     <p className="font-medium text-foreground">
-                      {primaryAnswer}
+                      {revealHiddenText(primaryAnswer)}
                     </p>
                   </div>
                 );
@@ -497,17 +500,17 @@ export function AssessmentProvenanceView({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <span className="text-sm font-semibold text-foreground">
-                        {ruleTitle}
+                        {revealHiddenText(ruleTitle)}
                       </span>
                       <Badge variant={isApplicable ? "default" : "secondary"}>
-                        {outcomeLabel(
+                        {revealHiddenText(outcomeLabel(
                           dec.decision.applicability,
                           dec.decision.compliance,
-                        )}
+                        ))}
                       </Badge>
                     </div>
                     <p className="text-muted-foreground">
-                      {dec.decision.rationale}
+                      {revealHiddenText(dec.decision.rationale)}
                     </p>
                     {linkedFacts.length > 0 || linkedEvidence.length > 0 ? (
                       <div className="space-y-1.5 rounded-md border border-border/60 bg-background/80 p-2.5">
@@ -519,7 +522,7 @@ export function AssessmentProvenanceView({
                             <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
                               {linkedFacts.map((fact) => (
                                 <li key={fact.factId}>
-                                  {formatFactSummary(fact.statement).primaryAnswer}
+                                  {revealHiddenText(formatFactSummary(fact.statement).primaryAnswer)}
                                 </li>
                               ))}
                             </ul>
@@ -532,8 +535,8 @@ export function AssessmentProvenanceView({
                             </span>
                             {linkedEvidence.map((ev) => (
                               <Badge key={ev.evidenceId} variant="outline">
-                                {formatProvenanceEvidenceType(ev.type)}
-                                {ev.repositoryKey ? ` · ${ev.repositoryKey}` : ""}
+                                {revealHiddenText(formatProvenanceEvidenceType(ev.type))}
+                                {revealHiddenText(ev.repositoryKey ? ` · ${ev.repositoryKey}` : "")}
                               </Badge>
                             ))}
                           </div>
@@ -569,14 +572,14 @@ export function AssessmentProvenanceView({
                       #{evt.sequence}
                     </span>
                     <Badge variant="outline">
-                      {formatProvenanceEventType(evt.eventType)}
+                      {revealHiddenText(formatProvenanceEventType(evt.eventType))}
                     </Badge>
                     <span className="text-muted-foreground">
-                      {formatProvenanceActorType(evt.actorType)}
+                      {revealHiddenText(formatProvenanceActorType(evt.actorType))}
                     </span>
                   </div>
                   <span className="text-muted-foreground">
-                    {new Date(evt.timestamp).toLocaleTimeString()}
+                    {revealHiddenText(new Date(evt.timestamp).toLocaleTimeString())}
                   </span>
                 </div>
               ))}
@@ -601,12 +604,12 @@ export function AssessmentProvenanceView({
                 >
                   <div className="flex items-center gap-2">
                     <Badge variant="default">
-                      {formatProvenanceArtifactKind(art.kind)}
+                      {revealHiddenText(formatProvenanceArtifactKind(art.kind))}
                     </Badge>
                   </div>
                   <div className="flex items-center gap-3 text-muted-foreground">
                     <span>
-                      {formatProvenanceArtifactState(art.lifecycleState)}
+                      {revealHiddenText(formatProvenanceArtifactState(art.lifecycleState))}
                     </span>
                   </div>
                 </div>

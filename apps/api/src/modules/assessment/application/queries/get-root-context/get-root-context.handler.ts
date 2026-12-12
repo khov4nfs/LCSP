@@ -1,5 +1,6 @@
 // Shared storage keeps observations separate from financial settlement authority.
 import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
+import { normalizeAnswerText } from "../../../../../platform/text/safe-answer-text.js";
 import { HUMAN_RESOLUTION_REQUEST_STATUSES } from "@lcsp/contracts/assessment";
 import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
@@ -44,6 +45,7 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
   /**
    * Business purpose: Give the leased Root pinned source scope, authorized rules and factual human feedback for its current audit.
    * Business rules:
+   * - Model-facing answer history reveals hidden controls while stored audit history remains unchanged.
    * - Selected membership comes from the assessment's immutable request; a missing selected request never widens to full scope.
    * - The source prefix comes from the immutable snapshot, and open human blockers must have a dependency in this audit.
    * - The context carries the whole pinned repository set and its digest so the Root can prove every cited repository
@@ -316,7 +318,17 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
           choices: row.choices,
           checkpointId: row.checkpointId,
           resolvedFactId: row.resolvedFactId,
-          answers: row.answers,
+          // Project answer text only; retain identifiers and replay metadata verbatim.
+          answers: Array.isArray(row.answers)
+            ? row.answers.map((entry) =>
+                entry &&
+                typeof entry === "object" &&
+                !Array.isArray(entry) &&
+                typeof entry.answer === "string"
+                  ? { ...entry, answer: normalizeAnswerText(entry.answer) }
+                  : entry,
+              )
+            : row.answers,
           dependencies: humanRequestDependenciesOf(row),
           ...(row.factNeed ? { factNeed: factNeedViewOf(row.factNeed) } : {}),
         })),

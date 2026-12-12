@@ -1,5 +1,8 @@
 "use client";
 
+// Reveal controls only in rendered text so stored content and action identities stay intact.
+import { revealHiddenText } from "@lcsp/contracts/shared";
+
 import { formatRepositoryDocumentSafeLocator } from "@lcsp/contracts/assessment-domain";
 import { useState } from "react";
 import Link from "next/link";
@@ -156,7 +159,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
       />
       <header className="space-y-2">
         <h3 className="text-2xl leading-tight font-semibold text-foreground">
-          {model.identity.concept}
+          {revealHiddenText(model.identity.concept)}
         </h3>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border pb-3">
           <span data-slot="compliance-outcome-badge" data-tone={tone}>
@@ -168,7 +171,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
             data-slot="applicability-summary"
             className="text-xs text-muted-foreground"
           >
-            {t(
+            {revealHiddenText(t(
               evidenceCount === 0
                 ? "detailEvidenceSummaryNone"
                 : evidenceCount === 1
@@ -179,7 +182,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
               .replace(
                 "{applicability}",
                 copy(`decision.outcomes.${applicability}`),
-              )}
+              ))}
           </span>
         </div>
       </header>
@@ -212,7 +215,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
           {copy(verdictKey)}
         </p>
         <p className="mt-0.5 text-xs whitespace-pre-wrap text-muted-foreground">
-          {model.compliance.rationale}
+          {revealHiddenText(model.compliance.rationale)}
         </p>
         {undeterminedCriteria.length > 0 ? (
           <ul
@@ -221,7 +224,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
           >
             {undeterminedCriteria.map((criterion) => (
               <li key={criterion.criterionId} className="space-y-1">
-                <p className="text-xs text-foreground">{criterion.rationale}</p>
+                <p className="text-xs text-foreground">{revealHiddenText(criterion.rationale)}</p>
                 {criterion.gap ? (
                   <CriterionGapNotice gap={criterion.gap} />
                 ) : null}
@@ -244,12 +247,12 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
             />
             <h4 className="text-base font-semibold text-foreground">
               {index + 1}
-              <span className="ml-2">{step.label}</span>
+              <span className="ml-2">{revealHiddenText(step.label)}</span>
             </h4>
             {step.key === "original" ? (
               <div className="mt-1 space-y-2">
                 <p className="text-xs font-medium text-brand-deep">
-                  {t("detailExcerptLabel").replace("{source}", sourceLabel)}
+                  {revealHiddenText(t("detailExcerptLabel").replace("{source}", sourceLabel))}
                 </p>
                 {/* Give the verified excerpt its legal context without falling back to the current library. */}
                 {pinnedCitation?.documentRowId ? (
@@ -261,7 +264,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
                       contentSha256={pinnedCitation.contentSha256 ?? undefined}
                     />
                     <p className="font-semibold">
-                      {formatHumanReadableLocator(pinnedCitation.locator.split("::").at(-1) ?? pinnedCitation.locator)}
+                      {revealHiddenText(formatHumanReadableLocator(pinnedCitation.locator.split("::").at(-1) ?? pinnedCitation.locator))}
                     </p>
                     <LegalExcerptQuote
                       documentRowId={null}
@@ -281,7 +284,7 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
                 {additionalCitations.length > 0 ? (
                   <details className="rounded-md border border-border px-3 py-2">
                     <summary className="cursor-pointer text-sm font-medium">
-                      {t("additionalLegalSources")}
+                      {revealHiddenText(t("additionalLegalSources"))}
                     </summary>
                     <div className="mt-2 flex min-w-0 flex-col gap-2">
                       {additionalCitations.map((citation) => {
@@ -306,16 +309,16 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
             ) : null}
             {step.key === "why" ? (
               <p className="mt-1 text-sm text-muted-foreground">
-                {model.applicability.targetActivity ||
+                {revealHiddenText(model.applicability.targetActivity ||
                   model.applicability.basisFindings
                     .map((basis) => basis.rationale)
-                    .join("; ")}
+                    .join("; "))}
               </p>
             ) : null}
             {step.key === "evidence" ? (
               evidenceCount === 0 ? (
                 <p className="mt-1 text-sm text-status-warning">
-                  {t("detailNoEvidence")}
+                  {revealHiddenText(t("detailNoEvidence"))}
                 </p>
               ) : (
                 <div className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -356,14 +359,14 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
           aria-expanded={showEvidence}
           onClick={() => setShowEvidence((open) => !open)}
         >
-          {t("viewEvidence")}
+          {revealHiddenText(t("viewEvidence"))}
         </Button>
         {pinnedCitation?.documentRowId ? (
           <Link
             href={`/laws/${encodeURIComponent(pinnedCitation.documentRowId)}?locator=${encodeURIComponent(pinnedCitation.locator)}&assessmentId=${encodeURIComponent(assessmentId)}`}
             className={buttonVariants({ variant: "outline" })}
           >
-            {t("openLegalSource")}
+            {revealHiddenText(t("openLegalSource"))}
           </Link>
         ) : null}
       </div>

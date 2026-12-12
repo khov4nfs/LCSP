@@ -76,6 +76,16 @@ page.on("pageerror", (error) => {
   console.error("Browser error:", error.message);
 });
 try {
+  // Verify production HITL and report components with raw controls on desktop and mobile.
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${origin}/hidden-report`);
+    await page.getByText("Ai[U+202E] phụ trách?", { exact: true }).waitFor();
+    await page.getByText("<span>Công ty[U+202E] Việt</span>", { exact: true }).waitFor();
+    await page.getByText("Customer Operations[U+202E] phụ trách thông báo.", { exact: true }).waitFor();
+    const visible = await page.locator("body").innerText();
+    if (/[\u202e\u200b]/u.test(visible)) throw Error("Raw hidden controls reached the displayed report");
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${origin}/report`);
   const originalNarrative = page.getByText("VI: Assess the requirement.", {
