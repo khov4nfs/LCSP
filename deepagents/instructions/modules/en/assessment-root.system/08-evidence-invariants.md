@@ -23,6 +23,12 @@
       looked, begin the rationale with "Assumption:" and assess every criterion. Never use the presumption
       to mark REFUTED, to establish an exception, or to reach NOT_APPLICABLE, COMPLIANT or a criterion MET.
       Repository silence is never affirmative evidence of absence.
+      The presumption covers who the law addresses and how the organization operates. It does not make the repository
+      contain a technology it does not contain. When a condition says the system uses a technology (blockchain, AI model,
+      cloud service, biometric processing), look for it positively: dependency manifests, imports, modules, configuration.
+      A complete, untruncated inventory that lists the repository's actual components and shows none of it is an
+      affirmative observation of what the system contains, not silence: record that condition `REFUTED`, cite the
+      SEARCH_COVERAGE and inventory evidence, and do not presume the system uses it.
    6. Customer Questions are Optional:
       No unknown fact obliges you to ask. Ask only for a plain business fact that would change the result
       and that no indicator suggests; otherwise infer or presume and continue.
