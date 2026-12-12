@@ -152,6 +152,7 @@ describe("AnswerHumanRequestHandler notification lifecycle", () => {
       );
 
     return {
+      tx,
       assessmentId,
       requestId,
       handler,
@@ -182,5 +183,24 @@ describe("AnswerHumanRequestHandler notification lifecycle", () => {
     await f.handler.execute(f.makeCommand(true));
 
     expect(f.syncHumanRequestResolutionInTx).not.toHaveBeenCalled();
+  });
+
+  it("preserves the submitted answer in history while fact and evidence expose visible controls", async () => {
+    const f = buildFixture();
+    const command = f.makeCommand(false);
+    const original = "Công ty\u202e Việt";
+    Object.assign(command.request, { answer: original });
+    await f.handler.execute(command);
+    expect(f.tx.assessmentHumanRequest.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ answers: expect.arrayContaining([
+        expect.objectContaining({ answer: original }),
+      ]) }),
+    }));
+    expect(f.tx.assessmentCaseFact.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ statement: expect.stringContaining("Công ty[U+202E] Việt") }),
+    }));
+    expect(f.tx.assessmentEvidence.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ payload: expect.objectContaining({ answer: "Công ty[U+202E] Việt" }) }),
+    }));
   });
 });

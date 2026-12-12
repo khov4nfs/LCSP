@@ -1,3 +1,5 @@
+import { revealHiddenText } from "../../../../platform/text/safe-answer-text.js";
+
 // Why: V2 and V3 PDF reports must escape untrusted narrative text identically.
 // How: Keep their existing small HTML formatting helpers in one report-local module.
 // Invariant: This extraction preserves the exact rendered HTML and does not merge version-specific tables.
@@ -14,13 +16,14 @@ export const reportText = (value: unknown) =>
 
 /**
  * Business purpose: Render untrusted report text safely inside HTML.
- * Business rules: Escape ampersand, angle brackets, quotes and apostrophes before interpolation.
- * Execution flow: 1. Coerce to display text. 2. Escape the five HTML-sensitive characters.
+ * Business rules: Reveal hidden controls and escape HTML before interpolation.
+ * Execution flow: 1. Coerce to display text. 2. Reveal controls. 3. Escape HTML-sensitive characters.
  * Failure cases: Non-string input becomes empty text.
  * Side effects: Pure formatting.
  */
 export const escapeReportHtml = (value: unknown) =>
-  reportText(value)
+  // Reveal controls before escaping so source text cannot alter the report's text direction.
+  revealHiddenText(reportText(value))
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")

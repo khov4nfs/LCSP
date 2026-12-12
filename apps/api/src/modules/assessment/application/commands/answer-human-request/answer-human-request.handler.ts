@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { normalizeAnswerText } from "../../../../../platform/text/safe-answer-text.js";
 import {
   AGENT_EXECUTION_STATES,
   AGENTIC_ASSESSMENT_EVENT_TYPES,
@@ -13,6 +14,7 @@ import {
 import {
   ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
+  ASSESSMENT_DOMAIN_LIMITS,
   ASSESSMENT_EVIDENCE_TYPES,
   ASSESSMENT_FACT_AUTHORITIES,
   ASSESSMENT_FACT_KINDS,
@@ -88,6 +90,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
    * - A known answer supplies human-owned text, while the agent-authored question remains explicitly labelled context rather than a customer assertion.
    * - Typed choice answers snapshot their canonical value and label in immutable evidence while preserving raw answer value.
    * - Typed FactNeed answers are normalized against their declared value schema before proposal creation.
+   * - Original answers and request digests remain in audit history; free-text facts use canonical text with visible control labels.
    * - Clear proposals are accepted with their evidence/fact atomically; ambiguous or conflicting proposals remain pending without case mutation.
    * - Pending-review historical answers are audit history, not conflicting accepted facts; legacy resolved responses without proposal metadata retain their existing conservative guard.
    * - Unknown answers keep the request open and create no accepted fact or case revision.
@@ -341,6 +344,17 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
         multiSelect ||
         row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT ||
         row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN;
+      // Preserve exact option IDs and audit values. Only free-text interpretation uses canonical text.
+      const safeAnswer = answer === null || structured ? answer : normalizeAnswerText(answer);
+      // Visible labels can expand text. Reject before writes rather than exceed the existing fact contract.
+      if (safeAnswer !== null && (!safeAnswer.trim() ||
+          safeAnswer.length > ASSESSMENT_DOMAIN_LIMITS.MAX_STATEMENT_LENGTH)) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_ANSWER_INVALID,
+          input.correlationId,
+          { status: HttpStatus.UNPROCESSABLE_ENTITY },
+        );
+      }
       const selectedChoices = choices.filter((choice) =>
         selectedValues.includes(choice.value),
       );
@@ -364,11 +378,11 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
       let normalizedAnswer: NormalizedFactNeedAnswer | null = null;
       let guardFailure: HumanFactGuardFailure | null =
         answer !== null
-          ? inspectHumanFactAnswer(row.question, answer, [])
+          ? inspectHumanFactAnswer(row.question, safeAnswer!, [])
           : null;
       if (answer !== null && row.factNeed && guardFailure === null) {
         try {
-          normalizedAnswer = normalizeFactNeedAnswer(row.factNeed, answer);
+          normalizedAnswer = normalizeFactNeedAnswer(row.factNeed, safeAnswer!);
         } catch {
           throw problemException(
             ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_ANSWER_INVALID,
@@ -410,14 +424,14 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
             ) {
               priorAnswers.push({
                 question: prior.question,
-                answer: entry.answer,
+                answer: normalizeAnswerText(entry.answer),
               });
             }
           }
         }
         guardFailure = inspectHumanFactAnswer(
           row.question,
-          answer,
+          safeAnswer!,
           priorAnswers,
         );
       }
@@ -442,7 +456,8 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
         const payload = {
           requestId: row.requestId,
           actorId: actor.id,
-          answer,
+          // Evidence consumed by the agent uses canonical text; proposal and audit keep the submission.
+          answer: safeAnswer,
           selectedChoice: selectedChoice
             ? { value: selectedChoice.value, label: selectedChoice.label }
             : null,
@@ -469,7 +484,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
             ? selectedChoices
                 .map((choice) => `${choice.label} (${choice.value})`)
                 .join(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR)
-            : answer;
+            : safeAnswer;
         await tx.assessmentCaseFact.create({
           data: {
             factId,

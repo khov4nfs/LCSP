@@ -1,5 +1,8 @@
 "use client";
 
+// Reveal controls only in rendered text so stored content and action identities stay intact.
+import { revealHiddenText } from "@lcsp/contracts/shared";
+
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge, STATUS_BADGE_TONES } from "@/components/atoms/status-badge";
 import { Button } from "@/components/ui/button";
@@ -188,7 +191,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-semibold text-foreground tracking-tight wrap-break-word">
-                {model.identity.concept}
+                {revealHiddenText(model.identity.concept)}
               </h3>
               <Badge
                 variant="outline"
@@ -219,7 +222,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                 aria-hidden="true"
               />
               <span className="font-medium text-foreground/80 wrap-break-word">
-                {model.identity.documentTitle} · {model.identity.locator}
+                {revealHiddenText(model.identity.documentTitle)} · {revealHiddenText(model.identity.locator)}
               </span>
             </div>
           </div>
@@ -245,13 +248,13 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                       : STATUS_BADGE_TONES.warning
                 }
               >
-                {isCompliant
+                {revealHiddenText(isCompliant
                   ? copy("decision.outcomes.COMPLIANT")
                   : isNonCompliant
                     ? copy("decision.outcomes.NON_COMPLIANT")
                     : isInsufficientEvidence
                       ? copy("decision.outcomes.INSUFFICIENT_EVIDENCE")
-                      : copy("decision.outcomes.UNDETERMINED")}
+                      : copy("decision.outcomes.UNDETERMINED"))}
               </StatusBadge>
             </span>
           </div>
@@ -278,7 +281,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
             )}
             <div className="flex-1 space-y-1">
               <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap">
-                {model.compliance.rationale}
+                {revealHiddenText(model.compliance.rationale)}
               </p>
               {isInsufficientEvidence && undeterminedGaps.length > 0 ? (
                 <ul
@@ -289,8 +292,8 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                     <li key={`${index}-${gap.missingInformation}`}>
                       <span className="font-medium">
                         {copy("decision.gap.missingInformation")}:
-                      </span>{" "}
-                      {gap.missingInformation}
+                      </span>{revealHiddenText(" ")}
+                      {revealHiddenText(gap.missingInformation)}
                     </li>
                   ))}
                 </ul>
@@ -307,7 +310,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                 className="size-3 text-muted-foreground"
                 aria-hidden="true"
               />
-              <span>{primaryEvidence.path}</span>
+              <span>{revealHiddenText(primaryEvidence.path)}</span>
               {primaryEvidence.startLine && (
                 <span className="text-muted-foreground">
                   (L{primaryEvidence.startLine}–{primaryEvidence.endLine})
@@ -321,7 +324,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
               className="size-3 text-muted-foreground"
               aria-hidden="true"
             />
-            <span>{model.obligation.summary || model.obligation.title}</span>
+            <span>{revealHiddenText(model.obligation.summary || model.obligation.title)}</span>
           </span>
         </div>
       </header>
@@ -558,7 +561,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                 1. {copy("decision.targetActivity")}:
               </span>
               <p className="text-muted-foreground leading-relaxed pl-3.5">
-                {model.applicability.targetActivity}
+                {revealHiddenText(model.applicability.targetActivity)}
               </p>
             </div>
 
@@ -568,8 +571,8 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                 2. {copy("decision.applicabilityCriteria")}:
               </span>
               <p className="text-muted-foreground leading-relaxed pl-3.5">
-                {model.applicability.conditions.join("; ") ||
-                  model.applicability.targetActivity}
+                {revealHiddenText(model.applicability.conditions.join("; ") ||
+                  model.applicability.targetActivity)}
               </p>
             </div>
 
@@ -579,9 +582,9 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                 3. {copy("decision.supportingBasis")}:
               </span>
               <p className="text-muted-foreground leading-relaxed pl-3.5">
-                {model.applicability.basisFindings
+                {revealHiddenText(model.applicability.basisFindings
                   .map((b) => b.rationale)
-                  .join("; ") || model.applicability.targetActivity}
+                  .join("; ") || model.applicability.targetActivity)}
               </p>
             </div>
 
@@ -605,8 +608,8 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-medium text-foreground">
-                            {criterion.rationale ||
-                              copy("decision.criterionTitle")}
+                            {revealHiddenText(criterion.rationale ||
+                              copy("decision.criterionTitle"))}
                           </span>
                           <Badge
                             variant={

@@ -1,3 +1,6 @@
+
+// Reveal controls only in rendered text so stored content and action identities stay intact.
+import { revealHiddenText } from "@lcsp/contracts/shared";
 import type { WorkTurn } from "../../types/conversation.types";
 import { presentTechnicalEvent } from "../../utils/technical-event-presentation";
 
@@ -32,7 +35,7 @@ export function ConversationOutputTimeline({ turn }: { turn: WorkTurn }) {
               dateTime={event.timestamp}
               className="text-sm text-muted-foreground"
             >
-              {row.time}
+              {revealHiddenText(row.time)}
             </time>
             <p className="rounded-lg border border-border bg-card p-3 text-sm whitespace-pre-wrap wrap-break-word">
               {event.summary}

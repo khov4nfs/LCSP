@@ -1,3 +1,6 @@
+
+// Reveal controls only in rendered text so stored content and action identities stay intact.
+import { revealHiddenText } from "@lcsp/contracts/shared";
 import Link from "next/link";
 import { ExternalLinkIcon } from "lucide-react";
 
@@ -46,7 +49,7 @@ function PinnedCitationBlock({
   return (
     <div className="space-y-2.5 rounded-md border border-border/60 bg-background/80 p-3">
       <p className="text-xs font-semibold text-foreground">
-        {citation.documentTitle}
+        {revealHiddenText(citation.documentTitle)}
       </p>
       <LegalProvisionHeading
         versionId=""
@@ -140,10 +143,10 @@ export function RequestDetail({
             className="h-auto gap-1.5 px-2 py-1 text-xs text-brand-deep hover:text-brand"
           >
             <span>
-              {assessmentName ??
+              {revealHiddenText(assessmentName ??
                 resolveAppMessage(
                   "pages.workspace.tracking.requestsOpenInAssessment",
-                )}
+                ))}
             </span>
             <ExternalLinkIcon className="size-3" aria-hidden="true" />
           </Button>
@@ -154,7 +157,7 @@ export function RequestDetail({
         id={titleId}
         className="whitespace-pre-wrap text-sm font-medium leading-relaxed text-foreground"
       >
-        {question}
+        {revealHiddenText(question)}
       </p>
 
       {hasContext ? (
@@ -164,8 +167,8 @@ export function RequestDetail({
         >
           <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-foreground/85 select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             <span>
-              {whyAskingLabel ??
-                resolveAppMessage("pages.assessmentConversation.question.whyAsking")}
+              {revealHiddenText(whyAskingLabel ??
+                resolveAppMessage("pages.assessmentConversation.question.whyAsking"))}
             </span>
             <span className="text-[10px] text-muted-foreground transition-transform group-open:rotate-180">
               ▼
@@ -175,25 +178,25 @@ export function RequestDetail({
             {unresolvedFact ? (
               <div>
                 <span className="font-semibold text-foreground">
-                  {unresolvedFactLabel ??
+                  {revealHiddenText(unresolvedFactLabel ??
                     resolveAppMessage(
                       "pages.assessmentConversation.question.unresolvedFactLabel",
-                    )}
-                </span>{" "}
-                <span>{formatInlineLocators(unresolvedFact)}</span>
+                    ))}
+                </span>{revealHiddenText(" ")}
+                <span>{revealHiddenText(formatInlineLocators(unresolvedFact))}</span>
               </div>
             ) : null}
             {decisionImpact.length > 0 ? (
               <div>
                 <span className="font-semibold text-foreground">
-                  {decisionImpactLabel ??
+                  {revealHiddenText(decisionImpactLabel ??
                     resolveAppMessage(
                       "pages.assessmentConversation.question.decisionImpactLabel",
-                    )}
+                    ))}
                 </span>
                 <ul className="mt-1 list-disc space-y-0.5 pl-4">
                   {decisionImpact.map((impact) => (
-                    <li key={impact}>{formatInlineLocators(impact)}</li>
+                    <li key={impact}>{revealHiddenText(formatInlineLocators(impact))}</li>
                   ))}
                 </ul>
               </div>
@@ -201,14 +204,14 @@ export function RequestDetail({
             {resolutionAttempts.length > 0 ? (
               <div>
                 <span className="font-semibold text-foreground">
-                  {resolutionAttemptsLabel ??
+                  {revealHiddenText(resolutionAttemptsLabel ??
                     resolveAppMessage(
                       "pages.assessmentConversation.question.resolutionAttemptsLabel",
-                    )}
+                    ))}
                 </span>
                 <ul className="mt-1 list-disc space-y-0.5 pl-4">
                   {resolutionAttempts.map((attempt) => (
-                    <li key={attempt}>{formatInlineLocators(attempt)}</li>
+                    <li key={attempt}>{revealHiddenText(formatInlineLocators(attempt))}</li>
                   ))}
                 </ul>
               </div>
@@ -216,7 +219,7 @@ export function RequestDetail({
             {legalCitations.length > 0 ? (
               <div className="space-y-1.5 pt-1">
                 <span className="font-semibold text-foreground">
-                  {appLocale === LOCALES[1] ? "Căn cứ pháp lý:" : "Legal basis:"}
+                  {revealHiddenText(appLocale === LOCALES[1] ? "Căn cứ pháp lý:" : "Legal basis:")}
                 </span>
                 <div className="space-y-2">
                   {legalCitations.map((citation, idx) =>
@@ -232,7 +235,7 @@ export function RequestDetail({
                         className="space-y-1.5 rounded-md border border-border/60 bg-background/80 p-3"
                       >
                         <p className="font-medium text-foreground">
-                          {citation.documentTitle}
+                          {revealHiddenText(citation.documentTitle)}
                         </p>
                         <LegalProvisionHeading
                           versionId=""

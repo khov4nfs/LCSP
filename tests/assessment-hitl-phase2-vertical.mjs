@@ -331,14 +331,13 @@ try {
     eq(replay.body.data.replayed, true);
     return response.body.data;
   };
-  const knownAnswer = async (id, request, key) => {
+  const knownAnswer = async (id, request, key, text = "Recovered archive confirms Customer Operations owns notifications.") => {
     const response = await answer(id, request.requestId, owner.token, {
       expectedCaseRevision: 0,
       expectedRequestRevision: request.requestRevision,
       idempotencyKey: key,
       doesNotKnow: false,
-      answer:
-        "Recovered archive confirms Customer Operations owns notifications.",
+      answer: text,
     });
     eq(response.status, 200, JSON.stringify(response.body));
     eq(
@@ -535,8 +534,26 @@ try {
     sharedId,
     request,
     "phase2-shared-known",
+    // Benign Unicode fixture exercises canonicalization without any external provider.
+    "Customer Operations\u202e owns notifications.\r\nTiếng Việt",
   );
-  const resumedShared = await run(sharedId, "known", request.requestId);
+  const persistedAnswer = (await q(
+    'SELECT answers FROM "AssessmentHumanRequest" WHERE "requestId"=$1', [request.requestId],
+  )).rows[0].answers.at(-1);
+  eq(persistedAnswer.answer, "Customer Operations\u202e owns notifications.\r\nTiếng Việt");
+  // Opt-in live observation keeps the regular regression suite provider-free.
+  const resumedShared = await run(sharedId,
+    process.env.LCSP_HITL_LIVE_OBSERVATION === "1" ? "safe-answer-live" : "safe-answer",
+    request.requestId);
+  eq(resumedShared.safeAnswerObserved, true, "model received the visible Unicode label through native tools");
+  if (process.env.LCSP_HITL_LIVE_OBSERVATION === "1") {
+    if (!resumedShared.liveObservation) console.log(JSON.stringify({
+      scenario: "LIVE_HITL_PROVIDER_DIAGNOSTIC", attempt: resumedShared.liveAttempt,
+      state: resumedShared.result?.state, errorType: resumedShared.result?.errorType,
+    }));
+    ok(resumedShared.liveObservation?.text?.includes("Customer Operations"), "live model identifies the recorded owner");
+    console.log(JSON.stringify({ scenario: "LIVE_HITL_NORMALIZED_FACT", result: "PASS", ...resumedShared.liveObservation }));
+  }
   eq(resumedShared.result.threadId, shared.result.threadId);
   eq(
     resumedShared.context.facts.map((f) => f.factId),

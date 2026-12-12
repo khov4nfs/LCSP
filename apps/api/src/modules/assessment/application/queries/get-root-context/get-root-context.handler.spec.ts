@@ -293,7 +293,17 @@ describe("GetRootContextHandler locale authority", () => {
       choices: [],
       checkpointId: null,
       resolvedFactId: null,
-      answers: [],
+      // Root receives visible controls while storage and replay identity remain untouched.
+      answers: [{
+        answer: "Công ty\u202e Việt",
+        requestDigest: "a".repeat(64),
+        idempotencyKey: "answer-key-123",
+        actorId: "owner",
+        answeredAt: new Date().toISOString(),
+        caseRevision: 1,
+        requestRevision: 1,
+        doesNotKnow: false,
+      }],
       dependencies: [
         { assessmentRuleId: "RULE-SELECTED", criterionIds: ["criterion-1"] },
       ],
@@ -319,6 +329,10 @@ describe("GetRootContextHandler locale authority", () => {
     expect(result.humanRequests?.map((row) => row.requestId)).toEqual([
       sharedRequest.requestId,
     ]);
+    expect(result.humanRequests?.[0]?.answers).toEqual([
+      { ...sharedRequest.answers[0], answer: "Công ty[U+202E] Việt" },
+    ]);
+    expect(sharedRequest.answers[0]?.answer).toBe("Công ty\u202e Việt");
   });
 
   it.each([AUTH_USER_ROLES.admin, AUTH_USER_ROLES.customer])(

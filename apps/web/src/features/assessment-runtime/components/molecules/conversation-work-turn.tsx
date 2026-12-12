@@ -1,3 +1,6 @@
+
+// Reveal controls only in rendered text so stored content and action identities stay intact.
+import { revealHiddenText } from "@lcsp/contracts/shared";
 import { CheckIcon, LoaderCircleIcon } from "lucide-react";
 import { ChatMessage } from "@/components/molecules/chat-message";
 import { cn } from "@/lib/utils";
@@ -56,12 +59,12 @@ export function ConversationWorkTurn({ turn }: { turn: WorkTurn }) {
                   )}
                 >
                   <span>
-                    {step === active
+                    {revealHiddenText(step === active
                       ? copy(`work.activeSteps.${step.kind}`)
-                      : copy(`work.steps.${step.kind}`)}
+                      : copy(`work.steps.${step.kind}`))}
                     {step.count > 1 ? (
                       <span className="text-muted-foreground">
-                        {" "}
+                        {revealHiddenText(" ")}
                         ×{step.count}
                       </span>
                     ) : null}

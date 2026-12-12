@@ -15,3 +15,6 @@ export * from "./system-monitoring.ts";
 
 // Share the runtime-owned workflow projection and lifecycle value sets.
 export * from "./workflow-monitoring.ts";
+
+// Keep control-character visibility consistent across API and Web presentation.
+export * from "./visible-text.ts";

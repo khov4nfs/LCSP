@@ -9,7 +9,7 @@ import sys
 import tarfile
 
 from deepagents.backends import FilesystemBackend
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.postgres import PostgresSaver
 
 from assessment_root.client import AssessmentRuntimeClient
@@ -134,6 +134,47 @@ def main():
             raise RuntimeError(captured["scriptedFailure"])
 
         steps += [fail_after_complete_catalog]
+    elif mode in {"safe-answer", "safe-answer-live"}:
+        # Ask the real native context tool, then consume its token in the paged fact read.
+        steps += [lambda m: _call("get_assessment_context", {}, "safe-context")]
+
+        def read_safe_fact(messages):
+            reply = next(m for m in reversed(messages) if isinstance(m, ToolMessage) and m.tool_call_id == "safe-context")
+            token = json.loads(reply.content)["contextCollections"]["snapshotToken"]
+            return _call("get_assessment_context_page", {"snapshot_token": token, "collection": "facts"}, "safe-facts")
+
+        def verify_safe_fact(messages):
+            reply = next(m for m in reversed(messages) if isinstance(m, ToolMessage) and m.tool_call_id == "safe-facts")
+            assert "Customer Operations[U+202E] owns notifications." in reply.content
+            assert "\u202e" not in reply.content
+            assert "Tiếng Việt" in reply.content
+            captured["safeAnswerObserved"] = True
+            if mode == "safe-answer-live":
+                # One provider call consumes the actual fact-tool reply after resume.
+                from dataclasses import replace
+                from langchain_core.messages import HumanMessage
+                from vertical.live_preparation import _load_llm_env
+                _load_llm_env()
+                from model_policy import resolve_role, build_model
+                route = resolve_role("assessment-root")
+                options = {**route.options, "max_tokens": 256, "max_retries": 0, "timeout": 60}
+                captured["liveAttempt"] = {"provider": route.provider, "model": route.model}
+                live = build_model(replace(route, options=options))
+                response = live.invoke([HumanMessage(content=
+                    "For this test, state who owns notifications according to the fact just retrieved. "
+                    "Mention the visible Unicode control label if present. Reply in one short plain-text sentence. "
+                    "Do not issue tool calls or a compliance verdict.\nFact tool data:\n" + reply.content)])
+                text = response.content if isinstance(response.content, str) else " ".join(
+                    block.get("text", "") for block in response.content if isinstance(block, dict))
+                assert "Customer Operations" in text
+                captured["liveObservation"] = {
+                    "model": route.model, "provider": route.provider, "text": text,
+                    "usage": response.usage_metadata, "maxOutputTokens": 256,
+                    "scope": "One real model call on the fact-tool reply after native checkpoint resume",
+                }
+            return AIMessage(content="Accepted fact inspected. Further rule investigation is required.")
+
+        steps += [read_safe_fact, verify_safe_fact]
     elif mode not in {"known", "recover"}:
         raise ValueError("unknown phase2 fixture mode")
 

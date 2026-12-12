@@ -1,5 +1,8 @@
 "use client";
 
+// Reveal controls only in rendered text so stored content and action identities stay intact.
+import { revealHiddenText } from "@lcsp/contracts/shared";
+
 import { formatRepositoryDocumentSafeLocator, type RepositoryDocumentEvidencePayload } from "@lcsp/contracts/assessment-domain";
 import Link from "next/link";
 import { ArrowLeftIcon, FileTextIcon } from "lucide-react";
@@ -169,10 +172,10 @@ function EvidenceSourceLocator({
       target="_blank"
       rel="noopener noreferrer"
     >
-      <code className="break-all text-xs">{safeLocator}</code>
+      <code className="break-all text-xs">{revealHiddenText(safeLocator)}</code>
     </a>
   ) : (
-    <code className="break-all text-xs">{safeLocator}</code>
+    <code className="break-all text-xs">{revealHiddenText(safeLocator)}</code>
   );
 }
 
@@ -185,9 +188,10 @@ function Field({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{revealHiddenText(label)}</dt>
       <dd className="break-words text-sm">
-        {value ?? copy("labels.unavailable")}
+        {/* Field also receives plain narrative strings through its ReactNode contract. */}
+        {typeof value === "string" ? revealHiddenText(value) : value ?? copy("labels.unavailable")}
       </dd>
     </div>
   );
@@ -208,9 +212,9 @@ function References({
           key={`${item.reference.type}-${item.reference.factId ?? item.reference.evidenceId ?? index}`}
         >
           <code className="break-all text-xs">
-            {item.reference.factId ??
+            {revealHiddenText(item.reference.factId ??
               item.reference.evidenceId ??
-              item.reference.type}
+              item.reference.type)}
           </code>
         </li>
       ))}
@@ -231,7 +235,7 @@ function V1Report({ model }: { model: AssessmentReportV1Presentation }) {
         <h2 id="report-v1-summary" className="text-lg font-semibold">
           {copy("summary")}
         </h2>
-        <p className="whitespace-pre-wrap text-sm">{model.legacy.summary}</p>
+        <p className="whitespace-pre-wrap text-sm">{revealHiddenText(model.legacy.summary)}</p>
       </section>
       <section
         className="flex flex-col gap-4"
@@ -247,12 +251,12 @@ function V1Report({ model }: { model: AssessmentReportV1Presentation }) {
               className="flex flex-col gap-2 border-b pb-4"
               data-finding-rule={finding.assessmentRuleId}
             >
-              <h3 className="font-medium">{finding.assessmentRuleId}</h3>
-              <p className="whitespace-pre-wrap text-sm">{finding.summary}</p>
+              <h3 className="font-medium">{revealHiddenText(finding.assessmentRuleId)}</h3>
+              <p className="whitespace-pre-wrap text-sm">{revealHiddenText(finding.summary)}</p>
               {finding.recommendations.length > 0 ? (
                 <ul className="list-disc pl-5 text-sm">
                   {finding.recommendations.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item}>{revealHiddenText(item)}</li>
                   ))}
                 </ul>
               ) : null}
@@ -343,9 +347,9 @@ function V2Report({
           />
         </dl>
         <p className="text-sm">
-          {model.summary.statement === "NO_NON_COMPLIANT_FINDINGS"
+          {revealHiddenText(model.summary.statement === "NO_NON_COMPLIANT_FINDINGS"
             ? labels("noFindings")
-            : `${labels("nonCompliant")}: ${model.summary.applicableNonCompliant}`}
+            : `${labels("nonCompliant")}: ${model.summary.applicableNonCompliant}`)}
         </p>
         {model.summary.priorityIssues.length > 0 ? (
           <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
@@ -364,11 +368,11 @@ function V2Report({
                     key={issue.assessmentRuleId}
                     className="border-t border-border align-top"
                   >
-                    <td className="p-3 font-medium">{issue.obligation}</td>
-                    <td className="p-3">{issue.rule}</td>
-                    <td className="p-3">{issue.issue}</td>
+                    <td className="p-3 font-medium">{revealHiddenText(issue.obligation)}</td>
+                    <td className="p-3">{revealHiddenText(issue.rule)}</td>
+                    <td className="p-3">{revealHiddenText(issue.issue)}</td>
                     <td className="p-3">
-                      {issue.action || labels("unavailable")}
+                      {revealHiddenText(issue.action || labels("unavailable"))}
                     </td>
                   </tr>
                 ))}
@@ -398,11 +402,11 @@ function V2Report({
               {model.applicabilityFacts.map((item) => (
                 <tr key={item.assessmentRuleId} className="border-t">
                   <td className="p-3">
-                    <div className="font-medium">{item.assessmentRuleId}</div>
+                    <div className="font-medium">{revealHiddenText(item.assessmentRuleId)}</div>
                     {item.conditions.length ? (
                       <ul className="list-disc pl-5">
                         {item.conditions.map((condition) => (
-                          <li key={condition}>{condition}</li>
+                          <li key={condition}>{revealHiddenText(condition)}</li>
                         ))}
                       </ul>
                     ) : (
@@ -413,9 +417,9 @@ function V2Report({
                     <ul className="list-disc pl-5">
                       {item.facts.map((fact) => (
                         <li key={fact.factId}>
-                          {fact.statement}{" "}
+                          {revealHiddenText(fact.statement)}{revealHiddenText(" ")}
                           <code className="break-all text-xs">
-                            [{fact.factId}]
+                            [{revealHiddenText(fact.factId)}]
                           </code>
                         </li>
                       ))}
@@ -425,19 +429,19 @@ function V2Report({
                     <ul className="list-disc pl-5">
                       {item.evidence.map((evidence) => (
                         <li key={evidence.evidenceId}>
-                          {formatReportEnum(
+                          {revealHiddenText(formatReportEnum(
                             "provenance.evidenceTypes",
                             evidence.type,
-                          )}
-                          {evidence.safeLocator ? " · " : ""}
+                          ))}
+                          {revealHiddenText(evidence.safeLocator ? " · " : "")}
                           <EvidenceSourceLocator
                             evidenceType={evidence.type}
                             safeLocator={evidence.safeLocator}
                             documentProvenance={evidence.documentProvenance}
                             sourceContext={sourceContext}
-                          />{" "}
+                          />{revealHiddenText(" ")}
                           <code className="break-all text-xs">
-                            [{evidence.evidenceId}]
+                            [{revealHiddenText(evidence.evidenceId)}]
                           </code>
                         </li>
                       ))}
@@ -473,12 +477,12 @@ function V2Report({
                   <td className="p-3">
                     {item.legalRequirements.map((requirement) => (
                       <div key={requirement.id}>
-                        <div className="font-medium">{requirement.title}</div>
+                        <div className="font-medium">{revealHiddenText(requirement.title)}</div>
                         <div className="text-xs text-muted-foreground">
-                          {requirement.proposition}
+                          {revealHiddenText(requirement.proposition)}
                         </div>
                         <code className="break-all text-xs">
-                          {requirement.id}
+                          {revealHiddenText(requirement.id)}
                         </code>
                       </div>
                     ))}
@@ -488,13 +492,13 @@ function V2Report({
                       className="underline"
                       href={`#report-rule-${encodeURIComponent(item.assessmentRuleId)}`}
                     >
-                      {item.assessmentRuleId}
+                      {revealHiddenText(item.assessmentRuleId)}
                     </a>
                   </td>
                   <td className="p-3">
-                    {applicabilityLabel(item.applicability)}
+                    {revealHiddenText(applicabilityLabel(item.applicability))}
                   </td>
-                  <td className="p-3">{complianceLabel(item.compliance)}</td>
+                  <td className="p-3">{revealHiddenText(complianceLabel(item.compliance))}</td>
                 </tr>
               ))}
             </tbody>
@@ -516,7 +520,7 @@ function V2Report({
             className="flex scroll-mt-6 flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs"
           >
             <h3 className="text-base font-semibold">
-              {detail.assessmentRuleId}
+              {revealHiddenText(detail.assessmentRuleId)}
             </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
@@ -526,7 +530,7 @@ function V2Report({
                 <ul className="list-disc pl-5 text-sm">
                   {detail.legalRequirements.map((item) => (
                     <li key={item.id}>
-                      {item.title}: {item.proposition}
+                      {revealHiddenText(item.title)}: {revealHiddenText(item.proposition)}
                     </li>
                   ))}
                 </ul>
@@ -536,9 +540,9 @@ function V2Report({
                   {labels("applicability")}
                 </h4>
                 <p className="text-sm">
-                  {applicabilityLabel(detail.applicability)}
+                  {revealHiddenText(applicabilityLabel(detail.applicability))}
                 </p>
-                <p className="text-sm">{complianceLabel(detail.compliance)}</p>
+                <p className="text-sm">{revealHiddenText(complianceLabel(detail.compliance))}</p>
               </div>
             </div>
             <div>
@@ -546,22 +550,22 @@ function V2Report({
                 {labels("conditions")}
               </h4>
               <p className="whitespace-pre-wrap text-sm">
-                {[
+                {revealHiddenText([
                   ...detail.conditions,
                   ...detail.qualifiers,
                   ...detail.exceptions,
                   detail.applicabilityGuidance,
                 ]
                   .filter(Boolean)
-                  .join("\n") || labels("unavailable")}
+                  .join("\n") || labels("unavailable"))}
               </p>
             </div>
             <div>
               <h4 className="text-xs text-muted-foreground">
                 {labels("obligation")}
               </h4>
-              <p className="text-sm">{detail.concept}</p>
-              <p className="text-sm">{detail.legalIntent}</p>
+              <p className="text-sm">{revealHiddenText(detail.concept)}</p>
+              <p className="text-sm">{revealHiddenText(detail.legalIntent)}</p>
             </div>
             <div>
               <h4 className="text-xs text-muted-foreground">
@@ -571,9 +575,9 @@ function V2Report({
                 {detail.observedFacts.length
                   ? detail.observedFacts.map((fact) => (
                       <span key={fact.factId} className="block">
-                        {fact.statement}{" "}
+                        {revealHiddenText(fact.statement)}{revealHiddenText(" ")}
                         <code className="break-all text-xs">
-                          [{fact.factId}]
+                          [{revealHiddenText(fact.factId)}]
                         </code>
                       </span>
                     ))
@@ -590,18 +594,18 @@ function V2Report({
                       key={evidence.evidenceId}
                       className="break-words text-sm"
                     >
-                      {formatReportEnum(
+                      {revealHiddenText(formatReportEnum(
                         "provenance.evidenceTypes",
                         evidence.type,
-                      )}
-                      {evidence.safeLocator ? " · " : ""}
+                      ))}
+                      {revealHiddenText(evidence.safeLocator ? " · " : "")}
                       <EvidenceSourceLocator
                         evidenceType={evidence.type}
                         safeLocator={evidence.safeLocator}
                             documentProvenance={evidence.documentProvenance}
                         sourceContext={sourceContext}
-                      />{" "}
-                      · {evidence.contentSha256} [{evidence.evidenceId}]
+                      />{revealHiddenText(" ")}
+                      · {revealHiddenText(evidence.contentSha256)} [{revealHiddenText(evidence.evidenceId)}]
                     </p>
                   ))
                 : labels("unavailable")}
@@ -613,9 +617,9 @@ function V2Report({
               {detail.criterionDecisions.length
                 ? detail.criterionDecisions.map((criterion) => (
                     <p key={criterion.criterionId} className="text-sm">
-                      {criterion.statement} ·{" "}
-                      {formatReportEnum("decision.outcomes", criterion.outcome)}{" "}
-                      · {criterion.rationale}
+                      {revealHiddenText(criterion.statement)} ·{revealHiddenText(" ")}
+                      {revealHiddenText(formatReportEnum("decision.outcomes", criterion.outcome))}{revealHiddenText(" ")}
+                      · {revealHiddenText(criterion.rationale)}
                     </p>
                   ))
                 : labels("unavailable")}
@@ -624,7 +628,7 @@ function V2Report({
               <h4 className="text-xs text-muted-foreground">
                 {labels("rationale")}
               </h4>
-              <p className="whitespace-pre-wrap text-sm">{detail.rationale}</p>
+              <p className="whitespace-pre-wrap text-sm">{revealHiddenText(detail.rationale)}</p>
             </div>
             <div>
               <h4 className="text-xs text-muted-foreground">
@@ -634,8 +638,8 @@ function V2Report({
                 {detail.legalReferences.map((reference) => (
                   <li key={`${reference.documentId}-${reference.locator}`}>
                     <span className="break-words">
-                      {reference.documentId} · {reference.locator} ·{" "}
-                      {reference.contentSha256}
+                      {revealHiddenText(reference.documentId)} · {revealHiddenText(reference.locator)} ·{revealHiddenText(" ")}
+                      {revealHiddenText(reference.contentSha256)}
                     </span>
                   </li>
                 ))}
@@ -649,7 +653,7 @@ function V2Report({
               {detail.criterionDecisions.map((criterion) => (
                 <div key={criterion.criterionId} className="mt-2">
                   <p className="text-xs text-muted-foreground">
-                    {criterion.criterionId}
+                    {revealHiddenText(criterion.criterionId)}
                   </p>
                   <References references={criterion.references} />
                 </div>
@@ -662,7 +666,7 @@ function V2Report({
                 </h4>
                 <ul className="list-disc pl-5 text-sm">
                   {detail.recommendations.map((action) => (
-                    <li key={action}>{action}</li>
+                    <li key={action}>{revealHiddenText(action)}</li>
                   ))}
                 </ul>
               </div>
@@ -685,10 +689,10 @@ function V2Report({
                 key={item.assessmentRuleId}
                 className="rounded-xl border border-border bg-card p-4 shadow-xs"
               >
-                <p className="font-medium">{item.obligation}</p>
+                <p className="font-medium">{revealHiddenText(item.obligation)}</p>
                 <ul className="list-disc pl-5 text-sm">
                   {item.actions.map((action) => (
-                    <li key={action}>{action}</li>
+                    <li key={action}>{revealHiddenText(action)}</li>
                   ))}
                 </ul>
               </li>
@@ -744,8 +748,8 @@ function V2Report({
           />
         </dl>
         <p className="break-words text-xs text-muted-foreground">
-          {labels("rule")}:{" "}
-          {model.scopeTraceability.assessmentRuleIds.join(", ")}
+          {labels("rule")}:{revealHiddenText(" ")}
+          {revealHiddenText(model.scopeTraceability.assessmentRuleIds.join(", "))}
         </p>
       </section>
     </>
@@ -887,23 +891,23 @@ function V3Report({
           <AlertDescription>
             {limitedScopes.map(({ label, prefix, declared }) => (
               <span key={label ?? "single"} className="block">
-                {label ? `${label}: ` : ""}
-                {formatReportEnum(
+                {revealHiddenText(label ? `${label}: ` : "")}
+                {revealHiddenText(formatReportEnum(
                   "labels.sourceScopeModes",
                   declared.mode,
-                )} ·{" "}
-                {formatReportEnum(
+                ))} ·{revealHiddenText(" ")}
+                {revealHiddenText(formatReportEnum(
                   "labels.sourceVisibilityStates",
                   declared.visibility,
-                )}
-                {prefix ? ` (${prefix})` : ""}
+                ))}
+                {revealHiddenText(prefix ? ` (${prefix})` : "")}
                 {declared.limitationReasons.length > 0 ? (
                   <span className="mt-1 block text-xs">
-                    {declared.limitationReasons
+                    {revealHiddenText(declared.limitationReasons
                       .map((reason) =>
                         formatReportEnum("labels.limitationReasons", reason),
                       )
-                      .join("; ")}
+                      .join("; "))}
                   </span>
                 ) : null}
               </span>
@@ -1018,7 +1022,7 @@ function V3Report({
         {/* Do not present compliance status or remediation priority as a risk level. */}
         {model.summary.narrativeSummary ? (
           <div className="rounded-xl border border-border bg-card p-4 text-sm shadow-xs">
-            {model.summary.narrativeSummary}
+            {revealHiddenText(model.summary.narrativeSummary)}
           </div>
         ) : null}
         <div className="rounded-xl border border-border bg-card p-4 text-sm shadow-xs">
@@ -1057,12 +1061,12 @@ function V3Report({
           {model.riskAssessment.aggregateFindingRisk.riskLevel === null &&
             model.riskAssessment.aggregateFindingRisk.highestKnownRiskLevel && (
               <p className="mt-2">
-                {copy("risk.highestKnown")}:{" "}
-                {formatReportEnum(
+                {copy("risk.highestKnown")}:{revealHiddenText(" ")}
+                {revealHiddenText(formatReportEnum(
                   "risk.levels",
                   model.riskAssessment.aggregateFindingRisk
                     .highestKnownRiskLevel,
-                )}
+                ))}
               </p>
             )}
         </div>
@@ -1104,10 +1108,10 @@ function V3Report({
                       key={item.assessmentRuleId}
                       className="border-t border-border align-top"
                     >
-                      <td className="p-3 font-medium">{item.obligation}</td>
+                      <td className="p-3 font-medium">{revealHiddenText(item.obligation)}</td>
                       <td className="p-3">
                         <div className="font-medium text-foreground">
-                          {item.rule}
+                          {revealHiddenText(item.rule)}
                         </div>
                         {ruleContext.qualifiers.length > 0 ? (
                           <div className="mt-2 space-y-1 text-xs">
@@ -1116,7 +1120,7 @@ function V3Report({
                             </p>
                             <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
                               {ruleContext.qualifiers.map((q) => (
-                                <li key={q}>{q}</li>
+                                <li key={q}>{revealHiddenText(q)}</li>
                               ))}
                             </ul>
                           </div>
@@ -1128,14 +1132,14 @@ function V3Report({
                             </p>
                             <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
                               {ruleContext.investigationGoals.map((goal) => (
-                                <li key={goal}>{goal}</li>
+                                <li key={goal}>{revealHiddenText(goal)}</li>
                               ))}
                             </ul>
                           </div>
                         ) : null}
                       </td>
-                      <td className="p-3">{item.issue}</td>
-                      <td className="p-3">{item.action}</td>
+                      <td className="p-3">{revealHiddenText(item.issue)}</td>
+                      <td className="p-3">{revealHiddenText(item.action)}</td>
                     </tr>
                   );
                 })}
@@ -1166,13 +1170,13 @@ function V3Report({
                 <tr key={item.assessmentRuleId} className="border-t">
                   <td className="p-3">
                     <div className="font-medium">
-                      {obligationTitleByRuleId.get(item.assessmentRuleId) ??
-                        item.assessmentRuleId}
+                      {revealHiddenText(obligationTitleByRuleId.get(item.assessmentRuleId) ??
+                        item.assessmentRuleId)}
                     </div>
                     {item.conditions.length ? (
                       <ul className="list-disc pl-5">
                         {item.conditions.map((condition) => (
-                          <li key={condition}>{condition}</li>
+                          <li key={condition}>{revealHiddenText(condition)}</li>
                         ))}
                       </ul>
                     ) : (
@@ -1182,7 +1186,7 @@ function V3Report({
                   <td className="p-3">
                     <ul className="list-disc pl-5">
                       {item.facts.map((fact) => (
-                        <li key={fact.factId}>{fact.statement}</li>
+                        <li key={fact.factId}>{revealHiddenText(fact.statement)}</li>
                       ))}
                     </ul>
                   </td>
@@ -1198,22 +1202,22 @@ function V3Report({
                         return (
                           <li key={evidence.evidenceId}>
                             <span className="mr-1 rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold">
-                              {registerBcCode(
+                              {revealHiddenText(registerBcCode(
                                 repoKey,
                                 evidence.type,
                                 evidence.safeLocator ??
                                   evidence.contentSha256 ??
                                   evidence.evidenceId,
-                              )}
+                              ))}
                             </span>
                             {repoName ? (
-                              <span className="font-medium">{repoName} · </span>
+                              <span className="font-medium">{revealHiddenText(repoName)} · </span>
                             ) : null}
-                            {formatReportEnum(
+                            {revealHiddenText(formatReportEnum(
                               "provenance.evidenceTypes",
                               evidence.type,
-                            )}
-                            {evidence.safeLocator ? " · " : ""}
+                            ))}
+                            {revealHiddenText(evidence.safeLocator ? " · " : "")}
                             <EvidenceSourceLocator
                               evidenceType={evidence.type}
                               safeLocator={evidence.safeLocator}
@@ -1260,27 +1264,27 @@ function V3Report({
                       <ul className="list-disc pl-5">
                         {item.legalRequirements.map((requirement) => (
                           <li key={requirement.id} className="font-medium">
-                            {requirement.title}
+                            {revealHiddenText(requirement.title)}
                           </li>
                         ))}
                       </ul>
                       {item.relatedLegalContexts.length ? (
                         <div className="mt-1 text-xs text-muted-foreground">
-                          {formatRelatedLegalContexts(
+                          {revealHiddenText(formatRelatedLegalContexts(
                             item.relatedLegalContexts,
-                          )}
+                          ))}
                         </div>
                       ) : null}
                     </td>
                     <td className="p-3">
-                      {applicabilityLabel(item.applicability)}
+                      {revealHiddenText(applicabilityLabel(item.applicability))}
                     </td>
-                    <td className="p-3">{complianceLabel(item.compliance)}</td>
+                    <td className="p-3">{revealHiddenText(complianceLabel(item.compliance))}</td>
                     <td className="p-3">
-                      {formatRiskLevelOrStatus(
+                      {revealHiddenText(formatRiskLevelOrStatus(
                         catalogFinding?.riskLevel,
                         catalogFinding?.status,
-                      )}
+                      ))}
                     </td>
                   </tr>
                 );
@@ -1306,17 +1310,17 @@ function V3Report({
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-2">
               <h3 className="flex flex-wrap items-center gap-2 font-semibold">
                 <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-                  {nvCodeByRuleId.get(detail.assessmentRuleId) ?? "NV-01"}
+                  {revealHiddenText(nvCodeByRuleId.get(detail.assessmentRuleId) ?? "NV-01")}
                 </span>
                 <span>
-                  {obligationTitleByRuleId.get(detail.assessmentRuleId) ??
-                    detail.assessmentRuleId}
+                  {revealHiddenText(obligationTitleByRuleId.get(detail.assessmentRuleId) ??
+                    detail.assessmentRuleId)}
                 </span>
               </h3>
               <div className="flex gap-2 text-xs">
-                <span>{applicabilityLabel(detail.applicability)}</span>
+                <span>{revealHiddenText(applicabilityLabel(detail.applicability))}</span>
                 <span>·</span>
-                <span>{complianceLabel(detail.compliance)}</span>
+                <span>{revealHiddenText(complianceLabel(detail.compliance))}</span>
               </div>
             </div>
             <div>
@@ -1326,15 +1330,15 @@ function V3Report({
               <ul className="list-disc pl-5 text-sm">
                 {detail.legalRequirements.map((item) => (
                   <li key={item.id}>
-                    <span className="font-medium">{item.title}</span>:{" "}
-                    {item.proposition}
+                    <span className="font-medium">{revealHiddenText(item.title)}</span>:{revealHiddenText(" ")}
+                    {revealHiddenText(item.proposition)}
                   </li>
                 ))}
               </ul>
               {detail.relatedLegalContexts.length ? (
                 <div className="mt-2 text-xs text-muted-foreground">
                   <span className="font-medium">{labels("legalBasis")}: </span>
-                  {formatRelatedLegalContexts(detail.relatedLegalContexts)}
+                  {revealHiddenText(formatRelatedLegalContexts(detail.relatedLegalContexts))}
                 </div>
               ) : null}
             </div>
@@ -1356,7 +1360,7 @@ function V3Report({
                     criterion.gap ? (
                       <li key={criterion.criterionId} className="space-y-1">
                         <p className="text-sm">
-                          {criterion.statement} · {criterion.rationale}
+                          {revealHiddenText(criterion.statement)} · {revealHiddenText(criterion.rationale)}
                         </p>
                         <CriterionGapNotice gap={criterion.gap} />
                       </li>
@@ -1376,36 +1380,36 @@ function V3Report({
                   className="space-y-2 border-t pt-3 text-sm"
                 >
                   <p className="font-medium">
-                    {copy("risk.findingLevel")}:{" "}
-                    {finding.riskLevel
+                    {copy("risk.findingLevel")}:{revealHiddenText(" ")}
+                    {revealHiddenText(finding.riskLevel
                       ? formatReportEnum("risk.levels", finding.riskLevel)
-                      : formatReportEnum("risk.status", finding.status)}
+                      : formatReportEnum("risk.status", finding.status))}
                   </p>
                   {finding.reviewedBasis && (
                     <>
                       <p>
                         <strong>
-                          {copy("risk.impact")}:{" "}
-                          {formatReportEnum(
+                          {copy("risk.impact")}:{revealHiddenText(" ")}
+                          {revealHiddenText(formatReportEnum(
                             "risk.levels",
                             finding.reviewedBasis.impact.level,
-                          )}
-                        </strong>{" "}
-                        — {finding.reviewedBasis.impact.rationale}
+                          ))}
+                        </strong>{revealHiddenText(" ")}
+                        — {revealHiddenText(finding.reviewedBasis.impact.rationale)}
                       </p>
                       <p>
                         <strong>
-                          {copy("risk.exposure")}:{" "}
-                          {formatReportEnum(
+                          {copy("risk.exposure")}:{revealHiddenText(" ")}
+                          {revealHiddenText(formatReportEnum(
                             "risk.levels",
                             finding.reviewedBasis.exposure.level,
-                          )}
-                        </strong>{" "}
-                        — {finding.reviewedBasis.exposure.rationale}
+                          ))}
+                        </strong>{revealHiddenText(" ")}
+                        — {revealHiddenText(finding.reviewedBasis.exposure.rationale)}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        <strong>{copy("risk.legalBasis")}:</strong>{" "}
-                        {Array.isArray(finding.reviewedBasis.legalBasis)
+                        <strong>{copy("risk.legalBasis")}:</strong>{revealHiddenText(" ")}
+                        {revealHiddenText(Array.isArray(finding.reviewedBasis.legalBasis)
                           ? finding.reviewedBasis.legalBasis
                               .map((basis) => {
                                 const matchedRef = detail.legalReferences.find(
@@ -1424,7 +1428,7 @@ function V3Report({
                                 return loc ? `${docName} (${loc})` : docName;
                               })
                               .join("; ")
-                          : String(finding.reviewedBasis.legalBasis ?? "")}
+                          : String(finding.reviewedBasis.legalBasis ?? ""))}
                       </p>
                     </>
                   )}
@@ -1437,13 +1441,13 @@ function V3Report({
               <ul className="list-disc pl-5 text-sm">
                 {detail.observedFacts.map((fact) => (
                   <li key={fact.factId}>
-                    {fact.statement}{" "}
+                    {revealHiddenText(fact.statement)}{revealHiddenText(" ")}
                     <span className="text-xs text-muted-foreground">
                       (
-                      {formatReportEnum(
+                      {revealHiddenText(formatReportEnum(
                         "provenance.factAuthorities",
                         fact.authority,
-                      )}
+                      ))}
                       )
                     </span>
                   </li>
@@ -1465,22 +1469,22 @@ function V3Report({
                   return (
                     <li key={evidence.evidenceId}>
                       <span className="mr-1 rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold">
-                        {registerBcCode(
+                        {revealHiddenText(registerBcCode(
                           repoKey,
                           evidence.type,
                           evidence.safeLocator ??
                             evidence.contentSha256 ??
                             evidence.evidenceId,
-                        )}
+                        ))}
                       </span>
                       {repoName ? (
-                        <span className="font-medium">{repoName} · </span>
+                        <span className="font-medium">{revealHiddenText(repoName)} · </span>
                       ) : null}
-                      {formatReportEnum(
+                      {revealHiddenText(formatReportEnum(
                         "provenance.evidenceTypes",
                         evidence.type,
-                      )}
-                      {evidence.safeLocator ? " · " : ""}
+                      ))}
+                      {revealHiddenText(evidence.safeLocator ? " · " : "")}
                       <EvidenceSourceLocator
                         evidenceType={evidence.type}
                         safeLocator={evidence.safeLocator}
@@ -1499,7 +1503,7 @@ function V3Report({
                 </h4>
                 <ul className="list-disc pl-5 text-sm">
                   {detail.recommendations.map((action) => (
-                    <li key={action}>{action}</li>
+                    <li key={action}>{revealHiddenText(action)}</li>
                   ))}
                 </ul>
               </div>
@@ -1524,14 +1528,14 @@ function V3Report({
               >
                 <div className="flex items-center gap-2">
                   <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold">
-                    {`KN-${String(idx + 1).padStart(2, "0")}`}
+                    {revealHiddenText(`KN-${String(idx + 1).padStart(2, "0")}`)}
                   </span>
                   <span className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">
-                    {formatReportEnum("labels.actionPriorities", item.priority)}
+                    {revealHiddenText(formatReportEnum("labels.actionPriorities", item.priority))}
                   </span>
-                  <p className="font-medium">{item.obligation}</p>
+                  <p className="font-medium">{revealHiddenText(item.obligation)}</p>
                 </div>
-                <p className="mt-1 pl-5 text-sm">{item.action}</p>
+                <p className="mt-1 pl-5 text-sm">{revealHiddenText(item.action)}</p>
               </li>
             ))}
           </ul>
