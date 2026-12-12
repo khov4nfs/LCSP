@@ -21,9 +21,6 @@ from tools.common.capabilities.platform.graphify_runtime import GRAPHIFY_UPSTREA
 from tools.common.capabilities.platform.repository_sandbox import repository_database_backend
 
 from pydantic import BaseModel, ConfigDict, Field
-from tools.common.capabilities.platform.repository_scanner import (
-    scan_repository_discovery,
-)
 
 from evals.benchmark_runner import (
     DEEPAGENTS_ROOT,
@@ -103,37 +100,6 @@ def _source_files(root: Path) -> dict[str, list[str]]:
     if not files:
         raise ValueError("Fixture contains no source files")
     return files
-
-
-def _scanner_locations(
-    discovery: dict, symbols: tuple[str, ...], files: dict[str, list[str]], query: str,
-) -> list[Location]:
-    """Business purpose: Rank scanner candidate spans using the same query anchors.
-    Business rules:
-    - Preserve the scanner's own order for equal anchor matches.
-    Execution flow:
-    1. Prioritize matching symbols or lexical overlap with the query.
-    2. Project scanner ranges with one context line.
-    Failure cases:
-    - Empty scanner results stay empty.
-    Side effects:
-    - Pure projection of scanner metadata.
-    """
-    # Keep scanner candidate generation constant and rank only the ranges it actually emitted.
-    terms = {word for word in re.findall(r"[a-z]{3,}", query.lower()) if word not in {"the", "and", "with", "from", "its"}}
-    ranked = []
-    for row in discovery["sourceRanges"]:
-        lines = files.get(row["path"], [])
-        location = Location(row["path"], max(1, row["startLine"] - 1), min(len(lines), row["endLine"] + 1))
-        if symbols:
-            matches = int(row["symbol"] in symbols)
-        else:
-            text = " ".join([row["symbol"] or "", *lines[location.start - 1:location.end]])
-            matches = len(terms.intersection(re.findall(r"[a-z]{3,}", text.lower())))
-        ranked.append((matches, location))
-    return [
-        location for _, location in sorted(ranked, key=lambda item: -item[0])
-    ]
 
 
 def _evidence(root: Path, files: dict[str, list[str]], locations: list[Location], repo_id: str, pin: str) -> tuple[list[dict], int]:
@@ -334,10 +300,6 @@ def _run_snapshot(source: Path, pin: str, repo_id: str, cases: list[RetrievalCas
         index_seconds = time.perf_counter() - started
         if receipt.reused:
             raise ValueError("Fresh fixture unexpectedly reused a prior graph")
-        discovery = scan_repository_discovery(
-            source, repository_id=repo_id, commit_sha=pin, max_scanned_files=_MAX_FILES,
-            max_source_size_bytes=_MAX_FILE_BYTES, max_total_source_bytes=_MAX_SOURCE_BYTES, max_ranges=1000,
-        )
         common = [Location(path, 1, len(lines)) for path, lines in files.items() if lines and Path(path).name in _CONFIG_FILES]
         rows = []
         for case in cases:
@@ -346,9 +308,8 @@ def _run_snapshot(source: Path, pin: str, repo_id: str, cases: list[RetrievalCas
             result = query_graphify(backend, receipt, query)
             graph = _candidate_locations(result, files)
             native, gaps = _native_locations(repository, case, files)
-            scanner = _scanner_locations(discovery, case.symbols, files, case.query)
             # Interleave one bounded hybrid context; never produce comparison arms.
-            candidates = [loc for group in zip_longest(graph, native, scanner) for loc in group if loc is not None]
+            candidates = [loc for group in zip_longest(graph, native) for loc in group if loc is not None]
             evidence, rejected = _evidence(source, files, common + candidates, repo_id, pin)
             if result.status != "CANDIDATES" or result.truncated:
                 gaps.append("GRAPHIFY_" + ("TRUNCATED" if result.truncated else result.status))
@@ -356,7 +317,7 @@ def _run_snapshot(source: Path, pin: str, repo_id: str, cases: list[RetrievalCas
                 "caseId": case.id, "category": case.category, "pilotCaseId": case.pilotCaseId,
                 "cohort": "symbolConditioned" if case.symbols else "queryOnly",
                 "repositoryId": repo_id, "graphStatus": result.status, "graphCandidates": len(graph),
-                "nativeCandidates": len(native), "scannerCandidates": len(scanner), "knownGaps": gaps,
+                "nativeCandidates": len(native), "knownGaps": gaps,
                 "querySeconds": time.perf_counter() - started,
                 "evidence": evidence, "rejectedCandidates": rejected, "metrics": _score(case, evidence),
             })
@@ -457,7 +418,6 @@ def run_repository_retrieval(image: str, output_dir: Path) -> dict:
         "casesSha256": stable_hash(fixture),
         "pilotManifestSha256": pilot_manifest["manifestSha256"],
         "adapterSha256": adapter_hash,
-        "scannerSha256": sha256(Path(scan_repository_discovery.__code__.co_filename).read_bytes()).hexdigest(),
         "retrieval": {
             "k": _K, "maxChars": _MAX_CHARS, "maxLinesPerSpan": _MAX_LINES,
             "indexMode": "code-only", "traceDepth": 2, "maxNativeQueries": 8,

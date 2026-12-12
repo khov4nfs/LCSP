@@ -30,7 +30,6 @@ AGENT_NAMES = {
 }
 BOUNDARY_NAMES = {
     "assessment_root_requested": "ASSESSMENT_RUN",
-    "assessment_discovery_requested": "DISCOVERY_RUN",
 }
 
 # Latency is grouped by what the tool does; names are compared, never retained.

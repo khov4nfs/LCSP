@@ -146,10 +146,10 @@ async def test_approved_request_projection_receipt_measures_effective_bytes():
     from evals.run_manifest import stable_hash
     from middleware.approved_instructions import ApprovedInstructionMiddleware
     from test_assessment_root_agent import RootScriptedModel, EXECUTION, PINS
-    from test_context_projection import discovery
+    from test_context_projection import skill
 
     receipts = []
-    original = [discovery("one"), discovery("two")]
+    original = [skill("one"), skill("two")]
     guard = ApprovedInstructionMiddleware(["assessment-root.system"],
         root_phase_provider=lambda: Phase.INVESTIGATION,
         presentation_context=lambda: {"response_language": "vi"},
@@ -170,7 +170,7 @@ async def test_approved_request_projection_receipt_measures_effective_bytes():
     assert metrics["toolObservationUtf8BytesSaved"] > 0
     assert metrics["systemInstructionUtf8Bytes"] == len(actual.system_message.content.encode())
     assert original[1] is request.messages[1]
-    assert '"recordId": "r1"' in original[1].content
+    assert '"instructions"' in original[1].content
     assert receipts[-1]["manifestSha256"] == stable_hash({
         key: value for key, value in receipts[-1].items() if key != "manifestSha256"
     })

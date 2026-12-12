@@ -801,113 +801,8 @@ def test_failed_search_is_recorded_as_a_coverage_gap(tmp_path) -> None:
     assert body["knownGaps"] == ["The search_code_graph search did not return a usable result."]
 
 
-def test_assessment_context_preserves_explicit_discovery_absence(tmp_path) -> None:
-    client = FakeClient()
-    run = _run(tmp_path, client)
-    tools = _tools(run)
-
-    context = json.loads(tools["get_assessment_context"].invoke({}))
-
-    assert context["repositoryDiscovery"] == {
-        "available": False,
-        "discovery": None,
-    }
-    assert ("discovery_summary", None) in client.calls
-
-
-def test_repository_discovery_pages_are_reused_as_non_authoritative_priorities(tmp_path) -> None:
-    client = FakeClient()
-    run = _run(tmp_path, client)
-    tools = _tools(run)
-
-    ranges = json.loads(tools["get_repository_discovery_ranges"].invoke({
-        "record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5",
-        "offset": 25,
-        "limit": 10,
-    }))
-    details = json.loads(tools["get_repository_discovery_details"].invoke({
-        "record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5",
-        "collection": "KNOWN_GAPS",
-        "offset": 0,
-        "limit": 5,
-    }))
-
-    assert ranges["ok"] is True and ranges["ranges"] == []
-    assert details["ok"] is True and details["items"] == []
-    assert ("discovery_ranges", ("7bf9ef1d-5666-4f44-b340-4d7e5b597ed5", 25, 10)) in client.calls
-    assert (
-        "discovery_details",
-        ("7bf9ef1d-5666-4f44-b340-4d7e5b597ed5", "KNOWN_GAPS", 0, 5),
-    ) in client.calls
-
-
-def test_discovery_ranges_name_relevant_rules_without_repeating_their_rationale(tmp_path) -> None:
-    client = FakeClient()
-    client.repository_discovery_ranges = lambda record_id, *, offset, limit: {"ranges": [{
-        "rangeId": "r1",
-        "ruleRelevance": [{"assessmentRuleId": "rule-1", "evidenceNeed": "need", "rationale": "long text"}],
-    }]}
-    tools = _tools(_run(tmp_path, client))
-
-    page = json.loads(tools["get_repository_discovery_ranges"].invoke(
-        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5"}
-    ))
-
-    assert page["ranges"] == [{"rangeId": "r1", "ruleRelevance": ["rule-1"]}]
-
-
 def _relevance(rule_ids: list[str]) -> list[dict[str, str]]:
     return [{"assessmentRuleId": rule_id, "evidenceNeed": "need", "rationale": "long text"} for rule_id in rule_ids]
-
-
-def test_discovery_ranges_name_only_rules_of_the_selected_scope_and_keep_the_total(tmp_path) -> None:
-    client = FakeClient()
-    client.repository_discovery_ranges = lambda record_id, *, offset, limit: {"ranges": [{
-        "rangeId": "r1", "ruleRelevance": _relevance(["rule-1", "rule-2", "rule-3"]),
-    }]}
-    run = _run(tmp_path, client)
-    run.audit_request = {"requestId": "req-1", "scopeMode": "SELECTED_RULES", "status": "RUNNING",
-                         "selectedRuleIds": ["rule-1"]}
-    tools = _tools(run)
-
-    page = json.loads(tools["get_repository_discovery_ranges"].invoke(
-        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5"}
-    ))
-
-    assert page["ranges"] == [{"rangeId": "r1", "ruleRelevance": ["rule-1"], "ruleRelevanceTotal": 3}]
-
-
-def test_discovery_ranges_bound_long_relevance_lists_for_a_full_rule_set(tmp_path) -> None:
-    client = FakeClient()
-    rule_ids = [f"rule-{index}" for index in range(177)]
-    client.repository_discovery_ranges = lambda record_id, *, offset, limit: {"ranges": [{
-        "rangeId": "r1", "ruleRelevance": _relevance(rule_ids),
-    }]}
-    tools = _tools(_run(tmp_path, client))
-
-    page = json.loads(tools["get_repository_discovery_ranges"].invoke(
-        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5"}
-    ))
-
-    assert page["ranges"] == [{"rangeId": "r1", "ruleRelevance": rule_ids[:20], "ruleRelevanceTotal": 177}]
-
-
-def test_discovery_details_bound_long_id_lists_and_keep_their_totals(tmp_path) -> None:
-    client = FakeClient()
-    ids = [f"range-{index}" for index in range(1000)]
-    client.repository_discovery_details = lambda record_id, collection, *, offset, limit: {"items": [{
-        "assessmentRuleId": "rule-1", "supportingRangeIds": ids, "supportingFactIds": ["fact-1"],
-    }]}
-    tools = _tools(_run(tmp_path, client))
-
-    page = json.loads(tools["get_repository_discovery_details"].invoke(
-        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5", "collection": "RULE_CANDIDATES"}
-    ))
-
-    assert page["items"] == [{
-        "assessmentRuleId": "rule-1", "supportingRangeIds": ids[:20],
-        "supportingRangeIdsTotal": 1000, "supportingFactIds": ["fact-1"],
-    }]
 
 
 def test_a_question_option_keyed_by_id_is_sent_as_value_and_the_schema_names_the_keys() -> None:
@@ -934,78 +829,6 @@ def test_a_free_text_question_with_null_choices_is_not_refused() -> None:
     })
 
     assert args.choices == []
-
-
-def test_repository_discovery_expansion_is_runtime_traced_redacted_and_non_consuming(
-    tmp_path,
-) -> None:
-    client = FakeClient()
-    run = _run(tmp_path, client)
-    tools = _tools(run)
-    raw_query = "customer-secret-notice"
-    run.trace.on_tool_start(
-        {"name": "grep"},
-        "",
-        run_id="expanded-search",
-        inputs={"pattern": raw_query, "path": "/src"},
-    )
-    run.trace.on_tool_end(
-        '{"results":[{"path":"src/retention.py"}],"hasMore":true}',
-        run_id="expanded-search",
-    )
-
-    result = json.loads(
-        tools["record_repository_discovery_expansion"].invoke(
-            {
-                "record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5",
-                "content_digest": "sha256:" + "1" * 64,
-                "reason_code": "COUNTER_EVIDENCE_SEARCH",
-                "reason": "The ranked ranges did not cover the contradictory path.",
-                "assessment_rule_ids": ["ER-1"],
-                "priority_range_ids": ["range-1"],
-            }
-        )
-    )
-
-    assert result["ok"] is True
-    body = next(body for kind, body in client.calls if kind == "discovery_expansion")
-    assert body["trace"]["queries"] == [
-        {
-            "tool": "GREP",
-            "queryDigest": "sha256:"
-            + hashlib.sha256(raw_query.encode("utf-8")).hexdigest(),
-            "resultCount": 1,
-            "truncated": True,
-            "failed": False,
-        }
-    ]
-    assert body["trace"]["inspectedPaths"] == ["src"]
-    assert raw_query not in json.dumps(body)
-    assert body["idempotencyKey"].startswith("discovery-expansion:")
-
-    coverage = json.loads(tools["record_search_coverage"].invoke({}))
-    assert coverage["ok"] is True
-    coverage_body = next(body for kind, body in client.calls if kind == "evidence")
-    assert coverage_body["queries"][0]["query"] == raw_query
-
-
-def test_repository_discovery_expansion_rejects_untraced_model_claims(tmp_path) -> None:
-    client = FakeClient()
-    tools = _tools(_run(tmp_path, client))
-
-    result = json.loads(
-        tools["record_repository_discovery_expansion"].invoke(
-            {
-                "record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5",
-                "content_digest": "sha256:" + "1" * 64,
-                "reason_code": "MISSING_SUPPORT",
-                "reason": "The model says it searched another path.",
-            }
-        )
-    )
-
-    assert result["code"] == "NO_SEARCH_ACTIVITY"
-    assert not any(kind == "discovery_expansion" for kind, _ in client.calls)
 
 
 # ---- the agent graph ------------------------------------------------------------------------------
@@ -1108,106 +931,13 @@ def test_root_backend_factory_indexes_the_hydrated_snapshot_for_graph_tools(tmp_
                                or graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)),
     )
     client = FakeClient()
-    submitted: list[dict[str, Any]] = []
-
     sandbox_backend_factory(
         client.claim(ASSESSMENT),
         client.context(),
-        discovery_sink=submitted.append,
     )
 
     assert order == ["hydrate", ("index", True)]
-    assert len(submitted) == 1
-    assert submitted[0]["repositoryId"] == "repository-123"
-    assert submitted[0]["contentDigest"] == submitted[0]["discoveryId"]
 
-
-
-@pytest.mark.parametrize(
-    ("override", "should_scan"),
-    [
-        ({}, False),
-        ({"scannerSignature": "sha256:" + "f" * 64}, True),
-        ({"scannerSignature": None}, True),
-        ({"repositoryCommit": "b" * 40}, True),
-        ({"sourcePathPrefix": "other-service"}, True),
-        ({"graphIndexVersion": "old-graph"}, True),
-        ({"repositorySnapshotId": "stale-snapshot"}, True),
-    ],
-)
-def test_root_reuses_only_current_governed_discovery(
-    tmp_path, monkeypatch, override: dict[str, Any], should_scan: bool
-) -> None:
-    """A completed pre-scope artifact skips another scan only with current source, graph and scanner pins."""
-    from assessment_root.boundary import sandbox_backend_factory
-    from tools.common.capabilities.platform import graphify_index, repository_sandbox
-    from tools.common.capabilities.platform import repository_scanner
-
-    sandbox = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
-    monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
-    monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: None)
-    receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
-    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args: receipt)
-    scan_calls: list[dict[str, Any]] = []
-    monkeypatch.setattr(repository_scanner, "ensure_repository_profile", lambda *_a, **_kw: {})
-    monkeypatch.setattr(
-        repository_scanner,
-        "ensure_repository_discovery",
-        lambda *_a, **kw: (scan_calls.append(kw) or {"repositoryId": "repository-123"}),
-    )
-
-    client = FakeClient()
-    claim = client.claim(ASSESSMENT)
-    context = client.context()
-    expected = {
-        "repositorySnapshotId": context["repositorySnapshotId"],
-        "repositoryId": context["repositoryId"],
-        "repositoryCommit": context["repositoryCommit"],
-        "sourcePathPrefix": context.get("sourcePathPrefix"),
-        "graphIndexVersion": "sha256:" + receipt.identity.stamp,
-        # Compute the actual file signature so the reuse case is valid across scanner revisions.
-        "scannerSignature": "sha256:" + hashlib.sha256(Path(repository_scanner.__file__).read_bytes()).hexdigest(),
-    }
-    expected.update(override)
-    submitted: list[dict[str, Any]] = []
-    messages: list[str] = []
-    sandbox_backend_factory(
-        claim,
-        context,
-        discovery_lookup=lambda: {"available": True, "discovery": expected},
-        discovery_sink=submitted.append,
-        discovery_progress=messages.append,
-    )
-    assert any("source index" in message for message in messages)
-    assert any("Looking for AI features" in message for message in messages) is should_scan
-    assert bool(scan_calls) is should_scan
-    assert bool(submitted) is should_scan
-
-
-def test_root_missing_discovery_falls_back_without_hiding_scan_errors(
-    tmp_path, monkeypatch
-) -> None:
-    """When an exact pre-scope result does not exist, the previous pinned scan path remains live."""
-    from tools.common.capabilities.platform import graphify_index, repository_sandbox, repository_scanner
-    from assessment_root.boundary import sandbox_backend_factory
-
-    backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
-    monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: backend)
-    monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda *_args, **_kwargs: None)
-    receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
-    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args, **_kwargs: receipt)
-    monkeypatch.setattr(repository_scanner, "ensure_repository_profile", lambda *_args, **_kwargs: {})
-    scans: list[dict[str, Any]] = []
-    monkeypatch.setattr(
-        repository_scanner,
-        "ensure_repository_discovery",
-        lambda *_args, **kwargs: (scans.append(kwargs) or {"ok": True}),
-    )
-    client = FakeClient()
-    claim = client.claim(ASSESSMENT)
-    context = client.context()
-    sandbox_backend_factory(claim, context, discovery_lookup=lambda: {"available": False}, discovery_sink=lambda _: None)
-    assert len(scans) == 1
 
 
 def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_tools(tmp_path) -> None:
@@ -2767,11 +2497,6 @@ def test_human_request_sharing_maps_dependencies_and_resolved_source_skips_inter
             "timeframe": {"kind": "CURRENT", "from_time": None, "to_time": None},
             "value_schema": {"kind": "TEXT", "schema_version": "legal_entity.v1"},
             "source_investigation_attempts": ["Reviewed repository ownership metadata"],
-            "investigation_discovery_refs": [{
-                "record_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-                "content_digest": f"sha256:{'c' * 64}",
-            }],
-            "investigated_range_ids": [f"sha256:{'d' * 64}"],
         },
         "source_request_id": "source-request"})
     body = next(body for kind, body in client.calls if kind == "human")
@@ -2786,11 +2511,6 @@ def test_human_request_sharing_maps_dependencies_and_resolved_source_skips_inter
         "valueSchema": {"kind": "TEXT", "schemaVersion": "legal_entity.v1", "allowedValues": []},
         "sourceInvestigationAttempts": ["Reviewed repository ownership metadata"],
         "acceptedEvidenceIds": [],
-        "investigationDiscoveryRefs": [{
-            "recordId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-            "contentDigest": f"sha256:{'c' * 64}",
-        }],
-        "investigatedRangeIds": [f"sha256:{'d' * 64}"],
     }
     assert json.loads(result)["resolved"] is True
 
@@ -4093,7 +3813,7 @@ def test_cited_source_returns_its_excerpt_only_within_the_reply_bound(tmp_path) 
     ("code", "meta", "expected"),
     [
         ("ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "SUFFICIENCY_COUNTEREVIDENCE"}, "record_search_coverage"),
-        ("ASSESSMENT_PROVENANCE_INTEGRITY_MISMATCH", {}, "left empty"),
+        ("ASSESSMENT_PROVENANCE_INTEGRITY_MISMATCH", {}, "Copy each one exactly"),
         ("ASSESSMENT_HUMAN_REQUEST_INVALID", {}, '"true" and "false"'),
     ],
 )
@@ -4101,40 +3821,6 @@ def test_rejection_hint_names_the_repair(code, meta, expected):
     from assessment_root.tools import _failure
 
     assert expected in _failure(AssessmentApiError(422, code, meta))["hint"]
-
-
-def test_native_root_projection_preserves_checkpoint_tool_results(tmp_path):
-    """The native graph persists raw observations but only replays distinct discovery text."""
-    class DiscoveryClient(FakeClient):
-        def repository_discovery_summary(self, repository_key=None):
-            return {"available": True, "discovery": {"recordId": "record-1", "overview": "candidate source " * 100}}
-
-    client = DiscoveryClient()
-    run = _run(tmp_path, client)
-    model = RootScriptedModel(responses=[
-        _call("get_assessment_context", {}, "context-one"),
-        _call("get_assessment_context", {}, "context-two"),
-        *complete_root_messages(),
-    ])
-    saver = InMemorySaver()
-    agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=saver, graph_tools=[])
-    config = {"configurable": {"thread_id": THREAD}}
-    agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
-
-    raw = {m.tool_call_id: json.loads(m.content) for m in agent.get_state(config).values["messages"]
-           if isinstance(m, ToolMessage) and m.name == "get_assessment_context"}
-    assert raw["context-one"]["repositoryDiscovery"] == raw["context-two"]["repositoryDiscovery"]
-    assert raw["context-two"]["repositoryDiscovery"]["discovery"]["recordId"] == "record-1"
-
-    visible = {m.tool_call_id: json.loads(m.content) for m in model.prompts[-1]
-               if isinstance(m, ToolMessage) and m.name == "get_assessment_context"}
-    assert visible["context-one"]["repositoryDiscovery"] == raw["context-one"]["repositoryDiscovery"]
-    assert visible["context-two"]["repositoryDiscovery"] == {"unchanged": True, "shownInToolCallId": "context-one"}
-    assert visible["context-two"]["coverageSummary"] == raw["context-two"]["coverageSummary"]
-    metrics = run.prompt_manifest["contextProjection"]
-    assert metrics["projectedObservationCount"] >= 1
-    assert metrics["toolObservationUtf8BytesSaved"] > 0
-    assert metrics["toolObservationUtf8BytesBefore"] - metrics["toolObservationUtf8BytesAfter"] == metrics["toolObservationUtf8BytesSaved"]
 
 
 def test_root_and_researcher_use_registered_compact_summary_system(tmp_path, monkeypatch):

@@ -80,10 +80,7 @@ def test_agent_project_separates_authored_tools_from_runtime() -> None:
     # Include the LCSP-437 live/autonomous evaluation scripts alongside operator utilities; AST assertions below still verify isolation from assessment_root.runner.
     assert operator_files == {
         "run_resume_turn.py", "run_t31_scoped_pilot.py", "t31_native_runtime.py",
-        "evaluate_assessment_discovery.py",
         # These offline diagnostics use the scanner directly and remain covered by the AST checks.
-        "benchmark_discovery_scan.py",
-        "dump_discovery.py",
         "prepare_english_candidates.py", "snapshot_instruction_migration.py", "verify_instruction_inventory.py", "wire_instruction_templates.py",
         # Module synchronization is an offline source maintenance command; retain the AST isolation checks below.
         "sync_instruction_modules.py",
@@ -123,7 +120,6 @@ LIVE_BOUNDARIES = {
     "legal_retrieval_index_requested",
     "audit_export_requested",
     "agent_runtime_health_requested",
-    "assessment_discovery_requested",
 }
 # Retired V1 commands/events (CUTOVER): no boundary may consume them again.
 RETIRED_EVENTS = {

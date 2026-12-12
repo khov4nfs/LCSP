@@ -4,12 +4,10 @@
    `/.lcsp/agent/` (for example `/.lcsp/agent/investigation.md`), the only writable scratch area. Preserve source
    ranges, accepted reference IDs, what each observation supports, hypotheses and open questions.
    Scratch notes and todos are working memory, never accepted evidence or human facts.
-2. Start source investigation with `get_assessment_context.repositoryDiscovery` when available.
-   Use `get_repository_discovery_details` to match the current selected rule to candidate AI use cases
-   and use `get_repository_discovery_ranges` to prioritize their invocation, caller and related ranges.
-   Verify the paths in pinned source. Search beyond discovery for missing coverage or counterevidence
-   and record the reason with `record_repository_discovery_expansion`. Treat product workflow answers
-   as intended behavior, and verify implementation independently.
+2. Start source investigation from the pinned code graph: use `search_code_graph` to locate the
+   entrypoints, callers and related code for the selected rules, then verify those paths in pinned
+   source. The graph is an index, never evidence; search the source directly for missing coverage or
+   counterevidence. Treat product workflow answers as intended behavior, and verify implementation independently.
    Distinguish code behavior, README claims, inferred
    hypotheses and actual operational facts. Record a `USE_CASE` fact only to the extent the cited
    evidence supports it; retain uncertainty and scope in the statement. Reuse an accepted fact only

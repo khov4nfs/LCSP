@@ -631,19 +631,6 @@ def test_the_single_repository_context_keeps_the_original_paths(tmp_path) -> Non
     assert result["ok"] and "repositoryKey" not in client.calls[-1][1]
 
 
-def test_the_root_context_lists_each_repository_discovery_and_remembers_its_records(tmp_path) -> None:
-    run, client = multi_run(tmp_path)
-
-    context = tools_of(run)["get_assessment_context"].invoke({})
-
-    assert set(context["repositoryDiscoveries"]) == {"web", "api"}
-    assert context["repositoryDiscoveries"]["api"]["discovery"]["recordId"] == DISCOVERY_RECORDS["api"]
-    # The primary overview is loaded once without a key and stays the legacy top-level field.
-    assert context["repositoryDiscovery"]["discovery"]["repositoryKey"] == "web"
-    assert ("discovery_summary", "api") in client.calls and ("discovery_summary", "web") not in client.calls
-    assert run.discovery_record_keys == {record: key for key, record in DISCOVERY_RECORDS.items()}
-
-
 def test_the_single_repository_context_has_no_per_repository_discovery_list(tmp_path) -> None:
     client = FakeClient()
     run = RootRun(client=client, assessment_id=ASSESSMENT, thread_id=THREAD, execution_id=EXECUTION,
@@ -659,39 +646,3 @@ def expansion_args(record: str) -> dict[str, Any]:
         "reason_code": "SCANNER_COVERAGE_GAP",
         "reason": "The ranked priorities did not cover this directory.",
     }
-
-
-def test_an_expansion_audit_contains_only_the_operations_of_its_records_repository(tmp_path) -> None:
-    run, client = multi_run(tmp_path)
-    trace(run, "grep", {"pattern": "consent", "path": "/web/src"})
-    trace(run, "glob", {"pattern": "*.py", "path": "/api/services/billing"})
-
-    result = tools_of(run)["record_repository_discovery_expansion"].invoke(expansion_args(DISCOVERY_RECORDS["api"]))
-
-    assert result["ok"]
-    body = next(payload for name, payload in client.calls if name == "discovery_expansion")
-    assert body["recordId"] == DISCOVERY_RECORDS["api"]
-    assert body["trace"]["inspectedPaths"] == ["services/billing"]
-
-
-def test_an_expansion_audit_for_the_primary_record_ignores_other_repositories(tmp_path) -> None:
-    run, client = multi_run(tmp_path)
-    trace(run, "grep", {"pattern": "consent", "path": "/web/src"})
-    trace(run, "glob", {"pattern": "*.py", "path": "/api/services/billing"})
-
-    tools_of(run)["record_repository_discovery_expansion"].invoke(expansion_args(DISCOVERY_RECORDS["web"]))
-
-    body = next(payload for name, payload in client.calls if name == "discovery_expansion")
-    assert body["trace"]["inspectedPaths"] == ["src"]
-
-
-def test_an_expansion_audit_for_an_unknown_record_is_refused_without_a_call(tmp_path) -> None:
-    run, client = multi_run(tmp_path)
-    trace(run, "grep", {"pattern": "consent", "path": "/web/src"})
-
-    result = tools_of(run)["record_repository_discovery_expansion"].invoke(
-        expansion_args("bbbbbbbb-0000-4000-8000-000000000009")
-    )
-
-    assert result["ok"] is False and result["code"] == "DISCOVERY_RECORD_UNKNOWN"
-    assert not any(name == "discovery_expansion" for name, _ in client.calls)

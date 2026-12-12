@@ -181,22 +181,14 @@ def test_the_root_sandbox_factory_prepares_every_repository_and_submits_one_disc
              "repositoryCommit": COMMIT_API, "sourcePathPrefix": "services/billing"},
         ],
     }
-    submitted: list[dict] = []
     try:
         filesystem, activation = boundary.sandbox_backend_factory(
-            {"threadId": "thread-1"}, context, discovery_sink=submitted.append, discovery_lookup=lambda *_: {"available": False}
+            {"threadId": "thread-1"}, context
         )
         with activation:
             assert not hasattr(filesystem, "execute")
-        assert {item["commitSha"] for item in submitted} == {COMMIT_WEB, COMMIT_API} and len(submitted) == 2
-        # Each artifact names its own repository and scope, which is how the API files it under the right pin.
-        by_commit = {item["commitSha"]: item for item in submitted}
-        assert by_commit[COMMIT_API]["sourcePathPrefix"] == "services/billing"
-        assert by_commit[COMMIT_WEB]["sourcePathPrefix"] is None
         for key in ("web", "api"):
             profile = backend.read(f"/workspace/runtime/{key}/repository_profile.json")
             assert profile.file_data and json.loads(profile.file_data["content"])["commitSha"] in {COMMIT_WEB, COMMIT_API}
-        for key in ("web", "api"):
-            assert backend.read(f"/workspace/runtime/{key}/repository_discovery.json").file_data
     finally:
         backend.cleanup()

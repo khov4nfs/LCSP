@@ -507,10 +507,9 @@ test("PROGRESS mode hosts retry and partial download in the current-run header",
   }
 });
 
-test("multi-group catalog shows group selector first, preselects Discovery suggestions, and drills into a group's rules", async () => {
+test("multi-group catalog shows group selector first, preselects nothing, and drills into a group's rules", async () => {
   setAppLocale("en");
   const id = catalog.assessmentId as string;
-  const runId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
   const r1 = catalog.rules[0];
   const r2 = catalog.rules[1];
   const groupedCatalog = {
@@ -543,109 +542,11 @@ test("multi-group catalog shows group selector first, preselects Discovery sugge
       },
     ],
   };
-  const digest = `sha256:${"d".repeat(64)}`;
-  const completedRun = {
-    runId,
-    assessmentId: id,
-    status: "COMPLETED",
-    attempt: 1,
-    repositorySnapshotId: catalog.repositorySnapshotId,
-    repositoryCommit: "d".repeat(40),
-    sourcePathPrefix: null,
-    requestedAt: "2026-11-28T10:00:00.000Z",
-    startedAt: "2026-11-28T10:00:01.000Z",
-    completedAt: "2026-11-28T10:00:05.000Z",
-    failedAt: null,
-    errorCode: null,
-    discovery: {
-      available: true,
-      discovery: {
-        recordId: "55555555-5555-4555-8555-555555555555",
-        repositorySnapshotId: catalog.repositorySnapshotId,
-        repositoryId: "acme/checkout-service",
-        repositoryCommit: "d".repeat(40),
-        sourcePathPrefix: null,
-        scannerVersion: "LCSP_PRE_SCAN_V1",
-        discoveryVersion: "LCSP_DISCOVERY_V1",
-        scannerSignature: digest,
-        graphIndexVersion: "1",
-        cacheIdentity: digest,
-        contentDigest: digest,
-        sourceRangeCount: 1,
-        aiUseCaseCount: 1,
-        ruleCandidateCount: 1,
-        knownGapCount: 0,
-        unsupportedLanguageCount: 0,
-        unresolvedCallCount: 0,
-        resourceBudget: { maxFiles: 100, maxBytes: 100000, maxRanges: 100 },
-        resourceUsage: {
-          filesScanned: 10,
-          bytesInspected: 2048,
-          rangesProduced: 1,
-        },
-        remainingBudget: { files: 90, bytes: 97952, ranges: 99 },
-        coverageImpact: {
-          knownGapCount: 0,
-          unresolvedCallCount: 0,
-          unsupportedLanguageCount: 0,
-          truncated: false,
-        },
-        expansionCount: 0,
-        preview: {
-          ranges: [],
-          aiUseCases: [],
-          ruleCandidates: [],
-          knownGaps: [],
-          unsupportedLanguages: [],
-          unresolvedCalls: [],
-        },
-        createdAt: "2026-11-28T10:00:05.000Z",
-      },
-    },
-  };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const url = new URL(String(input), "http://localhost");
     if (url.pathname === `/api/assessments/${id}/rules`) {
       return Response.json({ ok: true, data: groupedCatalog });
-    }
-    if (url.pathname === `/api/assessments/${id}/discovery-runs/latest`) {
-      return Response.json({
-        ok: true,
-        data: { available: true, run: completedRun, runs: [completedRun] },
-      });
-    }
-    if (
-      url.pathname === `/api/assessments/${id}/discovery-runs/${runId}/details`
-    ) {
-      return Response.json({
-        ok: true,
-        data: {
-          recordId: "55555555-5555-4555-8555-555555555555",
-          contentDigest: digest,
-          collection: "RULE_CANDIDATES",
-          total: 1,
-          offset: 0,
-          limit: 100,
-          nextOffset: null,
-          items: [
-            {
-              assessmentRuleId: r1.assessmentRuleId,
-              assessmentRuleVersion: "v1",
-              state: "CANDIDATE",
-              supportingUseCaseIds: [],
-              supportingRangeIds: [],
-              supportingFactIds: [],
-              matchedTerms: [],
-              applicabilityElements: [],
-              unresolvedConditions: [],
-              rationale: "Matched AI risk control",
-              limitations: [],
-              authorizesAssessment: false,
-            },
-          ],
-        },
-      });
     }
     throw new Error(`Unexpected fetch: ${url.pathname}${url.search}`);
   };
@@ -669,10 +570,9 @@ test("multi-group catalog shows group selector first, preselects Discovery sugge
     const riskCard = view.querySelector(
       '[data-group-card="AI_RISK_MANAGEMENT_ASSURANCE"]',
     )!;
-    assert.match(riskCard.textContent ?? "", /1 suggested/);
-    assert.match(riskCard.textContent ?? "", /1\/1 selected/);
+    assert.match(riskCard.textContent ?? "", /0\/1 selected/);
 
-    // Click to open Risk management group -> shows only its rules, with Suggested badge & checked state.
+    // Click to open Risk management group -> shows only its rules, unselected.
     click(byText(riskCard as HTMLElement, "button", "View rules"));
     await settle();
     const visibleRows = view.querySelectorAll("tr[data-rule-id]");
@@ -681,8 +581,7 @@ test("multi-group catalog shows group selector first, preselects Discovery sugge
       visibleRows[0]?.getAttribute("data-rule-id"),
       r1.assessmentRuleId,
     );
-    assert.equal(visibleRows[0]?.getAttribute("data-selected"), "true");
-    assert.match(visibleRows[0]?.textContent ?? "", /Suggested/);
+    assert.equal(visibleRows[0]?.getAttribute("data-selected"), "false");
 
     // Back button returns to the group selector.
     click(byText(view, "button", "All groups"));
@@ -739,7 +638,8 @@ test("PROGRESS mode restores failed rules individually or as a failed-only batch
             decisionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
             previousCompliance: "COMPLIANT",
           }
-        : rule.assessmentRuleId === "Rule-2" || rule.assessmentRuleId === "Rule-3"
+        : rule.assessmentRuleId === "Rule-2" ||
+            rule.assessmentRuleId === "Rule-3"
           ? { ...rule, progress: "FAILED", decisionId: null }
           : rule,
     ),
@@ -780,7 +680,9 @@ test("PROGRESS mode restores failed rules individually or as a failed-only batch
     const retryAllFailed = byText<HTMLButtonElement>(
       view,
       "button",
-      resolveAppMessage("pages.assessmentConversation.ruleAudit.retryFailedRules"),
+      resolveAppMessage(
+        "pages.assessmentConversation.ruleAudit.retryFailedRules",
+      ),
     );
     assert.ok(retryAllFailed, "header exposes Retry failed rules action");
     click(retryAllFailed);
@@ -813,7 +715,8 @@ test("SELECT mode exposes Retry failed rules and submits only failed rules", asy
             decisionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
             previousCompliance: "COMPLIANT",
           }
-        : rule.assessmentRuleId === "Rule-2" || rule.assessmentRuleId === "Rule-3"
+        : rule.assessmentRuleId === "Rule-2" ||
+            rule.assessmentRuleId === "Rule-3"
           ? { ...rule, progress: "FAILED", decisionId: null }
           : rule,
     ),
@@ -867,7 +770,9 @@ test("SELECT mode exposes Retry failed rules and submits only failed rules", asy
     const retryFailed = byText<HTMLButtonElement>(
       view,
       "button",
-      resolveAppMessage("pages.assessmentConversation.ruleAudit.retryFailedRules"),
+      resolveAppMessage(
+        "pages.assessmentConversation.ruleAudit.retryFailedRules",
+      ),
     );
     assert.ok(retryFailed, "SELECT toolbar exposes Retry failed rules");
     click(retryFailed);

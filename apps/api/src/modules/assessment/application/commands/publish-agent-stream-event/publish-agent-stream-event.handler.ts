@@ -18,10 +18,7 @@ import {
 import {
   AGENT_STREAM_BOUNDARY_TYPES,
   ASSESSMENT_AGENT_STREAM_EVENT_TYPES,
-  REPOSITORY_DISCOVERY_STREAM_SOURCE,
 } from "@lcsp/contracts/evidence";
-import { AssessmentDiscoveryRunStatus } from "@prisma/client";
-import { z } from "zod";
 import { asRecord } from "@lcsp/contracts/shared";
 import { RULE_PREPARATION_REJECTION_ACTIVITY_KINDS } from "@lcsp/contracts/billing";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
@@ -29,7 +26,6 @@ import { problemException } from "../../../../../platform/http/filters/error.fac
 import { AssessmentRuntimeEventService } from "../../../../../platform/runtime-events/assessment-runtime-event.service.js";
 import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
-import { DISCOVERY_LEASE_MS } from "../../services/assessment-discovery-run.service.js";
 import { ROOT_AUDIT_ACTOR } from "../../../infrastructure/persistence/assessment-case-support.service.js";
 import { deterministicUuid } from "../../../domain/domain-ids.js";
 import { buildActivityDetail, safeActivityTarget } from "./activity-detail.js";
@@ -38,12 +34,6 @@ const optionalText = (value: unknown): string | null =>
   typeof value === "string" && value.trim() ? value.trim() : null;
 const optionalStreamText = (value: unknown): string | null =>
   typeof value === "string" ? value : null;
-// Validate the independent Discovery run and lease before either can reach Prisma.
-const discoveryIdentity = z.object({
-  assessmentId: z.uuid(),
-  runId: z.uuid(),
-  leaseToken: z.uuid(),
-});
 @CommandHandler(PublishAgentStreamEventCommand)
 export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAgentStreamEventCommand> {
   constructor(
@@ -62,12 +52,10 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
    * - Caller must hold a valid execution lease token matching the active assessment runtime run, OR refer to a valid preparation run.
    * - Rule set preparation stream events must not specify an assessment_id (prevents cross-boundary timeline spoofing).
    * - The run_id in the event payload must match the verified execution ID.
-   * - Discovery accepts only bounded progress text under a live lease for its own run and assessment. An accepted message renews that lease.
    * - A canonical activity may carry a bounded, customer-safe detail block with tool category, outcome, duration, result count and an approved repository target. Tool names and other arguments are excluded from canonical detail.
    *
    * Execution flow:
    * 1. Validate boundary: if preparation_run_id is provided, reject if assessment_id is also supplied; otherwise authorize via runtime authority lease.
-   *    Discovery instead checks its independent run lease and publishes only the text without Root activity or usage effects.
    * 2. Verify payload run_id matches verified execution run ID.
    * 3. Normalize namespace, text, and payload metadata. Reject invalid assessment tool targets before publishing.
    * 4. Persist and broadcast agent stream event via runtime events service.
@@ -80,7 +68,6 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
    *
    * Side effects:
    * - Writes stream events to event log and broadcasts via server-sent events.
-   * - Extends the discovery run lease when its worker reports progress.
    * - Updates token usage counters in database transaction.
    */
   async execute(command: PublishAgentStreamEventCommand) {
@@ -89,53 +76,6 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
     try {
       return await this.prisma.$transaction(async (tx) => {
         const preparationRunId = payload.preparation_run_id?.trim() ?? null;
-        // Discovery runs before Root exists. Scope the text to the worker's current Discovery lease.
-        if (payload.source === REPOSITORY_DISCOVERY_STREAM_SOURCE) {
-          const identity = discoveryIdentity.safeParse({
-            assessmentId: payload.assessment_id,
-            runId: payload.run_id,
-            leaseToken: command.leaseToken,
-          });
-          const message = optionalText(payload.text);
-          // A worker that still reports keeps its lease: a scan takes as long as
-          // the repository needs.
-          const renewed =
-            identity.success &&
-            !preparationRunId &&
-            message &&
-            payload.event_type ===
-              ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress
-              ? await tx.assessmentDiscoveryRun.updateMany({
-                  where: {
-                    ...identity.data,
-                    status: AssessmentDiscoveryRunStatus.RUNNING,
-                    leaseExpiresAt: { gt: new Date() },
-                  },
-                  data: {
-                    leaseExpiresAt: new Date(Date.now() + DISCOVERY_LEASE_MS),
-                  },
-                })
-              : null;
-          if (!identity.success || !renewed?.count) {
-            throw problemException(
-              ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
-              correlationId,
-              { status: HttpStatus.FORBIDDEN },
-            );
-          }
-          const event = await this.runtimeEvents.publishAgentStreamEvent(
-            {
-              assessmentId: identity.data.assessmentId,
-              runId: identity.data.runId,
-              correlationId,
-              eventType: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress,
-              source: REPOSITORY_DISCOVERY_STREAM_SOURCE,
-              text: message,
-            },
-            tx,
-          );
-          return { recorded: event !== null, eventId: event?.eventId ?? null };
-        }
         // Explanatory comment:
         // Prevent cross-tenant event spoofing: a rule set preparation stream event must not be associated with a foreign assessmentId without verification.
         if (preparationRunId && payload.assessment_id) {

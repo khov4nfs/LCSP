@@ -8,14 +8,12 @@ from hashlib import sha256
 
 from langchain_core.messages import BaseMessage, ToolMessage
 
-_DISCOVERY_KEYS = ("repositoryDiscovery", "repositoryDiscoveries")
-
 
 def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
     """Business purpose: Reduce repeated immutable observations in Root inference.
 
     Business rules:
-    - Only successful discovery, exact skill catalogs and hash-verified non-normative skills qualify;
+    - Only successful exact skill catalogs and hash-verified non-normative skills qualify;
       pins, coverage, facts, decisions, and tool-call identities remain intact.
     - A pointer must refer to a full earlier observation in this effective request.
     Execution flow:
@@ -35,7 +33,7 @@ def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
         # Native compaction determines visibility; never consult a raw-history cutoff.
         if (
             not isinstance(message, ToolMessage)
-            or message.name not in {"get_assessment_context", "list_assessment_skills", "load_assessment_skill"}
+            or message.name not in {"list_assessment_skills", "load_assessment_skill"}
             or message.status != "success"
             or not isinstance(message.content, str)
             or not message.tool_call_id
@@ -46,21 +44,7 @@ def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
             body = json.loads(message.content)
             if not isinstance(body, dict) or body.get("ok") is not True:
                 continue
-            if message.name == "get_assessment_context":
-                fields = {key: body[key] for key in _DISCOVERY_KEYS if body.get(key) is not None}
-                # Do not reuse across case revisions/scopes or chain historical pointers.
-                if (
-                    not fields
-                    or any(isinstance(value, dict) and value.get("unchanged") is True for value in fields.values())
-                    or not isinstance(body.get("pins"), dict)
-                    or not body["pins"]
-                    or body.get("caseRevision") is None
-                    or not body.get("decisionScopeId")
-                ):
-                    continue
-                identity = {"pins": body["pins"], "caseRevision": body["caseRevision"],
-                            "decisionScopeId": body["decisionScopeId"], "discovery": fields}
-            elif message.name == "list_assessment_skills":
+            if message.name == "list_assessment_skills":
                 # Catalog metadata is non-normative; compare every entry and the
                 # locale, and keep the original visible rather than chaining pointers.
                 skills = body.get("skills")

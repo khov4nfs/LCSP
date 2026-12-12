@@ -748,97 +748,6 @@ class _BenchmarkRuntimeClient:
         ]
         return {"matches": matches, "truncated": False}
 
-    def repository_discovery_summary(self) -> dict[str, Any]:
-        """Business purpose: Return repository discovery summary availability.
-
-        Business rules:
-        - Reports unavailable in minimal benchmark fixture.
-
-        Execution flow:
-        1. Record call and return summary dict.
-
-        Failure cases:
-        - No failure modes.
-
-        Side effects:
-        - Appends call record to self.calls.
-        """
-        self.calls.append(("discovery_summary", None))
-        return {"available": False, "discovery": None}
-
-    def repository_discovery_ranges(self, record_id: str, *, offset: int = 0, limit: int = 25) -> dict[str, Any]:
-        """Business purpose: Answer a discovery range request in a case that has no discovery artifact.
-
-        Business rules:
-        - The summary reports discovery unavailable, so no record identity can exist.
-
-        Execution flow:
-        1. Reject the request through the missing-artifact path.
-
-        Failure cases:
-        - Always raises AssessmentApiError(404, ASSESSMENT_PROVENANCE_NOT_FOUND), as the API does for an unknown record.
-
-        Side effects:
-        - Appends call record to self.calls.
-        """
-        return self._no_discovery_record(record_id)
-
-    def repository_discovery_details(
-        self, record_id: str, collection: str, *, offset: int = 0, limit: int = 25
-    ) -> dict[str, Any]:
-        """Business purpose: Answer a discovery detail request in a case that has no discovery artifact.
-
-        Business rules:
-        - The summary reports discovery unavailable, so no record identity can exist.
-
-        Execution flow:
-        1. Reject the request through the missing-artifact path.
-
-        Failure cases:
-        - Always raises AssessmentApiError(404, ASSESSMENT_PROVENANCE_NOT_FOUND).
-
-        Side effects:
-        - Appends call record to self.calls.
-        """
-        return self._no_discovery_record(record_id)
-
-    def post_repository_discovery_expansion(self, body: dict[str, Any]) -> dict[str, Any]:
-        """Business purpose: Refuse an expansion audit that names a nonexistent discovery artifact.
-
-        Business rules:
-        - An expansion can only be recorded against an existing discovery record.
-
-        Execution flow:
-        1. Reject the request through the missing-artifact path.
-
-        Failure cases:
-        - Always raises AssessmentApiError(404, ASSESSMENT_PROVENANCE_NOT_FOUND).
-
-        Side effects:
-        - Appends call record to self.calls; persists nothing.
-        """
-        return self._no_discovery_record(str(body.get("recordId")))
-
-    def _no_discovery_record(self, record_id: str) -> dict[str, Any]:
-        """Business purpose: Share the one rejection for discovery records this case does not have.
-
-        Business rules:
-        - No discovery data is ever invented for the model.
-
-        Execution flow:
-        1. Record the call and raise the API's not-found error.
-
-        Failure cases:
-        - Always raises AssessmentApiError(404, ASSESSMENT_PROVENANCE_NOT_FOUND).
-
-        Side effects:
-        - Appends call record to self.calls.
-        """
-        from assessment_root.client import AssessmentApiError
-
-        self.calls.append(("discovery_record", record_id))
-        raise AssessmentApiError(404, "ASSESSMENT_PROVENANCE_NOT_FOUND", {"recordId": record_id})
-
     def rule_decisions(self, rule_id: str, revision: int | None = None) -> dict[str, Any]:
         """Business purpose: Return the newest, or one exact, stored decision for a rule.
 
@@ -2047,9 +1956,6 @@ _TOOL_ARG_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "load_assessment_skill": ("name", "skill_name"),
     "retrieve_shared_heuristics": ("query", "category"),
     "get_assessment_context": (),
-    "get_repository_discovery_ranges": ("cursor", "limit"),
-    "get_repository_discovery_details": ("section", "cursor", "limit"),
-    "record_repository_discovery_expansion": ("assessment_rule_id", "reason"),
     "get_assessment_context_page": ("snapshot_token", "collection", "cursor", "limit"),
     "get_assessment_context_detail": ("collection", "detail_index", "offset", "limit"),
     "get_assessment_coverage": ("cursor", "limit"),

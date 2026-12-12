@@ -45,12 +45,6 @@ AGENT_INVOCATION_BOUNDARIES: tuple[AgentInvocationBoundary, ...] = (
         "cron.legal-discovery.run.v1",
     ),
     AgentInvocationBoundary(
-        "assessment_discovery_requested",
-        "assessment_root.discovery_boundary:AssessmentDiscoveryBoundary",
-        "assessment.repository-discovery",
-        "command.assessment.discovery.requested.v1",
-    ),
-    AgentInvocationBoundary(
         "assessment_root_requested",
         "assessment_root.boundary:AssessmentRootBoundary",
         "assessment.root-run",
@@ -291,20 +285,15 @@ def _agent_stream_session(
     """Business purpose: Build telemetry only for an authorized Assessment Root or Preparation stream.
 
     Business rules:
-    - Pre-audit Discovery has an independent worker lease and durable discovery-run state, not a Root lease.
-    - Never send Discovery events to the Root stream or borrow its authority.
+    - Only Assessment Root and Preparation runs are projected.
     Execution flow:
-    1. Exclude the independent Discovery boundary; otherwise resolve the accepted stream owner and run identity.
+    1. Resolve the accepted stream owner and run identity.
     2. Construct the existing stream emitter for the authorized boundary.
     Failure cases:
     - Missing stream ownership returns no session; worker configuration errors propagate.
     Side effects:
     - Creates a worker client and stream emitter only for eligible boundaries.
     """
-    # Discovery progress is projected through its own claim/complete/fail APIs.
-    # The Root stream rejects Discovery IDs even when the independent scan lease is valid.
-    if boundary_name == "assessment_discovery_requested":
-        return None
     assessment_id = _find_first_text(message, ("assessmentId", "assessment_id"))
     preparation_run_id = _find_first_text(
         message, ("preparationRunId", "preparation_run_id")

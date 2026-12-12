@@ -511,9 +511,6 @@ class RootRun:
     # which keeps the original single-repository paths and tool contracts.
     repositories: dict[str, dict[str, Any]] = field(default_factory=dict)
     repository_set_digest: str | None = None
-    # Immutable discovery record id -> repository key, learned from the governed per-repository summaries. The API
-    # files each record under one pinned repository; expansions must be audited against that repository only.
-    discovery_record_keys: dict[str, str] = field(default_factory=dict)
     decision_revisions: dict[str, int] = field(default_factory=dict)
     rejected_decision_signatures: set[str] = field(default_factory=set)
     # rule id -> (case revision, outcomes the verifier rejected at that revision), to notice an agent that keeps
@@ -844,48 +841,6 @@ class GetAssessmentContextDetailArgs(_Args):
     max_chars: int = Field(default=2000, ge=1, le=4000)
 
 
-class GetRepositoryDiscoveryRangesArgs(_Args):
-    record_id: str
-    offset: int = Field(default=0, ge=0)
-    limit: int = Field(
-        default=_DISCOVERY_DEFAULT_PAGE_SIZE,
-        ge=1,
-        le=_DISCOVERY_MAX_PAGE_SIZE,
-    )
-
-
-class GetRepositoryDiscoveryDetailsArgs(_Args):
-    record_id: str
-    collection: Literal[
-        "AI_USE_CASES", "RULE_CANDIDATES", "KNOWN_GAPS", "UNSUPPORTED_LANGUAGES", "UNRESOLVED_CALLS"
-    ]
-    offset: int = Field(default=0, ge=0)
-    limit: int = Field(
-        default=_DISCOVERY_DEFAULT_PAGE_SIZE,
-        ge=1,
-        le=_DISCOVERY_MAX_PAGE_SIZE,
-    )
-
-
-class RecordRepositoryDiscoveryExpansionArgs(_Args):
-    record_id: str = Field(description="recordId from repositoryDiscovery.")
-    content_digest: str = Field(
-        pattern=r"^sha256:[a-f0-9]{64}$",
-        description="Exact contentDigest returned for the immutable discovery record.",
-    )
-    reason_code: Literal[
-        "MISSING_SUPPORT",
-        "INCOMPLETE_CALL_CHAIN",
-        "COUNTER_EVIDENCE_SEARCH",
-        "UNKNOWN_RUNTIME_CONFIGURATION",
-        "BOUNDED_NEGATIVE_CLAIM",
-        "SCANNER_COVERAGE_GAP",
-    ]
-    reason: str = Field(min_length=1, max_length=1000)
-    assessment_rule_ids: list[str] = Field(default_factory=list, max_length=100)
-    priority_range_ids: list[str] = Field(default_factory=list, max_length=1000)
-
-
 class GetHumanRequestResumePageArgs(_Args):
     snapshot_token: str = Field(
         pattern=_SNAPSHOT_TOKEN_PATTERN,
@@ -1073,14 +1028,6 @@ class FactNeedValueSchemaArgs(_Args):
     allowed_values: list[str] = Field(default_factory=list, max_length=100)
 
 
-class FactNeedDiscoveryRefArgs(_Args):
-    record_id: str = Field(description="Exact recordId from repositoryDiscovery.")
-    content_digest: str = Field(
-        pattern=r"^sha256:[a-f0-9]{64}$",
-        description="Exact contentDigest for the immutable discovery record.",
-    )
-
-
 class FactNeedArgs(_Args):
     subject: FactNeedSubjectArgs
     predicate: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$", max_length=300)
@@ -1090,14 +1037,6 @@ class FactNeedArgs(_Args):
     value_schema: FactNeedValueSchemaArgs
     source_investigation_attempts: list[str] = Field(min_length=1, max_length=100)
     accepted_evidence_ids: list[str] = Field(default_factory=list, max_length=100)
-    investigation_discovery_refs: list[FactNeedDiscoveryRefArgs] = Field(
-        default_factory=list,
-        max_length=20,
-        description=(
-            "Immutable discovery records containing investigated_range_ids; required when range IDs are supplied."
-        ),
-    )
-    investigated_range_ids: list[str] = Field(default_factory=list, max_length=500)
 
 
 class ReportExistingUnresolvableHumanFactArgs(_Args):
@@ -1211,11 +1150,11 @@ def _fact_need_payload(value: FactNeedArgs | dict[str, Any] | None) -> dict[str,
 
     Business rules:
     - Every tenant/assessment boundary is added by the API; the model supplies only typed subject, scope, environment, timeframe and value schema.
-    - Investigation attempts, immutable discovery coordinates and accepted references remain provenance, not semantic identity or accepted facts.
+    - Investigation attempts and accepted references remain provenance, not semantic identity or accepted facts.
 
     Execution flow:
     1. Validate the complete model value through the FactNeed argument schema.
-    2. Translate snake-case tool fields and discovery coordinates into the API's canonical field names.
+    2. Translate snake-case tool fields into the API's canonical field names.
     3. Return None only when the legacy-compatible caller omitted a FactNeed.
 
     Failure cases:
@@ -1247,14 +1186,6 @@ def _fact_need_payload(value: FactNeedArgs | dict[str, Any] | None) -> dict[str,
         },
         "sourceInvestigationAttempts": need.source_investigation_attempts,
         "acceptedEvidenceIds": need.accepted_evidence_ids,
-        "investigationDiscoveryRefs": [
-            {
-                "recordId": ref.record_id,
-                "contentDigest": ref.content_digest,
-            }
-            for ref in need.investigation_discovery_refs
-        ],
-        "investigatedRangeIds": need.investigated_range_ids,
     }
 
 
@@ -1501,8 +1432,7 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
     elif error.code == "ASSESSMENT_PROVENANCE_INTEGRITY_MISMATCH":
         hint = (
             "An identifier or digest you sent does not match the stored record; reloading context does not repair it. "
-            "Copy each one exactly from the tool reply that returned it. In fact_need, "
-            "investigation_discovery_refs and investigated_range_ids may both be left empty."
+            "Copy each one exactly from the tool reply that returned it."
         )
     elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID":
         hint = (
@@ -1889,59 +1819,6 @@ def _record_multi_repository_coverage(
             }),
         })
     return {"ok": True, "coverages": results, "evidenceIds": [item["evidenceId"] for item in results if "evidenceId" in item]}
-
-
-def _repository_discoveries(
-    run: RootRun, client: Any, *, primary: dict[str, Any] | None = None
-) -> dict[str, dict[str, Any]]:
-    """Business purpose: Give the Root each pinned repository's own discovery overview, so no repository is judged from another one's priorities.
-
-    Business rules:
-    - Every pinned repository has its own immutable discovery; a repository without one is reported as unavailable, never as free of AI use.
-    - The primary repository's overview is reused when the caller already loaded it.
-    - Each returned record is remembered with its repository so later expansion audits are bound to the right repository.
-
-    Execution flow:
-    1. Visit the pinned repositories in ordinal order.
-    2. Load (or reuse) the governed summary for each key.
-    3. Remember the record-to-repository mapping of every available summary.
-
-    Failure cases:
-    - Lease, pin, integrity and transport failures propagate from the governed client.
-
-    Side effects:
-    - Read-only API calls; updates the run's in-memory record map.
-    """
-    ordered = sorted(run.repositories, key=lambda item: run.repositories[item]["ordinal"])
-    overviews: dict[str, dict[str, Any]] = {}
-    for position, key in enumerate(ordered):
-        summary = primary if position == 0 and primary is not None else client.repository_discovery_summary(key)
-        overviews[key] = summary
-        record = summary.get("discovery") if isinstance(summary, dict) and summary.get("available") is True else None
-        if isinstance(record, dict) and isinstance(record.get("recordId"), str):
-            run.discovery_record_keys[record["recordId"]] = key
-    return overviews
-
-
-def _discovery_record_repository(run: RootRun, client: Any, record_id: str) -> str | None:
-    """Business purpose: Find which pinned repository an immutable discovery record describes.
-
-    Business rules:
-    - Only records the governed API returned for a pinned repository are attributable; an unknown id is never guessed.
-
-    Execution flow:
-    1. Look the record up in the remembered mapping.
-    2. When it is not known yet, load every repository's summary and look again.
-
-    Failure cases:
-    - Returns None for an unknown record; governed-client failures propagate.
-
-    Side effects:
-    - May perform read-only API calls and update the in-memory record map.
-    """
-    if record_id not in run.discovery_record_keys:
-        _repository_discoveries(run, client)
-    return run.discovery_record_keys.get(record_id)
 
 
 def _repository_summary(run: RootRun) -> list[dict[str, Any]]:
@@ -2542,7 +2419,7 @@ def build_root_tools(
     - Schema validation and API failure feedback must not fabricate accepted evidence or positive verdicts.
     - Metered assessments require authoritative decision context even when no evaluation judge is injected.
     Execution flow:
-    1. Bind context, discovery, legal-source, repository-evidence, decision, human-resolution and report functions to this run.
+    1. Bind context, legal-source, repository-evidence, decision, human-resolution and report functions to this run.
     2. Wrap the named functions with concise model instructions, typed schemas and API problem feedback.
     3. Return only the Root tool surface, leaving repository researchers without decision authority.
     Failure cases:
@@ -2608,14 +2485,12 @@ def build_root_tools(
         - Case pins, coverage, facts and evidence come from the API; once loaded, the IDs in it are the auditor's working context and the harness validates every one it submits.
         - Preserve each fact's authority so evidence-derived claims remain distinguishable from human-provided context.
         - Runtime source metadata must match those pins; incomplete visibility cannot establish absence.
-        - Repository discovery is a bounded non-authoritative priority view; absence or gaps never prove that behavior is absent.
         - Coverage counts describe the authorized audit request, never a completion verdict; every visible row remains available through snapshot-bound pages.
 
         Execution flow:
         1. Load and adopt the API's complete case context, including every coverage row for revision caches.
         2. Verify the runtime source view and retain the authorized audit request, accepted evidence, fact authority and human audit feedback.
-        3. Load the exact-pin discovery overview, including only its bounded server projection.
-        4. Return coverage counts and content-bound page tokens without repeating full inventories in model history.
+        3. Return coverage counts and content-bound page tokens without repeating full inventories in model history.
 
         Failure cases:
         - API failures remain rejection feedback; conflicting sandbox pins fail context retrieval.
@@ -2624,9 +2499,7 @@ def build_root_tools(
         - Updates in-memory Root pins and revision caches; does not persist decisions or facts.
         """
         context = client.context()
-        discovery = client.repository_discovery_summary()
         run.adopt_context(context)
-        discoveries = _repository_discoveries(run, client, primary=discovery) if run.multi else None
         coverage, snapshot_token = _coverage_snapshot(run, context)
         context_collections, context_snapshot_token = _context_snapshot(run, context)
         resolution_counts: dict[str, int] = {}
@@ -2643,8 +2516,6 @@ def build_root_tools(
             "repositoryView": _repository_view(run),
             "decisionScopeId": context["decisionScopeId"],
             "auditRequest": context.get("auditRequest"),
-            "repositoryDiscovery": discovery,
-            **({"repositoryDiscoveries": discoveries} if discoveries is not None else {}),
             "coverageSummary": {
                 "totalRuleCount": len(coverage),
                 "resolutionCounts": resolution_counts,
@@ -2662,221 +2533,6 @@ def build_root_tools(
                 "counts": {name: len(items) for name, items in context_collections.items()},
             },
         }
-
-    def get_repository_discovery_ranges(
-        record_id: str, offset: int = 0, limit: int = _DISCOVERY_DEFAULT_PAGE_SIZE,
-    ) -> dict[str, Any]:
-        """Business purpose: Reuse immutable discovery source-range priorities before repeating broad repository searches.
-
-        Business rules:
-        - The API must bind the discovery record to this assessment's current snapshot, commit, source scope, scanner, graph index and content digest.
-        - Returned ranges are investigation leads only; the Root must read pinned source and call cite_repository_source before using one as accepted evidence.
-        - Pagination limits model context but never acts as an allowlist or proof that omitted behavior is absent.
-        - Each range's relevance lists only rules of the authorized request scope (a full rule set has no narrower
-          scope) and at most the first few IDs, because a range can be relevant to every rule of the pinned catalog
-          and listing them all floods the model context. A shortened list carries ruleRelevanceTotal, the
-          unfiltered count, so the omission stays visible and never reads as proof of irrelevance.
-
-        Execution flow:
-        1. Request one bounded range page from the governed discovery artifact.
-        2. Return its immutable content digest, priorities, coverage gaps and continuation offset, naming only the
-           relevant rule IDs per range (the repeated rationale text is available through the rule detail tools).
-
-        Failure cases:
-        - Foreign/stale record IDs, invalid offsets, integrity failures and transport errors remain API rejection feedback.
-
-        Side effects:
-        - Read-only API access; no repository bytes, evidence, facts, decisions or audit scope are changed.
-        """
-        page = client.repository_discovery_ranges(record_id, offset=offset, limit=limit)
-        selected = set(run.audit_request["selectedRuleIds"]) if run.audit_request is not None else None
-        ranges = []
-        for item in page.get("ranges") or []:
-            if not item.get("ruleRelevance"):
-                ranges.append(item)
-                continue
-            rule_ids = [entry["assessmentRuleId"] for entry in item["ruleRelevance"]]
-            shown = [rule_id for rule_id in rule_ids if selected is None or rule_id in selected][:_DISCOVERY_ID_PREVIEW]
-            ranges.append({
-                **item,
-                "ruleRelevance": shown,
-                **({"ruleRelevanceTotal": len(rule_ids)} if len(shown) != len(rule_ids) else {}),
-            })
-        return {"ok": True, **page, "ranges": ranges}
-
-    def get_repository_discovery_details(
-        record_id: str,
-        collection: str,
-        offset: int = 0,
-        limit: int = _DISCOVERY_DEFAULT_PAGE_SIZE,
-    ) -> dict[str, Any]:
-        """Business purpose: Reuse discovered use cases, rule priorities and explicit coverage caveats during targeted assessment planning.
-
-        Business rules:
-        - Rule candidates never authorize scope or decide applicability/compliance; unknowns and gaps remain explicit.
-        - The selected immutable record and collection are validated by the API against current repository pins.
-        - Metadata can prioritize source verification but cannot become accepted evidence or an operational customer fact.
-
-        Execution flow:
-        1. Request one bounded page for the selected discovery collection.
-        2. Return the API-verified page and continuation offset without interpreting candidate state, listing only
-           the first IDs of each long ID list with its total so one page cannot flood the model context.
-
-        Failure cases:
-        - Unsupported collections, stale/foreign records, excessive offsets, integrity failures and transport errors remain visible rejection feedback.
-
-        Side effects:
-        - Read-only API access; no recommendation, evidence, fact, decision or audit authorization is persisted.
-        """
-        page = client.repository_discovery_details(record_id, collection, offset=offset, limit=limit)
-        items = []
-        for item in page.get("items") or []:
-            long = {
-                key: value for key, value in item.items()
-                if key.endswith("Ids") and isinstance(value, list) and len(value) > _DISCOVERY_ID_PREVIEW
-            }
-            items.append({
-                **item,
-                **{key: value[:_DISCOVERY_ID_PREVIEW] for key, value in long.items()},
-                **{f"{key}Total": len(value) for key, value in long.items()},
-            })
-        return {"ok": True, **page, "items": items}
-
-    def record_repository_discovery_expansion(
-        record_id: str,
-        content_digest: str,
-        reason_code: str,
-        reason: str,
-        assessment_rule_ids: list[str] | None = None,
-        priority_range_ids: list[str] | None = None,
-    ) -> dict[str, Any]:
-        """Business purpose:
-        Audit why selected-rule investigation searched beyond the immutable discovery priorities.
-
-        Business rules:
-        - Only repository searches/reads actually captured by the runtime trace may support an event.
-        - Raw query/source text is never submitted; the API receives bounded query digests, counts and scoped paths.
-        - The event does not authorize a rule, prove absence, accept evidence, or confirm production reachability.
-
-        Execution flow:
-        1. Snapshot executed repository activity without consuming the later search-coverage record.
-        2. Validate every attributable path against the pinned source scope and derive bounded gaps.
-        3. Bind discovery coordinates, semantic reason, related rule/range IDs and deterministic idempotency.
-        4. Submit the immutable expansion event through the governed API.
-
-        Failure cases:
-        - No activity, out-of-scope paths or unsupported trace tools return repair feedback without persistence.
-        - API pin, digest, range or lease rejection remains visible and does not alter discovery.
-
-        Side effects:
-        - Reads execution-local trace and may append one API expansion audit event; trace entries remain available for search coverage.
-        """
-        if not run.pins:
-            run.adopt_context(client.context())
-        record_key: str | None = None
-        if run.multi:
-            record_key = _discovery_record_repository(run, client, record_id)
-            if record_key is None:
-                return {
-                    "ok": False,
-                    "code": "DISCOVERY_RECORD_UNKNOWN",
-                    "hint": "Use a recordId returned by repositoryDiscovery or repositoryDiscoveries.",
-                }
-        entries, dropped_count = run.trace.snapshot()
-        if not entries:
-            return {
-                "ok": False,
-                "code": "NO_SEARCH_ACTIVITY",
-                "hint": "Run the justified repository expansion before recording it.",
-            }
-        queries: list[dict[str, Any]] = []
-        inspected_paths: set[str] = set()
-        known_gaps: list[str] = []
-        for entry in entries:
-            tool_name = str(entry.get("tool") or "")
-            governed_tool = _DISCOVERY_EXPANSION_TRACE_TOOLS.get(tool_name)
-            if governed_tool is None:
-                return {"ok": False, "code": "UNSUPPORTED_EXPANSION_TRACE_TOOL"}
-            args = entry.get("args") if isinstance(entry.get("args"), dict) else {}
-            if tool_name in _READ_TOOLS or tool_name in {"ls", "glob", "grep"}:
-                candidate_path = args.get("file_path") or args.get("path") or args.get("directory") or "."
-                if run.multi:
-                    # A discovery record belongs to one repository; operations on the others are not part of its audit.
-                    located = _locate_source(run, candidate_path)
-                    if located is None and _repo_path(candidate_path) != ".":
-                        return {"ok": False, "code": "SOURCE_PATH_OUTSIDE_SCOPE", "repositoryKeys": list(run.repositories)}
-                    if located is None or located[0] != record_key:
-                        continue
-                    scoped_path = located[1]
-                else:
-                    scoped_path = _source_evidence_path(run, candidate_path)
-                if scoped_path is None:
-                    return {
-                        "ok": False,
-                        "code": "SOURCE_PATH_OUTSIDE_SCOPE",
-                        "sourcePathPrefix": run.source_path_prefix,
-                    }
-                inspected_paths.add(scoped_path)
-            else:
-                inspected_paths.add(run.source_path_prefix or ".")
-            query = str(
-                args.get("pattern")
-                or args.get("query")
-                or args.get("name_pattern")
-                or args.get("function_name")
-                or entry.get("input")
-                or tool_name
-            )
-            queries.append(
-                {
-                    "tool": governed_tool,
-                    "queryDigest": "sha256:"
-                    + hashlib.sha256(query.encode("utf-8")).hexdigest(),
-                    "resultCount": max(0, int(entry.get("resultCount", 0))),
-                    "truncated": bool(entry.get("truncated", False)),
-                    "failed": bool(entry.get("failed", False)),
-                }
-            )
-            if entry.get("truncated"):
-                known_gaps.append(f"The {tool_name} result was truncated.")
-            if entry.get("failed"):
-                known_gaps.append(f"The {tool_name} operation failed.")
-        if dropped_count:
-            known_gaps.append(
-                f"Runtime trace omitted {dropped_count} operation(s) after its bound."
-            )
-        bounded_trace_omissions = dropped_count + max(0, len(queries) - 200)
-        if len(queries) > 200:
-            known_gaps.append(
-                f"Expansion audit retained 200 of {len(queries)} traced operations."
-            )
-        if len(inspected_paths) > 200:
-            known_gaps.append(
-                f"Expansion audit retained 200 of {len(inspected_paths)} inspected paths."
-            )
-        payload = {
-            "recordId": record_id,
-            "contentDigest": content_digest,
-            "reasonCode": reason_code,
-            "reason": reason,
-            "assessmentRuleIds": assessment_rule_ids or [],
-            "priorityRangeIds": priority_range_ids or [],
-            "trace": {
-                "queries": queries[:200],
-                "inspectedPaths": sorted(inspected_paths)[:200],
-                "droppedTraceCount": bounded_trace_omissions,
-                "knownGaps": known_gaps[:200],
-            },
-        }
-        digest = hashlib.sha256(
-            json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
-                "utf-8"
-            )
-        ).hexdigest()
-        result = client.post_repository_discovery_expansion(
-            {**payload, "idempotencyKey": f"discovery-expansion:{digest}"}
-        )
-        return {"ok": True, **result}
 
     def get_assessment_context_page(
         snapshot_token: str, collection: str, offset: int = 0, limit: int = _CONTEXT_DEFAULT_PAGE_SIZE,
@@ -4406,13 +4062,12 @@ def build_root_tools(
         Business rules:
         - The fact must settle a named criterion or source-stated condition; an unanswered question cannot become a compliance verdict.
         - Typed FactNeed sharing and extra dependencies require server validation; an accepted resolved need needs no new wait.
-        - Any investigated discovery range must include the exact immutable discovery record ID and digest returned by governed discovery tools.
         Execution flow:
         1. Verify the question’s criterion or condition anchor.
         2. Persist or explicitly share the governed question; return a resolved source or interrupt with the open request identity.
         3. On an authorized resume, return the server-owned resolution of that same request.
         Failure cases:
-        - Invalid anchors or unbound discovery ranges return feedback; an open request keeps the assessment waiting instead of forcing completion.
+        - Invalid anchors return feedback; an open request keeps the assessment waiting instead of forcing completion.
         Side effects:
         - Persists a human-resolution request and a native checkpoint dependency; creates no assumed customer fact.
         """
@@ -4488,7 +4143,6 @@ def build_root_tools(
         Business rules:
         - Every question must settle a named criterion or source-stated condition; an unanswered question cannot become a compliance verdict.
         - All batch items must pass legal anchor validation before any server mutation.
-        - Claimed discovery ranges require exact immutable record/digest references for API pin and integrity validation.
         - Batch size is bounded between 1 and 20 items.
         - The native interrupt pauses atomically for all open requests in the batch.
 
@@ -4829,12 +4483,6 @@ def build_root_tools(
         tool(load_assessment_skill, LoadAssessmentSkillArgs, "load_assessment_skill", "Load an allowlisted investigation skill; it cannot alter legal authority."),
         tool(get_assessment_context, _NoArgs, "get_assessment_context",
              "Reload API-owned audit request, pins and source-view limits with bounded summaries. Call first. Facts, evidence and HITL history are paged through contextCollections; coverage is paged separately. Counts never authorize completion."),
-        tool(get_repository_discovery_ranges, GetRepositoryDiscoveryRangesArgs, "get_repository_discovery_ranges",
-             "Page immutable prioritized source ranges from repositoryDiscovery before broad searching. Leads and scores are not evidence: verify exact pinned lines with cite_repository_source, retain gaps, and expand when recall requires it."),
-        tool(get_repository_discovery_details, GetRepositoryDiscoveryDetailsArgs, "get_repository_discovery_details",
-             "Page discovered AI use cases, non-authoritative rule candidates, known gaps, unsupported languages or unresolved calls. These prioritize investigation only and never authorize scope or decide legal outcomes."),
-        tool(record_repository_discovery_expansion, RecordRepositoryDiscoveryExpansionArgs, "record_repository_discovery_expansion",
-             "Record why runtime-traced investigation expanded beyond discovery priorities. This immutable audit event grants no scope, evidence authority, reachability or legal conclusion; record truncation and unresolved gaps."),
         tool(get_assessment_context_page, GetAssessmentContextPageArgs, "get_assessment_context_page",
              "Read a byte-bounded page of facts, evidence, humanRequests or openHumanRequestIds using contextCollections.snapshotToken. Large records return detailRequired/detailIndex; use get_assessment_context_detail. A stale token requires reloading context."),
         tool(get_assessment_context_detail, GetAssessmentContextDetailArgs, "get_assessment_context_detail",
@@ -4889,9 +4537,6 @@ ROOT_TOOL_NAMES = (
     "list_assessment_skills",
     "load_assessment_skill",
     "get_assessment_context",
-    "get_repository_discovery_ranges",
-    "get_repository_discovery_details",
-    "record_repository_discovery_expansion",
     "get_assessment_context_page",
     "get_assessment_context_detail",
     "get_assessment_coverage",
