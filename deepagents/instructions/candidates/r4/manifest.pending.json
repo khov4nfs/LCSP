@@ -473,9 +473,9 @@
       "sourceId": "tools.schema-guidance",
       "vietnameseSourcePath": "instructions/vi/tool-schema-guidance.json",
       "vietnameseSourceRevision": "r4-fact-need-provenance-2026-11-16",
-      "vietnameseSourceSha256": "3cb8c592a8a9daa78032a3ada8af6c41daaed1b1d46987ec7b89701391cbe0d1",
+      "vietnameseSourceSha256": "3a61063f918d309ef6ddbc21c89a46c737730fa19317d5369203ffd63e354770",
       "englishRuntimePath": "instructions/candidates/r4/tools.schema-guidance.txt",
-      "englishRuntimeSha256": "6e92c0fe3a9aabb798715b2c2a57dcc19a76693044be508729795f36cfed71e3"
+      "englishRuntimeSha256": "a20e5c94bb502ec6da07cf7b30f3ff3a5084878139512fada96a5f92305be631"
     }
   ]
 }
