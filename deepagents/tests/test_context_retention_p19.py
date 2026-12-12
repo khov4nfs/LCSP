@@ -3338,3 +3338,22 @@ def test_checkpoint_resume_validates_evicted_authority_before_graph_invocation(t
         reason = "foreign scope contamination" if mode == "foreign" else "authority recovery failed"
         with pytest.raises(NativeCheckpointAuthorizationError, match=reason):
             _validate_resumed_checkpoint_scope(saved, **args)
+
+
+def test_native_offload_recovery_accepts_results_evicted_under_the_legacy_root(tmp_path):
+    from middleware.working_context_policy import recover_authoritative_offloads, stamp_authoritative_tool_result
+    from deepagents.middleware.filesystem import FilesystemMiddleware
+
+    fs = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
+    body = json.dumps({"ok": True, "documentId": "doc-old", "locator": "art1",
+                       "contentSha256": "sha256:" + "a" * 64, "content": "large source " * 100})
+    stamped = stamp_authoritative_tool_result(
+        ToolMessage(name="read_legal_source", tool_call_id="old-thread", content=body),
+        tool_name="read_legal_source", tool_call_id="old-thread",
+    )
+    # A thread checkpointed before the artifact root was configured evicted under "/".
+    legacy_backend = CompositeBackend(default=fs, routes={}, artifacts_root="/")
+    evicted = FilesystemMiddleware(backend=legacy_backend, tool_token_limit_before_evict=10)._intercept_large_tool_result(stamped)
+    current_backend = CompositeBackend(default=fs, routes={}, artifacts_root="/.lcsp/agent")
+    view = recover_authoritative_offloads([evicted], current_backend, artifacts_root="/.lcsp/agent")
+    assert view[0].content == body
