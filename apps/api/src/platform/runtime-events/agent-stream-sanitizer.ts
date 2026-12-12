@@ -1,6 +1,16 @@
+import {
+  isPersonalDataField,
+  redactAdditionalPrivacyText,
+} from "../text/privacy-rules.js";
 import type { AssessmentRuntimeSummaryValue } from "@lcsp/contracts/evidence";
 
 import { isRecord } from "@lcsp/contracts/shared";
+import {
+  redactCredentialLiterals,
+  redactPersonalDataText,
+} from "../text/personal-data.js";
+
+import { isCredentialField } from "../text/credential-fields.js";
 
 const MAX_AGENT_STREAM_TEXT_LENGTH = 65_536;
 const MAX_AGENT_STREAM_DEPTH = 8;
@@ -50,7 +60,8 @@ const SENSITIVE_VALUE_PATTERNS = [
   /\bAIza[0-9A-Za-z_-]{30,}\b/g,
   /\bsk_(?:live|test)_[A-Za-z0-9_-]{12,}\b/gi,
   /((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/[^:\s/@]+:)[^@\s/]+@/gi,
-  /((?:["']?)(?:api[_-]?key|access[_-]?token|refresh[_-]?token|secret|password|credential|client[_-]?secret)(?:["']?)\s*[:=]\s*)[^\s,;}]+/gi,
+  // Preserve plain/escaped quotes so source excerpts embedded in JSON remain parseable.
+  /((?:api[_-]?key|access[_-]?token|refresh[_-]?token|secret|password|credential|client[_-]?secret)(?:\\*["'])?\s*[:=]\s*(?:\\*["'])?)[^\s,;}"'\\]+/gi,
 ] as const;
 
 const PRIVATE_RUNTIME_VALUE = "[HIDDEN_PRIVATE_RUNTIME_STATE]";
@@ -65,10 +76,21 @@ export function containsSensitiveCredentialText(value: string): boolean {
   });
 }
 
-/** Preserve streaming whitespace while removing credential material and bounding one event. */
-export function sanitizeAgentStreamText(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  let sanitized = value;
+/**
+ * Business purpose: Remove supported secrets and customer contacts from public assessment text.
+ * Business rules:
+ * - Preserve full text length except for replacement markers; event limits belong to the stream wrapper.
+ * Execution flow:
+ * 1. Apply existing credential rules. 2. Redact supported contact values.
+ * Failure cases:
+ * - Unrecognized formats remain outside the supported detector set.
+ * Side effects:
+ * - Pure string projection with no storage or source mutation.
+ */
+export function redactSensitiveText(value: string, fieldName = ""): string {
+  if (isCredentialField(fieldName)) return REDACTED_VALUE;
+  // Apply literal detection before legacy format patterns so full cookie values are hidden.
+  let sanitized = redactAdditionalPrivacyText(redactCredentialLiterals(value));
   for (const pattern of SENSITIVE_VALUE_PATTERNS) {
     pattern.lastIndex = 0;
     sanitized = sanitized.replace(pattern, (match, prefix?: string) =>
@@ -77,7 +99,24 @@ export function sanitizeAgentStreamText(value: unknown): string | null {
         : REDACTED_VALUE,
     );
   }
-  return truncate(sanitized, MAX_AGENT_STREAM_TEXT_LENGTH);
+  return redactPersonalDataText(sanitized, fieldName);
+}
+
+/**
+ * Business purpose: Publish bounded safe runtime text to assessment clients.
+ * Business rules:
+ * - Keep streaming whitespace and use the shared credential/contact projection.
+ * Execution flow:
+ * 1. Accept string input. 2. Redact sensitive values. 3. Apply the existing event size limit.
+ * Failure cases:
+ * - Non-string values return null.
+ * Side effects:
+ * - Pure projection with no changes to persisted events.
+ */
+export function sanitizeAgentStreamText(value: unknown): string | null {
+  return typeof value === "string"
+    ? truncate(redactSensitiveText(value), MAX_AGENT_STREAM_TEXT_LENGTH)
+    : null;
 }
 
 /** Sanitize identifiers/labels that should not preserve leading/trailing whitespace. */
@@ -158,20 +197,32 @@ export function sanitizeAgentStreamValue(
       output[key] = PRIVATE_RUNTIME_VALUE;
       continue;
     }
+    // Explicit numeric personal fields cannot bypass privacy through primitive recursion.
+    if (typeof nested === "number" && isPersonalDataField(key)) {
+      output[key] = "[REDACTED_PERSONAL_DATA]";
+      continue;
+    }
     const normalizedKey = normalizeKey(key);
     if (
       SENSITIVE_AGENT_STREAM_KEY_NAMES.has(normalizedKey) ||
       (!SAFE_AGENT_STREAM_KEY_NAMES.has(normalizedKey) &&
-        SENSITIVE_KEY_PATTERN.test(key))
+        (SENSITIVE_KEY_PATTERN.test(key) || isCredentialField(key)))
     ) {
       output[key] = REDACTED_VALUE;
       continue;
     }
-    const sanitized = sanitizeAgentStreamValue(
-      nested,
-      depth + 1,
-      inUsage || (allowUsage && depth === 0 && key === "usage"),
-    );
+    // Named local phone values need their field context before the generic recursion.
+    const sanitized =
+      typeof nested === "string"
+        ? truncate(
+            redactSensitiveText(nested, key),
+            MAX_AGENT_STREAM_TEXT_LENGTH,
+          )
+        : sanitizeAgentStreamValue(
+            nested,
+            depth + 1,
+            inUsage || (allowUsage && depth === 0 && key === "usage"),
+          );
     if (sanitized !== null || nested === null) output[key] = sanitized;
   }
   return output;

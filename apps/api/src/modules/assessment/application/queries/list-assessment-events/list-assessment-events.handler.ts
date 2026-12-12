@@ -11,6 +11,7 @@ import {
   toAssessmentEvent,
 } from "../../../../../platform/runtime-events/canonical-assessment-event.mapper.js";
 import { ListAssessmentEventsQuery } from "./list-assessment-events.query.js";
+import { redactAssessmentPublicValue } from "../../../../../platform/text/assessment-public-redaction.js";
 
 @QueryHandler(ListAssessmentEventsQuery)
 export class ListAssessmentEventsHandler implements IQueryHandler<ListAssessmentEventsQuery> {
@@ -20,6 +21,7 @@ export class ListAssessmentEventsHandler implements IQueryHandler<ListAssessment
    * Business purpose: Return the owner's ordered event history with its persisted payloads.
    * Business rules:
    * - Only the owning customer can read the canonical history.
+   * - Project supported sensitive values out of event payloads while keeping persisted sequence and identities.
    * Execution flow:
    * 1. Authorize the owner, read one canonical page and map events in sequence order.
    * Failure cases:
@@ -53,7 +55,13 @@ export class ListAssessmentEventsHandler implements IQueryHandler<ListAssessment
       take: limit + 1,
       select: CANONICAL_EVENT_SELECT,
     });
-    const events = rows.slice(0, limit).map(toAssessmentEvent);
+    // Validate and redact the public copy without rewriting immutable event history.
+    const events = rows.slice(0, limit).map((row) =>
+      toAssessmentEvent({
+        ...row,
+        payload: redactAssessmentPublicValue(row.payload),
+      }),
+    );
     return assessmentEventsPageSchema.parse({
       assessmentId: input.assessmentId,
       events,

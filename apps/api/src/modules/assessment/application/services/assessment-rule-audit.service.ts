@@ -1,3 +1,4 @@
+import { redactAssessmentPublicValue } from "../../../../platform/text/assessment-public-redaction.js";
 import { z } from "zod";
 import {
   AGENT_EXECUTION_STATES,
@@ -1366,9 +1367,10 @@ export class AssessmentRuleAuditService {
   }
 
   /**
-   * Business purpose: Download the exact immutable partial export created by the owner.
+   * Business purpose: Download a privacy-safe copy of the immutable partial export created by the owner.
    * Business rules:
    * - Export identity, request ownership, schema and content checksum must match.
+   * - Validate the original first, then hash the redacted public copy.
    * Execution flow:
    * 1. Load the owner-bound export and validate its stored payload.
    * 2. Recalculate checksum and persist the owner-bound business audit receipt.
@@ -1449,9 +1451,14 @@ export class AssessmentRuleAuditService {
         { status: HttpStatus.SERVICE_UNAVAILABLE },
       );
     }
+    // Stored bytes and their authority remain immutable; ETag describes the actual safe download.
+    const publicContent = canonicalJson(
+      redactAssessmentPublicValue(parsed.data),
+    );
     return {
-      content: Buffer.from(canonicalJson(parsed.data)),
-      contentSha256: row.contentSha256,
+      content: Buffer.from(publicContent),
+      contentSha256: sha256Hex(publicContent),
+      sourceArtifactSha256: row.contentSha256,
     };
   }
 

@@ -431,6 +431,42 @@ describe("AssessmentProvenanceLoader", () => {
     ).not.toThrow();
   });
 
+  it("redacts customer contact values across evidence and facts without changing persisted originals", async () => {
+    const record = buildValidRecord();
+    const original =
+      'email = "reviewer@example.com"\nphone_number = "0901234567"';
+    Object.assign(record.domainCase.evidence[0].payload, {
+      excerpt: original,
+      phone: "+1-202-555-0147",
+    });
+    record.domainCase.facts[0].statement = "Contact reviewer@example.com";
+    const loader = new AssessmentProvenanceLoader({
+      assessment: { findUnique: () => Promise.resolve(record) },
+    } as unknown as PrismaService);
+    const result = await loader.load({
+      assessmentId,
+      sessionUserId: ownerId,
+      subjectRole: AUTH_USER_ROLES.customer,
+      correlationId,
+    });
+    const exported = JSON.stringify(result);
+    for (const value of [
+      "reviewer@example.com",
+      "0901234567",
+      "+1-202-555-0147",
+    ]) {
+      expect(exported).not.toContain(value);
+    }
+    expect(result.acceptedEvidence[0]?.contentSha256).toBe(
+      record.domainCase.evidence[0].contentSha256,
+    );
+    expect(result.checksumSha256).toBe(result.contentFingerprintSha256);
+    expect(
+      (record.domainCase.evidence[0].payload as Record<string, unknown>)
+        .excerpt,
+    ).toBe(original);
+  });
+
   it("lists the whole pinned repository set with its digest, and tags evidence with its repository", async () => {
     const record = buildValidRecord();
     const digest = `sha256:${"4".repeat(64)}`;

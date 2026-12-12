@@ -145,6 +145,17 @@ export class AssessmentRuleAuditController {
     );
   }
 
+  /**
+   * Business purpose: Download the owner's privacy-safe selected audit export.
+   * Business rules:
+   * - The service verifies ownership, original integrity and durable audit before releasing bytes.
+   * Execution flow:
+   * 1. Load the redacted export. 2. Set export and original hash headers. 3. Stream JSON bytes.
+   * Failure cases:
+   * - Service access, integrity and audit failures propagate through the standard problem filter.
+   * Side effects:
+   * - Sends the authorized download with a receipt describing the original stored export.
+   */
   @Get("rule-audits/:requestId/exports/:exportId/download")
   @RequireRoles(AUTH_USER_ROLES.customer)
   async download(
@@ -162,6 +173,11 @@ export class AssessmentRuleAuditController {
       exportId,
     );
     response.setHeader("ETag", `"${result.contentSha256}"`);
+    // ETag covers exported bytes; this separate header retains original evidence authority.
+    response.setHeader(
+      "X-LCSP-Source-Artifact-SHA256",
+      result.sourceArtifactSha256,
+    );
     return new StreamableFile(result.content, {
       type: "application/json",
       disposition: `attachment; filename="selected-rule-audit-${exportId}.json"`,

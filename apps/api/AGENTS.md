@@ -1,6 +1,7 @@
 # NestJS Backend Agent Instructions (`apps/api`)
 
 - For human-request reads, test historical and audited answers together. Preserve the original answer and reject partial replay metadata. Keep write and replay validation on the full audit schema.
+- For assessment privacy projections, verify original owner/integrity before redaction, retain original source digests separately, and hash actual exported bytes. Test historical evidence, question text, events and JSON/PDF downloads while keeping persisted originals and option submission identities intact.
 - For enriched pinned citations, verify the strict HTTP view accepts emitted fields from a verified chunk and still reads historical citations without those fields.
 - Pricing verification: omitted secondary token prices are intentionally free, including legacy UNSUPPORTED buckets; settlement must retain nonzero usage and charge configured buckets without opening a case solely for omitted rates. Missing model tariffs, malformed usage and conflicting replay still retain their existing guards.
 
@@ -217,3 +218,5 @@ const doc = await prisma.document.findFirst({
 - Provider-adapter verification: legacy connections must remain valid without providerType; selecting a new provider requires key re-entry. Management capabilities must not change inference protocol, manufacture zero quota, follow credential-bearing redirects or attribute history without an exact provider request identity.
 
 - Provider monitoring verification: use the owned disposable PostgreSQL target for lease/outbox tests; assert unchanged SYSTEM_AI version, one concurrent lease owner, millisecond-safe delivery acknowledgement, credential rotation fencing, no duplicate threshold enqueue and no ledger/receipt writes from history inspection. Never treat message IDs or matching time/model/counts as provider request attribution.
+
+- Privacy-rule verification: cover qualified PII fields, Unicode JSON excerpts, signed URL parameters and valid Basic credentials; preserve generic source names, dates, counters and digests. Check numeric identifier JSON before generic card redaction, ensure no provider dispatch on blocked numeric PII, and retain immutable originals.

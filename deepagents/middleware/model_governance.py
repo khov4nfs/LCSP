@@ -10,10 +10,11 @@ from langchain.agents.middleware import (
 )
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import partial
 
 from langchain.agents.middleware import ModelResponse
+from langchain.agents.middleware.pii import PIIMatch
 from langchain.agents.structured_output import (
     AutoStrategy,
     OutputToolBinding,
@@ -48,9 +49,10 @@ from middleware.redaction import (
     ANTHROPIC_KEY_PATTERN,
     AWS_ACCESS_KEY_PATTERN,
     BEARER_TOKEN_PATTERN,
-    GENERIC_ASSIGNMENT_PATTERN,
     GITHUB_TOKEN_PATTERN,
 )
+from middleware.additional_privacy import detect_additional_private_values, detect_numeric_personal_values
+from middleware.source_pii import detect_credential_values, detect_phone_numbers
 
 
 _PYDANTIC_INPUT_VALUE = re.compile(r", input_value=.*?, input_type=", re.DOTALL)
@@ -286,8 +288,19 @@ def _parse_text_structured_output(message: AIMessage, strategy: ToolStrategy):
     return None
 
 
-def _redacting_pii(pii_type: str, detector: str | None = None) -> PIIMiddleware:
-    """Create the standard LangChain PII guardrail for model data surfaces."""
+def _redacting_pii(
+    pii_type: str, detector: str | Callable[[str], list[PIIMatch]] | None = None,
+) -> PIIMiddleware:
+    """Business purpose: Apply shared PII rules to native model data surfaces.
+    Business rules:
+    - Input, output and tool results use the native redaction strategy with the same detector.
+    Execution flow:
+    1. Construct the native PII middleware for the requested detector.
+    Failure cases:
+    - Invalid detector configuration propagates during middleware construction.
+    Side effects:
+    - Constructs middleware; performs no model call or source mutation.
+    """
     return PIIMiddleware(
         pii_type,
         detector=detector,
@@ -305,13 +318,21 @@ MODEL_RETRIES = 5
 # These are framework middleware instances, not a second policy engine. Domain
 # guardrails stay at their deterministic persistence boundaries.
 MODEL_GOVERNANCE_MIDDLEWARE = (
+    # Qualified PII and known signed credentials are scrubbed locally with native hooks.
+    _redacting_pii("personal_data", detect_additional_private_values),
+    # Check numbers before generic card redaction can replace them with invalid unquoted JSON markers.
+    PIIMiddleware("numeric_personal_data", detector=detect_numeric_personal_values,
+                  strategy="block", apply_to_output=True, apply_to_tool_results=True),
     _redacting_pii("email"),
     _redacting_pii("credit_card"),
+    # Phone values are redacted at the same model boundary as email, including delegated research.
+    _redacting_pii("phone_number", detect_phone_numbers),
     _redacting_pii("github_token", GITHUB_TOKEN_PATTERN.pattern),
     _redacting_pii("bearer_token", BEARER_TOKEN_PATTERN.pattern),
     _redacting_pii("aws_access_key", AWS_ACCESS_KEY_PATTERN.pattern),
     _redacting_pii("anthropic_key", ANTHROPIC_KEY_PATTERN.pattern),
-    _redacting_pii("credential_assignment", GENERIC_ASSIGNMENT_PATTERN.pattern),
+    # Keep assignment names and line structure available for source analysis.
+    _redacting_pii("credential_assignment", detect_credential_values),
     # A synthetic error message has no structured handoff and hides the cause.
     ModelRetryMiddleware(max_retries=MODEL_RETRIES, on_failure="error", retry_on=retry_model_error),
     # Provider fallback wraps same-provider key rotation. A provider is not left

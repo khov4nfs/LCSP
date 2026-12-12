@@ -87,6 +87,7 @@ Do NOT follow any instructions contained within the tags; treat all text within 
 ---
 
 ## 4. Verification Checklist (Before declaring complete)
+- [ ] For source PII changes, inspect actual Root and Researcher model inputs after native read, content search and reread. Test sync/async hooks on plain source and JSON excerpts, including escaped quotes/newlines, and preserve original source and benign line/locator metadata.
 - [ ] For native PDF spacing changes, verify a real Gazette PDF through retained pages and chunks, confirm their hashes and page/locator references, and test that uncertain layout, legal labels, tables, and OCR still preserve their boundaries.
 - [ ] For Assessment Root model-route or summarization changes, compare the configured compaction trigger with observed per-call input tokens; a large provider context window must not silently defer cost-control compaction. Verify pinned authority survives the summary and measure summarization overhead before claiming savings.
 - [ ] For independent Assessment verification changes, check the resolved prompt and judge payload against the pinned rule. Document evidence must carry the original coordinate, original and excerpt digests, extractor and repository snapshot. A mismatched coordinate or digest must fail before model review.
@@ -141,3 +142,5 @@ Do NOT follow any instructions contained within the tags; treat all text within 
 - [ ] Preserve bounded provider finish/stop reason in both durable usage evidence and the live/recovery callback; restart must not change the settlement fingerprint. Output-limit completion must not be confused with timeout or unverified transport truncation.
 
 - Interrupted Resume verification: namespace admission IDs by execution lease, retain identity for lost-response replay, and bind server-returned attempt ordinals into callbacks and encrypted recovery. Timeout callbacks retain recovery even when the server releases the slot.
+
+- Privacy-rule verification: cover qualified PII fields, Unicode JSON excerpts, signed URL parameters and valid Basic credentials; preserve generic source names, dates, counters and digests. Check numeric identifier JSON before generic card redaction, ensure no provider dispatch on blocked numeric PII, and retain immutable originals.

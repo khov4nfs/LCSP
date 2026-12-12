@@ -1,3 +1,4 @@
+import { redactAssessmentPublicValue } from "../../../../platform/text/assessment-public-redaction.js";
 // Shared storage keeps observations separate from financial settlement authority.
 import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -152,6 +153,7 @@ export class AssessmentDetailLoader {
    * Business rules:
    * - CUSTOMER callers may only access assessments they own; ownerId is scoped directly at the persistence boundary.
    * - ADMIN callers receive only the dedicated metadata allowlist and never hydrate case, evidence, report, provenance, usage, or runtime payloads.
+   * - Customer fact and decision views redact supported sensitive values without rewriting stored authority.
    * - If no row matches or the owner does not match, a masked 404 (ASSESSMENT_NOT_FOUND) must be thrown.
    * - Both roles use strict response contracts; ADMIN metadata permission never grants mutation authority.
    *
@@ -387,8 +389,9 @@ export class AssessmentDetailLoader {
               currentDecisionId: coverage.currentDecisionId,
               decisionRevision: coverage.decisionRevision,
             })),
-            decisions: projectedDecisions,
-            facts: projectedFacts,
+            // Keep persisted source authority intact while returning safe narrative/evidence references.
+            decisions: redactAssessmentPublicValue(projectedDecisions),
+            facts: redactAssessmentPublicValue(projectedFacts),
             artifacts: domainCase.artifacts.map((artifact) => ({
               artifactId: artifact.artifactId,
               kind: artifact.kind,

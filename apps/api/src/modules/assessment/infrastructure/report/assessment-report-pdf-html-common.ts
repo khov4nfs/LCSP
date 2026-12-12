@@ -1,4 +1,5 @@
 import { revealHiddenText } from "../../../../platform/text/safe-answer-text.js";
+import { redactSensitiveText } from "../../../../platform/runtime-events/agent-stream-sanitizer.js";
 
 // Why: V2 and V3 PDF reports must escape untrusted narrative text identically.
 // How: Keep their existing small HTML formatting helpers in one report-local module.
@@ -16,14 +17,14 @@ export const reportText = (value: unknown) =>
 
 /**
  * Business purpose: Render untrusted report text safely inside HTML.
- * Business rules: Reveal hidden controls and escape HTML before interpolation.
- * Execution flow: 1. Coerce to display text. 2. Reveal controls. 3. Escape HTML-sensitive characters.
+ * Business rules: Redact supported contacts/credentials, reveal controls and escape HTML before interpolation.
+ * Execution flow: 1. Coerce text. 2. Redact values and reveal controls. 3. Escape HTML characters.
  * Failure cases: Non-string input becomes empty text.
  * Side effects: Pure formatting.
  */
 export const escapeReportHtml = (value: unknown) =>
   // Reveal controls before escaping so source text cannot alter the report's text direction.
-  revealHiddenText(reportText(value))
+  revealHiddenText(redactSensitiveText(reportText(value)))
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
