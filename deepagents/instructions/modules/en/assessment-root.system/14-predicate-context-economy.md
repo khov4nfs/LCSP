@@ -4,5 +4,5 @@ A confirmed customer reply is evidence only for what its actual words establish.
 
 Reuse accepted exact-span evidence, scoped search coverage and known facts across selected rules. Avoid repeated full context, rule-set and repository reads when the pin and required field are unchanged. Read only relevant bounded ranges, then expand on concrete gaps; use existing native summarization and governed offload tools to keep active context concise while retaining evidence IDs, contradictions, unresolved predicates and case/repository pins. Never impose an artificial customer token ceiling or omit material evidence for brevity.
 
-A request-local `unchanged` result with `shownInToolCallId` refers to an identical discovery or skill observation earlier in the visible messages. Reuse that content without another tool call. If a historical pointer's full observation is no longer visible, recover only the required observation; do not treat a pointer or a skill receipt as evidence.
+A request-local `unchanged` result with `shownInToolCallId` refers to an identical skill observation earlier in the visible messages. Reuse that content without another tool call. If a historical pointer's full observation is no longer visible, recover only the required observation; do not treat a pointer or a skill receipt as evidence.
 

@@ -9,7 +9,6 @@ import { render, settle, click, byText } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { resolveAppMessage } from "../src/lib/i18n.ts";
 import { copy } from "../src/features/assessment-runtime/utils/conversation-copy.ts";
-import { AssessmentDiscoveryOverview } from "../src/features/assessment-runtime/components/organisms/assessment-discovery-overview.tsx";
 import { RuleAuditPicker } from "../src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx";
 import { SETTINGS_SECTION_IDS } from "../src/features/settings/types/settings.types.ts";
 
@@ -53,122 +52,6 @@ function fundedWallet() {
     hasSpendableBalance: true,
   };
 }
-
-void test("discovery replaces actions with insufficient balance notice and billing modal CTA when wallet is empty", async () => {
-  const id = catalog.assessmentId as string;
-  const originalFetch = globalThis.fetch;
-  let discoveryPosts = 0;
-  const settingsEvents: unknown[] = [];
-  const onOpenSettings = (event: Event) => {
-    settingsEvents.push((event as CustomEvent).detail);
-  };
-  window.addEventListener("lcsp:open-settings", onOpenSettings);
-
-  globalThis.fetch = (input, init) => {
-    const url = new URL(String(input), "http://localhost");
-    if (url.pathname === "/api/billing/wallet") {
-      return Promise.resolve(Response.json({ ok: true, data: emptyWallet() }));
-    }
-    if (url.pathname.endsWith("/discovery-runs") && init?.method === "POST") {
-      discoveryPosts += 1;
-    }
-    if (url.pathname.endsWith("/discovery-runs/latest")) {
-      return Promise.resolve(
-        Response.json({
-          ok: true,
-          data: {
-            available: true,
-            run: {
-              runId: "11111111-1111-4111-8111-111111111111",
-              assessmentId: id,
-              status: "FAILED",
-              attempt: 1,
-              repositorySnapshotId: catalog.repositorySnapshotId,
-              repositoryCommit: "d".repeat(40),
-              sourcePathPrefix: null,
-              requestedAt: "2026-12-06T10:00:00.000Z",
-              startedAt: null,
-              completedAt: null,
-              failedAt: "2026-12-06T10:00:05.000Z",
-              errorCode: "SCAN_FAILED",
-              discovery: { available: false, discovery: null },
-            },
-            runs: [
-              {
-                runId: "11111111-1111-4111-8111-111111111111",
-                assessmentId: id,
-                status: "FAILED",
-                attempt: 1,
-                repositorySnapshotId: catalog.repositorySnapshotId,
-                repositoryCommit: "d".repeat(40),
-                sourcePathPrefix: null,
-                requestedAt: "2026-12-06T10:00:00.000Z",
-                startedAt: null,
-                completedAt: null,
-                failedAt: "2026-12-06T10:00:05.000Z",
-                errorCode: "SCAN_FAILED",
-                discovery: { available: false, discovery: null },
-              },
-            ],
-          },
-        }),
-      );
-    }
-    return Promise.resolve(Response.json({ ok: false }));
-  };
-
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-  });
-
-  try {
-    setAppLocale("vi");
-    const view = render(
-      <QueryClientProvider client={client}>
-        <AssessmentDiscoveryOverview
-          assessmentId={id}
-          rules={[]}
-          canDiscover
-        />
-      </QueryClientProvider>,
-    );
-    await settle();
-
-    assert.ok(
-      view.textContent?.includes(copy("ruleAudit.insufficientBalanceTitle")),
-      "Expected replacement insufficient-balance title during discovery",
-    );
-    assert.ok(
-      view.textContent?.includes(
-        copy("ruleAudit.insufficientBalanceDiscoveryDescription"),
-      ),
-      "Expected replacement discovery billing description",
-    );
-    // Normal retry button must be replaced when balance is zero.
-    assert.equal(
-      byText(view, "button", copy("ruleAudit.discovery.retry")),
-      null,
-    );
-    const cta = byText<HTMLButtonElement>(
-      view,
-      "button",
-      copy("ruleAudit.topUpCta"),
-    );
-    assert.ok(cta, "Expected top-up CTA button");
-    click(cta);
-    await settle();
-
-    assert.equal(discoveryPosts, 0);
-    assert.deepEqual(settingsEvents, [
-      { section: SETTINGS_SECTION_IDS.billing },
-    ]);
-  } finally {
-    window.removeEventListener("lcsp:open-settings", onOpenSettings);
-    globalThis.fetch = originalFetch;
-    client.clear();
-    act(() => setAppLocale("en"));
-  }
-});
 
 void test("clicking Run selected rules checks billing wallet, replaces view when empty, opens top-up modal CTA, and submits once funded", async () => {
   const id = catalog.assessmentId as string;
@@ -229,9 +112,7 @@ void test("clicking Run selected rules checks billing wallet, replaces view when
     const startButton = byText<HTMLButtonElement>(
       view,
       "button",
-      resolveAppMessage(
-        "pages.assessmentWorkspace.selectedAudit.runSelected",
-      ),
+      resolveAppMessage("pages.assessmentWorkspace.selectedAudit.runSelected"),
     );
     assert.equal(startButton?.disabled, false);
     click(startButton);
@@ -272,9 +153,7 @@ void test("clicking Run selected rules checks billing wallet, replaces view when
     const startAfterTopUp = byText<HTMLButtonElement>(
       view,
       "button",
-      resolveAppMessage(
-        "pages.assessmentWorkspace.selectedAudit.runSelected",
-      ),
+      resolveAppMessage("pages.assessmentWorkspace.selectedAudit.runSelected"),
     );
     assert.equal(startAfterTopUp?.disabled, false);
     click(startAfterTopUp);
@@ -363,7 +242,9 @@ void test("renders insufficient-balance replacement notice and top-up CTA if bac
     assert.ok(
       view.textContent?.includes(copy("ruleAudit.insufficientBalanceTitle")),
     );
-    assert.ok(byText<HTMLButtonElement>(view, "button", copy("ruleAudit.topUpCta")));
+    assert.ok(
+      byText<HTMLButtonElement>(view, "button", copy("ruleAudit.topUpCta")),
+    );
   } finally {
     globalThis.fetch = originalFetch;
     client.clear();

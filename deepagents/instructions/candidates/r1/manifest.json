@@ -25,9 +25,9 @@
       "sourceId": "assessment-root.system",
       "vietnameseSourcePath": "assessment_root/instructions.vi.md",
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
-      "vietnameseSourceSha256": "a34cb14639a58145feeb645feb5c85950913b0fe5f2f3283fafc6c5911216b79",
+      "vietnameseSourceSha256": "390cc63506e24644e468b59f38c59197e75ac5b3a477922c9b34c37a0c5f5fdd",
       "englishRuntimePath": "instructions/candidates/r1/assessment-root.system.txt",
-      "englishRuntimeSha256": "b990ec9ee453393529b852a0a8262d96273c5466ad8b8c7cf4b397cd4e7d7cac"
+      "englishRuntimeSha256": "b514b981354262aa7146ad6343bd15cce8892419d492882f66c67454017e809c"
     },
     {
       "sourceId": "assessment-tool.accept_case_fact.guidance",
@@ -78,22 +78,6 @@
       "englishRuntimeSha256": "2b82feabc5f93bb66091715d8a31b641b722790e770ea3e7dbbd1618fb111b49"
     },
     {
-      "sourceId": "assessment-tool.get_repository_discovery_details.guidance",
-      "vietnameseSourcePath": "instructions/vi/assessment-tools/get_repository_discovery_details.md",
-      "vietnameseSourceRevision": "lcsp-347-draft-r1",
-      "vietnameseSourceSha256": "dc1ad3a6ecdd7bceb6da16fe8f1b908440f19d2efe098c79c8ddeb82f6d11290",
-      "englishRuntimePath": "instructions/candidates/r1/assessment-tool.get_repository_discovery_details.guidance.txt",
-      "englishRuntimeSha256": "7ecceabd7b394bb1666d3b7c518481504d6e710bcf70ed7aac0ab4d1648ebac0"
-    },
-    {
-      "sourceId": "assessment-tool.get_repository_discovery_ranges.guidance",
-      "vietnameseSourcePath": "instructions/vi/assessment-tools/get_repository_discovery_ranges.md",
-      "vietnameseSourceRevision": "lcsp-347-draft-r1",
-      "vietnameseSourceSha256": "c999458b6e770d9901633a97bf40ed1e6768bc8dc04737f2613ed8fd13558ac3",
-      "englishRuntimePath": "instructions/candidates/r1/assessment-tool.get_repository_discovery_ranges.guidance.txt",
-      "englishRuntimeSha256": "91a4f78fe588ebdb8ac13836c4768bdf06bb510c504663083a4d4d3c3be01164"
-    },
-    {
       "sourceId": "assessment-tool.get_rule_decision.guidance",
       "vietnameseSourcePath": "instructions/vi/assessment-tools/get_rule_decision.md",
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
@@ -132,14 +116,6 @@
       "vietnameseSourceSha256": "5e5fdb229efdf43c091988590b728b8bbf9dbcf296ac3fcc269f9f3071409261",
       "englishRuntimePath": "instructions/candidates/r1/assessment-tool.read_legal_source.guidance.txt",
       "englishRuntimeSha256": "08b26104e32d5d2771e1359bcce42aca0e9989f7e8ed33084b17a95017fce57d"
-    },
-    {
-      "sourceId": "assessment-tool.record_repository_discovery_expansion.guidance",
-      "vietnameseSourcePath": "instructions/vi/assessment-tools/record_repository_discovery_expansion.md",
-      "vietnameseSourceRevision": "lcsp-347-draft-r1",
-      "vietnameseSourceSha256": "d03a609cc56d8198cefdc969d4a4affcd8e1e40d9d8d6c99d837c8856a184c52",
-      "englishRuntimePath": "instructions/candidates/r1/assessment-tool.record_repository_discovery_expansion.guidance.txt",
-      "englishRuntimeSha256": "3b03fe7c65a8e2712bbe83f2f37e3e9110cea9c15050123e2b91d29e76a53455"
     },
     {
       "sourceId": "assessment-tool.record_search_coverage.guidance",
@@ -497,7 +473,7 @@
       "sourceId": "tools.schema-guidance",
       "vietnameseSourcePath": "instructions/vi/tool-schema-guidance.json",
       "vietnameseSourceRevision": "r3-source-repair-2026-11-15",
-      "vietnameseSourceSha256": "5b158d2bd1607d2b03129890ba5a681c048de3ea9d22e626b8aa8dfdfb4ba154",
+      "vietnameseSourceSha256": "3cb8c592a8a9daa78032a3ada8af6c41daaed1b1d46987ec7b89701391cbe0d1",
       "englishRuntimePath": "instructions/candidates/r3/tools.schema-guidance.txt",
       "englishRuntimeSha256": "44cdd0632401f32e1eec51a158ad4aa34dc299d54424a56f138641f39d48001e"
     }

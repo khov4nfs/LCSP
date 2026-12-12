@@ -35,8 +35,6 @@ import { hasValidSelectedActivationManifest } from "../../../compliance-rule-set
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import { AssessmentLifecycleCoordinator } from "./assessment-lifecycle-coordinator.service.js";
-import { AssessmentDiscoveryRunService } from "./assessment-discovery-run.service.js";
-import { AssessmentCaseSupport } from "../../infrastructure/persistence/assessment-case-support.service.js";
 import { currentRepositoryLimit } from "./repository-set-limit.js";
 import { acquireLegalSourceLifecycleLock } from "../../../legal-source/application/services/legal-source.service.js";
 import { LegalSourceAuthorityService } from "../../../legal-source/application/services/legal-source-authority.service.js";
@@ -482,14 +480,14 @@ export class AssessmentRuntimePreparation {
   /**
    * Business purpose: Make pinned assessment inputs ready while preserving customer choice as the start authority.
    * Business rules:
-   * - Only legacy assessments dispatch Root during setup; new cases enqueue model-free discovery, then await a durable selected request.
+   * - Only legacy assessments dispatch Root during setup; new cases await a durable selected request.
    * Execution flow:
    * 1. Pin legal and repository inputs and transition PREPARING to ACTIVE.
-   * 2. Enqueue the legacy full-scope Root or the customer-selected case's initial discovery batch.
+   * 2. Enqueue the legacy full-scope Root ; customer-selected cases enqueue nothing.
    * Failure cases:
    * - Incomplete pins defer activation; invalid lifecycle rejects transactionally.
    * Side effects:
-   * - Lifecycle and the corresponding discovery or Root outbox commands in the caller transaction.
+   * - Lifecycle and any Root outbox command in the caller transaction.
    */
   async prepareInTx(
     tx: Prisma.TransactionClient,
@@ -570,21 +568,6 @@ export class AssessmentRuntimePreparation {
         }),
         tx,
       );
-    // Repository setup authorizes only read-only preparation. A stable assessment UUID
-    // makes the initial batch replayable; the customer still authorizes audit membership.
-    if (auditCase.auditMode === AssessmentAuditMode.CUSTOMER_SELECTED) {
-      await AssessmentDiscoveryRunService.enqueueInTx(
-        tx,
-        {
-          assessmentId: input.assessmentId,
-          ownerId: assessment.ownerId,
-          correlationId: input.correlationId,
-          idempotencyKey: input.assessmentId,
-        },
-        this.outbox,
-        new AssessmentCaseSupport(),
-      );
-    }
     return { result: PREPARATION_RESULTS.ACTIVATED };
   }
 }

@@ -109,14 +109,10 @@ def test_stand_in_answers_every_root_client_call_without_crashing():
     """A missing stand-in method ended a paid trial; rejections must be ordinary tool feedback."""
     real = {name for name, value in vars(AssessmentRuntimeClient).items()
             if callable(value) and not name.startswith("_")}
-    # post_repository_discovery is wired only by the production boundary, which the benchmark bypasses.
-    assert {name for name in real if not hasattr(_BenchmarkRuntimeClient, name)} == {"post_repository_discovery"}
+    assert {name for name in real if not hasattr(_BenchmarkRuntimeClient, name)} == set()
 
     client = _BenchmarkRuntimeClient(load_benchmark_cases(CASES)[0], "thread", "assessment")
-    for call in (lambda: client.repository_discovery_ranges("r"),
-                 lambda: client.repository_discovery_details("r", "AI_USE_CASES"),
-                 lambda: client.post_repository_discovery_expansion({"recordId": "r"}),
-                 lambda: client.report_unresolvable_human_fact({})):
+    for call in (lambda: client.report_unresolvable_human_fact({}),):
         tool_reply = json.loads(_guard(call)())
         assert tool_reply["ok"] is False
 

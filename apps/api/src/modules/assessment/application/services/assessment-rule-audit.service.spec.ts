@@ -1,4 +1,3 @@
-import { AssessmentDiscoveryRunStatus } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { jest } from "@jest/globals";
 import {
@@ -165,42 +164,6 @@ function submitFixture() {
     );
   return { service, tx, created, coverageCreated, enqueued, requestFind };
 }
-
-it("does not authorize Root while automatic discovery is active", async () => {
-  const f = submitFixture();
-  f.tx.assessmentDiscoveryRun.findFirst.mockResolvedValue({
-    runId: randomUUID(),
-  });
-  await expect(
-    f.service.submit(ASSESSMENT, OWNER, randomUUID(), submission(["Rule-3"])),
-  ).rejects.toMatchObject({ status: 409 });
-  expect(f.created).not.toHaveBeenCalled();
-  expect(f.enqueued).not.toHaveBeenCalled();
-});
-
-it("fails an expired discovery lease before checking for an active run", async () => {
-  const f = submitFixture();
-  await f.service.submit(
-    ASSESSMENT,
-    OWNER,
-    randomUUID(),
-    submission(["Rule-3"]),
-  );
-  expect(f.tx.assessmentDiscoveryRun.updateMany).toHaveBeenCalledWith(
-    expect.objectContaining({
-      where: {
-        assessmentId: ASSESSMENT,
-        status: AssessmentDiscoveryRunStatus.RUNNING,
-        leaseExpiresAt: { lte: expect.any(Date) as Date },
-      },
-    }),
-  );
-  expect(
-    f.tx.assessmentDiscoveryRun.updateMany.mock.invocationCallOrder[0],
-  ).toBeLessThan(
-    f.tx.assessmentDiscoveryRun.findFirst.mock.invocationCallOrder[0],
-  );
-});
 
 it("freezes only Rule 3 from a 20-rule catalog and dispatches Root once", async () => {
   const f = submitFixture();

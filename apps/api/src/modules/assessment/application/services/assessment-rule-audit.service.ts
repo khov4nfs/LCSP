@@ -43,12 +43,7 @@ import {
 } from "@lcsp/contracts/outbox";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
-import {
-  AssessmentAuditMode,
-  AssessmentDiscoveryRunStatus,
-  OutboxStatus,
-  Prisma,
-} from "@prisma/client";
+import { AssessmentAuditMode, OutboxStatus, Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
@@ -63,7 +58,6 @@ import {
   verifyAndProjectPinnedChunk,
   type PinnedProvenanceChunkInput,
 } from "../../infrastructure/persistence/pinned-legal-citation.helper.js";
-import { failExpiredDiscoveryRuns } from "./assessment-discovery-run.service.js";
 import { legalIntentForDisplay } from "./legal-intent-display.js";
 
 const ORCHESTRATOR = {
@@ -621,29 +615,6 @@ export class AssessmentRuleAuditService {
       )
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
-          correlationId,
-          { status: HttpStatus.CONFLICT },
-        );
-      // Never start Root against a half-finished discovery batch. Historical cases
-      // without a run and terminal failed scans may still be audited: Root performs
-      // its own governed discovery when a valid reusable artifact is unavailable.
-      // A run whose worker lease expired is such a failed scan, not a batch in progress.
-      await failExpiredDiscoveryRuns(tx, assessmentId);
-      const activeDiscovery = await tx.assessmentDiscoveryRun.findFirst({
-        where: {
-          assessmentId,
-          status: {
-            in: [
-              AssessmentDiscoveryRunStatus.QUEUED,
-              AssessmentDiscoveryRunStatus.RUNNING,
-            ],
-          },
-        },
-        select: { runId: true },
-      });
-      if (activeDiscovery)
-        throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_HELD,
           correlationId,
           { status: HttpStatus.CONFLICT },
         );

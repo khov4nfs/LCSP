@@ -1,4 +1,4 @@
-import { InfoIcon, RotateCcwIcon } from "lucide-react";
+import { RotateCcwIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
@@ -15,7 +15,7 @@ import { appLocale } from "@/lib/locale";
  * Failure cases:
  * - `disabled` or an empty selection disables `Clear selection`; nothing else can fail here.
  * Side effects:
- * - Invokes `onClearSelection`, `onReviewDiscovery`, and `onRetryFailed`; no persistence.
+ * - Invokes `onClearSelection`, and `onRetryFailed`; no persistence.
  */
 export function RuleSelectionToolbar({
   selectedCount,
@@ -27,7 +27,6 @@ export function RuleSelectionToolbar({
   disabled = false,
   readOnly = false,
   onClearSelection,
-  onReviewDiscovery,
   onRetryFailed,
 }: {
   selectedCount: number;
@@ -41,7 +40,6 @@ export function RuleSelectionToolbar({
   disabled?: boolean;
   readOnly?: boolean;
   onClearSelection: () => void;
-  onReviewDiscovery?: () => void;
   onRetryFailed?: () => void;
 }) {
   const countLabel = resolveAppMessage(
@@ -105,20 +103,6 @@ export function RuleSelectionToolbar({
             <RotateCcwIcon aria-hidden="true" />
             {resolveAppMessage(
               "pages.assessmentConversation.ruleAudit.retryFailedRules",
-            )}
-          </Button>
-        ) : null}
-        {onReviewDiscovery ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onReviewDiscovery}
-            aria-haspopup="dialog"
-            className="bg-card text-foreground"
-          >
-            <InfoIcon aria-hidden="true" />
-            {resolveAppMessage(
-              "pages.assessmentConversation.ruleAudit.discovery.reviewDiscovery",
             )}
           </Button>
         ) : null}

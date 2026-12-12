@@ -32,12 +32,10 @@ describe("Selected-rule audit and streaming output components (Frames 76-78, 95)
         selectedCount={0}
         totalCount={8}
         onClearSelection={() => {}}
-        onReviewDiscovery={() => {}}
       />,
     );
     assert.match(emptyHtml, /0 of 8 selected/);
     assert.match(emptyHtml, /Select requirements to start a new evaluation./);
-    assert.match(emptyHtml, /Review discovery/);
     // Nothing selected: Clear selection is disabled.
     assert.match(emptyHtml, /<button[^>]*disabled=""[^>]*>Clear selection/);
 
@@ -52,7 +50,10 @@ describe("Selected-rule audit and streaming output components (Frames 76-78, 95)
     assert.match(activeHtml, /2 of 8 selected/);
     assert.match(activeHtml, /evaluated independently/);
     assert.ok(activeHtml.includes("Groups selected: 1/2"));
-    assert.doesNotMatch(activeHtml, /<button[^>]*disabled=""[^>]*>Clear selection/);
+    assert.doesNotMatch(
+      activeHtml,
+      /<button[^>]*disabled=""[^>]*>Clear selection/,
+    );
     // Starting the audit belongs to the page header, not the overview banner.
     assert.doesNotMatch(activeHtml, /Run selected rules/);
     assert.doesNotMatch(activeHtml, /Review discovery/);
@@ -215,7 +216,10 @@ describe("Selected-rule audit and streaming output components (Frames 76-78, 95)
       />,
     );
 
-    assert.match(simHtml, /Simulated output · No live model or repository call/);
+    assert.match(
+      simHtml,
+      /Simulated output · No live model or repository call/,
+    );
     assert.match(simHtml, /Run activity/);
     assert.match(simHtml, /0 of 2 results ready/);
     assert.match(simHtml, /In progress/);

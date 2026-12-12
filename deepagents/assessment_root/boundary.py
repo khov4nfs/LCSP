@@ -26,10 +26,6 @@ _NOT_ACTIVE = "ASSESSMENT_NOT_ACTIVE"
 def sandbox_backend_factory(
     claim: dict[str, Any],
     context: dict[str, Any],
-    *,
-    discovery_sink: Callable[[dict[str, Any]], Any] | None = None,
-    discovery_lookup: Callable[[], dict[str, Any]] | None = None,
-    discovery_progress: Callable[[str], None] | None = None,
 ):
     """Business purpose: Mount the Assessment's pinned source on its durable Root thread for native investigation.
 
@@ -38,23 +34,18 @@ def sandbox_backend_factory(
     - One pinned repository keeps the original sandbox layout; several repositories are mounted side by side, one directory per repository key.
     - Scope filtering preserves original source paths and excludes sibling projects before graph indexing.
     - Source and runtime identity metadata are read-only; writes are limited to the existing agent scratch subtree.
-    - Graph lookup and versioned discovery are investigation aids bound to this same hydrated source, not legal authority.
-    - A previously persisted discovery may be reused only after the API verifies its owner, immutable source coordinates and graph index version.
-    - When supplied and no reusable discovery exists, the governed sink must durably accept the validated artifact before model investigation starts.
-    - An optional Discovery observer receives source-safe milestones as they happen.
+    - Graph lookup is an investigation aid bound to this same hydrated source, not legal authority.
 
     Execution flow:
     1. Resolve the thread sandbox and hydrate every pinned repository with source-view limitations.
     2. Ensure each repository's source graph index and historical V1 pre-scan profile are current.
-    3. Check any leased, API-verified Discovery summary against the pinned snapshot, repository, source scope and graph index.
-    4. Reuse the exact matching artifact; otherwise scan and submit a new one through the governed API.
-    5. Return the read-only repository backend without exposing source to model context.
+    3. Return the read-only repository backend without exposing source to model context.
 
     Failure cases:
-    - Missing or mismatched pins, hydration, indexing, discovery, or durable submission failures propagate before model investigation begins.
+    - Missing or mismatched pins, hydration or indexing failures propagate before model investigation begins.
 
     Side effects:
-    - Hydrates the guarded source view and graph index; scans only on a cache miss and invokes no model or decision write.
+    - Hydrates the guarded source view and graph index; invokes no model or decision write.
     """
     from tools.common.capabilities.platform.graphify_index import (
         activate_graphify_index,
@@ -78,20 +69,15 @@ def sandbox_backend_factory(
         pins,
         assessment_id=context["assessmentId"],
     )
-    # Emit after hydration and before the potentially long graph operation.
-    if discovery_progress is not None:
-        discovery_progress("The pinned snapshot is ready. I’m preparing its source index.")
-    # Prepare the same pinned graph for discovery, Root and native researchers.
+    # Prepare the same pinned graph for Root and native researchers.
     graph_receipt = ensure_graphify_index(thread_backend, tuple(pin.key for pin in pins))
     from tools.common.capabilities.platform.repository_scanner import (
-        ensure_repository_discovery,
         ensure_repository_profile,
-        repository_discovery_scanner_signature,
     )
 
     def repository_id_of(pin) -> str:
         # The primary repository keeps the identity the API recorded for it; the others fall back to their key.
-        """Business purpose: Name a pinned repository the way the API recorded it, so cached discovery and profile artifacts are matched to the right repository.
+        """Business purpose: Name a pinned repository the way the API recorded it, so cached profile artifacts are matched to the right repository.
 
         Business rules:
         - The primary repository keeps the identity the API context carries for it.
@@ -112,7 +98,7 @@ def sandbox_backend_factory(
         return pin.repository_id or pin.full_name or f"{context['assessmentId']}:{pin.key}"
 
     def runtime_path(pin, name: str) -> str:
-        """Business purpose: Choose where a repository's runtime artifacts (profile, discovery) live in the sandbox.
+        """Business purpose: Choose where a repository's runtime artifacts (profile) live in the sandbox.
 
         Business rules:
         - One repository keeps the original shared runtime directory.
@@ -144,92 +130,6 @@ def sandbox_backend_factory(
             source_path_prefix=pin.source_path_prefix,
             **profile_arguments,
         )
-    # Report only that indexing has returned. The graph may be unavailable and scanning can still continue.
-    if discovery_progress is not None:
-        discovery_progress("I’ve checked the repository structure and dependencies.")
-    primary = pins[0]
-    primary_repository_id = repository_id_of(primary)
-    # A separate customer-authorized Discovery may already have completed on this
-    # immutable snapshot. The server validates persisted integrity and Root lease
-    # before returning its metadata; the worker independently checks every source
-    # coordinate, graph stamp, and scanner signature before avoiding another scan.
-    graph_stamp = "sha256:" + graph_receipt.identity.stamp
-    scanner_signature = repository_discovery_scanner_signature() if discovery_lookup is not None else None
-
-    def reusable_discovery(pin, previous_summary) -> bool:
-        """Business purpose: Decide whether a repository's earlier governed discovery can be reused instead of scanning it again.
-
-        Business rules:
-        - Only an available, well-formed summary can be reused; a malformed one fails the run.
-        - Reuse requires the exact pinned snapshot, repository, commit, source scope, current graph index and scanner signature.
-
-        Execution flow:
-        1. Validate the summary shape.
-        2. Compare every pinned coordinate, the graph index version and the scanner signature.
-
-        Failure cases:
-        - A summary that is not an object, or is available without metadata, raises RuntimeError before model investigation.
-        - An absent or outdated scanner signature requires a scan, just like outdated source pins.
-
-        Side effects:
-        - Pure comparison: nothing is scanned or submitted.
-        """
-        if not isinstance(previous_summary, dict):
-            raise RuntimeError("governed discovery summary has invalid shape")
-        if previous_summary.get("available") is not True:
-            return False
-        previous = previous_summary.get("discovery")
-        if not isinstance(previous, dict):
-            raise RuntimeError("governed discovery summary is missing metadata")
-        return bool(
-            previous.get("repositorySnapshotId") == pin.snapshot_id
-            and previous.get("repositoryId") == repository_id_of(pin)
-            and str(previous.get("repositoryCommit", "")).lower() == str(pin.commit_sha).lower()
-            and previous.get("sourcePathPrefix") == pin.source_path_prefix
-            and previous.get("graphIndexVersion") == graph_stamp
-            and previous.get("scannerSignature") == scanner_signature
-        )
-
-    if not layout.multi:
-        if discovery_lookup is not None and reusable_discovery(primary, discovery_lookup()):
-            if discovery_progress is not None:
-                discovery_progress("I found saved findings for this exact snapshot and source index.")
-            return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_graphify_index(graph_receipt, thread_backend, layout)
-        if discovery_progress is not None:
-            discovery_progress("Looking for AI features and tracing how the source uses them.")
-        discovery = ensure_repository_discovery(
-            thread_backend,
-            repository_id=primary_repository_id,
-            commit_sha=context["repositoryCommit"],
-            source_path_prefix=context.get("sourcePathPrefix"),
-            graph_index_version=graph_stamp,
-            graph_receipt=graph_receipt,
-        )
-        if discovery_sink is not None:
-            discovery_sink(discovery)
-        return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_graphify_index(graph_receipt, thread_backend, layout)
-
-    # Several repositories: each one is discovered from its own directory. The shared graph names files by
-    # repository directory, so a repository's relative paths need its key. The API files every artifact under
-    # the pinned repository its coordinates identify.
-    for pin in pins:
-        if discovery_lookup is not None and reusable_discovery(pin, discovery_lookup(pin.key)):
-            continue
-        if discovery_progress is not None:
-            discovery_progress("Looking for AI features in the next pinned repository.")
-        discovery = ensure_repository_discovery(
-            thread_backend,
-            repository_id=repository_id_of(pin),
-            commit_sha=pin.commit_sha,
-            source_path_prefix=pin.source_path_prefix,
-            graph_index_version=graph_stamp,
-            graph_receipt=graph_receipt,
-            workspace_path=pin.root,
-            discovery_path=runtime_path(pin, "repository_discovery.json"),
-            graph_path_prefix=f"{pin.key}/",
-        )
-        if discovery_sink is not None:
-            discovery_sink(discovery)
     return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_graphify_index(graph_receipt, thread_backend, layout)
 
 
@@ -314,8 +214,6 @@ class AssessmentRootBoundary(AgentBoundaryBase):
                 runner_options = {
                     "backend_factory": partial(
                         sandbox_backend_factory,
-                        discovery_sink=client.post_repository_discovery,
-                        discovery_lookup=client.repository_discovery_summary,
                     )
                 }
                 runner_options.update(root_runner_options(message, client))

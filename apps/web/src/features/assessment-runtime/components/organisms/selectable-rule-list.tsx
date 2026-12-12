@@ -2,7 +2,6 @@
 import { Fragment } from "react";
 
 import { StatusBadge } from "@/components/atoms/status-badge";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DataTable,
@@ -143,9 +142,7 @@ export function SelectableRuleList({
                   className={cn(selected && "bg-brand-mint/35")}
                 >
                   <DataTableCell className="px-3 py-3 align-top font-medium whitespace-normal wrap-break-word sm:px-4">
-                    <label
-                      className="flex cursor-pointer items-start gap-3 text-foreground"
-                    >
+                    <label className="flex cursor-pointer items-start gap-3 text-foreground">
                       <Checkbox
                         aria-label={`${rule.concept} (${rule.assessmentRuleId})`}
                         checked={selected}
@@ -157,16 +154,7 @@ export function SelectableRuleList({
                         }
                       />
                       <span className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className="wrap-break-word">
-                          {rule.concept}
-                        </span>
-                        {rule.suggested ? (
-                          <Badge variant="secondary" className="shrink-0">
-                            {resolveAppMessage(
-                              "pages.assessmentConversation.ruleAudit.discovery.suggestedRulesBadgeSuggested",
-                            )}
-                          </Badge>
-                        ) : null}
+                        <span className="wrap-break-word">{rule.concept}</span>
                       </span>
                       {rule.summary || rule.context ? (
                         <span className="sr-only">
@@ -178,27 +166,32 @@ export function SelectableRuleList({
                     </label>
                     {/* Keep mobile links and rule details outside the checkbox label so interaction stays clean. */}
                     <div className="mt-1 pl-7 text-xs font-normal text-muted-foreground sm:hidden">
-                      <RuleLegalReferences references={rule.legalReferences} fallback={rule.legalReference} />
+                      <RuleLegalReferences
+                        references={rule.legalReferences}
+                        fallback={rule.legalReference}
+                      />
                     </div>
-                    {rule.qualifiers?.length || rule.investigationGoals?.length ? (
+                    {rule.qualifiers?.length ||
+                    rule.investigationGoals?.length ? (
                       <dl className="mt-2 flex flex-col gap-1.5 pl-7 text-xs font-normal text-muted-foreground">
-                        {(["qualifiers", "investigationGoals"] as const).map((key) =>
-                          rule[key]?.length ? (
-                            <div key={key}>
-                              <dt className="font-medium text-foreground/85">
-                                {resolveAppMessage(
-                                  `${SELECTED_AUDIT}${key}` as MessageKey,
-                                )}
-                              </dt>
-                              <dd className="mt-0.5">
-                                <ul className="flex list-disc flex-col gap-0.5 pl-4">
-                                  {rule[key].map((value, index) => (
-                                    <li key={index}>{value}</li>
-                                  ))}
-                                </ul>
-                              </dd>
-                            </div>
-                          ) : null,
+                        {(["qualifiers", "investigationGoals"] as const).map(
+                          (key) =>
+                            rule[key]?.length ? (
+                              <div key={key}>
+                                <dt className="font-medium text-foreground/85">
+                                  {resolveAppMessage(
+                                    `${SELECTED_AUDIT}${key}` as MessageKey,
+                                  )}
+                                </dt>
+                                <dd className="mt-0.5">
+                                  <ul className="flex list-disc flex-col gap-0.5 pl-4">
+                                    {rule[key].map((value, index) => (
+                                      <li key={index}>{value}</li>
+                                    ))}
+                                  </ul>
+                                </dd>
+                              </div>
+                            ) : null,
                         )}
                       </dl>
                     ) : null}
@@ -207,7 +200,10 @@ export function SelectableRuleList({
                     tone={DATA_TABLE_CELL_TONES.muted}
                     className="hidden py-3 align-top whitespace-normal wrap-break-word sm:table-cell"
                   >
-                    <RuleLegalReferences references={rule.legalReferences} fallback={rule.legalReference} />
+                    <RuleLegalReferences
+                      references={rule.legalReferences}
+                      fallback={rule.legalReference}
+                    />
                   </DataTableCell>
                   <DataTableCell className="px-3 py-3 align-top whitespace-normal sm:px-4">
                     <StatusBadge
@@ -222,11 +218,13 @@ export function SelectableRuleList({
                     {rule.evidenceCount === undefined ||
                     rule.evidenceCount === null ? (
                       <span className="text-muted-foreground">—</span>
+                    ) : // Zero references can accompany a final result without any outstanding customer request.
+                    rule.evidenceCount === 0 ? (
+                      resolveAppMessage(
+                        "pages.assessmentWorkspace.selectedAudit.noRepositoryEvidence",
+                      )
                     ) : (
-                      // Zero references can accompany a final result without any outstanding customer request.
-                      rule.evidenceCount === 0
-                        ? resolveAppMessage("pages.assessmentWorkspace.selectedAudit.noRepositoryEvidence")
-                        : <EvidenceCountText evidenceCount={rule.evidenceCount} />
+                      <EvidenceCountText evidenceCount={rule.evidenceCount} />
                     )}
                   </DataTableCell>
                 </DataTableRow>

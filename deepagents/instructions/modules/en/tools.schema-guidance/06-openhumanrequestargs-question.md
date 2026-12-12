@@ -5,5 +5,4 @@
   "ProvisionArgs.locator": "Legal address: art-33, art-34::cl-2::pt-đ, chap-IV, or chapter/iv/article/41",
   "ReadLegalSourceArgs.document_id": "documentId of a provision, as listed in the rule's legalSources.",
   "ReadLegalSourceArgs.locator": "locator of that provision.",
-  "RecordRepositoryDiscoveryExpansionArgs.content_digest": "Exact contentDigest of the immutable repositoryDiscovery record being expanded.",
   

@@ -22,7 +22,7 @@ import {
  */
 export function parseRuntimeEvent(
   data: string,
-): Omit<WorkspaceRuntimeContextValue, "discoveryStreamEvents"> | null {
+): WorkspaceRuntimeContextValue | null {
   let value: unknown;
   try {
     value = JSON.parse(data);

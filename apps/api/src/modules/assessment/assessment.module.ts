@@ -88,12 +88,9 @@ import { ListAssessmentEventsHandler } from "./application/queries/list-assessme
 import { ListAssessmentsHandler } from "./application/queries/list-assessments/list-assessments.handler.js";
 import { SearchPinnedLegalSourceHandler } from "./application/queries/search-pinned-legal-source/search-pinned-legal-source.handler.js";
 import { AssessmentCompletionGate } from "./application/services/assessment-completion-gate.service.js";
-import { AssessmentDiscoveryInterviewService } from "./application/services/assessment-discovery-interview.service.js";
-import { AssessmentDiscoveryRunService } from "./application/services/assessment-discovery-run.service.js";
 import { AssessmentEventAppender } from "./application/services/assessment-event-appender.service.js";
 import { AssessmentEvidenceInvalidation } from "./application/services/assessment-evidence-invalidation.service.js";
 import { AssessmentLifecycleCoordinator } from "./application/services/assessment-lifecycle-coordinator.service.js";
-import { AssessmentRepositoryDiscoveryService } from "./application/services/assessment-repository-discovery.service.js";
 import { AssessmentRepositoryProfileService } from "./application/services/assessment-repository-profile.service.js";
 import { AssessmentRuleAuditService } from "./application/services/assessment-rule-audit.service.js";
 import { AssessmentRuntimeAuthority } from "./application/services/assessment-runtime-authority.service.js";
@@ -102,13 +99,7 @@ import { PrismaAssessmentBillingRetention } from "./infrastructure/billing/prism
 import { AssessmentCaseSupport } from "./infrastructure/persistence/assessment-case-support.service.js";
 import { PrismaAssessmentRepository } from "./infrastructure/persistence/prisma-assessment.repository.js";
 import { AdminAssessmentBudgetController } from "./presentation/http/admin-assessment-budget.controller.js";
-import { AssessmentDiscoveryInterviewController } from "./presentation/http/assessment-discovery-interview.controller.js";
-import {
-  AssessmentDiscoveryRunController,
-  AssessmentDiscoveryRunWorkerController,
-} from "./presentation/http/assessment-discovery-run.controller.js";
 import { AssessmentDomainController } from "./presentation/http/assessment-domain.controller.js";
-import { AssessmentRepositoryDiscoveryController } from "./presentation/http/assessment-repository-discovery.controller.js";
 import { AssessmentRuleAuditController } from "./presentation/http/assessment-rule-audit.controller.js";
 import { AssessmentRuntimeControlController } from "./presentation/http/assessment-runtime-control.controller.js";
 import { AssessmentController } from "./presentation/http/assessment.controller.js";
@@ -136,10 +127,6 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AdminAssessmentBudgetController,
     AssessmentController,
     AssessmentRuleAuditController,
-    AssessmentRepositoryDiscoveryController,
-    AssessmentDiscoveryRunController,
-    AssessmentDiscoveryInterviewController,
-    AssessmentDiscoveryRunWorkerController,
     WorkspaceRuntimeEventsController,
     AssessmentDomainController,
     AssessmentHumanResolutionController,
@@ -168,9 +155,6 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentCaseSupport,
     AssessmentEvidenceInvalidation,
     AssessmentRepositoryProfileService,
-    AssessmentRepositoryDiscoveryService,
-    AssessmentDiscoveryRunService,
-    AssessmentDiscoveryInterviewService,
     AssessmentCompletionGate,
     AssessmentHumanRequestSupport,
     PrismaAssessmentRuntimeControlOwner,

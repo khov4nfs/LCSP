@@ -1,4 +1,7 @@
-import type { AssessmentAgentStreamEvent, CanonicalAssessmentRuntimeSnapshot } from "@lcsp/contracts/evidence";
+import type {
+  AssessmentAgentStreamEvent,
+  CanonicalAssessmentRuntimeSnapshot,
+} from "@lcsp/contracts/evidence";
 import type { AssessmentEvent } from "@lcsp/contracts/assessment";
 export const WORKSPACE_RUNTIME_CONNECTION_STATES = {
   connecting: "CONNECTING",
@@ -18,8 +21,6 @@ export type WorkspaceRuntimeContextValue = {
   emittedAt: string | null;
   canonicalAssessments: CanonicalAssessmentRuntimeSnapshot[];
   canonicalEvents: AssessmentEvent[];
-  // Keep scanner text from the existing owner-scoped SSE snapshot.
-  discoveryStreamEvents: AssessmentAgentStreamEvent[];
   canonicalAssessmentByAssessmentId: Record<
     string,
     CanonicalAssessmentRuntimeSnapshot

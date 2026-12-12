@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { agentStreamEventSchema, REPOSITORY_DISCOVERY_SSE_EVENT } from "@lcsp/contracts/evidence";
 import {
   parseRuntimeEvent,
   runtimeFingerprint,
@@ -25,8 +24,6 @@ const initialRuntime: WorkspaceRuntimeContextValue = {
   emittedAt: null,
   canonicalAssessments: [],
   canonicalEvents: [],
-  // The transcript is populated from the first authenticated SSE snapshot.
-  discoveryStreamEvents: [],
   canonicalAssessmentByAssessmentId: {},
   canonicalEventsByAssessmentId: {},
   getAssessmentRuntime: () => ({
@@ -64,8 +61,7 @@ export function WorkspaceRuntimeProvider({
           }));
           return;
         }
-        // Canonical snapshots must not erase messages received on the live channel.
-        setRuntime((value) => ({ ...parsed, discoveryStreamEvents: value.discoveryStreamEvents }));
+        setRuntime(parsed);
         const next = runtimeFingerprint(parsed);
         if (next !== fingerprint.current) {
           fingerprint.current = next;
@@ -79,20 +75,6 @@ export function WorkspaceRuntimeProvider({
         }
       },
     );
-    source.addEventListener(REPOSITORY_DISCOVERY_SSE_EVENT, (event: MessageEvent<string>) => {
-      let payload: unknown;
-      try {
-        payload = JSON.parse(event.data);
-      } catch {
-        return;
-      }
-      const message = agentStreamEventSchema.safeParse(payload);
-      if (!message.success) return;
-      // Reconnect replays journal entries. Deduplicate and bound the browser's retained window.
-      setRuntime((value) => value.discoveryStreamEvents.some((item) => item.eventId === message.data.eventId)
-        ? value
-        : { ...value, discoveryStreamEvents: [...value.discoveryStreamEvents, message.data].slice(-500) });
-    });
     source.onerror = () =>
       setRuntime((value) => ({
         ...value,

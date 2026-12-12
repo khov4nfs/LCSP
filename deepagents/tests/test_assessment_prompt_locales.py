@@ -111,29 +111,6 @@ def test_tool_contracts_have_same_keys_en_vi_and_stable_names() -> None:
     assert "HITL" in vi
 
 
-def test_discovery_tools_resolve_exact_governed_entries_when_aggregate_catalog_lags(
-    tmp_path, offline_instruction_snapshot,
-) -> None:
-    names = {
-        "get_repository_discovery_ranges",
-        "get_repository_discovery_details",
-    }
-    registered = [
-        tool
-        for tool in build_root_tools(_run(tmp_path, FakeClient()))
-        if tool.name in names
-    ]
-
-    specs = approved_tool_specs(registered, offline_instruction_snapshot)
-
-    assert {item["function"]["name"] for item in specs} == names
-    for item in specs:
-        name = item["function"]["name"]
-        assert item["function"]["description"] == offline_instruction_snapshot.instruction(
-            f"assessment-tool.{name}.guidance"
-        )
-
-
 @pytest.mark.parametrize("locale,expected_term", [("en", "Investigation"), ("vi", "Investigation")])
 def test_root_tool_schema_remains_same_but_locale_guidance_changes(tmp_path, locale, expected_term):
     run = _run(tmp_path, FakeClient())

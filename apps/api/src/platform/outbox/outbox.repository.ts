@@ -1,7 +1,7 @@
 import { AI_PROVIDER_EVENTS } from "@lcsp/contracts/shared";
 import { isRetiredOutboxEventType } from "./retired-event-policy.js";
 import { Injectable } from "@nestjs/common";
-import { AssessmentDiscoveryRunStatus, Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import {
   type OutboxAggregateType,
   OUTBOX_STATUSES,
@@ -20,7 +20,6 @@ import {
 import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { OutboxMessageEntity } from "./outbox-message.entity.js";
 import {
-  ASSESSMENT_DISCOVERY_COMMAND_TYPES,
   ASSESSMENT_ROOT_COMMAND_TYPES,
   ROOT_CAPACITY_ID,
 } from "@lcsp/contracts/assessment-domain";
@@ -164,25 +163,12 @@ export class OutboxRepository {
             )
           )
           OR (
-            -- A broker confirm does not guarantee a Discovery lease or Root slot.
+            -- A broker confirm does not guarantee a Root slot.
             -- A lost Root delivery stays eligible at a slower cadence until the runtime records receipt.
             status = ${OUTBOX_STATUSES.published}
             AND "publishedAt" <= (NOW() AT TIME ZONE 'UTC') - INTERVAL '5 seconds'
             AND (
               (
-                "eventType" = ${ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED}
-                AND attempts = 0
-                AND "publishedAt" <= (NOW() AT TIME ZONE 'UTC') - INTERVAL '5 minutes'
-                AND EXISTS (
-                  SELECT 1 FROM "AssessmentDiscoveryRun" discovery
-                  WHERE discovery."assessmentId" = "OutboxMessage"."aggregateId"
-                    AND discovery."assessmentId" = "OutboxMessage".payload->>'assessmentId'
-                    AND discovery."runId"::text = "OutboxMessage".payload->>'runId'
-                    AND discovery.status::text = ${AssessmentDiscoveryRunStatus.QUEUED}
-                    AND discovery."startedAt" IS NULL
-                )
-              )
-              OR (
                 "eventType" = ${ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED}
                 AND (
                   attempts = 0

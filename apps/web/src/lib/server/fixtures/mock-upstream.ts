@@ -604,9 +604,6 @@ export async function getMockUpstreamResponse(
       const catalog = await readMockJson("selected-rule-audit-catalog.json");
       return okResult(catalog);
     }
-    if (pathname.includes("/discovery-runs")) {
-      return okResult({ available: false, run: null });
-    }
     if (pathname.includes("/repository-setup")) {
       return okResult(
         (workspaceMock as Record<string, unknown>).repositorySetup,

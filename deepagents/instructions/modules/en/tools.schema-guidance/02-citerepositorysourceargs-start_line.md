@@ -5,5 +5,4 @@
   "CriterionGapArgs.kind": "NOT_OBSERVABLE: the repository cannot show this property (runtime, organizational or third-party). NOT_FOUND: your recorded bounded search found nothing either way; absence of evidence is not proof.",
   "CriterionGapArgs.missing_information": "The concrete information that would settle this criterion, in plain words; never a restatement of the criterion.",
   "DecisionReference.id": "evidenceId or factId returned by the governed tools.",
-  "FactNeedArgs.investigation_discovery_refs": "Immutable recordId and contentDigest pairs that contain investigatedRangeIds; required whenever range IDs are declared.",
   

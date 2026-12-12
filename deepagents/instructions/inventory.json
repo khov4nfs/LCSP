@@ -381,80 +381,6 @@
       ]
     },
     {
-      "sourceId": "assessment-tool.get_repository_discovery_details.guidance",
-      "runtimeRole": "assessment-root",
-      "instructionKind": "TOOL_PLAYBOOK",
-      "vietnameseSourcePath": "instructions/vi/assessment-tools/get_repository_discovery_details.md",
-      "vietnameseSourceRevision": "lcsp-347-draft-r1",
-      "runtimeEntryId": "assessment-tool.get_repository_discovery_details.guidance",
-      "required": true,
-      "reviewStatus": "OWNER_REVIEWED",
-      "englishCandidatePath": "instructions/candidates/r1/assessment-tool.get_repository_discovery_details.guidance.txt",
-      "migrationReferences": [
-        "assessment_root/tool_contracts.py"
-      ],
-      "placeholderSchema": {},
-      "consumers": [
-        {
-          "filePath": "assessment_root/tool_contracts.py",
-          "symbolName": "describe_tool",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        },
-        {
-          "filePath": "assessment_root/tools.py",
-          "symbolName": "get_repository_discovery_details",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        }
-      ],
-      "translationProvenance": {
-        "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
-        "translationRevision": "r1"
-      },
-      "englishModules": [
-        "instructions/modules/en/assessment-tool.get_repository_discovery_details.guidance/01-tool-guidance.md"
-      ],
-      "vietnameseModules": [
-        "instructions/modules/vi/assessment-tool.get_repository_discovery_details.guidance/01-tool-guidance.md"
-      ]
-    },
-    {
-      "sourceId": "assessment-tool.get_repository_discovery_ranges.guidance",
-      "runtimeRole": "assessment-root",
-      "instructionKind": "TOOL_PLAYBOOK",
-      "vietnameseSourcePath": "instructions/vi/assessment-tools/get_repository_discovery_ranges.md",
-      "vietnameseSourceRevision": "lcsp-347-draft-r1",
-      "runtimeEntryId": "assessment-tool.get_repository_discovery_ranges.guidance",
-      "required": true,
-      "reviewStatus": "OWNER_REVIEWED",
-      "englishCandidatePath": "instructions/candidates/r1/assessment-tool.get_repository_discovery_ranges.guidance.txt",
-      "migrationReferences": [
-        "assessment_root/tool_contracts.py"
-      ],
-      "placeholderSchema": {},
-      "consumers": [
-        {
-          "filePath": "assessment_root/tool_contracts.py",
-          "symbolName": "describe_tool",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        },
-        {
-          "filePath": "assessment_root/tools.py",
-          "symbolName": "get_repository_discovery_ranges",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        }
-      ],
-      "translationProvenance": {
-        "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
-        "translationRevision": "r1"
-      },
-      "englishModules": [
-        "instructions/modules/en/assessment-tool.get_repository_discovery_ranges.guidance/01-tool-guidance.md"
-      ],
-      "vietnameseModules": [
-        "instructions/modules/vi/assessment-tool.get_repository_discovery_ranges.guidance/01-tool-guidance.md"
-      ]
-    },
-    {
       "sourceId": "assessment-tool.get_rule_decision.guidance",
       "runtimeRole": "assessment-root",
       "instructionKind": "TOOL_PLAYBOOK",
@@ -621,43 +547,6 @@
       ],
       "vietnameseModules": [
         "instructions/modules/vi/assessment-tool.read_legal_source.guidance/01-tool-guidance.md"
-      ]
-    },
-    {
-      "sourceId": "assessment-tool.record_repository_discovery_expansion.guidance",
-      "runtimeRole": "assessment-root",
-      "instructionKind": "TOOL_PLAYBOOK",
-      "vietnameseSourcePath": "instructions/vi/assessment-tools/record_repository_discovery_expansion.md",
-      "vietnameseSourceRevision": "lcsp-347-draft-r1",
-      "runtimeEntryId": "assessment-tool.record_repository_discovery_expansion.guidance",
-      "required": true,
-      "reviewStatus": "OWNER_REVIEWED",
-      "englishCandidatePath": "instructions/candidates/r1/assessment-tool.record_repository_discovery_expansion.guidance.txt",
-      "migrationReferences": [
-        "assessment_root/tool_contracts.py"
-      ],
-      "placeholderSchema": {},
-      "consumers": [
-        {
-          "filePath": "assessment_root/tool_contracts.py",
-          "symbolName": "describe_tool",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        },
-        {
-          "filePath": "assessment_root/tools.py",
-          "symbolName": "record_repository_discovery_expansion",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        }
-      ],
-      "translationProvenance": {
-        "translator": "LCSP-467 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
-        "translationRevision": "r1"
-      },
-      "englishModules": [
-        "instructions/modules/en/assessment-tool.record_repository_discovery_expansion.guidance/01-tool-guidance.md"
-      ],
-      "vietnameseModules": [
-        "instructions/modules/vi/assessment-tool.record_repository_discovery_expansion.guidance/01-tool-guidance.md"
       ]
     },
     {
@@ -1165,16 +1054,6 @@
         {
           "filePath": "assessment_root/tools.py",
           "symbolName": "open_human_requests_batch",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        },
-        {
-          "filePath": "assessment_root/tools.py",
-          "symbolName": "get_repository_discovery_details",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        },
-        {
-          "filePath": "assessment_root/tools.py",
-          "symbolName": "get_repository_discovery_ranges",
           "integrationStatus": "PENDING_RUNTIME_CUTOVER"
         },
         {
@@ -2986,27 +2865,7 @@
         },
         {
           "filePath": "assessment_root/tools.py",
-          "symbolName": "GetRepositoryDiscoveryDetailsArgs",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        },
-        {
-          "filePath": "assessment_root/tools.py",
-          "symbolName": "GetRepositoryDiscoveryRangesArgs",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        },
-        {
-          "filePath": "assessment_root/tools.py",
-          "symbolName": "RecordRepositoryDiscoveryExpansionArgs",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        },
-        {
-          "filePath": "assessment_root/tools.py",
           "symbolName": "FactNeedArgs",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        },
-        {
-          "filePath": "assessment_root/tools.py",
-          "symbolName": "FactNeedDiscoveryRefArgs",
           "integrationStatus": "PENDING_RUNTIME_CUTOVER"
         },
         {
@@ -3664,63 +3523,6 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "assessment_root/tools.py::FactNeedArgs::9000cc2456a9d67b::1",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 608,
-      "symbolName": "FactNeedArgs",
-      "constructionSha256": "9000cc2456a9d67bdcc5c17316512796bdf5573c09d5d549601af10880d87f78",
-      "evidence": "description=(",
-      "constructionType": "MAINTAINED_TOOL_DESCRIPTION",
-      "modelFacingConsumer": "assessment_root/tools.py::FactNeedArgs",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "tools.schema-guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "assessment_root/tools.py::FactNeedDiscoveryRefArgs::012f7b44db6081d1::1",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 592,
-      "symbolName": "FactNeedDiscoveryRefArgs",
-      "constructionSha256": "012f7b44db6081d195809a85770b46e29a4f7360a3ef3330f608dad19d7562f3",
-      "evidence": "description=\"Exact contentDigest for the immutable discovery record.\",",
-      "constructionType": "MAINTAINED_TOOL_DESCRIPTION",
-      "modelFacingConsumer": "assessment_root/tools.py::FactNeedDiscoveryRefArgs",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "tools.schema-guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "assessment_root/tools.py::FactNeedDiscoveryRefArgs::6127da1bca97dbed::1",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 589,
-      "symbolName": "FactNeedDiscoveryRefArgs",
-      "constructionSha256": "6127da1bca97dbeda266442c0828c7c31f3df0627b39ff7c976059da65554264",
-      "evidence": "record_id: str = Field(description=\"Exact recordId from repositoryDiscovery.\")",
-      "constructionType": "MAINTAINED_TOOL_DESCRIPTION",
-      "modelFacingConsumer": "assessment_root/tools.py::FactNeedDiscoveryRefArgs",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "tools.schema-guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
       "siteId": "assessment_root/tools.py::FinalReportFindingArgs::b0a826f74ffced3b::1",
       "filePath": "assessment_root/tools.py",
       "lineNumber": 1027,
@@ -4242,44 +4044,6 @@
       "evidence": "document_id: str = Field(description=\"documentId of a provision, as listed in the rule's legalSources.\")",
       "constructionType": "MAINTAINED_TOOL_DESCRIPTION",
       "modelFacingConsumer": "assessment_root/tools.py::ReadLegalSourceArgs",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "tools.schema-guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "assessment_root/tools.py::RecordRepositoryDiscoveryExpansionArgs::83bb5ba062164a0f::1",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 457,
-      "symbolName": "RecordRepositoryDiscoveryExpansionArgs",
-      "constructionSha256": "83bb5ba062164a0f9fd6ef1848f048039612e9409257c1d1a8b06d542c6abee6",
-      "evidence": "description=\"Exact contentDigest returned for the immutable discovery record.\",",
-      "constructionType": "MAINTAINED_TOOL_DESCRIPTION",
-      "modelFacingConsumer": "assessment_root/tools.py::RecordRepositoryDiscoveryExpansionArgs",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "tools.schema-guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "assessment_root/tools.py::RecordRepositoryDiscoveryExpansionArgs::a09d681f08f11603::1",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 454,
-      "symbolName": "RecordRepositoryDiscoveryExpansionArgs",
-      "constructionSha256": "a09d681f08f11603b6e47e2bbd40e916a15438f9117ec8cda65350948c70985e",
-      "evidence": "record_id: str = Field(description=\"recordId from repositoryDiscovery.\")",
-      "constructionType": "MAINTAINED_TOOL_DESCRIPTION",
-      "modelFacingConsumer": "assessment_root/tools.py::RecordRepositoryDiscoveryExpansionArgs",
       "runtimeRole": "assessment-root",
       "runtimePhase": "ASSESSMENT",
       "contentAuthority": "LCSP_MAINTAINED",
@@ -5295,66 +5059,6 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:assessment_root/tools.py::FactNeedArgs::KEYWORD_DESCRIPTION::609:aa56c3ad146ffc85",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 609,
-      "symbolName": "FactNeedArgs",
-      "constructionSha256": "aa56c3ad146ffc85f7e79c76c58d7951b176e9d39fc238e23650ac987d645d70",
-      "evidence": "\"Immutable discovery records containing investigated_range_ids; required when range IDs are supplied.\"",
-      "astKind": "KEYWORD_DESCRIPTION",
-      "constructionType": "DUPLICATE_REFERENCE",
-      "modelFacingConsumer": "assessment_root/tools.py::FactNeedArgs",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "tools.schema-guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "ast:assessment_root/tools.py::FactNeedDiscoveryRefArgs::KEYWORD_DESCRIPTION::589:acffb8b5a7c97f57",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 589,
-      "symbolName": "FactNeedDiscoveryRefArgs",
-      "constructionSha256": "acffb8b5a7c97f57551815a614e7110fcfd3142a0658a37708176df4e364cd61",
-      "evidence": "\"Exact recordId from repositoryDiscovery.\"",
-      "astKind": "KEYWORD_DESCRIPTION",
-      "constructionType": "DUPLICATE_REFERENCE",
-      "modelFacingConsumer": "assessment_root/tools.py::FactNeedDiscoveryRefArgs",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "tools.schema-guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "ast:assessment_root/tools.py::FactNeedDiscoveryRefArgs::KEYWORD_DESCRIPTION::592:c5096eeef2192dc1",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 592,
-      "symbolName": "FactNeedDiscoveryRefArgs",
-      "constructionSha256": "c5096eeef2192dc184ff277280727adb6cc61e4a62a5928bae8e9549052dca57",
-      "evidence": "\"Exact contentDigest for the immutable discovery record.\"",
-      "astKind": "KEYWORD_DESCRIPTION",
-      "constructionType": "DUPLICATE_REFERENCE",
-      "modelFacingConsumer": "assessment_root/tools.py::FactNeedDiscoveryRefArgs",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "tools.schema-guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
       "siteId": "ast:assessment_root/tools.py::FinalReportFindingArgs::KEYWORD_DESCRIPTION::1027:5ca47f2aab1d0d14",
       "filePath": "assessment_root/tools.py",
       "lineNumber": 1027,
@@ -5915,46 +5619,6 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:assessment_root/tools.py::RecordRepositoryDiscoveryExpansionArgs::KEYWORD_DESCRIPTION::454:359cb8352235822f",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 454,
-      "symbolName": "RecordRepositoryDiscoveryExpansionArgs",
-      "constructionSha256": "359cb8352235822f83abff88ab912ff7eb689e2a8b3dfaf47bd8a9b896214146",
-      "evidence": "\"recordId from repositoryDiscovery.\"",
-      "astKind": "KEYWORD_DESCRIPTION",
-      "constructionType": "DUPLICATE_REFERENCE",
-      "modelFacingConsumer": "assessment_root/tools.py::RecordRepositoryDiscoveryExpansionArgs",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "tools.schema-guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "ast:assessment_root/tools.py::RecordRepositoryDiscoveryExpansionArgs::KEYWORD_DESCRIPTION::457:2584683d7561e616",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 457,
-      "symbolName": "RecordRepositoryDiscoveryExpansionArgs",
-      "constructionSha256": "2584683d7561e616489954da064170bafb2fd6d647a8bc886d41fc047f571ae9",
-      "evidence": "\"Exact contentDigest returned for the immutable discovery record.\"",
-      "astKind": "KEYWORD_DESCRIPTION",
-      "constructionType": "DUPLICATE_REFERENCE",
-      "modelFacingConsumer": "assessment_root/tools.py::RecordRepositoryDiscoveryExpansionArgs",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "tools.schema-guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
       "siteId": "ast:assessment_root/tools.py::RecordSearchCoverageArgs::KEYWORD_DESCRIPTION::354:fc0a377092d0ba63",
       "filePath": "assessment_root/tools.py",
       "lineNumber": 354,
@@ -6474,46 +6138,6 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:assessment_root/tools.py::get_repository_discovery_details::PROMOTED_TOOL_DOCSTRING::1437:23cf44396e2cc2b0",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 1437,
-      "symbolName": "get_repository_discovery_details",
-      "constructionSha256": "23cf44396e2cc2b0bbf37f6207b0cf2cd637c5775619c5b2a213ce415210d7e2",
-      "evidence": "\"\"\"Business purpose: Reuse discovered use cases, rule priorities and explicit coverage caveats during targeted assessment planning.\n\n        Business rules:\n        - Rule candidates never authorize scope or decide applicability/compliance; unknowns and gaps remain explicit.\n        - The selected immutable record and collection are validated by the API against current repository pins.\n        - Metadata can prioritize source verification but cannot become accepted evidence or an operational customer fact.\n\n        Execution flow:\n        1. Request one bounded page for the selected discovery collection.\n        2. Return the API-verified page and continuation offset without interpreting candidate state.\n\n        Failure cases:\n        - Unsupported collections, stale/foreign records, excessive offsets, integrity failures and transport errors remain visible rejection feedback.\n\n        Side effects:\n        - Read-only API access; no recommendation, evidence, fact, decision or audit authorization is persisted.\n        \"\"\"",
-      "astKind": "PROMOTED_TOOL_DOCSTRING",
-      "constructionType": "MAINTAINED_TOOL_DESCRIPTION",
-      "modelFacingConsumer": "assessment_root/tools.py::get_repository_discovery_details",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "assessment-tool.get_repository_discovery_details.guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "ast:assessment_root/tools.py::get_repository_discovery_ranges::PROMOTED_TOOL_DOCSTRING::1409:928de59dac1f4087",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 1409,
-      "symbolName": "get_repository_discovery_ranges",
-      "constructionSha256": "928de59dac1f408799ac15c8fcc93adca59fde390548efaa6b23b95674918cc5",
-      "evidence": "\"\"\"Business purpose: Reuse immutable discovery source-range priorities before repeating broad repository searches.\n\n        Business rules:\n        - The API must bind the discovery record to this assessment's current snapshot, commit, source scope, scanner, graph index and content digest.\n        - Returned ranges are investigation leads only; the Root must read pinned source and call cite_repository_source before using one as accepted evidence.\n        - Pagination limits model context but never acts as an allowlist or proof that omitted behavior is absent.\n\n        Execution flow:\n        1. Request one bounded range page from the governed discovery artifact.\n        2. Return its immutable content digest, priorities, coverage gaps and continuation offset unchanged.\n\n        Failure cases:\n        - Foreign/stale record IDs, invalid offsets, integrity failures and transport errors remain API rejection feedback.\n\n        Side effects:\n        - Read-only API access; no repository bytes, evidence, facts, decisions or audit scope are changed.\n        \"\"\"",
-      "astKind": "PROMOTED_TOOL_DOCSTRING",
-      "constructionType": "MAINTAINED_TOOL_DESCRIPTION",
-      "modelFacingConsumer": "assessment_root/tools.py::get_repository_discovery_ranges",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "assessment-tool.get_repository_discovery_ranges.guidance",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
       "siteId": "ast:assessment_root/tools.py::get_rule_decision::PROMOTED_TOOL_DOCSTRING::1696:d6b8f69900b6f9bc",
       "filePath": "assessment_root/tools.py",
       "lineNumber": 1696,
@@ -6628,26 +6252,6 @@
       "contentAuthority": "LCSP_MAINTAINED",
       "migrationDecision": "SHARED_SOURCE_CONSUMER",
       "viSourceId": "assessment-tools.descriptions",
-      "existingSourcePath": "assessment_root/tools.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "ast:assessment_root/tools.py::record_repository_discovery_expansion::PROMOTED_TOOL_DOCSTRING::1469:8a8d5a52f4c856cd",
-      "filePath": "assessment_root/tools.py",
-      "lineNumber": 1469,
-      "symbolName": "record_repository_discovery_expansion",
-      "constructionSha256": "8a8d5a52f4c856cddc433124e6c3ba24f7fdd3414a69d402a5a0fd18c9b31fd5",
-      "evidence": "\"\"\"Business purpose:\n        Audit why selected-rule investigation searched beyond the immutable discovery priorities.\n\n        Business rules:\n        - Only repository searches/reads actually captured by the runtime trace may support an event.\n        - Raw query/source text is never submitted; the API receives bounded query digests, counts and scoped paths.\n        - The event does not authorize a rule, prove absence, accept evidence, or confirm production reachability.\n\n        Execution flow:\n        1. Snapshot executed repository activity without consuming the later search-coverage record.\n        2. Validate every attributable path against the pinned source scope and derive bounded gaps.\n        3. Bind discovery coordinates, semantic reason, related rule/range IDs and deterministic idempotency.\n        4. Submit the immutable expansion event through the governed API.\n\n        Failure cases:\n        - No activity, out-of-scope paths or unsupported trace tools return repair feedback without persistence.\n        - API pin, digest, range or lease rejection remains visible and does not alter discovery.\n\n        Side effects:\n        - Reads execution-local trace and may append one API expansion audit event; trace entries remain available for search coverage.\n        \"\"\"",
-      "astKind": "PROMOTED_TOOL_DOCSTRING",
-      "constructionType": "MAINTAINED_TOOL_DESCRIPTION",
-      "modelFacingConsumer": "assessment_root/tools.py::record_repository_discovery_expansion",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "assessment-tool.record_repository_discovery_expansion.guidance",
       "existingSourcePath": "assessment_root/tools.py",
       "placeholderSchema": {},
       "migrationStatus": "SHARED_SOURCE_CONSUMER",
@@ -11237,14 +10841,11 @@
     "assessment-tool.get_assessment_rule.guidance",
     "assessment-tool.get_pinned_rule_set.guidance",
     "assessment-tool.get_repository_architecture.guidance",
-    "assessment-tool.get_repository_discovery_details.guidance",
-    "assessment-tool.get_repository_discovery_ranges.guidance",
     "assessment-tool.get_rule_decision.guidance",
     "assessment-tool.list_assessment_skills.guidance",
     "assessment-tool.load_assessment_skill.guidance",
     "assessment-tool.open_human_request.guidance",
     "assessment-tool.read_legal_source.guidance",
-    "assessment-tool.record_repository_discovery_expansion.guidance",
     "assessment-tool.record_search_coverage.guidance",
     "assessment-tool.report_human_fact_unresolvable.guidance",
     "assessment-tool.request_finalization.guidance",
