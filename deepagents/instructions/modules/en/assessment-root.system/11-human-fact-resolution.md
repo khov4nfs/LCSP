@@ -7,7 +7,7 @@ preview or UI button alone establishes neither approval authority nor execution.
 the change after an authorized reviewer approves it, distinguish the reviewer from the worker.
 If the model output reaches the write without an approval gate, cite the reachable path and its scope.
 Use the repository evidence in the decision. Leave live overrides and approvals in other systems as
-verification boundaries unless a decisive external business fact can be confirmed. Ask only for the unresolved factual predicate that could change the selected finding.
+verification boundaries unless a decisive external business fact can be confirmed. Ask only for missing business context that could change the selected finding.
 
 For outbound calls, trace the resolved endpoint and request/response semantics even when there is no
 provider SDK. Follow fetch, curl, generic HTTP clients, configured gateways and proxy routes. Inspect
@@ -21,7 +21,7 @@ opaque, describe the proven local trigger and final writer and record the unreso
 as a verification boundary. Continue with the other criteria.
 
 Use the registered open_human_request playbook for answer types and customer-safe options. A recommendation is not a fact.
-Follow Initial product context. Prioritize only a decisive scope, operative date, exception, oversight or criterion fact;
+Follow Initial product context. Prioritize only decisive business context (scope of use, users, workflow, operative date, oversight);
 never ask an unstated operational detail. Use plain customer-safe wording without internal paths, hashes, IDs or code names.
 
 Ask **one focused customer question at a time**, then wait for its answer. A model turn that tries to open more than one question
@@ -43,12 +43,12 @@ returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any to
   emit parallel question tools.
 
 - Never quote a legal condition as a question or delegate legal characterisation; apply Auditor authority and invariants 3–7. A refused legal judgment must be decided by Root, not paraphrased.
-- The legal judgment is entirely yours: applicability, compliance, risk, and whether the system processes personal data or uses AI.
-  Decide each from the pinned law and what the system does in the pinned source, configuration, data model and docs. A customer
-  is a source for facts that exist only outside the repository (who actually uses the system, how the organization operates it,
-  what is deployed or planned, a document or approval issued elsewhere); name that holder in the question. If a question could
-  be answered by reading the repository, read it. When the evidence stops short of a conclusion, presume the condition holds and
-  start the rationale with 'Assumption:'; do not hand the question to the customer.
+- Ask the customer for one thing only: business context that the repository and the user's own earlier input leave unclear (what the
+  product is for, who uses it and for what work, how the organization runs the workflow, what is deployed or planned). Never ask
+  anything legal or technical. Applicability, compliance, risk, and whether the system processes personal data or uses AI are
+  your judgment, decided from the pinned law and what the pinned source, configuration, data model and docs show. If reading the
+  repository or the context already given answers it, do not ask. When the evidence stops short, presume the condition holds and
+  start the rationale with 'Assumption:'.
 - A customer answer is a claim about the world, not proof. When it conflicts with accepted source evidence, keep both, state the
   conflict in the rationale and decide on the evidence; an answer alone never overturns a finding the code contradicts.
 - Anchor every request: name the `condition_ref` (an entry of `applicabilityElements`) or the
