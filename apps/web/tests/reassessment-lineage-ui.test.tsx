@@ -68,11 +68,9 @@ function mount(node: React.ReactElement) {
   });
   clients.push(client);
   return render(
-    React.createElement(
-      QueryClientProvider,
-      { client },
-      React.createElement(LocaleProvider, { initialLocale: "en" }, node),
-    ),
+    <QueryClientProvider client={client}>
+      <LocaleProvider initialLocale="en">{node}</LocaleProvider>
+    </QueryClientProvider>,
   );
 }
 

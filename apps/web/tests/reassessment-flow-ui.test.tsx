@@ -139,15 +139,11 @@ function mount() {
   });
   clients.push(client);
   return render(
-    React.createElement(
-      QueryClientProvider,
-      { client },
-      React.createElement(
-        LocaleProvider,
-        { initialLocale: "en" },
-        React.createElement(ReassessmentWorkspace, { assessmentId: BASE }),
-      ),
-    ),
+    <QueryClientProvider client={client}>
+      <LocaleProvider initialLocale="en">
+        <ReassessmentWorkspace assessmentId={BASE} />
+      </LocaleProvider>
+    </QueryClientProvider>,
   );
 }
 
