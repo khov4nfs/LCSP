@@ -27,12 +27,12 @@ class GraphifyIndexReceipt:
     reused: bool
 
 
-def graphify_index_command(identity: GraphifyIndexIdentity) -> str:
+def graphify_index_command(identity: GraphifyIndexIdentity, *, wait_for_writer: bool = True) -> str:
     """Business purpose: Reuse only a complete graph for the selected source identity.
 
     Business rules:
     - A sandbox-local lock serializes cache writers; only the selected hash directory can be rebuilt.
-    - A second caller waits for the lock without a limit, then reuses the graph the first one published.
+    - Synchronous callers can wait for the writer; optional warmups skip a busy writer.
     - A graph is reusable only with a matching checksum receipt and bounded nonempty regular file.
     - A fresh graph must satisfy the upstream JSON shape before publication; partial output is never reusable.
 
@@ -51,6 +51,8 @@ def graphify_index_command(identity: GraphifyIndexIdentity) -> str:
     directory = identity.output_dir
     graph = identity.graph_path
     base = directory.rsplit("/", 1)[0]
+    # Repeated warmups should not queue behind an already running extraction.
+    lock = "flock 9" if wait_for_writer else "flock -n 9 || exit 0"
     validator = (
         "import json,sys; g=json.load(open(sys.argv[1],encoding='utf-8')); "
         "sys.exit(0 if isinstance(g,dict) and isinstance(g.get('nodes'),list) "
@@ -66,7 +68,7 @@ receipt="$directory/lcsp-graph.sha256"
 mkdir -p -- "$base"
 [ ! -L "$base" ] && [ ! -L "$directory" ] || exit 1
 exec 9>"$base/.index.lock"
-flock 9
+{lock}
 [ ! -L "$directory" ] || exit 1
 valid_file() {{
     [ -f "$graph" ] && [ ! -L "$directory/graphify-out" ] && [ ! -L "$graph" ] &&
@@ -92,24 +94,23 @@ printf '%s\\n' LCSP_GRAPHIFY_INDEXED
 '''
 
 
-def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> GraphifyIndexReceipt:
-    """Business purpose: Prepare the shared graph from the hydrated assessment repository set.
+def _hydrated_graphify_identity(backend: object, repository_keys: tuple[str, ...]) -> GraphifyIndexIdentity:
+    """Business purpose: Identify the shared graph from the hydrated assessment repository set.
 
     Business rules:
     - Only validated repository keys and trusted hydration markers determine the graph; no model chooses source paths.
     - A single repository may be pinned without a key, because its sandbox path does not depend on one.
-    - Missing hydration or unsuccessful cache preparation must stop graph-dependent investigation.
+    - Missing hydration must prevent graph tools from selecting any graph.
 
     Execution flow:
     1. Validate the ordered repository keys and select their runtime marker paths.
     2. Read every marker through the thread sandbox and derive the immutable graph identity.
-    3. Execute the serialized cache lifecycle and accept only its explicit success marker.
 
     Failure cases:
-    - Invalid keys, unavailable execution, missing markers or index failures raise GraphifyIndexError.
+    - Invalid keys, unavailable execution or missing markers raise GraphifyIndexError.
 
     Side effects:
-    - Reads hydration metadata and prepares or reuses a sandbox-local graph; invokes no LLM.
+    - Reads hydration metadata; invokes no LLM and writes nothing.
     """
     execute = getattr(backend, "execute", None)
     if not callable(execute):
@@ -135,7 +136,25 @@ def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> 
         if getattr(result, "exit_code", 1) != 0 or not marker:
             raise GraphifyIndexError("Pinned repository hydration marker unavailable")
         markers.append(marker)
-    identity = graphify_identity(tuple(markers), multi=multi)
+    return graphify_identity(tuple(markers), multi=multi)
+
+
+def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> GraphifyIndexReceipt:
+    """Business purpose: Prepare a graph for a caller that explicitly requires a complete index.
+
+    Business rules:
+    - A completion receipt requires the current hydrated snapshot and successful checksum publication.
+    Execution flow:
+    1. Resolve the pinned identity.
+    2. Prepare the index synchronously.
+    3. Validate the lifecycle result.
+    Failure cases:
+    - Invalid hydration or unsuccessful index preparation raises GraphifyIndexError.
+    Side effects:
+    - Builds or reuses sandbox-local graph data without modifying pinned source.
+    """
+    identity = _hydrated_graphify_identity(backend, repository_keys)
+    execute = getattr(backend, "execute")
     # 0 disables the exec limit: indexing time grows with the repository.
     result = execute(graphify_index_command(identity), timeout=0)
     lines = str(getattr(result, "output", "") or "").splitlines()
@@ -147,6 +166,34 @@ def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> 
         raise GraphifyIndexError("Graphify cache preparation failed")
     status = statuses.pop()
     return GraphifyIndexReceipt(identity, reused=status == "LCSP_GRAPHIFY_REUSED")
+
+
+def warm_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> GraphifyIndexReceipt:
+    """Business purpose: Let Root and researchers start while their pinned graph is prepared.
+
+    Business rules:
+    - The optional warmup is confined to the hydrated sandbox and shares its writer lock.
+    Execution flow:
+    1. Resolve the pinned identity.
+    2. Start bounded detached indexing.
+    3. Return the query target.
+    Failure cases:
+    - Invalid hydration or failed launch raises GraphifyIndexError. Pending or failed builds are unavailable to readers.
+    Side effects:
+    - May write the sandbox-local graph cache. Makes no model calls or decision writes and leaves pinned source read-only.
+    """
+    identity = _hydrated_graphify_identity(backend, repository_keys)
+    command = graphify_index_command(identity, wait_for_writer=False)
+    # Keep the detached process inside the existing container and close all
+    # inherited streams so Docker can return ahead of extraction. Retrieval
+    # independently checks the lock, completed artifact and on-disk checksum.
+    result = getattr(backend, "execute")(
+        f"nohup timeout -k 10s 600s bash -c {shlex.quote(command)} </dev/null >/dev/null 2>&1 &",
+        timeout=10,
+    )
+    if getattr(result, "exit_code", 1) != 0:
+        raise GraphifyIndexError("Graphify cache warmup could not start")
+    return GraphifyIndexReceipt(identity, reused=False)
 
 
 _ACTIVE_GRAPHIFY: ContextVar[GraphifyIndexReceipt | None] = ContextVar("lcsp_graphify_receipt", default=None)
@@ -169,11 +216,12 @@ def current_graphify_index() -> GraphifyIndexReceipt | None:
 
 
 @contextmanager
-def activate_graphify_index(receipt: GraphifyIndexReceipt, backend: object, layout: object):
+def activate_graphify_index(receipt: GraphifyIndexReceipt | None, backend: object, layout: object):
     """Business purpose: Share one pinned graph with Root and native researchers.
 
     Business rules:
     - Graph and repository backend are activated and restored together for one dispatch.
+    - A missing graph target leaves the scoped filesystem active for source investigation.
     Execution flow:
     1. Set the receipt in the dispatch context.
     2. Activate the matching repository filesystem backend.

@@ -847,7 +847,7 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: None)
     receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
-    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args: receipt)
+    monkeypatch.setattr(graphify_index, "warm_graphify_index", lambda *_args: receipt)
     client = FakeClient()
     claim = client.claim(ASSESSMENT)
     context = client.context()
@@ -916,8 +916,8 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     assert repository_sandbox.current_repository_backend() is None
 
 
-def test_root_backend_factory_indexes_the_hydrated_snapshot_for_graph_tools(tmp_path, monkeypatch) -> None:
-    """The graph tools answer "not indexed" unless the Root boundary indexes after hydration."""
+def test_root_backend_factory_does_not_wait_for_graphify(tmp_path, monkeypatch) -> None:
+    """The Root must activate the pinned source while Graphify warms in the sandbox."""
     from assessment_root.boundary import sandbox_backend_factory
     from tools.common.capabilities.platform import graphify_index, repository_sandbox
 
@@ -930,13 +930,11 @@ def test_root_backend_factory_indexes_the_hydrated_snapshot_for_graph_tools(tmp_
         lambda backend, keys: (order.append(("index", backend is sandbox))
                                or graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)),
     )
+    monkeypatch.setattr(graphify_index, "warm_graphify_index", lambda backend, keys: order.append(("warm", backend is sandbox)), raising=False)
     client = FakeClient()
-    sandbox_backend_factory(
-        client.claim(ASSESSMENT),
-        client.context(),
-    )
+    sandbox_backend_factory(client.claim(ASSESSMENT), client.context())
 
-    assert order == ["hydrate", ("index", True)]
+    assert order == ["hydrate", ("warm", True)]
 
 
 

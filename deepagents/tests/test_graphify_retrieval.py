@@ -1,5 +1,6 @@
 """Graphify retrieval contract and real-shell cache verification tests."""
 import shlex
+import fcntl
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -47,6 +48,18 @@ def test_corrupt_graph_never_reaches_query(prepared, monkeypatch):
 def test_missing_receipt_fails_closed(prepared):
     Path(prepared.identity.output_dir, "lcsp-graph.sha256").unlink()
     assert graphify_retrieval.query_graphify(SimpleNamespace(execute=shell_backend), prepared, "review").status == "UNAVAILABLE"
+
+
+def test_query_falls_back_immediately_while_writer_holds_lock(prepared, monkeypatch):
+    # Even a previously published graph must not be read or waited on while
+    # another process holds the cache writer lock.
+    lock_path = Path(prepared.identity.output_dir).parent / ".index.lock"
+    monkeypatch.setattr(graphify_retrieval, "graphify_query_command", lambda *a, **kw: "echo candidate")
+    backend = SimpleNamespace(execute=lambda command, **_: shell_backend(command, timeout=2))
+    with lock_path.open("r+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        assert graphify_retrieval.query_graphify(backend, prepared, "review").status == "UNAVAILABLE"
+    assert graphify_retrieval.query_graphify(backend, prepared, "review").status == "CANDIDATES"
 
 
 def test_missing_backend(prepared):
