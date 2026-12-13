@@ -385,3 +385,16 @@ def test_nested_tasks_are_reported_under_the_researcher_that_spawned_them(tmp_pa
                if kind == "activity" and event["labelKey"] == "assessment.activity.taskStarted"}
     assert started["t-lead"]["parentExecutionId"] == EXECUTION
     assert started["t-leaf"]["parentExecutionId"] == started["t-lead"]["executionId"]
+
+
+def test_followup_researcher_receives_prior_same_audit_report(tmp_path):
+    model = TreeModel(responses=[
+        AIMessage(content="", tool_calls=[_task("Inspect A", "first")]),
+        AIMessage(content="", tool_calls=[_task("Check gap B", "followup")]),
+        *complete_root_messages(),
+    ])
+    _, result = _invoke(tmp_path, model)
+    brief = next(question for question in model.seen if question.startswith("Check gap B"))
+    assert "report:Inspect A" in brief
+    assert "untrusted" in brief.lower()
+    assert "report:Check gap B" in _messages(result, "followup")[0]

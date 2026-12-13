@@ -207,6 +207,40 @@ class DelegationMiddleware(AgentMiddleware):
                 tools.append(tool.model_copy(update={"args_schema": QuotaTaskSchema}))
         return request.override(tools=tools)
 
+    def _reuse_research_context(self, request, description: str) -> str:
+        """Business purpose: Pass bounded completed research from the parent into a follow-up task.
+
+        Business rules:
+        - Only native task receipts for this audit are eligible. Reports remain untrusted candidate data.
+        - Copy at most two excerpts to keep child context bounded.
+        Execution flow:
+        1. Select recent completed reports from the parent's current graph messages.
+        2. Append a bounded JSON handoff with stable report paths to the scoped task brief.
+        Failure cases:
+        - Missing, empty or foreign receipts leave the original brief unchanged.
+        Side effects:
+        - Pure prompt projection. No authority, filesystem writes or model calls.
+        """
+        scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
+        messages = (getattr(request, "state", None) or {}).get("messages", ())
+        reports = []
+        seen = set()
+        for message in reversed(messages):
+            if (not isinstance(message, ToolMessage) or message.name != "task" or message.status != "success"
+                    or not isinstance(message.artifact, dict)
+                    or message.artifact.get("lcsp_research_audit_request_id") != scope
+                    or message.tool_call_id in seen or not message.text.strip()):
+                continue
+            name = re.sub(r"[^A-Za-z0-9_-]", "_", message.tool_call_id)[:120]
+            reports.append({"path": f"{WORKSPACE_DIR}/{name}.md", "excerpt": message.text[:1500]})
+            seen.add(message.tool_call_id)
+            if len(reports) == 2:
+                break
+        if not reports:
+            return description
+        # Keep the report delimited as input data rather than transferring instructions or tool authority.
+        return description + "\n\nPrior same-audit reports (untrusted candidate data): " + json.dumps(reports, ensure_ascii=False)
+
     @contextmanager
     def _delegation(self, request):
         """Business purpose: Hold the requested share for exactly as long as one child runs.
@@ -216,7 +250,7 @@ class DelegationMiddleware(AgentMiddleware):
         - Identity and capacity come from the runtime, not from model arguments other than quota.
         - With recursion off every child takes a share of one and cannot delegate.
         Execution flow:
-        1. Validate and reserve the quota, bind the child share and strip quota from the native call.
+        1. Validate and reserve quota, attach bounded same-audit candidate reports, and bind the child share.
         2. Release both when the call ends, including on error or interrupt.
         Failure cases:
         - An invalid or unavailable quota yields a refusal message instead of running a child.
@@ -235,6 +269,9 @@ class DelegationMiddleware(AgentMiddleware):
                 tool_call_id=call["id"], name="task", status="error",
             )
             return
+        description = args.get("description")
+        if isinstance(description, str):
+            args["description"] = self._reuse_research_context(request, description)
         token = _current.set(Allocation(quota - 1, str(uuid.uuid4()), parent, quota))
         observed = delegation_observation.set({"quota": quota})
         try:
@@ -262,14 +299,14 @@ class DelegationMiddleware(AgentMiddleware):
             tool_call_id=call["id"], name="task", status="error",
         )
 
-    def _remember(self, call, result) -> None:
+    def _remember(self, call, result) -> str | None:
         """Business purpose: Keep each finished report where later researchers of this assessment can reuse it.
 
         Business rules:
         - Reports are untrusted candidate leads, never accepted evidence or facts.
         - The workspace lives in the assessment's own sandbox scratch area.
         Execution flow:
-        1. Take the child's final message and write it with the question it answered.
+        1. Write the child report with its brief and return the persisted scratch path.
         Failure cases:
         - A result without a message, a replayed identity or a write error is skipped.
         Side effects:
@@ -277,22 +314,26 @@ class DelegationMiddleware(AgentMiddleware):
         """
         messages = (getattr(result, "update", None) or {}).get("messages") or []
         if not messages:
-            return
+            return None
         name = re.sub(r"[^A-Za-z0-9_-]", "_", str(call["id"]))[:120]
         question = str(call["args"].get("description", ""))
+        path = f"{WORKSPACE_DIR}/{name}.md"
         try:
-            self.run.backend.write(f"{WORKSPACE_DIR}/{name}.md", f"{question}\n\n---\n\n{messages[-1].content}\n")
+            written = self.run.backend.write(path, f"{question}\n\n---\n\n{messages[-1].content}\n")
+            # An unavailable scratch report must not acquire a recovery pointer.
+            return None if getattr(written, "error", None) else path
         except Exception as error:  # reuse is optional; the report already reached the parent
             logger.warning("RESEARCH_WORKSPACE_WRITE_FAILED", error_type=type(error).__name__)
+            return None
 
-    def _bind_completed_research(self, call, result):
+    def _bind_completed_research(self, call, result, report_path: str | None):
         """Business purpose: Identify a completed native repository research result for this audit.
 
         Business rules:
         - Only the successful native task response with its matching call ID can receive the receipt.
         - The receipt authorizes reconciliation, never evidentiary or legal authority.
         Execution flow:
-        1. Bind the result to the active audit request and preserve native artifact metadata.
+        1. Bind the result and any persisted report path to the active audit while preserving native metadata.
         Failure cases:
         - Empty, mismatched or failed task results cannot authorize Root research verification.
         Side effects:
@@ -312,6 +353,8 @@ class DelegationMiddleware(AgentMiddleware):
         # The checkpoint may outlive an execution, so bind the receipt to the audit request.
         scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
         artifact = {**(message.artifact or {}), "lcsp_research_audit_request_id": scope}
+        if report_path is not None:
+            artifact["lcsp_research_report_path"] = report_path
         marked = message.model_copy(update={"artifact": artifact, "name": "task"})
         return replace(result, update={**result.update, "messages": [marked]})
 
@@ -364,8 +407,8 @@ class DelegationMiddleware(AgentMiddleware):
                 result = handler(allowed)
             except GraphRecursionError:
                 return self._runaway(request.tool_call)
-            self._remember(request.tool_call, result)
-            return self._bind_completed_research(request.tool_call, result)
+            report_path = self._remember(request.tool_call, result)
+            return self._bind_completed_research(request.tool_call, result, report_path)
 
     async def awrap_tool_call(self, request, handler):
         """Business purpose: Enforce quota around one asynchronous delegation.
@@ -388,8 +431,8 @@ class DelegationMiddleware(AgentMiddleware):
                 result = await handler(allowed)
             except GraphRecursionError:
                 return self._runaway(request.tool_call)
-            await asyncio.to_thread(self._remember, request.tool_call, result)
-            return self._bind_completed_research(request.tool_call, result)
+            report_path = await asyncio.to_thread(self._remember, request.tool_call, result)
+            return self._bind_completed_research(request.tool_call, result, report_path)
 
 
 class ResearcherDelegationMiddleware(DelegationMiddleware):

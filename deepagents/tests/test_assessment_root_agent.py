@@ -3623,7 +3623,8 @@ def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_revie
 
 
 @pytest.mark.parametrize("source_state", ["ACCEPTED", None])
-def test_metered_root_submits_multiple_rules_in_one_turn_with_independent_model_review(tmp_path, monkeypatch, source_state):
+@pytest.mark.parametrize("independent_review", [False, True])
+def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monkeypatch, source_state, independent_review):
     from langchain.agents.middleware import AgentMiddleware
 
     from assessment_root import semantic_verifier
@@ -3672,16 +3673,21 @@ def test_metered_root_submits_multiple_rules_in_one_turn_with_independent_model_
     client = MultiRuleClient()
     model = RootScriptedModel(responses=[AIMessage(content="", tool_calls=calls), *complete_root_messages()])
     agent = create_assessment_root_agent(run=_run(tmp_path, client), model=model, graph_tools=[],
-                                         governance=[TestMeteringMiddleware()], checkpointer=InMemorySaver())
+                                         governance=[TestMeteringMiddleware()], checkpointer=InMemorySaver(),
+                                         semantic_verification=independent_review)
     result = agent.invoke({"messages": [{"role": "user", "content": "Assess both selected rules"}]},
                           config={"configurable": {"thread_id": THREAD}})
     decisions = [data["decision"] for kind, data in client.calls if kind == "decision"]
     if source_state == "ACCEPTED":
         assert {entry["assessmentRuleId"] for entry in decisions} == {"ER-1", "ER-2"}
-        assert {row["pins"]["assessmentRuleId"] for row in reviewed} == {"ER-1", "ER-2"}
-        assert all(row["proposedVerdict"]["rationale"] == body["rationale"] for row in reviewed)
+        if independent_review:
+            assert {row["pins"]["assessmentRuleId"] for row in reviewed} == {"ER-1", "ER-2"}
+            assert all(row["proposedVerdict"]["rationale"] == body["rationale"] for row in reviewed)
+        else:
+            assert reviewed == []
         assert all(entry["repositoryCommit"] == COMMIT for entry in decisions)
     else:
+        assert reviewed == []
         assert not decisions
         responses = [json.loads(message.content) for message in result["messages"]
                      if isinstance(message, ToolMessage) and message.tool_call_id in {"ER-1", "ER-2"}]
@@ -3866,3 +3872,40 @@ def test_production_root_requires_completed_task_before_repository_verification(
     broad = _call("grep", {"pattern": "service"}, "broad-search")
     rejected = middleware.after_model({"messages": [report, broad]}, None)
     assert json.loads(rejected["messages"][0].content)["code"] == "REPOSITORY_RESEARCH_REQUIRED"
+
+
+def test_first_research_for_two_rules_rejects_serial_or_duplicate_tasks(tmp_path):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"requestId": "audit-current", "selectedRuleIds": ["rule-a", "rule-b"]}
+    middleware = AssessmentCompletionMiddleware(run, require_delegated_research=True)
+    first = {"name": "task", "args": {"description": "Inspect source area A", "subagent_type": RESEARCHER_NAME}, "id": "a"}
+    second = {**first, "id": "b"}
+    for calls in ([first], [first, second]):
+        response = AIMessage(content="", tool_calls=calls)
+        feedback = middleware.after_model({"messages": [response]}, None)
+        assert feedback["jump_to"] == "model"
+        assert all(json.loads(m.content)["code"] == "PARALLEL_RESEARCH_REQUIRED" for m in feedback["messages"])
+    second = {**second, "args": {**second["args"], "description": "Inspect source area B"}}
+    assert middleware.after_model({"messages": [AIMessage(content="", tool_calls=[first, second])]}, None) is None
+
+
+def test_completed_research_requires_reconciliation_and_bounds_followup(tmp_path):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"requestId": "audit-current", "selectedRuleIds": ["rule-a", "rule-b"]}
+    middleware = AssessmentCompletionMiddleware(run, require_delegated_research=True)
+    task = _call("task", {"description": "Inspect the unresolved bypass", "subagent_type": RESEARCHER_NAME}, "next")
+    reports = [
+        ToolMessage("Candidate source", name="task", tool_call_id=f"report-{i}",
+                    artifact={"lcsp_research_audit_request_id": "audit-current"}) for i in range(3)
+    ]
+    verify = ToolMessage('{"ok":true}', name="record_search_coverage", tool_call_id="coverage")
+
+    early = middleware.after_model({"messages": [*reports[:2], task]}, None)
+    assert json.loads(early["messages"][0].content)["code"] == "RESEARCH_RECONCILIATION_REQUIRED"
+    assert middleware.after_model({"messages": [*reports[:2], verify, task]}, None) is None
+    exhausted = middleware.after_model({"messages": [*reports, verify, task]}, None)
+    assert json.loads(exhausted["messages"][0].content)["code"] == "RESEARCH_FOLLOWUP_EXHAUSTED"

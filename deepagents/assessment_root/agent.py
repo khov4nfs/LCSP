@@ -272,6 +272,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Reject the whole tool turn when it would ask multiple questions, request more researcher quota than the assessment holds or mix delegated research with other calls.
         - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
         - In production, repository exploration belongs to researchers. Root reconciliation requires a completed task from this audit.
+        - The first multi-rule research turn must contain distinct parallel briefs when two slots are available.
+        - A selected-rule follow-up requires evidence reconciliation and stays within the audit task budget.
         Execution flow:
         1. Inspect the model response.
         2. Return tool feedback for a turn that violates the question, delegation or decision batch limits.
@@ -309,12 +311,55 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
             called = {call["name"] for call in response.tool_calls}
             # Native result metadata survives the checkpoint and cannot be supplied through task prose.
-            has_report = any(
-                isinstance(message, ToolMessage) and message.name == "task" and message.status == "success"
+            reports = [
+                (index, message.tool_call_id)
+                for index, message in enumerate(state["messages"][:-1])
+                if isinstance(message, ToolMessage) and message.name == "task" and message.status == "success"
                 and isinstance(message.artifact, dict)
                 and message.artifact.get("lcsp_research_audit_request_id") == scope
-                for message in state["messages"][:-1]
-            )
+            ]
+            has_report = bool(reports)
+            selected = (self.run.audit_request or {}).get("selectedRuleIds") or ()
+            descriptions = {" ".join(str(call["args"].get("description", "")).lower().split())
+                            for call in task_calls}
+            # First research for a multi-rule audit must expose two independent
+            # briefs to the native parallel tool node. Follow-up gaps may be serial.
+            if task_calls and not has_report and len(selected) >= 2 and limit >= 2 and len(descriptions - {""}) < 2:
+                feedback = json.dumps({
+                    "ok": False,
+                    "code": "PARALLEL_RESEARCH_REQUIRED",
+                    "hint": "Send at least two distinct task calls together. Split by independent rule or source question and assign any shared investigation only once.",
+                })
+                return {
+                    "messages": [ToolMessage(content=feedback, tool_call_id=call["id"],
+                                             name="task", status="error") for call in task_calls],
+                    "jump_to": "model",
+                }
+            if task_calls and has_report and selected and (self.run.audit_request or {}).get("scopeMode") != "FULL_RULE_SET":
+                # Returning a slot does not restart discovery. Budget the initial
+                # branches plus a focused follow-up and require reconciliation first.
+                completed_count = len({call_id for _, call_id in reports})
+                worked_since_report = any(
+                    isinstance(message, ToolMessage) and message.status == "success"
+                    and message.name in {"cite_repository_source", "cite_repository_document",
+                                         "record_search_coverage", "submit_rule_decision"}
+                    for message in state["messages"][reports[-1][0] + 1:-1]
+                )
+                if len(task_calls) != 1 or completed_count >= min(len(selected), limit) + 1:
+                    code = "RESEARCH_FOLLOWUP_EXHAUSTED"
+                    hint = "Use the existing researcher reports, accepted evidence and pinned rules. Reconcile remaining criteria and submit each supported decision; record genuine evidence gaps."
+                elif not worked_since_report:
+                    code = "RESEARCH_RECONCILIATION_REQUIRED"
+                    hint = "Reconcile the latest report first: verify a cited source range, record actual search coverage or attempt a supported decision. Delegate again only for a specific unresolved claim."
+                else:
+                    code = None
+                if code:
+                    feedback = json.dumps({"ok": False, "code": code, "hint": hint})
+                    return {
+                        "messages": [ToolMessage(content=feedback, tool_call_id=call["id"],
+                                                 name="task", status="error") for call in task_calls],
+                        "jump_to": "model",
+                    }
             if called & _RESEARCHER_SEARCH_TOOLS or (called & _ROOT_RECONCILIATION_TOOLS and not has_report):
                 feedback = json.dumps({
                     "ok": False,
@@ -539,7 +584,7 @@ def create_assessment_root_agent(
     - Only the Root has governed fact, decision and human-resolution tools; its researcher returns read-only candidate findings.
     - The benchmark-only opt-out removes the native delegate without adding replacement tools or changing Root authority.
     - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call uses the registered context-extraction authority contract.
-    - The metered runtime requires independent governed semantic review before each accepted decision; offline evaluations can explicitly opt in.
+    - Metered runs require authoritative evidence and pins. Independent model review is an explicit evaluation option.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
     - Isolated read-only delegates investigate concurrently and may delegate further inside their quota; the whole tree never holds more researchers than the assessment quota.
@@ -583,12 +628,11 @@ def create_assessment_root_agent(
     # without this field retain their exact approved role prompt.
     assessment_summary_system = json.loads(bundle.instruction("framework.injected-policy")).get("assessment_summary_system")
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
-    # Every production (metered) decision retains independent semantic review.
-    # Offline scripted evaluations may opt in explicitly; neither arm bypasses the
-    # server pin/evidence gate, and the existing native task owns paid replay.
+    # Metering controls admission and strict evidence validation. Keep the extra
+    # semantic model call opt-in so one Root turn can decide multiple rules directly.
     semantic_judge = None
     metered_run = any(isinstance(item, UsageMeteringMiddleware) for item in governance)
-    if metered_run or semantic_verification:
+    if semantic_verification:
         from assessment_root.semantic_verifier import run_independent_semantic_verifier
         from langgraph.func import task
         from langgraph.types import interrupt
@@ -680,6 +724,9 @@ def create_assessment_root_agent(
         pins = dict(run.pins or {})
         pins["assessmentId"] = run.assessment_id
         pins["caseRevision"] = str(run.case_revision)
+        if run.audit_request:
+            # Report pointers must belong to the current audit through compaction.
+            pins["auditRequestId"] = run.audit_request["requestId"]
         if run.source_path_prefix is not None:
             pins["sourcePathPrefix"] = run.source_path_prefix
         if run.tenant_id is not None:
