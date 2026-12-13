@@ -15,7 +15,7 @@ import {
 
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
-import { REASSESSMENT_ELIGIBLE_BASE_STATES } from "./reassessment-plan.service.js";
+import { isReassessmentBaseEligibleInTx } from "./reassessment-plan.service.js";
 import { RuleSetAdmissionService } from "./rule-set-admission.service.js";
 
 /** Read model behind the create-reassessment screen. */
@@ -57,6 +57,7 @@ export class ReassessmentOptionsService {
           lifecycleState: true,
           domainCase: {
             select: {
+              auditMode: true,
               ruleSetVersionId: true,
               repositories: {
                 orderBy: { ordinal: "asc" },
@@ -80,8 +81,11 @@ export class ReassessmentOptionsService {
       }
       const domainCase = base.domainCase;
       if (
-        !base.lifecycleState ||
-        !REASSESSMENT_ELIGIBLE_BASE_STATES.has(base.lifecycleState) ||
+        !(await isReassessmentBaseEligibleInTx(tx, {
+          id: baseAssessmentId,
+          lifecycleState: base.lifecycleState,
+          auditMode: domainCase?.auditMode,
+        })) ||
         !domainCase?.ruleSetVersionId ||
         domainCase.repositories.length === 0
       ) {

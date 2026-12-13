@@ -5,6 +5,7 @@ import {
   ASSESSMENT_LIFECYCLE_STATES,
 } from "@lcsp/contracts/assessment";
 import {
+  ASSESSMENT_AUDIT_MODES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
   MAX_REASSESSMENT_CONTEXT_CANDIDATES,
   REASSESSMENT_BUSINESS_CONTEXT_MODES,
@@ -17,6 +18,7 @@ import {
   RULE_SET_ADMISSION_PURPOSES,
   reassessmentPlanPayloadSchema,
   reassessmentPreviewResponseSchema,
+  ruleAuditAllowsNewRequest,
   type ReassessmentContextCandidate,
   type ReassessmentPlanPayload,
   type ReassessmentPreviewRequest,
@@ -48,6 +50,50 @@ export const REASSESSMENT_ELIGIBLE_BASE_STATES: ReadonlySet<string> = new Set([
   ASSESSMENT_LIFECYCLE_STATES.FAILED,
   ASSESSMENT_LIFECYCLE_STATES.CANCELLED,
 ]);
+
+/**
+ * Business purpose: Decide whether an assessment may be the starting point of a reassessment, so the customer can rerun
+ * on new code or a new legal version without waiting for an assessment that never "finishes".
+ * Business rules:
+ * - A finished assessment (complete, failed or cancelled) is always eligible.
+ * - A customer-selected assessment stays active between rule runs; it is eligible while active only if it has run at
+ *   least once and its latest rule run is closed (completed, failed or cancelled). A run that is queued, running or
+ *   waiting for the customer blocks it, so a reassessment never copies a moving target.
+ * - Any other state (paused, blocked, waiting for a person, still preparing) is not eligible, and a full-run (legacy)
+ *   assessment that is still active is not eligible.
+ * - The base is only read: starting a reassessment never changes it.
+ * Execution flow:
+ * 1. Accept the terminal states immediately.
+ * 2. For an active customer-selected assessment, read the status of its newest rule-audit request.
+ * 3. Eligible only when that request exists and allows a new request (it is closed).
+ * Failure cases:
+ * - Returns false (never throws); callers reject with REASSESSMENT_BASE_NOT_ELIGIBLE (409).
+ * Side effects:
+ * - Reads at most one audit-request row; nothing is written.
+ */
+export async function isReassessmentBaseEligibleInTx(
+  tx: Prisma.TransactionClient,
+  base: {
+    id: string;
+    lifecycleState: string | null;
+    auditMode: string | null | undefined;
+  },
+): Promise<boolean> {
+  if (!base.lifecycleState) return false;
+  if (REASSESSMENT_ELIGIBLE_BASE_STATES.has(base.lifecycleState)) return true;
+  if (
+    base.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.ACTIVE ||
+    base.auditMode !== ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED
+  ) {
+    return false;
+  }
+  const latest = await tx.assessmentRuleAuditRequest.findFirst({
+    where: { assessmentId: base.id },
+    orderBy: { requestRevision: "desc" },
+    select: { status: true },
+  });
+  return latest != null && ruleAuditAllowsNewRequest(latest.status);
+}
 
 interface BasePin {
   repositoryKey: string;
@@ -232,6 +278,7 @@ export class ReassessmentPlanService {
         lifecycleState: true,
         domainCase: {
           select: {
+            auditMode: true,
             ruleSetVersionId: true,
             repositorySetDigest: true,
             repositories: {
@@ -260,8 +307,11 @@ export class ReassessmentPlanService {
     }
     const domainCase = base.domainCase;
     if (
-      !base.lifecycleState ||
-      !REASSESSMENT_ELIGIBLE_BASE_STATES.has(base.lifecycleState) ||
+      !(await isReassessmentBaseEligibleInTx(tx, {
+        id: base.id,
+        lifecycleState: base.lifecycleState,
+        auditMode: domainCase?.auditMode,
+      })) ||
       !domainCase?.ruleSetVersionId ||
       domainCase.repositories.length === 0
     ) {
