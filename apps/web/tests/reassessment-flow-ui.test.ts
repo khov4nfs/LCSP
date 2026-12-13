@@ -142,12 +142,11 @@ function mount() {
     React.createElement(
       QueryClientProvider,
       { client },
-      React.createElement(LocaleProvider, {
-        initialLocale: "en",
-        children: React.createElement(ReassessmentWorkspace, {
-          assessmentId: BASE,
-        }),
-      }),
+      React.createElement(
+        LocaleProvider,
+        { initialLocale: "en" },
+        React.createElement(ReassessmentWorkspace, { assessmentId: BASE }),
+      ),
     ),
   );
 }

@@ -71,7 +71,7 @@ function mount(node: React.ReactElement) {
     React.createElement(
       QueryClientProvider,
       { client },
-      React.createElement(LocaleProvider, { initialLocale: "en", children: node }),
+      React.createElement(LocaleProvider, { initialLocale: "en" }, node),
     ),
   );
 }
