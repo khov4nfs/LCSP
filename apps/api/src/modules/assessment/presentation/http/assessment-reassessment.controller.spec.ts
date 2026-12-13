@@ -11,8 +11,14 @@ const req = {
 } as never;
 
 function harness() {
-  const plans = { preview: jest.fn((..._a: unknown[]) => Promise.resolve({ planId: "p" })) };
-  const confirmation = { confirm: jest.fn((..._a: unknown[]) => Promise.resolve({ reassessmentId: "r" })) };
+  const plans = {
+    preview: jest.fn((..._a: unknown[]) => Promise.resolve({ planId: "p" })),
+  };
+  const confirmation = {
+    confirm: jest.fn((..._a: unknown[]) =>
+      Promise.resolve({ reassessmentId: "r" }),
+    ),
+  };
   const lineage = {
     listChildren: jest.fn((..._a: unknown[]) => Promise.resolve([])),
     getOrigin: jest.fn((..._a: unknown[]) => Promise.resolve(null)),
@@ -43,10 +49,12 @@ describe("AssessmentReassessmentController", () => {
   it("previews for the authenticated owner and wraps the result in the success envelope", async () => {
     const { controller, plans } = harness();
     const body = { any: "validated" } as never;
-    await expect(controller.preview(ASSESSMENT_ID, body, req)).resolves.toEqual({
-      ok: true,
-      data: { planId: "p" },
-    });
+    await expect(controller.preview(ASSESSMENT_ID, body, req)).resolves.toEqual(
+      {
+        ok: true,
+        data: { planId: "p" },
+      },
+    );
     expect(plans.preview).toHaveBeenCalledWith({
       baseAssessmentId: ASSESSMENT_ID,
       ownerId: "owner-1",
@@ -60,7 +68,10 @@ describe("AssessmentReassessmentController", () => {
     const body = { planId: "x", ownerId: "attacker" } as never;
     await controller.confirm(ASSESSMENT_ID, body, req);
     expect(confirmation.confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ ownerId: "owner-1", baseAssessmentId: ASSESSMENT_ID }),
+      expect.objectContaining({
+        ownerId: "owner-1",
+        baseAssessmentId: ASSESSMENT_ID,
+      }),
     );
   });
 
@@ -86,9 +97,19 @@ describe("AssessmentReassessmentController", () => {
       ok: true,
       data: null,
     });
-    expect(lineage.listChildren).toHaveBeenCalledWith(ASSESSMENT_ID, "owner-1", "cid-1");
-    expect(lineage.getOrigin).toHaveBeenCalledWith(ASSESSMENT_ID, "owner-1", "cid-1");
-    await expect(controller.contextCandidates(ASSESSMENT_ID, req)).resolves.toEqual({
+    expect(lineage.listChildren).toHaveBeenCalledWith(
+      ASSESSMENT_ID,
+      "owner-1",
+      "cid-1",
+    );
+    expect(lineage.getOrigin).toHaveBeenCalledWith(
+      ASSESSMENT_ID,
+      "owner-1",
+      "cid-1",
+    );
+    await expect(
+      controller.contextCandidates(ASSESSMENT_ID, req),
+    ).resolves.toEqual({
       ok: true,
       data: [],
     });

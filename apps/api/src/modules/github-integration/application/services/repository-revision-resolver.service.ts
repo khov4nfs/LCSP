@@ -45,9 +45,7 @@ export class RevisionResolutionFailure extends Error {
 }
 
 export type ReassessmentRevisionSelector =
-  | { commitSha: string }
-  | { branch: string }
-  | { ref: string };
+  { commitSha: string } | { branch: string } | { ref: string };
 
 export type ResolvedRepositoryRevision = {
   commitSha: string;
@@ -162,7 +160,10 @@ export class RepositoryRevisionResolver {
         : "branch" in input.selector
           ? input.selector.branch.trim()
           : input.selector.ref.trim();
-    if (!revision || ("commitSha" in input.selector && !FULL_SHA.test(revision))) {
+    if (
+      !revision ||
+      ("commitSha" in input.selector && !FULL_SHA.test(revision))
+    ) {
       throw this.notResolvable(input.correlationId);
     }
     let resolved: GitHubResolvedCommit;

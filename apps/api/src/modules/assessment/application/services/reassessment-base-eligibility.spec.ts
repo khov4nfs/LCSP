@@ -99,7 +99,10 @@ describe("isReassessmentBaseEligibleInTx", () => {
   it("refuses an active full-run assessment and every other unfinished state", async () => {
     const { tx, findFirst } = txWith(RULE_AUDIT_STATUSES.COMPLETED);
     await expect(
-      isReassessmentBaseEligibleInTx(tx, base(ASSESSMENT_LIFECYCLE_STATES.ACTIVE)),
+      isReassessmentBaseEligibleInTx(
+        tx,
+        base(ASSESSMENT_LIFECYCLE_STATES.ACTIVE),
+      ),
     ).resolves.toBe(false);
     for (const state of [
       ASSESSMENT_LIFECYCLE_STATES.PAUSED,

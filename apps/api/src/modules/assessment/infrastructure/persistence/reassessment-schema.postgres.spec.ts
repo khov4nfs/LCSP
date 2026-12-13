@@ -168,7 +168,10 @@ const runDatabaseTest =
           ? [ArtifactLifecycleState.INVALID]
           : target === "ACTIVE"
             ? [ArtifactLifecycleState.ACTIVE]
-            : [ArtifactLifecycleState.ACTIVE, ArtifactLifecycleState.SUPERSEDED];
+            : [
+                ArtifactLifecycleState.ACTIVE,
+                ArtifactLifecycleState.SUPERSEDED,
+              ];
       for (const [index, lifecycleState] of next.entries()) {
         await prisma.complianceRuleSetVersion.update({
           where: { id: row.id },

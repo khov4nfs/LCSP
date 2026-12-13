@@ -109,18 +109,19 @@ export class ReassessmentLineageService {
     correlationId: string,
   ): Promise<ReassessmentContextCandidateView[]> {
     await this.requireOwned(targetAssessmentId, ownerId, correlationId);
-    const rows = await this.prisma.assessmentReassessmentContextCandidate.findMany({
-      where: { targetAssessmentId },
-      orderBy: [{ createdAt: "asc" }, { candidateId: "asc" }],
-      select: {
-        candidateId: true,
-        baseFactId: true,
-        kind: true,
-        statement: true,
-        useCaseId: true,
-        question: true,
-      },
-    });
+    const rows =
+      await this.prisma.assessmentReassessmentContextCandidate.findMany({
+        where: { targetAssessmentId },
+        orderBy: [{ createdAt: "asc" }, { candidateId: "asc" }],
+        select: {
+          candidateId: true,
+          baseFactId: true,
+          kind: true,
+          statement: true,
+          useCaseId: true,
+          question: true,
+        },
+      });
     return rows.map((row) => reassessmentContextCandidateViewSchema.parse(row));
   }
 

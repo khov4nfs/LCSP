@@ -75,7 +75,10 @@ describe("RepositoryRevisionResolver.resolveForReassessment", () => {
   it("resolves a full commit and requires the provider to return the same sha", async () => {
     const { resolver, resolveCommit, dispose } = harness();
     await expect(
-      resolver.resolveForReassessment({ ...base, selector: { commitSha: SHA } }),
+      resolver.resolveForReassessment({
+        ...base,
+        selector: { commitSha: SHA },
+      }),
     ).resolves.toMatchObject({
       commitSha: SHA,
       repositoryId: "42",
@@ -99,7 +102,10 @@ describe("RepositoryRevisionResolver.resolveForReassessment", () => {
       committerDate: null,
     });
     await expect(
-      resolver.resolveForReassessment({ ...base, selector: { commitSha: SHA } }),
+      resolver.resolveForReassessment({
+        ...base,
+        selector: { commitSha: SHA },
+      }),
     ).rejects.toMatchObject({
       response: {
         problem: { code: REASSESSMENT_ERROR_CODES.REVISION_NOT_RESOLVABLE },
@@ -211,7 +217,10 @@ describe("RepositoryRevisionResolver.resolveForReassessment", () => {
       committerDate: null,
     });
     await expect(
-      resolver.resolveForReassessment({ ...base, selector: { commitSha: SHA } }),
+      resolver.resolveForReassessment({
+        ...base,
+        selector: { commitSha: SHA },
+      }),
     ).rejects.toMatchObject({
       response: {
         problem: { code: REASSESSMENT_ERROR_CODES.REVISION_NOT_RESOLVABLE },
@@ -223,11 +232,14 @@ describe("RepositoryRevisionResolver.resolveForReassessment", () => {
     const { resolver, markInvalid } = harness(
       connection(),
       new GitHubCliProviderError(
-        GITHUB_CREDENTIAL_ERROR_CODES.credentialInvalid as never,
+        GITHUB_CREDENTIAL_ERROR_CODES.credentialInvalid,
       ),
     );
     await expect(
-      resolver.resolveForReassessment({ ...base, selector: { commitSha: SHA } }),
+      resolver.resolveForReassessment({
+        ...base,
+        selector: { commitSha: SHA },
+      }),
     ).rejects.toBeDefined();
     expect(markInvalid).toHaveBeenCalledWith(
       "conn-1",

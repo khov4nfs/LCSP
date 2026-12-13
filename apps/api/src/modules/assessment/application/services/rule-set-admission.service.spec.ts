@@ -42,10 +42,12 @@ function harness(
   found: Row | null,
   options: { sourceAdmitted?: boolean; manifestValid?: boolean } = {},
 ) {
-  const findFirst = jest.fn((args: Prisma.ComplianceRuleSetVersionFindFirstArgs) => {
-    void args;
-    return Promise.resolve(found);
-  });
+  const findFirst = jest.fn(
+    (args: Prisma.ComplianceRuleSetVersionFindFirstArgs) => {
+      void args;
+      return Promise.resolve(found);
+    },
+  );
   const executeRaw = jest.fn(() => Promise.resolve(1));
   const tx = {
     complianceRuleSetVersion: { findFirst },
@@ -54,7 +56,9 @@ function harness(
   const isVersionAdmitted = jest.fn(() =>
     Promise.resolve(options.sourceAdmitted ?? true),
   );
-  const manifest = jest.fn(() => Promise.resolve(options.manifestValid ?? true));
+  const manifest = jest.fn(() =>
+    Promise.resolve(options.manifestValid ?? true),
+  );
   class TestableAdmission extends RuleSetAdmissionService {
     protected override manifestIsValid(): Promise<boolean> {
       return manifest();
@@ -145,7 +149,7 @@ describe("RuleSetAdmissionService.admitInTx", () => {
       RULE_SET_REJECTION_REASONS.EMPTY_CATALOG,
     ],
   ] as const)("rejects when %s", async (_label, overrides, reason) => {
-    const { service, tx } = harness(row(overrides as Partial<Row>));
+    const { service, tx } = harness(row(overrides));
     await expect(
       service.admitInTx(tx, {
         requestedRuleSetVersionId: "rs-1",

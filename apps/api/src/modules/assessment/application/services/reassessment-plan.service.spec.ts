@@ -62,13 +62,16 @@ function request(
     businessContextMode: "COLLECT_AGAIN",
     executionMode: "FULL",
     ...overrides,
-  } as ReassessmentPreviewRequest;
+  };
 }
 
 type Options = {
   base?: Record<string, unknown> | null;
   pins?: Array<typeof pin>;
-  previousRules?: Array<{ assessmentRuleId: string; assessmentRuleVersion: string }>;
+  previousRules?: Array<{
+    assessmentRuleId: string;
+    assessmentRuleVersion: string;
+  }>;
   latestRequest?: boolean;
   admission?: unknown;
   targetCatalog?: Array<{
@@ -307,7 +310,15 @@ describe("ReassessmentPlanService.preview", () => {
       ),
     ).rejects.toMatchObject({ status: 422 });
     const two = harness({
-      pins: [pin, { ...pin, repositoryKey: "web", ordinal: 1, repositorySnapshotId: "snap-2" }],
+      pins: [
+        pin,
+        {
+          ...pin,
+          repositoryKey: "web",
+          ordinal: 1,
+          repositorySnapshotId: "snap-2",
+        },
+      ],
     });
     await expect(preview(two.service)).rejects.toMatchObject({ status: 422 });
   });
@@ -322,8 +333,12 @@ describe("ReassessmentPlanService.preview", () => {
       changed: false,
       selectorType: REASSESSMENT_SELECTOR_TYPES.SAME_COMMIT,
     });
-    expect(response.plan.triggerType).toBe(REASSESSMENT_TRIGGER_TYPES.MANUAL_RERUN);
-    expect(response.plan.purpose).toBe(RULE_SET_ADMISSION_PURPOSES.CURRENT_ASSESSMENT);
+    expect(response.plan.triggerType).toBe(
+      REASSESSMENT_TRIGGER_TYPES.MANUAL_RERUN,
+    );
+    expect(response.plan.purpose).toBe(
+      RULE_SET_ADMISSION_PURPOSES.CURRENT_ASSESSMENT,
+    );
     expect(response.plan.ruleSetVersionId).toBe(RS_OLD);
     expect(response.plan.historicalLegalBasis).toBe(false);
   });
@@ -336,7 +351,10 @@ describe("ReassessmentPlanService.preview", () => {
         repositories: [
           {
             baseRepositorySnapshotId: "snap-1",
-            selector: { type: REASSESSMENT_SELECTOR_TYPES.BRANCH, branch: "develop" },
+            selector: {
+              type: REASSESSMENT_SELECTOR_TYPES.BRANCH,
+              branch: "develop",
+            },
           },
         ],
       }),
@@ -355,7 +373,9 @@ describe("ReassessmentPlanService.preview", () => {
     expect(response.plan.triggerType).toBe(
       REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_REASSESSMENT,
     );
-    expect(response.plan.purpose).toBe(RULE_SET_ADMISSION_PURPOSES.CODE_REASSESSMENT);
+    expect(response.plan.purpose).toBe(
+      RULE_SET_ADMISSION_PURPOSES.CODE_REASSESSMENT,
+    );
   });
 
   it("does not persist a plan when the revision cannot be resolved", async () => {
@@ -391,7 +411,9 @@ describe("ReassessmentPlanService.preview", () => {
     const response = await preview(
       service,
       request({
-        legalVersion: { type: REASSESSMENT_LEGAL_VERSION_TYPES.LATEST_APPROVED },
+        legalVersion: {
+          type: REASSESSMENT_LEGAL_VERSION_TYPES.LATEST_APPROVED,
+        },
       }),
     );
     expect(admitInTx).toHaveBeenCalledWith(expect.anything(), {
@@ -420,7 +442,10 @@ describe("ReassessmentPlanService.preview", () => {
         repositories: [
           {
             baseRepositorySnapshotId: "snap-1",
-            selector: { type: REASSESSMENT_SELECTOR_TYPES.COMMIT, commitSha: NEW_SHA },
+            selector: {
+              type: REASSESSMENT_SELECTOR_TYPES.COMMIT,
+              commitSha: NEW_SHA,
+            },
           },
         ],
         legalVersion: {
@@ -432,7 +457,9 @@ describe("ReassessmentPlanService.preview", () => {
     expect(response.plan.triggerType).toBe(
       REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_AND_LEGAL_REASSESSMENT,
     );
-    expect(response.plan.purpose).toBe(RULE_SET_ADMISSION_PURPOSES.LEGAL_REASSESSMENT);
+    expect(response.plan.purpose).toBe(
+      RULE_SET_ADMISSION_PURPOSES.LEGAL_REASSESSMENT,
+    );
     expect(response.plan.historicalLegalBasis).toBe(true);
   });
 
@@ -452,7 +479,9 @@ describe("ReassessmentPlanService.preview", () => {
       requestedRuleSetVersionId: RS_OLD,
       purpose: RULE_SET_ADMISSION_PURPOSES.HISTORICAL_REPLAY,
     });
-    expect(response.plan.purpose).toBe(RULE_SET_ADMISSION_PURPOSES.HISTORICAL_REPLAY);
+    expect(response.plan.purpose).toBe(
+      RULE_SET_ADMISSION_PURPOSES.HISTORICAL_REPLAY,
+    );
     expect(response.plan.historicalLegalBasis).toBe(true);
   });
 
@@ -500,8 +529,12 @@ describe("ReassessmentPlanService.preview", () => {
       },
     });
     const empty = harness({
-      previousRules: [{ assessmentRuleId: "RETIRED", assessmentRuleVersion: "1" }],
-      targetCatalog: [{ assessmentRuleId: "R1", assessmentRuleVersion: "1", ordinal: 0 }],
+      previousRules: [
+        { assessmentRuleId: "RETIRED", assessmentRuleVersion: "1" },
+      ],
+      targetCatalog: [
+        { assessmentRuleId: "R1", assessmentRuleVersion: "1", ordinal: 0 },
+      ],
     });
     await expect(preview(empty.service)).rejects.toMatchObject({ status: 422 });
   });
@@ -509,7 +542,9 @@ describe("ReassessmentPlanService.preview", () => {
   it("persists exactly the returned payload under a digest that covers it, valid for 30 minutes", async () => {
     const { service, planCreate } = harness();
     const response = await preview(service);
-    expect(reassessmentPlanPayloadSchema.safeParse(response.plan).success).toBe(true);
+    expect(reassessmentPlanPayloadSchema.safeParse(response.plan).success).toBe(
+      true,
+    );
     expect(response.plan.legalEvaluationDate).toBe("2026-12-13");
     expect(response.planDigest).toBe(
       `sha256:${sha256Hex(canonicalJson(response.plan))}`,

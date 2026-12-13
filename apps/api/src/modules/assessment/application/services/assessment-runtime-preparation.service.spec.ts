@@ -181,7 +181,10 @@ describe("Reassessment legal admission", () => {
     } as unknown as Prisma.TransactionClient;
     return { tx, create };
   };
-  const serviceWith = (admitInTx: jest.Mock, allowHistoricalPinInTx = jest.fn()) =>
+  const serviceWith = (
+    admitInTx: jest.Mock,
+    allowHistoricalPinInTx = jest.fn(),
+  ) =>
     new AssessmentRuntimePreparation(
       {} as never,
       {} as never,

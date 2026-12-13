@@ -85,11 +85,17 @@ describe("ReassessmentLineageService", () => {
 
   it("returns the origin of an owned target and null when there is none", async () => {
     const { service, prisma } = harness(true);
-    await expect(service.getOrigin("target-1", "owner", "cid")).resolves.toMatchObject({
+    await expect(
+      service.getOrigin("target-1", "owner", "cid"),
+    ).resolves.toMatchObject({
       baseAssessmentId: "base-1",
     });
-    prisma.assessmentReassessment.findUnique.mockResolvedValueOnce(null as never);
-    await expect(service.getOrigin("plain", "owner", "cid")).resolves.toBeNull();
+    prisma.assessmentReassessment.findUnique.mockResolvedValueOnce(
+      null as never,
+    );
+    await expect(
+      service.getOrigin("plain", "owner", "cid"),
+    ).resolves.toBeNull();
   });
 
   it("lists the re-confirmation hints of an owned target and hides them from others", async () => {

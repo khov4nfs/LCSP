@@ -134,7 +134,9 @@ export class ReassessmentConfirmService {
     const { plan, payload } = await this.loadValidatedPlan(input);
     const acknowledged = new Set(input.request.acknowledgedUnmappedRuleIds);
     if (
-      payload.unmappedRules.some((rule) => !acknowledged.has(rule.assessmentRuleId))
+      payload.unmappedRules.some(
+        (rule) => !acknowledged.has(rule.assessmentRuleId),
+      )
     ) {
       throw problemException(
         REASSESSMENT_ERROR_CODES.UNMAPPED_RULES_NOT_ACKNOWLEDGED,
@@ -195,7 +197,7 @@ export class ReassessmentConfirmService {
         targetAssessmentId: true,
         failureCode: true,
       },
-    }) as Promise<ExistingReassessment | null>;
+    });
   }
 
   /**
@@ -492,7 +494,7 @@ export class ReassessmentConfirmService {
           repositoryFullName: source.repositoryFullName,
           defaultBranch: source.defaultBranch,
           permissions: source.permissions ?? {},
-          status: REPOSITORY_CONNECTION_STATUSES.active as RepositoryConnectionStatus,
+          status: REPOSITORY_CONNECTION_STATUSES.active,
         },
       });
     }
@@ -511,8 +513,7 @@ export class ReassessmentConfirmService {
     }> = [];
     for (const [index, repository] of payload.repositories.entries()) {
       const basePin = pinBySnapshot.get(repository.baseRepositorySnapshotId);
-      const connectionId =
-        basePin && connectionMap.get(basePin.connectionId);
+      const connectionId = basePin && connectionMap.get(basePin.connectionId);
       if (!basePin || !connectionId) {
         throw problemException(
           REASSESSMENT_ERROR_CODES.REPOSITORY_ACCESS_LOST,
@@ -555,7 +556,7 @@ export class ReassessmentConfirmService {
         targetSnapshotId: snapshotId,
         previousCommit: repository.previousCommit,
         targetCommit: repository.targetCommit,
-        selectorType: repository.selectorType as ReassessmentSelectorType,
+        selectorType: repository.selectorType,
         changed: repository.changed,
       });
     }
@@ -773,7 +774,8 @@ export class ReassessmentConfirmService {
       );
     } catch (error: unknown) {
       if (isTransient(error)) throw error;
-      const failureCode = problemCodeOf(error) ?? "REASSESSMENT_AUDIT_START_FAILED";
+      const failureCode =
+        problemCodeOf(error) ?? "REASSESSMENT_AUDIT_START_FAILED";
       await this.prisma.assessmentReassessment.update({
         where: { id: reassessmentId },
         data: { status: REASSESSMENT_STATUSES.FAILED, failureCode },
