@@ -122,6 +122,16 @@ const BAR_CASES = [
     message: "bar.needsAttention",
     action: null,
     refresh: true,
+    reassess: true,
+    spinner: false,
+  },
+  {
+    row: "R135b FAILED lifecycle",
+    options: { lifecycle: LIFE.FAILED, execution: EXEC.FAILED },
+    message: "bar.failed",
+    action: null,
+    refresh: true,
+    reassess: true,
     spinner: false,
   },
 ] as const;
@@ -155,6 +165,15 @@ for (const locale of ["en", "vi"] as const) {
           (button) => button.textContent?.trim() === t(locale, "bar.refresh"),
         );
         assert.equal(Boolean(refresh), "refresh" in c);
+        // Reassess is offered only once the assessment itself is terminal; ACTIVE + failed execution is still reconcilable.
+        const reassess = view.querySelector('[data-report-action="reassess"]');
+        assert.equal(Boolean(reassess), "reassess" in c);
+        if (reassess) {
+          assert.equal(
+            reassess.getAttribute("href"),
+            `/assessments/${ASSESSMENT_ID}/reassess`,
+          );
+        }
         if (refresh) {
           click(refresh);
           assert.equal(refreshes.length, 1);

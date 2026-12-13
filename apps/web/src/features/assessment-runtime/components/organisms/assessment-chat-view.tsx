@@ -30,6 +30,8 @@ import {
   CUSTOMER_ASSESSMENT_STATES,
   RUN_IN_PROGRESS_STATES,
 } from "../../config/customer-assessment-states";
+import { canOfferReassessOnAssessmentPage } from "@/features/assessment-reassessment/utils/reassessment-eligibility";
+import { ReassessLink } from "../molecules/assessment-report-actions";
 import { copy } from "../../utils/conversation-copy";
 import { customerAssessmentState } from "../../utils/customer-assessment-state";
 import { summarizePreviousResults } from "../../utils/previous-result";
@@ -405,24 +407,40 @@ export function AssessmentChatView({
         // How: Always pass runtimeControls in header actions across all tabs (paired with "Audit selected rules" on Overview) and remove duplicate banner controls.
         // Invariant: One authoritative Pause/Resume control lives in the workspace header whenever the backend runtime permits pausing or resuming.
         actions={
-          !isCustomerSelected ? (
-            runtimeControls
-          ) : activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
-            <>
-              {runtimeControls}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)}
-              >
-                {resolveAppMessage(
-                  "pages.assessmentWorkspace.overview.auditSelectedRules",
-                )}
-              </Button>
-            </>
-          ) : (
-            runtimeControls
-          )
+          <>
+            {!isCustomerSelected ? (
+              runtimeControls
+            ) : activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
+              <>
+                {runtimeControls}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)}
+                >
+                  {resolveAppMessage(
+                    "pages.assessmentWorkspace.overview.auditSelectedRules",
+                  )}
+                </Button>
+              </>
+            ) : (
+              runtimeControls
+            )}
+            {/* Reassess on every tab: a customer-selected assessment stays active between rule runs, so it would
+                otherwise never offer a rerun on a new commit or legal version. The Report tab already shows it
+                for a finished assessment, so it is not repeated there. */}
+            {canOfferReassessOnAssessmentPage({
+              lifecycleState: assessment.lifecycle.state,
+              customerSelected: isCustomerSelected,
+              latestRunStatus,
+            }) &&
+            !(
+              activeTab === ASSESSMENT_WORKSPACE_TABS.report &&
+              assessment.lifecycle.state === ASSESSMENT_LIFECYCLE_STATES.COMPLETE
+            ) ? (
+              <ReassessLink assessmentId={assessmentId} />
+            ) : null}
+          </>
         }
         banner={
           // Keep the shared assessment summary above every tab without duplicating header runtime controls.

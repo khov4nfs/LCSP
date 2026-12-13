@@ -52,6 +52,7 @@ import { AssessmentRuntimeEventService } from "../../platform/runtime-events/ass
 import { AuditModule } from "../audit/audit.module.js";
 import { BillingModule } from "../billing/billing.module.js";
 import { ComplianceRuleSetModule } from "../compliance-rule-set/compliance-rule-set.module.js";
+import { GitHubIntegrationModule } from "../github-integration/github-integration.module.js";
 import { LegalSourceModule } from "../legal-source/legal-source.module.js";
 import { NotificationsModule } from "../notifications/notifications.module.js";
 import { AcceptAssessmentEvidenceHandler } from "./application/commands/accept-assessment-evidence/accept-assessment-evidence.handler.js";
@@ -95,6 +96,12 @@ import { AssessmentRepositoryProfileService } from "./application/services/asses
 import { AssessmentRuleAuditService } from "./application/services/assessment-rule-audit.service.js";
 import { AssessmentRuntimeAuthority } from "./application/services/assessment-runtime-authority.service.js";
 import { AssessmentRuntimePreparation } from "./application/services/assessment-runtime-preparation.service.js";
+import { RuleSetAdmissionService } from "./application/services/rule-set-admission.service.js";
+import { ReassessmentConfirmService } from "./application/services/reassessment-confirm.service.js";
+import { ReassessmentLineageService } from "./application/services/reassessment-lineage.service.js";
+import { ReassessmentOptionsService } from "./application/services/reassessment-options.service.js";
+import { ReassessmentPlanService } from "./application/services/reassessment-plan.service.js";
+import { AssessmentReassessmentController } from "./presentation/http/assessment-reassessment.controller.js";
 import { PrismaAssessmentBillingRetention } from "./infrastructure/billing/prisma-assessment-billing-retention.js";
 import { AssessmentCaseSupport } from "./infrastructure/persistence/assessment-case-support.service.js";
 import { PrismaAssessmentRepository } from "./infrastructure/persistence/prisma-assessment.repository.js";
@@ -114,6 +121,7 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AuditModule,
     BillingModule,
     ComplianceRuleSetModule,
+    GitHubIntegrationModule,
     LegalSourceModule,
     NotificationsModule,
     StorageModule,
@@ -127,6 +135,7 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AdminAssessmentBudgetController,
     AssessmentController,
     AssessmentRuleAuditController,
+    AssessmentReassessmentController,
     WorkspaceRuntimeEventsController,
     AssessmentDomainController,
     AssessmentHumanResolutionController,
@@ -150,6 +159,11 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentLifecycleCoordinator,
     AssessmentEventAppender,
     AssessmentRuntimeAuthority,
+    RuleSetAdmissionService,
+    ReassessmentPlanService,
+    ReassessmentConfirmService,
+    ReassessmentLineageService,
+    ReassessmentOptionsService,
     AssessmentRuntimePreparation,
     AssessmentRuleAuditService,
     AssessmentCaseSupport,

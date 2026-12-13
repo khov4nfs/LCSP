@@ -1,7 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import {
+  MoreHorizontalIcon,
+  PencilIcon,
+  RefreshCwIcon,
+  Trash2Icon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +16,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { reassessmentHref } from "@/features/assessment-reassessment/utils/reassessment-href";
+import { isReassessableLifecycle } from "@/features/assessment-reassessment/utils/reassessment-eligibility";
 import { DeleteAssessmentDialog } from "@/features/workspace/components/molecules/delete-assessment-dialog";
 import { RenameAssessmentDialog } from "@/features/workspace/components/molecules/rename-assessment-dialog";
 import { resolveAppMessage } from "@/lib/i18n";
@@ -17,6 +25,10 @@ import { resolveAppMessage } from "@/lib/i18n";
 type AssessmentRowActionsProps = {
   assessmentId: string;
   assessmentName: string;
+  /** Used to offer Reassess only once the assessment itself has ended. */
+  lifecycleState?: string | null;
+  /** The repository has a newer commit than the one assessed; Reassess then opens on the newest commit. */
+  hasNewerCommit?: boolean;
 };
 
 /**
@@ -41,6 +53,8 @@ type AssessmentRowActionsProps = {
 export function AssessmentRowActions({
   assessmentId,
   assessmentName,
+  lifecycleState,
+  hasNewerCommit = false,
 }: AssessmentRowActionsProps) {
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -65,6 +79,21 @@ export function AssessmentRowActions({
           align="end"
           className="w-44 min-w-44 rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg"
         >
+          {isReassessableLifecycle(lifecycleState) ? (
+            <DropdownMenuItem
+              render={
+                <Link
+                  href={reassessmentHref(assessmentId, {
+                    latestCode: hasNewerCommit,
+                  })}
+                />
+              }
+              data-row-action="reassess"
+            >
+              <RefreshCwIcon />
+              {resolveAppMessage("assessment.reassessment.action.open")}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem onClick={() => setRenameOpen(true)}>
             <PencilIcon />
             {resolveAppMessage("pages.appShell.assessmentActions.rename")}

@@ -8,6 +8,8 @@ export type FormTextFieldProps<T extends FieldValues> = {
   labelKey: MessageKey;
   descriptionKey?: MessageKey;
   autoComplete?: string;
+  /** Example text shown inside an empty field. */
+  placeholderKey?: MessageKey;
   type?: HTMLInputTypeAttribute;
   inputClassName?: string;
   actions?: ReactNode;

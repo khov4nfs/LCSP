@@ -12,9 +12,6 @@ import { REPOSITORY_SET_ERROR_CODES } from "@lcsp/contracts/assessment-domain";
 import {
   GITHUB_INTEGRATION_ERROR_CODES,
   GITHUB_INTEGRATION_EVENT_TYPES,
-  GITHUB_CREDENTIAL_ERROR_CODES,
-  GITHUB_CREDENTIAL_OPERATIONS,
-  REPOSITORY_AUTHENTICATION_MODES,
   REPOSITORY_CONNECTION_STATUSES,
   repositorySourcePathPrefixSchema,
 } from "@lcsp/contracts/github-integration";
@@ -47,11 +44,10 @@ import {
   REPOSITORY_PROVIDER_REGISTRY,
   type RepositoryProviderRegistry,
 } from "../../ports/github-repository-provider.port.js";
-import type { CredentialLease } from "../../security/credential-lease.js";
 import {
-  providerFailureCategory,
-  providerFailureStatus,
-} from "../github-cli-connect.support.js";
+  RepositoryRevisionResolver,
+  RevisionResolutionFailure,
+} from "../../services/repository-revision-resolver.service.js";
 
 /**
  * Resolves an authorized Git revision to an immutable commit and persists an assessment-bound repository snapshot plus outbox/audit evidence.
@@ -59,6 +55,7 @@ import {
 @CommandHandler(PinSnapshotCommand)
 export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
   private readonly logger = new Logger(PinSnapshotHandler.name);
+  private readonly revisionResolver: RepositoryRevisionResolver;
 
   /**
    * Creates the snapshot handler with connection/snapshot persistence, GitHub resolution, assessment lookup, and audit dependencies.
@@ -78,8 +75,14 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
     private readonly prisma: PrismaService,
     private readonly auditWriter: AuditWriterService,
     @Inject(REPOSITORY_PROVIDER_REGISTRY)
-    private readonly providerRegistry: RepositoryProviderRegistry,
-  ) {}
+    providerRegistry: RepositoryProviderRegistry,
+  ) {
+    this.revisionResolver = new RepositoryRevisionResolver(
+      credentialResolver,
+      providerRegistry,
+      connectionRepository,
+    );
+  }
 
   /**
    * Business purpose: Pin the customer's authorized repository revision and source directory as immutable assessment inputs.
@@ -314,6 +317,19 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
     };
   }
 
+  /**
+   * Business purpose: Resolve the customer's selected revision to an immutable commit through the shared provider boundary while keeping pin attempts auditable.
+   * Business rules:
+   * - Provider and credential rules live in the shared resolver; this handler only adds the denial audit and the established problem mapping.
+   * - Every refusal is audited before the problem is thrown.
+   * Execution flow:
+   * 1. Ask the resolver for the commit.
+   * 2. On refusal write the denial audit with the reason code, then throw the established problem with its status.
+   * Failure cases:
+   * - Refusals become problems carrying the resolver's reason code and HTTP status; unknown errors propagate.
+   * Side effects:
+   * - Calls the provider via the resolver and writes a denial audit event on refusal.
+   */
   private async resolveCommit(
     command: PinSnapshotCommand,
     connection: NonNullable<
@@ -321,109 +337,23 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
     >,
     revision: string,
   ): Promise<GitHubResolvedCommit> {
-    switch (connection.authenticationMode) {
-      case REPOSITORY_AUTHENTICATION_MODES.githubApp: {
-        // Retired GitHub App connections are no longer resolvable; fail clearly.
-        await this.auditDenied(
-          command,
-          GITHUB_INTEGRATION_ERROR_CODES.repositoryAuthenticationModeUnsupported,
-        );
-        throw problemException(
-          GITHUB_INTEGRATION_ERROR_CODES.repositoryAuthenticationModeUnsupported,
-          command.correlationId,
-          { status: HttpStatus.CONFLICT },
-        );
-      }
-
-      case REPOSITORY_AUTHENTICATION_MODES.githubCliCredential:
-      case REPOSITORY_AUTHENTICATION_MODES.gitlabCliCredential:
-      case REPOSITORY_AUTHENTICATION_MODES.bitbucketCliCredential:
-      case REPOSITORY_AUTHENTICATION_MODES.azureDevOpsCliCredential:
-        if (
-          connection.installationIdOrNull !== null ||
-          connection.providerCredentialId == null
-        ) {
-          return this.failClosedMode(command);
-        }
-        return this.resolveCliCommit(command, connection, revision);
-
-      default:
-        return this.failClosedMode(command);
-    }
-  }
-
-  /**
-   * Business purpose: Resolve a mutable user-selected revision through the provider bound to the repository connection.
-   * Business rules:
-   * - Only the registered provider for the connection may run.
-   * - Only the connection's current authorized credential lease may be used.
-   * Execution flow:
-   * 1. Resolve the provider adapter before acquiring the bound credential lease.
-   * 2. Request commit resolution, classify safe failures, and dispose the lease.
-   * Failure cases:
-   * - Disabled, stale, expired, unauthorized, timed-out, or malformed provider operations become established API problems.
-   * - Only authoritative invalid-credential evidence changes credential state.
-   * Side effects:
-   * - May call the provider, mark the exact lease version invalid on typed evidence, and write a denial audit event.
-   */
-  private async resolveCliCommit(
-    command: PinSnapshotCommand,
-    connection: NonNullable<
-      Awaited<ReturnType<RepositoryConnectionRepository["findById"]>>
-    >,
-    revision: string,
-  ): Promise<GitHubResolvedCommit> {
-    let lease: CredentialLease | undefined;
     try {
-      const provider = this.providerRegistry.get(connection.provider);
-      lease = await this.credentialResolver.resolveForConnection(
-        {
-          actorId: command.actorId,
-          userId: command.actorId,
-          assessmentId: command.assessmentId,
-          operation: GITHUB_CREDENTIAL_OPERATIONS.pinSnapshot,
-          correlationId: command.correlationId,
-        },
-        connection.id,
-        connection.repositoryFullName,
-      );
-      return await provider.resolveCommit(
-        lease,
-        connection.repositoryFullName,
+      return await this.revisionResolver.resolve({
+        connection,
+        actorId: command.actorId,
+        assessmentId: command.assessmentId,
+        correlationId: command.correlationId,
         revision,
-        connection.repositoryId,
-      );
-    } catch (error: unknown) {
-      const category = providerFailureCategory(error);
-      if (
-        lease &&
-        category === GITHUB_CREDENTIAL_ERROR_CODES.credentialInvalid
-      ) {
-        await this.credentialResolver.markInvalid(
-          connection.id,
-          lease.credentialVersion,
-          category,
-        );
-      }
-      await this.auditDenied(command, category);
-      throw problemException(category, command.correlationId, {
-        status: providerFailureStatus(category),
       });
-    } finally {
-      lease?.dispose();
+    } catch (error: unknown) {
+      if (error instanceof RevisionResolutionFailure) {
+        await this.auditDenied(command, error.reasonCode);
+        throw problemException(error.reasonCode, command.correlationId, {
+          status: error.status,
+        });
+      }
+      throw error;
     }
-  }
-
-  private async failClosedMode(command: PinSnapshotCommand): Promise<never> {
-    await this.auditDenied(
-      command,
-      GITHUB_INTEGRATION_ERROR_CODES.connectionNotFound,
-    );
-    throw problemException(
-      GITHUB_INTEGRATION_ERROR_CODES.connectionNotFound,
-      command.correlationId,
-      { status: HttpStatus.NOT_FOUND },
-    );
   }
 
   /**

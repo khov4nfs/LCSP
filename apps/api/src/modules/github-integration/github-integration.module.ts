@@ -77,6 +77,7 @@ import { PrismaModule } from "../../infrastructure/prisma/prisma.module.js";
 import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { isExternalIdentitySchemaCompatible } from "./infrastructure/external-identity-schema.readiness.js";
 import { RuntimeHydrationTicketLifecycle } from "./application/services/runtime-hydration-ticket-lifecycle.service.js";
+import { RepositoryRevisionResolver } from "./application/services/repository-revision-resolver.service.js";
 import { FinalizeRuntimeHydrationTicketHandler } from "./application/commands/finalize-runtime-hydration-ticket/finalize-runtime-hydration-ticket.handler.js";
 import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/reconcile-runtime-hydration-ticket/reconcile-runtime-hydration-ticket.handler.js";
 
@@ -92,6 +93,7 @@ import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/r
   ],
   providers: [
     PinSnapshotHandler,
+    RepositoryRevisionResolver,
     StreamSnapshotArchiveHandler,
     RuntimeHydrationTicketLifecycle,
     FinalizeRuntimeHydrationTicketHandler,
@@ -309,5 +311,6 @@ import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/r
       useExisting: PrismaCredentialAuthorizationResolver,
     },
   ],
+  exports: [RepositoryRevisionResolver],
 })
 export class GitHubIntegrationModule {}
