@@ -57,6 +57,7 @@ export function ConversationCompletionTurn({
           <AssessmentReportActions
             assessmentId={turn.assessmentId}
             artifactId={turn.reportArtifactId}
+            reassessSupported
           />
         ) : null}
       </div>

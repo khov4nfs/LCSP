@@ -1,11 +1,14 @@
+import { resolveMessage } from "@lcsp/i18n";
 import {
   DownloadIcon,
   FileTextIcon,
+  RefreshCwIcon,
   ScrollTextIcon,
   ShieldCheckIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { getAppLocaleSnapshot } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { copy } from "../../utils/conversation-copy";
 
@@ -34,6 +37,7 @@ export function AssessmentReportActions({
   artifactId,
   pdfSupported = true,
   agentLogSupported = false,
+  reassessSupported = false,
   viewHref,
   className,
 }: {
@@ -42,6 +46,8 @@ export function AssessmentReportActions({
   pdfSupported?: boolean;
   /** Expose the structured agent execution log export beside report downloads in full report views. */
   agentLogSupported?: boolean;
+  /** Offer "Reassess" (a new assessment from this one). Only for finished assessments that have a report. */
+  reassessSupported?: boolean;
   /** Optional override so list/gallery callers can route to `?tab=report` instead of the standalone report route. */
   viewHref?: string;
   className?: string;
@@ -90,6 +96,16 @@ export function AssessmentReportActions({
       ) : null}
       {agentLogSupported ? (
         <AgentLogDownloadLink assessmentId={assessmentId} />
+      ) : null}
+      {reassessSupported ? (
+        <Link
+          href={`/assessments/${id}/reassess`}
+          className={buttonVariants({ size: "sm", variant: "outline" })}
+          data-report-action="reassess"
+        >
+          <RefreshCwIcon aria-hidden="true" />
+          {resolveMessage(getAppLocaleSnapshot(), "assessment.reassessment.action.open")}
+        </Link>
       ) : null}
     </div>
   );

@@ -11,14 +11,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { FormSelectFieldProps } from "@/components/types/form-select-field.types";
+import type {
+  FormSelectFieldProps,
+  FormSelectOption,
+} from "@/components/types/form-select-field.types";
 import { appLocale } from "@/lib/locale";
+
+/** Resolve an option's visible text: caller-supplied text wins, otherwise its message key in the active locale. */
+function optionLabel(option: FormSelectOption): string {
+  return "label" in option
+    ? option.label
+    : resolveMessage(appLocale, option.labelKey);
+}
 
 export function FormSelectField<T extends FieldValues>({
   name,
   id,
   labelKey,
   options,
+  placeholderKey,
 }: FormSelectFieldProps<T>) {
   const { control, formState } = useFormContext<T>();
 
@@ -36,7 +47,7 @@ export function FormSelectField<T extends FieldValues>({
             value={field.value}
             items={options.map((option) => ({
               value: option.value,
-              label: resolveMessage(appLocale, option.labelKey),
+              label: optionLabel(option),
             }))}
             onValueChange={field.onChange}
             disabled={formState.isSubmitting}
@@ -49,12 +60,18 @@ export function FormSelectField<T extends FieldValues>({
               aria-invalid={!!fieldState.error}
               aria-describedby={fieldState.error ? `${id}-error` : undefined}
             >
-              <SelectValue />
+              <SelectValue
+                placeholder={
+                  placeholderKey
+                    ? resolveMessage(appLocale, placeholderKey)
+                    : undefined
+                }
+              />
             </SelectTrigger>
             <SelectContent>
               {options.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  {resolveMessage(appLocale, option.labelKey)}
+                  {optionLabel(option)}
                 </SelectItem>
               ))}
             </SelectContent>

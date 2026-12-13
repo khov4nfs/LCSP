@@ -164,6 +164,7 @@ export function AssessmentInteractionBar({
               <AssessmentReportActions
                 assessmentId={assessment.assessment_id}
                 artifactId={report.artifactId}
+                reassessSupported
               />
             ) : null}
           </>

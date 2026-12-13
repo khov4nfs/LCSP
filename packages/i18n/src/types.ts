@@ -5965,6 +5965,152 @@ export type AssessmentMessages = {
     outcomeCompletedTitle: string;
     outcomeCompletedDescription: string;
   };
+  reassessment: {
+    action: { open: string };
+    page: {
+      title: string;
+      subtitle: string;
+      back: string;
+      loading: string;
+      loadFailed: string;
+      retry: string;
+      notEligibleTitle: string;
+      notEligibleBody: string;
+    };
+    base: {
+      heading: string;
+      ruleSet: string;
+      repository: string;
+      commit: string;
+    };
+    repositories: {
+      heading: string;
+      description: string;
+      sourceFolder: string;
+      keep: string;
+      keepHint: string;
+      branch: string;
+      branchHint: string;
+      commit: string;
+      commitHint: string;
+      ref: string;
+      refHint: string;
+      branchLabel: string;
+      commitLabel: string;
+      refLabel: string;
+      branchPlaceholder: string;
+      commitPlaceholder: string;
+      refPlaceholder: string;
+    };
+    legal: {
+      heading: string;
+      description: string;
+      same: string;
+      sameHint: string;
+      latest: string;
+      latestHint: string;
+      latestNone: string;
+      specific: string;
+      specificHint: string;
+      specificLabel: string;
+      specificPlaceholder: string;
+      specificNone: string;
+      supersededOn: string;
+    };
+    scope: {
+      heading: string;
+      description: string;
+      previous: string;
+      previousHint: string;
+      full: string;
+      fullHint: string;
+      custom: string;
+      customHint: string;
+      searchLabel: string;
+      searchPlaceholder: string;
+      selectedCount: string;
+      selectVisible: string;
+      clearAll: string;
+      noMatch: string;
+      listLabel: string;
+    };
+    context: {
+      heading: string;
+      description: string;
+      collect: string;
+      collectHint: string;
+      confirm: string;
+      confirmHint: string;
+    };
+    execution: { heading: string; full: string; fullHint: string };
+    actions: {
+      preview: string;
+      previewing: string;
+      edit: string;
+      confirm: string;
+      confirming: string;
+      openAssessment: string;
+    };
+    review: {
+      heading: string;
+      description: string;
+      repositoriesHeading: string;
+      changed: string;
+      unchanged: string;
+      previousCommit: string;
+      newCommit: string;
+      legalHeading: string;
+      ruleSet: string;
+      evaluationDate: string;
+      historicalTitle: string;
+      historicalBody: string;
+      scopeHeading: string;
+      ruleCount: string;
+      versionChanged: string;
+      fullRun: string;
+      unmappedHeading: string;
+      unmappedBody: string;
+      unmappedItem: string;
+      acknowledgeAll: string;
+      contextHeading: string;
+      contextBody: string;
+      expires: string;
+    };
+    origin: {
+      heading: string;
+      description: string;
+      commitChange: string;
+      openOriginal: string;
+      historyHeading: string;
+      historyItem: string;
+      historyOpen: string;
+      triggers: {
+        MANUAL_RERUN: string;
+        MANUAL_CODE_REASSESSMENT: string;
+        MANUAL_LEGAL_REASSESSMENT: string;
+        MANUAL_CODE_AND_LEGAL_REASSESSMENT: string;
+      };
+    };
+    result: { failedTitle: string; failedBody: string };
+    errors: {
+      revisionRequired: string;
+      commitInvalid: string;
+      ruleSetRequired: string;
+      rulesRequired: string;
+      baseNotEligible: string;
+      accessLost: string;
+      revisionNotResolvable: string;
+      ruleSetNotAdmitted: string;
+      planExpired: string;
+      planNotFound: string;
+      planChanged: string;
+      unmappedNotAcknowledged: string;
+      conflict: string;
+      paymentRequired: string;
+      invalidRequest: string;
+      generic: string;
+    };
+  };
 };
 
 export type LocaleMessages = {

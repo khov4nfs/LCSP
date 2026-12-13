@@ -960,3 +960,23 @@ Expected: all green; the `rg` finds no TS enum/literal-union (Prisma `enum` bloc
 | 8 HTTP + BFF | Done | 5 API routes, 4 BFF route files (typecheck only), allowlist updated. |
 | 9 CONFIRM_PREVIOUS | Done (own design) | Earlier answers are never facts. Plan lists the base's accepted `HUMAN_PROVIDED` facts (with the interview use case/question) as `contextCandidates` inside the digest-bound plan; confirm stores them in `AssessmentReassessmentContextCandidate` (inert, unique per source fact, cascade with the reassessment); `GET .../reassessment-context-candidates` returns them. The Root/DeepAgents are unchanged and do not read them; the UI pre-fills the interview from them and the customer re-answers through the normal discovery path. Capped at 100, oldest first. |
 | 10 Gates | Done except environment | Green: `check:business-logic-docs`, `test:business-logic-docs`, `check:contracts`, `tsc` (api, web), full `apps/api/src` unit run (422 suites), contracts (341 tests). Failing for Windows/environment reasons only: `artifact-storage.service.spec` (EPERM fsync), `claim-file.spec` (no `deepagents/.venv`), `check:imports`/`check:architecture` (EPERM `.pytest_cache`). `graphify` not installed. |
+
+---
+
+## Frontend (added after the backend; own design, no Figma)
+
+**Entry point.** A "Reassess" button next to the other report actions (`AssessmentReportActions`, opt-in prop `reassessSupported`) on the report page, the completed-assessment bar and the completion message. It links to `/assessments/:id/reassess`.
+
+**Backend addition for the UI.** `GET /assessments/:id/reassessment-options` (+ BFF route, route allowlist, `reassessmentOptionsSchema`): the base's repositories (short commit, original branch), base/current rule set labels, only historical rule sets that pass admission for historical replay (max 20), the base catalog and the previous selection. The form therefore never offers a choice the preview would refuse for policy reasons.
+
+**Screens** (`apps/web/src/features/assessment-reassessment`, Atomic Design under `components/{molecules,organisms}`, schemas in `schemas/`, config in `config/`, TanStack Query in `lib/api/reassessment-queries.ts`):
+1. *Configure* (react-hook-form + zod): original assessment summary; per repository "keep previous commit / latest of a branch / specific commit / tag"; legal version "keep / latest approved / earlier version"; scope "rules assessed before / all rules / choose again" (searchable checklist); business context "collect again / review earlier answers"; run type shown as information (always a full run). Defaults reassess exactly what was assessed before.
+2. *Review*: commits before/after with a changed badge, legal version and evaluation date, a warning when the legal basis is an earlier version, rule count, unmapped rules named with a required acknowledgement, expiry time. If the plan can no longer be confirmed (expired/changed/used) the start button is replaced by "preview again".
+3. *Result*: success opens the new assessment; "created but could not start" is explained with a link to open it.
+4. *Lineage on the report*: an origin banner on a reassessment's report (reason, date, changed commits, historical-basis warning, link to the original) and a history list on the original report (every reassessment made from it).
+
+**Shared molecules added/extended** (domain-neutral): `FormRadioField` (new), `FormSelectField` (optional resolved `label`, `placeholderKey`), `FormTextField` (`placeholderKey`).
+
+**Copy.** All text is `assessment.reassessment.*` keys in `@lcsp/i18n` (en + vi); no codes, UUIDs, digests or enum names are shown.
+
+**Verification.** `tsc` (web), eslint on the new files, `check:business-logic-docs` (0 missing), 10 util/schema tests + 11 jsdom flow tests + 6 lineage/button tests, plus the 10 related existing web test files (103/104 pass; the 1 failure is `AssessmentWorkspaceReportPanel` missing a `QueryClientProvider` in a file this work does not touch). **Not verified:** real-browser layout/visual check and an end-to-end run against a live API with a finished assessment.

@@ -19,6 +19,7 @@ export function FormTextField<T extends FieldValues>({
   labelKey,
   descriptionKey,
   autoComplete,
+  placeholderKey,
   type = "text",
   inputClassName,
   actions,
@@ -49,6 +50,9 @@ export function FormTextField<T extends FieldValues>({
             wrapActions && "min-w-[180px] basis-48 flex-1",
           )}
           autoComplete={autoComplete}
+          placeholder={
+            placeholderKey ? resolveMessage(appLocale, placeholderKey) : undefined
+          }
           disabled={formState.isSubmitting}
           aria-invalid={!!error}
           aria-describedby={
