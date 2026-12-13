@@ -411,6 +411,20 @@ def test_an_honest_abstention_is_submitted_with_its_gap_in_the_server_shape() ->
     assert criterion["references"] == [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}]
 
 
+def test_selected_decision_binds_direct_legal_ids_without_replacing_evidence() -> None:
+    client = _fake_client()
+    client.context.return_value["auditRequest"] = {
+        "requestId": "audit", "scopeMode": "SELECTED_RULES", "status": "RUNNING", "selectedRuleIds": ["ER-1"],
+    }
+    # The model confuses the provision locator with the top-level linkage.
+    # The selected rule supplies the linkage. The model's actual findings remain intact.
+    out = json.loads(_submit_tool(client).func(**_submit_args(legal_context_ids=["art-7::cl-4"])))
+    assert out["ok"] is True, out
+    decision = client.post_decision.call_args.args[0]["decision"]
+    assert decision["legalContextRefs"] == [{"legalContextId": "LR-1"}]
+    assert decision["criteria"][0]["references"] == [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}]
+
+
 def test_a_decided_criterion_never_carries_a_gap_key() -> None:
     client = _fake_client()
     met = {
