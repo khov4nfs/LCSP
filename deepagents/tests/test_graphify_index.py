@@ -30,6 +30,39 @@ def run(identity):
                           capture_output=True, text=True, check=False)
 
 
+def test_warmup_returns_before_shell_extractor_publishes(cache, tmp_path, monkeypatch):
+    from pathlib import Path
+    from time import monotonic, sleep
+
+    # Hold extraction behind a file gate to prove the launcher returns while
+    # the real shell build is pending. Then verify ordinary reuse succeeds.
+    release = tmp_path / "release"
+    extractor = graphify_index.graphify_extract_command
+    monkeypatch.setattr(
+        graphify_index, "graphify_extract_command",
+        lambda identity: f"while [ ! -f {shlex.quote(str(release))} ]; do sleep 0.05; done; {extractor(identity)}",
+    )
+
+    def execute(command, *, timeout):
+        if command.startswith("cat -- "):
+            return SimpleNamespace(exit_code=0, output="pin")
+        proc = subprocess.run(["bash", "-c", command], capture_output=True, text=True, timeout=2, check=False)
+        return SimpleNamespace(exit_code=proc.returncode, output=proc.stdout + proc.stderr)
+
+    try:
+        target = graphify_index.warm_graphify_index(SimpleNamespace(execute=execute), ("repository",))
+        assert not Path(target.identity.output_dir, "lcsp-graph.sha256").exists()
+    finally:
+        release.touch()
+    receipt = Path(target.identity.output_dir, "lcsp-graph.sha256")
+    deadline = monotonic() + 3
+    while not receipt.exists() and monotonic() < deadline:
+        sleep(0.05)
+    assert receipt.is_file()
+    assert run(target.identity).stdout.strip() == "LCSP_GRAPHIFY_REUSED"
+    assert cache.read_text().splitlines() == ["build"]
+
+
 def test_real_shell_reuses_verified_graph_and_rebuilds_corrupt_graph(cache):
     from pathlib import Path
 

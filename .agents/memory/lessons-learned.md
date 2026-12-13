@@ -998,3 +998,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Native PII redaction inserts unquoted text markers, which cannot replace JSON numeric values safely. Applying the generic card redactor first also bypassed a later numeric-field check. Basic keyword matching additionally masked harmless authentication descriptions.
 - **Resolution & Invariant**: Apply labelled/literal privacy rules first, then block supported unquoted numeric identity/account disclosures before generic card redaction. API projections quote numeric replacement markers while preserving source-string quoting. Require canonical Basic Base64 with a colon; handle Unicode escapes in named literals.
 - **Verification**: RED/GREEN tests cover order, native agent non-dispatch, JSON parsing, Unicode, and Basic prose. Native Root/Researcher, sync/async hooks, public exports and real Chromium PDF tests retain original source and integrity metadata.
+
+### [2026-12-13] [ASSESSMENT/GRAPHIFY-WARMUP] Keep optional indexing off the delegation path
+- **Context / Symptom**: A fresh production audit reached its first parallel research tasks after 4m08s; the Graphify cache receipt appeared after 3m21s.
+- **Root Cause**: Root prepared the graph synchronously before agent startup, and shared graph reads could wait behind the writer.
+- **Resolution & Invariant**: Hydrate and validate the pinned source first, start optional indexing in the sandbox, and fall back to native pinned source while the writer is busy. The graph remains eligible for retrieval only after integrity checks and checksum publication.
+- **Verification**: The Root boundary regression failed before the fix and passed after it. Real-shell tests held extraction open, verified immediate lookup fallback under the writer lock, and verified reuse after checksum publication. Production latency for this change is pending deployment.

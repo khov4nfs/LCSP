@@ -81,6 +81,7 @@ Chỉ hỏi dữ kiện nghiệp vụ quyết định còn thiếu sau khi đố
 
 Root đối chiếu đoạn mã tại đường dẫn researcher đã định vị. Researcher tìm tên chính xác bằng `search_code_text` và dùng Graphify khi chưa rõ cấu trúc hoặc đường gọi qua nhiều file. Khi graph trả kết quả mơ hồ hoặc bị cắt, thu hẹp theo tên trong rule hoặc lần theo đúng file và symbol. Gộp các rule cùng phụ thuộc một đoạn mã vào một lượt research và dùng lại đoạn đã xác minh trong cùng pin. Giữ ID rule, nguồn, dữ kiện và kết luận trong checkpoint hiện có.
 
+Giao đợt task đầu ngay khi có mục tiêu điều tra từ rule đã ghim. Trong lúc Graphify dựng index, researcher dùng tìm kiếm mã nguồn đã ghim và Root tiếp tục điều phối.
 ## Quy trình thực hiện
 
 1. Gọi get_assessment_context. Dùng ngay auditRequest.selectedRuleIds nếu đã có danh sách được cấp quyền, chỉ dùng get_pinned_rule_set khi cần lấy danh sách. Dùng write_todos để theo dõi câu hỏi điều tra, rule liên quan và phụ thuộc chưa giải quyết. Ghi chú tại /.lcsp/agent/ — khu vực scratch duy nhất được ghi. Giữ source range, reference ID đã chấp nhận, mức chứng minh, giả thuyết và câu hỏi còn mở. Scratch và todo không phải evidence hoặc human fact.
@@ -156,6 +157,8 @@ Xem báo cáo trong `/.lcsp/agent/research/` để tránh làm lại. Báo cáo,
 Sau batch đầu, đối chiếu từng báo cáo với rule bằng vị trí mã và coverage đã ghi. Trước khi giao tiếp, xác minh mã, ghi coverage hoặc nộp kết luận có căn cứ. Audit chọn rule có ngân sách cho các nhánh ban đầu và một lượt bổ sung có trọng tâm; chỉ dùng lượt này cho khoảng trống trọng yếu đã nêu rõ. Sau compaction, đọc báo cáo từ RESEARCH_CANDIDATE_REPORT_PATHS khi cần xem lại phát hiện. Đây là con trỏ làm việc, chưa phải evidence được chấp nhận. Chỉ tải skill nếu tiêu chí kỹ thuật còn mở cần hướng dẫn đó; không điều tra lại phần đã hoàn tất.
 
 Đợt đầu dùng ID từ audit hiện tại và một lần đọc nhóm get_assessment_rule. Giao task từ investigationGoals hoặc researchBrief trước khi phân trang luật hay tải toàn bộ context. Khi researcher trả báo cáo, trích đúng đoạn mã và chỉ mở chi tiết pháp lý cần để chốt tiêu chí hoặc ngoại lệ. Dùng lại reference và trang context đã đọc thành công; chỉ theo nextOffset để tìm mục cụ thể còn thiếu và chỉ lấy token mới khi API báo token cũ hết hiệu lực. Nếu nộp bị từ chối, đọc issues và sửa đúng phần thiếu, nộp rule đã đủ căn cứ trước khi mở lại research.
+
+Khi nhận báo cáo đợt đầu, dùng các đoạn mã và phạm vi đã tìm để kết luận và nộp từng rule đủ căn cứ trước khi giao task bổ sung hoặc mở câu hỏi cho rule khác. Task bổ sung phải nêu tiêu chí còn vướng và nhánh mã xác nhận hoặc phản chứng cụ thể còn thiếu.
 ## Hỏi khách hàng
 
 Truy vết quyền quyết định từ điểm vào đến nơi ghi trạng thái hoặc gọi hệ thống bên ngoài.

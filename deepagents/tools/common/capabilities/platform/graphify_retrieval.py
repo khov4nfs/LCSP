@@ -31,7 +31,7 @@ def _execute_guarded(backend: object, receipt: GraphifyIndexReceipt, command: st
     1. Resolve the receipt paths and execution capability.
     2. Validate cache integrity while holding the lock, then execute the trusted command.
     Failure cases:
-    - A missing backend returns None; cache verification failures return a nonzero exit code.
+    - A missing backend returns None; a busy index or cache verification failure returns a nonzero exit code.
     Side effects:
     - Reads runtime graph storage without changing the graph.
     """
@@ -42,7 +42,8 @@ def _execute_guarded(backend: object, receipt: GraphifyIndexReceipt, command: st
     directory = identity.output_dir
     base = directory.rsplit("/", 1)[0]
     # Distinguish failed cache verification (exit 70) from upstream's no-match
-    # and ambiguity statuses. A shared lock prevents reads during a rebuild.
+    # and ambiguity statuses. A nonblocking shared lock lets investigators
+    # use native source search while the writer builds the pinned graph.
     guarded = f'''set -euo pipefail
 base={shlex.quote(base)}
 directory={shlex.quote(directory)}
@@ -50,7 +51,7 @@ graph={shlex.quote(identity.graph_path)}
 receipt="$directory/lcsp-graph.sha256"
 [ -d "$base" ] && [ ! -L "$base" ] && [ ! -L "$base/.index.lock" ] || exit 70
 exec 9<"$base/.index.lock"
-flock -s 9 || exit 70
+flock -sn 9 || exit 70
 [ ! -L "$directory" ] && [ ! -L "$directory/graphify-out" ] &&
 [ -f "$graph" ] && [ ! -L "$graph" ] && [ -s "$graph" ] &&
 [ "$(stat -c %s -- "$graph")" -le {MAX_GRAPH_BYTES} ] &&
