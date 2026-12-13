@@ -239,16 +239,23 @@ def test_the_judge_receives_the_named_gap_and_may_accept_the_abstention() -> Non
     assert payload["proposedVerdict"]["compliance"] == "INSUFFICIENT_EVIDENCE"
 
 
-@pytest.mark.parametrize("issue_code", ["ABSTENTION_EVIDENCE_SETTLES_CRITERION", "ABSTENTION_ASK_CUSTOMER_FIRST"])
-def test_the_judge_can_refuse_an_abstention_that_is_not_honest(issue_code: str) -> None:
+@pytest.mark.parametrize(
+    ("issue_code", "reason"),
+    [
+        ("ABSTENTION_EVIDENCE_SETTLES_CRITERION", "The cited material already answers it."),
+        ("ABSTENTION_ASK_CUSTOMER_FIRST", "The intended workflow determines the criterion."),
+        ("ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED", "Check the registration of the cited runtime write fence."),
+    ],
+)
+def test_the_judge_can_refuse_an_abstention_that_is_not_honest(issue_code: str, reason: str) -> None:
     def judge(_payload: dict[str, Any]) -> dict[str, Any]:
-        return {"status": "CONTRADICTS", "issueCode": issue_code, "reason": "The cited material already answers it."}
+        return {"status": "CONTRADICTS", "issueCode": issue_code, "reason": reason}
 
     result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_undetermined()]), judge=judge)
 
     assert result.verified is False
     assert issue_code in result.issues
-    assert "The cited material already answers it." in result.repair_hints
+    assert reason in result.repair_hints
 
 
 def test_the_judge_is_not_asked_while_the_abstention_is_still_malformed() -> None:
@@ -552,6 +559,16 @@ def test_the_approved_runtime_prompts_carry_the_abstention_contract(name: str) -
 
     text = runtime_instruction(name)
     assert "NOT_DETERMINED" in text
+
+
+def test_abstention_requires_resolving_a_material_pinned_source_lead() -> None:
+    from runtime_instruction_bundle import runtime_instruction
+
+    root = runtime_instruction("assessment-root.system")
+    judge = runtime_instruction("assessment-root.semantic-verifier")
+    assert "one concrete, material source check" in root
+    assert "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED" in judge
+    assert "name the exact remaining check" in judge
 
 
 def test_the_semantic_judge_is_told_how_to_review_an_abstention() -> None:
