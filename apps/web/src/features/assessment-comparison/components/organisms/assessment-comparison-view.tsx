@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import type { AssessmentComparison } from "@lcsp/contracts/assessment-domain";
-import { ASSESSMENT_COMPARISON_ERROR_CODES } from "@lcsp/contracts/assessment-domain";
+import {
+  ASSESSMENT_COMPARISON_ERROR_CODES,
+  type AssessmentComparison,
+} from "@lcsp/contracts/assessment-domain";
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { WorkspaceScrollFrame } from "@/components/organisms/workspace-scroll-frame";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { ApiRequestError } from "@/lib/api/api-request";
 import { useAssessmentComparisonQuery } from "@/lib/api/assessment-comparison-queries";
 import { reassessmentCopy } from "@/features/assessment-reassessment/utils/reassessment-copy";
@@ -100,7 +104,7 @@ export function AssessmentComparisonView({
     <WorkspaceScrollFrame>
       <header className="space-y-3">
         <Link
-          href={"/assessments/" + encodeURIComponent(baseId) + "/report"}
+          href={`/assessments/${encodeURIComponent(baseId)}/report`}
           className={buttonVariants({ size: "sm", variant: "ghost" })}
         >
           <ArrowLeft aria-hidden="true" /> {copy("assessment.comparison.back")}
@@ -113,20 +117,26 @@ export function AssessmentComparisonView({
         </p>
       </header>
       {query.isPending ? (
-        <p role="status">{copy("assessment.comparison.loading")}</p>
+        <p
+          role="status"
+          className="flex items-center gap-2 text-sm text-muted-foreground"
+        >
+          <Spinner aria-hidden="true" />
+          {copy("assessment.comparison.loading")}
+        </p>
       ) : null}
       {query.isError ? (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-4"
+        <Alert
+          variant={unavailable ? "default" : "destructive"}
+          className="flex flex-wrap items-center justify-between gap-3"
         >
-          <p>
+          <AlertDescription>
             {copy(
               unavailable
                 ? "assessment.comparison.unavailable"
                 : "assessment.comparison.loadError",
             )}
-          </p>
+          </AlertDescription>
           {!unavailable ? (
             <Button
               variant="outline"
@@ -136,7 +146,7 @@ export function AssessmentComparisonView({
               {copy("assessment.comparison.retry")}
             </Button>
           ) : null}
-        </div>
+        </Alert>
       ) : null}
       {!query.isError && query.data ? (
         <AssessmentComparisonContent

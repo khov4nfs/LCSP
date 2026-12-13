@@ -379,7 +379,9 @@ const server = createServer(async (request, response) => {
       paymentCode,
       createdAt: createdAt.toISOString(),
       updatedAt: createdAt.toISOString(),
-      expiresAt: new Date(createdAt.getTime() + fixture.estimate.expiresInHours * 3_600_000).toISOString(),
+      expiresAt: new Date(
+        createdAt.getTime() + fixture.estimate.expiresInHours * 3_600_000,
+      ).toISOString(),
       paymentInstructions: {
         ...fixture.orderPrototype.paymentInstructions,
         paymentCode,

@@ -33,13 +33,8 @@
   "scope": {
     "equivalent": false,
     "sameRuleSet": false,
-    "onlyInBaseScope": [
-      "parent"
-    ],
-    "onlyInTargetScope": [
-      "child-a",
-      "child-b"
-    ]
+    "onlyInBaseScope": ["parent"],
+    "onlyInTargetScope": ["child-a", "child-b"]
   },
   "summary": {
     "commonRuleCount": 30,
@@ -69,14 +64,8 @@
       "MODEL": "UNKNOWN",
       "INSTRUCTION": "UNKNOWN"
     },
-    "changedFactors": [
-      "REPOSITORY",
-      "RULE_SET"
-    ],
-    "unknownFactors": [
-      "MODEL",
-      "INSTRUCTION"
-    ],
+    "changedFactors": ["REPOSITORY", "RULE_SET"],
+    "unknownFactors": ["MODEL", "INSTRUCTION"],
     "soleCandidate": null,
     "causeEstablished": false
   },

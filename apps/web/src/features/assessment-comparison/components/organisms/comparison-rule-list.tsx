@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { RuleComparison } from "@lcsp/contracts/assessment-domain";
 import { Button } from "@/components/ui/button";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { COMPARISON_RULES_PER_PAGE } from "../../config/comparison.config";
 import type { ComparisonCopy } from "../../types/comparison.types";
 import { splitGroupedRows } from "../../utils/comparison-view";
@@ -47,9 +48,11 @@ export function ComparisonRuleList({
           {items.slice(start, start + COMPARISON_RULES_PER_PAGE)}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          {copy("assessment.comparison.emptyRules")}
-        </p>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>{copy("assessment.comparison.emptyRules")}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       )}
       {pageCount > 1 ? (
         <nav

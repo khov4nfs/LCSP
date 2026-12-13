@@ -23,6 +23,21 @@ const comparison = assessmentComparisonSchema.parse(
 const copy: ComparisonCopy = (key, values) =>
   reassessmentCopy("en", key, values);
 
+test("composes comparison panels with the shared card primitives", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(AssessmentComparisonContent, {
+      comparison,
+      copy,
+      locale: "en",
+    }),
+  );
+  assert.match(markup, /data-slot="card"/u);
+  assert.match(markup, /data-slot="card-header"/u);
+  assert.match(markup, /data-slot="card-content"/u);
+  assert.match(markup, /<a\b[^>]*\bdownload=""/u);
+  assert.doesNotMatch(markup, /<a\b[^>]*\brole="button"/u);
+});
+
 test("shows both common-rule ratios, compound lineage and localized comparison limits", () => {
   const markup = renderToStaticMarkup(
     React.createElement(AssessmentComparisonContent, {

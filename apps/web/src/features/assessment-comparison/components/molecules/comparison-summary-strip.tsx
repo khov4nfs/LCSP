@@ -1,4 +1,6 @@
 import type { AssessmentComparison } from "@lcsp/contracts/assessment-domain";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import type { ComparisonCopy } from "../../types/comparison.types";
 
 // The summary shows all six outcomes even when their count is zero.
@@ -32,15 +34,12 @@ export function ComparisonSummaryStrip({
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
       {metrics.map(([label, value, tone]) => (
-        <div
-          key={label}
-          className="rounded-lg border border-border bg-card p-3"
-        >
+        <Card key={label} size="sm" className="gap-1 px-3">
           <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className={"mt-1 text-lg font-semibold tabular-nums " + tone}>
+          <dd className={cn("text-lg font-semibold tabular-nums", tone)}>
             {value}
           </dd>
-        </div>
+        </Card>
       ))}
     </dl>
   );

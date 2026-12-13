@@ -6,18 +6,14 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const { setAppLocale } = await import("../src/lib/locale.ts");
-const { LocaleProvider } = await import(
-  "../src/components/providers/locale-provider.tsx"
-);
-const { ReassessmentOriginBanner } = await import(
-  "../src/features/assessment-reassessment/components/molecules/reassessment-origin-banner.tsx"
-);
-const { ReassessmentHistoryList } = await import(
-  "../src/features/assessment-reassessment/components/molecules/reassessment-history-list.tsx"
-);
-const { AssessmentReportActions } = await import(
-  "../src/features/assessment-runtime/components/molecules/assessment-report-actions.tsx"
-);
+const { LocaleProvider } =
+  await import("../src/components/providers/locale-provider.tsx");
+const { ReassessmentOriginBanner } =
+  await import("../src/features/assessment-reassessment/components/molecules/reassessment-origin-banner.tsx");
+const { ReassessmentHistoryList } =
+  await import("../src/features/assessment-reassessment/components/molecules/reassessment-history-list.tsx");
+const { AssessmentReportActions } =
+  await import("../src/features/assessment-runtime/components/molecules/assessment-report-actions.tsx");
 
 const uuid = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -80,7 +76,9 @@ test("a reassessment's report says where it came from, what changed, and links t
   });
   try {
     const container = mount(
-      React.createElement(ReassessmentOriginBanner, { assessmentId: ASSESSMENT }),
+      React.createElement(ReassessmentOriginBanner, {
+        assessmentId: ASSESSMENT,
+      }),
     );
     await settle();
     const text = container.textContent ?? "";
@@ -107,11 +105,17 @@ test("a report built on an earlier legal version carries the warning that it is 
   });
   try {
     const container = mount(
-      React.createElement(ReassessmentOriginBanner, { assessmentId: ASSESSMENT }),
+      React.createElement(ReassessmentOriginBanner, {
+        assessmentId: ASSESSMENT,
+      }),
     );
     await settle();
     assert(container.textContent?.includes("Earlier legal version"));
-    assert(container.textContent?.includes("does not represent today's legal position"));
+    assert(
+      container.textContent?.includes(
+        "does not represent today's legal position",
+      ),
+    );
   } finally {
     restore();
   }
@@ -125,7 +129,9 @@ test("an assessment that is not a reassessment, or a failed lookup, shows no ban
     const { restore } = installFetch(routes);
     try {
       const container = mount(
-        React.createElement(ReassessmentOriginBanner, { assessmentId: ASSESSMENT }),
+        React.createElement(ReassessmentOriginBanner, {
+          assessmentId: ASSESSMENT,
+        }),
       );
       await settle();
       assert.equal(container.textContent, "");
@@ -138,8 +144,16 @@ test("an assessment that is not a reassessment, or a failed lookup, shows no ban
 test("the original report lists every reassessment made from it and opens each one", async () => {
   const { restore } = installFetch({
     [`GET /api/assessments/${BASE}/reassessments`]: [
-      entry({ reassessmentId: uuid(11), targetAssessmentId: uuid(21), triggerType: "MANUAL_RERUN" }),
-      entry({ reassessmentId: uuid(12), targetAssessmentId: uuid(22), triggerType: "MANUAL_LEGAL_REASSESSMENT" }),
+      entry({
+        reassessmentId: uuid(11),
+        targetAssessmentId: uuid(21),
+        triggerType: "MANUAL_RERUN",
+      }),
+      entry({
+        reassessmentId: uuid(12),
+        targetAssessmentId: uuid(22),
+        triggerType: "MANUAL_LEGAL_REASSESSMENT",
+      }),
       // A reassessment whose assessment no longer exists is not offered as a link.
       entry({ reassessmentId: uuid(13), targetAssessmentId: null }),
     ],
@@ -195,7 +209,10 @@ test("the reassess button appears beside the report actions only where it is sup
   const link = withButton.querySelector<HTMLAnchorElement>(
     '[data-report-action="reassess"]',
   );
-  assert.equal(link?.getAttribute("href"), `/assessments/${ASSESSMENT}/reassess`);
+  assert.equal(
+    link?.getAttribute("href"),
+    `/assessments/${ASSESSMENT}/reassess`,
+  );
   assert.equal(link?.textContent?.trim(), "Reassess");
 
   const without = mount(
