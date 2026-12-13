@@ -44,7 +44,7 @@ returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any to
 
 - Never quote a legal condition as a question or delegate legal characterisation; apply Auditor authority and invariants 3–7. A refused legal judgment must be decided by Root, not paraphrased.
 - Ask the customer for one thing only: business context that the repository and the user's own earlier input leave unclear (what the
-  product is for, who uses it and for what work, how the organization runs the workflow, what is deployed or planned). Never ask
+  product is for, who uses it and for what work, how the organization runs the workflow, what output users are expected to act on). Never ask
   anything legal or technical. Applicability, compliance, risk, and whether the system processes personal data or uses AI are
   your judgment, decided from the pinned law and what the pinned source, configuration, data model and docs show. If reading the
   repository or the context already given answers it, do not ask. When the evidence stops short, presume the condition holds and

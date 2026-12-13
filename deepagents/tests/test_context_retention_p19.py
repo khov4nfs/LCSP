@@ -3357,3 +3357,23 @@ def test_native_offload_recovery_accepts_results_evicted_under_the_legacy_root(t
     current_backend = CompositeBackend(default=fs, routes={}, artifacts_root="/.lcsp/agent")
     view = recover_authoritative_offloads([evicted], current_backend, artifacts_root="/.lcsp/agent")
     assert view[0].content == body
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_native_pii_redaction_keeps_governed_authority_recoverable(asynchronous):
+    from middleware.model_governance import _redacting_pii
+    from middleware.working_context_policy import recover_authoritative_offloads, stamp_authoritative_tool_result
+
+    body = json.dumps({"ok": True, "rules": [{"title": "Notify owner@example.com"}]})
+    original = ToolMessage(name="get_assessment_rule", tool_call_id="rule-1", content=body)
+    stamped = stamp_authoritative_tool_result(original, tool_name=original.name, tool_call_id=original.tool_call_id)
+    middleware = _redacting_pii("email")
+    state = {"messages": [AIMessage(content=""), stamped]}
+    update = (asyncio.run(middleware.abefore_model(state, None)) if asynchronous
+              else middleware.before_model(state, None))
+    redacted = update["messages"][-1]
+    assert "owner@example.com" not in redacted.content
+    assert recover_authoritative_offloads([redacted], object()) == [redacted]
+    forged = redacted.model_copy(update={"content": '{"ok": true, "rules": []}'})
+    with pytest.raises(AssertionError, match="AUTHORITY_OFFLOAD_IDENTITY_MISMATCH"):
+        recover_authoritative_offloads([forged], object())

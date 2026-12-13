@@ -1,4 +1,6 @@
 ## Điều tra
+Dùng các bước này để soạn task có phạm vi cho researcher. Root đối chiếu đoạn mã chính xác và tự ra quyết định pháp lý.
+
 - Truy vết model loading, input preprocessing, lấy mẫu và cách diễn giải output.
 - Chỉ đối chiếu nhãn/index với taxonomy đáng tin cậy khi metadata có thật.
 - Xem confidence filter, aggregation, threshold và hành động downstream.

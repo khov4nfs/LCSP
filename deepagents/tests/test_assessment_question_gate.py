@@ -91,8 +91,9 @@ def test_plain_business_facts_are_still_asked(question):
     "Hệ thống được triển khai cho những nhóm người dùng nào, ở nước nào?",
     "Which approval mode is currently configured in your live deployment?",
 ])
-def test_material_external_business_facts_remain_eligible(question):
-    assert _evaluate(question, PUBLIC_SERVICE).allow_hitl is True
+def test_actual_deployment_questions_are_outside_scope(question):
+    result = _evaluate(question, PUBLIC_SERVICE)
+    assert (result.allow_hitl, result.code) == (False, "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE")
 
 
 @pytest.mark.parametrize("question", [
@@ -100,5 +101,18 @@ def test_material_external_business_facts_remain_eligible(question):
     "Cung cấp toàn bộ hồ sơ",
 ])
 def test_bulk_external_document_requests_are_rejected(question):
+    result = _evaluate(question, PUBLIC_SERVICE)
+    assert (result.allow_hitl, result.code) == (False, "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE")
+
+
+@pytest.mark.parametrize("question", [
+    "Hệ thống AI hiện có được dùng trong công việc của cơ quan nhà nước hoặc để cung cấp dịch vụ công cho người dân, doanh nghiệp không?",
+    "Trong hoạt động hiện tại, tổ chức được đánh giá có sử dụng không gian mạng và có thông tin tài khoản số của chính tổ chức không?",
+    "Hiện tại, hệ thống AI/dịch vụ đang được đánh giá có xử lý dữ liệu cá nhân không?",
+    "Which incidents has your organization already reported?",
+    "What did the notice issued to customers say?",
+    "Nội dung văn bản đã ban hành là gì?",
+])
+def test_live_operational_questions_are_outside_scope(question):
     result = _evaluate(question, PUBLIC_SERVICE)
     assert (result.allow_hitl, result.code) == (False, "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE")

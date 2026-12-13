@@ -148,6 +148,27 @@ def stamp_authoritative_tool_result(result: Any, *, tool_name: str, tool_call_id
     return result.model_copy(update={"artifact": artifact})
 
 
+def bind_authority_redaction(original: Any, redacted: Any) -> Any:
+    """Business purpose: Bind compaction to a governed result after native privacy redaction.
+
+    Business rules:
+    - Only the trusted privacy middleware may call this with its own output.
+    - Existing receipts must still match the exact original inline body.
+    Execution flow:
+    1. Match the tool identity and original receipt before rebinding the redacted JSON.
+    Failure cases:
+    - Offloaded, modified or unrecognized inputs retain the previous fail-closed behavior.
+    Side effects:
+    - Returns a message copy without reading or writing stored authority.
+    """
+    # A damaged receipt or an eviction notice must never be blessed by a later redaction.
+    if (original is redacted or not isinstance(original, ToolMessage) or not isinstance(redacted, ToolMessage)
+            or not isinstance(original.artifact, Mapping) or not isinstance(original.content, str)
+            or original.artifact.get(_AUTHORITY_RECEIPT) != hashlib.sha256(original.content.encode("utf-8")).hexdigest()):
+        return redacted
+    return stamp_authoritative_tool_result(redacted, tool_name=original.name, tool_call_id=original.tool_call_id)
+
+
 def _authority_recovery_path(message: Any, backend: Any, *, artifacts_root: str | None = None) -> tuple[str, str] | None:
     """Business purpose: Locate only a native-evicted governed response with a checkpointed digest.
 
@@ -176,7 +197,7 @@ def _authority_recovery_path(message: Any, backend: Any, *, artifacts_root: str 
     root = artifacts_root if artifacts_root is not None else (backend.artifacts_root if isinstance(backend, CompositeBackend) else "/")
     first_line = message.content.split("\n", 1)[0] if isinstance(message.content, str) else ""
     if not message.tool_call_id or not first_line.startswith(_NATIVE_EVICTION_PREFIX):
-        # Shape only (tool, content type/length, 80-char head): enough to tell which writer changed the bytes.
+        # Keep the failure diagnostic structural so it cannot disclose unredacted source text.
         raise AssertionError(
             f"AUTHORITY_OFFLOAD_IDENTITY_MISMATCH: not a native eviction notice tool={message.name} "
             f"content_type={type(message.content).__name__} content_len={len(message.content)} "

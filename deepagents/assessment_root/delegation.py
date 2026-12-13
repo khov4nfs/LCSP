@@ -24,7 +24,7 @@ from langchain.tools import ToolRuntime
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.errors import GraphRecursionError
-from langgraph.types import interrupt
+from langgraph.types import Command, interrupt
 from pydantic import Field
 
 from orchestration.workflow_monitor import delegation_observation, record_queue_wait
@@ -285,6 +285,36 @@ class DelegationMiddleware(AgentMiddleware):
         except Exception as error:  # reuse is optional; the report already reached the parent
             logger.warning("RESEARCH_WORKSPACE_WRITE_FAILED", error_type=type(error).__name__)
 
+    def _bind_completed_research(self, call, result):
+        """Business purpose: Identify a completed native repository research result for this audit.
+
+        Business rules:
+        - Only the successful native task response with its matching call ID can receive the receipt.
+        - The receipt authorizes reconciliation, never evidentiary or legal authority.
+        Execution flow:
+        1. Bind the result to the active audit request and preserve native artifact metadata.
+        Failure cases:
+        - Empty, mismatched or failed task results cannot authorize Root research verification.
+        Side effects:
+        - Replaces the message in a copied native graph update.
+        """
+        if not isinstance(result, Command) or not isinstance(result.update, dict):
+            return result
+        messages = result.update.get("messages") or []
+        if len(messages) != 1:
+            return result
+        message = messages[0]
+        if (not isinstance(message, ToolMessage) or message.tool_call_id != call["id"]
+                or message.status != "success" or not message.text.strip()):
+            return result
+        from dataclasses import replace
+
+        # The checkpoint may outlive an execution, so bind the receipt to the audit request.
+        scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
+        artifact = {**(message.artifact or {}), "lcsp_research_audit_request_id": scope}
+        marked = message.model_copy(update={"artifact": artifact, "name": "task"})
+        return replace(result, update={**result.update, "messages": [marked]})
+
     def wrap_model_call(self, request, handler):
         """Business purpose: Advertise delegation capacity before one synchronous model call.
 
@@ -335,7 +365,7 @@ class DelegationMiddleware(AgentMiddleware):
             except GraphRecursionError:
                 return self._runaway(request.tool_call)
             self._remember(request.tool_call, result)
-            return result
+            return self._bind_completed_research(request.tool_call, result)
 
     async def awrap_tool_call(self, request, handler):
         """Business purpose: Enforce quota around one asynchronous delegation.
@@ -359,7 +389,7 @@ class DelegationMiddleware(AgentMiddleware):
             except GraphRecursionError:
                 return self._runaway(request.tool_call)
             await asyncio.to_thread(self._remember, request.tool_call, result)
-            return result
+            return self._bind_completed_research(request.tool_call, result)
 
 
 class ResearcherDelegationMiddleware(DelegationMiddleware):

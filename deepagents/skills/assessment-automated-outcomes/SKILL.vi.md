@@ -4,6 +4,8 @@
 Khi rule được chọn liên quan quyết định tự động hoặc hậu quả có thể xác minh trong source.
 
 ## Điều tra
+Dùng các bước này để soạn task có phạm vi cho researcher. Root đối chiếu đoạn mã chính xác và tự ra quyết định pháp lý.
+
 - Truy vết input qua model/rule, ngưỡng quyết định, output và biện pháp được áp dụng.
 - Phân biệt gợi ý, cảnh báo với tác động tự động bắt buộc.
 - Kiểm tra đường human review, appeal, override và recovery qua caller thực sự.

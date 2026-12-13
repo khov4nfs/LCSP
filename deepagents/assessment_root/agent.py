@@ -53,6 +53,13 @@ ASSESSMENT_ARTIFACT_ROOT = "/.lcsp/agent"
 _GRAPH_TOOL_NAMES = {"search_code_graph", "trace_call_path", "search_code_text", "get_repository_architecture"}
 # Repository reads that touch no governed Root state.
 _PARALLEL_READ_TOOLS = _GRAPH_TOOL_NAMES | {"ls", "read_file", "glob", "grep"}
+# Researcher-only navigation is separate from Root's exact-source verification.
+_RESEARCHER_SEARCH_TOOLS = _GRAPH_TOOL_NAMES | {"ls", "glob", "grep"}
+_ROOT_RECONCILIATION_TOOLS = {
+    "read_file", "cite_repository_source", "cite_repository_document", "accept_case_fact",
+    "record_search_coverage", "submit_rule_decision", "open_human_request", "open_human_requests_batch",
+    "report_human_fact_unresolvable",
+}
 logger = get_logger(__name__)
 
 
@@ -180,8 +187,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
 
     trace_policy = TracePolicy(process_inputs=omit_payload, process_outputs=omit_payload)
 
-    def __init__(self, run: RootRun) -> None:
+    def __init__(self, run: RootRun, *, require_delegated_research: bool = False) -> None:
         self.run = run
+        self.require_delegated_research = require_delegated_research
         self._root_tools_lock = RLock()
         self._async_root_tools_lock = Lock()
         self._last_progress_sig: tuple[int, int, int, int, str] | None = None
@@ -263,6 +271,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - A new model turn may request at most one customer question, including batch and unresolvable-fact tools.
         - Reject the whole tool turn when it would ask multiple questions, request more researcher quota than the assessment holds or mix delegated research with other calls.
         - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
+        - In production, repository exploration belongs to researchers. Root reconciliation requires a completed task from this audit.
         Execution flow:
         1. Inspect the model response.
         2. Return tool feedback for a turn that violates the question, delegation or decision batch limits.
@@ -296,6 +305,27 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 ],
                 "jump_to": "model",
             }
+        if self.require_delegated_research and response.tool_calls:
+            scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
+            called = {call["name"] for call in response.tool_calls}
+            # Native result metadata survives the checkpoint and cannot be supplied through task prose.
+            has_report = any(
+                isinstance(message, ToolMessage) and message.name == "task" and message.status == "success"
+                and isinstance(message.artifact, dict)
+                and message.artifact.get("lcsp_research_audit_request_id") == scope
+                for message in state["messages"][:-1]
+            )
+            if called & _RESEARCHER_SEARCH_TOOLS or (called & _ROOT_RECONCILIATION_TOOLS and not has_report):
+                feedback = json.dumps({
+                    "ok": False,
+                    "code": "REPOSITORY_RESEARCH_REQUIRED",
+                    "hint": "Use task in its own turn for repository investigation. After its report, verify exact source ranges and make the legal decision yourself.",
+                })
+                return {
+                    "messages": [ToolMessage(content=feedback, tool_call_id=call["id"],
+                                             name=call["name"], status="error") for call in response.tool_calls],
+                    "jump_to": "model",
+                }
         # Do not let a co-issued finalization race a batch of rule decisions or
         # let one turn submit two contradictory revisions of the same rule.
         decisions = [call for call in response.tool_calls if call["name"] == "submit_rule_decision"]
@@ -533,6 +563,8 @@ def create_assessment_root_agent(
         from model_policy import resolve_agent_model
 
         model = resolve_agent_model(ASSESSMENT_ROOT_ROLE)
+    # Offline harnesses inject governance and retain their explicit comparison arms.
+    require_delegated_research = governance is None and delegation_enabled
     if governance is None:
         from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
         from middleware.usage_metering import AgentRoleMiddleware
@@ -603,9 +635,10 @@ def create_assessment_root_agent(
         "assessment_root": root_prompt,
         **({"repository_researcher": researcher_prompt} if delegation_enabled else {}),
     }
+    # The Root manifest must match its registered tools after researcher-only routing.
+    registered_root_tools = root_tools if require_delegated_research else [*root_tools, *tools]
     manifest_tools = [
-        *root_tools,
-        *tools,
+        *registered_root_tools,
         *(
             [SimpleNamespace(name="task", description=_ROOT_TOOL_DESCRIPTIONS["task"])]
             if delegation_enabled
@@ -675,7 +708,7 @@ def create_assessment_root_agent(
             model=model,
             backend=agent_backend,
             system_prompt=root_prompt,
-            tools=[*root_tools, *tools],
+            tools=registered_root_tools,
             # Evaluation changes only delegate availability; production keeps the existing default.
             subagents=[researcher_subagent(researcher_tools, middleware=researcher_middleware, locale=runtime_locale)]
             if delegation_enabled else [],
@@ -688,7 +721,7 @@ def create_assessment_root_agent(
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
                             receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
                             required_pins_provider=_summary_required_pins),
-                        AssessmentCompletionMiddleware(run),
+                        AssessmentCompletionMiddleware(run, require_delegated_research=require_delegated_research),
                         *middleware,
                         ApprovedInstructionMiddleware(["assessment-root.system", "runtime.response-language", "runtime.context-identifiers"],
                             root_phase_provider=lambda: run.instruction_phase,

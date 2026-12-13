@@ -841,7 +841,14 @@ def test_hitl_keeps_audit_judgments_with_root() -> None:
     fixture = Path(__file__).resolve().parents[1] / "evals/fixtures/audit_judgment_hitl_cases.json"
     for case in json.loads(fixture.read_text(encoding="utf-8")):
         question = case["question"]
-        allowed = case["allow_hitl"]
+        # Preserve the historical corpus and apply today's source-only scope
+        # to its three previously eligible live-deployment questions.
+        outside_source = question in {
+            "Which approval mode is currently configured in your live deployment?",
+            "Which backend does your gateway route to in the live deployment?",
+            "Hệ thống được triển khai cho những nhóm người dùng nào, ở nước nào?",
+        }
+        allowed = case["allow_hitl"] and not outside_source
         result = evaluate_hitl_necessity(
             question=question,
             unresolved_fact="A material condition of the pinned obligation",
@@ -849,7 +856,7 @@ def test_hitl_keeps_audit_judgments_with_root() -> None:
             condition_ref={"elementId": "risk-scope"},
         )
         assert result.allow_hitl is allowed, question
-        assert result.code == case["expected_code"], question
+        assert result.code == ("OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE" if outside_source else case["expected_code"]), question
 
 
 _RULE_CONTEXT = {"legalRequirements": [{"legalRequirementId": "LR-1"}, {"legalRequirementId": "LR-2"}]}
