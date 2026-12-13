@@ -458,13 +458,23 @@ def test_deciding_the_criterion_after_a_rejected_abstention_is_a_new_proposal_no
     assert "INSUFFICIENT_EVIDENCE_REQUIRES_NOT_DETERMINED_CRITERION" in second["issues"]
 
 
-def test_an_exact_resubmission_of_a_rejected_abstention_is_still_a_duplicate() -> None:
+def test_exact_rejected_abstention_skips_reverification_but_repair_reaches_it(monkeypatch) -> None:
+    from assessment_root import tools as root_tools
+
+    # Repeating the rejected packet returns the existing correction. Changing
+    # only a criterion's references must be treated as a fresh proposal.
+    verify = MagicMock(wraps=root_tools.verify_rule_decision_proposal)
+    monkeypatch.setattr(root_tools, "verify_rule_decision_proposal", verify)
     client = _fake_client()
     tool = _submit_tool(client)
     uncovered = _criterion_args(references=[{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}])
 
     assert json.loads(tool.func(**_submit_args(criteria=[uncovered])))["code"] == "SEMANTIC_VERIFICATION_FAILED"
     assert json.loads(tool.func(**_submit_args(criteria=[uncovered])))["code"] == "DUPLICATE_REJECTED_DECISION_PROPOSAL"
+    assert verify.call_count == 1
+    updated = _criterion_args(references=[{"type": "ASSESSMENT_EVIDENCE", "id": "missing-coverage"}])
+    assert json.loads(tool.func(**_submit_args(criteria=[updated])))["code"] == "SEMANTIC_VERIFICATION_FAILED"
+    assert verify.call_count == 2
 
 
 # --- correction feedback for an API rejection -----------------------------------------------------------------

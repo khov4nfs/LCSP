@@ -1004,3 +1004,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Root prepared the graph synchronously before agent startup, and shared graph reads could wait behind the writer.
 - **Resolution & Invariant**: Hydrate and validate the pinned source first, start optional indexing in the sandbox, and fall back to native pinned source while the writer is busy. The graph remains eligible for retrieval only after integrity checks and checksum publication.
 - **Verification**: The Root boundary regression failed before the fix and passed after it. Real-shell tests held extraction open, verified immediate lookup fallback under the writer lock, and verified reuse after checksum publication. Production latency for this change is pending deployment.
+
+### [2026-12-13] [ASSESSMENT/DECISION-REPAIR] Keep bounded source coverage distinct from partial inventory
+- **Context / Symptom**: After researcher completion, production submitted 14 proposals without accepting a decision and ultimately interrupted for a business question.
+- **Root Cause**: Incomplete coverage was repeatedly referenced by the decision. Duplicate classification ran after verification and ignored changes to criterion-local references and legal anchors.
+- **Resolution & Invariant**: Preserve existing partial records and allow a separate coverage record for verified, pinned source spans. Reuse an exact structural rejection only when the proposal and relevant authority match; a changed criterion reference must be verified again.
+- **Verification**: Production checkpoint failure codes and accepted coverage metadata establish the root cause. Scoped tests exercise recovery from a consumed partial trace and retry with corrected references.

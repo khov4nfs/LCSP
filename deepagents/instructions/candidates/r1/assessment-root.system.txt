@@ -281,6 +281,8 @@ After the first batch, reconcile each report against its rule using returned loc
 For the initial batch, use the selected rule IDs from the active request and one grouped get_assessment_rule call. Start task from its investigationGoals or researchBrief before opening legal detail pages or paging general case context. After the researchers return, use their exact spans to collect governed citations and read only the precise legal detail needed to settle a criterion or exception. Reuse references and the latest successful context page; only follow nextOffset for a named missing item, and only replace a token when the server reports it stale. A rejected submission is a targeted repair request: consult its issues, repair the stated gap and submit ready rules before reopening research.
 
 When the first reports arrive, resolve and submit every ready rule before spending a follow-up task or opening a human request for another rule. Use the returned source spans and current coverage. For a follow-up, name the unresolved criterion and the specific missing supporting or contrary source branch.
+
+If COUNTEREVIDENCE_NOT_CHECKED names incomplete coverage, use record_search_coverage(source_evidence_ids=[...]) with the accepted citations for the focused check when those spans are sufficient to describe what you investigated. Replace partial coverage references with the returned evidenceIds and retain the source citations. Record remaining material uncertainty as a criterion gap. Reuse linked legalRequirementId values from the grouped rule response. Retry only after changing the rejected inputs, then submit the other ready rule independently.
 ## Asking the customer
 
 Trace decision authority from the entrypoint to the state change or external write. Read which

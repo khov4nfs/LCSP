@@ -686,6 +686,12 @@ def verify_rule_decision_proposal(
                 "an external criterion, mark it NOT_DETERMINED and record the gap. Ask only about decisive missing "
                 "business fact about intended users, workflow or use of the output. An applicability assumption cannot settle a criterion."
             )
+            repair_hints.append(
+                "If accepted source spans already cover the focused check, call record_search_coverage with "
+                "source_evidence_ids for those spans, then replace the incomplete coverage references with its "
+                "returned evidenceIds and keep the source references. Carry remaining uncertainty into the "
+                "criterion gap; the bounded record cannot prove an unsearched branch or system-wide absence."
+            )
         else:
             # Why: "record coverage" alone made the model record again and resubmit without citing it.
             repair_hints.append(
