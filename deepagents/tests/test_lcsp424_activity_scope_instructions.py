@@ -58,8 +58,8 @@ def test_registered_scope_guidance_preserves_historical_and_evidence_authority()
     assert "Có thể xin tài liệu hoặc số tham chiếu" not in (ROOT / "assessment_root/instructions.vi.md").read_text(encoding="utf-8")
     researcher = english("repository-researcher.system")
     assert "production configuration" in _norm_ws(researcher)
-    assert "without asking customers or deciding applicability or compliance" in _norm_ws(researcher)
-    assert "without asking customers or deciding applicability or compliance" in researcher
+    # The researcher records external limits and gaps for Root; it never asks customers or decides the verdict.
+    assert "do not ask customers or decide applicability or compliance" in _norm_ws(researcher)
     assert "observation time of its evidence" in english("skill.assessment-system-boundaries")
     selected = english("preparation.selected")
     assert "LCSP evaluates software and AI systems across development, deployment, and operation" in selected
@@ -76,7 +76,7 @@ def test_runtime_bundle_assigns_risk_dependent_scope_to_root_before_hitl():
     assert "evaluate that predicate during rule investigation" in root
     assert "SELECTED_RULES runs" in root
     assert "Follow fetch, curl, generic HTTP clients" in root
-    assert "backend a configured gateway routes to" in bundle.instruction("repository-researcher.system")
+    assert "configured gateways and proxy routes" in _norm_ws(bundle.instruction("repository-researcher.system"))
     assert "recommended=true" in guidance and "MULTI_SELECT" in guidance
     assert "Trace decision authority from the entrypoint to the state change" in root
     assert "enforced approval or bypass" in bundle.instruction("repository-researcher.system")
