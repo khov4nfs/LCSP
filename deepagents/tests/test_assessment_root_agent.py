@@ -515,6 +515,7 @@ def test_search_coverage_rejects_agent_fabricated_scope_and_query_fields(tmp_pat
     schema = tools["record_search_coverage"].args_schema
 
     assert set(schema.model_fields) == {
+        "source_evidence_ids",
         "inspected_entry_points",
         "known_gaps",
         "direct_source_fallbacks",
@@ -709,6 +710,30 @@ def test_fact_tool_advances_the_local_case_revision_from_the_server_answer(tmp_p
     assert out["ok"] and out["caseRevision"] == 1 and run.case_revision == 1
     body = next(b for kind, b in client.calls if kind == "fact")
     assert body["expectedCaseRevision"] == 0
+
+
+def test_bounded_coverage_reuses_accepted_spans_without_reusing_partial_inventory(tmp_path) -> None:
+    class AcceptedSourceClient(FakeClient):
+        def context(self):
+            return {**super().context(), "repositories": [{"repositoryKey": "lcsp"}], "evidence": [{
+                "evidenceId": "accepted-source", "type": "REPOSITORY_SOURCE", "state": "ACCEPTED",
+                "repositoryKey": "lcsp", "repositoryCommit": COMMIT, "payload": {"path": "src/retention.py"},
+            }]}
+
+    client = AcceptedSourceClient()
+    run = _run(tmp_path, client)
+    run.trace.record({"tool": "glob", "args": {"pattern": "**/*"}, "truncated": True})
+    coverage = _tools(run)["record_search_coverage"]
+    partial = json.loads(coverage.invoke({}))
+    assert partial["coverageComplete"] is False
+
+    out = json.loads(coverage.invoke({"source_evidence_ids": ["accepted-source"]}))
+    assert out["coverageComplete"] is True
+    body = [body for kind, body in client.calls if kind == "evidence"][-1]
+    assert body["scopes"] == [{"kind": "SOURCE_FILE", "path": "src/retention.py"}]
+    assert body["queries"] == [] and body["knownGaps"] == []
+    bad = json.loads(coverage.invoke({"source_evidence_ids": ["fabricated"]}))
+    assert bad["code"] == "BOUNDED_SOURCE_EVIDENCE_INVALID"
 
 
 def test_search_coverage_is_built_from_the_runtime_trace_not_from_model_text(tmp_path) -> None:

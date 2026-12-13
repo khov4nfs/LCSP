@@ -512,7 +512,7 @@ class RootRun:
     repositories: dict[str, dict[str, Any]] = field(default_factory=dict)
     repository_set_digest: str | None = None
     decision_revisions: dict[str, int] = field(default_factory=dict)
-    rejected_decision_signatures: set[str] = field(default_factory=set)
+    deterministic_decision_rejections: dict[str, dict[str, Any]] = field(default_factory=dict)
     # rule id -> (case revision, outcomes the verifier rejected at that revision), to notice an agent that keeps
     # switching outcome instead of settling the one fact the verifier says is open.
     rejected_decision_outcomes: dict[str, tuple[int, list[tuple[str, str | None]]]] = field(default_factory=dict)
@@ -736,6 +736,7 @@ class CiteRepositoryDocumentArgs(_Args):
 
 
 class RecordSearchCoverageArgs(_Args):
+    source_evidence_ids: list[str] = Field(default_factory=list, max_length=20)
     inspected_entry_points: list[str] = Field(
         default_factory=list,
         description="Entry-point files you read, a subset of files you actually read.",
@@ -3054,6 +3055,7 @@ def build_root_tools(
         inspected_entry_points: list[str] | None = None,
         known_gaps: list[str] | None = None,
         direct_source_fallbacks: list[dict[str, str]] | None = None,
+        source_evidence_ids: list[str] | None = None,
     ) -> dict[str, Any]:
         """Business purpose: Record only searches and reads attributable to the selected source view.
 
@@ -3061,6 +3063,7 @@ def build_root_tools(
         - Paths come from runtime tool traces; Root-authored caveats do not prove a search occurred.
         - Scoped native searches must explicitly target the selected prefix or a descendant.
         - Graph coverage uses the same verified, scope-stamped hydrated view and retains original source paths.
+        - Accepted pinned spans may anchor a separate bounded record without changing prior partial search evidence.
 
         Execution flow:
         1. Bind the source scope and reject explicit caveat paths outside it.
@@ -3074,6 +3077,55 @@ def build_root_tools(
         Side effects:
         - Consumes the execution-local trace and submits a coverage record only after all scope guards pass.
         """
+        if source_evidence_ids:
+            if inspected_entry_points or known_gaps or direct_source_fallbacks:
+                return {"ok": False, "code": "BOUNDED_SOURCE_EVIDENCE_INVALID",
+                        "hint": "Use source_evidence_ids alone for the separate file-scoped record."}
+            context = client.context()
+            run.adopt_context(context)
+            evidence_by_id = {
+                item.get("evidenceId"): item for item in (context.get("evidence") or [])
+                if isinstance(item, dict)
+            }
+            spans_by_repository: dict[str | None, set[tuple[str, str]]] = {}
+            single_pin = next(iter(context.get("repositories") or []), {})
+            for evidence_id in source_evidence_ids:
+                item = evidence_by_id.get(evidence_id, {})
+                payload = item.get("payload")
+                path = payload.get("path") if isinstance(payload, dict) else None
+                key = item.get("repositoryKey")
+                pin = run.repositories.get(key) if run.multi else None
+                commit = pin["commit"] if pin else run.pins.get("repositoryCommit")
+                # Only server-accepted spans with current pin and scope may define this record.
+                if (
+                    item.get("state") != "ACCEPTED" or item.get("type") != "REPOSITORY_SOURCE"
+                    or item.get("repositoryCommit") != commit or not isinstance(path, str) or path in {"", "."}
+                    or (run.multi and (pin is None or _locate_source(run, f"/{key}/{path}") != (key, path)))
+                    or (not run.multi and (key not in (None, single_pin.get("repositoryKey")) or _source_evidence_path(run, path) != path))
+                ):
+                    return {"ok": False, "code": "BOUNDED_SOURCE_EVIDENCE_INVALID",
+                            "hint": "Supply current accepted repository source evidence IDs from the citation tool."}
+                spans_by_repository.setdefault(key if run.multi else None, set()).add((path, evidence_id))
+            coverages = []
+            for key, spans in spans_by_repository.items():
+                # A file scope records where spans were checked. It asserts no broad query or absence.
+                posted = client.post_evidence({
+                    "type": "SEARCH_COVERAGE",
+                    "repositoryCommit": run.repositories[key]["commit"] if run.multi else run.pins["repositoryCommit"],
+                    **({"repositoryKey": key} if run.multi else {}),
+                    "scopes": [{"kind": _SCOPE_FILE, "path": path} for path in sorted({path for path, _ in spans})],
+                    "queries": [],
+                    "inspectedEntryPoints": [],
+                    "knownGaps": [],
+                    "directSourceFallbacks": [
+                        {"path": path, "reason": f"Verified source span: {evidence_id}"}
+                        for path, evidence_id in sorted(spans)
+                    ],
+                })
+                coverages.append({**posted, "coverageComplete": True})
+            return {"ok": True, "coverageComplete": True, "coverages": coverages,
+                    "evidenceIds": [item["evidenceId"] for item in coverages],
+                    "scopeNote": "Only the cited source spans were verified. Do not infer broader absence or complete inventory."}
         if not run.pins:
             run.adopt_context(client.context())
         if run.multi:
@@ -3433,27 +3485,22 @@ def build_root_tools(
                 )}
                 if authority is not None else None
             )
-            # Why: Prevent repeated submission loops of an identical rejected proposal
-            # when case_revision, accepted evidence count, and accepted fact count have not changed.
-            proposal_sig = hashlib.sha256(
-                json.dumps(
-                    {
-                        "rule": args.assessment_rule_id,
-                        "app": decision.get("applicability"),
-                        "comp": decision.get("compliance"),
-                        # Re-deciding a criterion (e.g. NOT_DETERMINED to MET) is a new proposal, not a repeat.
-                        "crit": sorted((c["criterionId"], c["outcome"]) for c in decision["criteria"]),
-                        "refs": sorted(
-                            (r.get("type"), r.get("evidenceId") or r.get("factId"))
-                            for r in (decision.get("references") or [])
-                        ),
-                        "caseRev": decision.get("caseRevision"),
-                        "evCount": len(ev_map),
-                        "factCount": len(fact_map),
-                    },
-                    sort_keys=True,
-                ).encode("utf-8")
-            ).hexdigest()[:24]
+            # Cache only exact structural coverage failures, scoped to the actual
+            # authority and proposal. Corrections to criterion or basis references,
+            # rationale, legal links, or authority must reach verification.
+            proposal_sig = hashlib.sha256(json.dumps(
+                [decision, run.rule_criterion_details.get(args.assessment_rule_id),
+                 sorted((eid, ev.get("state"), ev.get("contentSha256")) for eid, ev in ev_map.items()),
+                 sorted((fid, fact.get("state")) for fid, fact in fact_map.items())],
+                sort_keys=True, ensure_ascii=False,
+            ).encode("utf-8")).hexdigest()
+            cached = run.deterministic_decision_rejections.get(proposal_sig)
+            if cached is not None:
+                return {
+                    **cached,
+                    "code": "DUPLICATE_REJECTED_DECISION_PROPOSAL",
+                    "repairHints": ["Apply the coverage fix below before resubmitting this proposal.", *cached["repairHints"]],
+                }
             verification = verify_rule_decision_proposal(
                 decision,
                 evidence_by_id=ev_map,
@@ -3466,25 +3513,15 @@ def build_root_tools(
                 semantic_judge=semantic_judge,
             )
             if not verification.verified:
-                is_repeat = proposal_sig in run.rejected_decision_signatures
-                run.rejected_decision_signatures.add(proposal_sig)
                 convergence = _convergence_guidance(
                     run, args.assessment_rule_id, args.applicability, args.compliance
                 )
-                return {
+                failure = {
                     "ok": False,
-                    "code": "DUPLICATE_REJECTED_DECISION_PROPOSAL" if is_repeat else "SEMANTIC_VERIFICATION_FAILED",
+                    "code": "SEMANTIC_VERIFICATION_FAILED",
                     "disposition": verification.disposition,
                     "issues": list(verification.issues),
-                    "repairHints": (
-                        [
-                            "You submitted the exact same rejected decision proposal without adding new evidence or changing the verdict. "
-                            "Collect the missing evidence or coverage. Ask only for a missing, answerable business fact that could change the finding."
-                        ]
-                        + list(verification.repair_hints)
-                        if is_repeat
-                        else list(verification.repair_hints)
-                    ),
+                    "repairHints": list(verification.repair_hints),
                     "recoveryOptions": list(verification.recovery_options),
                     "recoveryGuidance": (
                         "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
@@ -3494,6 +3531,12 @@ def build_root_tools(
                     ),
                     **({"convergenceGuidance": convergence} if convergence else {}),
                 }
+                if semantic_judge is None or any(
+                    issue == "COUNTEREVIDENCE_NOT_CHECKED" or issue.startswith("ABSTENTION_COVERAGE_REQUIRED:")
+                    for issue in verification.issues
+                ):
+                    run.deterministic_decision_rejections[proposal_sig] = failure
+                return failure
         digest = hashlib.sha256(
             json.dumps(decision, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()[:24]
