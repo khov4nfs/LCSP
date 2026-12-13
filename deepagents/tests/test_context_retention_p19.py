@@ -3377,3 +3377,28 @@ def test_native_pii_redaction_keeps_governed_authority_recoverable(asynchronous)
     forged = redacted.model_copy(update={"content": '{"ok": true, "rules": []}'})
     with pytest.raises(AssertionError, match="AUTHORITY_OFFLOAD_IDENTITY_MISMATCH"):
         recover_authoritative_offloads([forged], object())
+
+
+def test_compaction_keeps_only_scoped_research_report_pointers():
+    study = ToolMessage(
+        "UNVERIFIED report contents", name="task", tool_call_id="research-A",
+        artifact={"lcsp_research_audit_request_id": "audit-current",
+                  "lcsp_research_report_path": "/.lcsp/agent/research/research-A.md"},
+    )
+    foreign = study.model_copy(update={"tool_call_id": "foreign", "artifact": {
+        "lcsp_research_audit_request_id": "audit-other",
+        "lcsp_research_report_path": "/.lcsp/agent/research/foreign.md",
+    }})
+    summary = preserve_critical_context_in_summary("Working summary", [study, foreign],
+                                                    required_pins={"auditRequestId": "audit-current"})
+    assert "RESEARCH_CANDIDATE_REPORT_PATHS" in summary
+    assert "/.lcsp/agent/research/research-A.md" in summary
+    assert "foreign.md" not in summary
+    assert "UNVERIFIED report contents" not in summary
+    prior = HumanMessage(content=summary, additional_kwargs={"lc_source": "summarization"})
+    again = preserve_critical_context_in_summary("Next summary", [prior],
+                                                  required_pins={"auditRequestId": "audit-current"})
+    assert "/.lcsp/agent/research/research-A.md" in again
+    another_audit = preserve_critical_context_in_summary("Next audit", [prior],
+                                                         required_pins={"auditRequestId": "audit-other"})
+    assert "/.lcsp/agent/research/research-A.md" not in another_audit

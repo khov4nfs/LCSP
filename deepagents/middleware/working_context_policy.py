@@ -3690,6 +3690,7 @@ def preserve_critical_context_in_summary(
     - Serializes every non-empty ledger category inside `<preserved_pinned_context>` as single-line JSON arrays via `_encode_ledger_json` (`ensure_ascii=False`, `<`/`>` escaped) regardless of whether the model echoed items in prose.
     - Never suppresses ledger items on prose substring hits, never drops critical items silently beyond `max_inline_items`, and carries explicit `OVERFLOW_RECOVERY`, `OVERFLOW_RECOVERY_JSON`, and `INVALIDATION_STATE_JSON` across compactions.
     - Strips superseded `<preserved_pinned_context>` blocks before emitting one reconciled block so repeated compactions remain bounded.
+    - Preserves only audit-matched scratch pointers for completed researcher reports as candidate data.
     - Fails closed if foreign assessment or tenant identifiers appear in authoritative records or `<preserved_pinned_context>` `PINNED_SCOPE`.
 
     Execution flow:
@@ -3727,8 +3728,17 @@ def preserve_critical_context_in_summary(
             + ", ".join(summary_contamination)
         )
 
+    # Keep audit-scoped research pointers out of the general scratch-path
+    # collector. The original messages are still used for scoped recovery below.
+    classification_messages = [
+        message.model_copy(update={"content": re.sub(
+            r"(?m)^- RESEARCH_CANDIDATE_REPORT_PATHS: .*\n?", "", message.text)})
+        if isinstance(message, HumanMessage) and message.additional_kwargs.get("lc_source") == "summarization"
+        and "- RESEARCH_CANDIDATE_REPORT_PATHS: " in message.text else message
+        for message in messages_to_summarize
+    ]
     classified = validate_pre_summarization_scope(
-        messages_to_summarize,
+        classification_messages,
         required_pins=required_pins,
         max_inline_items=max_inline_items,
         max_reconciliation_entries=max_reconciliation_entries,
@@ -3769,6 +3779,45 @@ def preserve_critical_context_in_summary(
         ]
         if cleaned_values:
             ledger_lines.append(f"- {label}: {_encode_ledger_json(cleaned_values)}")
+
+    # Rewrite only bounded report pointers originating from trusted task metadata.
+    # Their scratch contents remain leads and cannot enter the evidence ledger.
+    audit_id = (required_pins or {}).get("auditRequestId")
+    report_paths: dict[str, None] = {}
+    if audit_id:
+        for message in reversed(messages_to_summarize):
+            if isinstance(message, HumanMessage) and message.additional_kwargs.get("lc_source") == "summarization":
+                block = _extract_preserved_block_body(message.text)
+                for line in (block or "").splitlines():
+                    if not line.startswith("- RESEARCH_CANDIDATE_REPORT_PATHS: "):
+                        continue
+                    try:
+                        saved = json.loads(line.partition(": ")[2])
+                    except ValueError:
+                        continue
+                    if not isinstance(saved, dict) or saved.get("auditRequestId") != audit_id:
+                        continue
+                    paths = saved.get("paths")
+                    if not isinstance(paths, list):
+                        continue
+                    for path in paths[:4]:
+                        if isinstance(path, str) and re.fullmatch(r"/\.lcsp/agent/research/[A-Za-z0-9_-]{1,120}\.md", path):
+                            report_paths[path] = None
+                if len(report_paths) >= 4:
+                    break
+            elif (isinstance(message, ToolMessage) and message.name == "task" and message.status == "success"
+                  and isinstance(message.artifact, Mapping)
+                  and message.artifact.get("lcsp_research_audit_request_id") == audit_id):
+                path = message.artifact.get("lcsp_research_report_path")
+                expected_name = re.sub(r"[^A-Za-z0-9_-]", "_", message.tool_call_id)[:120]
+                if path == f"/.lcsp/agent/research/{expected_name}.md":
+                    report_paths[path] = None
+                    if len(report_paths) >= 4:
+                        break
+    if report_paths:
+        ledger_lines.append(
+            f"- RESEARCH_CANDIDATE_REPORT_PATHS: {_encode_ledger_json({'auditRequestId': audit_id, 'paths': list(report_paths)[:4]})}"
+        )
 
     invalidation_state = classified.get("invalidationState") or {}
     if (

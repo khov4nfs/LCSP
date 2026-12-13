@@ -1,5 +1,17 @@
 # Lessons Learned — Working Index
 
+### [2026-12-13] [ASSESSMENT/RESEARCH-RECONCILIATION] Bound rediscovery across compaction
+- **Context / Symptom**: Six completed direct researchers did not move the selected two-rule audit to an accepted verdict.
+- **Root Cause**: Concurrency quota releases after each child, exact-repeat detection misses rephrased briefs, and researcher report pointers had no deterministic retention.
+- **Resolution & Invariant**: Require verification or a decision attempt before spending another research slot. Limit follow-up dispatch in a selected audit and retain bounded same-audit scratch pointers across repeated compactions without assigning authority.
+
+
+### [2026-12-13] [ASSESSMENT/PARALLEL-RESEARCH] Enforce the first batch and reuse candidate reports
+- **Context / Symptom**: Production delegated two selected rules through sequential researcher tasks. Later tasks did not start with prior reports.
+- **Root Cause**: The Root gate allowed a single initial research brief and completed reports were only available through optional scratch reads.
+- **Resolution & Invariant**: Require distinct initial task briefs for multi-rule audits with capacity, preserve scoped child quota, and pass bounded same-audit excerpts to subsequent tasks as untrusted leads.
+
+
 ### [2026-12-13] [ASSESSMENT/DELEGATED-RESEARCH] Require the native report before reconciliation
 - **Context / Symptom**: The production Root executed 65 model calls without assigning repository research to a delegate.
 - **Root Cause**: Prompt guidance alone allowed direct Root repository discovery throughout the audit.
