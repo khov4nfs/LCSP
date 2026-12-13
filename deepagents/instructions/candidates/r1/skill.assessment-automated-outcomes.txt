@@ -4,6 +4,8 @@
 Selected rules implicate observed automatic decisions or consequential results.
 
 ## Investigation
+Use these checks to frame a bounded researcher task. Root reconciles exact source ranges and makes the legal decision.
+
 - Trace input through models/rules, thresholds, outputs and enforcement effects.
 - Distinguish recommendations from automated action.
 - Verify reachable human review, appeals, override and recovery paths against live callers.

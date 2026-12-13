@@ -1,4 +1,6 @@
 ## Investigation
+Use these checks to frame a bounded researcher task. Root reconciles exact source ranges and makes the legal decision.
+
 - Trace intake, processing, persistence/cache/logging, network transfers and deletion.
 - Verify related access controls and effective source checks if material.
 - Inspect alternative sinks, disabled encryption/retention toggles, keyword false positives and failure routes; compare local versus external state.

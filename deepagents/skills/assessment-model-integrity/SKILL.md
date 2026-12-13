@@ -4,6 +4,8 @@
 Relevant ML inference is observed and selected criteria require understanding it.
 
 ## Investigation
+Use these checks to frame a bounded researcher task. Root reconciles exact source ranges and makes the legal decision.
+
 - Trace model loading, input preprocessing, sampling and output semantics.
 - Compare local class labels to upstream taxonomy only if authoritative metadata exists.
 - Examine confidence filtering, aggregation, thresholds and downstream decisions.

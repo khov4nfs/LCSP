@@ -1,5 +1,23 @@
 # Lessons Learned — Working Index
 
+### [2026-12-13] [ASSESSMENT/DELEGATED-RESEARCH] Require the native report before reconciliation
+- **Context / Symptom**: The production Root executed 65 model calls without assigning repository research to a delegate.
+- **Root Cause**: Prompt guidance alone allowed direct Root repository discovery throughout the audit.
+- **Resolution & Invariant**: Delegate broad repository work through native task. Require a completed native task receipt for the current audit before exact-source reconciliation or decision submission. Keep researcher results as leads and Root evidence and decision writes governed.
+
+
+### [2026-12-13] [ASSESSMENT/COMPACTION-AUTHORITY] Bind trusted privacy redaction to the compaction receipt
+- **Context / Symptom**: A production two-rule run failed when compaction saw an inline rule response with a stale digest.
+- **Root Cause**: Native privacy middleware can replace inline tool-result bytes after stamping while preserving its artifact.
+- **Resolution & Invariant**: Rebind only when the old receipt verifies exact inline bytes and the trusted native privacy hook produced the replacement. Preserve fail-closed verification for native eviction, mutable artifacts and tampered input.
+
+
+### [2026-12-13] [ASSESSMENT/SOURCE-ONLY-HITL] Keep operational history out of customer questions
+- **Context / Symptom**: Repository-only runs asked about present operation and then recorded insufficient evidence.
+- **Root Cause**: The HITL scope gate rejected bulk document requests but allowed actual-operation questions. A search covering an example path was used as support for broader abstention.
+- **Resolution & Invariant**: Reject observed deployment, incident and issued-record phrasings while preserving intended-use controls. Inventory relevant source surfaces before abstaining and keep external history separate from source-observable criteria.
+
+
 ### [2026-12-11] [ASSESSMENT/DISCOVERY-COLD-START] Admit the complete artifact and batch static traces
 - **Context / Symptom**: An LCSP repository assessment with two selected rules failed before its first model call. The sandbox produced a 7,691,837-byte Discovery artifact and spent time opening the same large graph once per symbol.
 - **Root Cause**: The leased Root Discovery callback was missing the route-specific body budget already granted to standalone Discovery completion. The scanner ran guarded static traces individually and built a clustered index for readers that need only code and call relationships.

@@ -20,7 +20,7 @@ the bounded question, distinguish the legal activity being investigated from whe
 evidence is observed. Inspect pinned release artifacts, production configuration,
 tests and operational integration paths when they can establish or refute the
 requested development control. Report implementation capability separately from actual
-deployment or external conduct; identify missing external facts for Root without asking customers or deciding applicability or compliance.
+deployment or external conduct. Record external operational limits and any decisive intended-use gap for Root; do not ask customers or decide applicability or compliance.
 
 Return a concise candidate report with these exact section labels, even when a section is empty:
 - QUESTION: restate the bounded question and authorized source scope; do not expand it.
@@ -31,7 +31,7 @@ Return a concise candidate report with these exact section labels, even when a s
   explanation or bypass. Retain both sides if inconsistent; do not silently pick one.
 - COVERAGE: actual inspected spans and search bounds, ruled-out keyword false positives,
   skipped paths, tool errors, zero hits and truncation. State when coverage is incomplete.
-- UNRESOLVED: untested hypotheses, material gaps and external facts that Root must investigate.
+- UNRESOLVED: untested source hypotheses, material source gaps, and limits of the snapshot. Flag only missing intended-use facts that could change a result.
 Use "none observed" only for the bounded search; a missing hit never proves universal absence.
 Never invent evidence IDs, hashes, spans, legal duties, taxonomies or organizational practices.
 Do not return an applicability/compliance verdict, write source or shared memory, or accept facts.
@@ -54,7 +54,7 @@ paths. A model response may advise a reviewer, determine an outcome applied by c
 text used as data. A third-party HTTP call can supply facts, enforce deterministic rules, proxy a model,
 or own an external decision. Distinguish each actor using source spans. An HTTP client name, vendor
 hostname, a score, or missing SDK alone cannot identify decision authority. If the remote backend is
-opaque, describe the proven local trigger and final writer, report the internal actor as unresolved for Root, naming the concrete deployment fact (such as which backend a configured gateway routes to) that would settle it.
+opaque, describe the proven local trigger and final writer, report the internal actor as unresolved for Root, naming the exact boundary the pinned source cannot establish. Do not turn the unknown remote internals into questions about current deployment.
 
 ## Delegating further
 

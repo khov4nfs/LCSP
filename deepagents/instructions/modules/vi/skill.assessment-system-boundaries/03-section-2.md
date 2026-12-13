@@ -1,4 +1,6 @@
 ## Điều tra
+Dùng các bước này để soạn task có phạm vi cho researcher. Root đối chiếu đoạn mã chính xác và tự ra quyết định pháp lý.
+
 - Tìm entrypoint có thể gọi, ranh giới tin cậy, input, output, chủ thể bị tác động và hiệu ứng cuối. Truy caller qua module, service, queue và hệ thống ngoài.
 - Đối chiếu README và gợi ý tìm kiếm với caller thực, flag bị tắt, return sớm, code test và đường thay thế. Phân biệt giai đoạn chịu điều chỉnh với thời điểm quan sát chứng cứ: artifact phát hành, cấu hình production và tích hợp có thể hỗ trợ nghĩa vụ hệ thống do luật quy định.
 - Với tự động hóa có tác động, truy quyền quyết định qua xác thực/ủy quyền, bước duyệt thực thi bắt buộc hoặc bypass đến nơi ghi trạng thái hay tác động ngoài hệ thống. Phân biệt người duyệt, người quyết định, worker và dịch vụ ngoài.

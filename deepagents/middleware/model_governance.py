@@ -288,6 +288,33 @@ def _parse_text_structured_output(message: AIMessage, strategy: ToolStrategy):
     return None
 
 
+class _AuthorityAwarePIIRedaction(PIIMiddleware):
+    """Retain the native privacy policy and bind trusted tool-result redactions."""
+
+    def before_model(self, state, runtime):
+        """Business purpose: Keep redacted Assessment authority recoverable during compaction.
+
+        Business rules:
+        - Native PII detection and redaction remain in force for every original surface.
+        Execution flow:
+        1. Run the native privacy hook and bind any trusted tool redactions to their existing receipt.
+        Failure cases:
+        - Invalid or untrusted receipts are not replaced and remain subject to compaction validation.
+        Side effects:
+        - Updates only the model-facing message state.
+        """
+        update = super().before_model(state, runtime)
+        if update is None:
+            return None
+        from middleware.working_context_policy import bind_authority_redaction
+
+        # Native PII returns the same message list in order, copying only changed messages.
+        return {**update, "messages": [
+            bind_authority_redaction(original, redacted)
+            for original, redacted in zip(state["messages"], update["messages"], strict=True)
+        ]}
+
+
 def _redacting_pii(
     pii_type: str, detector: str | Callable[[str], list[PIIMatch]] | None = None,
 ) -> PIIMiddleware:
@@ -301,7 +328,7 @@ def _redacting_pii(
     Side effects:
     - Constructs middleware; performs no model call or source mutation.
     """
-    return PIIMiddleware(
+    return _AuthorityAwarePIIRedaction(
         pii_type,
         detector=detector,
         strategy="redact",

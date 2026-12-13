@@ -716,15 +716,21 @@ _NON_MATERIAL_IMPACT_MARKERS = (
 )
 
 
-# External facts can establish a selected rule's actor, trigger, exception or
-# criterion; words such as "deployment" must not disqualify an otherwise
-# material fact. Reject only requests for bulk external compliance paperwork.
-# This is a narrow scope guard, not a semantic classifier or legal verdict.
+# The repository assessment can ask about intended use, but cannot establish external
+# events through questionnaires. Match operational phrasing, not legal-anchor keywords.
 _OUTSIDE_REPOSITORY_QUESTION = re.compile(
     r"\b(?:upload|provide|send|submit)\s+(?:the\s+)?(?:entire|complete|all|full)\s+"
     r"(?:[\w/-]+\s+){0,5}(?:dossiers?|records?|documents?|paperwork|filings?)\b"
     r"|\b(?:gửi|nộp|cung cấp|tải lên)\s+(?:toàn bộ|tất cả|đầy đủ)\s+"
-    r"(?:hồ sơ|giấy tờ|tài liệu|văn bản)\b",
+    r"(?:hồ sơ|giấy tờ|tài liệu|văn bản)\b"
+    r"|\b(?:been deployed|live deployment|actual deployment|production deployment|deployed in production)\b"
+    r"|\b(?:đã|đang|được) triển khai\b"
+    r"|\b(?:hiện có được dùng|trong hoạt động hiện tại|trong vận hành thực tế)\b"
+    r"|\bhiện tại\b[^?.!]{0,140}\b(?:có xử lý|có sử dụng|có được dùng|có vận hành)\b"
+    r"|\b(?:incidents?|breaches?)\b[^?.!]{0,80}\b(?:already reported|been reported|were reported)\b"
+    r"|\b(?:sự cố|vi phạm)\b[^?.!]{0,60}\b(?:đã|được) báo cáo\b"
+    r"|\b(?:notice|letter|decision|document)\s+(?:already\s+)?issued\b"
+    r"|\b(?:văn bản|thông báo|quyết định)\b[^?.!]{0,45}\b(?:đã ban hành|đã gửi)\b",
     re.IGNORECASE,
 )
 
@@ -846,8 +852,8 @@ def evaluate_hitl_necessity(
       (3) materiality to an anchored criterion or applicability condition, and
       (4) material & unresolved external facts.
     - Root owns applicability, compliance, and risk judgments. A decisive, answerable
-      external business fact can qualify, including actual actor, use or deployment facts.
-      Do not expand the selected audit into a bulk external compliance-document request.
+      missing intended-use fact can qualify. Deployment, reported incidents and issued records
+      are outside the source assessment.
 
     Execution flow:
     1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
@@ -903,8 +909,8 @@ def evaluate_hitl_necessity(
             disposition="CONTINUE_ASSESSMENT",
             code="OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE",
             reason=(
-                "Do not request a bulk external compliance dossier. Ask only one material, answerable "
-                "business fact tied to the selected rule, or record a bounded evidence gap."
+                "Assess the pinned implementation and accepted facts. Keep external operating events outside "
+                "the finding scope and continue with the other criteria. Ask only for decisive missing product intent."
             ),
         )
 
@@ -922,7 +928,7 @@ def evaluate_hitl_necessity(
 
     # A matching purpose or an unrelated repository excerpt cannot establish
     # an external operational fact. Evaluate accepted answers through the
-    # canonical lookup and keep external questions eligible for native HITL.
+    # canonical lookup for eligible intended-use questions.
     combined = f"{question} {unresolved_fact}".strip()
     category = classify_fact_category(combined)
 

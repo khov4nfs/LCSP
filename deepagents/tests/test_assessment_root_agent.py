@@ -3120,6 +3120,9 @@ def test_mixed_native_delegation_turn_cannot_submit_or_finalize_before_reconcili
                 and m.tool_call_id in {"mixed-task", "mixed-finalize"}]
     assert len(rejected) == 2
     assert all(json.loads(m.content)["reason"] == "INVALID_RESEARCH_BATCH" for m in rejected)
+    report = next(m for m in result["messages"] if isinstance(m, ToolMessage)
+                  and m.tool_call_id == "isolated-task")
+    assert report.artifact["lcsp_research_audit_request_id"] == EXECUTION
     assert sum(kind == "finalization" for kind, _ in client.calls) == 1
     assert not any(kind in {"evidence", "fact", "decision"} for kind, _ in client.calls)
 
@@ -3841,3 +3844,25 @@ def test_root_and_researcher_use_registered_compact_summary_system(tmp_path, mon
     create_assessment_root_agent(run=run, model=RootScriptedModel(responses=[]), governance=(), graph_tools=[])
     assert captured == {"assessment-root": expected, RESEARCHER_NAME: expected}
     assert len(expected.encode()) < len(bundle.instruction("assessment-root.system").encode()) // 10
+
+
+def test_production_root_requires_completed_task_before_repository_verification(tmp_path):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"requestId": "audit-current"}
+    middleware = AssessmentCompletionMiddleware(run, require_delegated_research=True)
+    verify = _call("read_file", {"file_path": "/src/service.py"}, "verify-source")
+    missing = middleware.after_model({"messages": [verify]}, None)
+    assert json.loads(missing["messages"][0].content)["code"] == "REPOSITORY_RESEARCH_REQUIRED"
+
+    # A report from another audit or a failed task cannot authorize Root verification.
+    report = ToolMessage("Candidate: src/service.py:1-8", name="task", tool_call_id="research-1",
+                         artifact={"lcsp_research_audit_request_id": "audit-other"})
+    assert middleware.after_model({"messages": [report, verify]}, None) is not None
+    report = report.model_copy(update={"artifact": {"lcsp_research_audit_request_id": "audit-current"}})
+    assert middleware.after_model({"messages": [report, verify]}, None) is None
+
+    broad = _call("grep", {"pattern": "service"}, "broad-search")
+    rejected = middleware.after_model({"messages": [report, broad]}, None)
+    assert json.loads(rejected["messages"][0].content)["code"] == "REPOSITORY_RESEARCH_REQUIRED"

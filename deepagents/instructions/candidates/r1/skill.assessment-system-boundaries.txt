@@ -4,6 +4,8 @@
 Inspecting a new repository or a selected rule requiring actual system boundaries.
 
 ## Investigation
+Use these checks to frame a bounded researcher task. Root reconciles exact source ranges and makes the legal decision.
+
 - Locate reachable entrypoints, trust boundaries, inputs, outputs, affected actors and final effects. Trace callers across modules, services, queues and external integrations.
 - Compare README intent and search hints with actual callers, disabled flags, early returns, test-only code and alternate routes. Distinguish the regulated stage from the observation time of its evidence: release artifacts, production configuration and integrations may support a source-defined system duty.
 - For consequential automation, trace decision authority from entrypoint through authorization, enforced human approval or bypass to the final state writer or external effect. Distinguish reviewer, decision-maker, worker and external service.

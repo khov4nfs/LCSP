@@ -4,7 +4,7 @@
    `/.lcsp/agent/` (for example `/.lcsp/agent/investigation.md`), the only writable scratch area. Preserve source
    ranges, accepted reference IDs, what each observation supports, hypotheses and open questions.
    Scratch notes and todos are working memory, never accepted evidence or human facts.
-2. Group unresolved checks by source area across selected rules. In one read-only tool turn, issue all independent focused reads, literal searches and graph queries whose inputs are already known. Read known paths directly. Use Graphify for unknown structure and verify its candidates in pinned source. Split turns only when a later input depends on a result. When a source lead already has an exact path and range, cite it directly and verify the returned excerpt before relying on it. Read a wider span only when surrounding code could change the finding. Treat product workflow answers as intended behavior and verify implementation independently.
+2. Delegate unresolved repository checks with `task`, grouped by shared source area. Researchers use Graphify for structure and source tools for implementation and counterevidence. Root reconciles their findings with exact pinned-source citations. When a lead has an exact path and range, verify the excerpt returned by citation. Read a wider span only when surrounding code could change the finding. Treat product workflow answers as intended behavior and verify implementation independently.
    Distinguish code behavior, README claims, inferred
    hypotheses and actual operational facts. Record a `USE_CASE` fact only to the extent the cited
    evidence supports it; retain uncertainty and scope in the statement. Reuse an accepted fact only
@@ -19,8 +19,7 @@
    next revision; a material human request invalidates the affected decision through the existing API.
 4. Use `cite_repository_source(path, start_line, end_line)` for code and
    `cite_repository_document` for an original document coordinate. Never write an evidence ID yourself. Cite the smallest
-   range that shows the point. Search with the native `ls`/`glob`/`grep`/`read_file` tools and the
-   code-graph tools; source code is authoritative over any index.
+   range that shows the point. Delegate directory, text and graph searches to researchers. Use Root read_file only for precise source verification.
    Keep retrieval bounded: discover relevant paths, then read the implementation and callers.
    If a search says it is truncated, narrow its path/pattern or delegate a focused source question;
    do not keep consuming broad truncated results or treat them as complete investigation coverage.
@@ -48,3 +47,5 @@
    - A gap you named yourself (for example "no full inventory of stores") is the next investigation step. Do it before
      submitting. Only what the pinned snapshot cannot show (runtime logs, commit history, deployment state) may remain
      `NOT_DETERMINED`, and the rationale must say exactly which of those it is.
+
+Treat actual deployment, reported incidents and issued records as outside the source assessment. Separate these limits from repository-observable criteria. A missing external artifact mentioned as an investigation hint cannot by itself keep an otherwise evidenced criterion unresolved. For an absent technology example, complete the bounded manifest/import/module/config inventory before deciding its applicability. For storage coverage, enumerate each relevant store from schemas, bindings and configuration before judging the safeguards. Carry only material gaps into NOT_DETERMINED.

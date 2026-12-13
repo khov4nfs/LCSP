@@ -1,4 +1,6 @@
 ## Điều tra
+Dùng các bước này để soạn task có phạm vi cho researcher. Root đối chiếu đoạn mã chính xác và tự ra quyết định pháp lý.
+
 - Chuyển từng claim liên quan thành câu hỏi có thể kiểm tra theo đường thực thi.
 - Xem input, validation, branch, side effect và persistence thực sự.
 - So sánh README, UI, mock, cờ cấu hình bị tắt, nhánh chết và hàm chỉ thuộc test với đường source thực thi thật.
