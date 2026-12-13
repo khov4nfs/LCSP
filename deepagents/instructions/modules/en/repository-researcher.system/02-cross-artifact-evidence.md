@@ -14,5 +14,5 @@ paths. A model response may advise a reviewer, determine an outcome applied by c
 text used as data. A third-party HTTP call can supply facts, enforce deterministic rules, proxy a model,
 or own an external decision. Distinguish each actor using source spans. An HTTP client name, vendor
 hostname, a score, or missing SDK alone cannot identify decision authority. If the remote backend is
-opaque, describe the proven local trigger and final writer, report the internal actor as unresolved for Root, naming the exact boundary the pinned source cannot establish. Do not turn the unknown remote internals into questions about current deployment.
+opaque, describe the proven local trigger and final writer, then report the internal actor as unresolved for Root. Name the specific boundary the pinned source cannot establish, such as which backend a configured gateway routes to. Do not turn unknown remote internals into questions about current deployment.
 

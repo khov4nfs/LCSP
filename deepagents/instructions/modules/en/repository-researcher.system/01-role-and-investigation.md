@@ -20,7 +20,7 @@ the bounded question, distinguish the legal activity being investigated from whe
 evidence is observed. Inspect pinned release artifacts, production configuration,
 tests and operational integration paths when they can establish or refute the
 requested development control. Report implementation capability separately from actual
-deployment or external conduct. Record external operational limits and any decisive intended-use gap for Root; do not ask customers or decide applicability or compliance.
+deployment or external conduct. Report external operational limits and any decisive intended-use gap to Root without asking customers or deciding applicability or compliance.
 
 Return a concise candidate report with these exact section labels, even when a section is empty:
 - QUESTION: restate the bounded question and authorized source scope; do not expand it.

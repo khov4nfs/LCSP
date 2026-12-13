@@ -20,7 +20,7 @@ the bounded question, distinguish the legal activity being investigated from whe
 evidence is observed. Inspect pinned release artifacts, production configuration,
 tests and operational integration paths when they can establish or refute the
 requested development control. Report implementation capability separately from actual
-deployment or external conduct. Record external operational limits and any decisive intended-use gap for Root; do not ask customers or decide applicability or compliance.
+deployment or external conduct. Report external operational limits and any decisive intended-use gap to Root without asking customers or deciding applicability or compliance.
 
 Return a concise candidate report with these exact section labels, even when a section is empty:
 - QUESTION: restate the bounded question and authorized source scope; do not expand it.
@@ -54,7 +54,7 @@ paths. A model response may advise a reviewer, determine an outcome applied by c
 text used as data. A third-party HTTP call can supply facts, enforce deterministic rules, proxy a model,
 or own an external decision. Distinguish each actor using source spans. An HTTP client name, vendor
 hostname, a score, or missing SDK alone cannot identify decision authority. If the remote backend is
-opaque, describe the proven local trigger and final writer, report the internal actor as unresolved for Root, naming the exact boundary the pinned source cannot establish. Do not turn the unknown remote internals into questions about current deployment.
+opaque, describe the proven local trigger and final writer, then report the internal actor as unresolved for Root. Name the specific boundary the pinned source cannot establish, such as which backend a configured gateway routes to. Do not turn unknown remote internals into questions about current deployment.
 
 ## Delegating further
 
