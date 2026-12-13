@@ -1010,3 +1010,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Incomplete coverage was repeatedly referenced by the decision. Duplicate classification ran after verification and ignored changes to criterion-local references and legal anchors.
 - **Resolution & Invariant**: Preserve existing partial records and allow a separate coverage record for verified, pinned source spans. Reuse an exact structural rejection only when the proposal and relevant authority match; a changed criterion reference must be verified again.
 - **Verification**: Production checkpoint failure codes and accepted coverage metadata establish the root cause. Scoped tests exercise recovery from a consumed partial trace and retry with corrected references.
+
+### [2026-12-13] [ASSESSMENT/SELECTED-DECISION-BINDING] Bind decision identifiers before hydration
+- **Context / Symptom**: A fresh two-rule production run issued four out-of-audit proposals and two proposals with invalid legal or evidence references before storing both decisions.
+- **Root Cause**: The grouped research summary could omit submission identifiers, while tool-side selected membership and reference errors surfaced after decision setup.
+- **Resolution & Invariant**: Expose bounded canonical submission identifiers. Refuse out-of-audit rule IDs and unaccepted reference IDs before hydration, and derive direct legal links from the pinned selected rule. Preserve model-authored findings and the verifier.
+- **Verification**: Focused tests cover early scope and reference rejection and canonical legal binding.

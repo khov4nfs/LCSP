@@ -736,6 +736,26 @@ def test_bounded_coverage_reuses_accepted_spans_without_reusing_partial_inventor
     assert bad["code"] == "BOUNDED_SOURCE_EVIDENCE_INVALID"
 
 
+def test_selected_decision_rejects_unbound_ids_before_rule_hydration(tmp_path) -> None:
+    class SelectedClient(FakeClient):
+        def context(self):
+            return {**super().context(), "auditRequest": {
+                "requestId": "audit", "scopeMode": "SELECTED_RULES", "status": "RUNNING", "selectedRuleIds": ["ER-1"],
+            }}
+
+    client = SelectedClient()
+    submit = _tools(_run(tmp_path, client))["submit_rule_decision"]
+    args = {"applicability": "NOT_APPLICABLE", "rationale": "Fixture", "legal_context_ids": ["LR-1"],
+            "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "invented"}]}
+    outside = json.loads(submit.invoke({**args, "assessment_rule_id": "LR-1"}))
+    assert outside["code"] == "RULE_NOT_IN_AUDIT_REQUEST"
+    assert outside["selectedRuleIds"] == ["ER-1"]
+    invalid = json.loads(submit.invoke({**args, "assessment_rule_id": "ER-1"}))
+    assert invalid["code"] == "DECISION_REFERENCES_NOT_ACCEPTED"
+    assert invalid["evidenceIds"] == ["invented"]
+    assert all(kind not in {"rule_set", "decision"} for kind, _ in client.calls)
+
+
 def test_search_coverage_is_built_from_the_runtime_trace_not_from_model_text(tmp_path) -> None:
     client = FakeClient()
     run = _run(tmp_path, client)

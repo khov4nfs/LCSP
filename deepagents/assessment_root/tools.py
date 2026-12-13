@@ -2399,6 +2399,16 @@ def _rule_detail_response(
         # The grouped response must be actionable for delegation even if the
         # normative packet is paged. Only source-investigation hints go here.
         if include_research_brief:
+            # Expose the pinned identifiers next to the delegation brief so
+            # Root can copy them without paging legal prose to find an ID.
+            decision_binding = {
+                "assessmentRuleId": rule["assessmentRuleId"],
+                "legalRequirementIds": list(rule.get("legalRequirementIds") or []),
+                "criterionIds": [c["criterionId"] for c in rule.get("criteria", [])
+                                 if isinstance(c, dict) and c.get("criterionId")],
+            }
+            if len(json.dumps(decision_binding, ensure_ascii=False).encode("utf-8")) <= reply_max_bytes // 3:
+                reply["decisionBinding"] = decision_binding
             goals = [goal[:400] for goal in (rule.get("investigationGoals") or [])[:2]
                      if isinstance(goal, str) and goal.strip()]
             if not goals:
@@ -3278,6 +3288,7 @@ def build_root_tools(
 
         Business rules:
         - The API validates legal context, evidence, criteria and applicability basis; semantic choices remain the investigator’s.
+        - Selected audits bind legal references from the pinned rule and reject IDs not accepted for the current case.
         - Use current pins, case revision and expected decision revision; an exact retry keeps a stable payload digest.
         - A criterion the investigation could not settle is NOT_DETERMINED with a named gap and the cited search coverage; the rule then ends INSUFFICIENT_EVIDENCE (NON_COMPLIANT when another criterion is NOT_MET). This is the investigator's own conclusion, never a question to the customer.
         Execution flow:
@@ -3294,6 +3305,11 @@ def build_root_tools(
         # a previously cached revision must not make accepted facts appear stale.
         ctx_for_verify = client.context()
         run.adopt_context(ctx_for_verify)
+        selected = run.audit_request["selectedRuleIds"] if run.audit_request is not None else None
+        if selected is not None and assessment_rule_id not in selected:
+            return {"ok": False, "code": "RULE_NOT_IN_AUDIT_REQUEST", "selectedRuleIds": selected,
+                    "hint": "Submit only a selected assessmentRuleId, never a legalRequirementId or criterionId."}
+        selected_audit = (run.audit_request or {}).get("scopeMode") == "SELECTED_RULES"
         args = SubmitDecisionArgs.model_validate(
             {
                 "assessment_rule_id": assessment_rule_id,
@@ -3365,6 +3381,27 @@ def build_root_tools(
         ):
             return {"ok": False, "code": "SEMANTIC_VERIFICATION_CONTEXT_UNAVAILABLE",
                     "hint": "Reload the authoritative assessment evidence and facts before submitting."}
+        # Use the same complete reference closure for preflight and hydration.
+        references_for_review = [
+            *decision["references"],
+            *(ref for row in decision["criteria"] for ref in row["references"]),
+            *(ref for row in decision.get("applicabilityBasis", []) for ref in row["references"]),
+        ]
+        if selected_audit:
+            # Validate every reference before excerpt reads or legal hydration.
+            # An invalid ID never gets silently replaced or treated as evidence.
+            accepted_evidence = {row.get("evidenceId") for row in ctx_for_verify.get("evidence") or []
+                                 if isinstance(row, dict) and row.get("state") == "ACCEPTED"}
+            accepted_facts = {row.get("factId") for row in ctx_for_verify.get("facts") or []
+                              if isinstance(row, dict) and row.get("state") == "ACCEPTED"}
+            invalid_evidence = sorted({ref["evidenceId"] for ref in references_for_review
+                                       if "evidenceId" in ref and ref["evidenceId"] not in accepted_evidence})
+            invalid_facts = sorted({ref["factId"] for ref in references_for_review
+                                    if "factId" in ref and ref["factId"] not in accepted_facts})
+            if invalid_evidence or invalid_facts:
+                return {"ok": False, "code": "DECISION_REFERENCES_NOT_ACCEPTED",
+                        "evidenceIds": invalid_evidence, "factIds": invalid_facts,
+                        "hint": "Replace these IDs in every reference list with exact accepted citation or fact IDs. Reuse accepted results already in context."}
         if "evidence" in ctx_for_verify:
             evidence_list = ctx_for_verify.get("evidence") or []
             facts_list = ctx_for_verify.get("facts") or []
@@ -3376,11 +3413,6 @@ def build_root_tools(
             # Hydrate only the actual decision closure in production. Unrelated
             # evidence remains metadata and cannot consume decision context or
             # authorize this decision. Retain the legacy scripted test seam.
-            references_for_review = [
-                *decision["references"],
-                *(ref for criterion in decision["criteria"] for ref in criterion["references"]),
-                *(ref for basis in decision.get("applicabilityBasis", []) for ref in basis["references"]),
-            ]
             review_ids = {
                 str(ref["evidenceId"]) for ref in references_for_review if ref.get("evidenceId")
             }
@@ -3461,7 +3493,7 @@ def build_root_tools(
                         pass
                 ev_map[eid] = e
             authority = None
-            if strict_decision_context or args.assessment_rule_id not in run.rule_criterion_details:
+            if selected_audit or strict_decision_context or args.assessment_rule_id not in run.rule_criterion_details:
                 # The case context was freshly adopted at the start of this serialized submission.
                 authority = _read_assessment_rule(args.assessment_rule_id, refresh_context=False)
                 if authority.get("ok") is not True:
@@ -3476,6 +3508,15 @@ def build_root_tools(
                 if run.case_revision != decision["caseRevision"]:
                     return {"ok": False, "code": "STALE_CASE_REVISION",
                             "hint": "Case authority changed while reading the rule. Reload context and rebuild the decision."}
+                if selected_audit:
+                    # The direct rule links establish which legal contexts the
+                    # decision addresses. Root still supplies all individual findings.
+                    legal_ids = authority["assessmentRule"].get("legalRequirementIds") or []
+                    if not legal_ids:
+                        return {"ok": False, "code": "LEGAL_CONTEXT_INCOMPLETE"}
+                    decision["legalContextRefs"] = [
+                        {"legalContextId": requirement_id} for requirement_id in dict.fromkeys(legal_ids)
+                    ]
             # The pinned rule read includes legal requirements, connectors,
             # applicability elements and exceptions, not the investigator's summary.
             rule_context = (

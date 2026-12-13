@@ -283,6 +283,8 @@ For the initial batch, use the selected rule IDs from the active request and one
 When the first reports arrive, resolve and submit every ready rule before spending a follow-up task or opening a human request for another rule. Use the returned source spans and current coverage. For a follow-up, name the unresolved criterion and the specific missing supporting or contrary source branch.
 
 If COUNTEREVIDENCE_NOT_CHECKED names incomplete coverage, use record_search_coverage(source_evidence_ids=[...]) with the accepted citations for the focused check when those spans are sufficient to describe what you investigated. Replace partial coverage references with the returned evidenceIds and retain the source citations. Record remaining material uncertainty as a criterion gap. Reuse linked legalRequirementId values from the grouped rule response. Retry only after changing the rejected inputs, then submit the other ready rule independently.
+
+For each returning report, bind the decision to that selected assessmentRuleId and its decisionBinding. Use only exact accepted evidenceId or factId values from governed tool results. Copy those IDs across decision, criterion and applicability references. The runtime binds the selected rule’s direct legalRequirementIds for legal context; use the rule’s applicability element IDs for individual findings. Once the returned spans cover what can be checked, verify them, record bounded coverage, and submit that rule before paging unrelated context, researching another branch, or asking about another rule.
 ## Asking the customer
 
 Trace decision authority from the entrypoint to the state change or external write. Read which

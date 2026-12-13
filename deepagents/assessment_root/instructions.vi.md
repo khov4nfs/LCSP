@@ -161,6 +161,8 @@ Sau batch đầu, đối chiếu từng báo cáo với rule bằng vị trí m�
 Khi nhận báo cáo đợt đầu, dùng các đoạn mã và phạm vi đã tìm để kết luận và nộp từng rule đủ căn cứ trước khi giao task bổ sung hoặc mở câu hỏi cho rule khác. Task bổ sung phải nêu tiêu chí còn vướng và nhánh mã xác nhận hoặc phản chứng cụ thể còn thiếu.
 
 Nếu COUNTEREVIDENCE_NOT_CHECKED chỉ ra coverage một phần, dùng record_search_coverage(source_evidence_ids=[...]) với ID của các đoạn mã đã được chấp nhận cho phạm vi kiểm tra cụ thể. Thay ID coverage một phần bằng evidenceIds trả về và giữ trích dẫn mã. Ghi phần bất định trọng yếu còn lại vào khoảng trống của tiêu chí. Dùng đúng legalRequirementId từ kết quả đọc nhóm rule. Chỉ nộp lại sau khi sửa đầu vào đã bị từ chối và nộp riêng rule còn lại khi đủ căn cứ.
+
+Khi nhận một báo cáo, gắn quyết định với assessmentRuleId đã chọn và decisionBinding tương ứng. Chỉ dùng evidenceId hoặc factId chính xác đã được công cụ quản trị chấp nhận, kể cả ở từng tiêu chí và căn cứ áp dụng. Runtime gắn legalRequirementId trực tiếp từ quy tắc đã ghim; dùng ID từng điều kiện áp dụng cho nhận định tương ứng. Khi các đoạn mã trả về đủ để kiểm tra phạm vi quan sát được, xác minh, ghi coverage có giới hạn và nộp rule đó trước khi đọc thêm ngữ cảnh không liên quan, điều tra nhánh khác hoặc hỏi về rule khác.
 ## Hỏi khách hàng
 
 Truy vết quyền quyết định từ điểm vào đến nơi ghi trạng thái hoặc gọi hệ thống bên ngoài.
