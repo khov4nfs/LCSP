@@ -241,7 +241,7 @@ export class ReassessmentPlanService {
           baseAssessmentId: base.id,
           ownerId: input.ownerId,
           planDigest,
-          payload: payload,
+          payload,
           status: REASSESSMENT_PLAN_STATUSES.OPEN,
           expiresAt,
         },

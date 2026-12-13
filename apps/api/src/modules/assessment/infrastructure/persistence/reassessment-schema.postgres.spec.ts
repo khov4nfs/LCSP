@@ -72,12 +72,11 @@ const runDatabaseTest =
 
     beforeAll(async () => {
       await prisma.$connect();
-      // Earlier runs may have left a fixture rule set ACTIVE; only one may be ACTIVE at a time.
+      // Only one rule set may be ACTIVE at a time, and the fixtures below must walk through ACTIVE. Earlier runs, or
+      // other suites sharing this disposable database, may have left one ACTIVE; hand the slot back first. Rule sets are
+      // immutable history, so this supersedes rather than deletes, and it only runs against the guarded test database.
       await prisma.complianceRuleSetVersion.updateMany({
-        where: {
-          lifecycleState: ArtifactLifecycleState.ACTIVE,
-          version: { startsWith: "reassess-rs-" },
-        },
+        where: { lifecycleState: ArtifactLifecycleState.ACTIVE },
         data: {
           lifecycleState: ArtifactLifecycleState.SUPERSEDED,
           supersededAt: new Date(),
