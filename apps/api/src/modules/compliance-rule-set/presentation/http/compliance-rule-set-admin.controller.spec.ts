@@ -11,6 +11,7 @@ import {
   jest,
 } from "@jest/globals";
 import { AUTH_ERROR_CODES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
+import { REVIEW_DECISIONS } from "@lcsp/contracts/assessment-domain";
 import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
 import { LEGAL_RULE_CATALOG_ERRORS } from "@lcsp/contracts/legal-rule-catalog";
 import { LEGAL_DOCUMENT_NODE_TYPES } from "@lcsp/contracts/legal-source";
@@ -34,9 +35,16 @@ import { ComplianceRuleSetAdminController } from "./compliance-rule-set-admin.co
 import { PreparationSourceAnalysisReadService } from "../../infrastructure/persistence/preparation-source-analysis-read.service.js";
 import { PreparationGeneratedCatalogReadService } from "../../infrastructure/persistence/preparation-generated-catalog-read.service.js";
 import { ReactivateComplianceRuleSetCommand } from "../../application/commands/reactivate-compliance-rule-set/reactivate-compliance-rule-set.command.js";
+import { AssessmentRuleLineageService } from "../../application/services/assessment-rule-lineage.service.js";
 
 describe("Admin preparation HTTP authorization and command boundary", () => {
   let app: INestApplication<Server>;
+  const listForPair = jest
+    .fn<AssessmentRuleLineageService["listForPair"]>()
+    .mockResolvedValue([]);
+  const review = jest
+    .fn<AssessmentRuleLineageService["review"]>()
+    .mockResolvedValue([]);
   const listSourceUnits = jest.fn(
     (runId: string, request: unknown, correlationId: string) => {
       void runId;
@@ -126,6 +134,10 @@ describe("Admin preparation HTTP authorization and command boundary", () => {
         { provide: CommandBus, useValue: { execute } },
         { provide: QueryBus, useValue: { execute: jest.fn() } },
         {
+          provide: AssessmentRuleLineageService,
+          useValue: { listForPair, review },
+        },
+        {
           provide: PreparationSourceAnalysisReadService,
           useValue: {
             list: listSourceUnits,
@@ -148,9 +160,59 @@ describe("Admin preparation HTTP authorization and command boundary", () => {
   beforeEach(() => {
     execute.mockClear();
     listSourceUnits.mockClear();
+    listForPair.mockClear();
+    review.mockClear();
   });
   afterAll(async () => {
     await app.close();
+  });
+
+  it("limits rule lineage and review to admins and validates selectors at HTTP ingress", async () => {
+    const baseRuleSetVersionId = "31e042e8-6b91-4bfd-8853-108bb4436efd";
+    const target = "5ae8f595-1ae6-44a4-b7c1-ef9d4da37598";
+    const path = "/admin/compliance-rule-sets/" + target + "/lineage";
+    const request = {
+      baseRuleSetVersionId,
+      groupId: "group",
+      edgeKey: null,
+      decision: REVIEW_DECISIONS.VERIFY,
+    };
+    const client = supertest(app.getHttpServer());
+    await client
+      .get(path)
+      .query({ baseRuleSetVersionId })
+      .set("Authorization", "Bearer customer")
+      .expect(403);
+    await client
+      .post(path + "/review")
+      .set("Authorization", "Bearer customer")
+      .send(request)
+      .expect(403);
+    expect(listForPair).not.toHaveBeenCalled();
+    expect(review).not.toHaveBeenCalled();
+    await client
+      .get(path)
+      .query({ baseRuleSetVersionId })
+      .set("Authorization", "Bearer admin")
+      .expect(200, { ok: true, data: [] });
+    await client
+      .post(path + "/review")
+      .set("Authorization", "Bearer admin")
+      .send({ ...request, edgeKey: "unexpected" })
+      .expect(400);
+    expect(review).not.toHaveBeenCalled();
+    await client
+      .post(path + "/review")
+      .set("Authorization", "Bearer admin")
+      .send(request)
+      .expect(200, { ok: true, data: [] });
+    expect(review).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetRuleSetVersionId: target,
+        adminId: "owner-admin",
+        request,
+      }),
+    );
   });
 
   it("ADMIN cannot implicitly start a source-wide workload without canonical rule selection", async () => {

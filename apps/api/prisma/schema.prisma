@@ -2081,6 +2081,48 @@ model RuleSetPreparationRun {
   @@index([executionState, createdAt])
 }
 
+enum AssessmentRuleLineageRelationship {
+  UNCHANGED
+  MODIFIED
+  REPLACED
+  SPLIT
+  MERGED
+  REMOVED
+  NEW
+}
+
+enum AssessmentRuleLineageVerificationState {
+  AUTO_VERIFIED
+  PENDING_ADMIN_REVIEW
+  ADMIN_VERIFIED
+  ADMIN_REJECTED
+}
+
+/// One edge of how a rule of one Rule Set version relates to the next version's rules. Rules are named by their
+/// stable `assessmentRuleId` (NOT the per-version row id). Shape (REMOVED: no target; NEW: no source; others: both)
+/// is enforced by the raw CHECK in migration `add_assessment_rule_lineage`.
+model AssessmentRuleLineage {
+  id                     String                                 @id @default(uuid()) @db.Uuid
+  sourceRuleSetVersionId String
+  targetRuleSetVersionId String
+  sourceRuleId           String?
+  targetRuleId           String?
+  /// `<source>→<target>` with empty text for null; makes the edge unique despite NULLs.
+  edgeKey                String
+  groupId                String?
+  relationship           AssessmentRuleLineageRelationship
+  verificationState      AssessmentRuleLineageVerificationState
+  evidence               Json?
+  reviewedBy             String?
+  reviewedAt             DateTime?                              @db.Timestamptz(3)
+  createdAt              DateTime                               @default(now()) @db.Timestamptz(3)
+  sourceRuleSet          ComplianceRuleSetVersion               @relation("LineageSourceRuleSet", fields: [sourceRuleSetVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  targetRuleSet          ComplianceRuleSetVersion               @relation("LineageTargetRuleSet", fields: [targetRuleSetVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([sourceRuleSetVersionId, targetRuleSetVersionId, edgeKey])
+  @@index([targetRuleSetVersionId, sourceRuleSetVersionId, verificationState])
+}
+
 model ComplianceRuleSetVersion {
   id                      String                                @id @default(uuid())
   version                 String                                @unique
@@ -2109,6 +2151,10 @@ model ComplianceRuleSetVersion {
   reactivationsAsPrevious ComplianceRuleSetReactivationRecord[] @relation("ReactivationPrevious")
   reassessmentsAsBase     AssessmentReassessment[]              @relation("ReassessmentBaseRuleSet")
   reassessmentsAsTarget   AssessmentReassessment[]              @relation("ReassessmentTargetRuleSet")
+
+  // Lineage keeps both published rule-set versions pinned during review.
+  lineageAsSource AssessmentRuleLineage[] @relation("LineageSourceRuleSet")
+  lineageAsTarget AssessmentRuleLineage[] @relation("LineageTargetRuleSet")
 
   // Lets child rows prove they share the rule set's legal source version (composite FK).
   @@unique([id, legalSourceVersionId])

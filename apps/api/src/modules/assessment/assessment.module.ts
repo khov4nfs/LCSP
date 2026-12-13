@@ -102,6 +102,10 @@ import { ReassessmentLineageService } from "./application/services/reassessment-
 import { ReassessmentOptionsService } from "./application/services/reassessment-options.service.js";
 import { ReassessmentPlanService } from "./application/services/reassessment-plan.service.js";
 import { AssessmentReassessmentController } from "./presentation/http/assessment-reassessment.controller.js";
+import { AssessmentComparisonController } from "./presentation/http/assessment-comparison.controller.js";
+import { AssessmentComparisonService } from "./application/services/assessment-comparison.service.js";
+import { AssessmentReassessmentHistoryService } from "./application/services/assessment-reassessment-history.service.js";
+import { AssessmentComparisonSnapshotLoader } from "./infrastructure/persistence/assessment-comparison-snapshot.loader.js";
 import { PrismaAssessmentBillingRetention } from "./infrastructure/billing/prisma-assessment-billing-retention.js";
 import { AssessmentCaseSupport } from "./infrastructure/persistence/assessment-case-support.service.js";
 import { PrismaAssessmentRepository } from "./infrastructure/persistence/prisma-assessment.repository.js";
@@ -136,6 +140,8 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentController,
     AssessmentRuleAuditController,
     AssessmentReassessmentController,
+    // Phase 2 uses the same customer guard and report authority as the existing assessment routes.
+    AssessmentComparisonController,
     WorkspaceRuntimeEventsController,
     AssessmentDomainController,
     AssessmentHumanResolutionController,
@@ -218,6 +224,9 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     GetWorkspaceRuntimeHandler,
     AssessmentDetailLoader,
     AssessmentReportLoader,
+    AssessmentComparisonSnapshotLoader,
+    AssessmentComparisonService,
+    AssessmentReassessmentHistoryService,
     AssessmentProvenanceLoader,
     AssessmentPdfRenderer,
     AssessmentSessionExportLoader,

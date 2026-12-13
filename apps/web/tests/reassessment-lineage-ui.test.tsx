@@ -154,8 +154,15 @@ test("the original report lists every reassessment made from it and opens each o
     assert(text.includes("Run again with the same code and legal version"));
     assert(text.includes("Same code, new legal version"));
     assert.deepEqual(
-      [...container.querySelectorAll("a")].map((link) => link.getAttribute("href")),
-      [`/assessments/${uuid(21)}`, `/assessments/${uuid(22)}`],
+      [...container.querySelectorAll("a")].map((link) =>
+        link.getAttribute("href"),
+      ),
+      [
+        `/assessments/${BASE}/compare/${uuid(21)}`,
+        `/assessments/${uuid(21)}`,
+        `/assessments/${BASE}/compare/${uuid(22)}`,
+        `/assessments/${uuid(22)}`,
+      ],
     );
   } finally {
     restore();

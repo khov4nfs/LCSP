@@ -1,6 +1,131 @@
 import type { AssessmentMessages } from "../../types.ts";
 
 export const viAssessment: AssessmentMessages = {
+  // The comparison copy describes scope, verdicts, candidate factors and source digests.
+  comparison: {
+    title: "So sánh đánh giá",
+    subtitle:
+      "Đối chiếu kết luận theo từng quy tắc và xem các kết quả có chung phạm vi.",
+    previousLabel: "Đánh giá trước",
+    currentLabel: "Đánh giá hiện tại",
+    compliantOf: "{compliant}/{total} quy tắc tuân thủ",
+    commit: "Commit {commit}",
+    ruleSet: "Bộ quy tắc {version}",
+    progressHeading: "Mức tuân thủ theo các quy tắc chung",
+    emptyProgress: "Hai báo cáo không có quy tắc chung với kết luận áp dụng.",
+    groupHeading: "Thay đổi theo nhóm quy tắc",
+    ungrouped: "Chưa phân nhóm",
+    improved: "Cải thiện",
+    regressed: "Suy giảm",
+    issueRemains: "Còn vi phạm",
+    newRules: "Quy tắc mới",
+    removedRules: "Quy tắc đã bỏ",
+    notComparable: "Không thể so sánh",
+    rulesHeading: "Kết luận theo quy tắc",
+    progressBar:
+      "{compliant} tuân thủ, {nonCompliant} không tuân thủ, {other} thiếu bằng chứng",
+    emptyRules: "Không có kết luận quy tắc để hiển thị.",
+    before: "Kết luận trước",
+    after: "Kết luận hiện tại",
+    pageLabel: "Trang {page}/{total}",
+    previousPage: "Trang trước",
+    nextPage: "Trang sau",
+    transition: {
+      IMPROVED: "Cải thiện",
+      REGRESSED: "Suy giảm",
+      UNCHANGED: "Không đổi",
+      NEW_RULE: "Quy tắc mới",
+      REMOVED_RULE: "Quy tắc đã bỏ",
+      NOT_COMPARABLE: "Không thể so sánh",
+    },
+    detail: {
+      ISSUE_REMAINS: "Còn vi phạm",
+      EVIDENCE_RESOLVED: "Đã bổ sung đủ bằng chứng",
+      EVIDENCE_GAP: "Thiếu bằng chứng",
+    },
+    reason: {
+      NOT_RUN_BASE: "Đánh giá trước chưa có kết luận được chấp nhận",
+      NOT_RUN_TARGET: "Đánh giá hiện tại chưa có kết luận được chấp nhận",
+      APPLICABILITY_CHANGED: "Thay đổi phạm vi áp dụng",
+      UNCERTAIN_VERDICT_SHIFT: "Chuyển giữa không tuân thủ và thiếu bằng chứng",
+      SPLIT_OR_MERGED: "Quy tắc đã được tách hoặc gộp",
+      LINEAGE_UNVERIFIED: "Liên kết quy tắc đang chờ quản trị viên xác minh",
+    },
+    relationship: {
+      SPLIT: "Tách quy tắc",
+      MERGED: "Gộp quy tắc",
+      REPLACED: "Đề xuất thay thế",
+      UNCHANGED: "Cùng quy tắc",
+      MODIFIED: "Quy tắc đã sửa",
+      NEW: "Quy tắc mới",
+      REMOVED: "Quy tắc đã bỏ",
+    },
+    applicability: {
+      BECAME_APPLICABLE: "Chuyển sang áp dụng",
+      BECAME_NOT_APPLICABLE: "Chuyển sang không áp dụng",
+    },
+    verdict: {
+      COMPLIANT: "Tuân thủ",
+      NON_COMPLIANT: "Không tuân thủ",
+      INSUFFICIENT_EVIDENCE: "Thiếu bằng chứng",
+      NOT_APPLICABLE: "Không áp dụng",
+      NOT_RUN: "Chưa đánh giá",
+    },
+    signal: {
+      RULE_VERSION_CHANGED: "Đổi phiên bản quy tắc",
+      RULE_CONTENT_CHANGED: "Đổi nội dung quy tắc",
+      LEGAL_REQUIREMENTS_CHANGED: "Đổi yêu cầu pháp lý",
+      LEGAL_CITATIONS_CHANGED: "Đổi trích dẫn pháp lý",
+      REPLACED_VIA_LINEAGE: "Đã xác minh thay thế",
+    },
+    factor: {
+      REPOSITORY: "Kho mã nguồn",
+      LEGAL_SOURCE: "Nguồn pháp lý",
+      RULE_SET: "Bộ quy tắc",
+      BUSINESS_FACTS: "Thông tin nghiệp vụ",
+      MODEL: "Mô hình",
+      INSTRUCTION: "Hướng dẫn tác tử",
+    },
+    factorState: {
+      CHANGED: "Có thay đổi",
+      UNCHANGED: "Không đổi",
+      UNKNOWN: "Chưa xác định",
+    },
+    attribution: {
+      heading: "Yếu tố có thể liên quan",
+      noCause:
+        "Các khác biệt dưới đây có thể giúp giải thích thay đổi kết luận. Dữ liệu hiện có chưa xác lập quan hệ nhân quả.",
+      sole: "{factor} là yếu tố duy nhất có ghi nhận thay đổi.",
+    },
+    scope: {
+      heading: "Phạm vi so sánh",
+      notEquivalent:
+        "Hai báo cáo có phạm vi khác nhau hoặc chưa được xác nhận tương đương. Tỷ lệ chỉ tính trên các quy tắc chung có kết luận áp dụng.",
+      onlyBase: "Chỉ thuộc phạm vi đánh giá trước",
+      onlyTarget: "Chỉ thuộc phạm vi đánh giá hiện tại",
+      differentRuleSet: "Hai đánh giá sử dụng các bộ quy tắc khác nhau.",
+    },
+    statutoryNotice:
+      "Tỷ lệ tuân thủ không thay thế phân loại rủi ro theo quy định pháp luật.",
+    lineage: {
+      pending: "Số liên kết quy tắc đang chờ quản trị viên xác minh: {count}.",
+    },
+    digest: {
+      label: "Mã kiểm chứng báo cáo và bản so sánh",
+      previous: "Báo cáo trước",
+      current: "Báo cáo hiện tại",
+      lineage: "Liên kết quy tắc",
+      comparison: "Bản so sánh",
+    },
+    export: "Tải JSON",
+    compareAction: "So sánh",
+    loadError: "Không thể tải bản so sánh đánh giá.",
+    unavailable:
+      "Cần có báo cáo cuối kỳ đã phát hành và được hỗ trợ cho cả hai đánh giá.",
+    loading: "Đang tải bản so sánh đánh giá…",
+    back: "Về đánh giá",
+    retry: "Thử lại",
+  },
   activity: {
     factAccepted: "Thông tin đã được chấp nhận",
     ruleInvestigationStarted: "Đã bắt đầu điều tra quy tắc",

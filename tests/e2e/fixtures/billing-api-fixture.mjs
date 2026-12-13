@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
   catalogFixtureAdminPrefix,
@@ -32,6 +33,21 @@ const modelPricingFixture = JSON.parse(
   ),
 );
 const PORT = Number(process.env.BILLING_E2E_API_PORT ?? 3102);
+// Serve comparison fixtures behind the real BFF so Chromium verifies attachment headers and bytes.
+const comparisonFixture = JSON.parse(
+  await readFile(
+    new URL(
+      "../../../apps/web/src/public/assets/mocks/assessment-comparison.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+const comparisonPath =
+  "/assessments/" +
+  comparisonFixture.base.assessmentId +
+  "/comparison/" +
+  comparisonFixture.target.assessmentId;
 
 function readAccount(token) {
   if (!accounts.has(token)) {
@@ -119,6 +135,22 @@ const server = createServer(async (request, response) => {
 
   if (request.method === "GET" && url.pathname === "/health") {
     return send(response, 200, { ok: true });
+  }
+
+  if (
+    request.method === "GET" &&
+    [comparisonPath, comparisonPath + "/export"].includes(url.pathname)
+  ) {
+    if (role !== "CUSTOMER") return problem(response, 403, "RBAC_DENIED");
+    if (url.pathname === comparisonPath)
+      return success(response, comparisonFixture);
+    const contents = JSON.stringify(comparisonFixture);
+    response.writeHead(200, {
+      "content-type": "application/json",
+      "content-disposition": 'attachment; filename="comparison.json"',
+      "x-content-sha256": createHash("sha256").update(contents).digest("hex"),
+    });
+    return response.end(contents);
   }
 
   if (request.method === "GET" && url.pathname === "/auth/profile") {

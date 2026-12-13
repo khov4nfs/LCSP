@@ -13,3 +13,5 @@ export * from "./discovery-interview.ts";
 export * from "./repository-set.ts";
 export * from "./evidence-sufficiency.ts";
 export * from "./reassessment.ts";
+// The comparison payload has its own version and leaves existing assessment contracts intact.
+export * from "./comparison.ts";

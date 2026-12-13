@@ -30,6 +30,7 @@ import {
 } from "../../../../platform/storage/artifact-storage.service.js";
 import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
 import { decisionFingerprint } from "../../domain/decision-fingerprint.js";
+import { projectReportComparisonSource } from "../../domain/assessment-comparison/report-comparison-source.js";
 import {
   classifyFinalReportFailure,
   FinalReportIntegrityError,
@@ -65,7 +66,8 @@ export class AssessmentReportLoader {
    * 1. Load the artifact with its Assessment ownership and lifecycle authority.
    * 2. Enforce owner, role, ACTIVE artifact, non-pre-run assessment lifecycle, and storage-reference guards.
    * 3. Reconstruct and validate immutable bytes plus authoritative rule-set and snapshot pins.
-   * 4. Project supported sensitive values out of public bytes and return both export and original digests.
+   * 4. When requested by the comparison loader, derive verdicts, pins and a fact digest from the verified report.
+   * 5. Project supported sensitive values out of public bytes and return both export and original digests.
    *
    * Failure cases:
    * - Access failures are 404, inactive/corrupt artifacts are 409, dependency outages are 503,
@@ -80,6 +82,7 @@ export class AssessmentReportLoader {
     sessionUserId: string;
     subjectRole: AuthUserRole;
     correlationId: string;
+    includeComparisonSource?: boolean;
   }) {
     try {
       // The read, authorization, lifecycle gate, storage reconstruction, and
@@ -277,7 +280,7 @@ export class AssessmentReportLoader {
           (artifact.activatedAt ?? artifact.createdAt)?.toISOString() ?? null,
       };
       // Validate originals above, then redact the public copy. Unchanged artifacts keep their exact bytes.
-      const original = JSON.parse(content);
+      const original: unknown = JSON.parse(content);
       const publicReport = redactAssessmentPublicValue(original);
       const publicContent =
         JSON.stringify(publicReport) === JSON.stringify(original)
@@ -288,6 +291,10 @@ export class AssessmentReportLoader {
         content: Buffer.from(publicContent),
         contentSha256: sha256Hex(publicContent),
         sourceArtifactSha256: sha256Hex(content),
+        // Compare verified facts before redaction can collapse distinct statements. The projection carries no fact text.
+        ...(input.includeComparisonSource
+          ? { comparisonReport: projectReportComparisonSource(report) }
+          : {}),
         repositorySource,
         reportMeta: redactAssessmentPublicValue(reportMeta),
       };

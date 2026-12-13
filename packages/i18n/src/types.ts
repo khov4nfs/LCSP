@@ -5948,6 +5948,125 @@ export type PagesMessages = {
 };
 
 export type AssessmentMessages = {
+  // Shared by comparison entry, dashboard, and attachment links in both locales.
+  comparison: {
+    title: string;
+    subtitle: string;
+    previousLabel: string;
+    currentLabel: string;
+    compliantOf: string;
+    commit: string;
+    ruleSet: string;
+    progressHeading: string;
+    emptyProgress: string;
+    groupHeading: string;
+    ungrouped: string;
+    improved: string;
+    regressed: string;
+    issueRemains: string;
+    newRules: string;
+    removedRules: string;
+    notComparable: string;
+    rulesHeading: string;
+    progressBar: string;
+    emptyRules: string;
+    before: string;
+    after: string;
+    pageLabel: string;
+    previousPage: string;
+    nextPage: string;
+    transition: {
+      IMPROVED: string;
+      REGRESSED: string;
+      UNCHANGED: string;
+      NEW_RULE: string;
+      REMOVED_RULE: string;
+      NOT_COMPARABLE: string;
+    };
+    detail: {
+      ISSUE_REMAINS: string;
+      EVIDENCE_RESOLVED: string;
+      EVIDENCE_GAP: string;
+    };
+    reason: {
+      NOT_RUN_BASE: string;
+      NOT_RUN_TARGET: string;
+      APPLICABILITY_CHANGED: string;
+      UNCERTAIN_VERDICT_SHIFT: string;
+      SPLIT_OR_MERGED: string;
+      LINEAGE_UNVERIFIED: string;
+    };
+    relationship: {
+      SPLIT: string;
+      MERGED: string;
+      REPLACED: string;
+      UNCHANGED: string;
+      MODIFIED: string;
+      NEW: string;
+      REMOVED: string;
+    };
+    applicability: {
+      BECAME_APPLICABLE: string;
+      BECAME_NOT_APPLICABLE: string;
+    };
+    verdict: {
+      COMPLIANT: string;
+      NON_COMPLIANT: string;
+      INSUFFICIENT_EVIDENCE: string;
+      NOT_APPLICABLE: string;
+      NOT_RUN: string;
+    };
+    signal: {
+      RULE_VERSION_CHANGED: string;
+      RULE_CONTENT_CHANGED: string;
+      LEGAL_REQUIREMENTS_CHANGED: string;
+      LEGAL_CITATIONS_CHANGED: string;
+      REPLACED_VIA_LINEAGE: string;
+    };
+    factor: {
+      REPOSITORY: string;
+      LEGAL_SOURCE: string;
+      RULE_SET: string;
+      BUSINESS_FACTS: string;
+      MODEL: string;
+      INSTRUCTION: string;
+    };
+    factorState: {
+      CHANGED: string;
+      UNCHANGED: string;
+      UNKNOWN: string;
+    };
+    attribution: {
+      heading: string;
+      noCause: string;
+      sole: string;
+    };
+    scope: {
+      heading: string;
+      notEquivalent: string;
+      onlyBase: string;
+      onlyTarget: string;
+      differentRuleSet: string;
+    };
+    statutoryNotice: string;
+    lineage: {
+      pending: string;
+    };
+    digest: {
+      label: string;
+      previous: string;
+      current: string;
+      lineage: string;
+      comparison: string;
+    };
+    export: string;
+    compareAction: string;
+    loadError: string;
+    unavailable: string;
+    loading: string;
+    back: string;
+    retry: string;
+  };
   activity: {
     factAccepted: string;
     ruleInvestigationStarted: string;

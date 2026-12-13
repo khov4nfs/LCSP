@@ -16,6 +16,11 @@ import {
 import { CommandBus, QueryBus } from "@nestjs/cqrs";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
+  ASSESSMENT_DOMAIN_ERROR_CODES,
+  ruleLineageReviewRequestSchema,
+  type RuleLineageReviewRequest,
+} from "@lcsp/contracts/assessment-domain";
+import {
   COMPLIANCE_RULE_SET_ERROR_CODES,
   RULE_SET_REACTIVATION_ERROR_CODES,
   complianceRuleSetReactivationRequestSchema,
@@ -51,6 +56,7 @@ import { CancelRuleSetPreparationCommand } from "../../application/commands/canc
 import { ReactivateComplianceRuleSetCommand } from "../../application/commands/reactivate-compliance-rule-set/reactivate-compliance-rule-set.command.js";
 import { PreparationSourceAnalysisReadService } from "../../infrastructure/persistence/preparation-source-analysis-read.service.js";
 import { PreparationGeneratedCatalogReadService } from "../../infrastructure/persistence/preparation-generated-catalog-read.service.js";
+import { AssessmentRuleLineageService } from "../../application/services/assessment-rule-lineage.service.js";
 
 /**
  * Operations view of the shared Compliance Rule Sets. Preparation starts automatically with a
@@ -68,7 +74,62 @@ export class ComplianceRuleSetAdminController {
     private readonly catalogGroups: RuleCatalogGroupsService,
     private readonly sourceAnalysis: PreparationSourceAnalysisReadService,
     private readonly preparationCatalog: PreparationGeneratedCatalogReadService,
+    private readonly ruleLineage: AssessmentRuleLineageService,
   ) {}
+
+  /**
+   * Business purpose: Show administrators the candidates for an ordered rule-set pair.
+   * Business rules: The controller's admin guard applies. Only published versions may seed candidates.
+   * Execution flow: 1. Validate version IDs. 2. Read or derive candidates and wrap the response.
+   * Failure cases: Invalid IDs or missing/unpublished versions produce standard problems.
+   * Side effects: May initialize the stored candidates for a new pair.
+   */
+  @Get(":ruleSetVersionId/lineage")
+  async listRuleLineage(
+    @Param("ruleSetVersionId", new ParseUUIDPipe()) targetId: string,
+    @Query("baseRuleSetVersionId", new ParseUUIDPipe()) sourceId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.ruleLineage.listForPair(
+        sourceId,
+        targetId,
+        req.correlationId || randomUUID(),
+      ),
+    );
+  }
+
+  /**
+   * Business purpose: Record an administrator's decision on a proposed rule identity.
+   * Business rules: Admin authorization applies. One pending edge or one complete group is reviewed per request.
+   * Execution flow: 1. Validate the selector and decision. 2. Apply it as the authenticated administrator.
+   * Failure cases: Invalid payload returns 400 and an unavailable candidate returns 404.
+   * Side effects: Records the verification decision and its author in the lineage ledger.
+   */
+  @Post(":ruleSetVersionId/lineage/review")
+  @HttpCode(HttpStatus.OK)
+  async reviewRuleLineage(
+    @Param("ruleSetVersionId", new ParseUUIDPipe())
+    targetRuleSetVersionId: string,
+    @Body(
+      new ZodValidationPipe(
+        ruleLineageReviewRequestSchema,
+        ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+        400,
+      ),
+    )
+    request: RuleLineageReviewRequest,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.ruleLineage.review({
+        targetRuleSetVersionId,
+        request,
+        adminId: req.rbacContext.userId,
+        correlationId: req.correlationId || randomUUID(),
+      }),
+    );
+  }
 
   /**
    * Business purpose: Expose the read-only group membership ledger of one Rule Set for authorized administration.
