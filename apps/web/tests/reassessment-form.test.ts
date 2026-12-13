@@ -32,6 +32,11 @@ import {
   toConfirmRequest,
   toPreviewRequest,
 } from "../src/features/assessment-reassessment/utils/reassessment-request.ts";
+import { reassessmentHref } from "../src/features/assessment-reassessment/utils/reassessment-href.ts";
+import {
+  canOfferReassessOnAssessmentPage,
+  isReassessableLifecycle,
+} from "../src/features/assessment-reassessment/utils/reassessment-eligibility.ts";
 import {
   ruleConceptLabel,
   ruleSetLabel,
@@ -274,4 +279,71 @@ test("refusals map to plain wording, unknown ones to a generic message, and plan
     true,
   );
   assert.equal(isBaseNotEligible(refusal(REASSESSMENT_ERROR_CODES.PLAN_EXPIRED)), false);
+});
+
+test("a newer-commit entry point preselects the branch head, but never guesses a branch for a repository without one", () => {
+  const defaults = buildReassessmentDefaults(options, { latestCode: true });
+  assert.deepEqual(defaults.repositories, [
+    {
+      baseRepositorySnapshotId: "snap-1",
+      mode: REASSESSMENT_SELECTOR_TYPES.BRANCH,
+      value: "main",
+    },
+    {
+      baseRepositorySnapshotId: "snap-2",
+      mode: REASSESSMENT_SELECTOR_TYPES.SAME_COMMIT,
+      value: "",
+    },
+  ]);
+  // Without the prefill every repository still keeps its commit.
+  assert.ok(
+    buildReassessmentDefaults(options).repositories.every(
+      (repository) => repository.mode === REASSESSMENT_SELECTOR_TYPES.SAME_COMMIT,
+    ),
+  );
+});
+
+test("reassessment links point to the one screen and only ask for the newest commit when told to", () => {
+  assert.equal(reassessmentHref("a b"), "/assessments/a%20b/reassess");
+  assert.equal(
+    reassessmentHref("abc", { latestCode: true }),
+    "/assessments/abc/reassess?revision=latest",
+  );
+  assert.equal(
+    reassessmentHref("abc", { latestCode: false }),
+    "/assessments/abc/reassess",
+  );
+});
+
+test("Reassess is offered only for assessments whose own lifecycle has ended", () => {
+  for (const state of ["COMPLETE", "FAILED", "CANCELLED"]) {
+    assert.equal(isReassessableLifecycle(state), true, state);
+  }
+  for (const state of ["ACTIVE", "PAUSED", "BLOCKED", "WAITING_FOR_HUMAN", null, undefined]) {
+    assert.equal(isReassessableLifecycle(state), false, String(state));
+  }
+});
+
+test("the assessment page offers Reassess to an open customer-selected assessment only while its latest rule run is closed", () => {
+  const open = { lifecycleState: "ACTIVE", customerSelected: true };
+  for (const latestRunStatus of ["COMPLETED", "FAILED", "CANCELLED"]) {
+    assert.equal(canOfferReassessOnAssessmentPage({ ...open, latestRunStatus }), true, latestRunStatus);
+  }
+  for (const latestRunStatus of ["QUEUED", "RUNNING", "WAITING_FOR_CUSTOMER", "INTERRUPTED", null, undefined]) {
+    assert.equal(canOfferReassessOnAssessmentPage({ ...open, latestRunStatus }), false, String(latestRunStatus));
+  }
+  // A full-run assessment that is still active, or any other unfinished state, is never offered.
+  assert.equal(
+    canOfferReassessOnAssessmentPage({ lifecycleState: "ACTIVE", customerSelected: false, latestRunStatus: "COMPLETED" }),
+    false,
+  );
+  assert.equal(
+    canOfferReassessOnAssessmentPage({ lifecycleState: "PAUSED", customerSelected: true, latestRunStatus: "COMPLETED" }),
+    false,
+  );
+  // A finished assessment is offered whatever its run history.
+  assert.equal(
+    canOfferReassessOnAssessmentPage({ lifecycleState: "COMPLETE", customerSelected: false, latestRunStatus: null }),
+    true,
+  );
 });

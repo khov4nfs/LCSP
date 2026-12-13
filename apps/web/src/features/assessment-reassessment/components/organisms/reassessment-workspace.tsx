@@ -10,7 +10,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
 import { PanelState, PANEL_STATES } from "@/components/molecules/panel-state";
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -38,6 +37,7 @@ import {
   toConfirmRequest,
   toPreviewRequest,
 } from "../../utils/reassessment-request";
+import { ReassessmentPageFrame } from "../molecules/reassessment-page-frame";
 import { ReassessmentForm } from "./reassessment-form";
 import { ReassessmentReview } from "./reassessment-review";
 
@@ -61,8 +61,11 @@ import { ReassessmentReview } from "./reassessment-review";
  */
 export function ReassessmentWorkspace({
   assessmentId,
+  prefillLatestCode = false,
 }: {
   assessmentId: string;
+  /** Start each repository on the newest commit of its branch (the "new commit detected" entry point). */
+  prefillLatestCode?: boolean;
 }) {
   const locale = useAppLocale();
   const router = useRouter();
@@ -80,7 +83,8 @@ export function ReassessmentWorkspace({
   useWorkspaceBreadcrumbTrail(30, [{ key: "reassessment", label: title }]);
 
   const options = optionsQuery.data;
-  const backHref = `/assessments/${encodeURIComponent(assessmentId)}/report`;
+  // The assessment workspace, not /report: a failed or cancelled base has no report to go back to.
+  const backHref = `/assessments/${encodeURIComponent(assessmentId)}`;
   const back = (
     <Link href={backHref} className={buttonVariants({ variant: "ghost", size: "sm" })}>
       <ArrowLeftIcon aria-hidden="true" />
@@ -90,19 +94,19 @@ export function ReassessmentWorkspace({
 
   if (optionsQuery.isPending) {
     return (
-      <WorkspacePageContainer landmark={false} className="max-w-3xl">
+      <ReassessmentPageFrame>
         <PanelState
           state={PANEL_STATES.loading}
           title={reassessmentCopy(locale, "assessment.reassessment.page.loading")}
         />
-      </WorkspacePageContainer>
+      </ReassessmentPageFrame>
     );
   }
 
   if (optionsQuery.isError || !options) {
     const notEligible = isBaseNotEligible(optionsQuery.error);
     return (
-      <WorkspacePageContainer landmark={false} className="max-w-3xl">
+      <ReassessmentPageFrame>
         <div>{back}</div>
         <PanelState
           state={PANEL_STATES.error}
@@ -124,7 +128,7 @@ export function ReassessmentWorkspace({
           }
           onAction={notEligible ? undefined : () => void optionsQuery.refetch()}
         />
-      </WorkspacePageContainer>
+      </ReassessmentPageFrame>
     );
   }
 
@@ -175,7 +179,7 @@ export function ReassessmentWorkspace({
 
   if (notStarted) {
     return (
-      <WorkspacePageContainer landmark={false} className="max-w-3xl">
+      <ReassessmentPageFrame>
         <Alert variant="destructive">
           <AlertTitle>
             {reassessmentCopy(locale, "assessment.reassessment.result.failedTitle")}
@@ -192,12 +196,12 @@ export function ReassessmentWorkspace({
             {reassessmentCopy(locale, "assessment.reassessment.actions.openAssessment")}
           </Link>
         </div>
-      </WorkspacePageContainer>
+      </ReassessmentPageFrame>
     );
   }
 
   return (
-    <WorkspacePageContainer landmark={false} className="max-w-3xl">
+    <ReassessmentPageFrame>
       <div className="space-y-3">
         <div>{back}</div>
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
@@ -230,7 +234,10 @@ export function ReassessmentWorkspace({
       ) : (
         <ReassessmentForm
           options={options}
-          defaultValues={values ?? buildReassessmentDefaults(options)}
+          defaultValues={
+            values ??
+            buildReassessmentDefaults(options, { latestCode: prefillLatestCode })
+          }
           errorKey={
             previewMutation.error
               ? reassessmentErrorMessageKey(previewMutation.error)
@@ -239,6 +246,6 @@ export function ReassessmentWorkspace({
           onPreview={handlePreview}
         />
       )}
-    </WorkspacePageContainer>
+    </ReassessmentPageFrame>
   );
 }

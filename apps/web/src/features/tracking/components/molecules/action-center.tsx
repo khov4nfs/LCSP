@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { AlertCircleIcon, ChevronRightIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  AlertCircleIcon,
+  ChevronRightIcon,
+  RefreshCwIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import type {
   CustomerTrackingActionItem,
   CustomerTrackingAssessmentItem,
@@ -14,6 +19,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { reassessmentHref } from "@/features/assessment-reassessment/utils/reassessment-href";
+import { isReassessableLifecycle } from "@/features/assessment-reassessment/utils/reassessment-eligibility";
+import { resolveAppMessage } from "@/lib/i18n";
 import { NextMetricCard } from "@/components/molecules/next-metric-card";
 import { NEXT_METRIC_VARIANTS } from "@/components/types/dashboard-primitives.types";
 import { appLocale } from "@/lib/locale";
@@ -63,6 +72,7 @@ export function ActionCenter({
       ),
       href: `/assessments/${encodeURIComponent(item.assessmentId)}?requestId=${encodeURIComponent(item.requestId)}`,
       severity: "warning" as const,
+      reassessHref: undefined as string | undefined,
     })),
     ...failedAssessments.slice(0, Math.max(0, 3 - actions.length)).map((item) => ({
       id: `failed-${item.assessmentId}`,
@@ -73,6 +83,12 @@ export function ActionCenter({
       ),
       href: `/assessments/${encodeURIComponent(item.assessmentId)}`,
       severity: "error" as const,
+      // Only an assessment that has itself ended can be reassessed; a blocked or still-active one is only reviewed.
+      reassessHref: isReassessableLifecycle(item.lifecycleState)
+        ? reassessmentHref(item.assessmentId, {
+            latestCode: item.repository.isStale,
+          })
+        : undefined,
     })),
   ].slice(0, 3);
 
@@ -102,10 +118,10 @@ export function ActionCenter({
             {queueItems.map((item) => {
               const isError = item.severity === "error";
               return (
-                <li key={item.id}>
+                <li key={item.id} className="flex items-center gap-3">
                   <Link
                     href={item.href}
-                    className="group flex items-center gap-3 py-3 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex min-w-0 flex-1 items-center gap-3 py-3 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span
                       className={
@@ -134,6 +150,16 @@ export function ActionCenter({
                       <ChevronRightIcon className="size-3.5" aria-hidden="true" />
                     </span>
                   </Link>
+                  {item.reassessHref ? (
+                    <Link
+                      href={item.reassessHref}
+                      data-action-center="reassess"
+                      className={buttonVariants({ size: "sm", variant: "outline" })}
+                    >
+                      <RefreshCwIcon aria-hidden="true" />
+                      {resolveAppMessage("assessment.reassessment.action.open")}
+                    </Link>
+                  ) : null}
                 </li>
               );
             })}

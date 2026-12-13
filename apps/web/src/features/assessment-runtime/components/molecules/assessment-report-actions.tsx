@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { reassessmentHref } from "@/features/assessment-reassessment/utils/reassessment-href";
 import { getAppLocaleSnapshot } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { copy } from "../../utils/conversation-copy";
@@ -98,15 +99,25 @@ export function AssessmentReportActions({
         <AgentLogDownloadLink assessmentId={assessmentId} />
       ) : null}
       {reassessSupported ? (
-        <Link
-          href={`/assessments/${id}/reassess`}
-          className={buttonVariants({ size: "sm", variant: "outline" })}
-          data-report-action="reassess"
-        >
-          <RefreshCwIcon aria-hidden="true" />
-          {resolveMessage(getAppLocaleSnapshot(), "assessment.reassessment.action.open")}
-        </Link>
+        <ReassessLink assessmentId={assessmentId} />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Entry point to the reassessment screen (a new assessment built from this one on a chosen code and legal version).
+ * Standalone so it can also be offered for a failed or cancelled assessment that has no report to hang actions on.
+ */
+export function ReassessLink({ assessmentId }: { assessmentId: string }) {
+  return (
+    <Link
+      href={reassessmentHref(assessmentId)}
+      className={buttonVariants({ size: "sm", variant: "outline" })}
+      data-report-action="reassess"
+    >
+      <RefreshCwIcon aria-hidden="true" />
+      {resolveMessage(getAppLocaleSnapshot(), "assessment.reassessment.action.open")}
+    </Link>
   );
 }

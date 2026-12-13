@@ -22,8 +22,10 @@ import type { ReassessmentFormValues } from "../schemas/reassessment-form.schema
  * - Every repository keeps its previous commit, the legal version stays the same, and the previously assessed rules
  *   are reused (or the whole catalog when the earlier selection is unknown).
  * - Business facts are collected again unless the customer asks to review earlier answers.
+ * - When the customer arrived from a "new commit" prompt, a repository with a known branch starts on the newest commit
+ *   of that branch; one without a known branch keeps its commit rather than guessing a branch.
  * Execution flow:
- * 1. Map each base repository to a keep-the-commit choice.
+ * 1. Map each base repository to a keep-the-commit choice, or to its branch when the newest commit was asked for.
  * 2. Preselect the earlier rules for the choose-again list.
  * Failure cases:
  * - None; any options view produces valid defaults.
@@ -32,13 +34,22 @@ import type { ReassessmentFormValues } from "../schemas/reassessment-form.schema
  */
 export function buildReassessmentDefaults(
   options: ReassessmentOptions,
+  prefill: { latestCode?: boolean } = {},
 ): ReassessmentFormValues {
   return {
-    repositories: options.repositories.map((repository) => ({
-      baseRepositorySnapshotId: repository.baseRepositorySnapshotId,
-      mode: REASSESSMENT_SELECTOR_TYPES.SAME_COMMIT,
-      value: "",
-    })),
+    repositories: options.repositories.map((repository) =>
+      prefill.latestCode && repository.branch
+        ? {
+            baseRepositorySnapshotId: repository.baseRepositorySnapshotId,
+            mode: REASSESSMENT_SELECTOR_TYPES.BRANCH,
+            value: repository.branch,
+          }
+        : {
+            baseRepositorySnapshotId: repository.baseRepositorySnapshotId,
+            mode: REASSESSMENT_SELECTOR_TYPES.SAME_COMMIT,
+            value: "",
+          },
+    ),
     legalMode: REASSESSMENT_LEGAL_VERSION_TYPES.SAME_RULE_SET,
     ruleSetVersionId: "",
     scopeType:

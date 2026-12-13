@@ -464,3 +464,20 @@ test("only usable legal versions are offered: no current version disables 'lates
     restore();
   }
 });
+
+test("the page uses the standard workspace width and scrolls itself, so the legal section below the fold is reachable", async () => {
+  const { restore } = installFetch({ [`GET ${OPTIONS_URL}`]: options });
+  try {
+    const container = mount();
+    await settle();
+    const frame = container.querySelector<HTMLElement>('[data-surface="assessment-workspace"]');
+    assert(frame, "the page marks itself as a full-width surface so the shell does not narrow it to a reading column");
+    assert(frame.classList.contains("overflow-y-auto"), "the page owns its vertical scrollbar inside the clipped shell");
+    assert(frame.classList.contains("h-full"), "the page fills the clipped shell area");
+    const page = frame.querySelector<HTMLElement>("div.mx-auto");
+    assert(page?.classList.contains("max-w-7xl"), "the width is the standard workspace page width");
+    assert(frame.textContent?.includes("Legal basis"), "the legal-version section is inside the scrollable page");
+  } finally {
+    restore();
+  }
+});

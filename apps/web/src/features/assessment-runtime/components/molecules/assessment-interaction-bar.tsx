@@ -27,7 +27,7 @@ import {
   BAR_STATUS_TONES,
 } from "../../config/runtime-bar-status";
 import { BarStatus } from "./assessment-bar-status";
-import { AssessmentReportActions } from "./assessment-report-actions";
+import { AssessmentReportActions, ReassessLink } from "./assessment-report-actions";
 import { AssessmentRuntimeControls } from "./assessment-runtime-controls";
 
 type AssessmentInteractionBarProps = {
@@ -185,6 +185,12 @@ export function AssessmentInteractionBar({
             >
               {copy("bar.refresh")}
             </Button>
+            {/* Offered only once the assessment itself is terminal (FAILED/CANCELLED). An ACTIVE assessment whose
+                execution failed shows the failed state but is still reconcilable, and the API refuses it as a base. */}
+            {assessment.lifecycle?.state === ASSESSMENT_LIFECYCLE_STATES.FAILED ||
+            assessment.lifecycle?.state === ASSESSMENT_LIFECYCLE_STATES.CANCELLED ? (
+              <ReassessLink assessmentId={assessment.assessment_id} />
+            ) : null}
           </>
         )}
         {failed ? (

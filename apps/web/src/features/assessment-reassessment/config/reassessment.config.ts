@@ -18,6 +18,12 @@ export const REASSESSMENT_STEPS = {
 export type ReassessmentStep =
   (typeof REASSESSMENT_STEPS)[keyof typeof REASSESSMENT_STEPS];
 
+/** Query parameter that opens the screen with "newest commit of the branch" preselected for each repository. */
+export const REASSESSMENT_PREFILL = {
+  param: "revision",
+  latest: "latest",
+} as const;
+
 /** Code revisions a customer can choose per repository, in the order they are offered. */
 export const REASSESSMENT_REVISION_OPTIONS = [
   {
