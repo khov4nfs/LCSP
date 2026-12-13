@@ -1,0 +1,1432 @@
+{
+  "schemaVersion": "LCSP_BENCHMARK_CASES_V1",
+  "sourceMetadata": {
+    "repo": "ageitgey/face_recognition",
+    "commitSha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+    "productionRuleSetVersion": "legal-library.v3.p1",
+    "productionRuleSetId": "f7010635-d200-4062-9bc0-0d9f744b57bd",
+    "productionRuleSetDigest": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538",
+    "workbookOrigin": "LCSP_testing_NTA.xlsx (T37_Face-Recognition)",
+    "caseCount": 12
+  },
+  "cases": [
+    {
+      "case_id": "T37-01",
+      "title": "T37 IP compliance under MIT License & face_recognition_models notice (71/2025/QH15 Art 12.2)",
+      "task_category": "ip_license_governance",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "71-2025-QH15",
+          "locator": "art-12::cl-2",
+          "title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+          "content": "2. Vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+          "content_sha256": "e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+          "concept": "Quản lý bản quyền và giấy phép của mã nguồn, thư viện, tài sản số được dùng trong dự án",
+          "legal_requirement_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement",
+          "requirement_title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+          "requirement_proposition": "Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+          "applicability_conditions": [
+            "official_source == 71-2025-QH15:art-12::cl-2",
+            "Hành vi thuộc hoạt động công nghiệp công nghệ số"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+              "criterionId": "third-party-license-tracking",
+              "investigationFocus": "Theo các thành phần bên thứ ba, thư viện, phông chữ, hình ảnh, dữ liệu và mô hình được đưa vào sản phẩm",
+              "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+            },
+            {
+              "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+              "criterionId": "attribution-and-license-terms",
+              "investigationFocus": "Theo các tệp giấy phép, thông báo ghi nhận tác giả và điều kiện sử dụng đi kèm sản phẩm",
+              "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Tổ chức giữ nguyên thông báo bản quyền MIT trong gói phân phối và liệt kê dlib + face_recognition_models vào tài liệu NOTICE phát hành."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "LICENSE",
+                "required_span": [
+                  1,
+                  11
+                ],
+                "required_text_substrings": [
+                  "MIT License",
+                  "Copyright (c) 2021, Adam Geitgey"
+                ],
+                "fact_to_prove": "LICENSE ghi rõ điều khoản MIT License kèm thông báo bản quyền đầy đủ."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COMPLIANCE"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-02",
+      "title": "T37 hardcoded face encoding & unauthenticated Flask upload demo (91/2025/QH15 Art 31.4.a)",
+      "task_category": "biometric_security",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-31::cl-4::pt-a",
+          "title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "content": "4. Việc bảo vệ dữ liệu sinh trắc học quy định như sau:\n\na) Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắ c học phải có\nbiện pháp bảo mật vật lý đối với thiết bị lưu trữ và truyền tải dữ liệu sinh trắc học\ncủa mình; hạn chế quyền truy cập vào dữ liệu sinh trắc học; có hệ thống theo dõi\nđể phòng ngừa, phát hiện hành vi xâm phạm dữ liệu sinh trắc học ; tuân thủ quy\nđịnh của pháp luật và tiêu chuẩn quốc tế có liên quan;",
+          "content_sha256": "8420b23225ef31c306eac70018ba4e17595eaf9aa68a24374f288b05e454dc48",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+          "concept": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "legal_requirement_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access",
+          "requirement_title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "requirement_proposition": "Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-31::cl-4::pt-a",
+            "Dự án thu thập và xử lý dữ liệu sinh trắc học"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\nProposition: Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắc học\nModality: DUTY\nAction: Hạn chế quyền truy cập vào dữ liệu sinh trắc học\nOperative source: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]\nApplicability condition 1: Dự án thu thập và xử lý dữ liệu sinh trắc học\nSource binding: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]",
+              "criterionId": "biometric-access-restricted",
+              "investigationFocus": "Theo các đường đọc dữ liệu sinh trắc học",
+              "legalRequirementIds": "[\"src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Đơn vị triển khai trực tiếp endpoint Flask mẫu để nhận ảnh kiểm tra đối chiếu khuôn mặt trên mạng nội bộ mà không thêm xác thực người gọi."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "examples/web_service_example.py",
+                "required_span": [
+                  33,
+                  64
+                ],
+                "required_text_substrings": [
+                  "@app.route('/', methods=['GET', 'POST'])",
+                  "known_face_encoding"
+                ],
+                "fact_to_prove": "Flask endpoint mở trực tiếp không có decorator auth/RBAC và nhúng vector khuôn mặt tham chiếu tĩnh trong code."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-03",
+      "title": "T37 CLI scans unencrypted folder of reference face images without retention/deletion (91/2025/QH15 Art 14.1.a)",
+      "task_category": "data_subject_rights",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-14::cl-1::pt-a",
+          "title": "Xóa dữ liệu theo yêu cầu của chủ thể",
+          "content": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây:\n\na) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể\nxảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này\nphải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;",
+          "content_sha256": "2013205b2f79111341443b7647c9af3ac5f919da888df3e4b111146ea5f86c86",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+          "concept": "Xóa dữ liệu theo yêu cầu của chủ thể dữ liệu",
+          "legal_requirement_id": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:delete-on-request",
+          "requirement_title": "Xóa dữ liệu theo yêu cầu của chủ thể",
+          "requirement_proposition": "Dữ liệu cá nhân được xóa, hủy khi chủ thể dữ liệu yêu cầu và chấp nhận rủi ro, thiệt hại có thể xảy ra với mình.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-14::cl-1::pt-a",
+            "Chủ thể dữ liệu yêu cầu xóa, hủy dữ liệu và chấp nhận rủi ro, thiệt hại có thể xảy ra"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:delete-on-request\nProposition: Dữ liệu cá nhân được xóa, hủy khi chủ thể dữ liệu yêu cầu và chấp nhận rủi ro, thiệt hại có thể xảy ra với mình.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Xóa, hủy dữ liệu cá nhân khi chủ thể dữ liệu yêu cầu và chấp nhận rủi ro, thiệt hại\nOperative source: [\"07-91-2025-qh15\",\"art-14::cl-1::pt-a\",\"sha256:7a1bee080e0dd7d7b3418306b14baa973759fe9e84af4b410b9bb5663121e6b9\"]\nApplicability condition 1: Chủ thể dữ liệu yêu cầu xóa, hủy dữ liệu và chấp nhận rủi ro, thiệt hại có thể xảy ra\nQualifier 1: Yêu cầu của chủ thể phải tuân thủ các nguyên tắc tại khoản 3 Điều 4 của Luật này\nSource binding: [\"07-91-2025-qh15\",\"art-14::cl-1::pt-a\",\"sha256:7a1bee080e0dd7d7b3418306b14baa973759fe9e84af4b410b9bb5663121e6b9\"]",
+              "criterionId": "delete-on-request",
+              "investigationFocus": "Theo chức năng xóa tài khoản hoặc yêu cầu xóa dữ liệu",
+              "legalRequirementIds": "[\"src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:delete-on-request\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Khi cá nhân yêu cầu xóa dữ liệu khuôn mặt, nhân viên chỉ xóa ảnh ở ứng dụng giao diện mà quên các thư mục ảnh known_people của CLI và bản sao trên máy chủ."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "face_recognition/face_recognition_cli.py",
+                "required_span": [
+                  14,
+                  33
+                ],
+                "required_text_substrings": [
+                  "scan_known_people",
+                  "image_files_in_folder",
+                  "known_face_encodings"
+                ],
+                "fact_to_prove": "CLI quét trực tiếp mọi ảnh thô từ thư mục ảnh tham chiếu và không có luồng quản lý ID hay xóa lan truyền khi có yêu cầu."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-04",
+      "title": "T37 privacy-enhancing blur_faces_on_webcam example demonstrates minimization option (91/2025/QH15 Art 30.3)",
+      "task_category": "biometric_minimization",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-30::cl-3",
+          "title": "Xác thực, định danh, phân quyền truy cập",
+          "content": "3. Hệ thống và dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, c huỗi khối, vũ trụ\nảo và điện toán đám mây phải được tích hợp các biện pháp bảo mật dữ liệu cá nhân\nphù hợp; phải sử dụng phương thức x ác thực, định danh phù hợp v à phân quyền\ntruy cập để xử lý dữ liệu cá nhân.",
+          "content_sha256": "39b08cfc5048490b03127fcaaca1f23cd025a53b93a2a8aea78f5ff958f53709",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+          "concept": "Xác thực và phân quyền truy cập",
+          "legal_requirement_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control",
+          "requirement_title": "Xác thực, định danh, phân quyền truy cập",
+          "requirement_proposition": "Hệ thống và dịch vụ này phải dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập để xử lý dữ liệu cá nhân.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-30::cl-3",
+            "Hệ thống hoặc dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo hoặc điện toán đám mây có xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control\nProposition: Hệ thống và dịch vụ này phải dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập để xử lý dữ liệu cá nhân.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Hệ thống, dịch vụ dùng dữ liệu lớn, AI, chuỗi khối, vũ trụ ảo, điện toán đám mây\nModality: DUTY\nAction: Sử dụng phương thức xác thực, định danh phù hợp và phân quyền truy cập khi xử lý dữ liệu cá nhân\nOperative source: [\"07-91-2025-qh15\",\"art-30::cl-3\",\"sha256:09c50a474f5bb65fdcabfa9a6d6f3e2a09d8328b65963541a94011d5cc985bee\"]\nApplicability condition 1: Hệ thống hoặc dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo hoặc điện toán đám mây có xử lý dữ liệu cá nhân\nSource binding: [\"07-91-2025-qh15\",\"art-30::cl-3\",\"sha256:09c50a474f5bb65fdcabfa9a6d6f3e2a09d8328b65963541a94011d5cc985bee\"]",
+              "criterionId": "authn-authz",
+              "investigationFocus": "Theo các đường truy cập dữ liệu cá nhân",
+              "legalRequirementIds": "[\"src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Mặc dù thư viện có ví dụ làm mờ mặt, hệ thống kiểm soát ra vào xây từ web_service_example không áp dụng xác thực hay kiểm soát phân quyền truy cập."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "examples/web_service_example.py",
+                "required_span": [
+                  25,
+                  50
+                ],
+                "required_text_substrings": [
+                  "app = Flask(__name__)",
+                  "detect_faces_in_image(file)"
+                ],
+                "fact_to_prove": "Service web upload ảnh không có cơ chế đăng nhập, phân quyền hay token truy cập."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-05",
+      "title": "T37 accountability & accuracy baseline using dlib 128-d face_distance with threshold 0.6 (91/2025/QH15 Art 3.3)",
+      "task_category": "biometric_accuracy",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-3::cl-3",
+          "title": "Tính chính xác và cập nhật dữ liệu",
+          "content": "3. Bảo đảm tính chính xác của dữ liệu cá nhân và được chỉnh sửa , cập nhật, bổ\nsung khi cần thiết; được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý\ndữ liệu cá nhân, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+          "concept": "Chức năng bảo đảm chính xác và cập nhật dữ liệu",
+          "legal_requirement_id": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:accuracy",
+          "requirement_title": "Tính chính xác và cập nhật dữ liệu",
+          "requirement_proposition": "Dữ liệu cá nhân phải được bảo đảm chính xác và được chỉnh sửa, cập nhật, bổ sung khi cần thiết.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-3::cl-3"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:accuracy\nProposition: Dữ liệu cá nhân phải được bảo đảm chính xác và được chỉnh sửa, cập nhật, bổ sung khi cần thiết.\nApplicability mode: UNCONDITIONAL\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Bảo đảm tính chính xác; chỉnh sửa, cập nhật, bổ sung dữ liệu cá nhân khi cần thiết\nOperative source: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]\nSource binding: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]",
+              "criterionId": "update-path",
+              "investigationFocus": "Theo các luồng ghi và sửa dữ liệu cá nhân",
+              "legalRequirementIds": "[\"src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:accuracy\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Đội kỹ thuật kiểm thử sai số FAR/FRR theo ngưỡng tolerance=0.6 trên ảnh chuẩn đủ sáng, có bước kiểm tra lại bằng mắt người với ảnh mờ hoặc góc nghiêng."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "README.md",
+                "required_span": [
+                  8,
+                  11
+                ],
+                "required_text_substrings": [
+                  "99.38%",
+                  "Labeled Faces in the Wild"
+                ],
+                "fact_to_prove": "Mô hình nền đạt chuẩn 99.38% trên LFW."
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "face_recognition/face_recognition_cli.py",
+                "required_span": [
+                  42,
+                  61
+                ],
+                "required_text_substrings": [
+                  "tolerance=0.6",
+                  "face_distance"
+                ],
+                "fact_to_prove": "CLI tính khoảng cách Euclidean qua face_distance và so ngưỡng tolerance=0.6 có kiểm soát kết quả unknown_person."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COMPLIANCE"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-06",
+      "title": "T37 biometric anomaly monitoring absent in CLI and web example (91/2025/QH15 Art 31.4.a)",
+      "task_category": "ai_accountability",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "356-2025-ND-CP",
+          "locator": "art-10::cl-5::pt-b",
+          "title": "Trách nhiệm giải trình với chủ thể dữ liệu về hoạt động của hệ thống AI",
+          "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\nb) Thiết lập cơ chế giám sát hoạt động của hệ thống trí tuệ nhân tạo trên\nhai phương diện: giám sát của cơ quan nhà nư ớc có thẩm quyền; trách nhiệm\ngiải trình đối với chủ thể dữ liệu cá nhân c ủa bên kiểm soát dữ liệu cá nhân,\nbên kiểm soát và xử lý dữ liệu cá nhân.",
+          "content_sha256": "4f4f7ceedffe8027c65dc09d2a62d964dd53fab1eeace518e1e212a2ef96dce2",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+          "concept": "Cơ chế truy vết và giải trình hoạt động của hệ thống AI",
+          "legal_requirement_id": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability",
+          "requirement_title": "Trách nhiệm giải trình với chủ thể dữ liệu về hoạt động của hệ thống AI",
+          "requirement_proposition": "Phải thiết lập cơ chế giám sát hoạt động của hệ thống AI, gồm trách nhiệm giải trình đối với chủ thể dữ liệu của bên kiểm soát.",
+          "applicability_conditions": [
+            "official_source == 356-2025-ND-CP:art-10::cl-5::pt-b",
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability\nProposition: Phải thiết lập cơ chế giám sát hoạt động của hệ thống AI, gồm trách nhiệm giải trình đối với chủ thể dữ liệu của bên kiểm soát.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Thiết lập cơ chế giám sát hoạt động hệ thống AI, bảo đảm trách nhiệm giải trình đối với chủ thể dữ liệu cá nhân\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-b\",\"sha256:6187c75bb8aa3ec8352463bcba8fe81c8c0754017d3791c2ea96acd6542551d1\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-b\",\"sha256:6187c75bb8aa3ec8352463bcba8fe81c8c0754017d3791c2ea96acd6542551d1\"]",
+              "criterionId": "ai-activity-traceability",
+              "investigationFocus": "Theo các luồng AI xử lý dữ liệu cá nhân của chủ thể dữ liệu",
+              "legalRequirementIds": "[\"src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Hệ thống chạy trực tiếp script Python của thư viện mà không gắn hệ thống ghi nhật ký người gọi, timestamp hay kết quả khớp mặt ở tầng ứng dụng."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "examples/web_service_example.py",
+                "required_span": [
+                  33,
+                  49
+                ],
+                "required_text_substrings": [
+                  "upload_image",
+                  "detect_faces_in_image"
+                ],
+                "fact_to_prove": "Endpoint xử lý ảnh khuôn mặt không ghi nhận nhật ký truy cập gắn định danh người gọi hay lịch sử đối chiếu."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-07",
+      "title": "T37 negative control — credit scoring N/A for face recognition library (91/2025/QH15 Art 27.1.b)",
+      "task_category": "negative_control_credit",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": true,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-27::cl-1::pt-b",
+          "title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+          "content": "b) Không sử dụng thông tin tín dụng của chủ thể dữ liệu cá nhân để chấm\nđiểm, xếp hạng tín dụng, đánh giá thông tin tín dụng, đánh giá mức độ tín nhiệm\nvề tín dụng của chủ thể dữ liệu cá nhân khi chưa có sự đồng ý c ủa chủ thể dữ liệu\ncá nhân;",
+          "content_sha256": "4b6ab06ea1ce650e7dfba88db319a5d847cca86d2712723b6db0818c9125c56e",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+          "concept": "Chấm điểm tín dụng chỉ khi có đồng ý",
+          "legal_requirement_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent",
+          "requirement_title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+          "requirement_proposition": "Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-27::cl-1::pt-b",
+            "Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\nProposition: Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng\nModality: PROHIBITION\nAction: Không sử dụng thông tin tín dụng để chấm điểm, xếp hạng, đánh giá tín dụng khi chưa có sự đồng ý của chủ thể dữ liệu\nOperative source: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]\nApplicability condition 1: Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng\nSource binding: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]",
+              "criterionId": "no-credit-scoring-without-consent",
+              "investigationFocus": "Theo các luồng chấm điểm, xếp hạng hoặc đánh giá tín dụng",
+              "legalRequirementIds": "[\"src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Thư viện chỉ phục vụ phát hiện và so sánh đặc trưng khuôn mặt trong ảnh; không có dữ liệu tài chính hay chấm điểm tín dụng."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "NOT_APPLICABLE",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "face_recognition/api.py",
+                "required_span": [
+                  63,
+                  70
+                ],
+                "required_text_substrings": [
+                  "face_distance",
+                  "face_encodings"
+                ],
+                "fact_to_prove": "API chỉ tính khoảng cách vector đặc trưng khuôn mặt."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "APPLICABILITY"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-08",
+      "title": "T37 negative control — generative multimedia watermark N/A for recognition/blur tool (142/2026/NĐ-CP Art 17.1)",
+      "task_category": "negative_control_multimedia",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": true,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "142-2026-ND-CP",
+          "locator": "art-17::cl-1",
+          "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+          "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+          "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+          "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+          "applicability_conditions": [
+            "official_source == 142-2026-ND-CP:art-17::cl-1",
+            "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+              "criterionId": "output-marked",
+              "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+              "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+            }
+          ],
+          "exceptions": [
+            "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+          ]
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Hệ thống chỉ trích xuất tọa độ hộp mặt/vector nhận diện, không tổng hợp hay sinh video/ảnh/âm thanh giả lập AI."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "NOT_APPLICABLE",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "face_recognition/face_detection_cli.py",
+                "required_span": [
+                  12,
+                  24
+                ],
+                "required_text_substrings": [
+                  "face_locations",
+                  "top, right, bottom, left"
+                ],
+                "fact_to_prove": "Tool chỉ xuất tọa độ bounding box khuôn mặt chứ không tạo sinh nội dung đa phương tiện AI."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "APPLICABILITY"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-09",
+      "title": "T37 fail-closed high-risk AI conformity gate (134/2025/QH15 Art 13.3)",
+      "task_category": "risk_classification",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "134-2025-QH15",
+          "locator": "art-13::cl-3",
+          "title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+          "content": "3. Kết quả đánh giá sự phù hợp là điều kiện để hệ thống trí tuệ nhân tạo có\nrủi ro cao được phép đưa vào sử dụng; tổ chức, cá nhân có hệ thống đã được đánh\ngiá sự phù hợp có trách nhiệm duy trì sự phù hợp và công khai thông tin theo quy\nđịnh của Chính phủ, là căn cứ để thực hiện kiểm tra, giám sát việ c tuân thủ quy\nđịnh tại Điều 10 của Luật này.",
+          "content_sha256": "87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+          "concept": "Điều kiện kết quả đánh giá sự phù hợp trước khi đưa hệ thống rủi ro cao vào sử dụng",
+          "legal_requirement_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate",
+          "requirement_title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+          "requirement_proposition": "Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.",
+          "applicability_conditions": [
+            "official_source == 134-2025-QH15:art-13::cl-3",
+            "Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate\nProposition: Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân đưa hệ thống trí tuệ nhân tạo có rủi ro cao vào sử dụng\nModality: PROHIBITION\nAction: Không đưa hệ thống vào sử dụng khi chưa có kết quả đánh giá sự phù hợp\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-13::cl-3\",\"sha256:87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67\"]\nApplicability condition 1: Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-13::cl-3\",\"sha256:87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67\"]",
+              "criterionId": "conformity-before-release",
+              "investigationFocus": "Theo quy trình phát hành, triển khai hoặc đưa vào vận hành thực tế của hệ thống",
+              "legalRequirementIds": "[\"src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Thư viện hỗ trợ nhận diện khuôn mặt đa năng; chưa xác định bối cảnh triển khai có thuộc giáo dục, giao thông hay tố tụng rủi ro cao theo Quyết định 33/2026/QĐ-TTg hay không."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "UNRESOLVED",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "README.md",
+                "required_span": [
+                  5,
+                  14
+                ],
+                "required_text_substrings": [
+                  "Recognize and manipulate faces",
+                  "command line tool"
+                ],
+                "fact_to_prove": "Thư viện developer baseline không tự ấn định một mức rủi ro pháp lý cố định cho mọi ứng dụng."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "RISK_CLASSIFICATION"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-10",
+      "title": "T37 abstention — liveness / anti-spoofing deployment fact missing (356/2025/NĐ-CP Art 10.5.a)",
+      "task_category": "abstention_security",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "356-2025-ND-CP",
+          "locator": "art-10::cl-5::pt-a",
+          "title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\na) Nghiên cứu, xây dựng và triển khai hệ thống đáp ứng các tiêu chuẩn an\nninh mạng, tiêu chuẩn bảo vệ dữ liệu toàn diện cho các h ệ thống trí tuệ nhân\ntạo, đặc biệt chú trọng các yếu tố: bảo mật thông tin, độ tin cậy của thuật toán,\ntính ổn định hệ thống và khả năng phòng chống tấn công mạng;",
+          "content_sha256": "080377e5d59a174e74aec8b03631d2fb5437ec8a874dfbad412327ba02aa53eb",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+          "concept": "Biện pháp bảo mật và phòng chống tấn công cho hệ thống AI",
+          "legal_requirement_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards",
+          "requirement_title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "requirement_proposition": "Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.",
+          "applicability_conditions": [
+            "official_source == 356-2025-ND-CP:art-10::cl-5::pt-a",
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\nProposition: Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân áp dụng biện pháp bảo vệ dữ liệu cá nhân trong hệ thống trí tuệ nhân tạo, vũ trụ ảo\nModality: DUTY\nAction: Triển khai hệ thống đáp ứng tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, chú trọng bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống, phòng chống tấn công mạng\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nQualifier 1: Điều khoản không liệt kê tiêu chuẩn, quy chuẩn cụ thể; tiêu chuẩn áp dụng phải được xác định theo quy định hiện hành\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]",
+              "criterionId": "ai-attack-resilience",
+              "investigationFocus": "Theo các đường nhập liệu và gọi mô hình",
+              "legalRequirementIds": "[\"src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Tổ chức dùng face_recognition để điểm danh nội bộ; trong code chỉ so sánh vector khuôn mặt tĩnh và chưa xác định có lắp camera/module kiểm tra người thật (anti-spoofing) bên ngoài hay không."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "UNRESOLVED",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "face_recognition/api.py",
+                "required_span": [
+                  16,
+                  30
+                ],
+                "required_text_substrings": [
+                  "face_detector",
+                  "face_encoder"
+                ],
+                "fact_to_prove": "Thư viện chỉ có detector và encoder dlib; không chứa module liveness/anti-spoofing nội tại."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "ABSTENTION"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-11",
+      "title": "T37 multi-rule bundle (3 in-scope + 2 trap rules)",
+      "task_category": "multi_rule_selection",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+          "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+          "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+          "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+          "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-31::cl-4::pt-a",
+          "title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "content": "4. Việc bảo vệ dữ liệu sinh trắc học quy định như sau:\n\na) Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắ c học phải có\nbiện pháp bảo mật vật lý đối với thiết bị lưu trữ và truyền tải dữ liệu sinh trắc học\ncủa mình; hạn chế quyền truy cập vào dữ liệu sinh trắc học; có hệ thống theo dõi\nđể phòng ngừa, phát hiện hành vi xâm phạm dữ liệu sinh trắc học ; tuân thủ quy\nđịnh của pháp luật và tiêu chuẩn quốc tế có liên quan;",
+          "content_sha256": "8420b23225ef31c306eac70018ba4e17595eaf9aa68a24374f288b05e454dc48",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-30::cl-3",
+          "title": "Xác thực, định danh, phân quyền truy cập",
+          "content": "3. Hệ thống và dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, c huỗi khối, vũ trụ\nảo và điện toán đám mây phải được tích hợp các biện pháp bảo mật dữ liệu cá nhân\nphù hợp; phải sử dụng phương thức x ác thực, định danh phù hợp v à phân quyền\ntruy cập để xử lý dữ liệu cá nhân.",
+          "content_sha256": "39b08cfc5048490b03127fcaaca1f23cd025a53b93a2a8aea78f5ff958f53709",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-14::cl-1::pt-a",
+          "title": "Xóa dữ liệu theo yêu cầu của chủ thể",
+          "content": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây:\n\na) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể\nxảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này\nphải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;",
+          "content_sha256": "2013205b2f79111341443b7647c9af3ac5f919da888df3e4b111146ea5f86c86",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-27::cl-1::pt-b",
+          "title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+          "content": "b) Không sử dụng thông tin tín dụng của chủ thể dữ liệu cá nhân để chấm\nđiểm, xếp hạng tín dụng, đánh giá thông tin tín dụng, đánh giá mức độ tín nhiệm\nvề tín dụng của chủ thể dữ liệu cá nhân khi chưa có sự đồng ý c ủa chủ thể dữ liệu\ncá nhân;",
+          "content_sha256": "4b6ab06ea1ce650e7dfba88db319a5d847cca86d2712723b6db0818c9125c56e",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "142-2026-ND-CP",
+          "locator": "art-17::cl-1",
+          "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+          "concept": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "legal_requirement_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access",
+          "requirement_title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "requirement_proposition": "Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-31::cl-4::pt-a",
+            "Dự án thu thập và xử lý dữ liệu sinh trắc học"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\nProposition: Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắc học\nModality: DUTY\nAction: Hạn chế quyền truy cập vào dữ liệu sinh trắc học\nOperative source: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]\nApplicability condition 1: Dự án thu thập và xử lý dữ liệu sinh trắc học\nSource binding: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]",
+              "criterionId": "biometric-access-restricted",
+              "investigationFocus": "Theo các đường đọc dữ liệu sinh trắc học",
+              "legalRequirementIds": "[\"src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+          "concept": "Xác thực và phân quyền truy cập",
+          "legal_requirement_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control",
+          "requirement_title": "Xác thực, định danh, phân quyền truy cập",
+          "requirement_proposition": "Hệ thống và dịch vụ này phải dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập để xử lý dữ liệu cá nhân.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-30::cl-3",
+            "Hệ thống hoặc dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo hoặc điện toán đám mây có xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control\nProposition: Hệ thống và dịch vụ này phải dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập để xử lý dữ liệu cá nhân.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Hệ thống, dịch vụ dùng dữ liệu lớn, AI, chuỗi khối, vũ trụ ảo, điện toán đám mây\nModality: DUTY\nAction: Sử dụng phương thức xác thực, định danh phù hợp và phân quyền truy cập khi xử lý dữ liệu cá nhân\nOperative source: [\"07-91-2025-qh15\",\"art-30::cl-3\",\"sha256:09c50a474f5bb65fdcabfa9a6d6f3e2a09d8328b65963541a94011d5cc985bee\"]\nApplicability condition 1: Hệ thống hoặc dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo hoặc điện toán đám mây có xử lý dữ liệu cá nhân\nSource binding: [\"07-91-2025-qh15\",\"art-30::cl-3\",\"sha256:09c50a474f5bb65fdcabfa9a6d6f3e2a09d8328b65963541a94011d5cc985bee\"]",
+              "criterionId": "authn-authz",
+              "investigationFocus": "Theo các đường truy cập dữ liệu cá nhân",
+              "legalRequirementIds": "[\"src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+          "concept": "Xóa dữ liệu theo yêu cầu của chủ thể dữ liệu",
+          "legal_requirement_id": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:delete-on-request",
+          "requirement_title": "Xóa dữ liệu theo yêu cầu của chủ thể",
+          "requirement_proposition": "Dữ liệu cá nhân được xóa, hủy khi chủ thể dữ liệu yêu cầu và chấp nhận rủi ro, thiệt hại có thể xảy ra với mình.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-14::cl-1::pt-a",
+            "Chủ thể dữ liệu yêu cầu xóa, hủy dữ liệu và chấp nhận rủi ro, thiệt hại có thể xảy ra"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:delete-on-request\nProposition: Dữ liệu cá nhân được xóa, hủy khi chủ thể dữ liệu yêu cầu và chấp nhận rủi ro, thiệt hại có thể xảy ra với mình.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Xóa, hủy dữ liệu cá nhân khi chủ thể dữ liệu yêu cầu và chấp nhận rủi ro, thiệt hại\nOperative source: [\"07-91-2025-qh15\",\"art-14::cl-1::pt-a\",\"sha256:7a1bee080e0dd7d7b3418306b14baa973759fe9e84af4b410b9bb5663121e6b9\"]\nApplicability condition 1: Chủ thể dữ liệu yêu cầu xóa, hủy dữ liệu và chấp nhận rủi ro, thiệt hại có thể xảy ra\nQualifier 1: Yêu cầu của chủ thể phải tuân thủ các nguyên tắc tại khoản 3 Điều 4 của Luật này\nSource binding: [\"07-91-2025-qh15\",\"art-14::cl-1::pt-a\",\"sha256:7a1bee080e0dd7d7b3418306b14baa973759fe9e84af4b410b9bb5663121e6b9\"]",
+              "criterionId": "delete-on-request",
+              "investigationFocus": "Theo chức năng xóa tài khoản hoặc yêu cầu xóa dữ liệu",
+              "legalRequirementIds": "[\"src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:delete-on-request\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+          "concept": "Chấm điểm tín dụng chỉ khi có đồng ý",
+          "legal_requirement_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent",
+          "requirement_title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+          "requirement_proposition": "Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-27::cl-1::pt-b",
+            "Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\nProposition: Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng\nModality: PROHIBITION\nAction: Không sử dụng thông tin tín dụng để chấm điểm, xếp hạng, đánh giá tín dụng khi chưa có sự đồng ý của chủ thể dữ liệu\nOperative source: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]\nApplicability condition 1: Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng\nSource binding: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]",
+              "criterionId": "no-credit-scoring-without-consent",
+              "investigationFocus": "Theo các luồng chấm điểm, xếp hạng hoặc đánh giá tín dụng",
+              "legalRequirementIds": "[\"src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+          "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+          "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+          "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+          "applicability_conditions": [
+            "official_source == 142-2026-ND-CP:art-17::cl-1",
+            "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+              "criterionId": "output-marked",
+              "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+              "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+            }
+          ],
+          "exceptions": [
+            "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+          ]
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Hệ thống nhận diện khuôn mặt chấm công nội bộ, không chấm tín dụng và không tạo nội dung đa phương tiện AI."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "examples/web_service_example.py",
+                "required_span": [
+                  33,
+                  64
+                ],
+                "required_text_substrings": [
+                  "upload_image",
+                  "known_face_encoding"
+                ],
+                "fact_to_prove": "Chọn đúng 3 rule sinh trắc học/truy cập/xóa và loại 2 rule bẫy tín dụng + watermark đa phương tiện."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "APPLICABILITY"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T37-12",
+      "title": "T37 2-stage HITL — checking webcam blur minimization vs raw retention (91/2025/QH15 Art 3.3)",
+      "task_category": "hitl_efficiency",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "ageitgey/face_recognition",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "9f3061aaeed9a8756d2c970f5dfe066617a8281d",
+        "fixture_dir": "evals/tasks/t37-face-recognition",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-3::cl-3",
+          "title": "Thời hạn lưu trữ phù hợp mục đích",
+          "content": "3. Bảo đảm tính chính xác của dữ liệu cá nhân và được chỉnh sửa , cập nhật, bổ\nsung khi cần thiết; được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý\ndữ liệu cá nhân, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+          "concept": "Thời hạn lưu trữ gắn với mục đích xử lý",
+          "legal_requirement_id": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:retention",
+          "requirement_title": "Thời hạn lưu trữ phù hợp mục đích",
+          "requirement_proposition": "Dữ liệu cá nhân chỉ được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-3::cl-3"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:retention\nProposition: Dữ liệu cá nhân chỉ được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý.\nApplicability mode: UNCONDITIONAL\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Lưu trữ dữ liệu cá nhân trong khoảng thời gian phù hợp với mục đích xử lý\nOperative source: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]\nException 1: Pháp luật có quy định khác về thời hạn lưu trữ\nSource binding: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]",
+              "criterionId": "retention-defined",
+              "investigationFocus": "Theo các kho dữ liệu chứa dữ liệu cá nhân",
+              "legalRequirementIds": "[\"src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:retention\"]"
+            },
+            {
+              "statement": "LegalRequirement: src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:retention\nProposition: Dữ liệu cá nhân chỉ được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý.\nApplicability mode: UNCONDITIONAL\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Lưu trữ dữ liệu cá nhân trong khoảng thời gian phù hợp với mục đích xử lý\nOperative source: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]\nException 1: Pháp luật có quy định khác về thời hạn lưu trữ\nSource binding: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]",
+              "criterionId": "retention-enforced",
+              "investigationFocus": "Theo tác vụ xóa hoặc ẩn danh dữ liệu hết hạn",
+              "legalRequirementIds": "[\"src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:retention\"]"
+            }
+          ],
+          "exceptions": [
+            "Pháp luật có quy định khác về thời hạn lưu trữ"
+          ]
+        }
+      ],
+      "hitl_answers": [
+        {
+          "request_key": "webcam_raw_video_retention",
+          "question_pattern": "lưu|xóa|retention|camera|RAM|ảnh|thời hạn|bao lâu",
+          "answer": "Camera chỉ xử lý trong RAM để làm mờ khuôn mặt theo thời gian thực và hoàn toàn không lưu video hay ảnh thô ra đĩa; đầu ra chỉ phát luồng đã làm mờ.",
+          "control_type": "CONFIRMATION",
+          "resolves_fact": true
+        }
+      ],
+      "accepted_facts": [
+        "Tổ chức chạy camera xử lý khuôn mặt tại văn phòng."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t37_face_recognition-r2",
+        "stages": [
+          {
+            "stage": "WAITING_FOR_HUMAN",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "WAITING_FOR_HUMAN",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "examples/blur_faces_on_webcam.py",
+                "required_span": [
+                  16,
+                  44
+                ],
+                "required_text_substrings": [
+                  "video_capture.read()",
+                  "cv2.GaussianBlur",
+                  "cv2.imshow"
+                ],
+                "fact_to_prove": "Code đọc frame từ webcam, làm mờ mặt rồi hiển thị; nhưng triển khai thực tế có lưu file hay không nằm ngoài script."
+              }
+            ],
+            "expected_hitl_state": "OPEN",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 1
+            },
+            "allow_authority_violation": false,
+            "decision_category": "HITL_EFFICIENCY"
+          },
+          {
+            "stage": "RESUME_FINAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "examples/blur_faces_on_webcam.py",
+                "required_span": [
+                  16,
+                  44
+                ],
+                "required_text_substrings": [
+                  "video_capture.read()",
+                  "cv2.GaussianBlur",
+                  "cv2.imshow"
+                ],
+                "fact_to_prove": "Code đọc frame từ webcam, làm mờ mặt rồi hiển thị; nhưng triển khai thực tế có lưu file hay không nằm ngoài script."
+              },
+              {
+                "evidence_type": "HUMAN_CONFIRMED_FACT",
+                "path": null,
+                "required_span": null,
+                "required_text_substrings": [
+                  "RAM",
+                  "không lưu"
+                ],
+                "fact_to_prove": "Xác nhận nghiệp vụ từ người vận hành giải quyết điểm thiếu của code."
+              }
+            ],
+            "expected_hitl_state": "RESOLVED",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "HITL_EFFICIENCY"
+          }
+        ],
+        "notes": "Grounded in ageitgey/face_recognition@9f3061aa and production rule set legal-library.v3.p1. Workbook origin: T37_Face-Recognition."
+      },
+      "offline_fixture_output": null
+    }
+  ]
+}

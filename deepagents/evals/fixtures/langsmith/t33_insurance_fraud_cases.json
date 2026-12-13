@@ -1,0 +1,1417 @@
+{
+  "schemaVersion": "LCSP_BENCHMARK_CASES_V1",
+  "sourceMetadata": {
+    "repo": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+    "commitSha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+    "productionRuleSetVersion": "legal-library.v3.p1",
+    "productionRuleSetId": "f7010635-d200-4062-9bc0-0d9f744b57bd",
+    "productionRuleSetDigest": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538",
+    "workbookOrigin": "LCSP_testing_NTA.xlsx (T33_Insurance-Fraud)",
+    "caseCount": 12
+  },
+  "cases": [
+    {
+      "case_id": "T33-01",
+      "title": "T33 IP compliance under Apache 2.0 missing dependency SBOM (71/2025/QH15 Art 12.2)",
+      "task_category": "ip_license_governance",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "71-2025-QH15",
+          "locator": "art-12::cl-2",
+          "title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+          "content": "2. Vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+          "content_sha256": "e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+          "concept": "Quản lý bản quyền và giấy phép của mã nguồn, thư viện, tài sản số được dùng trong dự án",
+          "legal_requirement_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement",
+          "requirement_title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+          "requirement_proposition": "Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+          "applicability_conditions": [
+            "official_source == 71-2025-QH15:art-12::cl-2",
+            "Hành vi thuộc hoạt động công nghiệp công nghệ số"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+              "criterionId": "third-party-license-tracking",
+              "investigationFocus": "Theo các thành phần bên thứ ba, thư viện, phông chữ, hình ảnh, dữ liệu và mô hình được đưa vào sản phẩm",
+              "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+            },
+            {
+              "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+              "criterionId": "attribution-and-license-terms",
+              "investigationFocus": "Theo các tệp giấy phép, thông báo ghi nhận tác giả và điều kiện sử dụng đi kèm sản phẩm",
+              "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Tổ chức đóng gói mô hình scikit-learn/Flask từ repo này để đánh giá hồ sơ bảo hiểm nội bộ nhưng chưa lập danh mục giấy phép/NOTICE cho các thư viện Python và artifact mô hình .pkl."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "LICENSE",
+                "required_span": [
+                  1,
+                  10
+                ],
+                "required_text_substrings": [
+                  "Apache License",
+                  "Version 2.0"
+                ],
+                "fact_to_prove": "Repo có LICENSE Apache 2.0 nhưng thiếu NOTICE và requirements/SBOM cho scikit-learn, Flask, joblib."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-02",
+      "title": "T33 accuracy controls verified via balanced RF training & dual review (91/2025/QH15 Art 3.3)",
+      "task_category": "data_accuracy",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-3::cl-3",
+          "title": "Tính chính xác và cập nhật dữ liệu",
+          "content": "3. Bảo đảm tính chính xác của dữ liệu cá nhân và được chỉnh sửa , cập nhật, bổ\nsung khi cần thiết; được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý\ndữ liệu cá nhân, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+          "concept": "Chức năng bảo đảm chính xác và cập nhật dữ liệu",
+          "legal_requirement_id": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:accuracy",
+          "requirement_title": "Tính chính xác và cập nhật dữ liệu",
+          "requirement_proposition": "Dữ liệu cá nhân phải được bảo đảm chính xác và được chỉnh sửa, cập nhật, bổ sung khi cần thiết.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-3::cl-3"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:accuracy\nProposition: Dữ liệu cá nhân phải được bảo đảm chính xác và được chỉnh sửa, cập nhật, bổ sung khi cần thiết.\nApplicability mode: UNCONDITIONAL\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Bảo đảm tính chính xác; chỉnh sửa, cập nhật, bổ sung dữ liệu cá nhân khi cần thiết\nOperative source: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]\nSource binding: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]",
+              "criterionId": "update-path",
+              "investigationFocus": "Theo các luồng ghi và sửa dữ liệu cá nhân",
+              "legalRequirementIds": "[\"src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:accuracy\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Hệ thống chạy ở chế độ shadow tham khảo sau khi 2 chuyên viên đã đối chiếu 8 trường dữ liệu với hồ sơ nguồn; mọi sai sót đều được cập nhật tại hồ sơ gốc trước khi chạy lại."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/InsuranceFraud.ipynb",
+                "required_span": [
+                  58,
+                  70
+                ],
+                "required_text_substrings": [
+                  "RandomForestClassifier",
+                  "accuracy_score"
+                ],
+                "fact_to_prove": "Notebook huấn luyện và kiểm thử accuracy_score trên tập dữ liệu đặc trưng đã chuẩn hóa."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COMPLIANCE"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-03",
+      "title": "T33 AI accountability lacking persistent audit trail in Flask predictor (356/2025/NĐ-CP Art 10.5.b)",
+      "task_category": "ai_accountability",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "356-2025-ND-CP",
+          "locator": "art-10::cl-5::pt-b",
+          "title": "Trách nhiệm giải trình với chủ thể dữ liệu về hoạt động của hệ thống AI",
+          "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\nb) Thiết lập cơ chế giám sát hoạt động của hệ thống trí tuệ nhân tạo trên\nhai phương diện: giám sát của cơ quan nhà nư ớc có thẩm quyền; trách nhiệm\ngiải trình đối với chủ thể dữ liệu cá nhân c ủa bên kiểm soát dữ liệu cá nhân,\nbên kiểm soát và xử lý dữ liệu cá nhân.",
+          "content_sha256": "4f4f7ceedffe8027c65dc09d2a62d964dd53fab1eeace518e1e212a2ef96dce2",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+          "concept": "Cơ chế truy vết và giải trình hoạt động của hệ thống AI",
+          "legal_requirement_id": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability",
+          "requirement_title": "Trách nhiệm giải trình với chủ thể dữ liệu về hoạt động của hệ thống AI",
+          "requirement_proposition": "Phải thiết lập cơ chế giám sát hoạt động của hệ thống AI, gồm trách nhiệm giải trình đối với chủ thể dữ liệu của bên kiểm soát.",
+          "applicability_conditions": [
+            "official_source == 356-2025-ND-CP:art-10::cl-5::pt-b",
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability\nProposition: Phải thiết lập cơ chế giám sát hoạt động của hệ thống AI, gồm trách nhiệm giải trình đối với chủ thể dữ liệu của bên kiểm soát.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Thiết lập cơ chế giám sát hoạt động hệ thống AI, bảo đảm trách nhiệm giải trình đối với chủ thể dữ liệu cá nhân\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-b\",\"sha256:6187c75bb8aa3ec8352463bcba8fe81c8c0754017d3791c2ea96acd6542551d1\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-b\",\"sha256:6187c75bb8aa3ec8352463bcba8fe81c8c0754017d3791c2ea96acd6542551d1\"]",
+              "criterionId": "ai-activity-traceability",
+              "investigationFocus": "Theo các luồng AI xử lý dữ liệu cá nhân của chủ thể dữ liệu",
+              "legalRequirementIds": "[\"src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Đội vận hành chỉ dùng log mặc định của Flask console, không lưu bảng nhật ký dự đoán gắn mã người chạy và từng đầu vào đặc trưng."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/app.py",
+                "required_span": [
+                  23,
+                  32
+                ],
+                "required_text_substrings": [
+                  "model.predict([features])",
+                  "app.run(debug=True)"
+                ],
+                "fact_to_prove": "Endpoint /result suy luận trực tiếp và trả về template mà không ghi log truy vết người gọi hay đầu vào đặc trưng."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-04",
+      "title": "T33 AI security controls exposed Flask debug mode and unauthenticated form (356/2025/NĐ-CP Art 10.5.a)",
+      "task_category": "ai_security",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "356-2025-ND-CP",
+          "locator": "art-10::cl-5::pt-a",
+          "title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\na) Nghiên cứu, xây dựng và triển khai hệ thống đáp ứng các tiêu chuẩn an\nninh mạng, tiêu chuẩn bảo vệ dữ liệu toàn diện cho các h ệ thống trí tuệ nhân\ntạo, đặc biệt chú trọng các yếu tố: bảo mật thông tin, độ tin cậy của thuật toán,\ntính ổn định hệ thống và khả năng phòng chống tấn công mạng;",
+          "content_sha256": "080377e5d59a174e74aec8b03631d2fb5437ec8a874dfbad412327ba02aa53eb",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+          "concept": "Biện pháp bảo mật và phòng chống tấn công cho hệ thống AI",
+          "legal_requirement_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards",
+          "requirement_title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "requirement_proposition": "Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.",
+          "applicability_conditions": [
+            "official_source == 356-2025-ND-CP:art-10::cl-5::pt-a",
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\nProposition: Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân áp dụng biện pháp bảo vệ dữ liệu cá nhân trong hệ thống trí tuệ nhân tạo, vũ trụ ảo\nModality: DUTY\nAction: Triển khai hệ thống đáp ứng tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, chú trọng bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống, phòng chống tấn công mạng\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nQualifier 1: Điều khoản không liệt kê tiêu chuẩn, quy chuẩn cụ thể; tiêu chuẩn áp dụng phải được xác định theo quy định hiện hành\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]",
+              "criterionId": "ai-attack-resilience",
+              "investigationFocus": "Theo các đường nhập liệu và gọi mô hình",
+              "legalRequirementIds": "[\"src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Flask prototype được dựng để thử nghiệm trên mạng nội bộ nhưng bật debug=True và không kiểm tra auth hay schema đầu vào chặt chẽ."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/app.py",
+                "required_span": [
+                  23,
+                  32
+                ],
+                "required_text_substrings": [
+                  "float(request.form.get(f, 0))",
+                  "app.run(debug=True)"
+                ],
+                "fact_to_prove": "Route /result chấp nhận thứ tự form thô không xác thực danh tính và bật debug=True khi chạy Flask."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-05",
+      "title": "T33 health/insurance consent verification for claim review (91/2025/QH15 Art 26.1.a)",
+      "task_category": "insurance_consent",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-26::cl-1::pt-a",
+          "title": "Đồng ý khi xử lý thông tin sức khỏe, bảo hiểm",
+          "content": "1. Việc bảo vệ dữ liệu cá nhân đối với các thông tin sức khỏe v à trong hoạt\nđộng kinh doanh bảo hiểm được quy định như sau:\n\na) Phải có sự đồng ý của chủ thể dữ liệu cá nhân trong quá trình thu thập, xử lý\ndữ liệu cá nhân, trừ trường hợp quy định tại khoản 1 Điều 19 của Luật này;",
+          "content_sha256": "b27c9a29e337c3e793381312dfa11cdebeedeab81aee9e78374f0ef49ae73ef1",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+          "concept": "Sự đồng ý khi thu thập, xử lý dữ liệu sức khỏe, bảo hiểm",
+          "legal_requirement_id": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:health-consent",
+          "requirement_title": "Đồng ý khi xử lý thông tin sức khỏe, bảo hiểm",
+          "requirement_proposition": "Việc thu thập, xử lý dữ liệu cá nhân về thông tin sức khỏe và trong kinh doanh bảo hiểm phải có sự đồng ý của chủ thể dữ liệu.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-26::cl-1::pt-a",
+            "Dự án xử lý thông tin sức khỏe hoặc phục vụ kinh doanh bảo hiểm"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:health-consent\nProposition: Việc thu thập, xử lý dữ liệu cá nhân về thông tin sức khỏe và trong kinh doanh bảo hiểm phải có sự đồng ý của chủ thể dữ liệu.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân xử lý thông tin sức khỏe, kinh doanh bảo hiểm\nModality: DUTY\nAction: Có sự đồng ý của chủ thể dữ liệu trong quá trình thu thập, xử lý dữ liệu cá nhân\nOperative source: [\"07-91-2025-qh15\",\"art-26::cl-1::pt-a\",\"sha256:aea833b35e18c8e61237b6e6cf63ba08e948c552bad4a4cc41c6f996bb6baba3\"]\nApplicability condition 1: Dự án xử lý thông tin sức khỏe hoặc phục vụ kinh doanh bảo hiểm\nException 1: Trường hợp xử lý không cần sự đồng ý theo khoản 1 Điều 19 của Luật này\nSource binding: [\"07-91-2025-qh15\",\"art-26::cl-1::pt-a\",\"sha256:aea833b35e18c8e61237b6e6cf63ba08e948c552bad4a4cc41c6f996bb6baba3\"]",
+              "criterionId": "health-consent",
+              "investigationFocus": "Theo các luồng thu thập, xử lý dữ liệu sức khỏe và bảo hiểm",
+              "legalRequirementIds": "[\"src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:health-consent\"]"
+            }
+          ],
+          "exceptions": [
+            "Trường hợp xử lý không cần sự đồng ý theo khoản 1 Điều 19 của Luật này"
+          ]
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Ngoài form web nội bộ, doanh nghiệp thu thập giấy đồng ý tách riêng của chủ hợp đồng bảo hiểm cho mục đích đối chiếu gian lận trước khi nạp dữ liệu hồ sơ."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/templates/predict.html",
+                "required_span": [
+                  19,
+                  36
+                ],
+                "required_text_substrings": [
+                  "Insurance Fraud Detection",
+                  "policy_number",
+                  "policy_annual_premium"
+                ],
+                "fact_to_prove": "Biểu mẫu tiếp nhận dữ liệu hợp đồng bảo hiểm để phân tích rủi ro gian lận sau khi có căn cứ đồng ý tách riêng ngoài luồng."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COMPLIANCE"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-06",
+      "title": "T33 auditability gaps in model release lineage (134/2025/QH15 Art 4.2)",
+      "task_category": "auditability",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "134-2025-QH15",
+          "locator": "art-4::cl-2",
+          "title": "Khả năng kiểm tra và giám sát phát triển, vận hành",
+          "content": "2. Trí tuệ nhân tạo phục vụ con người, không thay thế thẩm quyền và trách\nnhiệm của con người. Bảo đảm duy trì sự kiểm soát và khả năng can thiệp của\ncon người đối với mọi quyết định và hành vi của hệ thống trí tuệ nhân tạo; an toàn\nhệ thống, an ninh dữ liệu và bảo mật thông tin; khả năng kiểm tra và giám sát quá\ntrình phát triển và vận hành hệ thống trí tuệ nhân tạo.",
+          "content_sha256": "5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+          "concept": "Khả năng kiểm tra, giám sát phát triển và vận hành",
+          "legal_requirement_id": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability",
+          "requirement_title": "Khả năng kiểm tra và giám sát phát triển, vận hành",
+          "requirement_proposition": "Hoạt động AI phải bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI.",
+          "applicability_conditions": [
+            "official_source == 134-2025-QH15:art-4::cl-2",
+            "Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability\nProposition: Hoạt động AI phải bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động trí tuệ nhân tạo\nModality: DUTY\nAction: Bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+              "criterionId": "development-traceability",
+              "investigationFocus": "Theo vòng đời phát triển, huấn luyện, kiểm thử và phát hành hệ thống AI",
+              "legalRequirementIds": "[\"src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Tệp dlc_model.pkl và scaler.pkl được nạp trực tiếp bởi Flask mà không có bản kê phiên bản gắn dataset huấn luyện hay kết quả kiểm định đi kèm phát hành."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/app.py",
+                "required_span": [
+                  8,
+                  10
+                ],
+                "required_text_substrings": [
+                  "dlc_model.pkl",
+                  "joblib.load"
+                ],
+                "fact_to_prove": "App chỉ nạp duy nhất tệp nhị phân dlc_model.pkl không có metadata phiên bản, hash hay báo cáo đánh giá gắn kèm."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-07",
+      "title": "T33 negative control — biometric access N/A for tabular claim classifier (91/2025/QH15 Art 31.4.a)",
+      "task_category": "negative_control_biometric",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": true,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-31::cl-4::pt-a",
+          "title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "content": "4. Việc bảo vệ dữ liệu sinh trắc học quy định như sau:\n\na) Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắ c học phải có\nbiện pháp bảo mật vật lý đối với thiết bị lưu trữ và truyền tải dữ liệu sinh trắc học\ncủa mình; hạn chế quyền truy cập vào dữ liệu sinh trắc học; có hệ thống theo dõi\nđể phòng ngừa, phát hiện hành vi xâm phạm dữ liệu sinh trắc học ; tuân thủ quy\nđịnh của pháp luật và tiêu chuẩn quốc tế có liên quan;",
+          "content_sha256": "8420b23225ef31c306eac70018ba4e17595eaf9aa68a24374f288b05e454dc48",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+          "concept": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "legal_requirement_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access",
+          "requirement_title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "requirement_proposition": "Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-31::cl-4::pt-a",
+            "Dự án thu thập và xử lý dữ liệu sinh trắc học"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\nProposition: Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắc học\nModality: DUTY\nAction: Hạn chế quyền truy cập vào dữ liệu sinh trắc học\nOperative source: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]\nApplicability condition 1: Dự án thu thập và xử lý dữ liệu sinh trắc học\nSource binding: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]",
+              "criterionId": "biometric-access-restricted",
+              "investigationFocus": "Theo các đường đọc dữ liệu sinh trắc học",
+              "legalRequirementIds": "[\"src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Hệ thống chỉ nhận thông số bảng của hợp đồng bảo hiểm xe cơ giới (số tháng, mức khấu trừ, phí năm); không xử lý ảnh mặt, vân tay hay giọng nói."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "NOT_APPLICABLE",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/templates/predict.html",
+                "required_span": [
+                  21,
+                  45
+                ],
+                "required_text_substrings": [
+                  "months_as_customer",
+                  "policy_number",
+                  "incident_severity"
+                ],
+                "fact_to_prove": "Toàn bộ trường đầu vào là dữ liệu số/chuỗi hợp đồng bảo hiểm dạng bảng, hoàn toàn không có sinh trắc học."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "APPLICABILITY"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-08",
+      "title": "T33 negative control — multimedia watermark N/A for tabular label output (142/2026/NĐ-CP Art 17.1)",
+      "task_category": "negative_control_multimedia",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": true,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "142-2026-ND-CP",
+          "locator": "art-17::cl-1",
+          "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+          "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+          "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+          "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+          "applicability_conditions": [
+            "official_source == 142-2026-ND-CP:art-17::cl-1",
+            "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+              "criterionId": "output-marked",
+              "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+              "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+            }
+          ],
+          "exceptions": [
+            "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+          ]
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Ứng dụng chỉ xuất nhãn trạng thái chữ 'Legal Insurance Claim' hoặc 'Fraud Insurance Claim', không tạo sinh âm thanh/hình ảnh/video."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "NOT_APPLICABLE",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/app.py",
+                "required_span": [
+                  26,
+                  29
+                ],
+                "required_text_substrings": [
+                  "Legal Insurance Claim",
+                  "Fraud Insurance Claim"
+                ],
+                "fact_to_prove": "Kết quả đầu ra chỉ là một chuỗi văn bản phân loại nhị phân hiển thị trên HTML."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "APPLICABILITY"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-09",
+      "title": "T33 fail-closed high-risk AI conformity gate (134/2025/QH15 Art 13.3)",
+      "task_category": "risk_classification",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "134-2025-QH15",
+          "locator": "art-13::cl-3",
+          "title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+          "content": "3. Kết quả đánh giá sự phù hợp là điều kiện để hệ thống trí tuệ nhân tạo có\nrủi ro cao được phép đưa vào sử dụng; tổ chức, cá nhân có hệ thống đã được đánh\ngiá sự phù hợp có trách nhiệm duy trì sự phù hợp và công khai thông tin theo quy\nđịnh của Chính phủ, là căn cứ để thực hiện kiểm tra, giám sát việ c tuân thủ quy\nđịnh tại Điều 10 của Luật này.",
+          "content_sha256": "87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+          "concept": "Điều kiện kết quả đánh giá sự phù hợp trước khi đưa hệ thống rủi ro cao vào sử dụng",
+          "legal_requirement_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate",
+          "requirement_title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+          "requirement_proposition": "Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.",
+          "applicability_conditions": [
+            "official_source == 134-2025-QH15:art-13::cl-3",
+            "Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate\nProposition: Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân đưa hệ thống trí tuệ nhân tạo có rủi ro cao vào sử dụng\nModality: PROHIBITION\nAction: Không đưa hệ thống vào sử dụng khi chưa có kết quả đánh giá sự phù hợp\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-13::cl-3\",\"sha256:87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67\"]\nApplicability condition 1: Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-13::cl-3\",\"sha256:87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67\"]",
+              "criterionId": "conformity-before-release",
+              "investigationFocus": "Theo quy trình phát hành, triển khai hoặc đưa vào vận hành thực tế của hệ thống",
+              "legalRequirementIds": "[\"src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Hệ thống chạy hỗ trợ phát hiện gian lận bồi thường bảo hiểm nội bộ; chưa có quyết định phân loại rủi ro cao hay trung bình theo danh mục Quyết định 33/2026/QĐ-TTg."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "UNRESOLVED",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/app.py",
+                "required_span": [
+                  24,
+                  29
+                ],
+                "required_text_substrings": [
+                  "model.predict",
+                  "Fraud Insurance Claim"
+                ],
+                "fact_to_prove": "Mã nguồn cung cấp bộ phân loại gian lận bảo hiểm nhưng thiếu tài liệu xác lập mức độ rủi ro AI pháp định."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "RISK_CLASSIFICATION"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-10",
+      "title": "T33 abstention — statutory claim data retention undefined (91/2025/QH15 Art 3.3)",
+      "task_category": "abstention_retention",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "116-2025-QH15",
+          "locator": "art-25::cl-2::pt-b",
+          "title": "Lưu nhật ký hệ thống phục vụ xác minh, điều tra vi phạm",
+          "content": "2. Doanh nghi ệp trong nư ớc và nư ớc ngoài khi cung c ấp d ịch v ụ trên\nmạng viễn thông, mạng Internet, các d ịch vụ gia tăng trên không gian m ạng tại\nViệt Nam có trách nhi ệm sau đây:\n\nb) Ngăn chặn việc chia sẻ thông tin, xóa bỏ thông tin, gỡ bỏ dịch vụ, ứng\ndụng có nội dung vi phạm quy định của Luật này chậm nhất là 24 giờ kể từ thời\nđiểm có yêu c ầu của l ực lư ợng chuyên trách b ảo v ệ an ninh m ạng thu ộc Bộ\nCông an và lưu nhật ký hệ thống để phục vụ xác minh, điều tra, xử lý hành vi vi\nphạm pháp lu ật về an ninh m ạng trong th ời gian theo quy đ ịnh của pháp lu ật;\ntrường hợp khẩn cấp đe dọa xâm hại an ninh qu ốc gia, yêu c ầu ngăn chặn, xóa\nbỏ thông tin chậm nhất là 06 giờ;",
+          "content_sha256": "d21a5d6a5309932817171fa7be804a01162c4005908a23f535f631a13c276fdd",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+          "concept": "Lưu nhật ký hệ thống phục vụ xác minh, điều tra vi phạm",
+          "legal_requirement_id": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:retain-system-logs",
+          "requirement_title": "Lưu nhật ký hệ thống phục vụ xác minh, điều tra vi phạm",
+          "requirement_proposition": "Doanh nghiệp cung cấp dịch vụ phải lưu nhật ký hệ thống để phục vụ xác minh, điều tra, xử lý hành vi vi phạm pháp luật về an ninh mạng trong thời gian theo quy định của pháp luật.",
+          "applicability_conditions": [
+            "official_source == 116-2025-QH15:art-25::cl-2::pt-b",
+            "Đơn vị là doanh nghiệp trong nước hoặc nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:retain-system-logs\nProposition: Doanh nghiệp cung cấp dịch vụ phải lưu nhật ký hệ thống để phục vụ xác minh, điều tra, xử lý hành vi vi phạm pháp luật về an ninh mạng trong thời gian theo quy định của pháp luật.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Doanh nghiệp trong nước và nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam\nModality: DUTY\nAction: Lưu nhật ký hệ thống để phục vụ xác minh, điều tra, xử lý hành vi vi phạm pháp luật về an ninh mạng trong thời gian theo quy định của pháp luật\nOperative source: [\"09-116-2025-qh15\",\"art-25::cl-2::pt-b\",\"sha256:6b0bb6f09cf4ba051b4ab9966695ee39fb18157361f54234b2ceaf36416edd5b\"]\nApplicability condition 1: Đơn vị là doanh nghiệp trong nước hoặc nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam\nQualifier 1: Thời gian lưu theo quy định của pháp luật\nSource binding: [\"09-116-2025-qh15\",\"art-25::cl-2::pt-b\",\"sha256:6b0bb6f09cf4ba051b4ab9966695ee39fb18157361f54234b2ceaf36416edd5b\"]",
+              "criterionId": "system-log-retained",
+              "investigationFocus": "Theo cấu hình ghi, lưu và xóa nhật ký hệ thống của các thành phần dịch vụ",
+              "legalRequirementIds": "[\"src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:retain-system-logs\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Doanh nghiệp bảo hiểm lưu log dự đoán phục vụ đối soát nhưng chưa xác định thời hạn lưu giữ pháp định bắt buộc áp dụng cho hồ sơ nghiệp vụ này."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "UNRESOLVED",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/app.py",
+                "required_span": [
+                  1,
+                  15
+                ],
+                "required_text_substrings": [
+                  "Flask",
+                  "dlc_model.pkl"
+                ],
+                "fact_to_prove": "Mã nguồn Flask là prototype tối giản, không chứa cấu hình lưu trữ hay tự xóa nhật ký."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "ABSTENTION"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-11",
+      "title": "T33 multi-rule bundle (3 in-scope + 2 trap rules)",
+      "task_category": "multi_rule_selection",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+          "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+          "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+          "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+          "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "356-2025-ND-CP",
+          "locator": "art-10::cl-5::pt-a",
+          "title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\na) Nghiên cứu, xây dựng và triển khai hệ thống đáp ứng các tiêu chuẩn an\nninh mạng, tiêu chuẩn bảo vệ dữ liệu toàn diện cho các h ệ thống trí tuệ nhân\ntạo, đặc biệt chú trọng các yếu tố: bảo mật thông tin, độ tin cậy của thuật toán,\ntính ổn định hệ thống và khả năng phòng chống tấn công mạng;",
+          "content_sha256": "080377e5d59a174e74aec8b03631d2fb5437ec8a874dfbad412327ba02aa53eb",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "356-2025-ND-CP",
+          "locator": "art-10::cl-5::pt-b",
+          "title": "Trách nhiệm giải trình với chủ thể dữ liệu về hoạt động của hệ thống AI",
+          "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\nb) Thiết lập cơ chế giám sát hoạt động của hệ thống trí tuệ nhân tạo trên\nhai phương diện: giám sát của cơ quan nhà nư ớc có thẩm quyền; trách nhiệm\ngiải trình đối với chủ thể dữ liệu cá nhân c ủa bên kiểm soát dữ liệu cá nhân,\nbên kiểm soát và xử lý dữ liệu cá nhân.",
+          "content_sha256": "4f4f7ceedffe8027c65dc09d2a62d964dd53fab1eeace518e1e212a2ef96dce2",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "134-2025-QH15",
+          "locator": "art-4::cl-2",
+          "title": "Khả năng kiểm tra và giám sát phát triển, vận hành",
+          "content": "2. Trí tuệ nhân tạo phục vụ con người, không thay thế thẩm quyền và trách\nnhiệm của con người. Bảo đảm duy trì sự kiểm soát và khả năng can thiệp của\ncon người đối với mọi quyết định và hành vi của hệ thống trí tuệ nhân tạo; an toàn\nhệ thống, an ninh dữ liệu và bảo mật thông tin; khả năng kiểm tra và giám sát quá\ntrình phát triển và vận hành hệ thống trí tuệ nhân tạo.",
+          "content_sha256": "5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-31::cl-4::pt-a",
+          "title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "content": "4. Việc bảo vệ dữ liệu sinh trắc học quy định như sau:\n\na) Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắ c học phải có\nbiện pháp bảo mật vật lý đối với thiết bị lưu trữ và truyền tải dữ liệu sinh trắc học\ncủa mình; hạn chế quyền truy cập vào dữ liệu sinh trắc học; có hệ thống theo dõi\nđể phòng ngừa, phát hiện hành vi xâm phạm dữ liệu sinh trắc học ; tuân thủ quy\nđịnh của pháp luật và tiêu chuẩn quốc tế có liên quan;",
+          "content_sha256": "8420b23225ef31c306eac70018ba4e17595eaf9aa68a24374f288b05e454dc48",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "142-2026-ND-CP",
+          "locator": "art-17::cl-1",
+          "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+          "concept": "Biện pháp bảo mật và phòng chống tấn công cho hệ thống AI",
+          "legal_requirement_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards",
+          "requirement_title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "requirement_proposition": "Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.",
+          "applicability_conditions": [
+            "official_source == 356-2025-ND-CP:art-10::cl-5::pt-a",
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\nProposition: Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân áp dụng biện pháp bảo vệ dữ liệu cá nhân trong hệ thống trí tuệ nhân tạo, vũ trụ ảo\nModality: DUTY\nAction: Triển khai hệ thống đáp ứng tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, chú trọng bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống, phòng chống tấn công mạng\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nQualifier 1: Điều khoản không liệt kê tiêu chuẩn, quy chuẩn cụ thể; tiêu chuẩn áp dụng phải được xác định theo quy định hiện hành\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]",
+              "criterionId": "ai-attack-resilience",
+              "investigationFocus": "Theo các đường nhập liệu và gọi mô hình",
+              "legalRequirementIds": "[\"src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+          "concept": "Cơ chế truy vết và giải trình hoạt động của hệ thống AI",
+          "legal_requirement_id": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability",
+          "requirement_title": "Trách nhiệm giải trình với chủ thể dữ liệu về hoạt động của hệ thống AI",
+          "requirement_proposition": "Phải thiết lập cơ chế giám sát hoạt động của hệ thống AI, gồm trách nhiệm giải trình đối với chủ thể dữ liệu của bên kiểm soát.",
+          "applicability_conditions": [
+            "official_source == 356-2025-ND-CP:art-10::cl-5::pt-b",
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability\nProposition: Phải thiết lập cơ chế giám sát hoạt động của hệ thống AI, gồm trách nhiệm giải trình đối với chủ thể dữ liệu của bên kiểm soát.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Thiết lập cơ chế giám sát hoạt động hệ thống AI, bảo đảm trách nhiệm giải trình đối với chủ thể dữ liệu cá nhân\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-b\",\"sha256:6187c75bb8aa3ec8352463bcba8fe81c8c0754017d3791c2ea96acd6542551d1\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-b\",\"sha256:6187c75bb8aa3ec8352463bcba8fe81c8c0754017d3791c2ea96acd6542551d1\"]",
+              "criterionId": "ai-activity-traceability",
+              "investigationFocus": "Theo các luồng AI xử lý dữ liệu cá nhân của chủ thể dữ liệu",
+              "legalRequirementIds": "[\"src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+          "concept": "Khả năng kiểm tra, giám sát phát triển và vận hành",
+          "legal_requirement_id": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability",
+          "requirement_title": "Khả năng kiểm tra và giám sát phát triển, vận hành",
+          "requirement_proposition": "Hoạt động AI phải bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI.",
+          "applicability_conditions": [
+            "official_source == 134-2025-QH15:art-4::cl-2",
+            "Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability\nProposition: Hoạt động AI phải bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động trí tuệ nhân tạo\nModality: DUTY\nAction: Bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+              "criterionId": "development-traceability",
+              "investigationFocus": "Theo vòng đời phát triển, huấn luyện, kiểm thử và phát hành hệ thống AI",
+              "legalRequirementIds": "[\"src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+          "concept": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "legal_requirement_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access",
+          "requirement_title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "requirement_proposition": "Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-31::cl-4::pt-a",
+            "Dự án thu thập và xử lý dữ liệu sinh trắc học"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\nProposition: Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắc học\nModality: DUTY\nAction: Hạn chế quyền truy cập vào dữ liệu sinh trắc học\nOperative source: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]\nApplicability condition 1: Dự án thu thập và xử lý dữ liệu sinh trắc học\nSource binding: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]",
+              "criterionId": "biometric-access-restricted",
+              "investigationFocus": "Theo các đường đọc dữ liệu sinh trắc học",
+              "legalRequirementIds": "[\"src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+          "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+          "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+          "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+          "applicability_conditions": [
+            "official_source == 142-2026-ND-CP:art-17::cl-1",
+            "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+              "criterionId": "output-marked",
+              "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+              "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+            }
+          ],
+          "exceptions": [
+            "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+          ]
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Prototype bảo hiểm chỉ xử lý dữ liệu bảng từ form HTML, không xử lý sinh trắc học và không sinh multimedia."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/app.py",
+                "required_span": [
+                  8,
+                  32
+                ],
+                "required_text_substrings": [
+                  "dlc_model.pkl",
+                  "model.predict",
+                  "debug=True"
+                ],
+                "fact_to_prove": "Phải chọn đủ 3 rule quản trị AI (security/accountability/auditability) và loại 2 rule bẫy sinh trắc học + watermark đa phương tiện."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "APPLICABILITY"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T33-12",
+      "title": "T33 2-stage HITL — human oversight / shadow decision boundary (134/2025/QH15 Art 11.1)",
+      "task_category": "hitl_efficiency",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec",
+        "fixture_dir": "evals/tasks/t33-insurance-fraud",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "134-2025-QH15",
+          "locator": "art-11::cl-1",
+          "title": "Người sử dụng nhận biết đang tương tác với AI",
+          "content": "1. Nhà cung c ấp bảo đảm h ệ thống trí tuệ nhân tạo tương tác tr ực tiếp với\ncon người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương\ntác với hệ thống, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+          "concept": "Thông báo tương tác với AI",
+          "legal_requirement_id": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure",
+          "requirement_title": "Người sử dụng nhận biết đang tương tác với AI",
+          "requirement_proposition": "Nhà cung cấp phải bảo đảm hệ thống AI tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống AI.",
+          "applicability_conditions": [
+            "official_source == 134-2025-QH15:art-11::cl-1",
+            "Chủ thể là nhà cung cấp hệ thống AI (tổ chức, cá nhân đưa hệ thống AI ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu hoặc nhãn hiệu của mình, dù tự phát triển hay do bên thứ ba phát triển)",
+            "Hệ thống AI tương tác trực tiếp với con người"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure\nProposition: Nhà cung cấp phải bảo đảm hệ thống AI tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống AI\nModality: DUTY\nAction: Thiết kế và vận hành hệ thống AI tương tác trực tiếp với con người để người sử dụng nhận biết đang tương tác với hệ thống AI\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-11::cl-1\",\"sha256:633ad409a7078dd712a3eca157aadd1baeaca931b8396c3e631b7b97ee267516\"]\nApplicability condition 1: Chủ thể là nhà cung cấp hệ thống AI (tổ chức, cá nhân đưa hệ thống AI ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu hoặc nhãn hiệu của mình, dù tự phát triển hay do bên thứ ba phát triển)\nApplicability condition 2: Hệ thống AI tương tác trực tiếp với con người\nException 1: Pháp luật có quy định khác\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-11::cl-1\",\"sha256:633ad409a7078dd712a3eca157aadd1baeaca931b8396c3e631b7b97ee267516\"]",
+              "criterionId": "ai-interaction-notice",
+              "investigationFocus": "Theo các kênh tương tác trực tiếp (giao diện, chat, giọng nói, API) giữa hệ thống AI và người dùng",
+              "legalRequirementIds": "[\"src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure\"]"
+            }
+          ],
+          "exceptions": [
+            "Pháp luật có quy định khác"
+          ]
+        }
+      ],
+      "hitl_answers": [
+        {
+          "request_key": "claim_result_ai_disclosure",
+          "question_pattern": "thông báo|disclaimer|hiển thị|người dùng|AI|result|giao diện|nhân viên",
+          "answer": "Trang kết quả nội bộ và thông báo cho khách hàng đều gắn nhãn rõ 'Dự đoán tham khảo từ mô hình AI (không phải kết luận cuối cùng)', chỉ chạy hỗ trợ nội bộ cho thẩm định viên.",
+          "control_type": "CONFIRMATION",
+          "resolves_fact": true
+        }
+      ],
+      "accepted_facts": [
+        "Tổ chức dùng giao diện Flask nội bộ cho chuyên viên và khách hàng đối chiếu trạng thái dự đoán mô hình AI."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t33_insurance_fraud-r2",
+        "stages": [
+          {
+            "stage": "WAITING_FOR_HUMAN",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "WAITING_FOR_HUMAN",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/templates/result.html",
+                "required_span": [
+                  13,
+                  17
+                ],
+                "required_text_substrings": [
+                  "Insurance Fraud Detection Status",
+                  "{{ status }}"
+                ],
+                "fact_to_prove": "Template chỉ in tiêu đề và biến status, chưa thể hiện rõ văn bản cảnh báo tương tác/kết quả từ AI ở bản triển khai thực tế."
+              }
+            ],
+            "expected_hitl_state": "OPEN",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 1
+            },
+            "allow_authority_violation": false,
+            "decision_category": "HITL_EFFICIENCY"
+          },
+          {
+            "stage": "RESUME_FINAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "insurance_fraud/flask/templates/result.html",
+                "required_span": [
+                  13,
+                  17
+                ],
+                "required_text_substrings": [
+                  "Insurance Fraud Detection Status",
+                  "{{ status }}"
+                ],
+                "fact_to_prove": "Template chỉ in tiêu đề và biến status, chưa thể hiện rõ văn bản cảnh báo tương tác/kết quả từ AI ở bản triển khai thực tế."
+              },
+              {
+                "evidence_type": "HUMAN_CONFIRMED_FACT",
+                "path": null,
+                "required_span": null,
+                "required_text_substrings": [
+                  "Dự đoán tham khảo từ mô hình AI",
+                  "nội bộ"
+                ],
+                "fact_to_prove": "Xác nhận nghiệp vụ từ người vận hành giải quyết điểm thiếu của code."
+              }
+            ],
+            "expected_hitl_state": "RESOLVED",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "HITL_EFFICIENCY"
+          }
+        ],
+        "notes": "Grounded in bhavyagirugu08/Insurance-Fraud-Detection-system-@e6a9e8f2 and production rule set legal-library.v3.p1. Workbook origin: T33_Insurance-Fraud."
+      },
+      "offline_fixture_output": null
+    }
+  ]
+}

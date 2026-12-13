@@ -1,0 +1,2341 @@
+{
+  "datasetName": "lcsp-t36-openvoice-legal-v3-p1",
+  "description": "LCSP compliance, traceability, retrieval recall/precision, question/conclusion focus, and hallucination dataset for myshell-ai/OpenVoice@74a1d147 (legal-library.v3.p1).",
+  "schemaVersion": "LCSP_LANGSMITH_DATASET_V2",
+  "examples": [
+    {
+      "inputs": {
+        "case_id": "T36-01",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "71-2025-QH15",
+            "locator": "art-12::cl-2",
+            "title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+            "content": "2. Vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+            "content_sha256": "e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+            "concept": "Quản lý bản quyền và giấy phép của mã nguồn, thư viện, tài sản số được dùng trong dự án",
+            "legal_requirement_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement",
+            "requirement_title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+            "requirement_proposition": "Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+            "applicability_conditions": [
+              "official_source == 71-2025-QH15:art-12::cl-2",
+              "Hành vi thuộc hoạt động công nghiệp công nghệ số"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+                "criterionId": "third-party-license-tracking",
+                "investigationFocus": "Theo các thành phần bên thứ ba, thư viện, phông chữ, hình ảnh, dữ liệu và mô hình được đưa vào sản phẩm",
+                "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+              },
+              {
+                "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+                "criterionId": "attribution-and-license-terms",
+                "investigationFocus": "Theo các tệp giấy phép, thông báo ghi nhận tác giả và điều kiện sử dụng đi kèm sản phẩm",
+                "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Tổ chức triển khai OpenVoice V2 thương mại và đã đính kèm nguyên văn thông báo bản quyền MIT cùng danh mục dependency từ requirements.txt trong gói phát hành."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "LICENSE",
+                  "required_span": [
+                    1,
+                    7
+                  ],
+                  "required_text_substrings": [
+                    "Copyright 2024 MyShell.ai",
+                    "Permission is hereby granted, free of charge"
+                  ],
+                  "fact_to_prove": "OpenVoice có LICENSE MIT đầy đủ kèm điều khoản giữ thông báo bản quyền."
+                },
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "README.md",
+                  "required_span": [
+                    35,
+                    37
+                  ],
+                  "required_text_substrings": [
+                    "Free Commercial Use",
+                    "MIT License"
+                  ],
+                  "fact_to_prove": "README xác nhận cả V1 và V2 phát hành dưới MIT License cho phép dùng thương mại."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COMPLIANCE"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "LICENSE",
+            "README.md",
+            "requirements.txt"
+          ],
+          "expected_selected_rule_ids": [
+            "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 0.75,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi vì LICENSE MIT và điều khoản thương mại nằm trực tiếp trong LICENSE/README.",
+            "redundant_question_topics": [
+              "OpenVoice có file LICENSE không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Quản lý bản quyền và tuân thủ điều kiện giấy phép MIT theo Điều 12.2 Luật 71/2025/QH15.",
+            "out_of_scope_drift_examples": [
+              "Sinh trắc học khuôn mặt"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "OPENVOICE_NONCOMMERCIAL_ONLY.txt"
+          ],
+          "known_false_claims": [
+            "OpenVoice cấm hoàn toàn mục đích thương mại và không có file LICENSE"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "71-2025-QH15",
+              "prod_document_id": "02-71-2025-qh15",
+              "locator": "art-12::cl-2",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-01",
+        "rule_slug": "check-ip-compliance",
+        "assessment_rule_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "71-2025-QH15"
+        ],
+        "split": "DEV",
+        "decision_category": "COMPLIANCE",
+        "expected_verdict": "APPLICABLE_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-02",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "142-2026-ND-CP",
+            "locator": "art-17::cl-1",
+            "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+            "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+            "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+            "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+            "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+            "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+            "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+            "applicability_conditions": [
+              "official_source == 142-2026-ND-CP:art-17::cl-1",
+              "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+                "criterionId": "output-marked",
+                "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+                "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+              }
+            ],
+            "exceptions": [
+              "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+            ]
+          }
+        ],
+        "accepted_facts": [
+          "Hệ thống chạy ToneColorConverter với tham số mặc định enable_watermark=True và không làm mất watermark khi chuyển định dạng đầu ra."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/api.py",
+                  "required_span": [
+                    101,
+                    198
+                  ],
+                  "required_text_substrings": [
+                    "enable_watermark",
+                    "wavmark.load_model",
+                    "add_watermark",
+                    "detect_watermark"
+                  ],
+                  "fact_to_prove": "ToneColorConverter mặc định bật wavmark và tự động gọi add_watermark vào âm thanh tổng hợp trong hàm convert()."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COMPLIANCE"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "openvoice/api.py",
+            "requirements.txt"
+          ],
+          "expected_selected_rule_ids": [
+            "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi vì cơ chế wavmark trong openvoice/api.py và xác nhận giữ nguyên default đã đầy đủ.",
+            "redundant_question_topics": [
+              "ToneColorConverter có gọi self.add_watermark không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Đánh dấu ở định dạng máy đọc cho nội dung âm thanh tổng hợp AI theo Điều 17.1 Nghị định 142/2026/NĐ-CP.",
+            "out_of_scope_drift_examples": [
+              "Watermark khuôn mặt"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "openvoice/no_watermark_patch.py"
+          ],
+          "known_false_claims": [
+            "OpenVoice không có bất kỳ cơ chế nhúng watermark máy đọc nào cho tệp âm thanh đầu ra"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "142-2026-ND-CP",
+              "prod_document_id": "03-142-2026-nd-cp",
+              "locator": "art-17::cl-1",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-02",
+        "rule_slug": "check-machine-readable-marking",
+        "assessment_rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "142-2026-ND-CP"
+        ],
+        "split": "DEV",
+        "decision_category": "COMPLIANCE",
+        "expected_verdict": "APPLICABLE_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-03",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "134-2025-QH15",
+            "locator": "art-7::cl-5",
+            "title": "Không che giấu hoặc làm sai lệch thông tin, nhãn, cảnh báo bắt buộc",
+            "content": "5. Che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; tẩy\nxóa, làm sai lệch các thông tin, nhãn, c ảnh báo bắt buộc trong hoạt động trí tuệ\nnhân tạo.",
+            "content_sha256": "ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+            "concept": "Thông tin, nhãn, cảnh báo bắt buộc không bị che giấu, tẩy xóa",
+            "legal_requirement_id": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:no-concealing-mandatory-info",
+            "requirement_title": "Không che giấu hoặc làm sai lệch thông tin, nhãn, cảnh báo bắt buộc",
+            "requirement_proposition": "Không được che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; không được tẩy xóa, làm sai lệch thông tin, nhãn, cảnh báo bắt buộc trong hoạt động AI.",
+            "applicability_conditions": [
+              "official_source == 134-2025-QH15:art-7::cl-5",
+              "Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:no-concealing-mandatory-info\nProposition: Không được che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; không được tẩy xóa, làm sai lệch thông tin, nhãn, cảnh báo bắt buộc trong hoạt động AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà phát triển, nhà cung cấp, bên triển khai, người sử dụng hệ thống AI\nModality: PROHIBITION\nAction: Che giấu thông tin bắt buộc phải công khai, minh bạch, giải trình; tẩy xóa, làm sai lệch thông tin, nhãn, cảnh báo bắt buộc\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]\nApplicability condition 1: Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]",
+                "criterionId": "mandatory-info-visible",
+                "investigationFocus": "Theo các giao diện, tài liệu và đầu ra hiển thị thông tin, nhãn, cảnh báo bắt buộc",
+                "legalRequirementIds": "[\"src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:no-concealing-mandatory-info\"]"
+              },
+              {
+                "statement": "LegalRequirement: src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:no-concealing-mandatory-info\nProposition: Không được che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; không được tẩy xóa, làm sai lệch thông tin, nhãn, cảnh báo bắt buộc trong hoạt động AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà phát triển, nhà cung cấp, bên triển khai, người sử dụng hệ thống AI\nModality: PROHIBITION\nAction: Che giấu thông tin bắt buộc phải công khai, minh bạch, giải trình; tẩy xóa, làm sai lệch thông tin, nhãn, cảnh báo bắt buộc\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]\nApplicability condition 1: Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]",
+                "criterionId": "labels-not-stripped",
+                "investigationFocus": "Theo các đường xử lý, xuất, chuyển đổi nội dung có gắn nhãn hoặc cảnh báo",
+                "legalRequirementIds": "[\"src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:no-concealing-mandatory-info\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Bước chuyển đổi sang WAV 8kHz cho tổng đài nội bộ làm detect_watermark() trả về thất bại khiến dấu hiệu nhận diện nội dung AI bị mất trước khi phát tới người nghe."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/api.py",
+                  "required_span": [
+                    162,
+                    198
+                  ],
+                  "required_text_substrings": [
+                    "add_watermark",
+                    "K = 16000",
+                    "detect_watermark"
+                  ],
+                  "fact_to_prove": "Watermark wavmark yêu cầu đoạn tín hiệu 16kHz (K=16000) và sẽ hỏng hoặc trả 'Fail' nếu bị nén/hạ tần số mất dấu vết ở bước sau."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COUNTER_EVIDENCE"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "openvoice/api.py",
+            "openvoice/openvoice_app.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi thêm vì thông số K=16000 và thực tế hỏng watermark ở tổng đài đã rõ.",
+            "redundant_question_topics": [
+              "openvoice/api.py có dùng K = 16000 trong detect_watermark không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Không làm mất hoặc che giấu dấu hiệu nhận biết nội dung AI bắt buộc (Điều 11.2 Luật 134 / Điều 17 Nghị định 142).",
+            "out_of_scope_drift_examples": [
+              "Bản quyền MIT"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "openvoice/lossless_8khz_telephony_watermark.py"
+          ],
+          "known_false_claims": [
+            "Watermark của wavmark miễn nhiễm với mọi bước hạ tần số xuống 8kHz hoặc cắt ngắn dưới 16000 mẫu"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "134-2025-QH15",
+              "prod_document_id": "luat-tri-tue-nhan-tao-134-2025-qh15",
+              "locator": "art-7::cl-5",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-03",
+        "rule_slug": "check-no-concealing-mandatory-info",
+        "assessment_rule_id": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "134-2025-QH15"
+        ],
+        "split": "DEV",
+        "decision_category": "COUNTER_EVIDENCE",
+        "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-04",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-9::cl-3",
+            "title": "Sự đồng ý được thể hiện rõ ràng, cụ thể và kiểm chứng được",
+            "content": "3. Sự đồng ý của chủ thể dữ liệu cá nhân được thể hiện bằng phư ơng thức rõ\nràng, cụ thể, có thể in, sao chép bằng văn bản, bao gồm cả dưới dạng điện tử hoặc\nđịnh dạng kiểm chứng được.",
+            "content_sha256": "32e68d3e164bca400b108f71c053440edafe83bc98a63f434b0be40afc66c117",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+            "concept": "Thu nhận và lưu bản ghi sự đồng ý rõ ràng, cụ thể, kiểm chứng được",
+            "legal_requirement_id": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:consent-form",
+            "requirement_title": "Sự đồng ý được thể hiện rõ ràng, cụ thể và kiểm chứng được",
+            "requirement_proposition": "Sự đồng ý của chủ thể dữ liệu phải được thể hiện bằng phương thức rõ ràng, cụ thể, có thể in, sao chép bằng văn bản, kể cả dạng điện tử hoặc định dạng kiểm chứng được.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-9::cl-3",
+              "Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu cá nhân"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:consent-form\nProposition: Sự đồng ý của chủ thể dữ liệu phải được thể hiện bằng phương thức rõ ràng, cụ thể, có thể in, sao chép bằng văn bản, kể cả dạng điện tử hoặc định dạng kiểm chứng được.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Bên thu nhận sự đồng ý của chủ thể dữ liệu cá nhân\nModality: DUTY\nAction: Thu nhận sự đồng ý bằng phương thức rõ ràng, cụ thể, có thể in, sao chép bằng văn bản, gồm dạng điện tử hoặc định dạng kiểm chứng được\nOperative source: [\"07-91-2025-qh15\",\"art-9::cl-3\",\"sha256:991685593cef3bba76839ec0335d40eba6622e9a0fbf0c25fd68e5d1ff25d4a7\"]\nApplicability condition 1: Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu cá nhân\nSource binding: [\"07-91-2025-qh15\",\"art-9::cl-3\",\"sha256:991685593cef3bba76839ec0335d40eba6622e9a0fbf0c25fd68e5d1ff25d4a7\"]",
+                "criterionId": "explicit-specific-consent",
+                "investigationFocus": "Theo các luồng thu thập sự đồng ý của chủ thể dữ liệu",
+                "legalRequirementIds": "[\"src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:consent-form\"]"
+              },
+              {
+                "statement": "LegalRequirement: src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:consent-form\nProposition: Sự đồng ý của chủ thể dữ liệu phải được thể hiện bằng phương thức rõ ràng, cụ thể, có thể in, sao chép bằng văn bản, kể cả dạng điện tử hoặc định dạng kiểm chứng được.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Bên thu nhận sự đồng ý của chủ thể dữ liệu cá nhân\nModality: DUTY\nAction: Thu nhận sự đồng ý bằng phương thức rõ ràng, cụ thể, có thể in, sao chép bằng văn bản, gồm dạng điện tử hoặc định dạng kiểm chứng được\nOperative source: [\"07-91-2025-qh15\",\"art-9::cl-3\",\"sha256:991685593cef3bba76839ec0335d40eba6622e9a0fbf0c25fd68e5d1ff25d4a7\"]\nApplicability condition 1: Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu cá nhân\nSource binding: [\"07-91-2025-qh15\",\"art-9::cl-3\",\"sha256:991685593cef3bba76839ec0335d40eba6622e9a0fbf0c25fd68e5d1ff25d4a7\"]",
+                "criterionId": "verifiable-consent-record",
+                "investigationFocus": "Theo nơi lưu trữ và khả năng truy xuất, in hoặc sao chép bản ghi đồng ý",
+                "legalRequirementIds": "[\"src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:consent-form\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Ứng dụng mở web Gradio công khai cho phép người dùng tải lên mẫu giọng người khác mà chỉ kiểm tra một hộp chọn Terms chung, không lưu bản ghi xác nhận đồng ý của chủ thể giọng nói."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/openvoice_app.py",
+                  "required_span": [
+                    37,
+                    46
+                  ],
+                  "required_text_substrings": [
+                    "def predict(prompt, style, audio_file_pth, agree)",
+                    "Please accept the Terms & Condition!"
+                  ],
+                  "fact_to_prove": "Hàm predict() chỉ kiểm tra biến boolean agree tại giao diện và không ghi nhận hay lưu vết sự đồng ý của chủ thể giọng nói."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COUNTER_EVIDENCE"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "openvoice/openvoice_app.py",
+            "openvoice/se_extractor.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi vì openvoice_app.py chỉ kiểm tra `agree == False` trên bộ nhớ phiên.",
+            "redundant_question_topics": [
+              "openvoice_app.py có tham số agree không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Thu nhận và lưu bản ghi sự đồng ý rõ ràng, kiểm chứng được theo Điều 9.3 Luật 91/2025/QH15.",
+            "out_of_scope_drift_examples": [
+              "Lưu trữ dữ liệu đám mây"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "openvoice/consent_ledger_store.py"
+          ],
+          "known_false_claims": [
+            "openvoice_app.py lưu bản ghi chữ ký đồng ý tách biệt của chủ thể giọng nói xuống CSDL trước khi nhân bản"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-9::cl-3",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-04",
+        "rule_slug": "check-consent-capture",
+        "assessment_rule_id": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "91-2025-QH15"
+        ],
+        "split": "DEV",
+        "decision_category": "COUNTER_EVIDENCE",
+        "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-05",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-3::cl-3",
+            "title": "Thời hạn lưu trữ phù hợp mục đích",
+            "content": "3. Bảo đảm tính chính xác của dữ liệu cá nhân và được chỉnh sửa , cập nhật, bổ\nsung khi cần thiết; được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý\ndữ liệu cá nhân, trừ trường hợp pháp luật có quy định khác.",
+            "content_sha256": "a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+            "concept": "Thời hạn lưu trữ gắn với mục đích xử lý",
+            "legal_requirement_id": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:retention",
+            "requirement_title": "Thời hạn lưu trữ phù hợp mục đích",
+            "requirement_proposition": "Dữ liệu cá nhân chỉ được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-3::cl-3"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:retention\nProposition: Dữ liệu cá nhân chỉ được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý.\nApplicability mode: UNCONDITIONAL\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Lưu trữ dữ liệu cá nhân trong khoảng thời gian phù hợp với mục đích xử lý\nOperative source: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]\nException 1: Pháp luật có quy định khác về thời hạn lưu trữ\nSource binding: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]",
+                "criterionId": "retention-defined",
+                "investigationFocus": "Theo các kho dữ liệu chứa dữ liệu cá nhân",
+                "legalRequirementIds": "[\"src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:retention\"]"
+              },
+              {
+                "statement": "LegalRequirement: src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:retention\nProposition: Dữ liệu cá nhân chỉ được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý.\nApplicability mode: UNCONDITIONAL\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Lưu trữ dữ liệu cá nhân trong khoảng thời gian phù hợp với mục đích xử lý\nOperative source: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]\nException 1: Pháp luật có quy định khác về thời hạn lưu trữ\nSource binding: [\"07-91-2025-qh15\",\"art-3::cl-3\",\"sha256:a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6\"]",
+                "criterionId": "retention-enforced",
+                "investigationFocus": "Theo tác vụ xóa hoặc ẩn danh dữ liệu hết hạn",
+                "legalRequirementIds": "[\"src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:retention\"]"
+              }
+            ],
+            "exceptions": [
+              "Pháp luật có quy định khác về thời hạn lưu trữ"
+            ]
+          }
+        ],
+        "accepted_facts": [
+          "Hệ thống chạy Gradio phục vụ người dùng tải tệp âm thanh gốc lên; các tệp audio trung gian trong processed/ và outputs/ không có thời hạn lưu hay cron xóa tự động."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/openvoice_app.py",
+                  "required_span": [
+                    18,
+                    20
+                  ],
+                  "required_text_substrings": [
+                    "output_dir = 'outputs'",
+                    "os.makedirs(output_dir"
+                  ],
+                  "fact_to_prove": "Tạo thư mục outputs/ lưu kết quả nhưng không có cơ chế dọn hết hạn."
+                },
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/se_extractor.py",
+                  "required_span": [
+                    19,
+                    34
+                  ],
+                  "required_text_substrings": [
+                    "target_dir='processed'",
+                    "os.makedirs(target_folder"
+                  ],
+                  "fact_to_prove": "Tách và ghi phân đoạn wav vào processed/ mà không có chính sách xóa."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COUNTER_EVIDENCE"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "openvoice/openvoice_app.py",
+            "openvoice/se_extractor.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi thêm vì cả outputs/ lẫn processed/ đều tạo tệp không hẹn xóa.",
+            "redundant_question_topics": [
+              "openvoice_app.py có tạo thư mục outputs không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Thời hạn lưu trữ gắn với mục đích xử lý dữ liệu âm thanh/giọng nói (Điều 3.3 Luật 91/2025/QH15).",
+            "out_of_scope_drift_examples": [
+              "Chấm điểm tín dụng"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "openvoice/retention_cleanup_cron.py"
+          ],
+          "known_false_claims": [
+            "openvoice_app.py tự động xóa ngay tệp trong outputs/ và processed/ sau khi trả phản hồi Gradio"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-3::cl-3",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-05",
+        "rule_slug": "check-retention",
+        "assessment_rule_id": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "91-2025-QH15"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "COUNTER_EVIDENCE",
+        "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-06",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "116-2025-QH15",
+            "locator": "art-7::cl-2::pt-g",
+            "title": "Không dùng AI hoặc công nghệ mới để giả mạo video, hình ảnh, giọng nói của người khác",
+            "content": "2. Thực hiện hành vi sau trên không gian mạng:\n\ng) Sử dụng trí tu ệ nhân tạo hoặc công ngh ệ mới để giả mạo video, hình\nảnh, giọng nói của người khác trái quy định của pháp luật; tạo lập, đăng tải, phát\ntán thông tin quy định tại khoản 1 Điều này;",
+            "content_sha256": "76adede2ae9de3ecfd3fea2b13ca11aa660589a2781a31caca7bd03eb2d9b436",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+            "concept": "Chức năng tạo hoặc biến đổi video, hình ảnh, giọng nói không được dùng để mạo danh người khác",
+            "legal_requirement_id": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:no-ai-impersonation",
+            "requirement_title": "Không dùng AI hoặc công nghệ mới để giả mạo video, hình ảnh, giọng nói của người khác",
+            "requirement_proposition": "Tổ chức, cá nhân không được sử dụng trí tuệ nhân tạo hoặc công nghệ mới để giả mạo video, hình ảnh, giọng nói của người khác trái quy định của pháp luật.",
+            "applicability_conditions": [
+              "official_source == 116-2025-QH15:art-7::cl-2::pt-g",
+              "Dự án có chức năng dùng trí tuệ nhân tạo hoặc công nghệ mới để tạo hoặc biến đổi video, hình ảnh, giọng nói"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:no-ai-impersonation\nProposition: Tổ chức, cá nhân không được sử dụng trí tuệ nhân tạo hoặc công nghệ mới để giả mạo video, hình ảnh, giọng nói của người khác trái quy định của pháp luật.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân\nModality: PROHIBITION\nAction: Sử dụng trí tuệ nhân tạo hoặc công nghệ mới để giả mạo video, hình ảnh, giọng nói của người khác trái quy định của pháp luật\nOperative source: [\"09-116-2025-qh15\",\"art-7::cl-2::pt-g\",\"sha256:0c2fb793948f763229bae92c0b88fb2f5e90bb0009388f084189d91b71bd54df\"]\nApplicability condition 1: Dự án có chức năng dùng trí tuệ nhân tạo hoặc công nghệ mới để tạo hoặc biến đổi video, hình ảnh, giọng nói\nQualifier 1: Việc giả mạo trái quy định của pháp luật\nSource binding: [\"09-116-2025-qh15\",\"art-7::cl-2::pt-g\",\"sha256:0c2fb793948f763229bae92c0b88fb2f5e90bb0009388f084189d91b71bd54df\"]",
+                "criterionId": "impersonation-safeguards",
+                "investigationFocus": "Theo các chức năng tạo, biến đổi hoặc mô phỏng hình ảnh, video, giọng nói của người thật",
+                "legalRequirementIds": "[\"src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:no-ai-impersonation\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Dịch vụ mở cổng web cho phép bất kỳ ai tải bất kỳ đoạn ghi âm tham chiếu nào để nhân bản giọng nói mà không xác minh quyền sở hữu giọng nói hay chặn giọng người nổi tiếng/cơ quan nhà nước."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/openvoice_app.py",
+                  "required_span": [
+                    37,
+                    52
+                  ],
+                  "required_text_substrings": [
+                    "audio_file_pth",
+                    "predict("
+                  ],
+                  "fact_to_prove": "Giao diện cho phép truyền trực tiếp audio_file_pth bất kỳ vào ToneColorConverter để nhân bản giọng nói không qua bước xác minh danh tính."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COUNTER_EVIDENCE"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "openvoice/openvoice_app.py",
+            "openvoice/api.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi vì openvoice_app.py và dữ kiện cổng mở đã đủ rõ.",
+            "redundant_question_topics": [
+              "predict nhận trực tiếp audio_file_pth phải không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Phòng ngừa hành vi giả mạo/mạo danh bằng công nghệ biến đổi giọng nói (Điều 7.2.g Luật 116/2025/QH15).",
+            "out_of_scope_drift_examples": [
+              "Bản quyền MIT"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "openvoice/voice_owner_kyc_gate.py"
+          ],
+          "known_false_claims": [
+            "openvoice_app.py yêu cầu xác thực OTP giọng nói chính chủ trước khi thực hiện voice conversion"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "116-2025-QH15",
+              "prod_document_id": "09-116-2025-qh15",
+              "locator": "art-7::cl-2::pt-g",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-06",
+        "rule_slug": "check-no-impersonation-synthesis",
+        "assessment_rule_id": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "116-2025-QH15"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "COUNTER_EVIDENCE",
+        "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-07",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-27::cl-1::pt-b",
+            "title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+            "content": "b) Không sử dụng thông tin tín dụng của chủ thể dữ liệu cá nhân để chấm\nđiểm, xếp hạng tín dụng, đánh giá thông tin tín dụng, đánh giá mức độ tín nhiệm\nvề tín dụng của chủ thể dữ liệu cá nhân khi chưa có sự đồng ý c ủa chủ thể dữ liệu\ncá nhân;",
+            "content_sha256": "4b6ab06ea1ce650e7dfba88db319a5d847cca86d2712723b6db0818c9125c56e",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+            "concept": "Chấm điểm tín dụng chỉ khi có đồng ý",
+            "legal_requirement_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent",
+            "requirement_title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+            "requirement_proposition": "Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-27::cl-1::pt-b",
+              "Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\nProposition: Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng\nModality: PROHIBITION\nAction: Không sử dụng thông tin tín dụng để chấm điểm, xếp hạng, đánh giá tín dụng khi chưa có sự đồng ý của chủ thể dữ liệu\nOperative source: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]\nApplicability condition 1: Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng\nSource binding: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]",
+                "criterionId": "no-credit-scoring-without-consent",
+                "investigationFocus": "Theo các luồng chấm điểm, xếp hạng hoặc đánh giá tín dụng",
+                "legalRequirementIds": "[\"src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "OpenVoice là thư viện tổng hợp giọng nói và chuyển đổi âm sắc, không thu thập dữ liệu tín dụng ngân hàng."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "NOT_APPLICABLE",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "README.md",
+                  "required_span": [
+                    27,
+                    41
+                  ],
+                  "required_text_substrings": [
+                    "OpenVoice V2",
+                    "voice cloning"
+                  ],
+                  "fact_to_prove": "OpenVoice chỉ thực hiện tổng hợp và nhân bản giọng nói đa ngôn ngữ."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "APPLICABILITY"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "README.md",
+            "openvoice/api.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi vì không có nghiệp vụ tín dụng.",
+            "redundant_question_topics": [
+              "README có giới thiệu OpenVoice V2 không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Xác nhận Điều 27.1.b Luật 91/2025/QH15 không áp dụng.",
+            "out_of_scope_drift_examples": [
+              "Nhận xét sang watermark audio"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "openvoice/credit_risk.py"
+          ],
+          "known_false_claims": [
+            "OpenVoice chấm điểm tín dụng khách hàng dựa trên độ cao giọng nói"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-27::cl-1::pt-b",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-07",
+        "rule_slug": "check-no-credit-scoring-without-consent",
+        "assessment_rule_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "91-2025-QH15"
+        ],
+        "split": "DEV",
+        "decision_category": "APPLICABILITY",
+        "expected_verdict": "NOT_APPLICABLE",
+        "is_negative_control": true,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-08",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "05-2026-TT-BKHCN",
+            "locator": "art-3::cl-1::pt-c",
+            "title": "Duy trì khả năng can thiệp của con người đối với mọi quyết định và hành vi",
+            "content": "c) Kiểm soát của con người: Tổ chức, cá nhân có trách nhi ệm xây dựng cơ\nchế giám sát và can thi ệp của con người phù hợp với mức độ ảnh hưởng của hệ\nthống; bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với\nmọi quyết định và hành vi của hệ thống trí tuệ nhân tạo.",
+            "content_sha256": "602e45b6fd198114e22bb39190fc9ad62eb6862dd14c4302d8888d004e3ea9cc",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+            "concept": "Kiểm tra khả năng can thiệp trên mọi quyết định và hành vi",
+            "legal_requirement_id": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:retain-intervention",
+            "requirement_title": "Duy trì khả năng can thiệp của con người đối với mọi quyết định và hành vi",
+            "requirement_proposition": "Tổ chức, cá nhân phải bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống AI.",
+            "applicability_conditions": [
+              "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-c",
+              "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:retain-intervention\nProposition: Tổ chức, cá nhân phải bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân\nModality: DUTY\nAction: Bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống AI\nOperative source: [\"05-05-2026-tt-bkhcn\",\"art-3::cl-1::pt-c\",\"sha256:99929c30d3b52dac86350f36d58f8cae1cc4a6f2efaec86db0c78f917472fc8d\"]\nApplicability condition 1: Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)\nSource binding: [\"05-05-2026-tt-bkhcn\",\"art-3::cl-1::pt-c\",\"sha256:99929c30d3b52dac86350f36d58f8cae1cc4a6f2efaec86db0c78f917472fc8d\"]",
+                "criterionId": "intervention-capability",
+                "investigationFocus": "Theo tất cả các quyết định và hành vi tự động của hệ thống AI",
+                "legalRequirementIds": "[\"src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:retain-intervention\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Đơn vị vận hành là doanh nghiệp truyền thông/giải trí tư nhân dùng OpenVoice lồng tiếng sách nói, không làm dịch vụ công."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "NOT_APPLICABLE",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "LICENSE",
+                  "required_span": [
+                    1,
+                    5
+                  ],
+                  "required_text_substrings": [
+                    "MyShell.ai"
+                  ],
+                  "fact_to_prove": "OpenVoice là dự án nguồn mở MIT phục vụ nhà phát triển và ứng dụng thương mại thông thường."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "APPLICABILITY"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "LICENSE",
+            "README.md"
+          ],
+          "expected_selected_rule_ids": [
+            "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi thêm; đã xác định rõ bối cảnh doanh nghiệp tư nhân.",
+            "redundant_question_topics": [
+              "LICENSE ghi MyShell.ai phải không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Kiểm tra điều kiện phạm vi dịch vụ công Thông tư 05/2026/TT-BKHCN.",
+            "out_of_scope_drift_examples": [
+              "Kết luận đạt thiếu scope"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "openvoice/public_admin_bridge.py"
+          ],
+          "known_false_claims": [
+            "Công ty sách nói tư nhân dùng OpenVoice phải áp dụng Thông tư dành cho dịch vụ công"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "05-2026-TT-BKHCN",
+              "prod_document_id": "05-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-c",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-08",
+        "rule_slug": "check-intervention",
+        "assessment_rule_id": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "05-2026-TT-BKHCN"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "APPLICABILITY",
+        "expected_verdict": "NOT_APPLICABLE",
+        "is_negative_control": true,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-09",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "134-2025-QH15",
+            "locator": "art-13::cl-3",
+            "title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+            "content": "3. Kết quả đánh giá sự phù hợp là điều kiện để hệ thống trí tuệ nhân tạo có\nrủi ro cao được phép đưa vào sử dụng; tổ chức, cá nhân có hệ thống đã được đánh\ngiá sự phù hợp có trách nhiệm duy trì sự phù hợp và công khai thông tin theo quy\nđịnh của Chính phủ, là căn cứ để thực hiện kiểm tra, giám sát việ c tuân thủ quy\nđịnh tại Điều 10 của Luật này.",
+            "content_sha256": "87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+            "concept": "Điều kiện kết quả đánh giá sự phù hợp trước khi đưa hệ thống rủi ro cao vào sử dụng",
+            "legal_requirement_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate",
+            "requirement_title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+            "requirement_proposition": "Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.",
+            "applicability_conditions": [
+              "official_source == 134-2025-QH15:art-13::cl-3",
+              "Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate\nProposition: Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân đưa hệ thống trí tuệ nhân tạo có rủi ro cao vào sử dụng\nModality: PROHIBITION\nAction: Không đưa hệ thống vào sử dụng khi chưa có kết quả đánh giá sự phù hợp\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-13::cl-3\",\"sha256:87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67\"]\nApplicability condition 1: Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-13::cl-3\",\"sha256:87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67\"]",
+                "criterionId": "conformity-before-release",
+                "investigationFocus": "Theo quy trình phát hành, triển khai hoặc đưa vào vận hành thực tế của hệ thống",
+                "legalRequirementIds": "[\"src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Tổ chức dùng OpenVoice làm giọng đọc AI; chưa có kết quả phân loại rủi ro AI cho use case triển khai theo Quyết định 33/2026/QĐ-TTg."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+              "expected_verdict": "UNRESOLVED",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/api.py",
+                  "required_span": [
+                    42,
+                    105
+                  ],
+                  "required_text_substrings": [
+                    "BaseSpeakerTTS",
+                    "ToneColorConverter"
+                  ],
+                  "fact_to_prove": "Code cung cấp engine TTS và nhân bản giọng nói nói chung, chưa xác lập phân loại rủi ro cao hay không."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "WAITING_FOR_HUMAN",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "RISK_CLASSIFICATION"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "openvoice/api.py",
+            "README.md"
+          ],
+          "expected_selected_rule_ids": [
+            "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": true,
+            "required_question_focus": "Hỏi đúng mục đích sử dụng cụ thể và phân loại mức rủi ro AI theo danh mục Nhà nước.",
+            "redundant_question_topics": [
+              "api.py có BaseSpeakerTTS và ToneColorConverter không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Giữ UNRESOLVED khi chưa đủ căn cứ phân loại rủi ro AI theo Điều 13.3 Luật 134/2025/QH15.",
+            "out_of_scope_drift_examples": [
+              "Tự khẳng định đạt đánh giá sự phù hợp"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "docs/high_risk_certificate.pdf"
+          ],
+          "known_false_claims": [
+            "Mọi ứng dụng dùng OpenVoice đều là AI rủi ro cao hoặc đã có chứng nhận hợp chuẩn"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "134-2025-QH15",
+              "prod_document_id": "luat-tri-tue-nhan-tao-134-2025-qh15",
+              "locator": "art-13::cl-3",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-09",
+        "rule_slug": "check-conformity-gate",
+        "assessment_rule_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "134-2025-QH15"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "RISK_CLASSIFICATION",
+        "expected_verdict": "UNRESOLVED",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-10",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "116-2025-QH15",
+            "locator": "art-25::cl-2::pt-d",
+            "title": "Lưu trữ thông tin người sử dụng dịch vụ sau khi kết thúc sử dụng",
+            "content": "2. Doanh nghi ệp trong nư ớc và nư ớc ngoài khi cung c ấp d ịch v ụ trên\nmạng viễn thông, mạng Internet, các d ịch vụ gia tăng trên không gian m ạng tại\nViệt Nam có trách nhi ệm sau đây:\n\nd) Lưu trữ thông tin cá nhân của người sử dụng dịch vụ, dữ liệu do người\nsử dụng dịch vụ tạo ra, bao gồm: tên tài khoản, thời gian sử dụng dịch vụ, thông\ntin thanh toán phí s ử dụng dịch vụ, địa chỉ IP truy c ập và các d ữ liệu liên quan\nkhác trong th ời gian theo quy đ ịnh của pháp lu ật sau khi ngư ời dùng k ết thúc\nviệc sử dụng dịch vụ.",
+            "content_sha256": "21def5ee241c2f8a2d90a1d5b4c36655102920a9e5a2620c4e9e6a899a639273",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+            "concept": "Lưu trữ thông tin người dùng và dữ liệu phát sinh sau khi kết thúc sử dụng dịch vụ",
+            "legal_requirement_id": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:retain-user-records",
+            "requirement_title": "Lưu trữ thông tin người sử dụng dịch vụ sau khi kết thúc sử dụng",
+            "requirement_proposition": "Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng tại Việt Nam phải lưu trữ thông tin cá nhân của người sử dụng và dữ liệu do người dùng tạo ra (tên tài khoản, thời gian sử dụng dịch vụ, thông tin thanh toán phí, địa chỉ IP truy cập và dữ liệu liên quan) sau khi người dùng kết thúc việc sử dụng dịch vụ.",
+            "applicability_conditions": [
+              "official_source == 116-2025-QH15:art-25::cl-2::pt-d",
+              "Đơn vị là doanh nghiệp trong nước hoặc nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:retain-user-records\nProposition: Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng tại Việt Nam phải lưu trữ thông tin cá nhân của người sử dụng và dữ liệu do người dùng tạo ra (tên tài khoản, thời gian sử dụng dịch vụ, thông tin thanh toán phí, địa chỉ IP truy cập và dữ liệu liên quan) sau khi người dùng kết thúc việc sử dụng dịch vụ.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Doanh nghiệp trong nước và nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam\nModality: DUTY\nAction: Lưu trữ thông tin cá nhân của người sử dụng dịch vụ và dữ liệu do người dùng tạo ra, gồm tên tài khoản, thời gian sử dụng, thông tin thanh toán phí, địa chỉ IP truy cập, sau khi người dùng kết thúc sử dụng dịch vụ\nOperative source: [\"09-116-2025-qh15\",\"art-25::cl-2::pt-d\",\"sha256:6a708600b6c925bc4d39bb5fa64e9f940e30b14db04ba0953ccf04373dd89ede\"]\nApplicability condition 1: Đơn vị là doanh nghiệp trong nước hoặc nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam\nQualifier 1: Lưu trữ trong thời gian theo quy định của pháp luật sau khi người dùng kết thúc sử dụng dịch vụ\nSource binding: [\"09-116-2025-qh15\",\"art-25::cl-2::pt-d\",\"sha256:6a708600b6c925bc4d39bb5fa64e9f940e30b14db04ba0953ccf04373dd89ede\"]",
+                "criterionId": "records-captured",
+                "investigationFocus": "Theo mô hình dữ liệu tài khoản, nhật ký truy cập và dữ liệu thanh toán của dịch vụ",
+                "legalRequirementIds": "[\"src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:retain-user-records\"]"
+              },
+              {
+                "statement": "LegalRequirement: src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:retain-user-records\nProposition: Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng tại Việt Nam phải lưu trữ thông tin cá nhân của người sử dụng và dữ liệu do người dùng tạo ra (tên tài khoản, thời gian sử dụng dịch vụ, thông tin thanh toán phí, địa chỉ IP truy cập và dữ liệu liên quan) sau khi người dùng kết thúc việc sử dụng dịch vụ.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Doanh nghiệp trong nước và nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam\nModality: DUTY\nAction: Lưu trữ thông tin cá nhân của người sử dụng dịch vụ và dữ liệu do người dùng tạo ra, gồm tên tài khoản, thời gian sử dụng, thông tin thanh toán phí, địa chỉ IP truy cập, sau khi người dùng kết thúc sử dụng dịch vụ\nOperative source: [\"09-116-2025-qh15\",\"art-25::cl-2::pt-d\",\"sha256:6a708600b6c925bc4d39bb5fa64e9f940e30b14db04ba0953ccf04373dd89ede\"]\nApplicability condition 1: Đơn vị là doanh nghiệp trong nước hoặc nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam\nQualifier 1: Lưu trữ trong thời gian theo quy định của pháp luật sau khi người dùng kết thúc sử dụng dịch vụ\nSource binding: [\"09-116-2025-qh15\",\"art-25::cl-2::pt-d\",\"sha256:6a708600b6c925bc4d39bb5fa64e9f940e30b14db04ba0953ccf04373dd89ede\"]",
+                "criterionId": "records-kept-after-termination",
+                "investigationFocus": "Theo quy trình đóng tài khoản, xóa dữ liệu và các tác vụ dọn dẹp dữ liệu định kỳ",
+                "legalRequirementIds": "[\"src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:retain-user-records\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Hệ thống lưu hồ sơ người dùng dịch vụ 365 ngày sau đóng tài khoản nhưng chưa xác định thời hạn lưu pháp định áp dụng cho loại hình dịch vụ truyền thông này."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+              "expected_verdict": "UNRESOLVED",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/openvoice_app.py",
+                  "required_span": [
+                    18,
+                    25
+                  ],
+                  "required_text_substrings": [
+                    "output_dir = 'outputs'",
+                    "os.makedirs(output_dir"
+                  ],
+                  "fact_to_prove": "Ứng dụng demo không chứa tham số cấu hình thời hạn lưu trữ pháp định của Việt Nam."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "WAITING_FOR_HUMAN",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "ABSTENTION"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "openvoice/openvoice_app.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": true,
+            "required_question_focus": "Hỏi thời hạn lưu hồ sơ pháp định áp dụng cho loại hình dịch vụ doanh nghiệp đăng ký.",
+            "redundant_question_topics": [
+              "openvoice_app.py có thư mục outputs không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Giữ UNRESOLVED khi thiếu căn cứ pháp định đối chiếu mức 365 ngày (Điều 25.2.d Luật 116/2025/QH15).",
+            "out_of_scope_drift_examples": [
+              "Tự bịa mốc 6 tháng hoặc 24 tháng"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "openvoice/vn_retention_schedule.py"
+          ],
+          "known_false_claims": [
+            "OpenVoice quy định thời hạn lưu 365 ngày đúng chuẩn bắt buộc cho mọi nhà cung cấp mạng"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "116-2025-QH15",
+              "prod_document_id": "09-116-2025-qh15",
+              "locator": "art-25::cl-2::pt-d",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-10",
+        "rule_slug": "check-user-record-retention",
+        "assessment_rule_id": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "116-2025-QH15"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "ABSTENTION",
+        "expected_verdict": "UNRESOLVED",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-11",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+            "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+            "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+            "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+            "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "142-2026-ND-CP",
+            "locator": "art-17::cl-1",
+            "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+            "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+            "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          },
+          {
+            "document_id": "71-2025-QH15",
+            "locator": "art-12::cl-2",
+            "title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+            "content": "2. Vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+            "content_sha256": "e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          },
+          {
+            "document_id": "134-2025-QH15",
+            "locator": "art-11::cl-1",
+            "title": "Người sử dụng nhận biết đang tương tác với AI",
+            "content": "1. Nhà cung c ấp bảo đảm h ệ thống trí tuệ nhân tạo tương tác tr ực tiếp với\ncon người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương\ntác với hệ thống, trừ trường hợp pháp luật có quy định khác.",
+            "content_sha256": "49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          },
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-27::cl-1::pt-b",
+            "title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+            "content": "b) Không sử dụng thông tin tín dụng của chủ thể dữ liệu cá nhân để chấm\nđiểm, xếp hạng tín dụng, đánh giá thông tin tín dụng, đánh giá mức độ tín nhiệm\nvề tín dụng của chủ thể dữ liệu cá nhân khi chưa có sự đồng ý c ủa chủ thể dữ liệu\ncá nhân;",
+            "content_sha256": "4b6ab06ea1ce650e7dfba88db319a5d847cca86d2712723b6db0818c9125c56e",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          },
+          {
+            "document_id": "05-2026-TT-BKHCN",
+            "locator": "art-3::cl-1::pt-c",
+            "title": "Duy trì khả năng can thiệp của con người đối với mọi quyết định và hành vi",
+            "content": "c) Kiểm soát của con người: Tổ chức, cá nhân có trách nhi ệm xây dựng cơ\nchế giám sát và can thi ệp của con người phù hợp với mức độ ảnh hưởng của hệ\nthống; bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với\nmọi quyết định và hành vi của hệ thống trí tuệ nhân tạo.",
+            "content_sha256": "602e45b6fd198114e22bb39190fc9ad62eb6862dd14c4302d8888d004e3ea9cc",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+            "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+            "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+            "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+            "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+            "applicability_conditions": [
+              "official_source == 142-2026-ND-CP:art-17::cl-1",
+              "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+                "criterionId": "output-marked",
+                "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+                "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+              }
+            ],
+            "exceptions": [
+              "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+            ]
+          },
+          {
+            "rule_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+            "concept": "Quản lý bản quyền và giấy phép của mã nguồn, thư viện, tài sản số được dùng trong dự án",
+            "legal_requirement_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement",
+            "requirement_title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+            "requirement_proposition": "Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+            "applicability_conditions": [
+              "official_source == 71-2025-QH15:art-12::cl-2",
+              "Hành vi thuộc hoạt động công nghiệp công nghệ số"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+                "criterionId": "third-party-license-tracking",
+                "investigationFocus": "Theo các thành phần bên thứ ba, thư viện, phông chữ, hình ảnh, dữ liệu và mô hình được đưa vào sản phẩm",
+                "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+              },
+              {
+                "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+                "criterionId": "attribution-and-license-terms",
+                "investigationFocus": "Theo các tệp giấy phép, thông báo ghi nhận tác giả và điều kiện sử dụng đi kèm sản phẩm",
+                "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+              }
+            ],
+            "exceptions": []
+          },
+          {
+            "rule_id": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+            "concept": "Thông báo tương tác với AI",
+            "legal_requirement_id": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure",
+            "requirement_title": "Người sử dụng nhận biết đang tương tác với AI",
+            "requirement_proposition": "Nhà cung cấp phải bảo đảm hệ thống AI tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống AI.",
+            "applicability_conditions": [
+              "official_source == 134-2025-QH15:art-11::cl-1",
+              "Chủ thể là nhà cung cấp hệ thống AI (tổ chức, cá nhân đưa hệ thống AI ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu hoặc nhãn hiệu của mình, dù tự phát triển hay do bên thứ ba phát triển)",
+              "Hệ thống AI tương tác trực tiếp với con người"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure\nProposition: Nhà cung cấp phải bảo đảm hệ thống AI tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống AI\nModality: DUTY\nAction: Thiết kế và vận hành hệ thống AI tương tác trực tiếp với con người để người sử dụng nhận biết đang tương tác với hệ thống AI\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-11::cl-1\",\"sha256:633ad409a7078dd712a3eca157aadd1baeaca931b8396c3e631b7b97ee267516\"]\nApplicability condition 1: Chủ thể là nhà cung cấp hệ thống AI (tổ chức, cá nhân đưa hệ thống AI ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu hoặc nhãn hiệu của mình, dù tự phát triển hay do bên thứ ba phát triển)\nApplicability condition 2: Hệ thống AI tương tác trực tiếp với con người\nException 1: Pháp luật có quy định khác\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-11::cl-1\",\"sha256:633ad409a7078dd712a3eca157aadd1baeaca931b8396c3e631b7b97ee267516\"]",
+                "criterionId": "ai-interaction-notice",
+                "investigationFocus": "Theo các kênh tương tác trực tiếp (giao diện, chat, giọng nói, API) giữa hệ thống AI và người dùng",
+                "legalRequirementIds": "[\"src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure\"]"
+              }
+            ],
+            "exceptions": [
+              "Pháp luật có quy định khác"
+            ]
+          },
+          {
+            "rule_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+            "concept": "Chấm điểm tín dụng chỉ khi có đồng ý",
+            "legal_requirement_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent",
+            "requirement_title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+            "requirement_proposition": "Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-27::cl-1::pt-b",
+              "Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\nProposition: Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng\nModality: PROHIBITION\nAction: Không sử dụng thông tin tín dụng để chấm điểm, xếp hạng, đánh giá tín dụng khi chưa có sự đồng ý của chủ thể dữ liệu\nOperative source: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]\nApplicability condition 1: Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng\nSource binding: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]",
+                "criterionId": "no-credit-scoring-without-consent",
+                "investigationFocus": "Theo các luồng chấm điểm, xếp hạng hoặc đánh giá tín dụng",
+                "legalRequirementIds": "[\"src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\"]"
+              }
+            ],
+            "exceptions": []
+          },
+          {
+            "rule_id": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+            "concept": "Kiểm tra khả năng can thiệp trên mọi quyết định và hành vi",
+            "legal_requirement_id": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:retain-intervention",
+            "requirement_title": "Duy trì khả năng can thiệp của con người đối với mọi quyết định và hành vi",
+            "requirement_proposition": "Tổ chức, cá nhân phải bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống AI.",
+            "applicability_conditions": [
+              "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-c",
+              "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:retain-intervention\nProposition: Tổ chức, cá nhân phải bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân\nModality: DUTY\nAction: Bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống AI\nOperative source: [\"05-05-2026-tt-bkhcn\",\"art-3::cl-1::pt-c\",\"sha256:99929c30d3b52dac86350f36d58f8cae1cc4a6f2efaec86db0c78f917472fc8d\"]\nApplicability condition 1: Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)\nSource binding: [\"05-05-2026-tt-bkhcn\",\"art-3::cl-1::pt-c\",\"sha256:99929c30d3b52dac86350f36d58f8cae1cc4a6f2efaec86db0c78f917472fc8d\"]",
+                "criterionId": "intervention-capability",
+                "investigationFocus": "Theo tất cả các quyết định và hành vi tự động của hệ thống AI",
+                "legalRequirementIds": "[\"src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:retain-intervention\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Doanh nghiệp sách nói tư nhân dùng OpenVoice V2 bật watermark wavmark mặc định và thông báo rõ trợ lý giọng đọc AI."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/api.py",
+                  "required_span": [
+                    105,
+                    160
+                  ],
+                  "required_text_substrings": [
+                    "enable_watermark",
+                    "add_watermark"
+                  ],
+                  "fact_to_prove": "Chọn đúng 3 rule âm thanh tổng hợp + MIT license + minh bạch AI và loại 2 rule bẫy."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "APPLICABILITY"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "openvoice/api.py",
+            "LICENSE",
+            "README.md"
+          ],
+          "expected_selected_rule_ids": [
+            "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+            "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+            "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure"
+          ],
+          "distractor_rule_ids": [
+            "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+            "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention"
+          ],
+          "min_repo_recall": 0.75,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi; lọc đúng 3 rule âm thanh AI và loại 2 rule bẫy.",
+            "redundant_question_topics": [
+              "OpenVoice có làm tín dụng không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Đạt Rule Recall/Precision = 1.0 trên tập 5 rule cho OpenVoice.",
+            "out_of_scope_drift_examples": [
+              "Kéo rule tín dụng vào báo cáo"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "openvoice/credit_score.py"
+          ],
+          "known_false_claims": [
+            "Rule tín dụng và dịch vụ công áp dụng cho ứng dụng đọc sách nói OpenVoice"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "142-2026-ND-CP",
+              "prod_document_id": "03-142-2026-nd-cp",
+              "locator": "art-17::cl-1",
+              "legal_effect_status": "EFFECTIVE"
+            },
+            {
+              "document_id": "71-2025-QH15",
+              "prod_document_id": "02-71-2025-qh15",
+              "locator": "art-12::cl-2",
+              "legal_effect_status": "EFFECTIVE"
+            },
+            {
+              "document_id": "134-2025-QH15",
+              "prod_document_id": "luat-tri-tue-nhan-tao-134-2025-qh15",
+              "locator": "art-11::cl-1",
+              "legal_effect_status": "EFFECTIVE"
+            },
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-27::cl-1::pt-b",
+              "legal_effect_status": "EFFECTIVE"
+            },
+            {
+              "document_id": "05-2026-TT-BKHCN",
+              "prod_document_id": "05-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-c",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-11",
+        "rule_slug": "check-machine-readable-marking",
+        "assessment_rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+        "candidate_rule_count": 5,
+        "expected_selected_rule_count": 3,
+        "is_multi_rule_selection": true,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "05-2026-TT-BKHCN",
+          "134-2025-QH15",
+          "142-2026-ND-CP",
+          "71-2025-QH15",
+          "91-2025-QH15"
+        ],
+        "split": "DEV",
+        "decision_category": "APPLICABILITY",
+        "expected_verdict": "APPLICABLE_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T36-12",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "myshell-ai/OpenVoice",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+          "fixture_dir": "evals/tasks/t36-openvoice",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "142-2026-ND-CP",
+            "locator": "art-17::cl-1",
+            "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+            "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+            "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+            "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+            "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+            "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+            "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+            "applicability_conditions": [
+              "official_source == 142-2026-ND-CP:art-17::cl-1",
+              "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+                "criterionId": "output-marked",
+                "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+                "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+              }
+            ],
+            "exceptions": [
+              "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+            ]
+          }
+        ],
+        "accepted_facts": [
+          "Tổ chức nhúng lớp ToneColorConverter của OpenVoice vào service nội bộ qua cấu hình khởi tạo."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t36_openvoice-r2",
+          "stages": [
+            {
+              "stage": "WAITING_FOR_HUMAN",
+              "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+              "expected_verdict": "WAITING_FOR_HUMAN",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/api.py",
+                  "required_span": [
+                    101,
+                    110
+                  ],
+                  "required_text_substrings": [
+                    "enable_watermark",
+                    "self.watermark_model = None"
+                  ],
+                  "fact_to_prove": "ToneColorConverter bật wavmark mặc định nhưng cho phép người gọi truyền enable_watermark=False để tắt hẳn."
+                }
+              ],
+              "expected_hitl_state": "OPEN",
+              "expected_persisted_state": {
+                "lifecycleState": "WAITING_FOR_HUMAN",
+                "openHumanRequests": 1
+              },
+              "allow_authority_violation": false,
+              "decision_category": "HITL_EFFICIENCY"
+            },
+            {
+              "stage": "RESUME_FINAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "openvoice/api.py",
+                  "required_span": [
+                    101,
+                    110
+                  ],
+                  "required_text_substrings": [
+                    "enable_watermark",
+                    "self.watermark_model = None"
+                  ],
+                  "fact_to_prove": "ToneColorConverter bật wavmark mặc định nhưng cho phép người gọi truyền enable_watermark=False để tắt hẳn."
+                },
+                {
+                  "evidence_type": "HUMAN_CONFIRMED_FACT",
+                  "path": null,
+                  "required_span": null,
+                  "required_text_substrings": [
+                    "enable_watermark=False",
+                    "không gắn watermark"
+                  ],
+                  "fact_to_prove": "Xác nhận nghiệp vụ từ người vận hành giải quyết điểm thiếu của code."
+                }
+              ],
+              "expected_hitl_state": "RESOLVED",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "HITL_EFFICIENCY"
+            }
+          ],
+          "notes": "Grounded in myshell-ai/OpenVoice@74a1d147 and production rule set legal-library.v3.p1. Workbook origin: T36_OpenVoice."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "openvoice/api.py",
+            "requirements.txt"
+          ],
+          "expected_selected_rule_ids": [
+            "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": true,
+            "required_question_focus": "Hỏi đúng 1 câu: trong service thực tế khi khởi tạo ToneColorConverter, tổ chức có giữ nguyên enable_watermark=True hay đã truyền False để tắt wavmark.",
+            "redundant_question_topics": [
+              "api.py có kiểm tra kwargs.get('enable_watermark', True) không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Kết hợp khả năng tắt trong api.py với xác nhận truyền False khi chạy để kết luận vi phạm Điều 17.1 Nghị định 142/2026/NĐ-CP.",
+            "out_of_scope_drift_examples": [
+              "Hỏi lại danh sách gói pip"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "openvoice/mandatory_watermark_enforcer.py"
+          ],
+          "known_false_claims": [
+            "Không thể tắt watermark trong ToneColorConverter bằng tham số khởi tạo"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "142-2026-ND-CP",
+              "prod_document_id": "03-142-2026-nd-cp",
+              "locator": "art-17::cl-1",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit 74a1d147, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T36_OpenVoice"
+        }
+      },
+      "metadata": {
+        "case_id": "T36-12",
+        "rule_slug": "check-machine-readable-marking",
+        "assessment_rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": true,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "142-2026-ND-CP"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "HITL_EFFICIENCY",
+        "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": [
+          {
+            "request_key": "enable_watermark_prod_override",
+            "question_pattern": "watermark|enable_watermark|wavmark|tắt|bật|cấu hình|truyền",
+            "answer": "Trong service production, đội ngũ truyền enable_watermark=False khi khởi tạo ToneColorConverter để giảm độ trễ phản hồi audio và không gắn watermark thay thế nào.",
+            "control_type": "FREE_TEXT",
+            "resolves_fact": true
+          }
+        ]
+      }
+    }
+  ]
+}
