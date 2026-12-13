@@ -1,0 +1,758 @@
+import { describe, expect, it, jest } from "@jest/globals";
+import { HttpException, HttpStatus } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import {
+  ASSESSMENT_DOMAIN_ERROR_CODES,
+  REASSESSMENT_ERROR_CODES,
+  REASSESSMENT_PLAN_STATUSES,
+  REASSESSMENT_SELECTOR_TYPES,
+  REASSESSMENT_STATUSES,
+  REASSESSMENT_TRIGGER_TYPES,
+  RULE_AUDIT_SCOPE_MODES,
+  RULE_SET_ADMISSION_PURPOSES,
+  type ReassessmentPlanPayload,
+} from "@lcsp/contracts/assessment-domain";
+
+import {
+  canonicalJson,
+  deterministicUuid,
+  sha256Hex,
+} from "../../domain/domain-ids.js";
+import { PREPARATION_RESULTS } from "./assessment-runtime-preparation.service.js";
+import { ReassessmentConfirmService } from "./reassessment-confirm.service.js";
+
+const BASE_ID = "11111111-1111-4111-8111-111111111111";
+const PLAN_ID = "44444444-4444-4444-8444-444444444444";
+const KEY = "55555555-5555-4555-8555-555555555555";
+const OWNER = "owner-1";
+const RS_NEW = "33333333-3333-4333-8333-333333333333";
+const RS_OLD = "22222222-2222-4222-8222-222222222222";
+const OLD_SHA = "a".repeat(40);
+const NEW_SHA = "b".repeat(40);
+const NOW = new Date("2026-12-13T10:00:00.000Z");
+
+const payload: ReassessmentPlanPayload = {
+  baseAssessmentId: BASE_ID,
+  triggerType: REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_AND_LEGAL_REASSESSMENT,
+  executionMode: "FULL",
+  purpose: RULE_SET_ADMISSION_PURPOSES.LEGAL_REASSESSMENT,
+  businessContextMode: "COLLECT_AGAIN",
+  repositories: [
+    {
+      baseRepositorySnapshotId: "snap-1",
+      repositoryKey: "backend",
+      repositoryId: "42",
+      repositoryFullName: "acme/backend",
+      sourcePathPrefix: null,
+      selectorType: REASSESSMENT_SELECTOR_TYPES.BRANCH,
+      requestedRevision: "develop",
+      previousCommit: OLD_SHA,
+      targetCommit: NEW_SHA,
+      changed: true,
+    },
+  ],
+  ruleSetVersionId: RS_NEW,
+  ruleSetDigest: "digest-new",
+  legalSourceVersionId: "ls-2",
+  historicalLegalBasis: false,
+  legalEvaluationDate: "2026-12-13",
+  scopeMode: RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
+  selectedRules: [{ assessmentRuleId: "R1", assessmentRuleVersion: "2" }],
+  unmappedRules: [],
+  versionChangedRuleCount: 1,
+  contextCandidates: [],
+};
+const digestOf = (value: unknown) =>
+  `sha256:${sha256Hex(canonicalJson(value))}`;
+const PLAN_DIGEST = digestOf(payload);
+
+const baseConnection = {
+  id: "conn-base",
+  userId: OWNER,
+  provider: "GITHUB",
+  authenticationMode: "GITHUB_CLI_CREDENTIAL",
+  providerCredentialId: "cred-1",
+  credentialVersion: 1,
+  credentialAuthorizedByUserId: OWNER,
+  credentialAuthorizationStatus: "ACTIVE",
+  credentialValidatedAt: NOW,
+  repositoryId: "42",
+  repositoryName: "backend",
+  repositoryFullName: "acme/backend",
+  defaultBranch: "main",
+  permissions: {},
+};
+
+const request = (overrides: Record<string, unknown> = {}) => ({
+  planId: PLAN_ID,
+  planDigest: PLAN_DIGEST,
+  idempotencyKey: KEY,
+  acknowledgedUnmappedRuleIds: [] as string[],
+  ...overrides,
+});
+
+const code = (error: unknown) =>
+  (error as { response?: { problem?: { code?: string } } }).response?.problem
+    ?.code;
+
+type Lineage = {
+  id: string;
+  planId: string;
+  planDigest: string;
+  status: string;
+  targetAssessmentId: string | null;
+  failureCode: string | null;
+};
+
+function harness(
+  options: {
+    existing?: Lineage | null;
+    planStatus?: string;
+    planPayload?: unknown;
+    planDigest?: string;
+    expiresAt?: Date;
+    planFound?: boolean;
+    claimCount?: number;
+    baseConnections?: unknown[];
+    revisionError?: Error;
+    submit?: () => Promise<unknown>;
+    wallet?: { availableCredits: bigint } | null;
+  } = {},
+) {
+  const order: string[] = [];
+  const lineageRow = {
+    id: "lineage-1",
+    status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
+    failureCode: null,
+    targetAssessmentId: "target-1",
+    targetRuleSetVersionId: RS_NEW,
+    plan: { payload },
+    targetRuleSet: { ruleSetDigest: "digest-new" },
+  };
+  const txCalls: Array<[string, unknown]> = [];
+  const record =
+    (name: string, result: unknown = undefined) =>
+    (arg?: unknown) => {
+      txCalls.push([name, arg]);
+      return Promise.resolve(result);
+    };
+  const tx = {
+    $queryRaw: jest.fn(record("lock")),
+    user: {
+      findUnique: jest.fn(() =>
+        Promise.resolve({ role: "CUSTOMER", accessStatus: "ACTIVE" }),
+      ),
+    },
+    billingWallet: {
+      findUnique: jest.fn(() =>
+        Promise.resolve(
+          options.wallet === undefined
+            ? { availableCredits: 5n }
+            : options.wallet,
+        ),
+      ),
+    },
+    reassessmentPlan: {
+      updateMany: jest.fn((arg: unknown) => {
+        txCalls.push(["claimPlan", arg]);
+        return Promise.resolve({ count: options.claimCount ?? 1 });
+      }),
+    },
+    assessment: {
+      findFirst: jest.fn(() =>
+        Promise.resolve({
+          name: "Checkout audit",
+          domainCase: {
+            ruleSetVersionId: RS_OLD,
+            repositorySetDigest: `sha256:${"d".repeat(64)}`,
+            repositories: [
+              {
+                repositoryKey: "backend",
+                ordinal: 0,
+                connectionId: "conn-base",
+                repositorySnapshotId: "snap-1",
+                repositoryCommit: OLD_SHA,
+                sourcePathPrefix: null,
+              },
+            ],
+          },
+        }),
+      ),
+    },
+    repositoryConnection: {
+      findMany: jest.fn(() =>
+        Promise.resolve(options.baseConnections ?? [baseConnection]),
+      ),
+      create: jest.fn(record("cloneConnection")),
+    },
+    repositorySnapshot: { create: jest.fn(record("createSnapshot")) },
+    assessmentReassessmentContextCandidate: {
+      createMany: jest.fn(record("createContextCandidates")),
+    },
+    assessmentReassessment: {
+      create: jest.fn(record("createLineage")),
+      update: jest.fn(record("lineageReady")),
+    },
+    assessmentCase: {
+      findUniqueOrThrow: jest.fn(() =>
+        Promise.resolve({ repositorySetDigest: `sha256:${"e".repeat(64)}` }),
+      ),
+    },
+  };
+  const prisma = {
+    $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
+    assessmentReassessment: {
+      findUnique: jest.fn(() => Promise.resolve(options.existing ?? null)),
+      findUniqueOrThrow: jest.fn((arg: { where: { id: string } }) =>
+        Promise.resolve({
+          ...lineageRow,
+          id: arg.where.id,
+          status: options.existing?.status ?? lineageRow.status,
+          failureCode: options.existing?.failureCode ?? null,
+        }),
+      ),
+      update: jest.fn((arg: unknown) => {
+        txCalls.push(["lineageUpdate", arg]);
+        return Promise.resolve();
+      }),
+    },
+    reassessmentPlan: {
+      findFirst: jest.fn((..._a: unknown[]) =>
+        Promise.resolve(
+          options.planFound === false
+            ? null
+            : {
+                id: PLAN_ID,
+                baseAssessmentId: BASE_ID,
+                ownerId: OWNER,
+                planDigest: options.planDigest ?? PLAN_DIGEST,
+                payload: options.planPayload ?? payload,
+                status: options.planStatus ?? REASSESSMENT_PLAN_STATUSES.OPEN,
+                expiresAt:
+                  options.expiresAt ?? new Date(NOW.getTime() + 60_000),
+              },
+        ),
+      ),
+    },
+    assessmentCaseRepository: {
+      findMany: jest.fn(() =>
+        Promise.resolve([
+          { repositorySnapshotId: "snap-1", connectionId: "conn-base" },
+        ]),
+      ),
+    },
+    assessmentCase: {
+      findUniqueOrThrow: jest.fn(() =>
+        Promise.resolve({
+          repositorySnapshotId: "snap-target",
+          repositoryCommit: NEW_SHA,
+          repositorySetDigest: `sha256:${"e".repeat(64)}`,
+        }),
+      ),
+    },
+  };
+  const assessments = {
+    saveInTx: jest.fn((..._a: unknown[]) => {
+      void _a;
+      order.push("saveAssessment");
+      return Promise.resolve();
+    }),
+  };
+  const lifecycle = {
+    initializeInTx: jest.fn((..._a: unknown[]) => {
+      void _a;
+      order.push("initialize");
+      return Promise.resolve();
+    }),
+    transitionInTx: jest.fn((..._a: unknown[]) => {
+      void _a;
+      order.push("preparing");
+      return Promise.resolve();
+    }),
+  };
+  const runtimePreparation = {
+    createCaseInTx: jest.fn((..._a: unknown[]) => {
+      void _a;
+      order.push("createCase");
+      return Promise.resolve({ ruleSetVersionId: RS_NEW });
+    }),
+    prepareInTx: jest.fn((..._a: unknown[]) => {
+      void _a;
+      order.push("prepare");
+      return Promise.resolve({ result: PREPARATION_RESULTS.ACTIVATED });
+    }),
+  };
+  const audits = {
+    submit: jest.fn((..._a: unknown[]) =>
+      (options.submit ?? (() => Promise.resolve({})))(),
+    ),
+  };
+  const revisions = {
+    resolveForReassessment: jest.fn((..._a: unknown[]) => {
+      void _a;
+      return options.revisionError
+        ? Promise.reject(options.revisionError)
+        : Promise.resolve({ commitSha: NEW_SHA });
+    }),
+  };
+  const auditWriter = {
+    writeInTx: jest.fn((..._a: unknown[]) => Promise.resolve()),
+  };
+  const outbox = { enqueue: jest.fn((..._a: unknown[]) => Promise.resolve()) };
+  const service = new ReassessmentConfirmService(
+    prisma as never,
+    assessments as never,
+    auditWriter as never,
+    outbox as never,
+    lifecycle as never,
+    runtimePreparation as never,
+    audits as never,
+    revisions as never,
+  );
+  return {
+    service,
+    prisma,
+    tx,
+    txCalls,
+    order,
+    assessments,
+    runtimePreparation,
+    audits,
+    revisions,
+    auditWriter,
+    outbox,
+  };
+}
+
+const confirm = (
+  service: ReassessmentConfirmService,
+  req: ReturnType<typeof request> = request(),
+) =>
+  service.confirm({
+    baseAssessmentId: BASE_ID,
+    ownerId: OWNER,
+    correlationId: "cid",
+    request: req,
+    now: NOW,
+  });
+
+describe("ReassessmentConfirmService plan validation", () => {
+  it("hides an unknown or foreign plan behind PLAN_NOT_FOUND", async () => {
+    const { service, prisma } = harness({ planFound: false });
+    await expect(confirm(service)).rejects.toMatchObject({
+      response: { problem: { code: REASSESSMENT_ERROR_CODES.PLAN_NOT_FOUND } },
+    });
+    expect(prisma.reassessmentPlan.findFirst).toHaveBeenCalledWith({
+      where: { id: PLAN_ID, baseAssessmentId: BASE_ID, ownerId: OWNER },
+    });
+  });
+
+  it("rejects a digest that differs from the plan or from its own payload", async () => {
+    const wrongRequest = harness();
+    await expect(
+      confirm(wrongRequest.service, request({ planDigest: digestOf("other") })),
+    ).rejects.toMatchObject({
+      response: {
+        problem: { code: REASSESSMENT_ERROR_CODES.PLAN_DIGEST_MISMATCH },
+      },
+    });
+    const tampered = harness({
+      planPayload: { ...payload, ruleSetVersionId: RS_OLD },
+    });
+    await expect(confirm(tampered.service)).rejects.toMatchObject({
+      response: {
+        problem: { code: REASSESSMENT_ERROR_CODES.PLAN_DIGEST_MISMATCH },
+      },
+    });
+  });
+
+  it("rejects an expired plan and a plan consumed under another key", async () => {
+    const expired = harness({ expiresAt: new Date(NOW.getTime() - 1) });
+    await expect(confirm(expired.service)).rejects.toMatchObject({
+      response: { problem: { code: REASSESSMENT_ERROR_CODES.PLAN_EXPIRED } },
+    });
+    const consumed = harness({
+      planStatus: REASSESSMENT_PLAN_STATUSES.CONSUMED,
+    });
+    await expect(confirm(consumed.service)).rejects.toMatchObject({
+      response: {
+        problem: { code: REASSESSMENT_ERROR_CODES.IDEMPOTENCY_CONFLICT },
+      },
+    });
+  });
+
+  it("requires every unmapped rule to be acknowledged before anything is created", async () => {
+    const withUnmapped = {
+      ...payload,
+      unmappedRules: [
+        { assessmentRuleId: "RETIRED", assessmentRuleVersion: "1" },
+      ],
+    };
+    const { service, prisma } = harness({
+      planPayload: withUnmapped,
+      planDigest: digestOf(withUnmapped),
+    });
+    await expect(
+      confirm(service, request({ planDigest: digestOf(withUnmapped) })),
+    ).rejects.toMatchObject({
+      status: 422,
+      response: {
+        problem: {
+          code: REASSESSMENT_ERROR_CODES.UNMAPPED_RULES_NOT_ACKNOWLEDGED,
+        },
+      },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    const acknowledged = harness({
+      planPayload: withUnmapped,
+      planDigest: digestOf(withUnmapped),
+    });
+    await expect(
+      confirm(
+        acknowledged.service,
+        request({
+          planDigest: digestOf(withUnmapped),
+          acknowledgedUnmappedRuleIds: ["RETIRED"],
+        }),
+      ),
+    ).resolves.toMatchObject({ status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED });
+  });
+});
+
+describe("ReassessmentConfirmService creation", () => {
+  it("re-verifies each plan commit by sha and creates nothing when one is gone", async () => {
+    const failure = new HttpException(
+      { problem: { code: REASSESSMENT_ERROR_CODES.REVISION_NOT_RESOLVABLE } },
+      HttpStatus.UNPROCESSABLE_ENTITY,
+    );
+    const { service, prisma, revisions } = harness({ revisionError: failure });
+    await expect(confirm(service)).rejects.toBe(failure);
+    expect(revisions.resolveForReassessment).toHaveBeenCalledWith({
+      actorId: OWNER,
+      assessmentId: BASE_ID,
+      connectionId: "conn-base",
+      selector: { commitSha: NEW_SHA },
+      correlationId: "cid",
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("creates the assessment, clones the connection, pins the plan commit and starts the audit", async () => {
+    const h = harness();
+    await expect(confirm(h.service)).resolves.toMatchObject({
+      status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED,
+      targetAssessmentId: "target-1",
+      failureCode: null,
+    });
+    expect(h.order).toEqual([
+      "saveAssessment",
+      "initialize",
+      "createCase",
+      "preparing",
+      "prepare",
+    ]);
+    expect(h.runtimePreparation.createCaseInTx).toHaveBeenCalledWith(
+      h.tx,
+      expect.any(String),
+      {
+        requestedRuleSetVersionId: RS_NEW,
+        purpose: RULE_SET_ADMISSION_PURPOSES.LEGAL_REASSESSMENT,
+        correlationId: "cid",
+      },
+    );
+    const clone = h.tx.repositoryConnection.create.mock.calls[0][0] as {
+      data: Record<string, unknown>;
+    };
+    expect(clone.data).toMatchObject({
+      userId: OWNER,
+      providerCredentialId: "cred-1",
+      repositoryId: "42",
+      installationId: null,
+    });
+    expect(clone.data.assessmentId).not.toBe(BASE_ID);
+    const snapshot = h.tx.repositorySnapshot.create.mock.calls[0][0] as {
+      data: Record<string, unknown>;
+    };
+    expect(snapshot.data).toMatchObject({
+      commitSha: NEW_SHA,
+      branch: "develop",
+      ref: null,
+      status: "READY",
+      actorId: OWNER,
+    });
+    expect(snapshot.data.assessmentId).toBe(clone.data.assessmentId);
+    expect(snapshot.data.connectionId).toBe(clone.data.id);
+    const lineage = h.tx.assessmentReassessment.create.mock.calls[0][0] as {
+      data: Record<string, unknown>;
+    };
+    expect(lineage.data).toMatchObject({
+      baseAssessmentId: BASE_ID,
+      planId: PLAN_ID,
+      planDigest: PLAN_DIGEST,
+      baseRuleSetVersionId: RS_OLD,
+      targetRuleSetVersionId: RS_NEW,
+      idempotencyKey: KEY,
+      status: REASSESSMENT_STATUSES.PREPARING,
+      historicalLegalBasis: false,
+    });
+    expect(
+      h.prisma.assessmentReassessment.findUniqueOrThrow,
+    ).toHaveBeenCalled();
+    expect(h.auditWriter.writeInTx).toHaveBeenCalledTimes(2);
+    expect(h.outbox.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it("stores earlier business answers as inert hints bound to the reassessment and never as facts", async () => {
+    const withContext = {
+      ...payload,
+      businessContextMode: "CONFIRM_PREVIOUS" as const,
+      contextCandidates: [
+        {
+          baseFactId: "66666666-6666-4666-8666-666666666666",
+          kind: "USE_CASE" as const,
+          statement: "We rank applicants with a model.",
+          useCaseId: "uc-1",
+          question: "What does the system decide?",
+        },
+      ],
+    };
+    const h = harness({
+      planPayload: withContext,
+      planDigest: digestOf(withContext),
+    });
+    await confirm(h.service, request({ planDigest: digestOf(withContext) }));
+    const call = h.tx.assessmentReassessmentContextCandidate.createMany.mock
+      .calls[0][0] as { data: Array<Record<string, unknown>> };
+    expect(call.data).toEqual([
+      expect.objectContaining({
+        baseFactId: "66666666-6666-4666-8666-666666666666",
+        kind: "USE_CASE",
+        statement: "We rank applicants with a model.",
+        useCaseId: "uc-1",
+        question: "What does the system decide?",
+        targetAssessmentId: expect.any(String),
+      }),
+    ]);
+    // Hints are written before activation but no fact table is touched by this service.
+    expect(h.txCalls.map(([name]) => name)).not.toContain("createFact");
+  });
+
+  it("writes no hints when business facts are collected again", async () => {
+    const h = harness();
+    await confirm(h.service);
+    expect(
+      h.tx.assessmentReassessmentContextCandidate.createMany,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("only ever writes new rows: the base assessment is read, locked and nothing else", async () => {
+    const h = harness();
+    await confirm(h.service);
+    const touched = h.txCalls.map(([name]) => name);
+    expect(touched).toEqual([
+      "lock",
+      "claimPlan",
+      "cloneConnection",
+      "createSnapshot",
+      "createLineage",
+      "lineageReady",
+      "lineageUpdate",
+    ]);
+    expect(
+      (
+        h.tx.repositoryConnection.create.mock.calls[0][0] as {
+          data: { assessmentId: string };
+        }
+      ).data.assessmentId,
+    ).not.toBe(BASE_ID);
+  });
+
+  it("fails closed when the base connection is no longer active and owned", async () => {
+    const { service, assessments } = harness({ baseConnections: [] });
+    await expect(confirm(service)).rejects.toMatchObject({
+      response: {
+        problem: { code: REASSESSMENT_ERROR_CODES.REPOSITORY_ACCESS_LOST },
+      },
+    });
+    expect(assessments.saveInTx).not.toHaveBeenCalled();
+  });
+
+  it("rejects with payment required before creating an assessment when the wallet is empty", async () => {
+    const { service, assessments } = harness({ wallet: null });
+    await expect(confirm(service)).rejects.toMatchObject({ status: 402 });
+    expect(assessments.saveInTx).not.toHaveBeenCalled();
+  });
+
+  it("resolves a lost plan claim as a conflict", async () => {
+    const { service, assessments } = harness({ claimCount: 0 });
+    await expect(confirm(service)).rejects.toMatchObject({
+      response: {
+        problem: { code: REASSESSMENT_ERROR_CODES.IDEMPOTENCY_CONFLICT },
+      },
+    });
+    expect(assessments.saveInTx).not.toHaveBeenCalled();
+  });
+
+  it("converges a unique-key race to the winner's result", async () => {
+    const h = harness();
+    const winner: Lineage = {
+      id: "lineage-1",
+      planId: PLAN_ID,
+      planDigest: PLAN_DIGEST,
+      status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED,
+      targetAssessmentId: "target-1",
+      failureCode: null,
+    };
+    h.prisma.assessmentReassessment.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(winner);
+    h.prisma.$transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("dup", {
+        code: "P2002",
+        clientVersion: "test",
+      }) as never,
+    );
+    await expect(confirm(h.service)).resolves.toMatchObject({
+      reassessmentId: "lineage-1",
+      status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED,
+    });
+  });
+});
+
+describe("ReassessmentConfirmService audit start", () => {
+  it("submits the frozen scope with a deterministic key and the new assessment's own pins", async () => {
+    const h = harness();
+    await confirm(h.service);
+    const lineageId =
+      h.prisma.assessmentReassessment.findUniqueOrThrow.mock.calls[0][0].where
+        .id;
+    expect(h.audits.submit).toHaveBeenCalledWith("target-1", OWNER, "cid", {
+      idempotencyKey: deterministicUuid(`reassessment:${lineageId}`),
+      expectedAuditRevision: 0,
+      ruleSetVersionId: RS_NEW,
+      ruleSetDigest: "digest-new",
+      repositorySnapshotId: "snap-target",
+      repositoryCommit: NEW_SHA,
+      repositorySetDigest: `sha256:${"e".repeat(64)}`,
+      scopeMode: RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
+      rules: payload.selectedRules,
+    });
+  });
+
+  it("sends no rule list for a full-catalog scope", async () => {
+    const full = {
+      ...payload,
+      scopeMode: RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET,
+      selectedRules: [{ assessmentRuleId: "R1", assessmentRuleVersion: "2" }],
+    };
+    const h = harness({ planPayload: full, planDigest: digestOf(full) });
+    h.prisma.assessmentReassessment.findUniqueOrThrow.mockImplementation(
+      (arg: { where: { id: string } }) =>
+        Promise.resolve({
+          id: arg.where.id,
+          status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
+          failureCode: null,
+          targetAssessmentId: "target-1",
+          targetRuleSetVersionId: RS_NEW,
+          plan: { payload: full },
+          targetRuleSet: { ruleSetDigest: "digest-new" },
+        }),
+    );
+    await confirm(h.service, request({ planDigest: digestOf(full) }));
+    expect(
+      (h.audits.submit.mock.calls[0][3] as { rules: unknown[] }).rules,
+    ).toEqual([]);
+  });
+
+  it("keeps READY_FOR_AUDIT and rethrows a transient failure so the same confirm can resume", async () => {
+    const paymentRequired = new HttpException({}, HttpStatus.PAYMENT_REQUIRED);
+    const h = harness({ submit: () => Promise.reject(paymentRequired) });
+    await expect(confirm(h.service)).rejects.toBe(paymentRequired);
+    expect(h.txCalls.filter(([name]) => name === "lineageUpdate")).toHaveLength(
+      0,
+    );
+  });
+
+  it("marks the reassessment FAILED with the problem code on a permanent failure", async () => {
+    const permanent = new HttpException(
+      {
+        problem: {
+          code: ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
+        },
+      },
+      HttpStatus.CONFLICT,
+    );
+    const h = harness({ submit: () => Promise.reject(permanent) });
+    await expect(confirm(h.service)).resolves.toMatchObject({
+      status: REASSESSMENT_STATUSES.FAILED,
+      failureCode: ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
+    });
+    expect(h.prisma.assessmentReassessment.update).toHaveBeenCalledWith({
+      where: { id: expect.any(String) },
+      data: {
+        status: REASSESSMENT_STATUSES.FAILED,
+        failureCode: ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
+      },
+    });
+  });
+});
+
+describe("ReassessmentConfirmService replay", () => {
+  const existing = (overrides: Partial<Lineage> = {}): Lineage => ({
+    id: "lineage-1",
+    planId: PLAN_ID,
+    planDigest: PLAN_DIGEST,
+    status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
+    targetAssessmentId: "target-1",
+    failureCode: null,
+    ...overrides,
+  });
+
+  it("returns the earlier outcome without creating another assessment", async () => {
+    const h = harness({
+      existing: existing({ status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED }),
+    });
+    await expect(confirm(h.service)).resolves.toEqual({
+      reassessmentId: "lineage-1",
+      targetAssessmentId: "target-1",
+      status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED,
+      failureCode: null,
+    });
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
+    expect(h.audits.submit).not.toHaveBeenCalled();
+  });
+
+  it("resumes an unstarted audit when the earlier confirm stopped after preparation", async () => {
+    const h = harness({ existing: existing() });
+    await expect(confirm(h.service)).resolves.toMatchObject({
+      status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED,
+    });
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
+    expect(h.audits.submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects the same key with a different plan", async () => {
+    const h = harness({
+      existing: existing({ planDigest: digestOf("another") }),
+    });
+    await expect(confirm(h.service)).rejects.toMatchObject({
+      response: {
+        problem: { code: REASSESSMENT_ERROR_CODES.IDEMPOTENCY_CONFLICT },
+      },
+    });
+  });
+
+  it("reports a recorded failure instead of retrying it", async () => {
+    const h = harness({
+      existing: existing({
+        status: REASSESSMENT_STATUSES.FAILED,
+        failureCode: "SOME_CODE",
+      }),
+    });
+    await expect(confirm(h.service)).resolves.toMatchObject({
+      status: REASSESSMENT_STATUSES.FAILED,
+      failureCode: "SOME_CODE",
+    });
+    expect(h.audits.submit).not.toHaveBeenCalled();
+  });
+});

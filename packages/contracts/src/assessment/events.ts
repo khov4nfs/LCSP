@@ -8,4 +8,5 @@ export const ASSESSMENT_EVENT_TYPES = {
   repositorySetupCompleted: "ASSESSMENT_REPOSITORY_SETUP_COMPLETED",
   repositoryAdded: "ASSESSMENT_REPOSITORY_ADDED",
   repositoryRemoved: "ASSESSMENT_REPOSITORY_REMOVED",
+  reassessmentCreated: "ASSESSMENT_REASSESSMENT_CREATED",
 } as const;

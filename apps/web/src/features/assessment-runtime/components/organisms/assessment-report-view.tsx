@@ -58,6 +58,8 @@ import {
   AgentLogDownloadLink,
   AssessmentReportActions,
 } from "../molecules/assessment-report-actions";
+import { ReassessmentHistoryList } from "@/features/assessment-reassessment/components/molecules/reassessment-history-list";
+import { ReassessmentOriginBanner } from "@/features/assessment-reassessment/components/molecules/reassessment-origin-banner";
 import { CriterionGapNotice } from "../molecules/criterion-gap-notice";
 import { ReportRepositorySet } from "../molecules/report-repository-set";
 import {
@@ -1754,6 +1756,7 @@ export function AssessmentReportView({
           artifactId={model.header.artifactId}
           pdfSupported
           agentLogSupported
+          reassessSupported
         />
       </header>
       {embedded ? null : (
@@ -1761,6 +1764,9 @@ export function AssessmentReportView({
           {copy("title")}
         </h1>
       )}
+      {/* Lineage both ways: where this report's assessment came from, and what was made from it. */}
+      <ReassessmentOriginBanner assessmentId={assessmentId} />
+      <ReassessmentHistoryList assessmentId={assessmentId} />
       {"legacy" in model ? (
         <V1Report model={model} />
       ) : model.version === ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION ? (

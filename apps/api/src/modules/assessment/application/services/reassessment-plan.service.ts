@@ -1,0 +1,579 @@
+import { randomUUID } from "node:crypto";
+
+import {
+  ASSESSMENT_ERROR_CODES,
+  ASSESSMENT_LIFECYCLE_STATES,
+} from "@lcsp/contracts/assessment";
+import {
+  ASSESSMENT_AUDIT_MODES,
+  ASSESSMENT_DOMAIN_ERROR_CODES,
+  MAX_REASSESSMENT_CONTEXT_CANDIDATES,
+  REASSESSMENT_BUSINESS_CONTEXT_MODES,
+  REASSESSMENT_ERROR_CODES,
+  REASSESSMENT_LEGAL_VERSION_TYPES,
+  REASSESSMENT_PLAN_STATUSES,
+  REASSESSMENT_SCOPE_TYPES,
+  REASSESSMENT_SELECTOR_TYPES,
+  REASSESSMENT_TRIGGER_TYPES,
+  RULE_SET_ADMISSION_PURPOSES,
+  reassessmentPlanPayloadSchema,
+  reassessmentPreviewResponseSchema,
+  ruleAuditAllowsNewRequest,
+  type ReassessmentContextCandidate,
+  type ReassessmentPlanPayload,
+  type ReassessmentPreviewRequest,
+  type ReassessmentPreviewResponse,
+  type ReassessmentSelector,
+  type ReassessmentTriggerType,
+  type RuleSetAdmissionPurpose,
+} from "@lcsp/contracts/assessment-domain";
+import { HttpStatus, Injectable } from "@nestjs/common";
+import {
+  AssessmentFactAuthority,
+  AssessmentRecordState,
+  Prisma,
+} from "@prisma/client";
+
+import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import { problemException } from "../../../../platform/http/filters/error.factory.js";
+import { RepositoryRevisionResolver } from "../../../github-integration/application/services/repository-revision-resolver.service.js";
+import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
+import { mapReassessmentRules } from "./reassessment-rule-mapper.js";
+import { RuleSetAdmissionService } from "./rule-set-admission.service.js";
+
+/** How long a confirmed-nowhere plan stays valid; after this the customer previews again. */
+export const REASSESSMENT_PLAN_TTL_MS = 30 * 60 * 1000;
+
+/** Terminal states a base assessment may be in; a running assessment is never a reassessment base. */
+export const REASSESSMENT_ELIGIBLE_BASE_STATES: ReadonlySet<string> = new Set([
+  ASSESSMENT_LIFECYCLE_STATES.COMPLETE,
+  ASSESSMENT_LIFECYCLE_STATES.FAILED,
+  ASSESSMENT_LIFECYCLE_STATES.CANCELLED,
+]);
+
+/**
+ * Business purpose: Decide whether an assessment may be the starting point of a reassessment, so the customer can rerun
+ * on new code or a new legal version without waiting for an assessment that never "finishes".
+ * Business rules:
+ * - A finished assessment (complete, failed or cancelled) is always eligible.
+ * - A customer-selected assessment stays active between rule runs; it is eligible while active only if it has run at
+ *   least once and its latest rule run is closed (completed, failed or cancelled). A run that is queued, running or
+ *   waiting for the customer blocks it, so a reassessment never copies a moving target.
+ * - Any other state (paused, blocked, waiting for a person, still preparing) is not eligible, and a full-run (legacy)
+ *   assessment that is still active is not eligible.
+ * - The base is only read: starting a reassessment never changes it.
+ * Execution flow:
+ * 1. Accept the terminal states immediately.
+ * 2. For an active customer-selected assessment, read the status of its newest rule-audit request.
+ * 3. Eligible only when that request exists and allows a new request (it is closed).
+ * Failure cases:
+ * - Returns false (never throws); callers reject with REASSESSMENT_BASE_NOT_ELIGIBLE (409).
+ * Side effects:
+ * - Reads at most one audit-request row; nothing is written.
+ */
+export async function isReassessmentBaseEligibleInTx(
+  tx: Prisma.TransactionClient,
+  base: {
+    id: string;
+    lifecycleState: string | null;
+    auditMode: string | null | undefined;
+  },
+): Promise<boolean> {
+  if (!base.lifecycleState) return false;
+  if (REASSESSMENT_ELIGIBLE_BASE_STATES.has(base.lifecycleState)) return true;
+  if (
+    base.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.ACTIVE ||
+    base.auditMode !== ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED
+  ) {
+    return false;
+  }
+  const latest = await tx.assessmentRuleAuditRequest.findFirst({
+    where: { assessmentId: base.id },
+    orderBy: { requestRevision: "desc" },
+    select: { status: true },
+  });
+  return latest != null && ruleAuditAllowsNewRequest(latest.status);
+}
+
+interface BasePin {
+  repositoryKey: string;
+  ordinal: number;
+  connectionId: string;
+  repositoryId: string;
+  repositoryFullName: string;
+  repositorySnapshotId: string;
+  repositoryCommit: string;
+  sourcePathPrefix: string | null;
+}
+
+/**
+ * Builds and stores the resolved, digest-bound plan a customer confirms before a reassessment is created.
+ */
+@Injectable()
+export class ReassessmentPlanService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly admission: RuleSetAdmissionService,
+    private readonly revisions: RepositoryRevisionResolver,
+  ) {}
+
+  /**
+   * Business purpose: Show the customer exactly which commits, Rule Set and rules a reassessment would use,
+   * resolved to concrete identifiers, before anything is created or billed.
+   * Business rules:
+   * - Only the owner of a finished assessment with a pinned case may preview; others see "not found".
+   * - Every base repository must be named once; `latest`, branches and tags are resolved to exact commits now
+   *   and the plan keeps those commits, so later branch movement cannot change what the customer confirmed.
+   * - SAME_COMMIT never calls the provider; any other selector never falls back to HEAD or the default branch.
+   * - The Rule Set must pass the shared admission policy for the stated purpose; a historical basis is flagged.
+   * - Rules that do not exist in the target Rule Set are listed, never dropped.
+   * - Business facts are always collected again; with CONFIRM_PREVIOUS the base's accepted human-provided answers are
+   *   listed in the plan as re-confirmation hints and never become facts of the new assessment by themselves.
+   * Execution flow:
+   * 1. Load the owner's base assessment, its repository pins and previously selected rules.
+   * 2. Resolve each repository to an exact target commit.
+   * 3. Resolve and admit the target Rule Set, then map the rule scope onto its catalog.
+   * 4. Persist the plan with its digest and expiry and return it.
+   * Failure cases:
+   * - ASSESSMENT_NOT_FOUND (404); REASSESSMENT_BASE_NOT_ELIGIBLE (409); invalid coverage or empty scope (422);
+   *   repository access or revision problems from the resolver; REASSESSMENT_RULE_SET_NOT_ADMITTED (422).
+   * Side effects:
+   * - Calls the repository provider and inserts one ReassessmentPlan; the base assessment is never modified.
+   */
+  async preview(input: {
+    baseAssessmentId: string;
+    ownerId: string;
+    correlationId: string;
+    request: ReassessmentPreviewRequest;
+    now?: Date;
+  }): Promise<ReassessmentPreviewResponse> {
+    const now = input.now ?? new Date();
+    const base = await this.prisma.$transaction((tx) =>
+      this.loadBaseInTx(tx, input),
+    );
+    const repositories = await this.resolveRepositories(base.pins, input);
+    const codeChanged = repositories.some((repository) => repository.changed);
+
+    return this.prisma.$transaction(async (tx) => {
+      const legalRequested =
+        input.request.legalVersion.type !==
+        REASSESSMENT_LEGAL_VERSION_TYPES.SAME_RULE_SET;
+      const admissionPurpose: RuleSetAdmissionPurpose = legalRequested
+        ? RULE_SET_ADMISSION_PURPOSES.LEGAL_REASSESSMENT
+        : codeChanged
+          ? RULE_SET_ADMISSION_PURPOSES.CODE_REASSESSMENT
+          : RULE_SET_ADMISSION_PURPOSES.HISTORICAL_REPLAY;
+      const requestedRuleSetVersionId =
+        input.request.legalVersion.type ===
+        REASSESSMENT_LEGAL_VERSION_TYPES.SPECIFIC_RULE_SET
+          ? input.request.legalVersion.ruleSetVersionId
+          : input.request.legalVersion.type ===
+              REASSESSMENT_LEGAL_VERSION_TYPES.SAME_RULE_SET
+            ? base.ruleSetVersionId
+            : undefined;
+      const admitted = await this.admission.admitInTx(tx, {
+        ...(requestedRuleSetVersionId ? { requestedRuleSetVersionId } : {}),
+        purpose: admissionPurpose,
+      });
+      if (!admitted.admitted) {
+        throw problemException(
+          REASSESSMENT_ERROR_CODES.RULE_SET_NOT_ADMITTED,
+          input.correlationId,
+          {
+            status: HttpStatus.UNPROCESSABLE_ENTITY,
+            meta: { reason: admitted.reason },
+          },
+        );
+      }
+
+      const legalChanged = admitted.ruleSetVersionId !== base.ruleSetVersionId;
+      const targetCatalog = await tx.assessmentRule.findMany({
+        where: { ruleSetVersionId: admitted.ruleSetVersionId },
+        orderBy: [{ ordinal: "asc" }, { assessmentRuleId: "asc" }],
+        select: { assessmentRuleId: true, assessmentRuleVersion: true },
+      });
+      const previousSelected =
+        input.request.scope.type ===
+        REASSESSMENT_SCOPE_TYPES.PREVIOUS_SELECTED_RULES
+          ? await this.previousSelectedRulesInTx(tx, input)
+          : [];
+      const mapping = mapReassessmentRules({
+        scopeType: input.request.scope.type,
+        previousSelected,
+        customRules: input.request.scope.rules,
+        targetCatalog,
+      });
+      if (mapping.selectedRules.length === 0) {
+        throw this.invalidRequest(input.correlationId);
+      }
+
+      const contextCandidates = await this.contextCandidatesInTx(tx, input);
+      const triggerType = deriveTrigger(codeChanged, legalChanged);
+      const payload: ReassessmentPlanPayload =
+        reassessmentPlanPayloadSchema.parse({
+          baseAssessmentId: base.id,
+          triggerType,
+          executionMode: input.request.executionMode,
+          purpose: derivePurpose(
+            codeChanged,
+            legalChanged,
+            admitted.historical,
+          ),
+          businessContextMode: input.request.businessContextMode,
+          repositories,
+          ruleSetVersionId: admitted.ruleSetVersionId,
+          ruleSetDigest: admitted.ruleSetDigest,
+          legalSourceVersionId: admitted.legalSourceVersionId,
+          historicalLegalBasis: admitted.historical,
+          legalEvaluationDate: now.toISOString().slice(0, 10),
+          scopeMode: mapping.scopeMode,
+          selectedRules: mapping.selectedRules,
+          unmappedRules: mapping.unmappedRules,
+          versionChangedRuleCount: mapping.versionChangedRuleCount,
+          contextCandidates,
+        });
+      const planDigest = `sha256:${sha256Hex(canonicalJson(payload))}`;
+      const planId = randomUUID();
+      const expiresAt = new Date(now.getTime() + REASSESSMENT_PLAN_TTL_MS);
+      await tx.reassessmentPlan.create({
+        data: {
+          id: planId,
+          baseAssessmentId: base.id,
+          ownerId: input.ownerId,
+          planDigest,
+          payload,
+          status: REASSESSMENT_PLAN_STATUSES.OPEN,
+          expiresAt,
+        },
+      });
+      return reassessmentPreviewResponseSchema.parse({
+        planId,
+        planDigest,
+        expiresAt: expiresAt.toISOString(),
+        plan: payload,
+        selectedRuleCount: payload.selectedRules.length,
+        // Phase 1 runs everything it selects: no cross-version decision reuse yet.
+        estimatedRulesToExecute: payload.selectedRules.length,
+      });
+    });
+  }
+
+  /**
+   * Business purpose: Load the owner's finished base assessment with its pinned repositories so a plan can be built from it.
+   * Business rules:
+   * - Only the owner's assessment is visible; a running assessment, an unpinned case or a case without repositories is not eligible.
+   * Execution flow:
+   * 1. Read the owner's assessment with its case and repository pins ordered by ordinal.
+   * 2. Reject missing, foreign or ineligible bases.
+   * Failure cases:
+   * - ASSESSMENT_NOT_FOUND (404) for missing or foreign; REASSESSMENT_BASE_NOT_ELIGIBLE (409) for ineligible bases.
+   * Side effects:
+   * - Reads assessment, case and pin rows; nothing is written.
+   */
+  private async loadBaseInTx(
+    tx: Prisma.TransactionClient,
+    input: { baseAssessmentId: string; ownerId: string; correlationId: string },
+  ) {
+    const base = await tx.assessment.findFirst({
+      where: { id: input.baseAssessmentId, ownerId: input.ownerId },
+      select: {
+        id: true,
+        ownerId: true,
+        lifecycleState: true,
+        domainCase: {
+          select: {
+            auditMode: true,
+            ruleSetVersionId: true,
+            repositorySetDigest: true,
+            repositories: {
+              orderBy: { ordinal: "asc" },
+              select: {
+                repositoryKey: true,
+                ordinal: true,
+                connectionId: true,
+                repositoryId: true,
+                repositoryFullName: true,
+                repositorySnapshotId: true,
+                repositoryCommit: true,
+                sourcePathPrefix: true,
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!base) {
+      throw problemException(
+        ASSESSMENT_ERROR_CODES.notFound,
+        input.correlationId,
+        { status: HttpStatus.NOT_FOUND },
+      );
+    }
+    const domainCase = base.domainCase;
+    if (
+      !(await isReassessmentBaseEligibleInTx(tx, {
+        id: base.id,
+        lifecycleState: base.lifecycleState,
+        auditMode: domainCase?.auditMode,
+      })) ||
+      !domainCase?.ruleSetVersionId ||
+      domainCase.repositories.length === 0
+    ) {
+      throw problemException(
+        REASSESSMENT_ERROR_CODES.BASE_NOT_ELIGIBLE,
+        input.correlationId,
+        { status: HttpStatus.CONFLICT },
+      );
+    }
+    return {
+      id: base.id,
+      ruleSetVersionId: domainCase.ruleSetVersionId,
+      pins: domainCase.repositories as BasePin[],
+    };
+  }
+
+  /**
+   * Business purpose: Offer the customer the business answers they gave in the base assessment so they can re-confirm them instead of retyping.
+   * Business rules:
+   * - Only when the customer chose CONFIRM_PREVIOUS; otherwise nothing is offered and facts are collected from scratch.
+   * - Only accepted, human-provided facts of the base qualify; evidence-cited facts describe the old commit and are not offered.
+   * - The result is a hint with provenance (source fact, use case, question), never an accepted fact of the new assessment.
+   * - The list is capped so the plan stays reviewable, oldest answers first.
+   * Execution flow:
+   * 1. Return an empty list unless the mode is CONFIRM_PREVIOUS.
+   * 2. Read the base's accepted human-provided facts in case-revision order, with the interview question that produced each.
+   * 3. Map each fact to a candidate carrying its source fact id.
+   * Failure cases:
+   * - None; a base without such facts simply offers nothing.
+   * Side effects:
+   * - Reads fact and interview rows of the base; nothing is written.
+   */
+  private async contextCandidatesInTx(
+    tx: Prisma.TransactionClient,
+    input: {
+      baseAssessmentId: string;
+      request: ReassessmentPreviewRequest;
+    },
+  ): Promise<ReassessmentContextCandidate[]> {
+    if (
+      input.request.businessContextMode !==
+      REASSESSMENT_BUSINESS_CONTEXT_MODES.CONFIRM_PREVIOUS
+    ) {
+      return [];
+    }
+    const facts = await tx.assessmentCaseFact.findMany({
+      where: {
+        assessmentId: input.baseAssessmentId,
+        authority: AssessmentFactAuthority.HUMAN_PROVIDED,
+        state: AssessmentRecordState.ACCEPTED,
+      },
+      orderBy: { caseRevision: "asc" },
+      take: MAX_REASSESSMENT_CONTEXT_CANDIDATES,
+      select: {
+        factId: true,
+        kind: true,
+        statement: true,
+        discoveryInterviewAcceptances: {
+          take: 1,
+          select: { useCaseId: true, question: true },
+        },
+      },
+    });
+    return facts.map((fact) => ({
+      baseFactId: fact.factId,
+      kind: fact.kind,
+      statement: fact.statement,
+      useCaseId: fact.discoveryInterviewAcceptances[0]?.useCaseId ?? null,
+      question: fact.discoveryInterviewAcceptances[0]?.question ?? null,
+    }));
+  }
+
+  /**
+   * Business purpose: Recover which rules the base assessment's latest audit actually covered, so 'previous selection' means what the customer ran.
+   * Business rules:
+   * - The latest audit request by revision defines the previous scope; a base that never ran an audit has none.
+   * Execution flow:
+   * 1. Read the newest audit request of the base with its rules in order.
+   * Failure cases:
+   * - REASSESSMENT_BASE_NOT_ELIGIBLE (409) when the base never requested an audit.
+   * Side effects:
+   * - Reads audit request rows; nothing is written.
+   */
+  private async previousSelectedRulesInTx(
+    tx: Prisma.TransactionClient,
+    input: { baseAssessmentId: string; correlationId: string },
+  ) {
+    const latest = await tx.assessmentRuleAuditRequest.findFirst({
+      where: { assessmentId: input.baseAssessmentId },
+      orderBy: { requestRevision: "desc" },
+      select: {
+        rules: {
+          orderBy: { ordinal: "asc" },
+          select: { assessmentRuleId: true, assessmentRuleVersion: true },
+        },
+      },
+    });
+    if (!latest) {
+      throw problemException(
+        REASSESSMENT_ERROR_CODES.BASE_NOT_ELIGIBLE,
+        input.correlationId,
+        { status: HttpStatus.CONFLICT },
+      );
+    }
+    return latest.rules;
+  }
+
+  /**
+   * Business purpose: Resolve every base repository to the exact target commit the customer will confirm.
+   * Business rules:
+   * - The request must name every base repository exactly once; SAME_COMMIT keeps the pinned commit without a provider call.
+   * - Other selectors go through the base connection and never fall back to HEAD or the default branch.
+   * Execution flow:
+   * 1. Verify the request covers the base pins exactly.
+   * 2. For each pin keep the old commit or resolve the selector to a commit, then record whether it changed.
+   * Failure cases:
+   * - REQUEST_INVALID (422) for incomplete or foreign coverage; provider problems from the resolver propagate.
+   * Side effects:
+   * - Calls the repository provider for changed selectors; writes nothing.
+   */
+  private async resolveRepositories(
+    pins: BasePin[],
+    input: {
+      baseAssessmentId: string;
+      ownerId: string;
+      correlationId: string;
+      request: ReassessmentPreviewRequest;
+    },
+  ): Promise<ReassessmentPlanPayload["repositories"]> {
+    const requested = new Map(
+      input.request.repositories.map((entry) => [
+        entry.baseRepositorySnapshotId,
+        entry.selector,
+      ]),
+    );
+    const covers =
+      requested.size === pins.length &&
+      pins.every((pin) => requested.has(pin.repositorySnapshotId));
+    if (!covers) throw this.invalidRequest(input.correlationId);
+
+    const resolved: ReassessmentPlanPayload["repositories"] = [];
+    for (const pin of pins) {
+      const selector = requested.get(pin.repositorySnapshotId)!;
+      const previousCommit = pin.repositoryCommit.toLowerCase();
+      const resolvedRevision =
+        selector.type === REASSESSMENT_SELECTOR_TYPES.SAME_COMMIT
+          ? { commitSha: previousCommit, requestedRevision: previousCommit }
+          : await this.revisions.resolveForReassessment({
+              actorId: input.ownerId,
+              assessmentId: input.baseAssessmentId,
+              connectionId: pin.connectionId,
+              selector: toResolverSelector(selector),
+              correlationId: input.correlationId,
+            });
+      const targetCommit = resolvedRevision.commitSha;
+      resolved.push({
+        baseRepositorySnapshotId: pin.repositorySnapshotId,
+        repositoryKey: pin.repositoryKey,
+        repositoryId: pin.repositoryId,
+        repositoryFullName: pin.repositoryFullName,
+        sourcePathPrefix: pin.sourcePathPrefix,
+        selectorType: selector.type,
+        requestedRevision: resolvedRevision.requestedRevision,
+        previousCommit,
+        targetCommit,
+        changed: targetCommit !== previousCommit,
+      });
+    }
+    return resolved;
+  }
+
+  /**
+   * Business purpose: Build the shared validation problem used when a reassessment request is structurally acceptable but semantically wrong.
+   * Business rules:
+   * - Covers incomplete repository coverage, an empty rule scope and unsupported business-context modes.
+   * Execution flow:
+   * 1. Create the ASSESSMENT_DOMAIN_REQUEST_INVALID problem with HTTP 422.
+   * Failure cases:
+   * - Callers throw the returned problem; this builder never throws.
+   * Side effects:
+   * - Pure construction of an error object with no persistence.
+   */
+  private invalidRequest(correlationId: string) {
+    return problemException(
+      ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+      correlationId,
+      { status: HttpStatus.UNPROCESSABLE_ENTITY },
+    );
+  }
+}
+
+/**
+ * Business purpose: Translate the customer's selector into the form the repository resolver understands.
+ * Business rules:
+ * - Only branch, commit and ref selectors are remote; SAME_COMMIT is answered locally and must never be sent to the provider.
+ * Execution flow:
+ * 1. Map each remote selector type to its resolver field.
+ * Failure cases:
+ * - Throws a programming error if SAME_COMMIT reaches it, which would mean a provider call for an unchanged commit.
+ * Side effects:
+ * - Pure mapping with no persistence.
+ */
+function toResolverSelector(selector: ReassessmentSelector) {
+  switch (selector.type) {
+    case REASSESSMENT_SELECTOR_TYPES.BRANCH:
+      return { branch: selector.branch };
+    case REASSESSMENT_SELECTOR_TYPES.COMMIT:
+      return { commitSha: selector.commitSha };
+    case REASSESSMENT_SELECTOR_TYPES.REF:
+      return { ref: selector.ref };
+    default:
+      // SAME_COMMIT is answered from the base pin and never reaches the provider.
+      throw new Error("same-commit selector must not be resolved remotely");
+  }
+}
+
+/**
+ * Business purpose: Name why this reassessment exists so lineage and reports distinguish code, legal and combined changes.
+ * Business rules:
+ * - Code change and legal change are independent; neither changed means a plain manual rerun.
+ * Execution flow:
+ * 1. Combine the code-changed and legal-changed flags into one trigger value.
+ * Failure cases:
+ * - None; every combination maps to a trigger.
+ * Side effects:
+ * - Pure calculation with no persistence.
+ */
+function deriveTrigger(
+  codeChanged: boolean,
+  legalChanged: boolean,
+): ReassessmentTriggerType {
+  if (codeChanged && legalChanged) {
+    return REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_AND_LEGAL_REASSESSMENT;
+  }
+  if (codeChanged) return REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_REASSESSMENT;
+  if (legalChanged) return REASSESSMENT_TRIGGER_TYPES.MANUAL_LEGAL_REASSESSMENT;
+  return REASSESSMENT_TRIGGER_TYPES.MANUAL_RERUN;
+}
+
+/**
+ * Business purpose: Pick the admission purpose that describes how the target Rule Set is being used.
+ * Business rules:
+ * - A different Rule Set is a legal reassessment, a different commit alone is a code reassessment, and an unchanged rerun is current or historical by the Rule Set's state.
+ * Execution flow:
+ * 1. Check legal change first, then code change, then whether the unchanged Rule Set is historical.
+ * Failure cases:
+ * - None; every combination maps to a purpose.
+ * Side effects:
+ * - Pure calculation with no persistence.
+ */
+function derivePurpose(
+  codeChanged: boolean,
+  legalChanged: boolean,
+  historical: boolean,
+): RuleSetAdmissionPurpose {
+  if (legalChanged) return RULE_SET_ADMISSION_PURPOSES.LEGAL_REASSESSMENT;
+  if (codeChanged) return RULE_SET_ADMISSION_PURPOSES.CODE_REASSESSMENT;
+  return historical
+    ? RULE_SET_ADMISSION_PURPOSES.HISTORICAL_REPLAY
+    : RULE_SET_ADMISSION_PURPOSES.CURRENT_ASSESSMENT;
+}

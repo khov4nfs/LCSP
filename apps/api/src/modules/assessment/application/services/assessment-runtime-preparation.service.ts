@@ -7,7 +7,9 @@ import {
 import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
   ASSESSMENT_ROOT_COMMAND_TYPES,
+  REASSESSMENT_ERROR_CODES,
   REPOSITORY_SET_ERROR_CODES,
+  RULE_SET_ADMISSION_PURPOSES,
   computeRepositorySetDigest,
   deriveRepositoryKey,
 } from "@lcsp/contracts/assessment-domain";
@@ -22,22 +24,22 @@ import {
 } from "@lcsp/contracts/outbox";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import {
-  ArtifactLifecycleState,
   AssessmentAuditMode,
-  ComplianceRuleSetValidationOutcome,
   Prisma,
   RepositoryScanJobStatus,
   RepositoryScanTriggerSource,
   RepositorySnapshotStatus,
 } from "@prisma/client";
-import { hasValidSelectedActivationManifest } from "../../../compliance-rule-set/infrastructure/persistence/selected-scope-authority.js";
-
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import { AssessmentLifecycleCoordinator } from "./assessment-lifecycle-coordinator.service.js";
 import { currentRepositoryLimit } from "./repository-set-limit.js";
 import { acquireLegalSourceLifecycleLock } from "../../../legal-source/application/services/legal-source.service.js";
 import { LegalSourceAuthorityService } from "../../../legal-source/application/services/legal-source-authority.service.js";
+import {
+  RuleSetAdmissionService,
+  type RuleSetAdmissionRequest,
+} from "./rule-set-admission.service.js";
 
 export const PREPARATION_RESULTS = {
   ACTIVATED: "ACTIVATED",
@@ -71,91 +73,86 @@ export class AssessmentRuntimePreparation {
   constructor(
     private readonly coordinator: AssessmentLifecycleCoordinator,
     private readonly outbox: OutboxRepository,
-    private readonly legalSourceAuthority: LegalSourceAuthorityService = new LegalSourceAuthorityService(),
+    legalSourceAuthority: LegalSourceAuthorityService = new LegalSourceAuthorityService(),
+    private readonly admission: RuleSetAdmissionService = new RuleSetAdmissionService(
+      legalSourceAuthority,
+    ),
   ) {}
 
   /**
    * Business purpose: Resolve the only Rule Set eligible for a new assessment pin.
    * Business rules:
-   * - The ACTIVE artifact must cover Development and use the approved Vietnamese corpus.
+   * - The ACTIVE artifact must cover Development and use the approved Vietnamese corpus; the shared
+   *   admission policy decides, so first-time pins, late pins and reassessments cannot drift apart.
    * Execution flow:
-   * 1. Read the active Development version under the caller's lifecycle lock and verify its managed originals.
+   * 1. Ask the admission policy for the current ACTIVE Rule Set under the caller's lifecycle lock.
    * Failure cases:
    * - An absent or ineligible version leaves the case waiting; persistence errors propagate.
    * Side effects:
    * - Reads the candidate's authority. Callers with immutable pins skip this gate.
    */
   private async findAdmittedRuleSetInTx(tx: Prisma.TransactionClient) {
-    const candidate = await tx.complianceRuleSetVersion.findFirst({
-      where: {
-        lifecycleState: ArtifactLifecycleState.ACTIVE,
-        validationOutcome: ComplianceRuleSetValidationOutcome.PASSED,
-        activation: {
-          is: { validationOutcome: ComplianceRuleSetValidationOutcome.PASSED },
-        },
-        rules: { some: {} },
-        assessmentRules: { some: {} },
-      },
-      select: {
-        id: true,
-        legalSourceVersionId: true,
-        selectedPreparationResults: true,
-        ruleSetDigest: true,
-      },
+    const result = await this.admission.admitInTx(tx, {
+      purpose: RULE_SET_ADMISSION_PURPOSES.CURRENT_ASSESSMENT,
     });
-    if (
-      !candidate ||
-      !(await this.legalSourceAuthority.isVersionAdmitted(
-        tx,
-        candidate.legalSourceVersionId,
-      ))
-    ) {
-      return null;
-    }
-    if (
-      candidate.selectedPreparationResults !== null &&
-      !(await hasValidSelectedActivationManifest(
-        tx,
-        candidate.selectedPreparationResults,
-        {
-          legalSourceVersionId: candidate.legalSourceVersionId,
-          expectedRuleSetDigest: candidate.ruleSetDigest,
-        },
-      ))
-    ) {
-      return null;
-    }
-    return {
-      id: candidate.id,
-      legalSourceVersionId: candidate.legalSourceVersionId,
-    };
+    return result.admitted
+      ? {
+          id: result.ruleSetVersionId,
+          legalSourceVersionId: result.legalSourceVersionId,
+        }
+      : null;
   }
 
   /**
-   * Business purpose: Create a case pinned to the current legal catalog without starting an audit.
+   * Business purpose: Create a case pinned to the chosen legal catalog without starting an audit.
    * Business rules:
    * - New customers must explicitly choose their execution scope; old rows retain LEGACY_FULL.
+   * - By default the case pins the current ACTIVE Rule Set. A reassessment may name an exact Rule Set;
+   *   it is pinned only when admission policy allows it for that purpose, and a named Rule Set that is
+   *   not admitted rejects instead of silently falling back to the current one.
    * Execution flow:
-   * 1. Resolve the admitted active Rule Set and create the case with CUSTOMER_SELECTED mode.
+   * 1. Resolve the admitted Rule Set (current ACTIVE, or the named one for the stated purpose).
+   * 2. When the admitted Rule Set is historical, opt this transaction into the historical pin guard.
+   * 3. Create the case with CUSTOMER_SELECTED mode.
    * Failure cases:
-   * - An unavailable Rule Set leaves the pin empty until setup can resolve it.
+   * - An unavailable current Rule Set leaves the pin empty until setup can resolve it.
+   * - A named Rule Set that is not admitted rejects with REASSESSMENT_RULE_SET_NOT_ADMITTED (422).
    * Side effects:
    * - Creates one assessment case inside the caller's transaction.
    */
   async createCaseInTx(
     tx: Prisma.TransactionClient,
     assessmentId: string,
+    admission: RuleSetAdmissionRequest & { correlationId?: string } = {
+      purpose: RULE_SET_ADMISSION_PURPOSES.CURRENT_ASSESSMENT,
+    },
   ): Promise<{ ruleSetVersionId: string | null }> {
     await acquireLegalSourceLifecycleLock(tx);
-    const ruleSet = await this.findAdmittedRuleSetInTx(tx);
+    const decision = await this.admission.admitInTx(tx, admission);
+    if (!decision.admitted && admission.requestedRuleSetVersionId) {
+      throw problemException(
+        REASSESSMENT_ERROR_CODES.RULE_SET_NOT_ADMITTED,
+        admission.correlationId ?? assessmentId,
+        {
+          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          meta: { reason: decision.reason },
+        },
+      );
+    }
+    if (decision.admitted && decision.historical) {
+      await this.admission.allowHistoricalPinInTx(tx);
+    }
+    const ruleSetVersionId = decision.admitted
+      ? decision.ruleSetVersionId
+      : null;
     await tx.assessmentCase.create({
       data: {
         assessmentId,
-        ruleSetVersionId: ruleSet?.id ?? null,
+        ruleSetVersionId,
         auditMode: AssessmentAuditMode.CUSTOMER_SELECTED,
       },
     });
-    return { ruleSetVersionId: ruleSet?.id ?? null };
+    return { ruleSetVersionId };
   }
 
   /**

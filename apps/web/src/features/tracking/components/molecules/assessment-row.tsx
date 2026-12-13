@@ -179,6 +179,8 @@ export function AssessmentRow({ item }: AssessmentRowProps) {
           <AssessmentRowActions
             assessmentId={item.assessmentId}
             assessmentName={item.name}
+            lifecycleState={item.lifecycleState}
+            hasNewerCommit={item.repository.isStale}
           />
         </div>
       </DataTableCell>
