@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { assessmentComparisonSchema } from "@lcsp/contracts/assessment-domain";
+// Use the emitted ESM extension so the root NodeNext typecheck resolves the fixture.
 import {
   authenticateBillingE2e,
   BILLING_E2E_TOKENS,
-} from "../fixtures/billing-auth";
+} from "../fixtures/billing-auth.js";
 
 const fixture = assessmentComparisonSchema.parse(
   JSON.parse(
