@@ -469,6 +469,9 @@ model Assessment {
   // WP8 direct-credit admission linkage for per-invocation telemetry and retention detachment.
   billableInvocationAdmissions BillableInvocationAdmission[]
   notifications          Notification[]
+  reassessmentsAsBase    AssessmentReassessment[]  @relation("ReassessmentBase")
+  reassessmentAsTarget   AssessmentReassessment?   @relation("ReassessmentTarget")
+  reassessmentPlans      ReassessmentPlan[]
 
   @@unique([id, ownerId])
   @@index([ownerId])
@@ -2104,6 +2107,8 @@ model ComplianceRuleSetVersion {
   assessmentCases         AssessmentCase[]
   reactivationsAsTarget   ComplianceRuleSetReactivationRecord[] @relation("ReactivationTarget")
   reactivationsAsPrevious ComplianceRuleSetReactivationRecord[] @relation("ReactivationPrevious")
+  reassessmentsAsBase     AssessmentReassessment[]              @relation("ReassessmentBaseRuleSet")
+  reassessmentsAsTarget   AssessmentReassessment[]              @relation("ReassessmentTargetRuleSet")
 
   // Lets child rows prove they share the rule set's legal source version (composite FK).
   @@unique([id, legalSourceVersionId])
@@ -2604,6 +2609,124 @@ model AssessmentCaseRepository {
   @@unique([assessmentId, repositorySnapshotId])
   @@unique([assessmentId, repositoryKey, repositoryCommit])
   @@index([repositorySnapshotId])
+}
+
+enum ReassessmentTriggerType {
+  MANUAL_RERUN
+  MANUAL_CODE_REASSESSMENT
+  MANUAL_LEGAL_REASSESSMENT
+  MANUAL_CODE_AND_LEGAL_REASSESSMENT
+}
+
+enum ReassessmentExecutionMode {
+  FULL
+}
+
+enum ReassessmentStatus {
+  PREPARING
+  READY_FOR_AUDIT
+  AUDIT_SUBMITTED
+  FAILED
+}
+
+enum ReassessmentPlanStatus {
+  OPEN
+  CONSUMED
+  EXPIRED
+}
+
+enum ReassessmentSelectorType {
+  SAME_COMMIT
+  BRANCH
+  COMMIT
+  REF
+}
+
+/// Server-resolved, digest-bound preview. `payload` is exactly what the customer confirmed.
+model ReassessmentPlan {
+  id               String                  @id @default(uuid()) @db.Uuid
+  baseAssessmentId String
+  ownerId          String
+  planDigest       String
+  payload          Json
+  status           ReassessmentPlanStatus  @default(OPEN)
+  expiresAt        DateTime                @db.Timestamptz(3)
+  createdAt        DateTime                @default(now()) @db.Timestamptz(3)
+  baseAssessment   Assessment              @relation(fields: [baseAssessmentId, ownerId], references: [id, ownerId], onDelete: Cascade, onUpdate: Restrict)
+  reassessment     AssessmentReassessment?
+
+  @@unique([id, planDigest])
+  @@index([baseAssessmentId, status])
+}
+
+/// Lineage between a finished assessment and one assessment created from it. A base may have many
+/// (history branches). Reassessment only reads the base; it never rewrites base pins.
+model AssessmentReassessment {
+  id                     String                             @id @default(uuid()) @db.Uuid
+  baseAssessmentId       String
+  targetAssessmentId     String?                            @unique
+  planId                 String                             @unique @db.Uuid
+  triggerType            ReassessmentTriggerType
+  executionMode          ReassessmentExecutionMode
+  baseRuleSetVersionId   String
+  targetRuleSetVersionId String
+  baseRepositoryDigest   String
+  targetRepositoryDigest String?
+  planDigest             String
+  legalEvaluationDate    DateTime                           @db.Date
+  historicalLegalBasis   Boolean
+  idempotencyKey         String
+  status                 ReassessmentStatus                 @default(PREPARING)
+  failureCode            String?
+  createdAt              DateTime                           @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime                           @updatedAt @db.Timestamptz(3)
+  baseAssessment         Assessment                         @relation("ReassessmentBase", fields: [baseAssessmentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  targetAssessment       Assessment?                        @relation("ReassessmentTarget", fields: [targetAssessmentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  plan                   ReassessmentPlan                   @relation(fields: [planId, planDigest], references: [id, planDigest], onDelete: NoAction, onUpdate: Restrict)
+  baseRuleSet            ComplianceRuleSetVersion           @relation("ReassessmentBaseRuleSet", fields: [baseRuleSetVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  targetRuleSet          ComplianceRuleSetVersion           @relation("ReassessmentTargetRuleSet", fields: [targetRuleSetVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  repositories           AssessmentReassessmentRepository[]
+  contextCandidates      AssessmentReassessmentContextCandidate[]
+
+  @@unique([baseAssessmentId, idempotencyKey])
+  @@unique([planId, planDigest])
+  @@index([baseAssessmentId])
+}
+
+/// Per-repository base -> target pin map of one reassessment (multi-repository from day one).
+model AssessmentReassessmentRepository {
+  reassessmentId   String                   @db.Uuid
+  ordinal          Int
+  repositoryKey    String
+  baseSnapshotId   String
+  targetSnapshotId String?
+  previousCommit   String
+  targetCommit     String
+  selectorType     ReassessmentSelectorType
+  changed          Boolean
+  reassessment     AssessmentReassessment   @relation(fields: [reassessmentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([reassessmentId, ordinal])
+  @@unique([reassessmentId, repositoryKey])
+}
+
+/// An earlier business-context answer offered for re-confirmation in a reassessment (CONFIRM_PREVIOUS).
+/// Inert provenance: never an accepted fact. The customer answers again in the new assessment, and the
+/// ordinary discovery/review path decides what becomes a fact.
+model AssessmentReassessmentContextCandidate {
+  candidateId        String                 @id @default(uuid()) @db.Uuid
+  reassessmentId     String                 @db.Uuid
+  targetAssessmentId String
+  baseFactId         String                 @db.Uuid
+  kind               AssessmentFactKind
+  statement          String
+  useCaseId          String?
+  question           String?
+  createdAt          DateTime               @default(now()) @db.Timestamptz(3)
+  reassessment       AssessmentReassessment @relation(fields: [reassessmentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([reassessmentId, baseFactId])
+  @@index([targetAssessmentId])
 }
 
 enum RepositoryScannerVersion {

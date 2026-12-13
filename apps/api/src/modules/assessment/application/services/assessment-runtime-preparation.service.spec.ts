@@ -171,3 +171,91 @@ describe("New assessment legal admission", () => {
     );
   });
 });
+
+describe("Reassessment legal admission", () => {
+  const fakeTx = () => {
+    const create = jest.fn();
+    const tx = {
+      $queryRaw: jest.fn(() => Promise.resolve([{ acquired: true }])),
+      assessmentCase: { create },
+    } as unknown as Prisma.TransactionClient;
+    return { tx, create };
+  };
+  const serviceWith = (admitInTx: jest.Mock, allowHistoricalPinInTx = jest.fn()) =>
+    new AssessmentRuntimePreparation(
+      {} as never,
+      {} as never,
+      {} as never,
+      { admitInTx, allowHistoricalPinInTx } as never,
+    );
+
+  it("pins a named historical rule set after opting the transaction in", async () => {
+    const { tx, create } = fakeTx();
+    const allow = jest.fn();
+    const admit = jest.fn(() =>
+      Promise.resolve({
+        admitted: true,
+        ruleSetVersionId: "rs-old",
+        legalSourceVersionId: "ls-old",
+        ruleSetDigest: "d",
+        lifecycleState: ArtifactLifecycleState.SUPERSEDED,
+        historical: true,
+      }),
+    );
+    const order: string[] = [];
+    allow.mockImplementation(() => {
+      order.push("allow");
+      return Promise.resolve();
+    });
+    create.mockImplementation(() => {
+      order.push("create");
+      return Promise.resolve();
+    });
+    await expect(
+      serviceWith(admit, allow).createCaseInTx(tx, "assessment", {
+        requestedRuleSetVersionId: "rs-old",
+        purpose: "LEGAL_REASSESSMENT",
+      }),
+    ).resolves.toEqual({ ruleSetVersionId: "rs-old" });
+    expect(order).toEqual(["allow", "create"]);
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        ruleSetVersionId: "rs-old",
+        auditMode: AssessmentAuditMode.CUSTOMER_SELECTED,
+      }),
+    });
+  });
+
+  it("does not opt in for an ACTIVE rule set", async () => {
+    const { tx } = fakeTx();
+    const allow = jest.fn();
+    const admit = jest.fn((..._args: unknown[]) =>
+      Promise.resolve({
+        admitted: true,
+        ruleSetVersionId: "rs-now",
+        legalSourceVersionId: "ls",
+        ruleSetDigest: "d",
+        lifecycleState: ArtifactLifecycleState.ACTIVE,
+        historical: false,
+      }),
+    );
+    await serviceWith(admit, allow).createCaseInTx(tx, "assessment");
+    expect(allow).not.toHaveBeenCalled();
+    expect(admit).toHaveBeenCalledWith(tx, { purpose: "CURRENT_ASSESSMENT" });
+  });
+
+  it("rejects instead of falling back when a named rule set is not admitted", async () => {
+    const { tx, create } = fakeTx();
+    const admit = jest.fn(() =>
+      Promise.resolve({ admitted: false, reason: "NOT_PASSED" }),
+    );
+    await expect(
+      serviceWith(admit).createCaseInTx(tx, "assessment", {
+        requestedRuleSetVersionId: "rs-bad",
+        purpose: "LEGAL_REASSESSMENT",
+        correlationId: "cid-1",
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(create).not.toHaveBeenCalled();
+  });
+});
