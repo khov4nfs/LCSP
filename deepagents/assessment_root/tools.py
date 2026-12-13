@@ -2358,7 +2358,7 @@ def _rule_detail_view(
 def _rule_detail_response(
     run: RootRun, payload: dict[str, Any], *, detail_token: str | None = None,
     pointer: str = "", offset: int = 0, max_items: int = 10, max_chars: int = 2000,
-    reply_max_bytes: int = _RULE_DETAIL_MAX_BYTES,
+    reply_max_bytes: int = _RULE_DETAIL_MAX_BYTES, include_research_brief: bool = False,
 ) -> dict[str, Any]:
     """Business purpose: Bind bounded legal-detail reads to the full pinned payload and preserve its authority.
 
@@ -2366,6 +2366,7 @@ def _rule_detail_response(
     - A consistency token binds this case, thread, pins, source scope, authorized audit request and every field of the rule projection.
     - Foreign or changed content is rejected before returning a selected value or fragment.
     - The complete serialized success reply must fit its byte allocation, at most 4,096 UTF-8 bytes.
+    - Grouped navigation may include bounded investigation hints for delegation without granting legal authority.
     Execution flow:
     1. Hash the authoritative full projection and compare any supplied token.
     2. Resolve the exact selected node and reserve reply bytes for its identity envelope.
@@ -2394,6 +2395,20 @@ def _rule_detail_response(
         "detailToken": token, "detailTool": "get_assessment_rule_detail",
     }
     try:
+        # The grouped response must be actionable for delegation even if the
+        # normative packet is paged. Only source-investigation hints go here.
+        if include_research_brief:
+            goals = [goal[:400] for goal in (rule.get("investigationGoals") or [])[:2]
+                     if isinstance(goal, str) and goal.strip()]
+            if not goals:
+                goals = [focus[:400] for criterion in (rule.get("criteria") or [])[:2]
+                         if isinstance(criterion, dict)
+                         and isinstance(focus := criterion.get("investigationFocus"), str) and focus.strip()]
+            if goals:
+                reply["researchBrief"] = {
+                    "investigationGoals": goals,
+                    "use": "Delegate source research now. Read exact legal details for the decision when material.",
+                }
         value = _rule_detail_pointer(payload, pointer)
         byte_limit = reply_max_bytes - len(json.dumps(
             {**reply, "detail": None}, ensure_ascii=False, default=str,
@@ -2844,7 +2859,9 @@ def build_root_tools(
                 if not payload["ok"]:
                     rows.append({"assessmentRuleId": rule_id, **payload})
                 elif len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) > row_budget:
-                    rows.append(_rule_detail_response(run, payload, reply_max_bytes=min(row_budget, _RULE_DETAIL_MAX_BYTES)))
+                    rows.append(_rule_detail_response(
+                        run, payload, reply_max_bytes=min(row_budget, _RULE_DETAIL_MAX_BYTES), include_research_brief=True,
+                    ))
                 else:
                     rows.append(payload)
             return {"ok": True, "rules": rows}

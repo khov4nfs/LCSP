@@ -1118,3 +1118,17 @@ def test_bound_selected_request_cannot_disappear_into_legacy_catalog_scope(tmp_p
 
     assert run.audit_request == original
     assert [name for name, _ in client.calls] == ["context"]
+
+
+def test_large_grouped_rules_include_bounded_research_goals_before_detail_reads(tmp_path):
+    client = CatalogClient(count=3, long_concepts=False)
+    rule = client.rule_set_override["assessmentRules"][1]
+    rule["concept"] = "Large normative context " * 5000
+    rule["investigationGoals"] = ["Trace the stop handler", "Check the approval bypass configuration"]
+    tools = _tools(_run(tmp_path, client))
+    raw = tools["get_assessment_rule"].invoke({"assessment_rule_ids": ["ER-001", "ER-002"]})
+    row = json.loads(raw)["rules"][0]
+    assert row["detailRequired"] is True
+    assert row["researchBrief"]["investigationGoals"] == rule["investigationGoals"]
+    assert row["detailToken"]
+    assert len(json.dumps(row, ensure_ascii=False).encode()) <= 4096
