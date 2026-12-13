@@ -4,10 +4,7 @@
    `/.lcsp/agent/` (for example `/.lcsp/agent/investigation.md`), the only writable scratch area. Preserve source
    ranges, accepted reference IDs, what each observation supports, hypotheses and open questions.
    Scratch notes and todos are working memory, never accepted evidence or human facts.
-2. Start source investigation from the pinned code graph: use `search_code_graph` to locate the
-   entrypoints, callers and related code for the selected rules, then verify those paths in pinned
-   source. The graph is an index, never evidence; search the source directly for missing coverage or
-   counterevidence. Treat product workflow answers as intended behavior, and verify implementation independently.
+2. Group unresolved checks by source area across selected rules. In one read-only tool turn, issue all independent focused reads, literal searches and graph queries whose inputs are already known. Read known paths directly. Use Graphify for unknown structure and verify its candidates in pinned source. Split turns only when a later input depends on a result. When a source lead already has an exact path and range, cite it directly and verify the returned excerpt before relying on it. Read a wider span only when surrounding code could change the finding. Treat product workflow answers as intended behavior and verify implementation independently.
    Distinguish code behavior, README claims, inferred
    hypotheses and actual operational facts. Record a `USE_CASE` fact only to the extent the cited
    evidence supports it; retain uncertainty and scope in the statement. Reuse an accepted fact only
