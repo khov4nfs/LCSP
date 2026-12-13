@@ -1,7 +1,7 @@
 // Enforce server-only execution: proxy assessment domain requests to API
 import "server-only";
 
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import type { z } from "zod";
 import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
@@ -12,7 +12,11 @@ import { APP_LOCALE_COOKIE } from "../locale";
 import { requireSessionToken } from "./session-token";
 import { problemJson, successJson } from "./problem-json";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
-import { upstreamJson, upstreamRequest } from "./upstream-request";
+import {
+  upstreamBinaryRequest,
+  upstreamJson,
+  upstreamRequest,
+} from "./upstream-request";
 
 /** Resolve authoritative persisted user/system locale from request cookie or header. */
 export function getAuthoritativeRequestLocale(
@@ -28,7 +32,9 @@ export function getAuthoritativeRequestLocale(
  * Business purpose: Expose the owner's original assessment content through the BFF.
  * Business rules:
  * - Require a session and a valid assessment ID; upstream enforces ownership.
- * Execution flow: 1. Validate route and command inputs. 2. Forward once and validate the response.
+ * Execution flow:
+ * 1. Validate route and command inputs.
+ * 2. Forward once and validate the response.
  * Failure cases:
  * - Propagate rejected commands and upstream problems; reject invalid responses as 502.
  * Side effects:
@@ -89,4 +95,47 @@ export async function proxyAssessmentJson(
   return parsed.success
     ? successJson(parsed.data, { status: upstream.status })
     : problemJson(SHARED_ERROR_CODES.upstreamResponseInvalid, { status: 502 });
+}
+
+/**
+ * Business purpose: Deliver an authorized assessment download without changing its bytes or digest.
+ * Business rules:
+ * - Require a session and a valid assessment ID. Upstream enforces resource ownership.
+ * Execution flow:
+ * 1. Validate the route and session.
+ * 2. Forward the binary request.
+ * 3. Preserve safe attachment headers and byte digest.
+ * Failure cases:
+ * - Authentication, invalid identifiers and API problems propagate as JSON problems.
+ * Side effects:
+ * - One authenticated upstream request and a private download response.
+ */
+export async function proxyAssessmentDownload(
+  request: NextRequest,
+  id: string,
+  suffix: string,
+) {
+  const session = requireSessionToken(request);
+  if (!session.ok) return session.response;
+  if (
+    !claimAssessmentRootRequestSchema.shape.assessmentId.safeParse(id).success
+  ) {
+    return problemJson(ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID, {
+      status: 422,
+    });
+  }
+  const upstream = await upstreamBinaryRequest(
+    "/assessments/" + encodeURIComponent(id) + suffix,
+    {
+      bearerToken: session.token,
+    },
+  );
+  if (!upstream.ok) return upstreamJson(upstream);
+  const headers = new Headers({ "cache-control": "private, no-store" });
+  if (upstream.contentType) headers.set("content-type", upstream.contentType);
+  if (upstream.contentDisposition)
+    headers.set("content-disposition", upstream.contentDisposition);
+  const digest = upstream.headers?.get("x-content-sha256");
+  if (digest) headers.set("x-content-sha256", digest);
+  return new NextResponse(upstream.body, { status: upstream.status, headers });
 }

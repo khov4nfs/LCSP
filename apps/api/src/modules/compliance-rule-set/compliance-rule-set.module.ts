@@ -37,6 +37,8 @@ import { AgentServerPreparationControl } from "./infrastructure/runtime/agent-se
 import { PreparationCancellationService } from "./infrastructure/runtime/preparation-cancellation.service.js";
 import { SelectedPreparationDeadlineService } from "./infrastructure/runtime/selected-preparation-deadline.service.js";
 import { ReactivateComplianceRuleSetHandler } from "./application/commands/reactivate-compliance-rule-set/reactivate-compliance-rule-set.handler.js";
+import { AssessmentRuleLineageService } from "./application/services/assessment-rule-lineage.service.js";
+import { RuleSetRuleInputsLoader } from "./infrastructure/persistence/rule-set-rule-inputs.loader.js";
 
 /**
  * Source activation and an explicit Admin action start Rule Set Preparation; only a validated
@@ -46,6 +48,9 @@ import { ReactivateComplianceRuleSetHandler } from "./application/commands/react
   imports: [CqrsModule, OutboxModule, RbacModule, LegalSourceModule],
   controllers: [ComplianceRuleSetController, ComplianceRuleSetAdminController],
   providers: [
+    // Both comparison and admin review use the same published rule-set inputs and lineage ledger.
+    RuleSetRuleInputsLoader,
+    AssessmentRuleLineageService,
     ClaimInventoryHandler,
     SourceReviewHandler,
     StartClaimDiscoveryDiagnosticHandler,
@@ -80,6 +85,11 @@ import { ReactivateComplianceRuleSetHandler } from "./application/commands/react
     GetComplianceRuleSetDiffHandler,
     ComplianceRuleSetDiffLoader,
   ],
-  exports: [ComplianceRuleSetActivation, LegalSourceSnapshotLoader],
+  exports: [
+    ComplianceRuleSetActivation,
+    LegalSourceSnapshotLoader,
+    AssessmentRuleLineageService,
+    RuleSetRuleInputsLoader,
+  ],
 })
 export class ComplianceRuleSetModule {}

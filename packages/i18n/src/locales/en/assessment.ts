@@ -1,6 +1,133 @@
 import type { AssessmentMessages } from "../../types.ts";
 
 export const enAssessment: AssessmentMessages = {
+  // The comparison copy describes scope, verdicts, candidate factors and source digests.
+  comparison: {
+    title: "Assessment comparison",
+    subtitle:
+      "Compare rule verdicts and see which results share the same scope.",
+    previousLabel: "Previous assessment",
+    currentLabel: "Current assessment",
+    compliantOf: "{compliant}/{total} compliant",
+    commit: "Commit {commit}",
+    ruleSet: "Rule set {version}",
+    progressHeading: "Compliance across common rules",
+    emptyProgress:
+      "These reports have no common rules with applicable verdicts.",
+    groupHeading: "Changes by rule group",
+    ungrouped: "Ungrouped",
+    improved: "Improved",
+    regressed: "Regressed",
+    issueRemains: "Issue remains",
+    newRules: "New rules",
+    removedRules: "Removed rules",
+    notComparable: "Not comparable",
+    rulesHeading: "Rule verdicts",
+    progressBar:
+      "{compliant} compliant, {nonCompliant} non-compliant, {other} with insufficient evidence",
+    emptyRules: "No rule verdicts to display.",
+    before: "Previous verdict",
+    after: "Current verdict",
+    pageLabel: "Page {page} of {total}",
+    previousPage: "Previous page",
+    nextPage: "Next page",
+    transition: {
+      IMPROVED: "Improved",
+      REGRESSED: "Regressed",
+      UNCHANGED: "Unchanged",
+      NEW_RULE: "New rule",
+      REMOVED_RULE: "Removed rule",
+      NOT_COMPARABLE: "Not comparable",
+    },
+    detail: {
+      ISSUE_REMAINS: "Issue remains",
+      EVIDENCE_RESOLVED: "Evidence gap resolved",
+      EVIDENCE_GAP: "Evidence gap",
+    },
+    reason: {
+      NOT_RUN_BASE: "No accepted verdict in the previous report",
+      NOT_RUN_TARGET: "No accepted verdict in the current report",
+      APPLICABILITY_CHANGED: "Applicability changed",
+      UNCERTAIN_VERDICT_SHIFT:
+        "Shift between non-compliance and insufficient evidence",
+      SPLIT_OR_MERGED: "Rules split or merged",
+      LINEAGE_UNVERIFIED: "Rule links await administrator review",
+    },
+    relationship: {
+      SPLIT: "Rule split",
+      MERGED: "Rule merge",
+      REPLACED: "Proposed replacement",
+      UNCHANGED: "Same rule",
+      MODIFIED: "Rule modified",
+      NEW: "New rule",
+      REMOVED: "Removed rule",
+    },
+    applicability: {
+      BECAME_APPLICABLE: "Became applicable",
+      BECAME_NOT_APPLICABLE: "Became not applicable",
+    },
+    verdict: {
+      COMPLIANT: "Compliant",
+      NON_COMPLIANT: "Non-compliant",
+      INSUFFICIENT_EVIDENCE: "Insufficient evidence",
+      NOT_APPLICABLE: "Not applicable",
+      NOT_RUN: "Not run",
+    },
+    signal: {
+      RULE_VERSION_CHANGED: "Rule version changed",
+      RULE_CONTENT_CHANGED: "Rule content changed",
+      LEGAL_REQUIREMENTS_CHANGED: "Legal requirements changed",
+      LEGAL_CITATIONS_CHANGED: "Legal citations changed",
+      REPLACED_VIA_LINEAGE: "Verified replacement",
+    },
+    factor: {
+      REPOSITORY: "Repository",
+      LEGAL_SOURCE: "Legal sources",
+      RULE_SET: "Rule set",
+      BUSINESS_FACTS: "Business facts",
+      MODEL: "Model",
+      INSTRUCTION: "Agent instructions",
+    },
+    factorState: {
+      CHANGED: "Changed",
+      UNCHANGED: "Unchanged",
+      UNKNOWN: "Unknown",
+    },
+    attribution: {
+      heading: "Possible factors",
+      noCause:
+        "Differences in these factors may help explain verdict changes. The available data does not establish causation.",
+      sole: "{factor} is the only recorded factor that changed.",
+    },
+    scope: {
+      heading: "Comparison scope",
+      notEquivalent:
+        "The reports use different or unconfirmed scopes. Percentages use only common rules with applicable verdicts.",
+      onlyBase: "Only in the previous scope",
+      onlyTarget: "Only in the current scope",
+      differentRuleSet: "The assessments use different rule sets.",
+    },
+    statutoryNotice:
+      "Compliance percentages do not replace the statutory risk classification.",
+    lineage: {
+      pending: "Rule links awaiting administrator review: {count}.",
+    },
+    digest: {
+      label: "Report and comparison digests",
+      previous: "Previous report",
+      current: "Current report",
+      lineage: "Rule lineage",
+      comparison: "Comparison",
+    },
+    export: "Download JSON",
+    compareAction: "Compare",
+    loadError: "Could not load the assessment comparison.",
+    unavailable:
+      "Both assessments need a supported, published final report to compare.",
+    loading: "Loading assessment comparison…",
+    back: "Back to assessment",
+    retry: "Try again",
+  },
   activity: {
     factAccepted: "Fact accepted",
     ruleInvestigationStarted: "Rule investigation started",

@@ -155,8 +155,6 @@ describe("AssessmentReportLoader locale read projection", () => {
     readAndReconstruct: () => Promise.resolve(rawContent),
   } as unknown as ArtifactStorageService;
 
-  const loader = new AssessmentReportLoader(mockPrisma, mockStorage);
-
   it("redacts a legacy stored report and hashes the returned bytes separately from the original", async () => {
     // Integrity is checked against immutable original bytes before creating a safe download.
     const sensitiveReport = {
@@ -560,6 +558,7 @@ describe("AssessmentReportLoader historical compatibility", () => {
         artifactSetDigest?: string;
         caseSetDigest?: string;
         apiPrefix?: string | null;
+        includeComparisonSource?: boolean;
       } = {},
     ) {
       const { tx, snapshot, request } = twoRepositoryReportEnvironment();
@@ -641,6 +640,7 @@ describe("AssessmentReportLoader historical compatibility", () => {
           sessionUserId: "owner-1",
           subjectRole: AUTH_USER_ROLES.customer,
           correlationId: randomUUID(),
+          includeComparisonSource: overrides.includeComparisonSource,
         });
       return { load, raw, hash };
     }
@@ -650,6 +650,18 @@ describe("AssessmentReportLoader historical compatibility", () => {
       const result = await load();
       expect(result.content.toString("utf8")).toBe(raw);
       expect(result.contentSha256).toBe(hash);
+    });
+
+    it("projects a verified V4 comparison source without exporting original fact text", async () => {
+      const { load, hash } = await stored({ includeComparisonSource: true });
+      const result = await load();
+      expect(result.sourceArtifactSha256).toBe(hash);
+      expect(result.comparisonReport).toMatchObject({
+        repositoryCommit: "a".repeat(40),
+        businessFactsDigest: expect.stringMatching(/^[a-f0-9]{64}$/u),
+        verdicts: expect.any(Map),
+      });
+      expect(result.comparisonReport).not.toHaveProperty("factIndex");
     });
 
     it("refuses a report whose set digest differs from the one recorded on the artifact or the case", async () => {
