@@ -339,3 +339,53 @@ export const reassessmentLineageEntrySchema = z.strictObject({
 export type ReassessmentLineageEntry = z.infer<
   typeof reassessmentLineageEntrySchema
 >;
+
+/** How many superseded Rule Sets a customer can pick from when choosing a historical legal basis. */
+export const MAX_REASSESSMENT_HISTORICAL_RULE_SETS = 20;
+
+/**
+ * Everything the create-reassessment screen needs in one read: what the base used, what can be chosen, and
+ * which rules the customer can pick from. All choices are already admitted, so the form never offers one the
+ * preview would reject for policy reasons.
+ */
+export const reassessmentOptionsSchema = z.strictObject({
+  assessmentName: z.string().min(1),
+  repositories: z
+    .array(
+      z.strictObject({
+        baseRepositorySnapshotId: z.string().min(1),
+        repositoryKey: z.string().min(1),
+        repositoryFullName: z.string().min(1),
+        sourcePathPrefix: z.string().nullable(),
+        commit: commitShaSchema,
+        /** Branch the base snapshot was taken from, when it was chosen by branch. */
+        branch: z.string().nullable(),
+      }),
+    )
+    .min(1),
+  baseRuleSet: z.strictObject({ id: z.uuid(), version: z.string().min(1) }),
+  /** The Rule Set that is current and admitted now; null when none is available. */
+  currentRuleSet: z
+    .strictObject({ id: z.uuid(), version: z.string().min(1) })
+    .nullable(),
+  historicalRuleSets: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        version: z.string().min(1),
+        activatedAt: z.iso.datetime().nullable(),
+        supersededAt: z.iso.datetime().nullable(),
+      }),
+    )
+    .max(MAX_REASSESSMENT_HISTORICAL_RULE_SETS),
+  /** The base Rule Set's catalog, for choosing rules again. */
+  rules: z.array(
+    z.strictObject({
+      assessmentRuleId: z.string().min(1),
+      assessmentRuleVersion: z.string().min(1),
+      concept: z.string(),
+    }),
+  ),
+  previousSelectedRuleIds: z.array(z.string().min(1)),
+});
+export type ReassessmentOptions = z.infer<typeof reassessmentOptionsSchema>;

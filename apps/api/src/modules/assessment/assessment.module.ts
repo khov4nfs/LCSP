@@ -99,6 +99,7 @@ import { AssessmentRuntimePreparation } from "./application/services/assessment-
 import { RuleSetAdmissionService } from "./application/services/rule-set-admission.service.js";
 import { ReassessmentConfirmService } from "./application/services/reassessment-confirm.service.js";
 import { ReassessmentLineageService } from "./application/services/reassessment-lineage.service.js";
+import { ReassessmentOptionsService } from "./application/services/reassessment-options.service.js";
 import { ReassessmentPlanService } from "./application/services/reassessment-plan.service.js";
 import { AssessmentReassessmentController } from "./presentation/http/assessment-reassessment.controller.js";
 import { PrismaAssessmentBillingRetention } from "./infrastructure/billing/prisma-assessment-billing-retention.js";
@@ -162,6 +163,7 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     ReassessmentPlanService,
     ReassessmentConfirmService,
     ReassessmentLineageService,
+    ReassessmentOptionsService,
     AssessmentRuntimePreparation,
     AssessmentRuleAuditService,
     AssessmentCaseSupport,

@@ -43,7 +43,7 @@ import { RuleSetAdmissionService } from "./rule-set-admission.service.js";
 export const REASSESSMENT_PLAN_TTL_MS = 30 * 60 * 1000;
 
 /** Terminal states a base assessment may be in; a running assessment is never a reassessment base. */
-const ELIGIBLE_BASE_STATES: ReadonlySet<string> = new Set([
+export const REASSESSMENT_ELIGIBLE_BASE_STATES: ReadonlySet<string> = new Set([
   ASSESSMENT_LIFECYCLE_STATES.COMPLETE,
   ASSESSMENT_LIFECYCLE_STATES.FAILED,
   ASSESSMENT_LIFECYCLE_STATES.CANCELLED,
@@ -261,7 +261,7 @@ export class ReassessmentPlanService {
     const domainCase = base.domainCase;
     if (
       !base.lifecycleState ||
-      !ELIGIBLE_BASE_STATES.has(base.lifecycleState) ||
+      !REASSESSMENT_ELIGIBLE_BASE_STATES.has(base.lifecycleState) ||
       !domainCase?.ruleSetVersionId ||
       domainCase.repositories.length === 0
     ) {

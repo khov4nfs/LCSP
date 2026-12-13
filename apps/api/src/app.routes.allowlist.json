@@ -72,6 +72,7 @@
   "GET /assessments/:assessmentId/provenance",
   "GET /assessments/:assessmentId/provenance/download",
   "GET /assessments/:assessmentId/reassessment-context-candidates",
+  "GET /assessments/:assessmentId/reassessment-options",
   "GET /assessments/:assessmentId/reassessment-origin",
   "GET /assessments/:assessmentId/reassessments",
   "GET /assessments/:assessmentId/repository-setup",

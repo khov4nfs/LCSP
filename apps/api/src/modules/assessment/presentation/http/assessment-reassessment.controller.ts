@@ -14,6 +14,7 @@ import { RequireRoles } from "../../../../platform/rbac/decorators/require-roles
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
 import { ReassessmentConfirmService } from "../../application/services/reassessment-confirm.service.js";
 import { ReassessmentLineageService } from "../../application/services/reassessment-lineage.service.js";
+import { ReassessmentOptionsService } from "../../application/services/reassessment-options.service.js";
 import { ReassessmentPlanService } from "../../application/services/reassessment-plan.service.js";
 
 const pipe = (schema: z.ZodType) =>
@@ -31,7 +32,30 @@ export class AssessmentReassessmentController {
     private readonly plans: ReassessmentPlanService,
     private readonly confirmation: ReassessmentConfirmService,
     private readonly lineage: ReassessmentLineageService,
+    private readonly options: ReassessmentOptionsService,
   ) {}
+
+  /**
+   * Business purpose: Give the create-reassessment screen everything it may offer in one read.
+   * Business rules: Owner-only; only admitted legal bases and the base's own repositories and rules are listed.
+   * Execution flow: 1. Delegate to the options service.
+   * Failure cases: ASSESSMENT_NOT_FOUND for a foreign assessment; BASE_NOT_ELIGIBLE while the base is unfinished.
+   * Side effects: Reads only; nothing is written.
+   */
+  @Get("reassessment-options")
+  @RequireRoles(AUTH_USER_ROLES.customer)
+  async reassessmentOptions(
+    @Param("assessmentId", pipe(z.uuid())) assessmentId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.options.getOptions(
+        assessmentId,
+        req.rbacContext.userId,
+        req.correlationId || randomUUID(),
+      ),
+    );
+  }
 
   /**
    * Business purpose: Show a customer the exact commits, Rule Set and rules a reassessment would use.

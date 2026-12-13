@@ -1,10 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  MAX_REASSESSMENT_HISTORICAL_RULE_SETS,
   REASSESSMENT_ERROR_CODES,
   REASSESSMENT_LEGAL_VERSION_TYPES,
   REASSESSMENT_SCOPE_TYPES,
   REASSESSMENT_SELECTOR_TYPES,
   reassessmentConfirmRequestSchema,
+  reassessmentOptionsSchema,
   reassessmentPreviewRequestSchema,
 } from "../src/assessment-domain/reassessment.ts";
 
@@ -141,5 +143,62 @@ describe("REASSESSMENT_ERROR_CODES", () => {
     for (const value of Object.values(REASSESSMENT_ERROR_CODES)) {
       expect(value).toMatch(/^[A-Z][A-Z0-9_]+$/u);
     }
+  });
+});
+
+describe("reassessmentOptionsSchema", () => {
+  const ruleSet = (n: number) => ({
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    version: `v${n}`,
+  });
+  const valid = {
+    assessmentName: "Checkout audit",
+    repositories: [
+      {
+        baseRepositorySnapshotId: "snap-1",
+        repositoryKey: "backend",
+        repositoryFullName: "acme/backend",
+        sourcePathPrefix: null,
+        commit: "a".repeat(40),
+        branch: "main",
+      },
+    ],
+    baseRuleSet: ruleSet(1),
+    currentRuleSet: ruleSet(2),
+    historicalRuleSets: [
+      { ...ruleSet(3), activatedAt: null, supersededAt: "2026-06-01T00:00:00.000Z" },
+    ],
+    rules: [{ assessmentRuleId: "R1", assessmentRuleVersion: "1", concept: "Retention" }],
+    previousSelectedRuleIds: ["R1"],
+  };
+
+  it("accepts a complete view and a missing current rule set", () => {
+    expect(reassessmentOptionsSchema.safeParse(valid).success).toBe(true);
+    expect(
+      reassessmentOptionsSchema.safeParse({ ...valid, currentRuleSet: null }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a repository commit that is not a full id, an empty repository list and unknown keys", () => {
+    expect(
+      reassessmentOptionsSchema.safeParse({
+        ...valid,
+        repositories: [{ ...valid.repositories[0], commit: "a12bc34" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      reassessmentOptionsSchema.safeParse({ ...valid, repositories: [] }).success,
+    ).toBe(false);
+    expect(reassessmentOptionsSchema.safeParse({ ...valid, extra: 1 }).success).toBe(false);
+  });
+
+  it("caps the offered historical rule sets", () => {
+    const many = Array.from(
+      { length: MAX_REASSESSMENT_HISTORICAL_RULE_SETS + 1 },
+      (_, index) => ({ ...ruleSet(index + 10), activatedAt: null, supersededAt: null }),
+    );
+    expect(
+      reassessmentOptionsSchema.safeParse({ ...valid, historicalRuleSets: many }).success,
+    ).toBe(false);
   });
 });

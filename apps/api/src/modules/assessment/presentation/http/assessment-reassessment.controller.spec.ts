@@ -18,12 +18,16 @@ function harness() {
     getOrigin: jest.fn((..._a: unknown[]) => Promise.resolve(null)),
     listContextCandidates: jest.fn((..._a: unknown[]) => Promise.resolve([])),
   };
+  const options = {
+    getOptions: jest.fn((..._a: unknown[]) => Promise.resolve({ rules: [] })),
+  };
   const controller = new AssessmentReassessmentController(
     plans as never,
     confirmation as never,
     lineage as never,
+    options as never,
   );
-  return { controller, plans, confirmation, lineage };
+  return { controller, plans, confirmation, lineage, options };
 }
 
 describe("AssessmentReassessmentController", () => {
@@ -57,6 +61,18 @@ describe("AssessmentReassessmentController", () => {
     await controller.confirm(ASSESSMENT_ID, body, req);
     expect(confirmation.confirm).toHaveBeenCalledWith(
       expect.objectContaining({ ownerId: "owner-1", baseAssessmentId: ASSESSMENT_ID }),
+    );
+  });
+
+  it("serves the create-screen options for the authenticated owner only", async () => {
+    const { controller, options } = harness();
+    await expect(
+      controller.reassessmentOptions(ASSESSMENT_ID, req),
+    ).resolves.toEqual({ ok: true, data: { rules: [] } });
+    expect(options.getOptions).toHaveBeenCalledWith(
+      ASSESSMENT_ID,
+      "owner-1",
+      "cid-1",
     );
   });
 
