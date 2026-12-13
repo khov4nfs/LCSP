@@ -9,8 +9,10 @@ import { isReassessmentBaseEligibleInTx } from "./reassessment-plan.service.js";
 
 /** A transaction whose only readable row is the newest audit request of the base (or none). */
 function txWith(latestStatus: string | null) {
-  const findFirst = jest.fn<(...args: unknown[]) => Promise<{ status: string } | null>>(
-    () => Promise.resolve(latestStatus === null ? null : { status: latestStatus }),
+  const findFirst = jest.fn<
+    (...args: unknown[]) => Promise<{ status: string } | null>
+  >(() =>
+    Promise.resolve(latestStatus === null ? null : { status: latestStatus }),
   );
   return {
     tx: { assessmentRuleAuditRequest: { findFirst } } as never,
