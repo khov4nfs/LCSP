@@ -3935,7 +3935,10 @@ def test_first_research_for_two_rules_rejects_serial_or_duplicate_tasks(tmp_path
 
 
 def test_completed_research_requires_reconciliation_and_bounds_followup(tmp_path):
+    from langgraph.types import Command
+
     from assessment_root.agent import AssessmentCompletionMiddleware
+    from assessment_root.delegation import Allocation, DelegationMiddleware
 
     run = _run(tmp_path, FakeClient())
     run.audit_request = {"requestId": "audit-current", "selectedRuleIds": ["src-pinned:rule-a", "rule-b"]}
@@ -3945,8 +3948,6 @@ def test_completed_research_requires_reconciliation_and_bounds_followup(tmp_path
         ToolMessage("Candidate source", name="task", tool_call_id=f"report-{i}",
                     artifact={"lcsp_research_audit_request_id": "audit-current"}) for i in range(3)
     ]
-    verify = ToolMessage('{"ok":true}', name="record_search_coverage", tool_call_id="coverage")
-
     early = middleware.after_model({"messages": [*reports[:2], task]}, None)
     assert json.loads(early["messages"][0].content)["code"] == "RESEARCH_RECONCILIATION_REQUIRED"
     # A same-audit follow-up can close a specific gap without first submitting an incomplete decision.
@@ -3955,11 +3956,22 @@ def test_completed_research_requires_reconciliation_and_bounds_followup(tmp_path
         "subagent_type": RESEARCHER_NAME,
     }, "focused")
     assert middleware.after_model({"messages": [*reports[:2], focused]}, None) is None
-    assert middleware.after_model({"messages": [*reports, focused]}, None) is not None
-    assert middleware.after_model({"messages": [*reports[:2], verify, task]}, None) is None
-    exhausted = middleware.after_model({"messages": [*reports, verify, task]}, None)
+    second = {**focused.tool_calls[0], "id": "second", "args": {
+        **focused.tool_calls[0]["args"], "description": "Follow up rule-b: inspect the product's actual data flow",
+    }}
+    parallel = AIMessage(content="", tool_calls=[focused.tool_calls[0], second])
+    assert middleware.after_model({"messages": [*reports[:2], parallel]}, None) is None
+    # The native receipt keeps the rule identity without the earlier assistant turn.
+    call = focused.tool_calls[0]
+    payload = Command(update={"messages": [
+        ToolMessage("Checked the OAuth path", name="task", tool_call_id=call["id"]),
+    ]})
+    delegation = DelegationMiddleware(run, Allocation(4, EXECUTION))
+    used = delegation._bind_completed_research(call, payload, None).update["messages"][0]
+    assert used.artifact["lcsp_research_followup_rule_id"] == "src-pinned:rule-a"
+    exhausted = middleware.after_model({"messages": [*reports[:2], used, focused]}, None)
     assert json.loads(exhausted["messages"][0].content)["code"] == "RESEARCH_FOLLOWUP_EXHAUSTED"
-
+    assert middleware.after_model({"messages": [*reports[:2], used, AIMessage(content="", tool_calls=[second])]}, None) is None
 
 
 def test_followup_reuses_three_same_audit_reports_and_only_durable_paths(tmp_path):

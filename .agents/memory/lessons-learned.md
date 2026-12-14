@@ -1022,3 +1022,15 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The first follow-up was blocked until Root attempted a write or decision. Root then spent turns on rule details, stale snapshots and rejected citation or coverage references while reachable source branches remained unchecked.
 - **Resolution & Invariant**: Allow one focused follow-up that names a selected rule and the remaining source question once native same-audit reports exist. Pass bounded same-audit excerpts and only confirmed report paths as candidate data. Preserve quota and authoritative evidence verification.
 - **Verification**: Production checkpoint trace identified the reconciliation gate and rejected references. Local regression covers immediate focused follow-up, exhausted quota and bounded report reuse; production outcome and latency still require deployment.
+
+### [2026-12-14] [ASSESSMENT/INDEPENDENT-RESEARCH] Preserve follow-up capacity per rule
+- **Context / Symptom**: A fresh three-rule production audit reused researcher reports but paused for one business question before saving any decisions.
+- **Root Cause**: A shared follow-up allowance let the AI disclosure check consume the health-data rule’s remaining research opportunity. Opening HITL interrupted the whole Root execution.
+- **Resolution & Invariant**: Allow distinct selected-rule follow-ups in parallel within existing quota and record completed follow-up identities on same-audit receipts. Establish product purpose from pinned sources early and submit independent supported decisions before opening HITL.
+- **Verification**: Production trace showed the second rule rejected with RESEARCH_FOLLOWUP_EXHAUSTED. The local regression covers parallel admission, stamped receipts and denial of a repeat for the same rule. Production decision accuracy and timing require a fresh run after deployment.
+
+### [2026-12-14] [ASSESSMENT/RESEARCH-LEAD] Reserve a spare slot in the initial parallel batch
+- **Context / Symptom**: Production showed four researchers directly under Assessment Root. There was no researcher child.
+- **Root Cause**: The production checkpoint recorded quota 1 for each of the three initial tasks. The researcher tool projection correctly hid delegation from those leaves despite spare audit capacity.
+- **Resolution & Invariant**: With recursion enabled, promote the first brief to a lead when the first selected-rule batch consists of leaf allocations and capacity remains. The lead receives a separate source check to delegate and keeps the original task responsibility. Respect the existing concurrency ceiling and flat mode.
+- **Verification**: Native graph regression uses the same three explicit quota-1 calls and verifies a fourth researcher nested under a quota-2 lead, along with the child result in the lead context. Saturated and flat configurations stay flat.
