@@ -1016,3 +1016,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The grouped research summary could omit submission identifiers, while tool-side selected membership and reference errors surfaced after decision setup.
 - **Resolution & Invariant**: Expose bounded canonical submission identifiers. Refuse out-of-audit rule IDs and unaccepted reference IDs before hydration, and derive direct legal links from the pinned selected rule. Preserve model-authored findings and the verifier.
 - **Verification**: Focused tests cover early scope and reference rejection and canonical legal binding.
+
+### [2026-12-14] [ASSESSMENT/RESEARCH-FOLLOWUP] Let a named source gap precede decision writes
+- **Context / Symptom**: Three researchers finished the first batch by 3m14s; Root started a follow-up at 10m50s and all three criteria remained undetermined.
+- **Root Cause**: The first follow-up was blocked until Root attempted a write or decision. Root then spent turns on rule details, stale snapshots and rejected citation or coverage references while reachable source branches remained unchecked.
+- **Resolution & Invariant**: Allow one focused follow-up that names a selected rule and the remaining source question once native same-audit reports exist. Pass bounded same-audit excerpts and only confirmed report paths as candidate data. Preserve quota and authoritative evidence verification.
+- **Verification**: Production checkpoint trace identified the reconciliation gate and rejected references. Local regression covers immediate focused follow-up, exhausted quota and bounded report reuse; production outcome and latency still require deployment.
