@@ -395,7 +395,7 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
    * Execution flow:
    * 1. Lock the `AssessmentCase` row and verify owner identity plus unchanged `caseRevision`.
    * 2. Remove any prior `FINAL_REPORT` metadata row for the assessment, insert the new row as `BUILDING`, and activate it to `ACTIVE` with `activatedAt` set.
-   * 3. Append an `ARTIFACT_CHANGED` event when `AssessmentRuntime` is initialized.
+   * 3. Append canonical `ARTIFACT_CHANGED` events (`ACTIVE -> SUPERSEDED` or `BUILDING -> INVALID` for any replaced non-terminal artifact, followed by `null -> BUILDING` and `BUILDING -> ACTIVE` for the new artifact) when `AssessmentRuntime` is initialized.
    *
    * Failure cases:
    * - Returns null if `caseRevision` changed concurrently so the caller retries cleanly; throws 404 if ownership disappears.
@@ -487,7 +487,7 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
         select: { currentExecutionId: true },
       });
       if (runtime) {
-        await this.events.appendInTx(tx, {
+        const baseEvent = {
           assessmentId: command.assessmentId,
           correlationId: command.correlationId,
           eventType: AGENTIC_ASSESSMENT_EVENT_TYPES.ARTIFACT_CHANGED,
@@ -495,14 +495,50 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
           ...(runtime.currentExecutionId
             ? { executionId: runtime.currentExecutionId }
             : {}),
-          payload: {
-            artifactId: prepared.artifactId,
-            fromState: existing?.lifecycleState ?? null,
-            toState: ArtifactLifecycleState.ACTIVE,
-          },
           auditActor: {
             id: command.actorUserId,
             type: AUDIT_ACTOR_TYPES.user,
+          },
+        };
+        // Why: `assessmentEventSchema` validates `ARTIFACT_CHANGED` against `ARTIFACT_LIFECYCLE_TRANSITIONS`,
+        //   rejecting `null -> ACTIVE`, `ACTIVE -> ACTIVE`, or `INVALID -> ACTIVE` as `Illegal artifact transition` (ZodError).
+        // How: Emit one legal transition per state change: retire an active/building prior row if present, then emit `null -> BUILDING` and `BUILDING -> ACTIVE` for the new artifact.
+        // Invariant: Every persisted `ARTIFACT_CHANGED` timeline entry satisfies the canonical artifact state machine.
+        if (existing?.lifecycleState === ArtifactLifecycleState.ACTIVE) {
+          await this.events.appendInTx(tx, {
+            ...baseEvent,
+            payload: {
+              artifactId: existing.artifactId,
+              fromState: ArtifactLifecycleState.ACTIVE,
+              toState: ArtifactLifecycleState.SUPERSEDED,
+            },
+          });
+        } else if (
+          existing?.lifecycleState === ArtifactLifecycleState.BUILDING
+        ) {
+          await this.events.appendInTx(tx, {
+            ...baseEvent,
+            payload: {
+              artifactId: existing.artifactId,
+              fromState: ArtifactLifecycleState.BUILDING,
+              toState: ArtifactLifecycleState.INVALID,
+            },
+          });
+        }
+        await this.events.appendInTx(tx, {
+          ...baseEvent,
+          payload: {
+            artifactId: prepared.artifactId,
+            fromState: null,
+            toState: ArtifactLifecycleState.BUILDING,
+          },
+        });
+        await this.events.appendInTx(tx, {
+          ...baseEvent,
+          payload: {
+            artifactId: prepared.artifactId,
+            fromState: ArtifactLifecycleState.BUILDING,
+            toState: ArtifactLifecycleState.ACTIVE,
           },
         });
       }
