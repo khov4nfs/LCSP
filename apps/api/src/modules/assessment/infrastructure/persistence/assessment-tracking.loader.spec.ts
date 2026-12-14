@@ -506,7 +506,10 @@ function buildLoader(fixtures: FixtureTypes) {
       count: (args?: {
         where?: {
           assessmentCase?: {
-            assessment?: { ownerId?: string; lifecycleState?: string };
+            assessment?: {
+              ownerId?: string;
+              lifecycleState?: string | { notIn?: string[] };
+            };
           };
         };
       }) => {
@@ -516,8 +519,14 @@ function buildLoader(fixtures: FixtureTypes) {
         let count = 0;
         for (const assessment of fixtures.assessments ?? []) {
           if (ownerId && assessment.ownerId !== ownerId) continue;
-          if (lifecycleState && assessment.lifecycleState !== lifecycleState)
-            continue;
+          if (typeof lifecycleState === "string") {
+            if (assessment.lifecycleState !== lifecycleState) continue;
+          } else if (lifecycleState?.notIn) {
+            if (
+              lifecycleState.notIn.includes(String(assessment.lifecycleState))
+            )
+              continue;
+          }
           const domainCase = assessment.domainCase as
             { artifacts?: Array<Record<string, unknown>> } | undefined;
           count +=
@@ -536,7 +545,10 @@ function buildLoader(fixtures: FixtureTypes) {
         take?: number;
         where?: {
           assessmentCase?: {
-            assessment?: { ownerId?: string; lifecycleState?: string };
+            assessment?: {
+              ownerId?: string;
+              lifecycleState?: string | { notIn?: string[] };
+            };
           };
         };
       }) => {
@@ -546,8 +558,12 @@ function buildLoader(fixtures: FixtureTypes) {
           const lifecycleState =
             args?.where?.assessmentCase?.assessment?.lifecycleState;
           if (ownerId && a.ownerId !== ownerId) continue;
-          if (lifecycleState && a.lifecycleState !== lifecycleState) continue;
-          if (a.lifecycleState !== "COMPLETE") continue;
+          if (typeof lifecycleState === "string") {
+            if (a.lifecycleState !== lifecycleState) continue;
+          } else if (lifecycleState?.notIn) {
+            if (lifecycleState.notIn.includes(String(a.lifecycleState)))
+              continue;
+          }
           const dc = a.domainCase as
             { artifacts?: Array<Record<string, unknown>> } | undefined;
           if (dc?.artifacts) {
@@ -3023,6 +3039,97 @@ describe("AssessmentTrackingLoader", () => {
         correlationId: "corr-partial-coverage",
       });
       expect(partial.items[0].trustStatus).toBe(
+        TRACKING_TRUST_STATUSES.IN_PROGRESS,
+      );
+    });
+
+    it("surfaces ACTIVE FINAL_REPORT artifacts from non-COMPLETE partial/selected-rules assessments in loadCustomerReports and overview", async () => {
+      const assessmentId = "11111111-1111-4111-8111-111111111111";
+      const preparingId = "22222222-2222-4222-8222-222222222222";
+      const reportArtifactId = "33333333-3333-4333-8333-333333333333";
+      const ruleSetVersionId = "00000000-0000-4000-8000-000000000001";
+      const assessedAt = new Date("2026-12-14T10:00:00.000Z");
+
+      const activePartialAssessment = {
+        id: assessmentId,
+        ownerId: "customer-1",
+        name: "Selected-rules benchmark",
+        lifecycleState: "ACTIVE",
+        blockerReason: null,
+        updatedAt: assessedAt,
+        runtime: { executionState: "SUCCEEDED", currentExecutionId: null },
+        domainCase: {
+          caseRevision: 1,
+          pinnedAt: assessedAt,
+          ruleSetVersionId,
+          repositorySnapshotId: "snapshot-1",
+          repositoryScanJobId: "scan-1",
+          repositories: [],
+          repositoryCommit: "a000000000000000000000000000000000000001",
+          ruleSet: { version: "1.0.0", validationOutcome: "PASSED" },
+          coverage: [],
+          artifacts: [{ artifactId: reportArtifactId, createdAt: assessedAt }],
+          humanRequests: [],
+        },
+      };
+      const preparingAssessment = {
+        ...activePartialAssessment,
+        id: preparingId,
+        name: "Still preparing",
+        lifecycleState: "PREPARING",
+        domainCase: {
+          ...activePartialAssessment.domainCase,
+          artifacts: [
+            {
+              artifactId: "44444444-4444-4444-8444-444444444444",
+              createdAt: assessedAt,
+            },
+          ],
+        },
+      };
+
+      const loader = buildLoader({
+        assessments: [activePartialAssessment, preparingAssessment],
+        snapshots: [
+          {
+            id: "snapshot-1",
+            repositoryFullName: "acme/payments",
+            ref: "main",
+            commitSha: "a000000000000000000000000000000000000001",
+            createdAt: assessedAt,
+            status: "READY",
+            ownerId: "customer-1",
+          },
+        ],
+        ruleCounts: { [ruleSetVersionId]: 194 },
+      });
+
+      const reports = await loader.loadCustomerReports({
+        sessionUserId: "customer-1",
+        subjectRole: AUTH_USER_ROLES.customer,
+        correlationId: "corr-partial-reports",
+      });
+      expect(reports.items).toHaveLength(1);
+      expect(reports.items[0]).toMatchObject({
+        assessmentId,
+        artifactId: reportArtifactId,
+        trustStatus: TRACKING_TRUST_STATUSES.IN_PROGRESS,
+      });
+
+      const overview = await loader.loadCustomerOverview({
+        sessionUserId: "customer-1",
+        subjectRole: AUTH_USER_ROLES.customer,
+        correlationId: "corr-partial-overview",
+      });
+      const partialCard = overview.assessments.find(
+        (item) => item.assessmentId === assessmentId,
+      );
+      expect(partialCard?.report).toMatchObject({
+        hasFinalReport: true,
+        finalReportArtifactId: reportArtifactId,
+        isReady: true,
+      });
+      expect(partialCard?.trust.trustStatus).toBe(
         TRACKING_TRUST_STATUSES.IN_PROGRESS,
       );
     });

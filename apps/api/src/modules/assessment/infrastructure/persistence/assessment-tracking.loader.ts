@@ -945,15 +945,22 @@ export class AssessmentTrackingLoader {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Loads customer tracking overview data with strict tenant isolation and bounded projection.
+   * Business purpose: Load the customer tracking overview projection (actions, changes, compliance summary, and assessment cards) with strict owner isolation.
    *
-   * @param input.sessionUserId - Authenticated user ID (must match assessment ownerId).
-   * @param input.subjectRole - Requesting role.
-   * @param input.correlationId - Request correlation identifier.
-   * @param input.limit - Max assessments to return (1-100, default 50).
-   * @param input.offset - Assessments offset (default 0).
-   * @param input.since - Baseline ISO datetime for material changes.
-   * @param input.locale - Response locale ("en" | "vi", default "en").
+   * Business rules:
+   * - Non-customer roles receive an empty overview; all queries are scoped to `input.sessionUserId`.
+   * - Ready reports (`report.isReady`) include any ACTIVE `FINAL_REPORT` outside pre-execution (`CREATED`, `PREPARING`) states, while `trust.trustStatus` stays `IN_PROGRESS` until full completion and coverage gates pass.
+   *
+   * Execution flow:
+   * 1. Validate pagination and `since` query parameters.
+   * 2. Load owner-scoped assessments, open human requests, coverage/decisions, freshness snapshots, and change feed items.
+   * 3. Compute compliance counts, report readiness, and fail-closed trust statuses per assessment.
+   *
+   * Failure cases:
+   * - Invalid query parameters throw 400 BadRequestException; SQL query failures log bounded telemetry and throw 503 ServiceUnavailableException.
+   *
+   * Side effects:
+   * - Read-only database queries; does not mutate assessment or artifact records.
    */
   async loadCustomerOverview(input: {
     sessionUserId: string;
@@ -1428,9 +1435,12 @@ SELECT
             FROM "AssessmentArtifact" art
             JOIN "Assessment" a ON a."id" = art."assessmentId"
             WHERE a."ownerId" = ${input.sessionUserId}
-              AND a."lifecycleState" = 'COMPLETE'
-              AND art."kind" = 'FINAL_REPORT'
-              AND art."lifecycleState" = 'ACTIVE'
+              -- Why: Partial/selected-rules runs generate ACTIVE FINAL_REPORT artifacts without transitioning Assessment.lifecycleState to COMPLETE.
+              -- How: Include any post-setup lifecycle state (excluding CREATED and PREPARING), matching assessment-report.loader.ts.
+              -- Invariant: Ownership and ACTIVE FINAL_REPORT lifecycle requirements remain enforced.
+              AND a."lifecycleState"::text NOT IN (${ASSESSMENT_LIFECYCLE_STATES.CREATED}, ${ASSESSMENT_LIFECYCLE_STATES.PREPARING})
+              AND art."kind" = ${ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT}
+              AND art."lifecycleState" = ${ARTIFACT_LIFECYCLE_STATES.ACTIVE}
               AND COALESCE(art."activatedAt", art."createdAt") >= ${sinceDate}
           ),
           owner_completed_without_reports AS (
@@ -1632,7 +1642,12 @@ SELECT
           assessmentCase: {
             assessment: {
               ownerId: input.sessionUserId,
-              lifecycleState: ASSESSMENT_LIFECYCLE_STATES.COMPLETE,
+              lifecycleState: {
+                notIn: [
+                  ASSESSMENT_LIFECYCLE_STATES.CREATED,
+                  ASSESSMENT_LIFECYCLE_STATES.PREPARING,
+                ],
+              },
             },
           },
           OR: [
@@ -2115,9 +2130,13 @@ SELECT
       const finalReportCreatedAt = activeReport?.createdAt
         ? activeReport.createdAt.toISOString()
         : null;
+      // Why: Customers can generate an ACTIVE FINAL_REPORT once at least one rule decision resolves (e.g. SELECTED_RULES or partial runs) without waiting for COMPLETE.
+      // How: Expose `isReady` whenever an ACTIVE FINAL_REPORT exists outside pre-execution states (`CREATED`, `PREPARING`).
+      // Invariant: `trustStatus` still remains `IN_PROGRESS` until full completion and coverage gates pass.
       const isReportReady =
         hasFinalReport &&
-        assessment.lifecycleState === ASSESSMENT_LIFECYCLE_STATES.COMPLETE;
+        assessment.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.CREATED &&
+        assessment.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.PREPARING;
 
       // 5. Fail-closed Trust Status Determination
       const expectedRulesCount = domainCase?.ruleSetVersionId
@@ -2302,8 +2321,8 @@ SELECT
    * @param input.correlationId - Request correlation identifier.
    */
   /**
-   * Business purpose: Provide customers a paginated view of completed Final Reports.
-   * Business rules: Only the authenticated customer owner may read owned assessments; freshness filtering and pagination are applied to active reports before bounded detail hydration.
+   * Business purpose: Provide customers a paginated view of generated Final Reports (both full-ruleset COMPLETE and partial/selected-rules assessments with an ACTIVE FINAL_REPORT).
+   * Business rules: Only the authenticated customer owner may read owned assessments outside pre-execution (`CREATED`, `PREPARING`) states; freshness filtering and pagination are applied to active reports before bounded detail hydration.
    * Execution flow: 1. Validate the role. 2. Query owner-scoped active reports and freshness in PostgreSQL. 3. Apply the requested freshness, stable ordering, count, and page. 4. Hydrate only page details and preserve canonical trust status.
    * Failure cases: Non-customer roles receive an empty page; query failure or a page/detail mismatch fails closed through shared API problem handling.
    * Side effects: Read-only database access.
@@ -2326,13 +2345,21 @@ SELECT
       });
     }
     if (input.freshness === undefined) {
+      // Why: Selected-rules and partial runs generate ACTIVE FINAL_REPORT artifacts while Assessment.lifecycleState stays ACTIVE/PAUSED/etc.
+      // How: Filter only pre-execution states (CREATED, PREPARING) instead of requiring COMPLETE, matching assessment-report.loader.ts.
+      // Invariant: Only owner-scoped ACTIVE FINAL_REPORT artifacts are returned; incomplete assessments keep trustStatus = IN_PROGRESS.
       const reportWhere = {
         kind: ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT,
         lifecycleState: ARTIFACT_LIFECYCLE_STATES.ACTIVE,
         assessmentCase: {
           assessment: {
             ownerId: input.sessionUserId,
-            lifecycleState: ASSESSMENT_LIFECYCLE_STATES.COMPLETE,
+            lifecycleState: {
+              notIn: [
+                ASSESSMENT_LIFECYCLE_STATES.CREATED,
+                ASSESSMENT_LIFECYCLE_STATES.PREPARING,
+              ],
+            },
           },
         },
       };
@@ -2400,7 +2427,7 @@ SELECT
           JOIN "AssessmentCase" ac ON ac."assessmentId" = a."id"
           JOIN "AssessmentArtifact" report ON report."assessmentId" = a."id"
           WHERE a."ownerId" = ${input.sessionUserId}
-            AND a."lifecycleState" = ${ASSESSMENT_LIFECYCLE_STATES.COMPLETE}
+            AND a."lifecycleState"::text NOT IN (${ASSESSMENT_LIFECYCLE_STATES.CREATED}, ${ASSESSMENT_LIFECYCLE_STATES.PREPARING})
             AND report."kind" = ${ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT}
             AND report."lifecycleState" = ${ARTIFACT_LIFECYCLE_STATES.ACTIVE}
         )
@@ -3080,7 +3107,12 @@ SELECT
         ...(assessmentIds ? { id: { in: assessmentIds } } : {}),
         ...(page?.reportsOnly
           ? {
-              lifecycleState: ASSESSMENT_LIFECYCLE_STATES.COMPLETE,
+              lifecycleState: {
+                notIn: [
+                  ASSESSMENT_LIFECYCLE_STATES.CREATED,
+                  ASSESSMENT_LIFECYCLE_STATES.PREPARING,
+                ],
+              },
               domainCase: {
                 is: {
                   artifacts: {
