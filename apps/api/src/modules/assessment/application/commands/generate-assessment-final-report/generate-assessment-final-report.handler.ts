@@ -389,18 +389,19 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
    * Business purpose: Persist or refresh the single ACTIVE FINAL_REPORT metadata row while ensuring `caseRevision` did not drift during assembly.
    *
    * Business rules:
-   * - Upsert on `(assessmentId, FINAL_REPORT)` so regenerating overwrites prior metadata cleanly without modifying unfinished assessment lifecycles.
+   * - PostgreSQL `lcsp_assessment_artifact_guard` requires every newly inserted artifact row to start in `BUILDING` before transitioning to `ACTIVE`, and forbids mutating payload fields on published/invalidated rows in place.
+   * - Replace any existing `FINAL_REPORT` row inside the same transaction under the `AssessmentCase` row lock so regenerating partial or invalidated reports preserves `(assessmentId, kind)` uniqueness without altering unfinished assessment lifecycles.
    *
    * Execution flow:
    * 1. Lock the `AssessmentCase` row and verify owner identity plus unchanged `caseRevision`.
-   * 2. Upsert the `AssessmentArtifact` row with lifecycle `ACTIVE`.
+   * 2. Remove any prior `FINAL_REPORT` metadata row for the assessment, insert the new row as `BUILDING`, and activate it to `ACTIVE` with `activatedAt` set.
    * 3. Append an `ARTIFACT_CHANGED` event when `AssessmentRuntime` is initialized.
    *
    * Failure cases:
    * - Returns null if `caseRevision` changed concurrently so the caller retries cleanly; throws 404 if ownership disappears.
    *
    * Side effects:
-   * - Upserts one `AssessmentArtifact` row and appends an assessment event when runtime exists.
+   * - Replaces/creates one `AssessmentArtifact` row and appends an assessment event when runtime exists.
    */
   private async commitArtifactIfRevisionCurrent(
     command: GenerateAssessmentFinalReportCommand,
@@ -445,19 +446,22 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
       });
 
       const now = new Date();
-      await tx.assessmentArtifact.upsert({
-        where: {
-          assessmentId_kind: {
-            assessmentId: command.assessmentId,
-            kind: AssessmentArtifactKind.FINAL_REPORT,
-          },
-        },
-        create: {
+      // Why: `lcsp_assessment_artifact_guard` rejects direct INSERTs with lifecycleState=ACTIVE (`artifacts start BUILDING`)
+      //   and blocks mutating content fields on existing non-BUILDING rows (`a published artifact is immutable`), while `(assessmentId, kind)` is unique.
+      // How: Under the `AssessmentCase` row lock, delete any prior row, insert the new row as `BUILDING`, then transition it to `ACTIVE` in the same atomic transaction.
+      // Invariant: Readers never observe a missing or `BUILDING` artifact mid-refresh because all mutations commit or roll back together.
+      if (existing) {
+        await tx.assessmentArtifact.delete({
+          where: { artifactId: existing.artifactId },
+        });
+      }
+      await tx.assessmentArtifact.create({
+        data: {
           artifactId: prepared.artifactId,
           assessmentId: command.assessmentId,
           kind: AssessmentArtifactKind.FINAL_REPORT,
-          lifecycleState: ArtifactLifecycleState.ACTIVE,
-          activatedAt: now,
+          lifecycleState: ArtifactLifecycleState.BUILDING,
+          activatedAt: null,
           ruleSetVersionId: prepared.ruleSetVersionId,
           repositorySnapshotId: prepared.repositorySnapshotId,
           repositoryCommit: prepared.repositoryCommit,
@@ -469,20 +473,12 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
           sizeBytes: prepared.sizeBytes,
           storageRef: JSON.stringify(prepared.manifest),
         },
-        update: {
-          artifactId: prepared.artifactId,
+      });
+      await tx.assessmentArtifact.update({
+        where: { artifactId: prepared.artifactId },
+        data: {
           lifecycleState: ArtifactLifecycleState.ACTIVE,
           activatedAt: now,
-          ruleSetVersionId: prepared.ruleSetVersionId,
-          repositorySnapshotId: prepared.repositorySnapshotId,
-          repositoryCommit: prepared.repositoryCommit,
-          repositorySetDigest: currentCase.repositorySetDigest ?? null,
-          caseRevision: prepared.caseRevision,
-          schemaVersion: prepared.schemaVersion,
-          reportRequestDigest: prepared.requestDigest,
-          contentSha256: `sha256:${prepared.hash}`,
-          sizeBytes: prepared.sizeBytes,
-          storageRef: JSON.stringify(prepared.manifest),
         },
       });
 
