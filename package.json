@@ -57,7 +57,7 @@
     "@lcsp/contracts": "workspace:*",
     "@lcsp/i18n": "workspace:*",
     "@lcsp/web": "workspace:*",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@tanstack/ai": "^0.14.0",
     "@types/node": "^22.20.5",
     "dependency-cruiser": "^18.8.0",
