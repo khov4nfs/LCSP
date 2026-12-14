@@ -3,6 +3,17 @@ from __future__ import annotations
 
 from orchestration.context import resolve_response_language
 
+# Both locales share one schema-checked example so field names stay identical in provider tool calls.
+# Example IDs are placeholders. Root must replace them using the selected rule and accepted references.
+DECISION_ARGUMENTS_EXAMPLE = (
+    'DECISION_ARGUMENTS: {"references":[{"type":"ASSESSMENT_EVIDENCE","id":"<evidenceId>"}],'
+    '"applicability_basis":[{"legal_requirement_id":"<legalRequirementId>","kind":"OPERATIVE_SCOPE",'
+    '"index":0,"finding":"ESTABLISHED","rationale":"<scope reasoning>",'
+    '"references":[{"type":"ASSESSMENT_EVIDENCE","id":"<evidenceId>"}]}],'
+    '"criteria":[{"criterion_id":"<criterionId>","outcome":"MET","rationale":"<criterion reasoning>",'
+    '"references":[{"type":"ASSESSMENT_EVIDENCE","id":"<evidenceId>"}]}]} END_DECISION_ARGUMENTS. '
+)
+
 CONTRACTS: dict[str, str] = {
     "get_assessment_context": "Use at start/resume and after case changes. API owns selected scope, pinned source, accepted facts, coverage and blockers; coverage is not legal proof.",
     "get_pinned_rule_set": "Paginate the authorized request's rules only; SELECTED_RULES does not authorize the unselected catalog.",
@@ -94,7 +105,10 @@ TOOL_PLAYBOOKS_EN = {
         "non-exempt exceptions and every applicable criterion have current supported evidence — or (2) NOT_APPLICABLE is supported — operative scope refutation, "
         "complete predicate refutation (decisively refuted ALL or all ANY alternatives refuted), or a covering established exception — with empty criteria ([]). "
         "READ: API-accepted facts, actual legal predicate, materialConditionIndices, source references and contrary evidence. "
-        "NEXT: submit typed applicability/criterion results, preserve references. A criterion that bounded investigation could not settle, and that no plain customer fact would settle, is NOT_DETERMINED with a gap {kind NOT_OBSERVABLE|NOT_FOUND, missing_information, attempts} and the complete SEARCH_COVERAGE you cite; compliance then follows the criteria (any NOT_MET: NON_COMPLIANT; else any NOT_DETERMINED: INSUFFICIENT_EVIDENCE; else COMPLIANT). "
+        "NEXT: use these JSON field shapes and replace placeholders with current accepted IDs and actual findings. "
+        "Use type CONFIRMED_FACT and id equal to factId when citing a confirmed fact. "
+        "On INVALID_TOOL_ARGUMENTS, rebuild the rejected payload from the same rule and accepted references. "
+        "Reuse them directly for a shape-only correction. A criterion that bounded investigation could not settle, and that no plain customer fact would settle, is NOT_DETERMINED with a gap {kind NOT_OBSERVABLE|NOT_FOUND, missing_information, attempts} and the complete SEARCH_COVERAGE you cite; compliance then follows the criteria (any NOT_MET: NON_COMPLIANT; else any NOT_DETERMINED: INSUFFICIENT_EVIDENCE; else COMPLIANT). "
         "FAILURE: an unknown decisive applicability fact is inferred from indicators or presumed to hold, with a rationale starting 'Assumption:' (HITL only for a plain business fact no indicator suggests); an unestablished materialConditionIndices entry blocks APPLICABLE; silence or absence of evidence proves neither COMPLIANT nor NON_COMPLIANT, so abstain with NOT_DETERMINED instead of guessing."
     ),
     "open_human_request": (
@@ -140,7 +154,10 @@ TOOL_PLAYBOOKS_VI = {
     "submit_rule_decision": (
         "KHI DÙNG: khi (1) APPLICABLE có căn cứ — scope, qualifier, toàn bộ biểu thức đã pin (ALL/ANY và mọi chỉ mục trong materialConditionIndices), ngoại lệ và mọi criterion applicable có chứng cứ hiện hành — hoặc (2) NOT_APPLICABLE có căn cứ — bác bỏ scope, bác bỏ toàn bộ biểu thức hoặc có ngoại lệ bao phủ — với criteria rỗng ([]). "
         "ĐỌC: accepted facts, phạm vi luật, materialConditionIndices, citation và phản chứng. "
-        "TIẾP: submit trạng thái typed và nguồn tham chiếu. Criterion mà điều tra có giới hạn không thể xác định và không dữ kiện nghiệp vụ thông thường nào giải quyết được là NOT_DETERMINED kèm gap {kind NOT_OBSERVABLE|NOT_FOUND, missing_information, attempts} và SEARCH_COVERAGE đầy đủ đã trích dẫn; compliance khi đó theo các criterion (có NOT_MET: NON_COMPLIANT; ngược lại có NOT_DETERMINED: INSUFFICIENT_EVIDENCE; ngược lại COMPLIANT). "
+        "TIẾP: dùng đúng cấu trúc JSON, thay placeholder bằng ID đã chấp nhận và kết luận thực tế. "
+        "Khi dẫn dữ kiện đã xác nhận, dùng type CONFIRMED_FACT và id là factId. "
+        "Khi gặp INVALID_TOOL_ARGUMENTS, dựng lại payload bị từ chối từ đúng rule và nguồn tham chiếu đã chấp nhận. "
+        "Dùng lại trực tiếp các dữ liệu này nếu chỉ sai cấu trúc. Criterion mà điều tra có giới hạn không thể xác định và không dữ kiện nghiệp vụ thông thường nào giải quyết được là NOT_DETERMINED kèm gap {kind NOT_OBSERVABLE|NOT_FOUND, missing_information, attempts} và SEARCH_COVERAGE đầy đủ đã trích dẫn; compliance khi đó theo các criterion (có NOT_MET: NON_COMPLIANT; ngược lại có NOT_DETERMINED: INSUFFICIENT_EVIDENCE; ngược lại COMPLIANT). "
         "LỖI: fact quyết định chưa rõ được suy luận từ dấu hiệu hoặc áp dụng suy định áp dụng với rationale mở đầu 'Giả định:' (HITL chỉ cho dữ kiện nghiệp vụ thông thường không dấu hiệu nào gợi ý); chỉ mục trong materialConditionIndices chưa ESTABLISHED sẽ chặn APPLICABLE; im lặng hoặc thiếu bằng chứng không chứng minh COMPLIANT hay NON_COMPLIANT, nên kết luận NOT_DETERMINED thay vì đoán."
     ),
     "open_human_request": (
@@ -204,6 +221,7 @@ def describe_tool(name: str, original: str, locale: str = "en") -> str:
 
     Execution flow:
     1. Look up static guidance and combine it with the original description.
+    2. Include the schema-checked decision example for the decision tool.
 
     Failure cases:
     - Unregistered tools retain their original descriptions without new assumptions.
@@ -219,4 +237,6 @@ def describe_tool(name: str, original: str, locale: str = "en") -> str:
     playbook = (TOOL_PLAYBOOKS_VI if normalized == "vi" else TOOL_PLAYBOOKS_EN).get(name)
     contract = ("\n\nASSESSMENT TOOL CONTRACT: " + guidance) if guidance else ""
     method = ("\nTOOL WORKFLOW (non-normative): " + playbook) if playbook else ""
-    return original.strip() + contract + method
+    # The shared example keeps the legacy guide aligned with the registered Root tool.
+    example = "\n" + DECISION_ARGUMENTS_EXAMPLE if name == "submit_rule_decision" else ""
+    return original.strip() + contract + method + example

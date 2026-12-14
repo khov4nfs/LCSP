@@ -1028,3 +1028,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The shared follow-up cap blocked the health-data investigation after the AI follow-up. Separately, the researcher tool projection correctly hid delegation from quota-1 leaves.
 - **Resolution & Invariant**: Root chooses distinct follow-up checks and subtree quotas according to the remaining evidence gaps. Honor those allocations under the existing total capacity and recursion controls. Submit supported independent decisions before a customer request pauses the run.
 - **Verification**: The local native graph test verifies that Root can explicitly allocate a lead, that its child is nested and returns a report, and that a leaf-only allocation stays flat even with spare quota. A separate regression covers distinct follow-ups for the same rule.
+
+### [2026-12-14] [ASSESSMENT/DECISION-ARGUMENT-SHAPE] Show nested decision arguments at the tool boundary
+- **Context / Symptom**: T31 completed parallel research but its first three decision submissions returned `INVALID_TOOL_ARGUMENTS`.
+- **Root Cause**: Root supplied bare reference IDs, prose applicability, and criterion `status` or `evidence_ids` where the decision tool expects structured references, an applicability array, and criterion `outcome`.
+- **Resolution & Invariant**: Include a schema-valid example with placeholder IDs in the registered tool. Repair shape errors using the same accepted inputs and retain the existing validation and authority gates.
+- **Verification**: Production checkpoint errors identify the rejected fields. The focused offline regression validates the example using `SubmitDecisionArgs` and rejects the malformed production shapes.

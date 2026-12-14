@@ -108,3 +108,51 @@ def test_both_locales_include_explicit_no_hallucination_decision_flow():
         assert "request_finalization" in root
     assert "Decision transaction" in ROOT_INSTRUCTIONS
     assert "Giao dịch ra quyết định" in ROOT_INSTRUCTIONS_VI
+
+
+@pytest.mark.parametrize("locale", ["en", "vi"])
+def test_decision_playbook_shows_schema_valid_nested_shapes(locale):
+    import re
+
+    from pydantic import ValidationError
+
+    from assessment_root.tools import SubmitDecisionArgs
+
+    # T31 supplied bare IDs, prose applicability, and criterion status/evidence_ids.
+    valid_top_level = {
+        "assessment_rule_id": "selected-rule",
+        "applicability": "APPLICABLE",
+        "rationale": "The pinned implementation supports this finding.",
+        "legal_context_ids": ["linked-requirement"],
+        "compliance": "COMPLIANT",
+    }
+    with pytest.raises(ValidationError):
+        SubmitDecisionArgs.model_validate({
+            **valid_top_level,
+            "references": ["accepted-evidence"],
+            "applicability_basis": "Operative scope is established.",
+            "criteria": [{"criterion_id": "criterion", "status": "MET", "evidence_ids": ["accepted-evidence"]}],
+        })
+
+    playbook = describe_tool("submit_rule_decision", "API mutation", locale)
+    example = re.search(r"DECISION_ARGUMENTS: (\{[^\n]+?\}) END_DECISION_ARGUMENTS", playbook)
+    assert example is not None
+    packet = SubmitDecisionArgs.model_validate({**valid_top_level, **json.loads(example[1])})
+    assert packet.references[0].type == "ASSESSMENT_EVIDENCE"
+    assert packet.applicability_basis[0].finding == "ESTABLISHED"
+    assert packet.criteria[0].outcome == "MET"
+    assert "INVALID_TOOL_ARGUMENTS" in playbook
+
+
+def test_registered_root_decision_tool_exposes_the_schema_checked_example():
+    from types import SimpleNamespace
+
+    from assessment_root.tools import SubmitDecisionArgs, build_root_tools
+
+    # Building the tool requires no API call. Check the actual production registration.
+    tools = build_root_tools(SimpleNamespace(client=object()))
+    decision_tool = next(tool for tool in tools if tool.name == "submit_rule_decision")
+    example = decision_tool.description.split("DECISION_ARGUMENTS: ", 1)[1].split(" END_DECISION_ARGUMENTS", 1)[0]
+    assert decision_tool.args_schema is SubmitDecisionArgs
+    assert json.loads(example)["criteria"][0]["outcome"] == "MET"
+    assert "INVALID_TOOL_ARGUMENTS" in decision_tool.description
