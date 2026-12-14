@@ -81,6 +81,56 @@ describe("GitHubSecureArchiveHttpTransport", () => {
     expect(JSON.stringify(result)).not.toContain(SIGNED_MARKER);
   });
 
+  // Exercise the legacy codeload naming used for T37-11, including a deceptive tag
+  // that contains the correct hash while the terminal commit fragment is wrong.
+  it.each([
+    ["ageitgey-face_recognition-v1.2.2-128-g9f3061a", true],
+    ["ageitgey-face_recognition-v1.2.2-128-g9f3061b", false],
+    ["ageitgey-face_recognition-9f3061a-128-g9f3061b", false],
+    ["ageitgey-face_recognition-v1.2.2-128-g9f3061a-extra", false],
+    ["ageitgey-face_recognition-v1.2.2-128-g9f3061", false],
+    ["another-face_recognition-v1.2.2-128-g9f3061a", false],
+  ])(
+    "validates tagged codeload wrapper %s",
+    async (archiveRoot, matchesPin) => {
+      const repositoryFullName = "ageitgey/face_recognition";
+      const commitSha = "9f3061aaeed9a8756d2c970f5dfe066617a8281d";
+      const fakeFetch = jest
+        .fn<GitHubArchiveFetch>()
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: {
+              location: `https://codeload.github.com/${repositoryFullName}/legacy.tar.gz/${commitSha}`,
+            },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(Buffer.from("archive"), {
+            headers: {
+              "content-type": "application/x-gzip",
+              "content-disposition": `attachment; filename=${archiveRoot}.tar.gz`,
+            },
+          }),
+        );
+      const download = transport(fakeFetch).downloadArchive({
+        credentialLease: lease(),
+        repositoryFullName,
+        commitSha,
+      });
+
+      if (matchesPin) {
+        const result = await download;
+        expect(result.archiveRoot).toBe(archiveRoot);
+        await consume(result.stream);
+      } else {
+        await expect(download).rejects.toMatchObject({
+          code: GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid,
+        });
+      }
+    },
+  );
+
   it("rejects codeload wrapper metadata tied to a different commit", async () => {
     const fakeFetch = jest
       .fn<GitHubArchiveFetch>()

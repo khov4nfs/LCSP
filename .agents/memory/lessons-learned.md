@@ -1034,3 +1034,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Root supplied bare reference IDs, prose applicability, and criterion `status` or `evidence_ids` where the decision tool expects structured references, an applicability array, and criterion `outcome`.
 - **Resolution & Invariant**: Include a schema-valid example with placeholder IDs in the registered tool. Repair shape errors using the same accepted inputs and retain the existing validation and authority gates.
 - **Verification**: Production checkpoint errors identify the rejected fields. The focused offline regression validates the example using `SubmitDecisionArgs` and rejects the malformed production shapes.
+
+### [2026-12-14] [GITHUB/ARCHIVE-TAG-DISTANCE] Verify the terminal commit fragment
+- **Context / Symptom**: T37-11 failed with `502 PROVIDER_RESPONSE_INVALID` while hydrating a pinned GitHub archive.
+- **Root Cause**: Legacy codeload used a tag-distance-SHA suffix. The archive validator treated the entire suffix as a hash.
+- **Resolution & Invariant**: Validate the owner and repository prefix and the terminal SHA against the pin, then retain the literal archive wrapper for extraction. A matching fragment elsewhere in the tag cannot substitute for the terminal SHA.
+- **Verification**: The observed wrapper failed before the parser change. Regression coverage includes the observed filename, incorrect and short terminal hashes, trailing text, and a wrong owner.
