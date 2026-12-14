@@ -87,4 +87,4 @@ Set-Location D:\FPT\LCSP\deepagents
 
 ## 3. Workbook theo dõi
 
-- `LCSP_LangSmith_Eval_Tracker.xlsx`: gồm 7 tab chuẩn đa repo (`README`, `Giai_Thich_Cot_Diem`, `LangSmith_Summary`, `T40_Dify`, `Quality_&_Focus_Rubric`, `Rule_Catalog`, `Nguon_Luat_NhaNuoc`). Khi mở rộng ghi kết quả cho `T31`–`T39`, chỉ cần nhân bản tab `T40_Dify`.
+- `LCSP_LangSmith_Eval_Tracker.xlsx`: gồm **16 tab** chuẩn đa repo (`README`, `Giai_Thich_Cot_Diem`, `LangSmith_Summary`, 10 tab riêng từ `T31_AI_Customer_Support` đến `T40_Dify`, `Quality_&_Focus_Rubric` đủ 128 cases, `Rule_Catalog` đủ 30 rules, và `Nguon_Luat_NhaNuoc`). Các thành viên chạy xong chỉ cần điền cột `Observed Verdict` (`K25+`) và các cột điểm ở đúng tab repo phụ trách, `LangSmith_Summary` sẽ tự động tổng hợp.
