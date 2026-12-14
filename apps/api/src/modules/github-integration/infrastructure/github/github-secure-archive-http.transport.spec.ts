@@ -92,7 +92,7 @@ describe("GitHubSecureArchiveHttpTransport", () => {
     ["another-face_recognition-v1.2.2-128-g9f3061a", false],
   ])(
     "validates tagged codeload wrapper %s",
-    async (archiveRoot, matchesPin) => {
+    async (attachmentStem, matchesPin) => {
       const repositoryFullName = "ageitgey/face_recognition";
       const commitSha = "9f3061aaeed9a8756d2c970f5dfe066617a8281d";
       const fakeFetch = jest
@@ -109,7 +109,7 @@ describe("GitHubSecureArchiveHttpTransport", () => {
           new Response(Buffer.from("archive"), {
             headers: {
               "content-type": "application/x-gzip",
-              "content-disposition": `attachment; filename=${archiveRoot}.tar.gz`,
+              "content-disposition": `attachment; filename=${attachmentStem}.tar.gz`,
             },
           }),
         );
@@ -121,7 +121,8 @@ describe("GitHubSecureArchiveHttpTransport", () => {
 
       if (matchesPin) {
         const result = await download;
-        expect(result.archiveRoot).toBe(archiveRoot);
+        // The actual TAR directory omits the git-describe tag and distance.
+        expect(result.archiveRoot).toBe("ageitgey-face_recognition-9f3061a");
         await consume(result.stream);
       } else {
         await expect(download).rejects.toMatchObject({

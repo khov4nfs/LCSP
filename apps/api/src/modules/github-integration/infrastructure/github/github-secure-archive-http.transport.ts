@@ -224,7 +224,7 @@ export class GitHubSecureArchiveHttpTransport implements GitHubArchiveTransportP
 /**
  * Business purpose: Remove the exact GitHub-generated wrapper from repository-relative source paths.
  * Business rules: Only a codeload response filename tied to the requested owner, repository, and immutable SHA prefix establishes the wrapper; missing or contradictory metadata is rejected.
- * Execution flow: 1. Require one safe attachment filename. 2. Require the owner and repository prefix. 3. Extract a bare SHA or the terminal SHA from a GitHub tag-distance suffix and verify it against the pinned commit. 4. Return the exact filename stem.
+ * Execution flow: 1. Require one safe attachment filename. 2. Require the owner and repository prefix. 3. Extract a bare SHA or the terminal SHA from a GitHub tag-distance suffix and verify it against the pinned commit. 4. Derive the expected TAR wrapper from the verified owner, repository and SHA fragment.
  * Failure cases: Missing, ambiguous, path-like, or mismatched response metadata raises a provider-response error before archive delivery.
  * Side effects: Pure metadata validation; does not alter or disclose archive contents.
  */
@@ -292,7 +292,10 @@ function parsePinnedArchiveRoot(
       GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid,
     );
   }
-  return archiveRoot;
+  // The legacy attachment can include a tag and distance, but the TAR root
+  // uses only the provider's owner/repo spelling and verified SHA fragment.
+  // The worker still checks that the actual archive is wholly inside this root.
+  return archiveRoot.slice(0, expectedPrefix.length) + shaPrefix;
 }
 
 function parseApprovedRedirect(location: string | null, baseUrl: URL): URL {

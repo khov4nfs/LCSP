@@ -318,6 +318,24 @@ def test_archive_wrapper_is_preserved_unless_exact_root_is_supplied(archive_buil
     assert explicit_files == {"main.py": b"source"}
 
 
+@pytest.mark.parametrize("actual_wrapper", [
+    "ageitgey-face_recognition-9f3061a",
+    "ageitgey-face_recognition-9f3061b",
+    "ageitgey-face_recognition-v1.2.2-128-g9f3061a",
+])
+def test_github_legacy_tar_requires_the_pinned_commit_wrapper(actual_wrapper):
+    # The API derives this name from the pinned SHA and validated attachment.
+    expected_wrapper = "ageitgey-face_recognition-9f3061a"
+    wrapped = _tar_archive({f"{actual_wrapper}/main.py": b"source"})
+
+    if actual_wrapper == expected_wrapper:
+        files, _ = _sanitized_files(wrapped, archive_root=expected_wrapper)
+        assert files == {"main.py": b"source"}
+    else:
+        with pytest.raises(RuntimeError, match="declared archive root is missing"):
+            _sanitized_files(wrapped, archive_root=expected_wrapper)
+
+
 def test_shared_rootless_docker_fixture_materializes_repository_relative_source():
     # The fixture declares a verified rootless archive, so hydration must preserve
     # every path segment and deliver src/app.py directly at the repository root.

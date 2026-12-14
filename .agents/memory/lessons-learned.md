@@ -1040,3 +1040,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Legacy codeload used a tag-distance-SHA suffix. The archive validator treated the entire suffix as a hash.
 - **Resolution & Invariant**: Validate the owner and repository prefix and the terminal SHA against the pin, then retain the literal archive wrapper for extraction. A matching fragment elsewhere in the tag cannot substitute for the terminal SHA.
 - **Verification**: The observed wrapper failed before the parser change. Regression coverage includes the observed filename, incorrect and short terminal hashes, trailing text, and a wrong owner.
+
+### [2026-12-15] [GITHUB/ARCHIVE-ROOT] Derive the TAR wrapper separately from the attachment
+- **Context / Symptom**: After the archive HTTP fix, T37-11 received HTTP 200 and failed when the worker checked the archive root.
+- **Root Cause**: Codeload advertised a tag-distance-SHA attachment, while TAR entries used the owner/repository prefix followed directly by the SHA fragment.
+- **Resolution & Invariant**: Forward the expected wrapper constructed from the validated repository prefix and pinned SHA fragment. The worker requires that exact directory to contain the complete archive. The API cache is process-local, so redeploy starts with fresh metadata.
+- **Verification**: The post-deploy logs, public response headers and TAR listing identify the mismatch. Transport and worker tests assert the SHA-only wrapper and reject contradictory roots.
