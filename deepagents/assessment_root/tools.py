@@ -35,7 +35,7 @@ from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.search_matches import match_locations
 from assessment_root.skills import list_skills, load_skill
-from assessment_root.tool_contracts import describe_tool
+from assessment_root.tool_contracts import DECISION_ARGUMENTS_EXAMPLE, describe_tool
 from middleware.redaction import redact_string
 from tools.common.capabilities.platform.repository_sandbox import (
     repository_pins_from_context,
@@ -4613,7 +4613,12 @@ def build_root_tools(
         tool(accept_case_fact, AcceptFactArgs, "accept_case_fact",
              "Record only what accepted source evidence supports, preserving scope and uncertainty. Code capability or a README claim does not establish real operator practice. Success advances caseRevision and invalidates older decisions; acceptance is not semantic certification."),
         tool(submit_rule_decision, SubmitDecisionArgs, "submit_rule_decision",
-             "Submit supported findings for one pinned rule at current revisions. Evaluate the complete pinned predicate (ALL/ANY), including material scope and exceptions; NOT_ESTABLISHED is not a counterfact. APPLICABLE needs every criterion and consistent compliance. The API validates pins, references and revisions without choosing the conclusion."),
+             "Submit supported findings for one pinned rule at current revisions. Evaluate the complete pinned predicate (ALL/ANY), including material scope and exceptions; NOT_ESTABLISHED is not a counterfact. APPLICABLE needs every criterion and consistent compliance. The API validates pins, references and revisions without choosing the conclusion. "
+             # The transport example prevents prose applicability and bare IDs from consuming a repair turn.
+             "Use the JSON shapes below and substitute accepted IDs and actual findings. For facts use type "
+             "CONFIRMED_FACT with the factId in id. On INVALID_TOOL_ARGUMENTS, correct the payload using the "
+             "same accepted inputs when only the shape is wrong. "
+             + DECISION_ARGUMENTS_EXAMPLE),
         tool(open_human_request, OpenHumanRequestArgs, "open_human_request",
              "Ask for a material missing fact after investigating sources and accepted facts. Anchor it to a criterion or legal element, using customer-safe wording and no requested legal verdict. The governed request pauses natively; explicit source sharing needs server validation."),
         tool(open_human_requests_batch, OpenHumanRequestsBatchArgs, "open_human_requests_batch",
