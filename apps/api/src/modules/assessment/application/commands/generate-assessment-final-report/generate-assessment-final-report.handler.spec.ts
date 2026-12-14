@@ -8,6 +8,7 @@ import {
   RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_CRITERION_OUTCOMES,
   RULE_DECISION_REFERENCE_TYPES,
+  assessmentEventSchema,
   ruleDecisionSchema,
 } from "@lcsp/contracts/assessment";
 import {
@@ -460,12 +461,30 @@ function buildTestHarness(
     ),
   } as unknown as AssessmentCompletionGate;
 
-  const appendEvent = jest.fn<AssessmentEventAppender["appendInTx"]>(() =>
-    Promise.resolve({
-      eventId: randomUUID(),
-      sequence: 1,
-      threadId: randomUUID(),
-    }),
+  let sequenceCounter = 0;
+  const threadId = randomUUID();
+  const appendEvent = jest.fn<AssessmentEventAppender["appendInTx"]>(
+    (_tx, input) => {
+      sequenceCounter += 1;
+      const eventId = input.eventId ?? randomUUID();
+      // Enforce canonical ARTIFACT_CHANGED transition rules identically to AssessmentEventAppender.
+      assessmentEventSchema.parse({
+        eventId,
+        assessmentId: input.assessmentId,
+        threadId,
+        sequence: sequenceCounter,
+        timestamp: new Date().toISOString(),
+        eventType: input.eventType,
+        actorType: input.actorType,
+        payload: input.payload,
+        ...(input.executionId ? { executionId: input.executionId } : {}),
+      });
+      return Promise.resolve({
+        eventId,
+        sequence: sequenceCounter,
+        threadId,
+      });
+    },
   );
 
   const events = {
@@ -513,7 +532,8 @@ describe("GenerateAssessmentFinalReportHandler", () => {
       kind: ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT,
       lifecycleState: ArtifactLifecycleState.ACTIVE,
     });
-    expect(harness.appendEvent).toHaveBeenCalledWith(
+    expect(harness.appendEvent).toHaveBeenNthCalledWith(
+      1,
       expect.anything(),
       expect.objectContaining({
         eventType: AGENTIC_ASSESSMENT_EVENT_TYPES.ARTIFACT_CHANGED,
@@ -521,6 +541,19 @@ describe("GenerateAssessmentFinalReportHandler", () => {
         payload: expect.objectContaining({
           artifactId: result.artifactId,
           fromState: null,
+          toState: ArtifactLifecycleState.BUILDING,
+        }),
+      }),
+    );
+    expect(harness.appendEvent).toHaveBeenNthCalledWith(
+      2,
+      expect.anything(),
+      expect.objectContaining({
+        eventType: AGENTIC_ASSESSMENT_EVENT_TYPES.ARTIFACT_CHANGED,
+        actorType: ASSESSMENT_EVENT_ACTOR_TYPES.API,
+        payload: expect.objectContaining({
+          artifactId: result.artifactId,
+          fromState: ArtifactLifecycleState.BUILDING,
           toState: ArtifactLifecycleState.ACTIVE,
         }),
       }),
@@ -563,12 +596,35 @@ describe("GenerateAssessmentFinalReportHandler", () => {
       artifactId: result.artifactId,
       lifecycleState: ArtifactLifecycleState.ACTIVE,
     });
-    expect(harness.appendEvent).toHaveBeenCalledWith(
+    expect(harness.appendEvent).toHaveBeenNthCalledWith(
+      1,
+      expect.anything(),
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          artifactId: priorArtifactId,
+          fromState: ArtifactLifecycleState.ACTIVE,
+          toState: ArtifactLifecycleState.SUPERSEDED,
+        }),
+      }),
+    );
+    expect(harness.appendEvent).toHaveBeenNthCalledWith(
+      2,
       expect.anything(),
       expect.objectContaining({
         payload: expect.objectContaining({
           artifactId: result.artifactId,
-          fromState: ArtifactLifecycleState.ACTIVE,
+          fromState: null,
+          toState: ArtifactLifecycleState.BUILDING,
+        }),
+      }),
+    );
+    expect(harness.appendEvent).toHaveBeenNthCalledWith(
+      3,
+      expect.anything(),
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          artifactId: result.artifactId,
+          fromState: ArtifactLifecycleState.BUILDING,
           toState: ArtifactLifecycleState.ACTIVE,
         }),
       }),
@@ -611,12 +667,25 @@ describe("GenerateAssessmentFinalReportHandler", () => {
       artifactId: result.artifactId,
       lifecycleState: ArtifactLifecycleState.ACTIVE,
     });
-    expect(harness.appendEvent).toHaveBeenCalledWith(
+    expect(harness.appendEvent).toHaveBeenCalledTimes(2);
+    expect(harness.appendEvent).toHaveBeenNthCalledWith(
+      1,
       expect.anything(),
       expect.objectContaining({
         payload: expect.objectContaining({
           artifactId: result.artifactId,
-          fromState: ArtifactLifecycleState.INVALID,
+          fromState: null,
+          toState: ArtifactLifecycleState.BUILDING,
+        }),
+      }),
+    );
+    expect(harness.appendEvent).toHaveBeenNthCalledWith(
+      2,
+      expect.anything(),
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          artifactId: result.artifactId,
+          fromState: ArtifactLifecycleState.BUILDING,
           toState: ArtifactLifecycleState.ACTIVE,
         }),
       }),
