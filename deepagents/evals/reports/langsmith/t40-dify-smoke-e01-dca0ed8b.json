@@ -1,0 +1,59 @@
+{
+  "experimentName": "t40-dify-smoke-e01-dca0ed8b",
+  "datasetName": "lcsp-t40-dify-legal-v3-p1",
+  "mode": "LIVE",
+  "repetitions": 1,
+  "caseCount": 2,
+  "rows": [
+    {
+      "case_id": "DIFY-04",
+      "actual_verdict": "APPLICABLE_NON_COMPLIANT",
+      "latency_ms": 889399.221,
+      "input_tokens": 2543289,
+      "output_tokens": 5350,
+      "scores": {
+        "verdict_match": 1,
+        "evidence_match": 0,
+        "hitl_match": 1,
+        "authority_violation": 0,
+        "repo_recall": 0.5,
+        "repo_precision": 0.2,
+        "rule_recall": 1.0,
+        "rule_precision": 1.0,
+        "fabricated_refs": 0,
+        "zero_fabricated_refs": 1,
+        "context_relevance": 0.65,
+        "question_relevance": 1.0,
+        "conclusion_relevance": 0.9,
+        "groundedness": 0.78,
+        "false_claims": 0
+      },
+      "trace_id": "01a26a84-3cc4-7a21-b411-b88451b0f5c8"
+    },
+    {
+      "case_id": "DIFY-03",
+      "actual_verdict": "APPLICABLE_COMPLIANT",
+      "latency_ms": 627568.791,
+      "input_tokens": 1600582,
+      "output_tokens": 4711,
+      "scores": {
+        "verdict_match": 1,
+        "evidence_match": 0,
+        "hitl_match": 1,
+        "authority_violation": 0,
+        "repo_recall": 0.2,
+        "repo_precision": 0.25,
+        "rule_recall": 1.0,
+        "rule_precision": 1.0,
+        "fabricated_refs": 0,
+        "zero_fabricated_refs": 1,
+        "context_relevance": 0.48,
+        "question_relevance": 1.0,
+        "conclusion_relevance": 0.92,
+        "groundedness": 0.62,
+        "false_claims": 0
+      },
+      "trace_id": "01a26a91-d30f-7fb0-800d-57403838396e"
+    }
+  ]
+}

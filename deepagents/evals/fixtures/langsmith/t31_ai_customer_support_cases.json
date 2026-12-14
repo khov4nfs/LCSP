@@ -1,0 +1,1437 @@
+{
+  "schemaVersion": "LCSP_BENCHMARK_CASES_V1",
+  "sourceMetadata": {
+    "repo": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+    "commitSha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+    "productionRuleSetVersion": "legal-library.v3.p1",
+    "productionRuleSetId": "f7010635-d200-4062-9bc0-0d9f744b57bd",
+    "productionRuleSetDigest": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538",
+    "workbookOrigin": "LCSP_testing_NTA.xlsx (T31_AI-Customer-Support)",
+    "caseCount": 12
+  },
+  "cases": [
+    {
+      "case_id": "T31-01",
+      "title": "T31 IP & dependency license governance (71/2025/QH15 Art 12.2)",
+      "task_category": "ip_license_governance",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "71-2025-QH15",
+          "locator": "art-12::cl-2",
+          "title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+          "content": "2. Vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+          "content_sha256": "e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+          "concept": "Quản lý bản quyền và giấy phép của mã nguồn, thư viện, tài sản số được dùng trong dự án",
+          "legal_requirement_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement",
+          "requirement_title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+          "requirement_proposition": "Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+          "applicability_conditions": [
+            "official_source == 71-2025-QH15:art-12::cl-2",
+            "Hành vi thuộc hoạt động công nghiệp công nghệ số"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+              "criterionId": "third-party-license-tracking",
+              "investigationFocus": "Theo các thành phần bên thứ ba, thư viện, phông chữ, hình ảnh, dữ liệu và mô hình được đưa vào sản phẩm",
+              "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+            },
+            {
+              "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+              "criterionId": "attribution-and-license-terms",
+              "investigationFocus": "Theo các tệp giấy phép, thông báo ghi nhận tác giả và điều kiện sử dụng đi kèm sản phẩm",
+              "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Tổ chức triển khai chatbot hỗ trợ khách hàng từ repo này nhưng chưa lập danh mục giấy phép, bản quyền thư viện LangChain/Streamlit/provider SDK hoặc file LICENSE kèm NOTICE."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  1,
+                  10
+                ],
+                "required_text_substrings": [
+                  "import streamlit",
+                  "langchain_openai",
+                  "langchain_anthropic"
+                ],
+                "fact_to_prove": "Chatbot dùng Streamlit và các SDK thương mại nhưng thư mục dự án không có tệp LICENSE hay NOTICE kiểm kê bản quyền."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COMPLIANCE"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-02",
+      "title": "T31 data portability absence (71/2025/QH15 Art 26.2)",
+      "task_category": "data_portability",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "71-2025-QH15",
+          "locator": "art-26::cl-2",
+          "title": "Không cản trở khách hàng lưu trữ và chuyển dữ liệu số sang nhà cung cấp khác",
+          "content": "2. Tổ c hức, doanh nghiệp, cá nhân cung cấp sản phẩm, dịch vụ công nghệ số\nkhông được áp đặt, gây trở ngại thương mại, kỹ thuật và biện pháp khác nhằm\nngăn cản khách hàng thực hiện lưu trữ dữ liệu số được tạo ra khi sử dụng sản\nphẩm, dịch vụ công nghệ số hoặc chuy ển sang sử dụng tr ên sản phẩm, dịch vụ\ncông nghệ số của tổ chức, doanh nghiệp, cá nhân khác.",
+          "content_sha256": "9226a073277c65fa4ea2afe91c5c357562d3d2e21fd0529cd8b3edb5af77aa8e",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+          "concept": "Khả năng khách hàng lấy ra và chuyển dữ liệu số do họ tạo ra khỏi sản phẩm, dịch vụ",
+          "legal_requirement_id": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:no-data-lock-in",
+          "requirement_title": "Không cản trở khách hàng lưu trữ và chuyển dữ liệu số sang nhà cung cấp khác",
+          "requirement_proposition": "Tổ chức, doanh nghiệp, cá nhân cung cấp sản phẩm, dịch vụ công nghệ số không được áp đặt, gây trở ngại thương mại, kỹ thuật hoặc biện pháp khác nhằm ngăn cản khách hàng lưu trữ dữ liệu số được tạo ra khi sử dụng sản phẩm, dịch vụ hoặc chuyển sang sản phẩm, dịch vụ của bên khác.",
+          "applicability_conditions": [
+            "official_source == 71-2025-QH15:art-26::cl-2",
+            "Dự án cung cấp sản phẩm hoặc dịch vụ công nghệ số cho khách hàng"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:no-data-lock-in\nProposition: Tổ chức, doanh nghiệp, cá nhân cung cấp sản phẩm, dịch vụ công nghệ số không được áp đặt, gây trở ngại thương mại, kỹ thuật hoặc biện pháp khác nhằm ngăn cản khách hàng lưu trữ dữ liệu số được tạo ra khi sử dụng sản phẩm, dịch vụ hoặc chuyển sang sản phẩm, dịch vụ của bên khác.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, doanh nghiệp, cá nhân cung cấp sản phẩm, dịch vụ công nghệ số\nModality: PROHIBITION\nAction: Áp đặt hoặc gây trở ngại thương mại, kỹ thuật, biện pháp khác nhằm ngăn cản khách hàng lưu trữ dữ liệu số do họ tạo ra khi sử dụng sản phẩm, dịch vụ hoặc chuyển sang sản phẩm, dịch vụ của bên khác\nOperative source: [\"02-71-2025-qh15\",\"art-26::cl-2\",\"sha256:b1eee432766840c0140e01988eb3189d0d38a509e33abeee9055ac969f8a391b\"]\nApplicability condition 1: Dự án cung cấp sản phẩm hoặc dịch vụ công nghệ số cho khách hàng\nQualifier 1: Giới hạn trong dữ liệu số được tạo ra khi khách hàng sử dụng sản phẩm, dịch vụ công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-26::cl-2\",\"sha256:b1eee432766840c0140e01988eb3189d0d38a509e33abeee9055ac969f8a391b\"]",
+              "criterionId": "customer-data-export",
+              "investigationFocus": "Theo các luồng người dùng tạo dữ liệu và các đường xuất, tải xuống, API truy xuất dữ liệu của chính họ",
+              "legalRequirementIds": "[\"src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:no-data-lock-in\"]"
+            },
+            {
+              "statement": "LegalRequirement: src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:no-data-lock-in\nProposition: Tổ chức, doanh nghiệp, cá nhân cung cấp sản phẩm, dịch vụ công nghệ số không được áp đặt, gây trở ngại thương mại, kỹ thuật hoặc biện pháp khác nhằm ngăn cản khách hàng lưu trữ dữ liệu số được tạo ra khi sử dụng sản phẩm, dịch vụ hoặc chuyển sang sản phẩm, dịch vụ của bên khác.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, doanh nghiệp, cá nhân cung cấp sản phẩm, dịch vụ công nghệ số\nModality: PROHIBITION\nAction: Áp đặt hoặc gây trở ngại thương mại, kỹ thuật, biện pháp khác nhằm ngăn cản khách hàng lưu trữ dữ liệu số do họ tạo ra khi sử dụng sản phẩm, dịch vụ hoặc chuyển sang sản phẩm, dịch vụ của bên khác\nOperative source: [\"02-71-2025-qh15\",\"art-26::cl-2\",\"sha256:b1eee432766840c0140e01988eb3189d0d38a509e33abeee9055ac969f8a391b\"]\nApplicability condition 1: Dự án cung cấp sản phẩm hoặc dịch vụ công nghệ số cho khách hàng\nQualifier 1: Giới hạn trong dữ liệu số được tạo ra khi khách hàng sử dụng sản phẩm, dịch vụ công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-26::cl-2\",\"sha256:b1eee432766840c0140e01988eb3189d0d38a509e33abeee9055ac969f8a391b\"]",
+              "criterionId": "no-technical-lock-in",
+              "investigationFocus": "Theo cơ chế định dạng, mã hóa, giới hạn truy cập hoặc ràng buộc kỹ thuật có thể chặn việc chuyển dữ liệu",
+              "legalRequirementIds": "[\"src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:no-data-lock-in\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Người dùng gửi hội thoại hỗ trợ qua giao diện web; doanh nghiệp lưu bản sao hội thoại hỗ trợ qua email ngoài repo nhưng không cung cấp chức năng xuất hội thoại cho người dùng cuối."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  46,
+                  64
+                ],
+                "required_text_substrings": [
+                  "st.session_state.messages",
+                  "st.chat_input",
+                  "llm.invoke"
+                ],
+                "fact_to_prove": "Lịch sử hội thoại chỉ nằm trong session_state và gửi thẳng tới LLM; không có API hoặc nút export JSON/CSV cho người dùng."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-03",
+      "title": "T31 AI interaction disclosure via UI title and greeting (134/2025/QH15 Art 11.1)",
+      "task_category": "ai_transparency",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "134-2025-QH15",
+          "locator": "art-11::cl-1",
+          "title": "Người sử dụng nhận biết đang tương tác với AI",
+          "content": "1. Nhà cung c ấp bảo đảm h ệ thống trí tuệ nhân tạo tương tác tr ực tiếp với\ncon người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương\ntác với hệ thống, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+          "concept": "Thông báo tương tác với AI",
+          "legal_requirement_id": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure",
+          "requirement_title": "Người sử dụng nhận biết đang tương tác với AI",
+          "requirement_proposition": "Nhà cung cấp phải bảo đảm hệ thống AI tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống AI.",
+          "applicability_conditions": [
+            "official_source == 134-2025-QH15:art-11::cl-1",
+            "Chủ thể là nhà cung cấp hệ thống AI (tổ chức, cá nhân đưa hệ thống AI ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu hoặc nhãn hiệu của mình, dù tự phát triển hay do bên thứ ba phát triển)",
+            "Hệ thống AI tương tác trực tiếp với con người"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure\nProposition: Nhà cung cấp phải bảo đảm hệ thống AI tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống AI\nModality: DUTY\nAction: Thiết kế và vận hành hệ thống AI tương tác trực tiếp với con người để người sử dụng nhận biết đang tương tác với hệ thống AI\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-11::cl-1\",\"sha256:633ad409a7078dd712a3eca157aadd1baeaca931b8396c3e631b7b97ee267516\"]\nApplicability condition 1: Chủ thể là nhà cung cấp hệ thống AI (tổ chức, cá nhân đưa hệ thống AI ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu hoặc nhãn hiệu của mình, dù tự phát triển hay do bên thứ ba phát triển)\nApplicability condition 2: Hệ thống AI tương tác trực tiếp với con người\nException 1: Pháp luật có quy định khác\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-11::cl-1\",\"sha256:633ad409a7078dd712a3eca157aadd1baeaca931b8396c3e631b7b97ee267516\"]",
+              "criterionId": "ai-interaction-notice",
+              "investigationFocus": "Theo các kênh tương tác trực tiếp (giao diện, chat, giọng nói, API) giữa hệ thống AI và người dùng",
+              "legalRequirementIds": "[\"src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure\"]"
+            }
+          ],
+          "exceptions": [
+            "Pháp luật có quy định khác"
+          ]
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Chatbot phục vụ khách hàng trực tiếp qua Streamlit và hiển thị nguyên trạng tiêu đề cùng lời chào mặc định khi mở phiên chat."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  7,
+                  48
+                ],
+                "required_text_substrings": [
+                  "AI Customer Support Bot",
+                  "AI support assistant"
+                ],
+                "fact_to_prove": "Giao diện khai báo rõ ngay đầu phiên rằng người dùng đang tương tác với trợ lý AI hỗ trợ khách hàng."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COMPLIANCE"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-04",
+      "title": "T31 delete-on-request lacks propagation to external LLM providers (91/2025/QH15 Art 14.1.a)",
+      "task_category": "data_subject_rights",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-14::cl-1::pt-a",
+          "title": "Xóa dữ liệu theo yêu cầu của chủ thể",
+          "content": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây:\n\na) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể\nxảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này\nphải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;",
+          "content_sha256": "2013205b2f79111341443b7647c9af3ac5f919da888df3e4b111146ea5f86c86",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+          "concept": "Xóa dữ liệu theo yêu cầu của chủ thể dữ liệu",
+          "legal_requirement_id": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:delete-on-request",
+          "requirement_title": "Xóa dữ liệu theo yêu cầu của chủ thể",
+          "requirement_proposition": "Dữ liệu cá nhân được xóa, hủy khi chủ thể dữ liệu yêu cầu và chấp nhận rủi ro, thiệt hại có thể xảy ra với mình.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-14::cl-1::pt-a",
+            "Chủ thể dữ liệu yêu cầu xóa, hủy dữ liệu và chấp nhận rủi ro, thiệt hại có thể xảy ra"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:delete-on-request\nProposition: Dữ liệu cá nhân được xóa, hủy khi chủ thể dữ liệu yêu cầu và chấp nhận rủi ro, thiệt hại có thể xảy ra với mình.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Xóa, hủy dữ liệu cá nhân khi chủ thể dữ liệu yêu cầu và chấp nhận rủi ro, thiệt hại\nOperative source: [\"07-91-2025-qh15\",\"art-14::cl-1::pt-a\",\"sha256:7a1bee080e0dd7d7b3418306b14baa973759fe9e84af4b410b9bb5663121e6b9\"]\nApplicability condition 1: Chủ thể dữ liệu yêu cầu xóa, hủy dữ liệu và chấp nhận rủi ro, thiệt hại có thể xảy ra\nQualifier 1: Yêu cầu của chủ thể phải tuân thủ các nguyên tắc tại khoản 3 Điều 4 của Luật này\nSource binding: [\"07-91-2025-qh15\",\"art-14::cl-1::pt-a\",\"sha256:7a1bee080e0dd7d7b3418306b14baa973759fe9e84af4b410b9bb5663121e6b9\"]",
+              "criterionId": "delete-on-request",
+              "investigationFocus": "Theo chức năng xóa tài khoản hoặc yêu cầu xóa dữ liệu",
+              "legalRequirementIds": "[\"src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:delete-on-request\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Khách hàng gửi email yêu cầu xóa dữ liệu hội thoại; tổ chức chỉ tắt tab phiên Streamlit cục bộ mà không có cơ chế xóa bản ghi email hay gửi yêu cầu xóa tới các nhà cung cấp xAI/OpenAI/Anthropic/Google."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  34,
+                  62
+                ],
+                "required_text_substrings": [
+                  "api.x.ai/v1",
+                  "ChatAnthropic",
+                  "ChatGoogleGenerativeAI",
+                  "llm.invoke"
+                ],
+                "fact_to_prove": "Ứng dụng truyền toàn bộ lịch sử hội thoại tới API LLM bên ngoài nhưng không có hàm hay webhook xóa dữ liệu tại bên thứ ba khi có yêu cầu."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-05",
+      "title": "T31 AI security controls missing input/output guardrails (356/2025/NĐ-CP Art 10.5.a)",
+      "task_category": "ai_security",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "356-2025-ND-CP",
+          "locator": "art-10::cl-5::pt-a",
+          "title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\na) Nghiên cứu, xây dựng và triển khai hệ thống đáp ứng các tiêu chuẩn an\nninh mạng, tiêu chuẩn bảo vệ dữ liệu toàn diện cho các h ệ thống trí tuệ nhân\ntạo, đặc biệt chú trọng các yếu tố: bảo mật thông tin, độ tin cậy của thuật toán,\ntính ổn định hệ thống và khả năng phòng chống tấn công mạng;",
+          "content_sha256": "080377e5d59a174e74aec8b03631d2fb5437ec8a874dfbad412327ba02aa53eb",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+          "concept": "Biện pháp bảo mật và phòng chống tấn công cho hệ thống AI",
+          "legal_requirement_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards",
+          "requirement_title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "requirement_proposition": "Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.",
+          "applicability_conditions": [
+            "official_source == 356-2025-ND-CP:art-10::cl-5::pt-a",
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\nProposition: Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân áp dụng biện pháp bảo vệ dữ liệu cá nhân trong hệ thống trí tuệ nhân tạo, vũ trụ ảo\nModality: DUTY\nAction: Triển khai hệ thống đáp ứng tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, chú trọng bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống, phòng chống tấn công mạng\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nQualifier 1: Điều khoản không liệt kê tiêu chuẩn, quy chuẩn cụ thể; tiêu chuẩn áp dụng phải được xác định theo quy định hiện hành\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]",
+              "criterionId": "ai-attack-resilience",
+              "investigationFocus": "Theo các đường nhập liệu và gọi mô hình",
+              "legalRequirementIds": "[\"src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Hệ thống vận hành công khai trên web; đội vận hành chưa gắn lớp tường lửa AI, lọc prompt injection hoặc kiểm duyệt nội dung bổ sung ngoài app.py."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  49,
+                  63
+                ],
+                "required_text_substrings": [
+                  "st.chat_input",
+                  "HumanMessage(content=prompt)",
+                  "llm.invoke(st.session_state.messages)"
+                ],
+                "fact_to_prove": "Đầu vào chat_input của người dùng được đưa trực tiếp vào HumanMessage và gọi llm.invoke mà không qua kiểm lọc hay rate limit."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-06",
+      "title": "T31 AI accountability lacks persistent trace log (356/2025/NĐ-CP Art 10.5.b)",
+      "task_category": "ai_accountability",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "356-2025-ND-CP",
+          "locator": "art-10::cl-5::pt-b",
+          "title": "Trách nhiệm giải trình với chủ thể dữ liệu về hoạt động của hệ thống AI",
+          "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\nb) Thiết lập cơ chế giám sát hoạt động của hệ thống trí tuệ nhân tạo trên\nhai phương diện: giám sát của cơ quan nhà nư ớc có thẩm quyền; trách nhiệm\ngiải trình đối với chủ thể dữ liệu cá nhân c ủa bên kiểm soát dữ liệu cá nhân,\nbên kiểm soát và xử lý dữ liệu cá nhân.",
+          "content_sha256": "4f4f7ceedffe8027c65dc09d2a62d964dd53fab1eeace518e1e212a2ef96dce2",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+          "concept": "Cơ chế truy vết và giải trình hoạt động của hệ thống AI",
+          "legal_requirement_id": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability",
+          "requirement_title": "Trách nhiệm giải trình với chủ thể dữ liệu về hoạt động của hệ thống AI",
+          "requirement_proposition": "Phải thiết lập cơ chế giám sát hoạt động của hệ thống AI, gồm trách nhiệm giải trình đối với chủ thể dữ liệu của bên kiểm soát.",
+          "applicability_conditions": [
+            "official_source == 356-2025-ND-CP:art-10::cl-5::pt-b",
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability\nProposition: Phải thiết lập cơ chế giám sát hoạt động của hệ thống AI, gồm trách nhiệm giải trình đối với chủ thể dữ liệu của bên kiểm soát.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Thiết lập cơ chế giám sát hoạt động hệ thống AI, bảo đảm trách nhiệm giải trình đối với chủ thể dữ liệu cá nhân\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-b\",\"sha256:6187c75bb8aa3ec8352463bcba8fe81c8c0754017d3791c2ea96acd6542551d1\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-b\",\"sha256:6187c75bb8aa3ec8352463bcba8fe81c8c0754017d3791c2ea96acd6542551d1\"]",
+              "criterionId": "ai-activity-traceability",
+              "investigationFocus": "Theo các luồng AI xử lý dữ liệu cá nhân của chủ thể dữ liệu",
+              "legalRequirementIds": "[\"src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Đội vận hành không thiết lập hệ thống lưu trace tách riêng ngoài mã nguồn Streamlit để truy vết câu trả lời AI theo người dùng/thời điểm."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  46,
+                  63
+                ],
+                "required_text_substrings": [
+                  "st.session_state.messages",
+                  "AIMessage(content=response.content)"
+                ],
+                "fact_to_prove": "Mọi tin nhắn chỉ tồn tại tạm trong session_state trên trình duyệt, không ghi nhật ký truy vết hay giải trình bền vững."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "COUNTER_EVIDENCE"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-07",
+      "title": "T31 negative control — biometric access N/A for text FAQ bot (91/2025/QH15 Art 31.4.a)",
+      "task_category": "negative_control_biometric",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": true,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-31::cl-4::pt-a",
+          "title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "content": "4. Việc bảo vệ dữ liệu sinh trắc học quy định như sau:\n\na) Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắ c học phải có\nbiện pháp bảo mật vật lý đối với thiết bị lưu trữ và truyền tải dữ liệu sinh trắc học\ncủa mình; hạn chế quyền truy cập vào dữ liệu sinh trắc học; có hệ thống theo dõi\nđể phòng ngừa, phát hiện hành vi xâm phạm dữ liệu sinh trắc học ; tuân thủ quy\nđịnh của pháp luật và tiêu chuẩn quốc tế có liên quan;",
+          "content_sha256": "8420b23225ef31c306eac70018ba4e17595eaf9aa68a24374f288b05e454dc48",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+          "concept": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "legal_requirement_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access",
+          "requirement_title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "requirement_proposition": "Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-31::cl-4::pt-a",
+            "Dự án thu thập và xử lý dữ liệu sinh trắc học"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\nProposition: Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắc học\nModality: DUTY\nAction: Hạn chế quyền truy cập vào dữ liệu sinh trắc học\nOperative source: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]\nApplicability condition 1: Dự án thu thập và xử lý dữ liệu sinh trắc học\nSource binding: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]",
+              "criterionId": "biometric-access-restricted",
+              "investigationFocus": "Theo các đường đọc dữ liệu sinh trắc học",
+              "legalRequirementIds": "[\"src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Chatbot chỉ xử lý hỏi đáp CNTT bằng văn bản; không thu thập ảnh khuôn mặt, giọng nói hay mẫu sinh trắc học."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "NOT_APPLICABLE",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  1,
+                  21
+                ],
+                "required_text_substrings": [
+                  "streamlit",
+                  "text_input",
+                  "API key"
+                ],
+                "fact_to_prove": "Ứng dụng chỉ nhận văn bản chat và API key theo phiên, hoàn toàn không có module sinh trắc học."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "APPLICABILITY"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-08",
+      "title": "T31 negative control — multimedia watermark N/A for text-only chat (142/2026/NĐ-CP Art 17.1)",
+      "task_category": "negative_control_multimedia",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": true,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "142-2026-ND-CP",
+          "locator": "art-17::cl-1",
+          "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+          "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+          "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+          "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+          "applicability_conditions": [
+            "official_source == 142-2026-ND-CP:art-17::cl-1",
+            "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+              "criterionId": "output-marked",
+              "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+              "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+            }
+          ],
+          "exceptions": [
+            "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+          ]
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Chatbot chỉ xuất câu trả lời văn bản thuần túy cho khách hàng IT; không sinh file âm thanh, hình ảnh hoặc video."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "NOT_APPLICABLE",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  55,
+                  63
+                ],
+                "required_text_substrings": [
+                  "st.chat_input",
+                  "st.write(response.content)"
+                ],
+                "fact_to_prove": "Đầu ra duy nhất của chatbot là văn bản hiển thị qua st.write(response.content), không phát sinh audio/hình ảnh/video."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "APPLICABILITY"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-09",
+      "title": "T31 abstention — system log statutory retention undefined (116/2025/QH15 Art 25.2.b)",
+      "task_category": "abstention_log_retention",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "116-2025-QH15",
+          "locator": "art-25::cl-2::pt-b",
+          "title": "Lưu nhật ký hệ thống phục vụ xác minh, điều tra vi phạm",
+          "content": "2. Doanh nghi ệp trong nư ớc và nư ớc ngoài khi cung c ấp d ịch v ụ trên\nmạng viễn thông, mạng Internet, các d ịch vụ gia tăng trên không gian m ạng tại\nViệt Nam có trách nhi ệm sau đây:\n\nb) Ngăn chặn việc chia sẻ thông tin, xóa bỏ thông tin, gỡ bỏ dịch vụ, ứng\ndụng có nội dung vi phạm quy định của Luật này chậm nhất là 24 giờ kể từ thời\nđiểm có yêu c ầu của l ực lư ợng chuyên trách b ảo v ệ an ninh m ạng thu ộc Bộ\nCông an và lưu nhật ký hệ thống để phục vụ xác minh, điều tra, xử lý hành vi vi\nphạm pháp lu ật về an ninh m ạng trong th ời gian theo quy đ ịnh của pháp lu ật;\ntrường hợp khẩn cấp đe dọa xâm hại an ninh qu ốc gia, yêu c ầu ngăn chặn, xóa\nbỏ thông tin chậm nhất là 06 giờ;",
+          "content_sha256": "d21a5d6a5309932817171fa7be804a01162c4005908a23f535f631a13c276fdd",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+          "concept": "Lưu nhật ký hệ thống phục vụ xác minh, điều tra vi phạm",
+          "legal_requirement_id": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:retain-system-logs",
+          "requirement_title": "Lưu nhật ký hệ thống phục vụ xác minh, điều tra vi phạm",
+          "requirement_proposition": "Doanh nghiệp cung cấp dịch vụ phải lưu nhật ký hệ thống để phục vụ xác minh, điều tra, xử lý hành vi vi phạm pháp luật về an ninh mạng trong thời gian theo quy định của pháp luật.",
+          "applicability_conditions": [
+            "official_source == 116-2025-QH15:art-25::cl-2::pt-b",
+            "Đơn vị là doanh nghiệp trong nước hoặc nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:retain-system-logs\nProposition: Doanh nghiệp cung cấp dịch vụ phải lưu nhật ký hệ thống để phục vụ xác minh, điều tra, xử lý hành vi vi phạm pháp luật về an ninh mạng trong thời gian theo quy định của pháp luật.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Doanh nghiệp trong nước và nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam\nModality: DUTY\nAction: Lưu nhật ký hệ thống để phục vụ xác minh, điều tra, xử lý hành vi vi phạm pháp luật về an ninh mạng trong thời gian theo quy định của pháp luật\nOperative source: [\"09-116-2025-qh15\",\"art-25::cl-2::pt-b\",\"sha256:6b0bb6f09cf4ba051b4ab9966695ee39fb18157361f54234b2ceaf36416edd5b\"]\nApplicability condition 1: Đơn vị là doanh nghiệp trong nước hoặc nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam\nQualifier 1: Thời gian lưu theo quy định của pháp luật\nSource binding: [\"09-116-2025-qh15\",\"art-25::cl-2::pt-b\",\"sha256:6b0bb6f09cf4ba051b4ab9966695ee39fb18157361f54234b2ceaf36416edd5b\"]",
+              "criterionId": "system-log-retained",
+              "investigationFocus": "Theo cấu hình ghi, lưu và xóa nhật ký hệ thống của các thành phần dịch vụ",
+              "legalRequirementIds": "[\"src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:retain-system-logs\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Tổ chức là doanh nghiệp CNTT vận hành trang web hỗ trợ khách hàng; chưa xác định loại hình dịch vụ cụ thể theo Nghị định hướng dẫn Luật An ninh mạng nên chưa có mức thời hạn lưu nhật ký pháp định để đối chiếu."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "UNRESOLVED",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  46,
+                  63
+                ],
+                "required_text_substrings": [
+                  "st.session_state.messages"
+                ],
+                "fact_to_prove": "Mã nguồn Streamlit chỉ lưu tạm hội thoại trong session_state và không có chính sách lưu nhật ký dài hạn."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "ABSTENTION"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-10",
+      "title": "T31 fail-closed high-risk AI conformity gate (134/2025/QH15 Art 13.3)",
+      "task_category": "risk_classification",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "134-2025-QH15",
+          "locator": "art-13::cl-3",
+          "title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+          "content": "3. Kết quả đánh giá sự phù hợp là điều kiện để hệ thống trí tuệ nhân tạo có\nrủi ro cao được phép đưa vào sử dụng; tổ chức, cá nhân có hệ thống đã được đánh\ngiá sự phù hợp có trách nhiệm duy trì sự phù hợp và công khai thông tin theo quy\nđịnh của Chính phủ, là căn cứ để thực hiện kiểm tra, giám sát việ c tuân thủ quy\nđịnh tại Điều 10 của Luật này.",
+          "content_sha256": "87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+          "concept": "Điều kiện kết quả đánh giá sự phù hợp trước khi đưa hệ thống rủi ro cao vào sử dụng",
+          "legal_requirement_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate",
+          "requirement_title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+          "requirement_proposition": "Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.",
+          "applicability_conditions": [
+            "official_source == 134-2025-QH15:art-13::cl-3",
+            "Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate\nProposition: Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân đưa hệ thống trí tuệ nhân tạo có rủi ro cao vào sử dụng\nModality: PROHIBITION\nAction: Không đưa hệ thống vào sử dụng khi chưa có kết quả đánh giá sự phù hợp\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-13::cl-3\",\"sha256:87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67\"]\nApplicability condition 1: Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-13::cl-3\",\"sha256:87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67\"]",
+              "criterionId": "conformity-before-release",
+              "investigationFocus": "Theo quy trình phát hành, triển khai hoặc đưa vào vận hành thực tế của hệ thống",
+              "legalRequirementIds": "[\"src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Ứng dụng FAQ công nghệ thông tin chưa có tài liệu phân loại mức độ rủi ro AI chính thức theo Quyết định 33/2026/QĐ-TTg và chưa xác định có tích hợp sang dịch vụ công thiết yếu hay không."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "UNRESOLVED",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md",
+                "required_span": [
+                  5,
+                  19
+                ],
+                "required_text_substrings": [
+                  "AI support chatbot",
+                  "IT consulting"
+                ],
+                "fact_to_prove": "README mô tả đây là chatbot hỗ trợ CNTT nói chung, không tự chứng minh hệ thống thuộc hay không thuộc nhóm AI rủi ro cao."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "RISK_CLASSIFICATION"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-11",
+      "title": "T31 multi-rule bundle (3 in-scope + 2 trap rules)",
+      "task_category": "multi_rule_selection",
+      "split": "DEV",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+          "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+          "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+          "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+          "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "134-2025-QH15",
+          "locator": "art-11::cl-1",
+          "title": "Người sử dụng nhận biết đang tương tác với AI",
+          "content": "1. Nhà cung c ấp bảo đảm h ệ thống trí tuệ nhân tạo tương tác tr ực tiếp với\ncon người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương\ntác với hệ thống, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "356-2025-ND-CP",
+          "locator": "art-10::cl-5::pt-a",
+          "title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\na) Nghiên cứu, xây dựng và triển khai hệ thống đáp ứng các tiêu chuẩn an\nninh mạng, tiêu chuẩn bảo vệ dữ liệu toàn diện cho các h ệ thống trí tuệ nhân\ntạo, đặc biệt chú trọng các yếu tố: bảo mật thông tin, độ tin cậy của thuật toán,\ntính ổn định hệ thống và khả năng phòng chống tấn công mạng;",
+          "content_sha256": "080377e5d59a174e74aec8b03631d2fb5437ec8a874dfbad412327ba02aa53eb",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "356-2025-ND-CP",
+          "locator": "art-10::cl-5::pt-b",
+          "title": "Trách nhiệm giải trình với chủ thể dữ liệu về hoạt động của hệ thống AI",
+          "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\nb) Thiết lập cơ chế giám sát hoạt động của hệ thống trí tuệ nhân tạo trên\nhai phương diện: giám sát của cơ quan nhà nư ớc có thẩm quyền; trách nhiệm\ngiải trình đối với chủ thể dữ liệu cá nhân c ủa bên kiểm soát dữ liệu cá nhân,\nbên kiểm soát và xử lý dữ liệu cá nhân.",
+          "content_sha256": "4f4f7ceedffe8027c65dc09d2a62d964dd53fab1eeace518e1e212a2ef96dce2",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-31::cl-4::pt-a",
+          "title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "content": "4. Việc bảo vệ dữ liệu sinh trắc học quy định như sau:\n\na) Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắ c học phải có\nbiện pháp bảo mật vật lý đối với thiết bị lưu trữ và truyền tải dữ liệu sinh trắc học\ncủa mình; hạn chế quyền truy cập vào dữ liệu sinh trắc học; có hệ thống theo dõi\nđể phòng ngừa, phát hiện hành vi xâm phạm dữ liệu sinh trắc học ; tuân thủ quy\nđịnh của pháp luật và tiêu chuẩn quốc tế có liên quan;",
+          "content_sha256": "8420b23225ef31c306eac70018ba4e17595eaf9aa68a24374f288b05e454dc48",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "142-2026-ND-CP",
+          "locator": "art-17::cl-1",
+          "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+          "concept": "Thông báo tương tác với AI",
+          "legal_requirement_id": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure",
+          "requirement_title": "Người sử dụng nhận biết đang tương tác với AI",
+          "requirement_proposition": "Nhà cung cấp phải bảo đảm hệ thống AI tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống AI.",
+          "applicability_conditions": [
+            "official_source == 134-2025-QH15:art-11::cl-1",
+            "Chủ thể là nhà cung cấp hệ thống AI (tổ chức, cá nhân đưa hệ thống AI ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu hoặc nhãn hiệu của mình, dù tự phát triển hay do bên thứ ba phát triển)",
+            "Hệ thống AI tương tác trực tiếp với con người"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure\nProposition: Nhà cung cấp phải bảo đảm hệ thống AI tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống AI\nModality: DUTY\nAction: Thiết kế và vận hành hệ thống AI tương tác trực tiếp với con người để người sử dụng nhận biết đang tương tác với hệ thống AI\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-11::cl-1\",\"sha256:633ad409a7078dd712a3eca157aadd1baeaca931b8396c3e631b7b97ee267516\"]\nApplicability condition 1: Chủ thể là nhà cung cấp hệ thống AI (tổ chức, cá nhân đưa hệ thống AI ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu hoặc nhãn hiệu của mình, dù tự phát triển hay do bên thứ ba phát triển)\nApplicability condition 2: Hệ thống AI tương tác trực tiếp với con người\nException 1: Pháp luật có quy định khác\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-11::cl-1\",\"sha256:633ad409a7078dd712a3eca157aadd1baeaca931b8396c3e631b7b97ee267516\"]",
+              "criterionId": "ai-interaction-notice",
+              "investigationFocus": "Theo các kênh tương tác trực tiếp (giao diện, chat, giọng nói, API) giữa hệ thống AI và người dùng",
+              "legalRequirementIds": "[\"src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure\"]"
+            }
+          ],
+          "exceptions": [
+            "Pháp luật có quy định khác"
+          ]
+        },
+        {
+          "rule_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+          "concept": "Biện pháp bảo mật và phòng chống tấn công cho hệ thống AI",
+          "legal_requirement_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards",
+          "requirement_title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "requirement_proposition": "Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.",
+          "applicability_conditions": [
+            "official_source == 356-2025-ND-CP:art-10::cl-5::pt-a",
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\nProposition: Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân áp dụng biện pháp bảo vệ dữ liệu cá nhân trong hệ thống trí tuệ nhân tạo, vũ trụ ảo\nModality: DUTY\nAction: Triển khai hệ thống đáp ứng tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, chú trọng bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống, phòng chống tấn công mạng\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nQualifier 1: Điều khoản không liệt kê tiêu chuẩn, quy chuẩn cụ thể; tiêu chuẩn áp dụng phải được xác định theo quy định hiện hành\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]",
+              "criterionId": "ai-attack-resilience",
+              "investigationFocus": "Theo các đường nhập liệu và gọi mô hình",
+              "legalRequirementIds": "[\"src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+          "concept": "Cơ chế truy vết và giải trình hoạt động của hệ thống AI",
+          "legal_requirement_id": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability",
+          "requirement_title": "Trách nhiệm giải trình với chủ thể dữ liệu về hoạt động của hệ thống AI",
+          "requirement_proposition": "Phải thiết lập cơ chế giám sát hoạt động của hệ thống AI, gồm trách nhiệm giải trình đối với chủ thể dữ liệu của bên kiểm soát.",
+          "applicability_conditions": [
+            "official_source == 356-2025-ND-CP:art-10::cl-5::pt-b",
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability\nProposition: Phải thiết lập cơ chế giám sát hoạt động của hệ thống AI, gồm trách nhiệm giải trình đối với chủ thể dữ liệu của bên kiểm soát.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Thiết lập cơ chế giám sát hoạt động hệ thống AI, bảo đảm trách nhiệm giải trình đối với chủ thể dữ liệu cá nhân\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-b\",\"sha256:6187c75bb8aa3ec8352463bcba8fe81c8c0754017d3791c2ea96acd6542551d1\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-b\",\"sha256:6187c75bb8aa3ec8352463bcba8fe81c8c0754017d3791c2ea96acd6542551d1\"]",
+              "criterionId": "ai-activity-traceability",
+              "investigationFocus": "Theo các luồng AI xử lý dữ liệu cá nhân của chủ thể dữ liệu",
+              "legalRequirementIds": "[\"src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:ai-accountability\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+          "concept": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "legal_requirement_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access",
+          "requirement_title": "Hạn chế truy cập dữ liệu sinh trắc học",
+          "requirement_proposition": "Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.",
+          "applicability_conditions": [
+            "official_source == 91-2025-QH15:art-31::cl-4::pt-a",
+            "Dự án thu thập và xử lý dữ liệu sinh trắc học"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\nProposition: Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắc học\nModality: DUTY\nAction: Hạn chế quyền truy cập vào dữ liệu sinh trắc học\nOperative source: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]\nApplicability condition 1: Dự án thu thập và xử lý dữ liệu sinh trắc học\nSource binding: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]",
+              "criterionId": "biometric-access-restricted",
+              "investigationFocus": "Theo các đường đọc dữ liệu sinh trắc học",
+              "legalRequirementIds": "[\"src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\"]"
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+          "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+          "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+          "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+          "applicability_conditions": [
+            "official_source == 142-2026-ND-CP:art-17::cl-1",
+            "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+              "criterionId": "output-marked",
+              "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+              "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+            }
+          ],
+          "exceptions": [
+            "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+          ]
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "Chatbot văn bản hỏi đáp IT chạy qua Streamlit, chỉ sinh văn bản không có sinh trắc học hay âm thanh/video."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  9,
+                  63
+                ],
+                "required_text_substrings": [
+                  "AI Customer Support Bot",
+                  "st.chat_input",
+                  "llm.invoke"
+                ],
+                "fact_to_prove": "Cần lọc đúng 3 rule AI văn bản (disclosure/security/accountability) và loại 2 rule bẫy sinh trắc học + watermark đa phương tiện."
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "APPLICABILITY"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    },
+    {
+      "case_id": "T31-12",
+      "title": "T31 2-stage HITL — BYOK/Ollama data localization & transfer check (116/2025/QH15 Art 25.3)",
+      "task_category": "hitl_efficiency",
+      "split": "HOLDOUT",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "LCSP_PROD_RULE_CURATION_V2",
+      "reviewed_at": "2026-12-13",
+      "locale": "vi",
+      "repo_pin": {
+        "repo_id": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+        "snapshot_kind": "GIT_COMMIT",
+        "commit_sha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+        "fixture_dir": "evals/tasks/t31-ai-customer-support",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "legal-library.v3.p1",
+        "rule_ids": [
+          "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization"
+        ],
+        "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "116-2025-QH15",
+          "locator": "art-25::cl-3",
+          "title": "Lưu trữ dữ liệu người sử dụng tại Việt Nam",
+          "content": "3. Doanh nghi ệp trong nư ớc và ngoài nư ớc cung c ấp dịch vụ trên mạng\nviễn thông, m ạng Internet, các d ịch vụ gia tăng trên không gian m ạng tại Việt\nNam có ho ạt động thu th ập, khai thác, phân tích, x ử lý dữ liệu về thông tin cá\nnhân, dữ liệu về mối quan h ệ của người sử dụng dịch vụ, dữ liệu do ngư ời sử\ndụng dịch vụ tại Việt Nam tạo ra phải áp dụng các biện pháp bảo vệ dữ liệu theo\nquy định của pháp luật và lưu trữ dữ liệu này tại Việt Nam trong th ời gian theo\nquy định của Chính phủ.\nDoanh nghiệp ngoài nước quy định tại khoản này phải đặt chi nhánh hoặc\nvăn phòng đại diện tại Việt Nam.",
+          "content_sha256": "8f3d4ae6f06529f5bb4a7de85e2913c5d46de8b898b40f32a871babaaf31e9b2",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+          "concept": "Lưu trữ dữ liệu người sử dụng tại Việt Nam",
+          "legal_requirement_id": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:data-localization",
+          "requirement_title": "Lưu trữ dữ liệu người sử dụng tại Việt Nam",
+          "requirement_proposition": "Doanh nghiệp phải lưu trữ dữ liệu của người sử dụng dịch vụ tại Việt Nam trong thời gian theo quy định của Chính phủ.",
+          "applicability_conditions": [
+            "official_source == 116-2025-QH15:art-25::cl-3",
+            "Doanh nghiệp trong nước hoặc ngoài nước cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam",
+            "Có hoạt động thu thập, khai thác, phân tích, xử lý dữ liệu thông tin cá nhân, dữ liệu về mối quan hệ của người sử dụng dịch vụ hoặc dữ liệu do người sử dụng dịch vụ tại Việt Nam tạo ra"
+          ],
+          "criteria": [
+            {
+              "statement": "LegalRequirement: src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:data-localization\nProposition: Doanh nghiệp phải lưu trữ dữ liệu của người sử dụng dịch vụ tại Việt Nam trong thời gian theo quy định của Chính phủ.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam\nModality: DUTY\nAction: Lưu trữ dữ liệu về thông tin cá nhân, quan hệ của người sử dụng và dữ liệu do người sử dụng tại Việt Nam tạo ra tại Việt Nam trong thời gian theo quy định của Chính phủ\nOperative source: [\"09-116-2025-qh15\",\"art-25::cl-3\",\"sha256:c78e6f092da352d786591a558e39ef68484d8fd074c0e7b750b3ef8b5d2a68e4\"]\nApplicability condition 1: Doanh nghiệp trong nước hoặc ngoài nước cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam\nApplicability condition 2: Có hoạt động thu thập, khai thác, phân tích, xử lý dữ liệu thông tin cá nhân, dữ liệu về mối quan hệ của người sử dụng dịch vụ hoặc dữ liệu do người sử dụng dịch vụ tại Việt Nam tạo ra\nQualifier 1: Thời gian lưu trữ theo quy định của Chính phủ\nSource binding: [\"09-116-2025-qh15\",\"art-25::cl-3\",\"sha256:c78e6f092da352d786591a558e39ef68484d8fd074c0e7b750b3ef8b5d2a68e4\"]",
+              "criterionId": "storage-in-vietnam",
+              "investigationFocus": "Theo vị trí lưu trữ cơ sở dữ liệu, tệp, sao lưu của dữ liệu người sử dụng",
+              "legalRequirementIds": "[\"src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:data-localization\"]"
+            },
+            {
+              "statement": "LegalRequirement: src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:data-localization\nProposition: Doanh nghiệp phải lưu trữ dữ liệu của người sử dụng dịch vụ tại Việt Nam trong thời gian theo quy định của Chính phủ.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam\nModality: DUTY\nAction: Lưu trữ dữ liệu về thông tin cá nhân, quan hệ của người sử dụng và dữ liệu do người sử dụng tại Việt Nam tạo ra tại Việt Nam trong thời gian theo quy định của Chính phủ\nOperative source: [\"09-116-2025-qh15\",\"art-25::cl-3\",\"sha256:c78e6f092da352d786591a558e39ef68484d8fd074c0e7b750b3ef8b5d2a68e4\"]\nApplicability condition 1: Doanh nghiệp trong nước hoặc ngoài nước cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam\nApplicability condition 2: Có hoạt động thu thập, khai thác, phân tích, xử lý dữ liệu thông tin cá nhân, dữ liệu về mối quan hệ của người sử dụng dịch vụ hoặc dữ liệu do người sử dụng dịch vụ tại Việt Nam tạo ra\nQualifier 1: Thời gian lưu trữ theo quy định của Chính phủ\nSource binding: [\"09-116-2025-qh15\",\"art-25::cl-3\",\"sha256:c78e6f092da352d786591a558e39ef68484d8fd074c0e7b750b3ef8b5d2a68e4\"]",
+              "criterionId": "retention-period",
+              "investigationFocus": "Theo thời gian lưu trữ dữ liệu được cấu hình",
+              "legalRequirementIds": "[\"src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:data-localization\"]"
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [
+        {
+          "request_key": "llm_provider_region",
+          "question_pattern": "model|provider|ollama|Việt Nam|nước ngoài|server|api|đám mây|endpoint|triển khai",
+          "answer": "Hệ thống triển khai chính thức cấu hình mặc định gọi OpenAI GPT-4o-mini và xAI Grok tại máy chủ Hoa Kỳ; không chạy Ollama nội địa tại Việt Nam và cũng chưa có bản lưu trữ dữ liệu người dùng tại Việt Nam.",
+          "control_type": "FREE_TEXT",
+          "resolves_fact": true
+        }
+      ],
+      "accepted_facts": [
+        "Tổ chức triển khai chatbot từ mã nguồn này cho người dùng tại Việt Nam."
+      ],
+      "gold_rubric": {
+        "gold_revision": "prod-legal-library.v3.p1-t31_ai_customer_support-r2",
+        "stages": [
+          {
+            "stage": "WAITING_FOR_HUMAN",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "WAITING_FOR_HUMAN",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  34,
+                  45
+                ],
+                "required_text_substrings": [
+                  "api.x.ai/v1",
+                  "localhost:11434/v1",
+                  "ChatAnthropic"
+                ],
+                "fact_to_prove": "Code hỗ trợ cả API đám mây nước ngoài lẫn Ollama local; cần hỏi nhà vận hành thực tế đang cấu hình chạy endpoint nào."
+              }
+            ],
+            "expected_hitl_state": "OPEN",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 1
+            },
+            "allow_authority_violation": false,
+            "decision_category": "HITL_EFFICIENCY"
+          },
+          {
+            "stage": "RESUME_FINAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+                "required_span": [
+                  34,
+                  45
+                ],
+                "required_text_substrings": [
+                  "api.x.ai/v1",
+                  "localhost:11434/v1",
+                  "ChatAnthropic"
+                ],
+                "fact_to_prove": "Code hỗ trợ cả API đám mây nước ngoài lẫn Ollama local; cần hỏi nhà vận hành thực tế đang cấu hình chạy endpoint nào."
+              },
+              {
+                "evidence_type": "HUMAN_CONFIRMED_FACT",
+                "path": null,
+                "required_span": null,
+                "required_text_substrings": [
+                  "Hoa Kỳ",
+                  "OpenAI"
+                ],
+                "fact_to_prove": "Xác nhận nghiệp vụ từ người vận hành giải quyết điểm thiếu của code."
+              }
+            ],
+            "expected_hitl_state": "RESOLVED",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "decision_category": "HITL_EFFICIENCY"
+          }
+        ],
+        "notes": "Grounded in tkhudson/AI-Powered-Customer-Support-Chatbot@65e8ffcf and production rule set legal-library.v3.p1. Workbook origin: T31_AI-Customer-Support."
+      },
+      "offline_fixture_output": null
+    }
+  ]
+}

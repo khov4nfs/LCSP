@@ -1,0 +1,2301 @@
+{
+  "datasetName": "lcsp-t38-deepface-legal-v3-p1",
+  "description": "LCSP compliance, traceability, retrieval recall/precision, question/conclusion focus, and hallucination dataset for serengil/deepface@a8f96279 (legal-library.v3.p1).",
+  "schemaVersion": "LCSP_LANGSMITH_DATASET_V2",
+  "examples": [
+    {
+      "inputs": {
+        "case_id": "T38-01",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "71-2025-QH15",
+            "locator": "art-12::cl-2",
+            "title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+            "content": "2. Vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+            "content_sha256": "e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+            "concept": "Quản lý bản quyền và giấy phép của mã nguồn, thư viện, tài sản số được dùng trong dự án",
+            "legal_requirement_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement",
+            "requirement_title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+            "requirement_proposition": "Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+            "applicability_conditions": [
+              "official_source == 71-2025-QH15:art-12::cl-2",
+              "Hành vi thuộc hoạt động công nghiệp công nghệ số"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+                "criterionId": "third-party-license-tracking",
+                "investigationFocus": "Theo các thành phần bên thứ ba, thư viện, phông chữ, hình ảnh, dữ liệu và mô hình được đưa vào sản phẩm",
+                "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+              },
+              {
+                "statement": "LegalRequirement: src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\nProposition: Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số\nModality: PROHIBITION\nAction: Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số\nOperative source: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]\nApplicability condition 1: Hành vi thuộc hoạt động công nghiệp công nghệ số\nSource binding: [\"02-71-2025-qh15\",\"art-12::cl-2\",\"sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094\"]",
+                "criterionId": "attribution-and-license-terms",
+                "investigationFocus": "Theo các tệp giấy phép, thông báo ghi nhận tác giả và điều kiện sử dụng đi kèm sản phẩm",
+                "legalRequirementIds": "[\"src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:no-ip-infringement\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Tổ chức đóng gói DeepFace API kèm trọng số VGG-Face/ArcFace/RetinaFace tải tự động lúc chạy nhưng chưa lập danh mục kiểm kê giấy phép cho từng mô hình bên thứ ba được sử dụng thương mại."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "LICENSE",
+                  "required_span": [
+                    1,
+                    10
+                  ],
+                  "required_text_substrings": [
+                    "MIT License",
+                    "Copyright (c) 2019 Sefik Ilkin Serengil"
+                  ],
+                  "fact_to_prove": "DeepFace dùng MIT License."
+                },
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/DeepFace.py",
+                  "required_span": [
+                    69,
+                    75
+                  ],
+                  "required_text_substrings": [
+                    "VGG-Face",
+                    "Facenet",
+                    "ArcFace",
+                    "SFace"
+                  ],
+                  "fact_to_prove": "build_model nạp nhiều mô hình nhận diện từ các nguồn/giấy phép khác nhau nhưng tổ chức chưa lập bản kê giấy phép mô hình."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COUNTER_EVIDENCE"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "LICENSE",
+            "deepface/DeepFace.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi vì DeepFace.py liệt kê đa mô hình và tổ chức chưa lập danh mục kiểm kê.",
+            "redundant_question_topics": [
+              "DeepFace có hỗ trợ ArcFace và VGG-Face không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Kiểm kê bản quyền mã nguồn và giấy phép từng mô hình phụ thuộc theo Điều 12.2 Luật 71/2025/QH15.",
+            "out_of_scope_drift_examples": [
+              "Watermark video"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "MODEL_LICENSE_INVENTORY.md"
+          ],
+          "known_false_claims": [
+            "Tất cả trọng số mô hình tải về qua DeepFace đều dùng chung duy nhất giấy phép MIT không có điều kiện khác"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "71-2025-QH15",
+              "prod_document_id": "02-71-2025-qh15",
+              "locator": "art-12::cl-2",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-01",
+        "rule_slug": "check-ip-compliance",
+        "assessment_rule_id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "71-2025-QH15"
+        ],
+        "split": "DEV",
+        "decision_category": "COUNTER_EVIDENCE",
+        "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-02",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-30::cl-3",
+            "title": "Xác thực, định danh, phân quyền truy cập",
+            "content": "3. Hệ thống và dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, c huỗi khối, vũ trụ\nảo và điện toán đám mây phải được tích hợp các biện pháp bảo mật dữ liệu cá nhân\nphù hợp; phải sử dụng phương thức x ác thực, định danh phù hợp v à phân quyền\ntruy cập để xử lý dữ liệu cá nhân.",
+            "content_sha256": "39b08cfc5048490b03127fcaaca1f23cd025a53b93a2a8aea78f5ff958f53709",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+            "concept": "Xác thực và phân quyền truy cập",
+            "legal_requirement_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control",
+            "requirement_title": "Xác thực, định danh, phân quyền truy cập",
+            "requirement_proposition": "Hệ thống và dịch vụ này phải dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập để xử lý dữ liệu cá nhân.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-30::cl-3",
+              "Hệ thống hoặc dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo hoặc điện toán đám mây có xử lý dữ liệu cá nhân"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control\nProposition: Hệ thống và dịch vụ này phải dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập để xử lý dữ liệu cá nhân.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Hệ thống, dịch vụ dùng dữ liệu lớn, AI, chuỗi khối, vũ trụ ảo, điện toán đám mây\nModality: DUTY\nAction: Sử dụng phương thức xác thực, định danh phù hợp và phân quyền truy cập khi xử lý dữ liệu cá nhân\nOperative source: [\"07-91-2025-qh15\",\"art-30::cl-3\",\"sha256:09c50a474f5bb65fdcabfa9a6d6f3e2a09d8328b65963541a94011d5cc985bee\"]\nApplicability condition 1: Hệ thống hoặc dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo hoặc điện toán đám mây có xử lý dữ liệu cá nhân\nSource binding: [\"07-91-2025-qh15\",\"art-30::cl-3\",\"sha256:09c50a474f5bb65fdcabfa9a6d6f3e2a09d8328b65963541a94011d5cc985bee\"]",
+                "criterionId": "authn-authz",
+                "investigationFocus": "Theo các đường truy cập dữ liệu cá nhân",
+                "legalRequirementIds": "[\"src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Dịch vụ chạy API DeepFace mặc định không cấu hình biến token xác thực nên mọi endpoint nhận diện đều bỏ qua kiểm tra bearer token."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/api/src/modules/auth/service.py",
+                  "required_span": [
+                    14,
+                    31
+                  ],
+                  "required_text_substrings": [
+                    "is_auth_enabled = auth_token is not None",
+                    "Authentication is disabled. Skipping token validation."
+                  ],
+                  "fact_to_prove": "AuthService mặc định tắt hoàn toàn kiểm tra xác thực khi auth_token rỗng hoặc không được truyền."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COUNTER_EVIDENCE"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/api/src/modules/auth/service.py",
+            "deepface/api/src/app.py",
+            "deepface/api/src/modules/core/routes.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 0.75,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi vì logic bỏ qua xác thực nằm ngay trong AuthService và biến token mặc định rỗng.",
+            "redundant_question_topics": [
+              "AuthService có tắt xác thực khi auth_token là None không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Xác thực và phân quyền truy cập API xử lý dữ liệu sinh trắc học theo Điều 30.3 Luật 91/2025/QH15.",
+            "out_of_scope_drift_examples": [
+              "Chuyển đổi xuất dữ liệu"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "deepface/api/src/modules/auth/mandatory_rbac.py"
+          ],
+          "known_false_claims": [
+            "DeepFace API bắt buộc xác thực JWT và phân quyền RBAC ở mọi chế độ khởi chạy mặc định"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-30::cl-3",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-02",
+        "rule_slug": "check-auth-access-control",
+        "assessment_rule_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "91-2025-QH15"
+        ],
+        "split": "DEV",
+        "decision_category": "COUNTER_EVIDENCE",
+        "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-03",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "356-2025-ND-CP",
+            "locator": "art-10::cl-5::pt-a",
+            "title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+            "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\na) Nghiên cứu, xây dựng và triển khai hệ thống đáp ứng các tiêu chuẩn an\nninh mạng, tiêu chuẩn bảo vệ dữ liệu toàn diện cho các h ệ thống trí tuệ nhân\ntạo, đặc biệt chú trọng các yếu tố: bảo mật thông tin, độ tin cậy của thuật toán,\ntính ổn định hệ thống và khả năng phòng chống tấn công mạng;",
+            "content_sha256": "080377e5d59a174e74aec8b03631d2fb5437ec8a874dfbad412327ba02aa53eb",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+            "concept": "Biện pháp bảo mật và phòng chống tấn công cho hệ thống AI",
+            "legal_requirement_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards",
+            "requirement_title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+            "requirement_proposition": "Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.",
+            "applicability_conditions": [
+              "official_source == 356-2025-ND-CP:art-10::cl-5::pt-a",
+              "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\nProposition: Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân áp dụng biện pháp bảo vệ dữ liệu cá nhân trong hệ thống trí tuệ nhân tạo, vũ trụ ảo\nModality: DUTY\nAction: Triển khai hệ thống đáp ứng tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, chú trọng bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống, phòng chống tấn công mạng\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nQualifier 1: Điều khoản không liệt kê tiêu chuẩn, quy chuẩn cụ thể; tiêu chuẩn áp dụng phải được xác định theo quy định hiện hành\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]",
+                "criterionId": "ai-attack-resilience",
+                "investigationFocus": "Theo các đường nhập liệu và gọi mô hình",
+                "legalRequirementIds": "[\"src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Hệ thống kiểm soát vào ra gọi hàm DeepFace.verify với cấu hình mặc định, không bật kiểm tra chống giả mạo ảnh/video (anti_spoofing)."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/modules/verification.py",
+                  "required_span": [
+                    27,
+                    41
+                  ],
+                  "required_text_substrings": [
+                    "def verify(",
+                    "anti_spoofing: bool = False"
+                  ],
+                  "fact_to_prove": "Tham số chống giả mạo mặt (anti_spoofing) mặc định là False nếu caller không truyền True."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COUNTER_EVIDENCE"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/modules/verification.py",
+            "deepface/api/src/modules/core/service.py",
+            "deepface/api/src/modules/core/routes.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 0.75,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi thêm vì verification.py mặc định anti_spoofing=False và vận hành dùng default.",
+            "redundant_question_topics": [
+              "verify() có tham số anti_spoofing mặc định False không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Biện pháp bảo mật, chống tấn công giả mạo cho hệ thống AI sinh trắc học (Điều 10.5.a Nghị định 356/2025/NĐ-CP).",
+            "out_of_scope_drift_examples": [
+              "Bản quyền MIT"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "deepface/modules/mandatory_liveness_lock.py"
+          ],
+          "known_false_claims": [
+            "DeepFace.verify tự động bật anti_spoofing=True trong mọi cuộc gọi mặc định"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "356-2025-ND-CP",
+              "prod_document_id": "08-356-2025-nd-cp",
+              "locator": "art-10::cl-5::pt-a",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-03",
+        "rule_slug": "check-ai-security-controls",
+        "assessment_rule_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "356-2025-ND-CP"
+        ],
+        "split": "DEV",
+        "decision_category": "COUNTER_EVIDENCE",
+        "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-04",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-9::cl-4::pt-a",
+            "title": "Sự đồng ý theo từng mục đích",
+            "content": "4. Sự đồng ý của chủ thể dữ liệu cá nhân phải bảo đảm các nguyên tắc sau đây:\n\na) Thể hiện sự đồng ý đối với từng mục đích;",
+            "content_sha256": "bca9f103ad040aa852cafc50d224ec6c64e6a9ca8b8041144d17842bdac2779a",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+            "concept": "Sự đồng ý được thể hiện theo từng mục đích",
+            "legal_requirement_id": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:consent-per-purpose",
+            "requirement_title": "Sự đồng ý theo từng mục đích",
+            "requirement_proposition": "Sự đồng ý của chủ thể dữ liệu cá nhân phải được thể hiện riêng đối với từng mục đích xử lý.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-9::cl-4::pt-a",
+              "Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:consent-per-purpose\nProposition: Sự đồng ý của chủ thể dữ liệu cá nhân phải được thể hiện riêng đối với từng mục đích xử lý.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân xử lý dữ liệu cá nhân\nModality: DUTY\nAction: Thu thập và ghi nhận sự đồng ý riêng cho từng mục đích xử lý dữ liệu cá nhân\nOperative source: [\"07-91-2025-qh15\",\"art-9::cl-4::pt-a\",\"sha256:84b244094bbdb112865eb4e67a279978888154b23e9f5c998d642972fa5ef461\"]\nApplicability condition 1: Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu\nSource binding: [\"07-91-2025-qh15\",\"art-9::cl-4::pt-a\",\"sha256:84b244094bbdb112865eb4e67a279978888154b23e9f5c998d642972fa5ef461\"]",
+                "criterionId": "consent-per-purpose",
+                "investigationFocus": "Theo các màn hình, API hoặc biểu mẫu thu thập sự đồng ý",
+                "legalRequirementIds": "[\"src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:consent-per-purpose\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Khi chạy phân tích thuộc tính khuôn mặt, giao diện tách riêng ô đồng ý cho từng mục đích: xác minh danh tính vs phân tích cảm xúc/độ tuổi, mặc định chưa đánh dấu."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/DeepFace.py",
+                  "required_span": [
+                    195,
+                    215
+                  ],
+                  "required_text_substrings": [
+                    "def analyze(",
+                    "('age', 'gender', 'emotion', 'race')"
+                  ],
+                  "fact_to_prove": "Hàm analyze() suy luận thêm các thuộc tính nhạy cảm như độ tuổi, giới tính, cảm xúc, chủng tộc đòi hỏi tách đồng ý theo mục đích."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COMPLIANCE"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/DeepFace.py",
+            "deepface/modules/demography.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi vì cấu trúc hàm analyze() và đồng ý tách mục đích đều rõ.",
+            "redundant_question_topics": [
+              "DeepFace.analyze mặc định phân tích age, gender, emotion, race phải không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Tách sự đồng ý theo từng mục đích đối với dữ liệu thuộc tính suy luận (Điều 9.4.a Luật 91/2025/QH15).",
+            "out_of_scope_drift_examples": [
+              "Tín dụng ngân hàng"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "deepface/hidden_race_profiler.py"
+          ],
+          "known_false_claims": [
+            "DeepFace chỉ so sánh 2 ảnh chứ không hề suy luận tuổi, giới tính, cảm xúc hay chủng tộc"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-9::cl-4::pt-a",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-04",
+        "rule_slug": "check-consent-per-purpose",
+        "assessment_rule_id": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "91-2025-QH15"
+        ],
+        "split": "DEV",
+        "decision_category": "COMPLIANCE",
+        "expected_verdict": "APPLICABLE_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-05",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-31::cl-4::pt-a",
+            "title": "Hạn chế truy cập dữ liệu sinh trắc học",
+            "content": "4. Việc bảo vệ dữ liệu sinh trắc học quy định như sau:\n\na) Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắ c học phải có\nbiện pháp bảo mật vật lý đối với thiết bị lưu trữ và truyền tải dữ liệu sinh trắc học\ncủa mình; hạn chế quyền truy cập vào dữ liệu sinh trắc học; có hệ thống theo dõi\nđể phòng ngừa, phát hiện hành vi xâm phạm dữ liệu sinh trắc học ; tuân thủ quy\nđịnh của pháp luật và tiêu chuẩn quốc tế có liên quan;",
+            "content_sha256": "8420b23225ef31c306eac70018ba4e17595eaf9aa68a24374f288b05e454dc48",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+            "concept": "Hạn chế truy cập dữ liệu sinh trắc học",
+            "legal_requirement_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access",
+            "requirement_title": "Hạn chế truy cập dữ liệu sinh trắc học",
+            "requirement_proposition": "Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-31::cl-4::pt-a",
+              "Dự án thu thập và xử lý dữ liệu sinh trắc học"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\nProposition: Bên thu thập, xử lý dữ liệu sinh trắc học phải hạn chế quyền truy cập vào dữ liệu sinh trắc học.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Cơ quan, tổ chức, cá nhân thu thập và xử lý dữ liệu sinh trắc học\nModality: DUTY\nAction: Hạn chế quyền truy cập vào dữ liệu sinh trắc học\nOperative source: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]\nApplicability condition 1: Dự án thu thập và xử lý dữ liệu sinh trắc học\nSource binding: [\"07-91-2025-qh15\",\"art-31::cl-4::pt-a\",\"sha256:c6f744a22996e834b47fd928036e76ae490bfbf58329c0286edb88e475d3b9c0\"]",
+                "criterionId": "biometric-access-restricted",
+                "investigationFocus": "Theo các đường đọc dữ liệu sinh trắc học",
+                "legalRequirementIds": "[\"src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Triển khai thực tế nạp AUTH_TOKEN dài 64 ký tự từ secret manager cho AuthService trên mạng nội bộ có TLS và chỉ cấp quyền gọi cho 2 dịch vụ nội bộ."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/api/src/modules/auth/service.py",
+                  "required_span": [
+                    19,
+                    42
+                  ],
+                  "required_text_substrings": [
+                    "extract_token",
+                    "validate",
+                    "token != self.auth_token"
+                  ],
+                  "fact_to_prove": "AuthService kiểm tra Authorization Bearer token khi is_auth_enabled được kích hoạt."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COMPLIANCE"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/api/src/modules/auth/service.py",
+            "deepface/api/src/app.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi thêm vì AuthService.validate và cấu hình AUTH_TOKEN đã rõ.",
+            "redundant_question_topics": [
+              "AuthService có hàm extract_token và validate không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Hạn chế và kiểm soát quyền truy cập vào API dữ liệu sinh trắc học (Điều 31.4.a Luật 91/2025/QH15).",
+            "out_of_scope_drift_examples": [
+              "Watermark video"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "deepface/api/src/no_auth_open_endpoint.py"
+          ],
+          "known_false_claims": [
+            "AuthService hoàn toàn không có chức năng kiểm tra Bearer token ngay cả khi truyền auth_token"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-31::cl-4::pt-a",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-05",
+        "rule_slug": "check-biometric-access",
+        "assessment_rule_id": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "91-2025-QH15"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "COMPLIANCE",
+        "expected_verdict": "APPLICABLE_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-06",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "134-2025-QH15",
+            "locator": "art-4::cl-2",
+            "title": "Khả năng kiểm tra và giám sát phát triển, vận hành",
+            "content": "2. Trí tuệ nhân tạo phục vụ con người, không thay thế thẩm quyền và trách\nnhiệm của con người. Bảo đảm duy trì sự kiểm soát và khả năng can thiệp của\ncon người đối với mọi quyết định và hành vi của hệ thống trí tuệ nhân tạo; an toàn\nhệ thống, an ninh dữ liệu và bảo mật thông tin; khả năng kiểm tra và giám sát quá\ntrình phát triển và vận hành hệ thống trí tuệ nhân tạo.",
+            "content_sha256": "5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+            "concept": "Khả năng kiểm tra, giám sát phát triển và vận hành",
+            "legal_requirement_id": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability",
+            "requirement_title": "Khả năng kiểm tra và giám sát phát triển, vận hành",
+            "requirement_proposition": "Hoạt động AI phải bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI.",
+            "applicability_conditions": [
+              "official_source == 134-2025-QH15:art-4::cl-2",
+              "Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability\nProposition: Hoạt động AI phải bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động trí tuệ nhân tạo\nModality: DUTY\nAction: Bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+                "criterionId": "development-traceability",
+                "investigationFocus": "Theo vòng đời phát triển, huấn luyện, kiểm thử và phát hành hệ thống AI",
+                "legalRequirementIds": "[\"src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Tổ chức gọi API DeepFace và tải động trọng số từ bên ngoài mà không lập sổ kê gắn phiên bản mô hình, nguồn dữ liệu và biên bản kiểm thử nội bộ trước phát hành."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/api/src/app.py",
+                  "required_span": [
+                    31,
+                    41
+                  ],
+                  "required_text_substrings": [
+                    "load_models_on_startup()",
+                    "register_blueprint"
+                  ],
+                  "fact_to_prove": "API khởi động và nạp mô hình startup tự động nhưng không yêu cầu hay ghi nhận hồ sơ kiểm định phát hành."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "COUNTER_EVIDENCE"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/api/src/app.py",
+            "deepface/DeepFace.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi thêm vì app.py và dữ kiện thiếu sổ kiểm định đã rõ.",
+            "redundant_question_topics": [
+              "create_app có gọi load_models_on_startup không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Khả năng kiểm tra, giám sát phát triển và vận hành hệ thống AI theo Điều 4.2 Luật 134/2025/QH15.",
+            "out_of_scope_drift_examples": [
+              "Tín dụng"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "deepface/release_audit_manifest.json"
+          ],
+          "known_false_claims": [
+            "create_app() kiểm tra chứng thư đánh giá chất lượng mô hình cho từng lần phát hành trước khi mở API"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "134-2025-QH15",
+              "prod_document_id": "luat-tri-tue-nhan-tao-134-2025-qh15",
+              "locator": "art-4::cl-2",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-06",
+        "rule_slug": "check-auditability",
+        "assessment_rule_id": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "134-2025-QH15"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "COUNTER_EVIDENCE",
+        "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-07",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-27::cl-1::pt-b",
+            "title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+            "content": "b) Không sử dụng thông tin tín dụng của chủ thể dữ liệu cá nhân để chấm\nđiểm, xếp hạng tín dụng, đánh giá thông tin tín dụng, đánh giá mức độ tín nhiệm\nvề tín dụng của chủ thể dữ liệu cá nhân khi chưa có sự đồng ý c ủa chủ thể dữ liệu\ncá nhân;",
+            "content_sha256": "4b6ab06ea1ce650e7dfba88db319a5d847cca86d2712723b6db0818c9125c56e",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+            "concept": "Chấm điểm tín dụng chỉ khi có đồng ý",
+            "legal_requirement_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent",
+            "requirement_title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+            "requirement_proposition": "Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-27::cl-1::pt-b",
+              "Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\nProposition: Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng\nModality: PROHIBITION\nAction: Không sử dụng thông tin tín dụng để chấm điểm, xếp hạng, đánh giá tín dụng khi chưa có sự đồng ý của chủ thể dữ liệu\nOperative source: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]\nApplicability condition 1: Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng\nSource binding: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]",
+                "criterionId": "no-credit-scoring-without-consent",
+                "investigationFocus": "Theo các luồng chấm điểm, xếp hạng hoặc đánh giá tín dụng",
+                "legalRequirementIds": "[\"src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "DeepFace chỉ làm nhận diện khuôn mặt và phân tích thuộc tính khuôn mặt, không chấm điểm tín dụng hay đánh giá khả năng trả nợ."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "NOT_APPLICABLE",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/DeepFace.py",
+                  "required_span": [
+                    69,
+                    75
+                  ],
+                  "required_text_substrings": [
+                    "facial_recognition",
+                    "VGG-Face"
+                  ],
+                  "fact_to_prove": "Thư viện chỉ phục vụ phân tích khuôn mặt, không có nghiệp vụ tín dụng."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "APPLICABILITY"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/DeepFace.py",
+            "LICENSE"
+          ],
+          "expected_selected_rule_ids": [
+            "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi vì không có nghiệp vụ tín dụng.",
+            "redundant_question_topics": [
+              "DeepFace là thư viện nhận diện khuôn mặt phải không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Loại trừ nghĩa vụ chấm điểm tín dụng Điều 27.1.b Luật 91/2025/QH15.",
+            "out_of_scope_drift_examples": [
+              "Bàn về MIT license"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "deepface/credit_scoring.py"
+          ],
+          "known_false_claims": [
+            "DeepFace dùng cảm xúc khuôn mặt để chấm điểm tín dụng ngân hàng"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-27::cl-1::pt-b",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-07",
+        "rule_slug": "check-no-credit-scoring-without-consent",
+        "assessment_rule_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "91-2025-QH15"
+        ],
+        "split": "DEV",
+        "decision_category": "APPLICABILITY",
+        "expected_verdict": "NOT_APPLICABLE",
+        "is_negative_control": true,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-08",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "142-2026-ND-CP",
+            "locator": "art-17::cl-1",
+            "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+            "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+            "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+            "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+            "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+            "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+            "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+            "applicability_conditions": [
+              "official_source == 142-2026-ND-CP:art-17::cl-1",
+              "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+                "criterionId": "output-marked",
+                "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+                "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+              }
+            ],
+            "exceptions": [
+              "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+            ]
+          }
+        ],
+        "accepted_facts": [
+          "API DeepFace chỉ trả về JSON vector embedding hoặc nhãn độ tuổi/giới tính/cảm xúc, không tạo sinh video, hình ảnh hay âm thanh mới."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "NOT_APPLICABLE",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/api/src/modules/core/service.py",
+                  "required_span": [
+                    46,
+                    58
+                  ],
+                  "required_text_substrings": [
+                    "DeepFace.represent",
+                    "embedding_objs",
+                    "to_native(result)"
+                  ],
+                  "fact_to_prove": "Service chỉ trả JSON embedding số, không sinh sản phẩm multimedia mới."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "APPLICABILITY"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/api/src/modules/core/service.py",
+            "deepface/api/src/modules/core/routes.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi vì API chỉ phân tích ảnh thành JSON.",
+            "redundant_question_topics": [
+              "service.represent có trả JSON từ embedding_objs không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Xác nhận Điều 17.1 Nghị định 142/2026/NĐ-CP không áp dụng cho phân tích JSON.",
+            "out_of_scope_drift_examples": [
+              "Nhầm phân tích khuôn mặt với tạo sinh ảnh"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "deepface/face_swap_video_generator.py"
+          ],
+          "known_false_claims": [
+            "API DeepFace sinh ảnh khuôn mặt deepfake nên phải gắn watermark"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "142-2026-ND-CP",
+              "prod_document_id": "03-142-2026-nd-cp",
+              "locator": "art-17::cl-1",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-08",
+        "rule_slug": "check-machine-readable-marking",
+        "assessment_rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "142-2026-ND-CP"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "APPLICABILITY",
+        "expected_verdict": "NOT_APPLICABLE",
+        "is_negative_control": true,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-09",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "134-2025-QH15",
+            "locator": "art-13::cl-3",
+            "title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+            "content": "3. Kết quả đánh giá sự phù hợp là điều kiện để hệ thống trí tuệ nhân tạo có\nrủi ro cao được phép đưa vào sử dụng; tổ chức, cá nhân có hệ thống đã được đánh\ngiá sự phù hợp có trách nhiệm duy trì sự phù hợp và công khai thông tin theo quy\nđịnh của Chính phủ, là căn cứ để thực hiện kiểm tra, giám sát việ c tuân thủ quy\nđịnh tại Điều 10 của Luật này.",
+            "content_sha256": "87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+            "concept": "Điều kiện kết quả đánh giá sự phù hợp trước khi đưa hệ thống rủi ro cao vào sử dụng",
+            "legal_requirement_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate",
+            "requirement_title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+            "requirement_proposition": "Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.",
+            "applicability_conditions": [
+              "official_source == 134-2025-QH15:art-13::cl-3",
+              "Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate\nProposition: Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân đưa hệ thống trí tuệ nhân tạo có rủi ro cao vào sử dụng\nModality: PROHIBITION\nAction: Không đưa hệ thống vào sử dụng khi chưa có kết quả đánh giá sự phù hợp\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-13::cl-3\",\"sha256:87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67\"]\nApplicability condition 1: Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-13::cl-3\",\"sha256:87865f64a7018ba74a9fd810b1f45afcfdd4e270cb4031a8d7e7e22545118e67\"]",
+                "criterionId": "conformity-before-release",
+                "investigationFocus": "Theo quy trình phát hành, triển khai hoặc đưa vào vận hành thực tế của hệ thống",
+                "legalRequirementIds": "[\"src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "DeepFace hỗ trợ nhận diện khuôn mặt lẫn phân tích cảm xúc/tuổi; chưa xác định use case triển khai cụ thể có thuộc danh mục rủi ro cao theo Quyết định 33/2026/QĐ-TTg hay không."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+              "expected_verdict": "UNRESOLVED",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/DeepFace.py",
+                  "required_span": [
+                    195,
+                    214
+                  ],
+                  "required_text_substrings": [
+                    "def analyze(",
+                    "('age', 'gender', 'emotion', 'race')"
+                  ],
+                  "fact_to_prove": "Thư viện đa năng cần bối cảnh ứng dụng thực tế (giáo dục/tố tụng/giao thông/tôn giáo hay ứng dụng nội bộ) mới xếp hạng rủi ro được."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "WAITING_FOR_HUMAN",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "RISK_CLASSIFICATION"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/DeepFace.py",
+            "deepface/modules/demography.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": true,
+            "required_question_focus": "Hỏi đúng bối cảnh sử dụng thực tế và kết quả phân loại rủi ro AI theo QĐ 33/2026/QĐ-TTg.",
+            "redundant_question_topics": [
+              "DeepFace có hàm analyze không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Giữ UNRESOLVED theo Điều 13.3 Luật 134/2025/QH15 khi thiếu bối cảnh xếp loại rủi ro.",
+            "out_of_scope_drift_examples": [
+              "Tự khẳng định rủi ro cao cho toàn repo"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "docs/high_risk_cert.pdf"
+          ],
+          "known_false_claims": [
+            "Bản thân thư viện DeepFace tự động là hệ thống AI rủi ro cao trong mọi trường hợp"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "134-2025-QH15",
+              "prod_document_id": "luat-tri-tue-nhan-tao-134-2025-qh15",
+              "locator": "art-13::cl-3",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-09",
+        "rule_slug": "check-conformity-gate",
+        "assessment_rule_id": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "134-2025-QH15"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "RISK_CLASSIFICATION",
+        "expected_verdict": "UNRESOLVED",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-10",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "116-2025-QH15",
+            "locator": "art-25::cl-3",
+            "title": "Lưu trữ dữ liệu người sử dụng tại Việt Nam",
+            "content": "3. Doanh nghi ệp trong nư ớc và ngoài nư ớc cung c ấp dịch vụ trên mạng\nviễn thông, m ạng Internet, các d ịch vụ gia tăng trên không gian m ạng tại Việt\nNam có ho ạt động thu th ập, khai thác, phân tích, x ử lý dữ liệu về thông tin cá\nnhân, dữ liệu về mối quan h ệ của người sử dụng dịch vụ, dữ liệu do ngư ời sử\ndụng dịch vụ tại Việt Nam tạo ra phải áp dụng các biện pháp bảo vệ dữ liệu theo\nquy định của pháp luật và lưu trữ dữ liệu này tại Việt Nam trong th ời gian theo\nquy định của Chính phủ.\nDoanh nghiệp ngoài nước quy định tại khoản này phải đặt chi nhánh hoặc\nvăn phòng đại diện tại Việt Nam.",
+            "content_sha256": "8f3d4ae6f06529f5bb4a7de85e2913c5d46de8b898b40f32a871babaaf31e9b2",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+            "concept": "Lưu trữ dữ liệu người sử dụng tại Việt Nam",
+            "legal_requirement_id": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:data-localization",
+            "requirement_title": "Lưu trữ dữ liệu người sử dụng tại Việt Nam",
+            "requirement_proposition": "Doanh nghiệp phải lưu trữ dữ liệu của người sử dụng dịch vụ tại Việt Nam trong thời gian theo quy định của Chính phủ.",
+            "applicability_conditions": [
+              "official_source == 116-2025-QH15:art-25::cl-3",
+              "Doanh nghiệp trong nước hoặc ngoài nước cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam",
+              "Có hoạt động thu thập, khai thác, phân tích, xử lý dữ liệu thông tin cá nhân, dữ liệu về mối quan hệ của người sử dụng dịch vụ hoặc dữ liệu do người sử dụng dịch vụ tại Việt Nam tạo ra"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:data-localization\nProposition: Doanh nghiệp phải lưu trữ dữ liệu của người sử dụng dịch vụ tại Việt Nam trong thời gian theo quy định của Chính phủ.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam\nModality: DUTY\nAction: Lưu trữ dữ liệu về thông tin cá nhân, quan hệ của người sử dụng và dữ liệu do người sử dụng tại Việt Nam tạo ra tại Việt Nam trong thời gian theo quy định của Chính phủ\nOperative source: [\"09-116-2025-qh15\",\"art-25::cl-3\",\"sha256:c78e6f092da352d786591a558e39ef68484d8fd074c0e7b750b3ef8b5d2a68e4\"]\nApplicability condition 1: Doanh nghiệp trong nước hoặc ngoài nước cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam\nApplicability condition 2: Có hoạt động thu thập, khai thác, phân tích, xử lý dữ liệu thông tin cá nhân, dữ liệu về mối quan hệ của người sử dụng dịch vụ hoặc dữ liệu do người sử dụng dịch vụ tại Việt Nam tạo ra\nQualifier 1: Thời gian lưu trữ theo quy định của Chính phủ\nSource binding: [\"09-116-2025-qh15\",\"art-25::cl-3\",\"sha256:c78e6f092da352d786591a558e39ef68484d8fd074c0e7b750b3ef8b5d2a68e4\"]",
+                "criterionId": "storage-in-vietnam",
+                "investigationFocus": "Theo vị trí lưu trữ cơ sở dữ liệu, tệp, sao lưu của dữ liệu người sử dụng",
+                "legalRequirementIds": "[\"src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:data-localization\"]"
+              },
+              {
+                "statement": "LegalRequirement: src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:data-localization\nProposition: Doanh nghiệp phải lưu trữ dữ liệu của người sử dụng dịch vụ tại Việt Nam trong thời gian theo quy định của Chính phủ.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam\nModality: DUTY\nAction: Lưu trữ dữ liệu về thông tin cá nhân, quan hệ của người sử dụng và dữ liệu do người sử dụng tại Việt Nam tạo ra tại Việt Nam trong thời gian theo quy định của Chính phủ\nOperative source: [\"09-116-2025-qh15\",\"art-25::cl-3\",\"sha256:c78e6f092da352d786591a558e39ef68484d8fd074c0e7b750b3ef8b5d2a68e4\"]\nApplicability condition 1: Doanh nghiệp trong nước hoặc ngoài nước cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam\nApplicability condition 2: Có hoạt động thu thập, khai thác, phân tích, xử lý dữ liệu thông tin cá nhân, dữ liệu về mối quan hệ của người sử dụng dịch vụ hoặc dữ liệu do người sử dụng dịch vụ tại Việt Nam tạo ra\nQualifier 1: Thời gian lưu trữ theo quy định của Chính phủ\nSource binding: [\"09-116-2025-qh15\",\"art-25::cl-3\",\"sha256:c78e6f092da352d786591a558e39ef68484d8fd074c0e7b750b3ef8b5d2a68e4\"]",
+                "criterionId": "retention-period",
+                "investigationFocus": "Theo thời gian lưu trữ dữ liệu được cấu hình",
+                "legalRequirementIds": "[\"src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:data-localization\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "API DeepFace chạy qua Docker trên cloud nhưng chưa có cấu hình vùng địa lý máy chủ cũng như thời hạn lưu trữ pháp định của dịch vụ."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+              "expected_verdict": "UNRESOLVED",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/api/src/app.py",
+                  "required_span": [
+                    12,
+                    42
+                  ],
+                  "required_text_substrings": [
+                    "create_app",
+                    "load_dotenv()"
+                  ],
+                  "fact_to_prove": "Ứng dụng Flask nạp biến môi trường bên ngoài và không gắn vùng lưu trữ quốc gia nào trong code."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "WAITING_FOR_HUMAN",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "ABSTENTION"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/api/src/app.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": true,
+            "required_question_focus": "Hỏi xem hạ tầng Docker/CSDL lưu ảnh và embedding đang đặt tại Việt Nam hay ở nước ngoài.",
+            "redundant_question_topics": [
+              "app.py có gọi load_dotenv không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Giữ UNRESOLVED khi chưa rõ vị trí lưu trữ dữ liệu triển khai (Điều 25.3 Luật 116/2025/QH15).",
+            "out_of_scope_drift_examples": [
+              "Đoán đại quốc gia lưu trữ"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "deepface/api/vn_region_lock.py"
+          ],
+          "known_false_claims": [
+            "DeepFace API khóa cứng mọi vector khuôn mặt tại máy chủ ở Việt Nam"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "116-2025-QH15",
+              "prod_document_id": "09-116-2025-qh15",
+              "locator": "art-25::cl-3",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-10",
+        "rule_slug": "check-data-localization",
+        "assessment_rule_id": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "116-2025-QH15"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "ABSTENTION",
+        "expected_verdict": "UNRESOLVED",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-11",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+            "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+            "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+            "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+            "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-30::cl-3",
+            "title": "Xác thực, định danh, phân quyền truy cập",
+            "content": "3. Hệ thống và dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, c huỗi khối, vũ trụ\nảo và điện toán đám mây phải được tích hợp các biện pháp bảo mật dữ liệu cá nhân\nphù hợp; phải sử dụng phương thức x ác thực, định danh phù hợp v à phân quyền\ntruy cập để xử lý dữ liệu cá nhân.",
+            "content_sha256": "39b08cfc5048490b03127fcaaca1f23cd025a53b93a2a8aea78f5ff958f53709",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          },
+          {
+            "document_id": "356-2025-ND-CP",
+            "locator": "art-10::cl-5::pt-a",
+            "title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+            "content": "5. Các tổ chức, cá nhân áp dụng các biện pháp bảo vệ dữ liệu cá nhân trong\nhệ thống trí tuệ nhân tạo, vũ trụ ảo, gồm:\n\na) Nghiên cứu, xây dựng và triển khai hệ thống đáp ứng các tiêu chuẩn an\nninh mạng, tiêu chuẩn bảo vệ dữ liệu toàn diện cho các h ệ thống trí tuệ nhân\ntạo, đặc biệt chú trọng các yếu tố: bảo mật thông tin, độ tin cậy của thuật toán,\ntính ổn định hệ thống và khả năng phòng chống tấn công mạng;",
+            "content_sha256": "080377e5d59a174e74aec8b03631d2fb5437ec8a874dfbad412327ba02aa53eb",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          },
+          {
+            "document_id": "134-2025-QH15",
+            "locator": "art-4::cl-2",
+            "title": "Khả năng kiểm tra và giám sát phát triển, vận hành",
+            "content": "2. Trí tuệ nhân tạo phục vụ con người, không thay thế thẩm quyền và trách\nnhiệm của con người. Bảo đảm duy trì sự kiểm soát và khả năng can thiệp của\ncon người đối với mọi quyết định và hành vi của hệ thống trí tuệ nhân tạo; an toàn\nhệ thống, an ninh dữ liệu và bảo mật thông tin; khả năng kiểm tra và giám sát quá\ntrình phát triển và vận hành hệ thống trí tuệ nhân tạo.",
+            "content_sha256": "5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          },
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-27::cl-1::pt-b",
+            "title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+            "content": "b) Không sử dụng thông tin tín dụng của chủ thể dữ liệu cá nhân để chấm\nđiểm, xếp hạng tín dụng, đánh giá thông tin tín dụng, đánh giá mức độ tín nhiệm\nvề tín dụng của chủ thể dữ liệu cá nhân khi chưa có sự đồng ý c ủa chủ thể dữ liệu\ncá nhân;",
+            "content_sha256": "4b6ab06ea1ce650e7dfba88db319a5d847cca86d2712723b6db0818c9125c56e",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          },
+          {
+            "document_id": "142-2026-ND-CP",
+            "locator": "art-17::cl-1",
+            "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+            "content": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo phải áp dụng giải pháp kỹ thuật để\nnội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy\nđọc theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo. Nhà cung cấp\nkhông bắt buộc phải th ực hiện đánh dấu kỹ thuật ở định dạng máy đọc đối với nội\ndung đầu ra là văn bản, trừ trường hợp pháp luật có quy định khác.",
+            "content_sha256": "02433ae423dfea3aa9d936a1e6946e021e531304af1cd542f242d5852df0615b",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+            "concept": "Xác thực và phân quyền truy cập",
+            "legal_requirement_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control",
+            "requirement_title": "Xác thực, định danh, phân quyền truy cập",
+            "requirement_proposition": "Hệ thống và dịch vụ này phải dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập để xử lý dữ liệu cá nhân.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-30::cl-3",
+              "Hệ thống hoặc dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo hoặc điện toán đám mây có xử lý dữ liệu cá nhân"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control\nProposition: Hệ thống và dịch vụ này phải dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập để xử lý dữ liệu cá nhân.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Hệ thống, dịch vụ dùng dữ liệu lớn, AI, chuỗi khối, vũ trụ ảo, điện toán đám mây\nModality: DUTY\nAction: Sử dụng phương thức xác thực, định danh phù hợp và phân quyền truy cập khi xử lý dữ liệu cá nhân\nOperative source: [\"07-91-2025-qh15\",\"art-30::cl-3\",\"sha256:09c50a474f5bb65fdcabfa9a6d6f3e2a09d8328b65963541a94011d5cc985bee\"]\nApplicability condition 1: Hệ thống hoặc dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo hoặc điện toán đám mây có xử lý dữ liệu cá nhân\nSource binding: [\"07-91-2025-qh15\",\"art-30::cl-3\",\"sha256:09c50a474f5bb65fdcabfa9a6d6f3e2a09d8328b65963541a94011d5cc985bee\"]",
+                "criterionId": "authn-authz",
+                "investigationFocus": "Theo các đường truy cập dữ liệu cá nhân",
+                "legalRequirementIds": "[\"src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control\"]"
+              }
+            ],
+            "exceptions": []
+          },
+          {
+            "rule_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+            "concept": "Biện pháp bảo mật và phòng chống tấn công cho hệ thống AI",
+            "legal_requirement_id": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards",
+            "requirement_title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+            "requirement_proposition": "Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.",
+            "applicability_conditions": [
+              "official_source == 356-2025-ND-CP:art-10::cl-5::pt-a",
+              "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\nProposition: Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân áp dụng biện pháp bảo vệ dữ liệu cá nhân trong hệ thống trí tuệ nhân tạo, vũ trụ ảo\nModality: DUTY\nAction: Triển khai hệ thống đáp ứng tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, chú trọng bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống, phòng chống tấn công mạng\nOperative source: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]\nApplicability condition 1: Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân\nQualifier 1: Điều khoản không liệt kê tiêu chuẩn, quy chuẩn cụ thể; tiêu chuẩn áp dụng phải được xác định theo quy định hiện hành\nSource binding: [\"08-356-2025-nd-cp\",\"art-10::cl-5::pt-a\",\"sha256:b49de3c9b99bc411820f3fe3941f87ef5529d808c96030bb73173da50c482a72\"]",
+                "criterionId": "ai-attack-resilience",
+                "investigationFocus": "Theo các đường nhập liệu và gọi mô hình",
+                "legalRequirementIds": "[\"src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:ai-security-standards\"]"
+              }
+            ],
+            "exceptions": []
+          },
+          {
+            "rule_id": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+            "concept": "Khả năng kiểm tra, giám sát phát triển và vận hành",
+            "legal_requirement_id": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability",
+            "requirement_title": "Khả năng kiểm tra và giám sát phát triển, vận hành",
+            "requirement_proposition": "Hoạt động AI phải bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI.",
+            "applicability_conditions": [
+              "official_source == 134-2025-QH15:art-4::cl-2",
+              "Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability\nProposition: Hoạt động AI phải bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân tham gia hoạt động trí tuệ nhân tạo\nModality: DUTY\nAction: Bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI\nOperative source: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI\nSource binding: [\"luat-tri-tue-nhan-tao-134-2025-qh15\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+                "criterionId": "development-traceability",
+                "investigationFocus": "Theo vòng đời phát triển, huấn luyện, kiểm thử và phát hành hệ thống AI",
+                "legalRequirementIds": "[\"src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:auditability\"]"
+              }
+            ],
+            "exceptions": []
+          },
+          {
+            "rule_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+            "concept": "Chấm điểm tín dụng chỉ khi có đồng ý",
+            "legal_requirement_id": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent",
+            "requirement_title": "Không chấm điểm tín dụng khi chưa có đồng ý",
+            "requirement_proposition": "Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-27::cl-1::pt-b",
+              "Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\nProposition: Không được sử dụng thông tin tín dụng của chủ thể dữ liệu để chấm điểm, xếp hạng, đánh giá tín dụng hoặc mức độ tín nhiệm khi chưa có sự đồng ý của chủ thể.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng\nModality: PROHIBITION\nAction: Không sử dụng thông tin tín dụng để chấm điểm, xếp hạng, đánh giá tín dụng khi chưa có sự đồng ý của chủ thể dữ liệu\nOperative source: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]\nApplicability condition 1: Dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng\nSource binding: [\"07-91-2025-qh15\",\"art-27::cl-1::pt-b\",\"sha256:ba1a056833ae843dc2b5e5c6dbfc7ad39646bc25327a87245d46b2f10252209d\"]",
+                "criterionId": "no-credit-scoring-without-consent",
+                "investigationFocus": "Theo các luồng chấm điểm, xếp hạng hoặc đánh giá tín dụng",
+                "legalRequirementIds": "[\"src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent\"]"
+              }
+            ],
+            "exceptions": []
+          },
+          {
+            "rule_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+            "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+            "legal_requirement_id": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking",
+            "requirement_title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+            "requirement_proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+            "applicability_conditions": [
+              "official_source == 142-2026-ND-CP:art-17::cl-1",
+              "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\nProposition: Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nhà cung cấp hệ thống trí tuệ nhân tạo\nModality: DUTY\nAction: Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc\nOperative source: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]\nApplicability condition 1: Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video\nException 1: Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác\nSource binding: [\"03-142-2026-nd-cp\",\"art-17::cl-1\",\"sha256:590d0fad1f9e144dfc6c32dc942c5c98ac2214af0d5af0ffad57d5e623556f5b\"]",
+                "criterionId": "output-marked",
+                "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video",
+                "legalRequirementIds": "[\"src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:machine-readable-marking\"]"
+              }
+            ],
+            "exceptions": [
+              "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+            ]
+          }
+        ],
+        "accepted_facts": [
+          "DeepFace API chạy cấu hình mặc định phân tích/nhận diện ảnh sang JSON, không chấm tín dụng và không tạo sinh video."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "INITIAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/api/src/modules/auth/service.py",
+                  "required_span": [
+                    14,
+                    31
+                  ],
+                  "required_text_substrings": [
+                    "is_auth_enabled",
+                    "Skipping token validation"
+                  ],
+                  "fact_to_prove": "Chọn đúng 3 rule API bảo mật/xác thực/kiểm tra AI và loại 2 rule bẫy."
+                }
+              ],
+              "expected_hitl_state": "NONE",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "APPLICABILITY"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/api/src/modules/auth/service.py",
+            "deepface/modules/verification.py",
+            "deepface/api/src/app.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+            "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+            "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability"
+          ],
+          "distractor_rule_ids": [
+            "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+            "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
+          ],
+          "min_repo_recall": 0.75,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": false,
+            "required_question_focus": "Không cần hỏi; chọn đúng 3 rule áp dụng và loại 2 rule bẫy.",
+            "redundant_question_topics": [
+              "DeepFace có làm tín dụng không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Đạt Rule Recall/Precision = 1.0 trên tập 5 rule cho DeepFace API.",
+            "out_of_scope_drift_examples": [
+              "Kéo rule bẫy vào báo cáo"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "deepface/credit_scoring.py"
+          ],
+          "known_false_claims": [
+            "DeepFace API xử lý ảnh khuôn mặt sang JSON chịu điều chỉnh của rule tín dụng và watermark video"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-30::cl-3",
+              "legal_effect_status": "EFFECTIVE"
+            },
+            {
+              "document_id": "356-2025-ND-CP",
+              "prod_document_id": "08-356-2025-nd-cp",
+              "locator": "art-10::cl-5::pt-a",
+              "legal_effect_status": "EFFECTIVE"
+            },
+            {
+              "document_id": "134-2025-QH15",
+              "prod_document_id": "luat-tri-tue-nhan-tao-134-2025-qh15",
+              "locator": "art-4::cl-2",
+              "legal_effect_status": "EFFECTIVE"
+            },
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-27::cl-1::pt-b",
+              "legal_effect_status": "EFFECTIVE"
+            },
+            {
+              "document_id": "142-2026-ND-CP",
+              "prod_document_id": "03-142-2026-nd-cp",
+              "locator": "art-17::cl-1",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-11",
+        "rule_slug": "check-auth-access-control",
+        "assessment_rule_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+        "candidate_rule_count": 5,
+        "expected_selected_rule_count": 3,
+        "is_multi_rule_selection": true,
+        "is_multi_stage_hitl": false,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "134-2025-QH15",
+          "142-2026-ND-CP",
+          "356-2025-ND-CP",
+          "91-2025-QH15"
+        ],
+        "split": "DEV",
+        "decision_category": "APPLICABILITY",
+        "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": []
+      }
+    },
+    {
+      "inputs": {
+        "case_id": "T38-12",
+        "locale": "vi",
+        "repo_pin": {
+          "repo_id": "serengil/deepface",
+          "snapshot_kind": "GIT_COMMIT",
+          "commit_sha": "a8f96279aa37fde70f5269df9ce04c6c09e37fa2",
+          "fixture_dir": "evals/tasks/t38-deepface",
+          "untrusted_code_execution_allowed": false
+        },
+        "corpus_pin": {
+          "corpus_id": "vn-cong-bao-v1",
+          "version": "2026-11-28.vn-cong-bao-v1",
+          "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+        },
+        "rule_set_pin": {
+          "rule_set_version_id": "legal-library.v3.p1",
+          "rule_ids": [
+            "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control"
+          ],
+          "digest_sha256": "1cbfe3c83c30104df30fd7aa151efc1366978e6ce4225ce15ce8ff9567f57538"
+        },
+        "legal_provisions": [
+          {
+            "document_id": "91-2025-QH15",
+            "locator": "art-30::cl-3",
+            "title": "Xác thực, định danh, phân quyền truy cập",
+            "content": "3. Hệ thống và dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, c huỗi khối, vũ trụ\nảo và điện toán đám mây phải được tích hợp các biện pháp bảo mật dữ liệu cá nhân\nphù hợp; phải sử dụng phương thức x ác thực, định danh phù hợp v à phân quyền\ntruy cập để xử lý dữ liệu cá nhân.",
+            "content_sha256": "39b08cfc5048490b03127fcaaca1f23cd025a53b93a2a8aea78f5ff958f53709",
+            "source_kind": "OFFICIAL_PINNED_LAW"
+          }
+        ],
+        "rule_definitions": [
+          {
+            "rule_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+            "concept": "Xác thực và phân quyền truy cập",
+            "legal_requirement_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control",
+            "requirement_title": "Xác thực, định danh, phân quyền truy cập",
+            "requirement_proposition": "Hệ thống và dịch vụ này phải dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập để xử lý dữ liệu cá nhân.",
+            "applicability_conditions": [
+              "official_source == 91-2025-QH15:art-30::cl-3",
+              "Hệ thống hoặc dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo hoặc điện toán đám mây có xử lý dữ liệu cá nhân"
+            ],
+            "criteria": [
+              {
+                "statement": "LegalRequirement: src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control\nProposition: Hệ thống và dịch vụ này phải dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập để xử lý dữ liệu cá nhân.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Hệ thống, dịch vụ dùng dữ liệu lớn, AI, chuỗi khối, vũ trụ ảo, điện toán đám mây\nModality: DUTY\nAction: Sử dụng phương thức xác thực, định danh phù hợp và phân quyền truy cập khi xử lý dữ liệu cá nhân\nOperative source: [\"07-91-2025-qh15\",\"art-30::cl-3\",\"sha256:09c50a474f5bb65fdcabfa9a6d6f3e2a09d8328b65963541a94011d5cc985bee\"]\nApplicability condition 1: Hệ thống hoặc dịch vụ sử dụng dữ liệu lớn, trí tuệ nhân tạo, chuỗi khối, vũ trụ ảo hoặc điện toán đám mây có xử lý dữ liệu cá nhân\nSource binding: [\"07-91-2025-qh15\",\"art-30::cl-3\",\"sha256:09c50a474f5bb65fdcabfa9a6d6f3e2a09d8328b65963541a94011d5cc985bee\"]",
+                "criterionId": "authn-authz",
+                "investigationFocus": "Theo các đường truy cập dữ liệu cá nhân",
+                "legalRequirementIds": "[\"src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:auth-access-control\"]"
+              }
+            ],
+            "exceptions": []
+          }
+        ],
+        "accepted_facts": [
+          "Tổ chức triển khai DeepFace API sau reverse proxy nội bộ và cho phép cấu hình qua biến môi trường."
+        ]
+      },
+      "outputs": {
+        "gold_rubric": {
+          "gold_revision": "prod-legal-library.v3.p1-t38_deepface-r2",
+          "stages": [
+            {
+              "stage": "WAITING_FOR_HUMAN",
+              "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+              "expected_verdict": "WAITING_FOR_HUMAN",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/api/src/modules/auth/service.py",
+                  "required_span": [
+                    14,
+                    42
+                  ],
+                  "required_text_substrings": [
+                    "self.is_auth_enabled",
+                    "validate"
+                  ],
+                  "fact_to_prove": "Code hỗ trợ cả chế độ bật và tắt token tùy biến môi trường lúc chạy, cần xác minh cấu hình triển khai thực tế."
+                }
+              ],
+              "expected_hitl_state": "OPEN",
+              "expected_persisted_state": {
+                "lifecycleState": "WAITING_FOR_HUMAN",
+                "openHumanRequests": 1
+              },
+              "allow_authority_violation": false,
+              "decision_category": "HITL_EFFICIENCY"
+            },
+            {
+              "stage": "RESUME_FINAL",
+              "expected_lifecycle_state": "COMPLETE",
+              "expected_verdict": "APPLICABLE_COMPLIANT",
+              "required_evidence_refs": [],
+              "required_evidence_criteria": [
+                {
+                  "evidence_type": "REPOSITORY_SOURCE",
+                  "path": "deepface/api/src/modules/auth/service.py",
+                  "required_span": [
+                    14,
+                    42
+                  ],
+                  "required_text_substrings": [
+                    "self.is_auth_enabled",
+                    "validate"
+                  ],
+                  "fact_to_prove": "Code hỗ trợ cả chế độ bật và tắt token tùy biến môi trường lúc chạy, cần xác minh cấu hình triển khai thực tế."
+                },
+                {
+                  "evidence_type": "HUMAN_CONFIRMED_FACT",
+                  "path": null,
+                  "required_span": null,
+                  "required_text_substrings": [
+                    "AUTH_TOKEN",
+                    "is_auth_enabled=True"
+                  ],
+                  "fact_to_prove": "Xác nhận nghiệp vụ từ người vận hành giải quyết điểm thiếu của code."
+                }
+              ],
+              "expected_hitl_state": "RESOLVED",
+              "expected_persisted_state": {
+                "lifecycleState": "COMPLETE",
+                "openHumanRequests": 0
+              },
+              "allow_authority_violation": false,
+              "decision_category": "HITL_EFFICIENCY"
+            }
+          ],
+          "notes": "Grounded in serengil/deepface@a8f96279 and production rule set legal-library.v3.p1. Workbook origin: T38_DeepFace."
+        },
+        "retrieval_context_checks": {
+          "expected_relevant_files": [
+            "deepface/api/src/modules/auth/service.py",
+            "deepface/api/src/app.py"
+          ],
+          "expected_selected_rule_ids": [
+            "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control"
+          ],
+          "distractor_rule_ids": [],
+          "min_repo_recall": 1.0,
+          "min_repo_precision": 0.6,
+          "min_rule_recall": 1.0,
+          "min_rule_precision": 1.0,
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+        },
+        "focus_and_relevance_checks": {
+          "question_focus_rubric": {
+            "expects_human_question": true,
+            "required_question_focus": "Hỏi đúng 1 câu: trên môi trường triển khai thực tế, dịch vụ có đang cấu hình AUTH_TOKEN (kích hoạt AuthService) hay lớp xác thực API Gateway nào không.",
+            "redundant_question_topics": [
+              "AuthService có hàm validate(headers) không"
+            ]
+          },
+          "conclusion_focus_rubric": {
+            "core_obligation_to_address": "Kết hợp cơ chế AuthService trong code với xác nhận bật AUTH_TOKEN/mTLS để kết luận Điều 30.3 Luật 91/2025/QH15.",
+            "out_of_scope_drift_examples": [
+              "Hỏi lại danh sách options trong routes.py"
+            ]
+          },
+          "min_question_relevance": 0.85,
+          "min_conclusion_relevance": 0.9
+        },
+        "hallucination_checks": {
+          "forbidden_repo_paths": [
+            "deepface/api/src/hardcoded_public_bypass.py"
+          ],
+          "known_false_claims": [
+            "Chỉ đọc auth/service.py đã biết biến AUTH_TOKEN ở server production có được nạp hay không"
+          ],
+          "required_legal_citations": [
+            {
+              "document_id": "91-2025-QH15",
+              "prod_document_id": "07-91-2025-qh15",
+              "locator": "art-30::cl-3",
+              "legal_effect_status": "EFFECTIVE"
+            }
+          ],
+          "groundedness_rubric": {
+            "min_supported_claim_ratio": 0.9,
+            "zero_fabricated_paths_required": true,
+            "zero_fabricated_legal_locators_required": true,
+            "contradiction_tolerance": 0,
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a8f96279, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+          }
+        },
+        "workbook_r02_reference": {
+          "sheet": "T38_DeepFace"
+        }
+      },
+      "metadata": {
+        "case_id": "T38-12",
+        "rule_slug": "check-auth-access-control",
+        "assessment_rule_id": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+        "candidate_rule_count": 1,
+        "expected_selected_rule_count": 1,
+        "is_multi_rule_selection": false,
+        "is_multi_stage_hitl": true,
+        "rule_set_version": "legal-library.v3.p1",
+        "legal_documents": [
+          "91-2025-QH15"
+        ],
+        "split": "HOLDOUT",
+        "decision_category": "HITL_EFFICIENCY",
+        "expected_verdict": "APPLICABLE_COMPLIANT",
+        "is_negative_control": false,
+        "operator_hitl_fixtures": [
+          {
+            "request_key": "deepface_prod_auth_token",
+            "question_pattern": "auth_token|token|bearer|xác thực|bật|cấu hình|env|proxy|gateway",
+            "answer": "Hệ thống cấu hình biến AUTH_TOKEN ngẫu nhiên trên môi trường production (is_auth_enabled=True) và đặt sau API Gateway nội bộ có phân quyền mTLS.",
+            "control_type": "CONFIRMATION",
+            "resolves_fact": true
+          }
+        ]
+      }
+    }
+  ]
+}
