@@ -104,33 +104,28 @@ def test_researchers_delegate_three_levels_deep_inside_their_quota(tmp_path, mon
     assert saved.error is None and "report:leaf-b" in saved.file_data["content"]
 
 
-@pytest.mark.parametrize(("quota", "recursion", "expect_child"), [
-    ("4", "on", True), ("3", "on", False), ("4", "off", False),
+@pytest.mark.parametrize(("quota", "recursion", "lead_quota", "expect_child"), [
+    ("4", "on", 2, True), ("4", "on", 1, False), ("3", "on", 1, False), ("4", "off", 2, False),
 ])
-def test_selected_parallel_batch_reserves_spare_slot_for_researcher_child(
-    tmp_path, monkeypatch, quota, recursion, expect_child,
+def test_selected_parallel_batch_preserves_root_quota_choices(
+    tmp_path, monkeypatch, quota, recursion, lead_quota, expect_child,
 ):
     monkeypatch.setenv(RESEARCHER_QUOTA_ENV, quota)
     monkeypatch.setenv("LCSP_RESEARCHER_RECURSION", recursion)
     registry = WorkflowMonitor()
     root = registry.start("ASSESSMENT_RUN")
 
-    class LeadModel(TreeModel):
-        def _generate(self, messages, *args, **kwargs):
-            if _active_agent_role.get() == RESEARCHER_NAME:
-                brief = next(m.content for m in messages if isinstance(m, HumanMessage))
-                if "Delegation assignment:" in brief:
-                    self.plan[brief] = [_task("Check alternate account creation", "nested-check")]
-            return super()._generate(messages, *args, **kwargs)
-
-    model = LeadModel(responses=[
-        AIMessage(content="", tool_calls=[
-            _task("Account creation", "accounts", 1),
-            _task("Interaction disclosure", "disclosure", 1),
-            _task("Product data flow", "health", 1),
-        ]),
-        *complete_root_messages(),
-    ])
+    model = TreeModel(
+        plan={"Account creation": [_task("Check alternate account creation", "nested-check")]} if expect_child else {},
+        responses=[
+            AIMessage(content="", tool_calls=[
+                _task("Account creation", "accounts", lead_quota),
+                _task("Interaction disclosure", "disclosure", 1),
+                _task("Product data flow", "health", 1),
+            ]),
+            *complete_root_messages(),
+        ],
+    )
     run = _run(tmp_path, FakeClient())
     run.audit_request = {"requestId": "audit-current", "selectedRuleIds": ["a", "b", "c"]}
     agent = create_assessment_root_agent(run=run, model=model, governance=(),

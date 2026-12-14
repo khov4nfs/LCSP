@@ -274,7 +274,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
         - In production, repository exploration belongs to researchers. Root reconciliation requires a completed task from this audit.
         - The first multi-rule research turn must contain distinct parallel briefs when two slots are available.
-        - Selected-rule follow-ups name distinct concrete gaps and have one completed slot per rule.
+        - Selected-rule follow-ups name concrete gaps and may share a rule when their briefs differ.
         Execution flow:
         1. Inspect the model response.
         2. Return tool feedback for a turn that violates the question, delegation or decision batch limits.
@@ -337,9 +337,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     "jump_to": "model",
                 }
             if task_calls and has_report and selected and (self.run.audit_request or {}).get("scopeMode") != "FULL_RULE_SET":
-                # A completed investigation for one rule must not consume the other rules'
-                # follow-ups. Native same-audit receipts retain the used slots across compaction.
-                completed_followups = {report.get("lcsp_research_followup_rule_id") for report in reports}
+                # In scope and within quota, Root may investigate multiple distinct gaps for one rule.
                 followup_rules = [
                     focused_followup_rule(str(call["args"].get("description", "")), selected)
                     for call in task_calls
@@ -347,9 +345,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 if None in followup_rules:
                     code = "RESEARCH_RECONCILIATION_REQUIRED"
                     hint = "Use Follow up <selectedRuleId>: <unresolved criterion and exact source check> for each material gap already identified in the same-audit reports."
-                elif len(set(followup_rules)) != len(followup_rules) or completed_followups.intersection(followup_rules):
-                    code = "RESEARCH_FOLLOWUP_EXHAUSTED"
-                    hint = "Each selected rule gets one focused follow-up. Reuse its completed report and submit rules with sufficient evidence."
+                elif len(descriptions) != len(task_calls):
+                    code = "DUPLICATE_RESEARCH_BRIEF"
+                    hint = "Give each task a distinct unresolved source check. Reuse completed reports for checks already performed."
                 else:
                     code = None
                 if code:

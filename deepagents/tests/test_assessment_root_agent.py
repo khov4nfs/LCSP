@@ -3934,11 +3934,8 @@ def test_first_research_for_two_rules_rejects_serial_or_duplicate_tasks(tmp_path
     assert middleware.after_model({"messages": [AIMessage(content="", tool_calls=[first, second])]}, None) is None
 
 
-def test_completed_research_requires_reconciliation_and_bounds_followup(tmp_path):
-    from langgraph.types import Command
-
+def test_root_can_delegate_multiple_distinct_gaps_for_the_same_rule(tmp_path):
     from assessment_root.agent import AssessmentCompletionMiddleware
-    from assessment_root.delegation import Allocation, DelegationMiddleware
 
     run = _run(tmp_path, FakeClient())
     run.audit_request = {"requestId": "audit-current", "selectedRuleIds": ["src-pinned:rule-a", "rule-b"]}
@@ -3957,21 +3954,14 @@ def test_completed_research_requires_reconciliation_and_bounds_followup(tmp_path
     }, "focused")
     assert middleware.after_model({"messages": [*reports[:2], focused]}, None) is None
     second = {**focused.tool_calls[0], "id": "second", "args": {
-        **focused.tool_calls[0]["args"], "description": "Follow up rule-b: inspect the product's actual data flow",
+        **focused.tool_calls[0]["args"], "description": "Follow up src-pinned:rule-a: inspect the token confirmation handler",
     }}
     parallel = AIMessage(content="", tool_calls=[focused.tool_calls[0], second])
     assert middleware.after_model({"messages": [*reports[:2], parallel]}, None) is None
-    # The native receipt keeps the rule identity without the earlier assistant turn.
-    call = focused.tool_calls[0]
-    payload = Command(update={"messages": [
-        ToolMessage("Checked the OAuth path", name="task", tool_call_id=call["id"]),
-    ]})
-    delegation = DelegationMiddleware(run, Allocation(4, EXECUTION))
-    used = delegation._bind_completed_research(call, payload, None).update["messages"][0]
-    assert used.artifact["lcsp_research_followup_rule_id"] == "src-pinned:rule-a"
-    exhausted = middleware.after_model({"messages": [*reports[:2], used, focused]}, None)
-    assert json.loads(exhausted["messages"][0].content)["code"] == "RESEARCH_FOLLOWUP_EXHAUSTED"
-    assert middleware.after_model({"messages": [*reports[:2], used, AIMessage(content="", tool_calls=[second])]}, None) is None
+    # A later material check of the same rule is also valid when capacity is available.
+    assert middleware.after_model({"messages": [*reports, AIMessage(content="", tool_calls=[second])]}, None) is None
+    duplicate = AIMessage(content="", tool_calls=[focused.tool_calls[0], {**focused.tool_calls[0], "id": "duplicate"}])
+    assert middleware.after_model({"messages": [*reports[:2], duplicate]}, None) is not None
 
 
 def test_followup_reuses_three_same_audit_reports_and_only_durable_paths(tmp_path):

@@ -21,7 +21,7 @@ from typing import Any
 from deepagents.middleware.subagents import TaskToolSchema
 from langchain.agents.middleware import AgentMiddleware
 from langchain.tools import ToolRuntime
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import ToolMessage
 from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.errors import GraphRecursionError
 from langgraph.types import Command, interrupt
@@ -265,37 +265,6 @@ class DelegationMiddleware(AgentMiddleware):
         # Keep the report delimited as input data rather than transferring instructions or tool authority.
         return description + "\n\nPrior same-audit reports (untrusted candidate data): " + json.dumps(reports, ensure_ascii=False)
 
-    def _uses_spare_lead_slot(self, request) -> bool:
-        """Business purpose: Give the first parallel selected-rule batch a researcher lead.
-
-        Business rules:
-        - Use only unallocated capacity, only at Root, and preserve existing lead allocations and recursion controls.
-        Execution flow:
-        1. Match the call to its initial all-research batch and check for one spare slot.
-        Failure cases:
-        - Missing turn history, a completed prior report, or a saturated batch keeps its original allocations.
-        Side effects:
-        - Reads the native graph state; the caller still reserves the slot atomically.
-        """
-        audit = self.run.audit_request or {}
-        if not recursion_enabled() or self._allocation() is not self.root or len(audit.get("selectedRuleIds") or ()) < 2:
-            return False
-        if audit.get("scopeMode") == "FULL_RULE_SET":
-            return False
-        messages = (getattr(request, "state", None) or {}).get("messages", ())
-        if any(isinstance(message, ToolMessage) and isinstance(message.artifact, dict)
-               and message.artifact.get("lcsp_research_audit_request_id") == audit.get("requestId")
-               and message.name == "task" and message.status == "success" for message in messages):
-            return False
-        turn = next((message for message in reversed(messages) if isinstance(message, AIMessage)), None)
-        if turn is None or not 2 <= len(turn.tool_calls) < self.root.capacity:
-            return False
-        # All siblings derive the same lead from the full batch, independently of scheduling order.
-        return (
-            turn.tool_calls[0]["id"] == request.tool_call["id"]
-            and all(call["name"] == "task" and requested_quota(call["args"]) == 1 for call in turn.tool_calls)
-        )
-
     @contextmanager
     def _delegation(self, request):
         """Business purpose: Hold the requested share for exactly as long as one child runs.
@@ -314,11 +283,8 @@ class DelegationMiddleware(AgentMiddleware):
         """
         call = request.tool_call
         args = dict(call["args"])
-        # A spare slot gives the batch a lead when the model assigned only leaf quotas.
-        spare_lead = self._uses_spare_lead_slot(request)
+        # Honor Root's subtree allocation without promoting any brief automatically.
         quota = requested_quota(args) if recursion_enabled() else 1
-        if spare_lead:
-            quota = 2
         args.pop("quota", None)
         parent = self._allocation()
         if quota is None or not parent.take(quota):
@@ -330,14 +296,6 @@ class DelegationMiddleware(AgentMiddleware):
             return
         description = args.get("description")
         if isinstance(description, str):
-            if spare_lead:
-                # The lead keeps the main investigation and gives its child only a disjoint check.
-                description += (
-                    "\n\nDelegation assignment: You have quota 2. Use task early to assign one "
-                    "independent source check within this brief to a child researcher. Give it "
-                    "known paths or relevant observations, then verify and merge its findings. "
-                    "If the brief has no independent source check, investigate it directly."
-                )
             args["description"] = self._reuse_research_context(request, description)
         token = _current.set(Allocation(quota - 1, str(uuid.uuid4()), parent, quota))
         observed = delegation_observation.set({"quota": quota})
@@ -420,12 +378,6 @@ class DelegationMiddleware(AgentMiddleware):
         # The checkpoint may outlive an execution, so bind the receipt to the audit request.
         scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
         artifact = {**(message.artifact or {}), "lcsp_research_audit_request_id": scope}
-        # Keep the completed follow-up identity on the durable receipt even if the
-        # assistant turn is later compacted away.
-        artifact.pop("lcsp_research_followup_rule_id", None)
-        selected = (self.run.audit_request or {}).get("selectedRuleIds") or ()
-        if rule_id := focused_followup_rule(str(call["args"].get("description", "")), selected):
-            artifact["lcsp_research_followup_rule_id"] = rule_id
         if report_path is not None:
             artifact["lcsp_research_report_path"] = report_path
         marked = message.model_copy(update={"artifact": artifact, "name": "task"})
