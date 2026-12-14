@@ -1132,3 +1132,34 @@ def test_large_grouped_rules_include_bounded_research_goals_before_detail_reads(
     assert row["researchBrief"]["investigationGoals"] == rule["investigationGoals"]
     assert row["detailToken"]
     assert len(json.dumps(row, ensure_ascii=False).encode()) <= 4096
+
+
+def test_large_grouped_rule_points_directly_to_exact_decision_fields(tmp_path):
+    client = CatalogClient(count=3, long_concepts=False)
+    rule = client.rule_set_override["assessmentRules"][1]
+    rule["concept"] = "Large rule inventory prose " * 1000
+    rule["investigationGoals"] = ["Trace the implementation boundary"]
+    rule["criteria"] = [{
+        "criterionId": "C1",
+        "statement": "Check the required source-visible control.",
+        "investigationFocus": "Look for the real control.",
+        "legalRequirementIds": rule["legalRequirementIds"],
+    }]
+    tools = _tools(_run(tmp_path, client))
+    grouped = json.loads(tools["get_assessment_rule"].invoke({
+        "assessment_rule_ids": ["ER-001", "ER-002"],
+    }))["rules"][0]
+
+    # Root should not need to open /assessmentRule, which only produces an index.
+    assert grouped["decisionContextPointer"] == "/decisionContext"
+    read = tools["get_assessment_rule_detail"]
+    args = {"assessment_rule_id": "ER-001", "detail_token": grouped["detailToken"]}
+    decision = json.loads(read.invoke({**args, "pointer": grouped["decisionContextPointer"]}))
+    assert decision["detail"]["kind"] == "VALUE"
+    fields = decision["detail"]["value"]
+    assert fields["criteria"] == [{k: v for k, v in rule["criteria"][0].items() if k != "investigationFocus"}]
+    for name in ("applicabilityElements", "contextRelations"):
+        exact = json.loads(read.invoke({**args, "pointer": f"/{name}"}))
+        assert fields[name] == exact["detail"]["value"]
+    stale = json.loads(read.invoke({**args, "detail_token": "0" * len(grouped["detailToken"]), "pointer": "/decisionContext"}))
+    assert stale["code"] == "RULE_DETAIL_SNAPSHOT_STALE"

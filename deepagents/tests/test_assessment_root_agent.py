@@ -3991,3 +3991,32 @@ def test_followup_reuses_three_same_audit_reports_and_only_durable_paths(tmp_pat
         {"excerpt": "source branch 1", "path": "/.lcsp/agent/research/report-1.md"},
         {"excerpt": "source branch 0", "path": "/.lcsp/agent/research/report-0.md"},
     ]
+
+
+def test_followup_prioritizes_target_rule_report_over_unrelated_newer_reports(tmp_path):
+    from types import SimpleNamespace
+
+    from langgraph.types import Command
+
+    from assessment_root.delegation import Allocation, DelegationMiddleware
+
+    target, sibling = "src-pinned:delete-rule", "src-pinned:access-rule"
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"requestId": "audit-current", "selectedRuleIds": [target, sibling]}
+    middleware = DelegationMiddleware(run, Allocation(4, EXECUTION))
+    # T37 had six reports. A recent-only handoff could discard the first report
+    # for the rule whose remaining branch the researcher is about to check.
+    messages = [
+        middleware._bind_completed_research(
+            {"id": f"report-{i}", "args": {"description": f"Research {target if i == 0 else sibling}: check source"}},
+            Command(update={"messages": [ToolMessage(
+                f"source branch {i}", name="task", tool_call_id=f"report-{i}",
+            )]}),
+            report_path=None,
+        ).update["messages"][0]
+        for i in range(6)
+    ]
+    request = SimpleNamespace(state={"messages": messages})
+    brief = middleware._reuse_research_context(request, f"Follow up {target}: verify the deletion entry point")
+    handoff = json.loads(brief.split("): ", 1)[1])
+    assert [row["excerpt"] for row in handoff] == ["source branch 0", "source branch 5", "source branch 4"]

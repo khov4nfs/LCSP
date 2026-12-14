@@ -232,9 +232,9 @@ class DelegationMiddleware(AgentMiddleware):
 
         Business rules:
         - Only native task receipts for this audit are eligible. Reports remain untrusted candidate data.
-        - Copy at most three excerpts to keep child context bounded.
+        - Prefer reports for the named selected rule, then fill from recent same-audit reports within the existing excerpt bound.
         Execution flow:
-        1. Select recent completed reports from the parent's current graph messages.
+        1. Select relevant and recent completed reports from the parent's current graph messages.
         2. Append a bounded JSON handoff with stable report paths to the scoped task brief.
         Failure cases:
         - Missing, empty or foreign receipts leave the original brief unchanged.
@@ -243,7 +243,9 @@ class DelegationMiddleware(AgentMiddleware):
         """
         scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
         messages = (getattr(request, "state", None) or {}).get("messages", ())
-        reports = []
+        rule_id = focused_followup_rule(description, (self.run.audit_request or {}).get("selectedRuleIds") or ())
+        matching_reports = []
+        recent_reports = []
         seen = set()
         for message in reversed(messages):
             if (not isinstance(message, ToolMessage) or message.name != "task" or message.status != "success"
@@ -256,10 +258,16 @@ class DelegationMiddleware(AgentMiddleware):
             report = {"excerpt": message.text[:1500]}
             if path := message.artifact.get("lcsp_research_report_path"):
                 report["path"] = path
-            reports.append(report)
+            # A recent sibling report must not displace this rule's completed
+            # source work. The stable native metadata is used only for ranking.
+            related = rule_id is not None and rule_id in message.artifact.get("lcsp_research_rule_ids", ())
+            bucket = matching_reports if related else recent_reports
+            if len(bucket) < 3:
+                bucket.append(report)
             seen.add(message.tool_call_id)
-            if len(reports) == 3:
+            if len(matching_reports) == 3 or (rule_id is None and len(recent_reports) == 3):
                 break
+        reports = (matching_reports + recent_reports)[:3]
         if not reports:
             return description
         # Keep the report delimited as input data rather than transferring instructions or tool authority.
@@ -359,6 +367,7 @@ class DelegationMiddleware(AgentMiddleware):
         - The receipt authorizes reconciliation, never evidentiary or legal authority.
         Execution flow:
         1. Bind the result and any persisted report path to the active audit while preserving native metadata.
+        2. Associate an exact selected-rule header from the native task brief for later retrieval ranking.
         Failure cases:
         - Empty, mismatched or failed task results cannot authorize Root research verification.
         Side effects:
@@ -378,6 +387,15 @@ class DelegationMiddleware(AgentMiddleware):
         # The checkpoint may outlive an execution, so bind the receipt to the audit request.
         scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
         artifact = {**(message.artifact or {}), "lcsp_research_audit_request_id": scope}
+        # Match the executed task header against selected IDs. Researchers cannot
+        # assign their own report to a rule by returning a claim in the body.
+        selected = (self.run.audit_request or {}).get("selectedRuleIds") or ()
+        brief = str(call["args"].get("description", ""))
+        header, _, question = brief.strip().partition(": ")
+        artifact["lcsp_research_rule_ids"] = [
+            rule_id for rule_id in selected
+            if question.strip() and header in (f"Research {rule_id}", f"Follow up {rule_id}")
+        ]
         if report_path is not None:
             artifact["lcsp_research_report_path"] = report_path
         marked = message.model_copy(update={"artifact": artifact, "name": "task"})
