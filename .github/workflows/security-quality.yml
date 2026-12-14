@@ -82,7 +82,7 @@ jobs:
 
       - name: Scan agent framework reliability
         continue-on-error: true
-        uses: trustabl/trustabl-action@v0.5.1
+        uses: trustabl/trustabl-action@v0.5.2
         with:
           target: .
           detectors: mcp,langchain
