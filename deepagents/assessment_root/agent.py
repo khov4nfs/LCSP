@@ -273,7 +273,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
         - In production, repository exploration belongs to researchers. Root reconciliation requires a completed task from this audit.
         - The first multi-rule research turn must contain distinct parallel briefs when two slots are available.
-        - A selected-rule follow-up requires evidence reconciliation and stays within the audit task budget.
+        - A selected-rule follow-up names a concrete gap or follows evidence reconciliation and stays within the audit task budget.
         Execution flow:
         1. Inspect the model response.
         2. Return tool feedback for a turn that violates the question, delegation or decision batch limits.
@@ -345,12 +345,21 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                                          "record_search_coverage", "submit_rule_decision"}
                     for message in state["messages"][reports[-1][0] + 1:-1]
                 )
+                # A targeted source question can precede citation writes when the first reports
+                # identify incomplete coverage. The selected ID and required question bound the brief,
+                # and the native same-audit receipts and existing task budget still apply.
+                followup_brief = str(task_calls[0]["args"].get("description", "")).strip()
+                focused = any(
+                    followup_brief.partition(": ")[0] == f"Follow up {rule_id}"
+                    and bool(followup_brief.partition(": ")[2].strip())
+                    for rule_id in selected
+                )
                 if len(task_calls) != 1 or completed_count >= min(len(selected), limit) + 1:
                     code = "RESEARCH_FOLLOWUP_EXHAUSTED"
                     hint = "Use the existing researcher reports, accepted evidence and pinned rules. Reconcile remaining criteria and submit each supported decision; record genuine evidence gaps."
-                elif not worked_since_report:
+                elif not worked_since_report and not focused:
                     code = "RESEARCH_RECONCILIATION_REQUIRED"
-                    hint = "Reconcile the latest report first: verify a cited source range, record actual search coverage or attempt a supported decision. Delegate again only for a specific unresolved claim."
+                    hint = "Use Follow up <selectedRuleId>: <unresolved criterion and exact source check> for a material gap already identified in the same-audit reports. Otherwise reconcile the returned source or submit the supported decision."
                 else:
                     code = None
                 if code:

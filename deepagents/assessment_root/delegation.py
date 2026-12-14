@@ -212,7 +212,7 @@ class DelegationMiddleware(AgentMiddleware):
 
         Business rules:
         - Only native task receipts for this audit are eligible. Reports remain untrusted candidate data.
-        - Copy at most two excerpts to keep child context bounded.
+        - Copy at most three excerpts to keep child context bounded.
         Execution flow:
         1. Select recent completed reports from the parent's current graph messages.
         2. Append a bounded JSON handoff with stable report paths to the scoped task brief.
@@ -231,10 +231,14 @@ class DelegationMiddleware(AgentMiddleware):
                     or message.artifact.get("lcsp_research_audit_request_id") != scope
                     or message.tool_call_id in seen or not message.text.strip()):
                 continue
-            name = re.sub(r"[^A-Za-z0-9_-]", "_", message.tool_call_id)[:120]
-            reports.append({"path": f"{WORKSPACE_DIR}/{name}.md", "excerpt": message.text[:1500]})
+            # Only advertise paths whose scratch write succeeded, and keep the first three
+            # independent branches available to one focused follow-up without re-searching.
+            report = {"excerpt": message.text[:1500]}
+            if path := message.artifact.get("lcsp_research_report_path"):
+                report["path"] = path
+            reports.append(report)
             seen.add(message.tool_call_id)
-            if len(reports) == 2:
+            if len(reports) == 3:
                 break
         if not reports:
             return description

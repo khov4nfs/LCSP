@@ -3938,7 +3938,7 @@ def test_completed_research_requires_reconciliation_and_bounds_followup(tmp_path
     from assessment_root.agent import AssessmentCompletionMiddleware
 
     run = _run(tmp_path, FakeClient())
-    run.audit_request = {"requestId": "audit-current", "selectedRuleIds": ["rule-a", "rule-b"]}
+    run.audit_request = {"requestId": "audit-current", "selectedRuleIds": ["src-pinned:rule-a", "rule-b"]}
     middleware = AssessmentCompletionMiddleware(run, require_delegated_research=True)
     task = _call("task", {"description": "Inspect the unresolved bypass", "subagent_type": RESEARCHER_NAME}, "next")
     reports = [
@@ -3949,6 +3949,43 @@ def test_completed_research_requires_reconciliation_and_bounds_followup(tmp_path
 
     early = middleware.after_model({"messages": [*reports[:2], task]}, None)
     assert json.loads(early["messages"][0].content)["code"] == "RESEARCH_RECONCILIATION_REQUIRED"
+    # A same-audit follow-up can close a specific gap without first submitting an incomplete decision.
+    focused = _call("task", {
+        "description": "Follow up src-pinned:rule-a: inspect the OAuth callback for verified email before account creation",
+        "subagent_type": RESEARCHER_NAME,
+    }, "focused")
+    assert middleware.after_model({"messages": [*reports[:2], focused]}, None) is None
+    assert middleware.after_model({"messages": [*reports, focused]}, None) is not None
     assert middleware.after_model({"messages": [*reports[:2], verify, task]}, None) is None
     exhausted = middleware.after_model({"messages": [*reports, verify, task]}, None)
     assert json.loads(exhausted["messages"][0].content)["code"] == "RESEARCH_FOLLOWUP_EXHAUSTED"
+
+
+
+def test_followup_reuses_three_same_audit_reports_and_only_durable_paths(tmp_path):
+    from types import SimpleNamespace
+
+    from assessment_root.delegation import Allocation, DelegationMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"requestId": "audit-current"}
+    middleware = DelegationMiddleware(run, Allocation(4, EXECUTION))
+    # A failed scratch write can still contribute its checkpointed excerpt.
+    reports = [
+        ToolMessage(f"source branch {i}", name="task", tool_call_id=f"report-{i}",
+                    artifact={"lcsp_research_audit_request_id": "audit-current",
+                              **({"lcsp_research_report_path": f"/.lcsp/agent/research/report-{i}.md"} if i < 2 else {})})
+        for i in range(3)
+    ]
+    foreign = reports[-1].model_copy(update={
+        "tool_call_id": "foreign", "content": "foreign audit contents",
+        "artifact": {"lcsp_research_audit_request_id": "audit-other"},
+    })
+    request = SimpleNamespace(state={"messages": [*reports, foreign]})
+    brief = middleware._reuse_research_context(request, "Check the exact uncovered branch")
+    handoff = json.loads(brief.split("): ", 1)[1])
+    assert handoff == [
+        {"excerpt": "source branch 2"},
+        {"excerpt": "source branch 1", "path": "/.lcsp/agent/research/report-1.md"},
+        {"excerpt": "source branch 0", "path": "/.lcsp/agent/research/report-0.md"},
+    ]
