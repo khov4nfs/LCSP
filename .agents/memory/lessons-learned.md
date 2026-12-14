@@ -1022,3 +1022,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The first follow-up was blocked until Root attempted a write or decision. Root then spent turns on rule details, stale snapshots and rejected citation or coverage references while reachable source branches remained unchecked.
 - **Resolution & Invariant**: Allow one focused follow-up that names a selected rule and the remaining source question once native same-audit reports exist. Pass bounded same-audit excerpts and only confirmed report paths as candidate data. Preserve quota and authoritative evidence verification.
 - **Verification**: Production checkpoint trace identified the reconciliation gate and rejected references. Local regression covers immediate focused follow-up, exhausted quota and bounded report reuse; production outcome and latency still require deployment.
+
+### [2026-12-14] [ASSESSMENT/INDEPENDENT-RESEARCH] Let Root allocate researcher work
+- **Context / Symptom**: A three-rule production audit reused reports but paused before saving any decisions. Each initial task received quota 1 and ran as a leaf.
+- **Root Cause**: The shared follow-up cap blocked the health-data investigation after the AI follow-up. Separately, the researcher tool projection correctly hid delegation from quota-1 leaves.
+- **Resolution & Invariant**: Root chooses distinct follow-up checks and subtree quotas according to the remaining evidence gaps. Honor those allocations under the existing total capacity and recursion controls. Submit supported independent decisions before a customer request pauses the run.
+- **Verification**: The local native graph test verifies that Root can explicitly allocate a lead, that its child is nested and returns a report, and that a leaf-only allocation stays flat even with spare quota. A separate regression covers distinct follow-ups for the same rule.

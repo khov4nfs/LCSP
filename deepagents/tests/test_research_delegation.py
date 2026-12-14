@@ -104,6 +104,48 @@ def test_researchers_delegate_three_levels_deep_inside_their_quota(tmp_path, mon
     assert saved.error is None and "report:leaf-b" in saved.file_data["content"]
 
 
+@pytest.mark.parametrize(("quota", "recursion", "lead_quota", "expect_child"), [
+    ("4", "on", 2, True), ("4", "on", 1, False), ("3", "on", 1, False), ("4", "off", 2, False),
+])
+def test_selected_parallel_batch_preserves_root_quota_choices(
+    tmp_path, monkeypatch, quota, recursion, lead_quota, expect_child,
+):
+    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, quota)
+    monkeypatch.setenv("LCSP_RESEARCHER_RECURSION", recursion)
+    registry = WorkflowMonitor()
+    root = registry.start("ASSESSMENT_RUN")
+
+    model = TreeModel(
+        plan={"Account creation": [_task("Check alternate account creation", "nested-check")]} if expect_child else {},
+        responses=[
+            AIMessage(content="", tool_calls=[
+                _task("Account creation", "accounts", lead_quota),
+                _task("Interaction disclosure", "disclosure", 1),
+                _task("Product data flow", "health", 1),
+            ]),
+            *complete_root_messages(),
+        ],
+    )
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"requestId": "audit-current", "selectedRuleIds": ["a", "b", "c"]}
+    agent = create_assessment_root_agent(run=run, model=model, governance=(),
+                                         checkpointer=InMemorySaver(), graph_tools=[])
+    agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]},
+                 config={"configurable": {"thread_id": THREAD}, "recursion_limit": 200,
+                         "callbacks": [WorkflowCallbacks(registry, root)]})
+
+    researchers = [node for node in registry.snapshot()["nodes"] if node["role"] == "RESEARCH_AGENT"]
+    assert len(researchers) == (4 if expect_child else 3)
+    if not expect_child:
+        assert all(node["quota"] == 1 for node in researchers)
+        return
+    lead = next(node for node in researchers if node["quota"] == 2)
+    assert any(node["parentId"] == lead["id"] and node["quota"] == 1 for node in researchers)
+    assert "report:Check alternate account creation" in next(
+        entry["results"] for brief, entry in model.seen.items() if brief.startswith("Account creation")
+    )
+
+
 def test_monitor_tree_carries_each_researchers_quota_and_usage(tmp_path, monkeypatch):
     monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "20")
     registry = WorkflowMonitor()

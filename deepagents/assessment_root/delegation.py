@@ -155,6 +155,26 @@ def current_allocation() -> Allocation | None:
     return _current.get()
 
 
+def focused_followup_rule(description: str, selected_rule_ids: list[str] | tuple[str, ...]) -> str | None:
+    """Business purpose: Bind a focused source check to a rule in the current audit.
+
+    Business rules:
+    - The brief must name an exact selected rule and a remaining source question.
+    Execution flow:
+    1. Read the rule and question from the same brief accepted by the delegation gate.
+    Failure cases:
+    - An empty question, missing prefix or foreign rule has no follow-up identity.
+    Side effects:
+    - Pure parsing; the parsed rule grants no evidence or decision authority.
+    """
+    # Rule IDs contain a colon without whitespace. Only the brief separator includes a space.
+    header, _, question = description.strip().partition(": ")
+    rule_id = header.removeprefix("Follow up ")
+    if header.startswith("Follow up ") and question.strip() and rule_id in selected_rule_ids:
+        return rule_id
+    return None
+
+
 class QuotaTaskSchema(TaskToolSchema):
     quota: int = Field(default=1, ge=1, le=MAX_RESEARCHERS_PER_ASSESSMENT)
 
@@ -263,6 +283,7 @@ class DelegationMiddleware(AgentMiddleware):
         """
         call = request.tool_call
         args = dict(call["args"])
+        # Honor Root's subtree allocation without promoting any brief automatically.
         quota = requested_quota(args) if recursion_enabled() else 1
         args.pop("quota", None)
         parent = self._allocation()
