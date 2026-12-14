@@ -804,7 +804,7 @@ class GetPinnedRuleSetArgs(_Args):
 
 class GetAssessmentRuleDetailArgs(GetRuleArgs):
     detail_token: str = Field(pattern=_SNAPSHOT_TOKEN_PATTERN, description="detailToken returned by an oversized get_assessment_rule result.")
-    pointer: str = Field(default="", max_length=_RULE_DETAIL_MAX_POINTER, description="Exact JSON pointer from a detail index; empty selects the complete rule payload.")
+    pointer: str = Field(default="", max_length=_RULE_DETAIL_MAX_POINTER, description="Exact JSON pointer from a detail index or decisionContextPointer from a grouped rule; empty selects the complete rule payload.")
     offset: int = Field(default=0, ge=0, description="Follow nextOffset: entry index for indexes, Unicode code-point index for fragments.")
     max_items: int = Field(default=10, ge=1, le=20, description="Maximum direct entries/items; nested VALUE content remains subject to the response byte bound.")
     max_chars: int = Field(default=2000, ge=1, le=4000, description="Maximum Unicode code points for a direct string or JSON fragment; the response byte bound may shorten the page.")
@@ -2356,6 +2356,43 @@ def _rule_detail_view(
     return _rule_detail_fragment(serialized, pointer, offset, max_chars, byte_limit, "JSON_FRAGMENT")
 
 
+def _rule_decision_context(payload: dict[str, Any]) -> dict[str, Any]:
+    """Business purpose: Reconcile one researcher report against the pinned rule in a bounded read.
+
+    Business rules:
+    - Criteria, applicability and legal gate data come from the same pinned projection, without synthesizing predicates.
+    - Full provisions and source provenance remain available through the original detail paths.
+
+    Execution flow:
+    1. Copy criterion findings inputs, applicability elements, requirement logic, related context and the legal gate.
+    2. Leave reply sizing and pagination to the existing detail reader.
+
+    Failure cases:
+    - Missing optional legacy fields stay absent; a blocked legal gate remains blocked.
+
+    Side effects:
+    - Pure projection. No evidence, applicability finding or verdict is created.
+    """
+    rule = payload["assessmentRule"]
+    # Research guidance was already supplied before delegation; keep the exact
+    # criterion statements and legal bindings here for the decision.
+    return {
+        "criteria": [
+            {key: value for key, value in criterion.items() if key != "investigationFocus"}
+            for criterion in rule.get("criteria", [])
+        ],
+        "applicabilityElements": payload["applicabilityElements"],
+        "requirements": [
+            {key: requirement[key] for key in (
+                "legalRequirementId", "applicabilityMode", "applicabilityLogic", "nonRepositoryDuty",
+            ) if key in requirement}
+            for requirement in payload["legalRequirements"]
+        ],
+        "contextRelations": payload["contextRelations"],
+        **({"legalContextGate": payload["legalContextGate"]} if "legalContextGate" in payload else {}),
+    }
+
+
 def _rule_detail_response(
     run: RootRun, payload: dict[str, Any], *, detail_token: str | None = None,
     pointer: str = "", offset: int = 0, max_items: int = 10, max_chars: int = 2000,
@@ -2367,7 +2404,7 @@ def _rule_detail_response(
     - A consistency token binds this case, thread, pins, source scope, authorized audit request and every field of the rule projection.
     - Foreign or changed content is rejected before returning a selected value or fragment.
     - The complete serialized success reply must fit its byte allocation, at most 4,096 UTF-8 bytes.
-    - Grouped navigation may include bounded investigation hints for delegation without granting legal authority.
+    - Grouped navigation advertises an exact-field decision view alongside bounded investigation hints.
     Execution flow:
     1. Hash the authoritative full projection and compare any supplied token.
     2. Resolve the exact selected node and reserve reply bytes for its identity envelope.
@@ -2399,6 +2436,7 @@ def _rule_detail_response(
         # The grouped response must be actionable for delegation even if the
         # normative packet is paged. Only source-investigation hints go here.
         if include_research_brief:
+            reply["decisionContextPointer"] = "/decisionContext"
             # Expose the pinned identifiers next to the delegation brief so
             # Root can copy them without paging legal prose to find an ID.
             decision_binding = {
@@ -2420,7 +2458,12 @@ def _rule_detail_response(
                     "investigationGoals": goals,
                     "use": "Delegate source research now. Read exact legal details for the decision when material.",
                 }
-        value = _rule_detail_pointer(payload, pointer)
+        # The virtual view shares the original payload token and the same
+        # scope checks, limits and lossless fallback as ordinary detail reads.
+        if pointer == "/decisionContext" or pointer.startswith("/decisionContext/"):
+            value = _rule_detail_pointer({"decisionContext": _rule_decision_context(payload)}, pointer)
+        else:
+            value = _rule_detail_pointer(payload, pointer)
         byte_limit = reply_max_bytes - len(json.dumps(
             {**reply, "detail": None}, ensure_ascii=False, default=str,
         ).encode("utf-8")) + len("null")
@@ -4593,9 +4636,9 @@ def build_root_tools(
         tool(get_pinned_rule_set, GetPinnedRuleSetArgs, "get_pinned_rule_set",
              "Discover only the audit request\'s authorized rules in pages capped at 4096 UTF-8 bytes. The requested limit is a maximum; follow the actual nextOffset until null. Rows with detailRequired retain identity only: use get_assessment_rule. Preserve progress; a page never defines the whole scope."),
         tool(get_assessment_rule, GetAssessmentRuleArgs, "get_assessment_rule",
-             "Load one authorized rule or up to four selected rules via assessment_rule_ids. Read detailRequired rows through get_assessment_rule_detail before using partial criteria, requirements or legal provisions. An index is not legal evidence."),
+             "Load one authorized rule or up to four selected rules via assessment_rule_ids. For detailRequired rows, delegate from researchBrief first and use decisionContextPointer to reconcile one returned report with its exact criteria and applicability. An index is not legal evidence."),
         tool(get_assessment_rule_detail, GetAssessmentRuleDetailArgs, "get_assessment_rule_detail",
-             "Read an exact node from a pinned rule detail index. VALUE is complete; INDEX requires child reads. Concatenate TEXT_FRAGMENT/JSON_FRAGMENT pages in Unicode-code-point order until nextOffset=null; parse complete JSON fragments afterward. Never decide from partial legal text; stale tokens require reloading the rule."),
+             "Read an exact node from a pinned rule detail index. Use decisionContextPointer to get the rule criteria, applicability and legal gate together after receiving its report. VALUE is complete; INDEX requires child reads. Concatenate TEXT_FRAGMENT/JSON_FRAGMENT pages in Unicode-code-point order until nextOffset=null; parse complete JSON fragments afterward. Never decide from partial legal text; stale tokens require reloading the rule."),
         tool(get_rule_decision, GetRuleDecisionArgs, "get_rule_decision",
              "Read a rule's newest or exact historical decision packet and references. Reconcile support against current sources and facts; structural acceptance never proves semantic correctness. This read does not roll back current revision authority."),
         tool(read_legal_source, ReadLegalSourceArgs, "read_legal_source",

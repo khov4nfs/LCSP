@@ -1046,3 +1046,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Codeload advertised a tag-distance-SHA attachment, while TAR entries used the owner/repository prefix followed directly by the SHA fragment.
 - **Resolution & Invariant**: Forward the expected wrapper constructed from the validated repository prefix and pinned SHA fragment. The worker requires that exact directory to contain the complete archive. The API cache is process-local, so redeploy starts with fresh metadata.
 - **Verification**: The post-deploy logs, public response headers and TAR listing identify the mismatch. Transport and worker tests assert the SHA-only wrapper and reject contradictory roots.
+
+### [2026-12-15] [ASSESSMENT/DECISION-CONTEXT] Read one rule's exact decision fields after research
+- **Context / Symptom**: In T37-11, the first three researchers finished by 2m07s, while Root saved its first decision at 10m02s. Root called rule detail 20 times and made six reads of the same high-level object index across three rules.
+- **Root Cause**: The grouped read supplied investigation hints and IDs but no direct view of the exact decision fields. Follow-up handoffs used recency alone, which could leave the target rule's older report out when several sibling reports had arrived.
+- **Resolution & Invariant**: Give Root a bounded decision view under the existing pinned token. Retain exact criteria, applicability, logic and gate data. Prefer the named rule's native task receipts for follow-ups. Research reports remain source leads and all verdict checks still apply.
+- **Verification**: Production checkpoints identify repeated navigation. Local regressions cover exact bounded decision reads, stale tokens and reuse of an older report for the target rule. Production latency requires the deployed change.
