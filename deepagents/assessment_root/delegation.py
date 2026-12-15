@@ -27,6 +27,7 @@ from langgraph.errors import GraphRecursionError
 from langgraph.types import Command, interrupt
 from pydantic import Field
 
+from assessment_root.researcher import RESEARCHER_NAME
 from orchestration.workflow_monitor import delegation_observation, record_queue_wait
 from tools.common.capabilities.platform.logging import get_logger
 
@@ -177,6 +178,11 @@ def focused_followup_rule(description: str, selected_rule_ids: list[str] | tuple
 
 class QuotaTaskSchema(TaskToolSchema):
     quota: int = Field(default=1, ge=1, le=MAX_RESEARCHERS_PER_ASSESSMENT)
+    # One registered subagent: expose it as a single-value enum so the model cannot guess another name.
+    subagent_type: str = Field(
+        default=RESEARCHER_NAME,
+        json_schema_extra={"enum": [RESEARCHER_NAME]},
+    )
 
 
 class DelegationMiddleware(AgentMiddleware):
@@ -281,6 +287,7 @@ class DelegationMiddleware(AgentMiddleware):
         - The child may allocate its quota minus itself; quota is handed down, never created.
         - Identity and capacity come from the runtime, not from model arguments other than quota.
         - With recursion off every child takes a share of one and cannot delegate.
+        - Every delegation runs the repository researcher, the only subagent; a guessed type name is corrected.
         Execution flow:
         1. Validate and reserve quota, attach bounded same-audit candidate reports, and bind the child share.
         2. Release both when the call ends, including on error or interrupt.
@@ -305,6 +312,9 @@ class DelegationMiddleware(AgentMiddleware):
         description = args.get("description")
         if isinstance(description, str):
             args["description"] = self._reuse_research_context(request, description)
+        # The only registered subagent is the researcher; a model-guessed name such as
+        # "researcher" would be rejected and waste a whole model turn.
+        args["subagent_type"] = RESEARCHER_NAME
         token = _current.set(Allocation(quota - 1, str(uuid.uuid4()), parent, quota))
         observed = delegation_observation.set({"quota": quota})
         try:

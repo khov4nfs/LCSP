@@ -104,6 +104,20 @@ def test_researchers_delegate_three_levels_deep_inside_their_quota(tmp_path, mon
     assert saved.error is None and "report:leaf-b" in saved.file_data["content"]
 
 
+def test_a_guessed_subagent_type_still_runs_the_repository_researcher(tmp_path, monkeypatch):
+    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "4")
+    wrong = _task("lead", "t-lead")
+    wrong["args"]["subagent_type"] = "researcher"
+    model = TreeModel(
+        responses=[AIMessage(content="", tool_calls=[wrong]), *complete_root_messages()],
+        plan={"lead": []},
+    )
+
+    _, result = _invoke(tmp_path, model)
+
+    assert _messages(result, "t-lead") == ["report:lead"]
+
+
 @pytest.mark.parametrize(("quota", "recursion", "lead_quota", "expect_child"), [
     ("4", "on", 2, True), ("4", "on", 1, False), ("3", "on", 1, False), ("4", "off", 2, False),
 ])
