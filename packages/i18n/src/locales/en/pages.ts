@@ -5985,6 +5985,17 @@ export const enPages = {
     },
     // AI management copy is shared by the settings and pricing forms.
     aiConfiguration: {
+      // DeepSeek controls use translated labels while wire values stay canonical.
+      providerDeepSeek: "DeepSeek",
+      thinkingMode: "Thinking",
+      thinkingDefault: "Provider default",
+      thinkingEnabled: "Enabled",
+      thinkingDisabled: "Disabled",
+      reasoningEffort: "Reasoning effort",
+      effortLow: "Low",
+      effortHigh: "High",
+      effortMax: "Maximum",
+
       sendTestEmail: "Send alert now",
       testEmailSent: "Quota alert sent to minhpnq1807@gmail.com",
       testEmailFailed: "Could not send the quota alert. Check provider access and SMTP configuration.",

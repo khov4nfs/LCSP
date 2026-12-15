@@ -10,6 +10,7 @@ import { DownloadIcon } from "lucide-react";
 import { ActionButton } from "@/components/molecules/action-button";
 import { resolveAppMessage } from "@/lib/i18n";
 import { useDiscoverAdminAiModels } from "@/lib/api/admin-ai-queries";
+import { applyDiscoveredAiModel } from "../../schemas/admin-ai-configuration.schema";
 import { AI_SETTINGS_CONTROL_CLASS } from "../../config/admin-ai-configuration.config";
 
 /**
@@ -36,7 +37,10 @@ export function AdminAiProviderModels({ index }: { index: number }) {
   const [models, setModels] = useState<AiProviderModelList["models"]>([]);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const supported = connection?.providerType === AI_PROVIDER_TYPES.teamSoclo;
+  const supported = [
+    AI_PROVIDER_TYPES.teamSoclo,
+    AI_PROVIDER_TYPES.deepSeek,
+  ].some((type) => type === connection?.providerType);
   useEffect(() => {
     const subscription = watch((_values, { name }) => {
       if (
@@ -65,7 +69,7 @@ export function AdminAiProviderModels({ index }: { index: number }) {
    */
   async function load() {
     // Discovery support is explicit metadata; a connection name or endpoint must not guess adapter capability.
-    if (connection?.providerType !== AI_PROVIDER_TYPES.teamSoclo) return;
+    if (!connection || !supported || !connection.providerType) return;
     const current = generation.current;
     setFailed(false);
     setLoaded(false);
@@ -129,12 +133,18 @@ export function AdminAiProviderModels({ index }: { index: number }) {
           <select
             className={AI_SETTINGS_CONTROL_CLASS}
             defaultValue=""
-            onChange={(event) =>
-              setValue(`models.${index}.model`, event.target.value, {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
-            }
+            onChange={(event) => {
+              // Apply only metadata explicitly returned for this exact model; do not increase an existing output budget.
+              const selected = models.find(
+                (model) => model.id === event.target.value,
+              );
+              if (!selected) return;
+              setValue(
+                `models.${index}`,
+                applyDiscoveredAiModel(watch(`models.${index}`), selected),
+                { shouldDirty: true, shouldValidate: true },
+              );
+            }}
           >
             <option value="" disabled>
               {resolveAppMessage("pages.admin.aiConfiguration.choose")}

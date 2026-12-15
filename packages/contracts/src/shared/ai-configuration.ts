@@ -44,10 +44,44 @@ export const aiConnectionSchema = z.strictObject({
   apiKey: z.string().trim().min(8).max(8192).optional(),
 });
 // A draft check accepts only connection identity and credentials; it cannot save models or agent assignments.
-export const aiConnectionCheckRequestSchema = aiConnectionSchema.pick({
-  id: true, protocol: true, baseUrl: true, apiKey: true,
-}).strict();
-export type AiConnectionCheckRequest = z.infer<typeof aiConnectionCheckRequestSchema>;
+export const aiConnectionCheckRequestSchema = aiConnectionSchema
+  .pick({
+    id: true,
+    protocol: true,
+    baseUrl: true,
+    apiKey: true,
+  })
+  .strict();
+export type AiConnectionCheckRequest = z.infer<
+  typeof aiConnectionCheckRequestSchema
+>;
+
+// Optional inference controls keep historical models unchanged; wire values are separate from vendor spellings.
+export const AI_THINKING_MODES = {
+  default: "DEFAULT",
+  enabled: "ENABLED",
+  disabled: "DISABLED",
+} as const;
+export const AI_REASONING_EFFORTS = {
+  default: "DEFAULT",
+  low: "LOW",
+  high: "HIGH",
+  max: "MAX",
+} as const;
+export const aiInferenceSettingsSchema = z
+  .strictObject({
+    thinking: z.enum(AI_THINKING_MODES),
+    effort: z.enum(AI_REASONING_EFFORTS),
+  })
+  .refine(
+    (value) =>
+      value.thinking !== AI_THINKING_MODES.disabled ||
+      value.effort === AI_REASONING_EFFORTS.default,
+    {
+      message: "Disabled thinking cannot select an effort",
+      path: ["effort"],
+    },
+  );
 
 export const aiModelSchema = z.strictObject({
   id,
@@ -58,6 +92,7 @@ export const aiModelSchema = z.strictObject({
   contextWindowTokens: z.number().int().positive().max(2147483647),
   maxOutputTokens: z.number().int().positive().max(2147483647),
   streaming: z.boolean(),
+  inference: aiInferenceSettingsSchema.optional(),
 });
 export const aiConfigurationWriteSchema = z
   .strictObject({
@@ -86,6 +121,38 @@ export const aiConfigurationWriteSchema = z
           message: "Model connection does not exist",
           path: ["models"],
         });
+    // Only the official DeepSeek Anthropic path has verified control translation; no vendor options leak to other providers.
+    for (const [index, model] of data.models.entries()) {
+      const connection = connections.get(model.connectionId);
+      if (
+        model.inference &&
+        (connection?.providerType !== AI_PROVIDER_TYPES.deepSeek ||
+          connection.protocol !== AI_PROTOCOLS.anthropic)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Inference controls require DeepSeek Anthropic",
+          path: ["models", index, "inference"],
+        });
+      }
+      if (connection?.providerType === AI_PROVIDER_TYPES.deepSeek) {
+        const url = URL.canParse(connection.baseUrl)
+          ? new URL(connection.baseUrl)
+          : null;
+        if (
+          !url ||
+          url.origin !== "https://api.deepseek.com" ||
+          !["/anthropic", "/anthropic/"].includes(url.pathname) ||
+          connection.protocol !== AI_PROTOCOLS.anthropic
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            message: "DeepSeek requires the official Anthropic endpoint",
+            path: ["connections"],
+          });
+        }
+      }
+    }
     for (const [role, modelId] of Object.entries(data.roles)) {
       const model = models.get(modelId);
       if (!model?.enabled || !connections.get(model.connectionId)?.enabled)

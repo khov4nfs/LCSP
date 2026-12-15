@@ -2,6 +2,8 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { ConfigService } from "@nestjs/config";
 import {
   AI_PROTOCOLS,
+  AI_THINKING_MODES,
+  AI_REASONING_EFFORTS,
   AI_PROVIDER_TYPES,
   AI_RUNTIME_PROVIDER,
   aiConfigurationWriteSchema,
@@ -306,4 +308,49 @@ it("does not reuse an encrypted credential when its provider adapter identity ch
   expect(service.routes()?.routes.sonnet.provider).toBe(
     AI_RUNTIME_PROVIDER.ANTHROPIC,
   );
+});
+
+// Worker routes must carry saved controls without exposing the encrypted credential in the Admin view.
+it("publishes DeepSeek inference controls from saved Admin configuration", async () => {
+  let row: AiConfigurationRow | null = null;
+  const repo = {
+    read: () => Promise.resolve(row),
+    save: (_version: number, data: unknown) => {
+      row = { version: 1, data };
+      return Promise.resolve(true);
+    },
+  };
+  const service = new AiConfigurationService(
+    repo as AiConfigurationRepository,
+    new ConfigService({ AI_CONFIGURATION_ENCRYPTION_KEY: "a".repeat(64) }),
+  );
+  const view = await service.save(
+    {
+      ...input,
+      connections: [
+        {
+          ...input.connections[0],
+          providerType: AI_PROVIDER_TYPES.deepSeek,
+          baseUrl: "https://api.deepseek.com/anthropic",
+        },
+      ],
+      models: [
+        {
+          ...input.models[0],
+          model: "deepseek-flash",
+          inference: {
+            thinking: AI_THINKING_MODES.enabled,
+            effort: AI_REASONING_EFFORTS.low,
+          },
+        },
+      ],
+    },
+    "deepseek-route",
+  );
+  expect(service.routes()?.routes.sonnet.options).toMatchObject({
+    thinking: { type: "enabled" },
+    output_config: { effort: "low" },
+    max_output_tokens: 65536,
+  });
+  expect(JSON.stringify(view)).not.toContain(input.connections[0].apiKey);
 });

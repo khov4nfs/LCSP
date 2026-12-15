@@ -1,3 +1,4 @@
+import { deepSeekInferenceOptions } from "./deepseek-inference.js";
 import { request } from "node:https";
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -414,6 +415,8 @@ export class AiConfigurationService implements OnModuleInit {
           context_window_tokens: model.contextWindowTokens,
           max_output_tokens: model.maxOutputTokens,
           streaming: model.streaming,
+          // Shared validation confines these transport options to official DeepSeek Anthropic connections.
+          ...deepSeekInferenceOptions(model, connection.providerType),
         },
       };
     }

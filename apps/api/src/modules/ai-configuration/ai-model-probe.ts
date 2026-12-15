@@ -3,6 +3,7 @@ import { performance } from "node:perf_hooks";
 import { z } from "zod";
 import {
   AI_PROTOCOLS,
+  AI_PROVIDER_TYPES,
   type AiConfigurationWrite,
   type AiModelProbeResult,
 } from "@lcsp/contracts/shared";
@@ -71,6 +72,10 @@ export async function probeAiModel(
       payload = {
         model,
         messages: [{ role: "user", content: prompt }],
+        // DeepSeek enables thinking by default; this small connectivity-only probe disables it so 16 tokens can produce visible text.
+        ...(connection.providerType === AI_PROVIDER_TYPES.deepSeek
+          ? { thinking: { type: "disabled" } }
+          : {}),
         max_tokens: 16,
         stream: false,
       };
