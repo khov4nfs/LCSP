@@ -44,6 +44,73 @@ const op = (
 });
 
 describe("resolveEffectiveProvisions", () => {
+  it("applies two independent replacements on the same date in either order", () => {
+    const changes = [
+      op(),
+      op({ relationId: "rel-2", oldText: "nhật ký", newText: "hồ sơ" }),
+    ];
+    for (const ordering of [changes, [...changes].reverse()]) {
+      const result = resolveEffectiveProvisions(SOURCES, ordering, NOW);
+      expect(result.issues).toEqual([]);
+      expect(result.provisions[0].effectiveContent).toBe(
+        "Nghĩa vụ lưu trữ hồ sơ trong 60 ngày.",
+      );
+      expect(result.provisions[0].provenance).toHaveLength(2);
+    }
+  });
+
+  it("reports both sides of a same-date dependency without applying either amendment", () => {
+    const result = resolveEffectiveProvisions(
+      SOURCES,
+      [
+        op(),
+        op({ relationId: "rel-2", oldText: "60 ngày", newText: "90 ngày" }),
+      ],
+      NOW,
+    );
+    expect(result.provisions).toEqual([]);
+    expect(result.issues).toEqual(
+      ["rel-1", "rel-2"].map((relationId) => ({
+        relationId,
+        targetNodeId: "a10k2",
+        issue: I.SAME_DATE_CONFLICT,
+      })),
+    );
+  });
+
+  it("preserves earlier wording when two same-date amendments compete for it", () => {
+    const later = new Date("2026-06-01T00:00:00.000Z");
+    const result = resolveEffectiveProvisions(
+      SOURCES,
+      [
+        op(),
+        op({
+          relationId: "rel-2",
+          oldText: "60 ngày",
+          newText: "90 ngày",
+          actingEffectiveDate: later,
+        }),
+        op({
+          relationId: "rel-3",
+          oldText: "60 ngày",
+          newText: "120 ngày",
+          actingEffectiveDate: later,
+        }),
+      ],
+      NOW,
+    );
+    expect(result.provisions[0].effectiveContent).toBe(
+      "Nghĩa vụ lưu trữ nhật ký trong 60 ngày.",
+    );
+    expect(
+      result.provisions[0].provenance.map((entry) => entry.relationId),
+    ).toEqual(["rel-1"]);
+    expect(result.issues.map((entry) => entry.issue)).toEqual([
+      I.SAME_DATE_CONFLICT,
+      I.SAME_DATE_CONFLICT,
+    ]);
+  });
+
   it("derives 60 days from a confirmed phrase replacement and keeps the original text", () => {
     const result = resolveEffectiveProvisions(SOURCES, [op()], NOW);
 
@@ -114,6 +181,15 @@ describe("resolveEffectiveProvisions", () => {
     ]);
   });
 
+  it("does not report an open review issue once an administrator has rejected the amendment", () => {
+    const result = resolveEffectiveProvisions(
+      SOURCES,
+      [op({ reviewState: S.REJECTED })],
+      NOW,
+    );
+    expect(result).toEqual({ provisions: [], issues: [] });
+  });
+
   it("ignores an amendment that is not yet in force", () => {
     const result = resolveEffectiveProvisions(
       SOURCES,
@@ -125,14 +201,14 @@ describe("resolveEffectiveProvisions", () => {
     expect(result.issues[0].issue).toBe(I.NOT_YET_EFFECTIVE);
   });
 
-  it("ignores an amendment whose acting document has no effective date", () => {
+  it("requires review when a confirmed wording amendment has an unknown effective date", () => {
     const result = resolveEffectiveProvisions(
       SOURCES,
       [op({ actingEffectiveDate: null })],
       NOW,
     );
 
-    expect(result.issues[0].issue).toBe(I.NOT_YET_EFFECTIVE);
+    expect(result.issues[0].issue).toBe(I.INVALID_OPERATION);
   });
 
   it("refuses to guess when the old wording is not in the target", () => {

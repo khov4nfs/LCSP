@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ASSESSMENT_FACT_KINDS } from "./constants.ts";
+import { legalImpactSchema } from "./reassessment-legal-impact.ts";
 import { RULE_AUDIT_SCOPE_MODES, ruleIdentitySchema } from "./rule-audits.ts";
 import {
   ASSESSMENT_REPOSITORY_LIMITS,
@@ -40,9 +41,21 @@ export const REASSESSMENT_BUSINESS_CONTEXT_MODES = {
 export type ReassessmentBusinessContextMode =
   (typeof REASSESSMENT_BUSINESS_CONTEXT_MODES)[keyof typeof REASSESSMENT_BUSINESS_CONTEXT_MODES];
 
-export const REASSESSMENT_EXECUTION_MODES = { FULL: "FULL" } as const;
+// FULL remains valid for historical plans. INCREMENTAL permits reuse only with a frozen legal impact.
+export const REASSESSMENT_EXECUTION_MODES = {
+  FULL: "FULL",
+  INCREMENTAL: "INCREMENTAL",
+} as const;
 export type ReassessmentExecutionMode =
   (typeof REASSESSMENT_EXECUTION_MODES)[keyof typeof REASSESSMENT_EXECUTION_MODES];
+
+// A newly published rule is visible by default and needs explicit scope to execute.
+export const REASSESSMENT_NEW_RULE_SCOPES = {
+  NOTIFY_ONLY: "NOTIFY_ONLY",
+  INCLUDE: "INCLUDE",
+} as const;
+export type ReassessmentNewRuleScope =
+  (typeof REASSESSMENT_NEW_RULE_SCOPES)[keyof typeof REASSESSMENT_NEW_RULE_SCOPES];
 
 export const REASSESSMENT_TRIGGER_TYPES = {
   MANUAL_RERUN: "MANUAL_RERUN",
@@ -111,6 +124,9 @@ export const REASSESSMENT_ERROR_CODES = {
   PLAN_EXPIRED: "REASSESSMENT_PLAN_EXPIRED",
   UNMAPPED_RULES_NOT_ACKNOWLEDGED:
     "REASSESSMENT_UNMAPPED_RULES_NOT_ACKNOWLEDGED",
+  // Review exclusions require acknowledgement, and changed legal projections require a fresh preview.
+  REVIEW_RULES_NOT_ACKNOWLEDGED: "REASSESSMENT_REVIEW_RULES_NOT_ACKNOWLEDGED",
+  LEGAL_PROJECTION_CHANGED: "REASSESSMENT_LEGAL_PROJECTION_CHANGED",
   IDEMPOTENCY_CONFLICT: "REASSESSMENT_IDEMPOTENCY_CONFLICT",
 } as const;
 export type ReassessmentErrorCode =
@@ -193,7 +209,11 @@ export const reassessmentPreviewRequestSchema = z
     legalVersion: reassessmentLegalVersionSchema,
     scope: reassessmentScopeSchema,
     businessContextMode: z.enum(REASSESSMENT_BUSINESS_CONTEXT_MODES),
-    executionMode: z.literal(REASSESSMENT_EXECUTION_MODES.FULL),
+    executionMode: z.enum(REASSESSMENT_EXECUTION_MODES),
+    newRuleScope: z
+      .enum(REASSESSMENT_NEW_RULE_SCOPES)
+      .default(REASSESSMENT_NEW_RULE_SCOPES.NOTIFY_ONLY)
+      .optional(),
   })
   .superRefine((request, context) => {
     const ids = request.repositories.map(
@@ -216,7 +236,16 @@ export const reassessmentConfirmRequestSchema = z.strictObject({
   planDigest: repositorySetDigestSchema,
   idempotencyKey: z.uuid(),
   /** Unmapped rules must be named here before the customer can start; they are never dropped silently. */
-  acknowledgedUnmappedRuleIds: z.array(z.string().min(1)).max(10000).default([]),
+  acknowledgedUnmappedRuleIds: z
+    .array(z.string().min(1))
+    .max(10000)
+    .default([]),
+  // Older clients can omit this field when the plan does not exclude any review rules.
+  acknowledgedReviewRuleIds: z
+    .array(z.string().min(1))
+    .max(10000)
+    .default([])
+    .optional(),
 });
 export type ReassessmentConfirmRequest = z.infer<
   typeof reassessmentConfirmRequestSchema
@@ -248,46 +277,55 @@ export type ReassessmentContextCandidateView = z.infer<
 >;
 
 /** The resolved, immutable content a customer confirms. The plan digest covers exactly this object. */
-export const reassessmentPlanPayloadSchema = z.strictObject({
-  baseAssessmentId: z.uuid(),
-  triggerType: z.enum(REASSESSMENT_TRIGGER_TYPES),
-  executionMode: z.literal(REASSESSMENT_EXECUTION_MODES.FULL),
-  purpose: z.enum(RULE_SET_ADMISSION_PURPOSES),
-  businessContextMode: z.enum(REASSESSMENT_BUSINESS_CONTEXT_MODES),
-  repositories: z
-    .array(
-      z.strictObject({
-        baseRepositorySnapshotId: z.string().min(1),
-        repositoryKey: z.string().min(1),
-        repositoryId: z.string().min(1),
-        repositoryFullName: z.string().min(1),
-        sourcePathPrefix: z.string().nullable(),
-        selectorType: z.enum(REASSESSMENT_SELECTOR_TYPES),
-        /** Branch, ref or commit text the customer asked for; kept as snapshot provenance. */
-        requestedRevision: z.string().min(1),
-        previousCommit: commitShaSchema,
-        targetCommit: commitShaSchema,
-        changed: z.boolean(),
-      }),
-    )
-    .min(1)
-    .max(ASSESSMENT_REPOSITORY_LIMITS.maxRepositories),
-  ruleSetVersionId: z.uuid(),
-  ruleSetDigest: z.string().min(1),
-  legalSourceVersionId: z.string().min(1),
-  /** True when the target Rule Set is no longer ACTIVE: the report must say it is not the current legal position. */
-  historicalLegalBasis: z.boolean(),
-  legalEvaluationDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
-  scopeMode: z.enum(RULE_AUDIT_SCOPE_MODES),
-  selectedRules: z.array(ruleIdentitySchema),
-  unmappedRules: z.array(ruleIdentitySchema),
-  versionChangedRuleCount: z.number().int().nonnegative(),
-  /** Earlier answers to re-confirm (CONFIRM_PREVIOUS only); empty when business facts are collected again. */
-  contextCandidates: z
-    .array(reassessmentContextCandidateSchema)
-    .max(MAX_REASSESSMENT_CONTEXT_CANDIDATES)
-    .default([]),
-});
+export const reassessmentPlanPayloadSchema = z
+  .strictObject({
+    baseAssessmentId: z.uuid(),
+    triggerType: z.enum(REASSESSMENT_TRIGGER_TYPES),
+    executionMode: z.enum(REASSESSMENT_EXECUTION_MODES),
+    purpose: z.enum(RULE_SET_ADMISSION_PURPOSES),
+    businessContextMode: z.enum(REASSESSMENT_BUSINESS_CONTEXT_MODES),
+    repositories: z
+      .array(
+        z.strictObject({
+          baseRepositorySnapshotId: z.string().min(1),
+          repositoryKey: z.string().min(1),
+          repositoryId: z.string().min(1),
+          repositoryFullName: z.string().min(1),
+          sourcePathPrefix: z.string().nullable(),
+          selectorType: z.enum(REASSESSMENT_SELECTOR_TYPES),
+          /** Branch, ref or commit text the customer asked for; kept as snapshot provenance. */
+          requestedRevision: z.string().min(1),
+          previousCommit: commitShaSchema,
+          targetCommit: commitShaSchema,
+          changed: z.boolean(),
+        }),
+      )
+      .min(1)
+      .max(ASSESSMENT_REPOSITORY_LIMITS.maxRepositories),
+    ruleSetVersionId: z.uuid(),
+    ruleSetDigest: z.string().min(1),
+    legalSourceVersionId: z.string().min(1),
+    /** True when the target Rule Set is no longer ACTIVE: the report must say it is not the current legal position. */
+    historicalLegalBasis: z.boolean(),
+    legalEvaluationDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
+    scopeMode: z.enum(RULE_AUDIT_SCOPE_MODES),
+    selectedRules: z.array(ruleIdentitySchema),
+    unmappedRules: z.array(ruleIdentitySchema),
+    versionChangedRuleCount: z.number().int().nonnegative(),
+    // Omission on historical FULL plans preserves their original signed payload.
+    legalImpact: legalImpactSchema.optional(),
+    /** Earlier answers to re-confirm (CONFIRM_PREVIOUS only); empty when business facts are collected again. */
+    contextCandidates: z
+      .array(reassessmentContextCandidateSchema)
+      .max(MAX_REASSESSMENT_CONTEXT_CANDIDATES)
+      .default([]),
+  })
+  .refine(
+    (plan) =>
+      plan.executionMode !== REASSESSMENT_EXECUTION_MODES.INCREMENTAL ||
+      plan.legalImpact !== undefined,
+    { path: ["legalImpact"], message: "INCREMENTAL_REQUIRES_LEGAL_IMPACT" },
+  );
 export type ReassessmentPlanPayload = z.infer<
   typeof reassessmentPlanPayloadSchema
 >;
@@ -299,6 +337,8 @@ export const reassessmentPreviewResponseSchema = z.strictObject({
   plan: reassessmentPlanPayloadSchema,
   selectedRuleCount: z.number().int().nonnegative(),
   estimatedRulesToExecute: z.number().int().nonnegative(),
+  // The final estimate is subject to rebinding and the decision integrity gate.
+  reuseEstimateProvisional: z.boolean().optional(),
 });
 export type ReassessmentPreviewResponse = z.infer<
   typeof reassessmentPreviewResponseSchema

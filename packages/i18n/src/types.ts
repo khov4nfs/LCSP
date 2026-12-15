@@ -6224,6 +6224,9 @@ export type AssessmentMessages = {
       planNotFound: string;
       planChanged: string;
       unmappedNotAcknowledged: string;
+      // Review and legal drift need different recovery steps during confirmation.
+      legalProjectionChanged: string;
+      reviewNotAcknowledged: string;
       conflict: string;
       paymentRequired: string;
       invalidRequest: string;

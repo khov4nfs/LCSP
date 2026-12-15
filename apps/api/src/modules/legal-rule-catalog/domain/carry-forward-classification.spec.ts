@@ -119,6 +119,40 @@ describe("classifyCarryForward", () => {
     ]);
   });
 
+  it("prevents an unchanged citation from carrying forward when an amendment is unresolved", () => {
+    const verdict = classifyCarryForward(
+      { legalRuleId: "rule-1", citations: [cite("Điều 10", wording(["a"]))] },
+      draftOf([["Điều 10", { ...wording(["a"]), effectUnresolved: true }]]),
+    );
+    expect(verdict).toMatchObject({
+      classification: CLASS.EFFECT_UNRESOLVED,
+      changes: [
+        {
+          documentId: DOC,
+          locator: "Điều 10",
+          change: CHANGE.EFFECT_UNRESOLVED,
+        },
+      ],
+    });
+  });
+
+  it("ranks unresolved wording above an amendment and below changed stored wording", () => {
+    const citations = [
+      cite("Điều 1", wording(["a"])),
+      cite("Điều 2", wording(["b"])),
+    ];
+    const classify = (second: string[]) =>
+      classifyCarryForward(
+        { legalRuleId: "rule-1", citations },
+        draftOf([
+          ["Điều 1", { ...wording(["a"]), effectUnresolved: true }],
+          ["Điều 2", wording(second, ["amended"])],
+        ]),
+      );
+    expect(classify(["b"]).classification).toBe(CLASS.EFFECT_UNRESOLVED);
+    expect(classify(["changed"]).classification).toBe(CLASS.CONTENT_CHANGED);
+  });
+
   it("is AMENDED when an amendment that applied on the base no longer applies on the draft", () => {
     const verdict = classifyCarryForward(
       {

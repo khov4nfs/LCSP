@@ -537,6 +537,8 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
     },
     change: {
       AMENDED: "Bị thay đổi bởi một văn bản sửa đổi đã xác nhận",
+      // Giải thích vì sao điều khoản cần chuẩn bị lại dù nội dung gốc trùng khớp.
+      EFFECT_UNRESOLVED: "Cần rà soát sửa đổi",
       CONTENT_CHANGED: "Nội dung đã thay đổi",
       REMOVED: "Điều khoản đã bị bỏ",
     },

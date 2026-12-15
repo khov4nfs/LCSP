@@ -109,11 +109,17 @@ describe("reassessmentPreviewRequestSchema", () => {
     ).toBe(false);
   });
 
-  it("rejects an execution mode other than FULL", () => {
+  it("accepts incremental execution and defaults new rules to notification only", () => {
+    expect(
+      reassessmentPreviewRequestSchema.parse({
+        ...base,
+        executionMode: "INCREMENTAL",
+      }).newRuleScope,
+    ).toBe("NOTIFY_ONLY");
     expect(
       reassessmentPreviewRequestSchema.safeParse({
         ...base,
-        executionMode: "INCREMENTAL",
+        executionMode: "UNSUPPORTED",
       }).success,
     ).toBe(false);
   });
@@ -127,7 +133,10 @@ describe("reassessmentConfirmRequestSchema", () => {
       idempotencyKey: snapshotId,
     });
     expect(ok.success).toBe(true);
-    if (ok.success) expect(ok.data.acknowledgedUnmappedRuleIds).toEqual([]);
+    if (ok.success) {
+      expect(ok.data.acknowledgedUnmappedRuleIds).toEqual([]);
+      expect(ok.data.acknowledgedReviewRuleIds).toEqual([]);
+    }
     expect(
       reassessmentConfirmRequestSchema.safeParse({
         planId: snapshotId,
@@ -166,9 +175,19 @@ describe("reassessmentOptionsSchema", () => {
     baseRuleSet: ruleSet(1),
     currentRuleSet: ruleSet(2),
     historicalRuleSets: [
-      { ...ruleSet(3), activatedAt: null, supersededAt: "2026-06-01T00:00:00.000Z" },
+      {
+        ...ruleSet(3),
+        activatedAt: null,
+        supersededAt: "2026-06-01T00:00:00.000Z",
+      },
     ],
-    rules: [{ assessmentRuleId: "R1", assessmentRuleVersion: "1", concept: "Retention" }],
+    rules: [
+      {
+        assessmentRuleId: "R1",
+        assessmentRuleVersion: "1",
+        concept: "Retention",
+      },
+    ],
     previousSelectedRuleIds: ["R1"],
   };
 
@@ -189,16 +208,25 @@ describe("reassessmentOptionsSchema", () => {
     expect(
       reassessmentOptionsSchema.safeParse({ ...valid, repositories: [] }).success,
     ).toBe(false);
-    expect(reassessmentOptionsSchema.safeParse({ ...valid, extra: 1 }).success).toBe(false);
+    expect(
+      reassessmentOptionsSchema.safeParse({ ...valid, extra: 1 }).success,
+    ).toBe(false);
   });
 
   it("caps the offered historical rule sets", () => {
     const many = Array.from(
       { length: MAX_REASSESSMENT_HISTORICAL_RULE_SETS + 1 },
-      (_, index) => ({ ...ruleSet(index + 10), activatedAt: null, supersededAt: null }),
+      (_, index) => ({
+        ...ruleSet(index + 10),
+        activatedAt: null,
+        supersededAt: null,
+      }),
     );
     expect(
-      reassessmentOptionsSchema.safeParse({ ...valid, historicalRuleSets: many }).success,
+      reassessmentOptionsSchema.safeParse({
+        ...valid,
+        historicalRuleSets: many,
+      }).success,
     ).toBe(false);
   });
 });

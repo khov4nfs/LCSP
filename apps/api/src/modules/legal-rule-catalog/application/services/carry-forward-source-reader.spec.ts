@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
+import { LEGAL_EFFECTIVE_PROVISION_ISSUES as ISSUE } from "@lcsp/contracts/legal-source";
 
 import { provisionKey } from "../../domain/carry-forward-classification.js";
 import {
@@ -81,6 +82,11 @@ describe("readEffectiveProvisionWording", () => {
   function setup(
     provisions: Array<{ nodeId: string; effectiveContent: string | null }>,
     materialization: { id: string } | null = { id: "m1" },
+    issues: Array<{
+      relationId: string;
+      targetNodeId: string;
+      issue: (typeof ISSUE)[keyof typeof ISSUE];
+    }> = [],
   ) {
     const resolve = jest.fn<
       (
@@ -88,9 +94,9 @@ describe("readEffectiveProvisionWording", () => {
         input: unknown,
       ) => Promise<{
         provisions: typeof provisions;
-        issues: never[];
+        issues: typeof issues;
       }>
-    >(() => Promise.resolve({ provisions, issues: [] }));
+    >(() => Promise.resolve({ provisions, issues }));
     const tx = {
       legalDocumentMaterialization: {
         findFirst: jest.fn(() => Promise.resolve(materialization)),
@@ -100,6 +106,16 @@ describe("readEffectiveProvisionWording", () => {
           Promise.resolve([
             { chunkId: "c1", legalDocumentNodeId: "n1" },
             { chunkId: "c2", legalDocumentNodeId: "n2" },
+          ]),
+        ),
+      },
+      legalDocumentNode: {
+        findMany: jest.fn(() =>
+          Promise.resolve([
+            { nodeId: "n1", parentNodeId: "article" },
+            { nodeId: "n2", parentNodeId: null },
+            { nodeId: "article", parentNodeId: "chapter" },
+            { nodeId: "chapter", parentNodeId: null },
           ]),
         ),
       },
@@ -119,18 +135,39 @@ describe("readEffectiveProvisionWording", () => {
       keyByChunkId,
       now,
     );
-    expect(effective).toEqual(
-      new Map([
+    expect(effective).toEqual({
+      effective: new Map([
         [key, fingerprints("Điều 1 đã sửa.")],
         [removedKey, []],
       ]),
-    );
+      unresolved: new Set(),
+    });
     expect(resolve).toHaveBeenCalledWith(tx, {
       legalSourceVersionId: SOURCE,
       materializationId: "m1",
       evaluatedAt: now,
     });
   });
+
+  it.each([
+    ["n1", ISSUE.NOT_CONFIRMED, [key]],
+    ["chapter", ISSUE.NOT_CONFIRMED, [key]],
+    ["n1", ISSUE.NOT_YET_EFFECTIVE, []],
+    ["unrelated", ISSUE.NOT_CONFIRMED, []],
+  ] as const)(
+    "scopes an effect issue on %s (%s) to its citations",
+    async (targetNodeId, issue, unresolved) => {
+      const { tx, service } = setup([], { id: "m1" }, [
+        { relationId: "relation", targetNodeId, issue },
+      ]);
+      await expect(
+        readEffectiveProvisionWording(tx, service, SOURCE, keyByChunkId, now),
+      ).resolves.toEqual({
+        effective: new Map(),
+        unresolved: new Set(unresolved),
+      });
+    },
+  );
 
   it("reports nothing when no amendment changes a provision", async () => {
     const { tx, service } = setup([]);
@@ -142,7 +179,7 @@ describe("readEffectiveProvisionWording", () => {
         keyByChunkId,
         now,
       ),
-    ).toEqual(new Map());
+    ).toEqual({ effective: new Map(), unresolved: new Set() });
   });
 
   it("reports nothing, without resolving, when the source has no document graph", async () => {
@@ -155,7 +192,7 @@ describe("readEffectiveProvisionWording", () => {
         keyByChunkId,
         now,
       ),
-    ).toEqual(new Map());
+    ).toEqual({ effective: new Map(), unresolved: new Set() });
     expect(resolve).not.toHaveBeenCalled();
   });
 
@@ -169,7 +206,7 @@ describe("readEffectiveProvisionWording", () => {
         keyByChunkId,
         now,
       ),
-    ).toEqual(new Map());
+    ).toEqual({ effective: new Map(), unresolved: new Set() });
   });
 });
 

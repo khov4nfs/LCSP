@@ -29,7 +29,11 @@ const NODES = [
   },
 ];
 
-function build(reviewState: string) {
+function build(
+  reviewState: string,
+  evidenceText = 'Thay cụm từ "30 ngày" bằng "60 ngày" tại khoản 2 Điều 10',
+  actingEffectiveDate: Date | null = new Date("2026-03-01T00:00:00.000Z"),
+) {
   const relation = {
     id: "rel-1",
     referenceId: null,
@@ -42,9 +46,9 @@ function build(reviewState: string) {
     toDocumentId: "law-a",
     toNodeId: "a10k2",
     targetText: "khoản 2 Điều 10",
-    evidenceText: 'Thay cụm từ "30 ngày" bằng "60 ngày" tại khoản 2 Điều 10',
+    evidenceText,
     matchKey: "k",
-    actingEffectiveDate: new Date("2026-03-01T00:00:00.000Z"),
+    actingEffectiveDate,
   };
   const effects = {
     evaluate: jest.fn(async () => ({
@@ -90,4 +94,52 @@ describe("LegalEffectiveProvisionService", () => {
       { relationId: "rel-1", targetNodeId: "a10k2", issue: I.NOT_CONFIRMED },
     ]);
   });
+
+  it("returns the review state from the same legal projection as the wording", async () => {
+    const { service, db } = build(S.SUGGESTED);
+    const result = await service.resolveWithRelations(db, input);
+    expect(result.resolution).toEqual({
+      provisions: [],
+      issues: [
+        { relationId: "rel-1", targetNodeId: "a10k2", issue: I.NOT_CONFIRMED },
+      ],
+    });
+    expect(result.relations).toMatchObject([
+      { id: "rel-1", reviewState: S.SUGGESTED },
+    ]);
+  });
+
+  it("flags a suggested amendment with a resolved target even when its wording cannot be parsed", async () => {
+    const { service, db } = build(
+      S.SUGGESTED,
+      "Sửa đổi quy định tại khoản 2 Điều 10.",
+    );
+    const result = await service.resolveWithRelations(db, input);
+    expect(result.resolution).toEqual({
+      provisions: [],
+      issues: [
+        { relationId: "rel-1", targetNodeId: "a10k2", issue: I.NOT_CONFIRMED },
+      ],
+    });
+  });
+
+  it.each([
+    ["2026-03-01", I.INVALID_OPERATION],
+    ["2027-03-01", I.NOT_YET_EFFECTIVE],
+    [null, I.INVALID_OPERATION],
+  ] as const)(
+    "reports confirmed unsupported wording at %s as %s",
+    async (date, issue) => {
+      const { service, db } = build(
+        S.CONFIRMED,
+        "Sửa đổi quy định tại khoản 2 Điều 10.",
+        date === null ? null : new Date(date),
+      );
+      const result = await service.resolveWithRelations(db, input);
+      expect(result.resolution).toEqual({
+        provisions: [],
+        issues: [{ relationId: "rel-1", targetNodeId: "a10k2", issue }],
+      });
+    },
+  );
 });

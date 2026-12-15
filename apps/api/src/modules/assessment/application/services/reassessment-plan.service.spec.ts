@@ -152,12 +152,49 @@ function harness(options: Options = {}) {
       ? Promise.reject(resolved)
       : Promise.resolve({ ...resolved, requestedRevision: "x" });
   });
+  const compute = jest.fn(
+    (
+      _db: unknown,
+      args: {
+        selectedRules: Array<{
+          assessmentRuleId: string;
+          assessmentRuleVersion: string;
+        }>;
+        evaluatedAt: Date;
+      },
+    ) =>
+      Promise.resolve({
+        selectedRules: args.selectedRules,
+        legalImpact: {
+          legalProjectionDigest: "sha256:legal",
+          evaluatedAt: args.evaluatedAt.toISOString(),
+          effectPolicyRevision: "legal-effect-v1",
+          rulePlan: [],
+          newRules: [],
+          removedRules: [],
+          reviewRules: [] as typeof args.selectedRules,
+          changes: [],
+          uncoveredNewProvisions: [],
+        },
+      }),
+  );
+  const estimate = jest.fn(() => Promise.resolve(1));
   const service = new ReassessmentPlanService(
     prisma as never,
     { admitInTx } as never,
     { resolveForReassessment } as never,
+    { compute } as never,
+    { estimate } as never,
   );
-  return { service, admitInTx, resolveForReassessment, planCreate, tx };
+  return {
+    service,
+    admitInTx,
+    resolveForReassessment,
+    planCreate,
+    tx,
+    compute,
+    estimate,
+  };
 }
 
 const preview = (
@@ -177,6 +214,23 @@ const code = (error: unknown) =>
     ?.code;
 
 describe("ReassessmentPlanService.preview", () => {
+  it("pins the UTC day for incremental plans and reports conditional reuse", async () => {
+    const { service, compute, estimate } = harness();
+    const response = await preview(
+      service,
+      request({ executionMode: "INCREMENTAL" }),
+    );
+    expect(response.plan.legalImpact?.evaluatedAt).toBe(
+      "2026-12-13T00:00:00.000Z",
+    );
+    expect(response.estimatedRulesToExecute).toBe(
+      response.selectedRuleCount - 1,
+    );
+    expect(response.reuseEstimateProvisional).toBe(true);
+    expect(compute).toHaveBeenCalledTimes(1);
+    expect(estimate).toHaveBeenCalledTimes(1);
+  });
+
   it("hides a base that is missing or owned by someone else behind the same not-found problem", async () => {
     const { service, tx } = harness({ base: null });
     await expect(preview(service)).rejects.toMatchObject({

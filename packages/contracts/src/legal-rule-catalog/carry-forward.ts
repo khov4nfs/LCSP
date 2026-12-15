@@ -7,6 +7,8 @@ import { z } from "zod";
 export const CARRY_FORWARD_CLASSIFICATIONS = {
   UNCHANGED: "UNCHANGED",
   AMENDED: "AMENDED",
+  // A scoped blocking effect prevents reuse even when both stored readings match.
+  EFFECT_UNRESOLVED: "EFFECT_UNRESOLVED",
   CONTENT_CHANGED: "CONTENT_CHANGED",
   CITATION_REMOVED: "CITATION_REMOVED",
 } as const;
@@ -15,6 +17,8 @@ export type CarryForwardClassification =
 
 /** What happened to one cited provision between the base source and the draft. */
 export const CARRY_FORWARD_CITATION_CHANGES = {
+  // Identify the uncertain citation independently of the rule's highest-severity classification.
+  EFFECT_UNRESOLVED: "EFFECT_UNRESOLVED",
   AMENDED: "AMENDED",
   CONTENT_CHANGED: "CONTENT_CHANGED",
   REMOVED: "REMOVED",

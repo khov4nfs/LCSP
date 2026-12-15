@@ -64,8 +64,9 @@ export interface EffectiveProvisionResolution {
  *
  * Business rules:
  * - Only CONFIRMED amendments whose acting document is already in force at the evaluation moment change anything.
- * - Amendments to one provision apply in order of acting effective date, then relation id, each on the result of
- *   the previous one, and every applied amendment is recorded as provenance.
+ * - An explicit REJECTED decision resolves the proposal and leaves the wording in force as-is.
+ * - Amendments to one provision apply in effective-date order. A same-date group can apply only when its
+ *   outcome is independent of ordering; relation ids provide stable provenance ordering only.
  * - REPLACE_TEXT needs the old wording to occur exactly once in the current wording; zero or several occurrences
  *   are reported and nothing is changed, because guessing would rewrite a legal obligation.
  * - REPLACE_PROVISION swaps the whole wording; REMOVE_PROVISION leaves no effective wording for the provision and
@@ -74,13 +75,15 @@ export interface EffectiveProvisionResolution {
  *
  * Execution flow:
  * 1. Index the sources by node id and order the amendments deterministically.
- * 2. Skip and report amendments that are unconfirmed, not yet in force or aimed at an unknown provision.
- * 3. Apply each remaining amendment to its provision, reporting the ones that cannot be applied safely.
- * 4. Return only provisions that at least one amendment changed, with the issues found.
+ * 2. Skip rejected amendments and report amendments that are unconfirmed, not yet in force or aimed at an unknown provision.
+ * 3. Establish safe same-date groups against the wording in force immediately before each group.
+ * 4. Apply safe amendments to their provisions and report the ones that cannot be applied safely.
+ * 5. Return only provisions that at least one amendment changed, with the issues found.
  *
  * Failure cases:
  * - NOT_CONFIRMED, NOT_YET_EFFECTIVE, TARGET_NOT_FOUND, TARGET_REMOVED, OLD_TEXT_NOT_FOUND, OLD_TEXT_AMBIGUOUS and
  *   INVALID_OPERATION are reported per amendment; the provision keeps its previous wording.
+ * - SAME_DATE_CONFLICT leaves all amendments in an unproven group unapplied.
  *
  * Side effects:
  * - None: pure computation over the supplied snapshots.
@@ -108,6 +111,24 @@ export function resolveEffectiveProvisions(
       a.relationId.localeCompare(b.relationId, "en"),
   );
 
+  // Index only operations that could apply. A future or unconfirmed amendment cannot obstruct a confirmed one.
+  const sameDateGroups = new Map<string, AmendmentOperationInput[]>();
+  for (const operation of ordered) {
+    const date = operation.actingEffectiveDate?.getTime();
+    if (
+      operation.reviewState !== S.CONFIRMED ||
+      date === undefined ||
+      date > evaluatedAt.getTime() ||
+      !sourceById.has(operation.targetNodeId)
+    )
+      continue;
+    const key = `${operation.targetNodeId}\u0000${date}`;
+    const group = sameDateGroups.get(key) ?? [];
+    group.push(operation);
+    sameDateGroups.set(key, group);
+  }
+  const sameDateSafety = new Map<string, boolean>();
+
   for (const operation of ordered) {
     /**
      * Business purpose: Record why one amendment left its provision's wording unchanged, so an administrator can see it.
@@ -130,6 +151,8 @@ export function resolveEffectiveProvisions(
         targetNodeId: operation.targetNodeId,
         issue,
       });
+    // Rejection is an adjudicated decision, so only pending review is reported as unconfirmed.
+    if (operation.reviewState === S.REJECTED) continue;
     if (operation.reviewState !== S.CONFIRMED) {
       report(I.NOT_CONFIRMED);
       continue;
@@ -159,7 +182,20 @@ export function resolveEffectiveProvisions(
       report(I.TARGET_REMOVED);
       continue;
     }
-    const next = applyOperation(current.effectiveContent ?? "", operation);
+    const content = current.effectiveContent ?? "";
+    const key = `${operation.targetNodeId}\u0000${operation.actingEffectiveDate.getTime()}`;
+    const group = sameDateGroups.get(key);
+    if (group && group.length > 1) {
+      // Evaluate the pair before applying either amendment. Testing again after the first application
+      // would compare against already edited wording and could reject an independent second change.
+      const safe = sameDateSafety.get(key) ?? orderIndependent(content, group);
+      sameDateSafety.set(key, safe);
+      if (!safe) {
+        report(I.SAME_DATE_CONFLICT);
+        continue;
+      }
+    }
+    const next = applyOperation(content, operation);
     if (typeof next !== "string" && next !== null) {
       report(next.issue);
       continue;
@@ -191,6 +227,34 @@ export function resolveEffectiveProvisions(
   }
 
   return { provisions: [...resolved.values()], issues };
+}
+
+/**
+ * Business purpose: Establish that equal commencement dates imply a single effective wording for a provision.
+ * Business rules:
+ * - Both amendments must apply successfully in both orders and yield identical wording.
+ * Execution flow:
+ * 1. Require a pair.
+ * 2. Try each amendment on the original wording.
+ * 3. Compare both follow-up results.
+ * Failure cases:
+ * - An invalid order, a removal before another operation, or a group larger than two requires review.
+ * Side effects:
+ * - Pure computation with no changes to the source or amendment provenance.
+ */
+function orderIndependent(
+  content: string,
+  group: readonly AmendmentOperationInput[],
+): boolean {
+  if (group.length !== 2) return false;
+  const [first, second] = group;
+  const afterFirst = applyOperation(content, first);
+  const afterSecond = applyOperation(content, second);
+  if (typeof afterFirst !== "string" || typeof afterSecond !== "string")
+    return false;
+  const forward = applyOperation(afterFirst, second);
+  const reverse = applyOperation(afterSecond, first);
+  return typeof forward === "string" && forward === reverse;
 }
 
 /**

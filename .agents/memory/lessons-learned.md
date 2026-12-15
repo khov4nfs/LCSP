@@ -1070,3 +1070,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The model emitted a task quota above its schema limit. The worker settled the returned answer, then the schema guard rejected it and provider fallback attempted another sample against the same graph-task billing operation.
 - **Resolution & Invariant**: A malformed tool-call response advances the model scope to a deterministic replacement operation. Transport retries retain their existing admission identity. Server settlement and replay fences still apply per operation.
 - **Verification**: The focused admission test reproduces the 409 and checks distinct initial and replacement operations with stable IDs across repeated graph execution.
+
+### [2026-12-14] [LEGAL-SOURCE/EFFECT-RELIANCE] Carry forward only resolved cited wording
+- **Context / Symptom**: Carry-forward could classify a cited obligation as unchanged even when an unresolved amendment reached it. Same-date amendments could also rewrite a provision in relation-ID order.
+- **Root Cause**: The wording reader discarded resolver issues, and deterministic relation sorting was treated as evidence of legal precedence.
+- **Resolution & Invariant**: Retain blocking issues on cited nodes and their ancestors, including suggestions and in-force confirmed amendments whose wording cannot be parsed. Treat explicit rejection as a completed review. Prove that both same-date operations succeed in either order against the same starting wording before applying either.
+- **Verification**: Resolver and carry-forward regressions cover independent and conflicting ties, preservation of earlier wording, pending and rejected amendments, ancestor scope, future amendments, and unrelated nodes. The bilingual report label resolves through the existing carry-forward form test.

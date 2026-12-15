@@ -16,6 +16,7 @@ import {
   ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
   ASSESSMENT_ROOT_COMMAND_TYPES,
+  LEGAL_DEPENDENCY_COMPLETENESS,
   RULE_AUDIT_DISPATCH_STATES,
   RULE_AUDIT_EXPORT_KINDS,
   RULE_AUDIT_EXPORT_SCHEMA_VERSION,
@@ -28,6 +29,7 @@ import {
   ruleAuditExportMetadataSchema,
   ruleAuditExportSchema,
   ruleAuditRequestViewSchema,
+  type LegalDependencyManifest,
   type RuleAuditExport,
   type SubmitRuleAudit,
 } from "@lcsp/contracts/assessment-domain";
@@ -51,8 +53,10 @@ import { AuditWriterService } from "../../../../platform/audit/audit-writer.serv
 import { assertOwnerHasSpendableBillingBalanceInTx } from "../../../../platform/billing/spendable-balance.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
+import { LegalDependencyManifestService } from "../../../compliance-rule-set/application/services/legal-dependency-manifest.service.js";
 import { validateRuleDecision } from "../../domain/decision-validator.js";
 import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
+import { projectReassessmentLaw } from "../../domain/reassessment-planner.js";
 import { pinnedRepositorySetMatches } from "../../domain/repository-set-pin.js";
 import { AssessmentCaseSupport } from "../../infrastructure/persistence/assessment-case-support.service.js";
 import {
@@ -60,6 +64,11 @@ import {
   type PinnedProvenanceChunkInput,
 } from "../../infrastructure/persistence/pinned-legal-citation.helper.js";
 import { legalIntentForDisplay } from "./legal-intent-display.js";
+import {
+  assertReassessmentLineage,
+  loadDecisionLegalManifests,
+} from "./reassessment-legal-impact.service.js";
+import { reassessmentLegalProjectionChanged } from "./reassessment-legal-problems.js";
 
 const ORCHESTRATOR = {
   id: AUDIT_ACTOR_IDS.assessmentOrchestrator,
@@ -225,6 +234,7 @@ export class AssessmentRuleAuditService {
     private readonly outbox: OutboxRepository,
     private readonly support: AssessmentCaseSupport,
     private readonly auditWriter: AuditWriterService,
+    private readonly manifests?: LegalDependencyManifestService,
   ) {}
 
   /**
@@ -553,12 +563,14 @@ export class AssessmentRuleAuditService {
    * - An active Discovery batch must settle before a new audit may be authorized; terminal failures remain recoverable by Root.
    * - A new scope may follow a COMPLETED, FAILED or CANCELLED request, so an abandoned failed run never forces a retry; it is superseded because retry only accepts the request bound to the current audit revision.
    * - Accepted decisions at the current case revision are reusable; older decisions require an exact complete dependency ledger so unrelated new facts do not force redundant assessment.
+   * - Reassessment execution requires the legal projection reviewed by the customer; an ordinary audit can proceed without a projection.
    * Execution flow:
    * 1. Lock assessment and replay a matching idempotency key before comparing revisions.
    * 2. Validate the complete server catalog and reject duplicate, foreign or stale IDs.
    * 3. Select only dependency-safe reusable decisions, store immutable request/items, advance revision and enqueue its Root command atomically.
    * Failure cases:
    * - Conflicting replay, stale pins/revision, invalid lifecycle or scope aborts the transaction.
+   * - Projection drift rejects planned execution before dispatch. Read failures on ordinary audits leave the dependency snapshot unknown.
    * Side effects:
    * - Writes request, new coverage, runtime target and transactional outbox once.
    * - Marks discovery runs with an expired worker lease FAILED so they stop blocking.
@@ -568,8 +580,46 @@ export class AssessmentRuleAuditService {
     ownerId: string,
     correlationId: string,
     body: SubmitRuleAudit,
+    options?: {
+      legalEvaluationDate?: string;
+      expectedLegalProjectionDigest?: string;
+      expectedLegalLineage?: { baseRuleSetVersionId: string; digest: string };
+    },
   ) {
     const digest = sha256Hex(canonicalJson(body));
+    const legalEvaluationAt = options?.legalEvaluationDate
+      ? new Date(`${options.legalEvaluationDate}T00:00:00.000Z`)
+      : new Date();
+    let legalManifests = new Map<string, LegalDependencyManifest>();
+    if (!options?.expectedLegalProjectionDigest && this.manifests) {
+      // Check the owner's pinned rule set before the potentially expensive best-effort snapshot, outside the write transaction.
+      try {
+        const owned = await this.prisma.assessment.findFirst({
+          where: {
+            id: assessmentId,
+            ownerId,
+            domainCase: { ruleSetVersionId: body.ruleSetVersionId },
+          },
+          select: { id: true },
+        });
+        if (owned)
+          legalManifests = await this.manifests.build(this.prisma, {
+            ruleSetVersionId: body.ruleSetVersionId,
+            evaluatedAt: legalEvaluationAt,
+            ...(body.scopeMode !== RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET
+              ? {
+                  ruleIds: body.rules.map(
+                    ({ assessmentRuleId }) => assessmentRuleId,
+                  ),
+                }
+              : {}),
+          });
+      } catch {
+        this.logger.warn(
+          "Legal dependency snapshot unavailable for rule audit submission",
+        );
+      }
+    }
     const requestId = await this.prisma.$transaction(async (tx) => {
       // Scoped row lock with ownerId prevents Cross-Tenant Row-Lock DoS (BOLA) during rule audit submission.
       await tx.$queryRaw(
@@ -684,6 +734,40 @@ export class AssessmentRuleAuditService {
       });
       const nextRevision = domainCase.auditRequestRevision + 1;
       const id = randomUUID();
+      if (options?.expectedLegalProjectionDigest) {
+        // An incremental audit checks the full target projection under the legal source lock before Root can be queued.
+        let currentProjection: string | undefined;
+        try {
+          if (this.manifests) {
+            legalManifests = await this.manifests.build(tx, {
+              ruleSetVersionId: ruleSet.id,
+              evaluatedAt: legalEvaluationAt,
+              lockLegalProjection: true,
+            });
+            currentProjection = projectReassessmentLaw(
+              legalEvaluationAt,
+              legalManifests,
+            );
+          }
+        } catch {
+          this.logger.warn(
+            "Unable to verify the planned legal projection for reassessment audit",
+          );
+        }
+        if (currentProjection !== options.expectedLegalProjectionDigest) {
+          throw reassessmentLegalProjectionChanged(correlationId);
+        }
+        if (options.expectedLegalLineage) {
+          // Recheck reviewer decisions under the same fence before admitting Root work for the frozen scope.
+          await assertReassessmentLineage(tx, {
+            baseRuleSetVersionId:
+              options.expectedLegalLineage.baseRuleSetVersionId,
+            targetRuleSetVersionId: ruleSet.id,
+            digest: options.expectedLegalLineage.digest,
+            correlationId,
+          });
+        }
+      }
       const currentCoverage = await tx.assessmentDecisionCoverage.findMany({
         where: {
           assessmentId,
@@ -698,6 +782,49 @@ export class AssessmentRuleAuditService {
           },
         },
       });
+      // The shared origin reader handles both original agent decisions and the first audit of a seeded decision.
+      const historical =
+        legalManifests.size > 0
+          ? await loadDecisionLegalManifests(tx, {
+              assessmentId,
+              ownerId,
+              decisions: currentCoverage.flatMap(({ currentDecision }) =>
+                currentDecision ? [currentDecision] : [],
+              ),
+            })
+          : new Map<string, LegalDependencyManifest>();
+      const changedLegalCoverage = currentCoverage.filter(
+        ({ assessmentRuleId, currentDecision, resolutionState }) => {
+          if (resolutionState !== DECISION_RESOLUTION_STATES.RESOLVED)
+            return false;
+          const target = legalManifests.get(assessmentRuleId);
+          const previous = currentDecision
+            ? historical.get(currentDecision.decisionId)
+            : null;
+          return (
+            target?.completeness === LEGAL_DEPENDENCY_COMPLETENESS.UNRESOLVED ||
+            Boolean(
+              previous &&
+              target?.completeness === LEGAL_DEPENDENCY_COMPLETENESS.COMPLETE &&
+              previous.dependencyDigest !== target.dependencyDigest,
+            )
+          );
+        },
+      );
+      const changedLegalIds = new Set(
+        changedLegalCoverage.map(({ assessmentRuleId }) => assessmentRuleId),
+      );
+      if (changedLegalIds.size > 0) {
+        // Root and completion read coverage as well as audit items, so known legal drift invalidates resolved coverage atomically.
+        await tx.assessmentDecisionCoverage.updateMany({
+          where: {
+            assessmentId,
+            assessmentRuleId: { in: [...changedLegalIds] },
+            resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
+          },
+          data: { resolutionState: DECISION_RESOLUTION_STATES.INVALIDATED },
+        });
+      }
       const reusable = new Map(
         currentCoverage.flatMap((row) => {
           const decision = row.currentDecision;
@@ -711,6 +838,7 @@ export class AssessmentRuleAuditService {
               parsed?.success === true &&
               decisionDependencyGraphIsComplete(parsed.data, decision));
           return row.resolutionState === DECISION_RESOLUTION_STATES.RESOLVED &&
+            !changedLegalIds.has(row.assessmentRuleId) &&
             row.assessmentRuleVersion ===
               byId.get(row.assessmentRuleId)?.assessmentRuleVersion &&
             decision?.state === ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED &&
@@ -734,11 +862,17 @@ export class AssessmentRuleAuditService {
           repositorySnapshotId: domainCase.repositorySnapshotId,
           repositoryCommit: domainCase.repositoryCommit,
           repositorySetDigest: domainCase.repositorySetDigest,
+          legalEvaluationAt,
           rules: {
             create: chosen.map((rule, ordinal) => ({
               ...rule,
               ordinal,
               reusedDecisionId: reusable.get(rule.assessmentRuleId) ?? null,
+              legalDependencyDigest:
+                legalManifests.get(rule.assessmentRuleId)?.dependencyDigest ??
+                null,
+              legalDependencyManifest:
+                legalManifests.get(rule.assessmentRuleId) ?? Prisma.DbNull,
             })),
           },
         },

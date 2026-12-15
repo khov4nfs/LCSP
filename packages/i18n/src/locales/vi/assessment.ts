@@ -309,6 +309,11 @@ export const viAssessment: AssessmentMessages = {
       planChanged: "Bản xem trước đã thay đổi. Hãy xem trước lại để tiếp tục.",
       unmappedNotAcknowledged:
         "Hãy xác nhận bạn đã hiểu những quy tắc nào sẽ không được đánh giá.",
+      // Hai trường hợp cần các bước xử lý khác nhau khi xác nhận.
+      legalProjectionChanged:
+        "Căn cứ pháp lý đã thay đổi. Hãy xem trước lượt đánh giá lại.",
+      reviewNotAcknowledged:
+        "Hãy xác nhận các quy tắc bị loại để rà soát pháp lý trước khi tiếp tục.",
       conflict:
         "Yêu cầu này đã được dùng cho một lượt đánh giá lại khác. Hãy xem trước lại để tiếp tục.",
       paymentRequired:

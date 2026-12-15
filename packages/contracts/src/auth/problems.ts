@@ -26,6 +26,11 @@ export const PROBLEM_KEYS = {
   authzEvaluatorFailureDetail: "auth.errors.authzEvaluatorFailure.detail",
   validationFailedTitle: "auth.errors.validationFailed.title",
   validationFailedDetail: "auth.errors.validationFailed.detail",
+  // Legal reassessment refusals have recovery instructions shared by API clients.
+  reassessmentLegalProjectionChanged:
+    "assessment.reassessment.errors.legalProjectionChanged",
+  reassessmentReviewNotAcknowledged:
+    "assessment.reassessment.errors.reviewNotAcknowledged",
   reauthRequiredTitle: "auth.errors.reauthRequired.title",
   reauthRequiredDetail: "auth.errors.reauthRequired.detail",
   mfaRequiredTitle: "auth.errors.mfaRequired.title",

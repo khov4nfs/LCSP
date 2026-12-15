@@ -309,6 +309,11 @@ export const enAssessment: AssessmentMessages = {
       planExpired: "This preview has expired. Preview again to continue.",
       planNotFound: "This preview could not be found. Preview again to continue.",
       planChanged: "This preview changed. Preview again to continue.",
+      // Explain the separate recovery actions for stale law and pending review.
+      legalProjectionChanged:
+        "The legal basis changed. Preview the reassessment again.",
+      reviewNotAcknowledged:
+        "Acknowledge the rules excluded for legal review before confirming.",
       unmappedNotAcknowledged:
         "Confirm that you understand which rules will not be assessed.",
       conflict:

@@ -8,6 +8,7 @@ import {
 import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
   REASSESSMENT_ERROR_CODES,
+  REASSESSMENT_EXECUTION_MODES,
   REASSESSMENT_PLAN_STATUSES,
   REASSESSMENT_SELECTOR_TYPES,
   REASSESSMENT_STATUSES,
@@ -25,6 +26,7 @@ import {
   AUDIT_REDACTION_STATUSES,
   AUDIT_RESOURCE_TYPES,
 } from "@lcsp/contracts/audit";
+import { PROBLEM_KEYS } from "@lcsp/contracts/auth";
 import { REPOSITORY_CONNECTION_STATUSES } from "@lcsp/contracts/github-integration";
 import {
   buildOutboxMessageInput,
@@ -60,6 +62,11 @@ import {
   AssessmentRuntimePreparation,
   PREPARATION_RESULTS,
 } from "./assessment-runtime-preparation.service.js";
+import { ReassessmentDecisionReuseService } from "./reassessment-decision-reuse.service.js";
+import {
+  assertReassessmentLineage,
+  ReassessmentLegalImpactService,
+} from "./reassessment-legal-impact.service.js";
 
 const REASSESSMENT_NAME_SUFFIX = " (reassessment)";
 
@@ -95,6 +102,8 @@ export class ReassessmentConfirmService {
     private readonly runtimePreparation: AssessmentRuntimePreparation,
     private readonly audits: AssessmentRuleAuditService,
     private readonly revisions: RepositoryRevisionResolver,
+    private readonly impact: ReassessmentLegalImpactService,
+    private readonly reuse: ReassessmentDecisionReuseService,
   ) {}
 
   /**
@@ -103,7 +112,8 @@ export class ReassessmentConfirmService {
    * Business rules:
    * - Only the base owner holding an unexpired, unaltered plan may confirm; the plan's commits are used as-is and
    *   never re-resolved to a newer HEAD. Every commit must still exist and the repository must still be reachable.
-   * - Unmapped rules must be acknowledged by id; billing must have spendable balance before anything is created.
+   * - Unmapped and review-blocked rules must be acknowledged by ID. At least one rule must remain executable.
+   * - A legal plan must have the same projection at creation and audit submission.
    * - A plan is consumed once. The same idempotency key and plan replays the earlier result and resumes an
    *   unstarted audit; the same key with another plan, or a consumed plan under another key, is a conflict.
    * - The new assessment gets its own repository connections (same credential) and snapshots; base rows are never changed.
@@ -111,7 +121,7 @@ export class ReassessmentConfirmService {
    * 1. Replay or reject by idempotency key; load and validate the plan and the acknowledgements.
    * 2. Re-verify each target commit through the base connection (outside any database transaction).
    * 3. In one transaction: consume the plan, create the assessment, pin Rule Set and repositories, record lineage.
-   * 4. Submit the frozen audit scope on the owner's behalf with a deterministic key and record the outcome.
+   * 4. Revalidate eligible decisions, submit the frozen scope with a deterministic key and record the outcome.
    * Failure cases:
    * - REASSESSMENT_PLAN_NOT_FOUND (404), PLAN_DIGEST_MISMATCH/PLAN_EXPIRED/IDEMPOTENCY_CONFLICT (409),
    *   UNMAPPED_RULES_NOT_ACKNOWLEDGED (422), REPOSITORY_ACCESS_LOST (409), REVISION_NOT_RESOLVABLE (422),
@@ -145,6 +155,31 @@ export class ReassessmentConfirmService {
       );
     }
 
+    const reviewed = new Set(input.request.acknowledgedReviewRuleIds ?? []);
+    if (
+      payload.legalImpact?.reviewRules.some(
+        (rule) => !reviewed.has(rule.assessmentRuleId),
+      )
+    ) {
+      throw problemException(
+        REASSESSMENT_ERROR_CODES.REVIEW_RULES_NOT_ACKNOWLEDGED,
+        input.correlationId,
+        {
+          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          detailKey: PROBLEM_KEYS.reassessmentReviewNotAcknowledged,
+        },
+      );
+    }
+    // A review-only preview is informative, but the audit service requires a nonempty executable scope.
+    if (payload.selectedRules.length === 0) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+        input.correlationId,
+        {
+          status: HttpStatus.UNPROCESSABLE_ENTITY,
+        },
+      );
+    }
     await this.reverifyCommits(payload, input);
 
     let created: { reassessmentId: string } | null;
@@ -170,7 +205,7 @@ export class ReassessmentConfirmService {
   /**
    * Business purpose: Find the reassessment already recorded for a base assessment and idempotency key, so a repeated confirm is recognised.
    * Business rules:
-   * - The lookup key is the base assessment plus the client's idempotency key, matching the database uniqueness rule.
+   * - The lookup key is the base assessment plus the client's idempotency key, restricted to the authenticated base owner.
    * Execution flow:
    * 1. Query the lineage row by the composite key and return its replay-relevant fields.
    * Failure cases:
@@ -180,10 +215,12 @@ export class ReassessmentConfirmService {
    */
   private findByKey(input: {
     baseAssessmentId: string;
+    ownerId: string;
     request: ReassessmentConfirmRequest;
   }): Promise<ExistingReassessment | null> {
     return this.prisma.assessmentReassessment.findUnique({
       where: {
+        baseAssessment: { ownerId: input.ownerId },
         baseAssessmentId_idempotencyKey: {
           baseAssessmentId: input.baseAssessmentId,
           idempotencyKey: input.request.idempotencyKey,
@@ -347,7 +384,7 @@ export class ReassessmentConfirmService {
    * - Connections are cloned from the base's active, owner-held connections; snapshots carry the plan's commits.
    * - Repository pins reuse the existing immutable-set rules by activating through the runtime preparation service.
    * Execution flow:
-   * 1. Lock the base row scoped to its owner, claim the plan, check billing.
+   * 1. Lock the owner-scoped base and the reviewed legal projection, claim the plan and check billing.
    * 2. Create the assessment, runtime state, case with Rule Set pin, and PREPARING lifecycle.
    * 3. Clone connections, create snapshots, record lineage, pin map and re-confirmation hints, then pin and activate.
    * 4. Mark lineage READY_FOR_AUDIT with the target repository digest; write audit and outbox events.
@@ -370,6 +407,14 @@ export class ReassessmentConfirmService {
     await tx.$queryRaw(
       Prisma.sql`SELECT 1 FROM "Assessment" WHERE "id" = ${input.baseAssessmentId} AND "ownerId" = ${input.ownerId} FOR UPDATE`,
     );
+    if (payload.legalImpact) {
+      await this.impact.assertCurrentProjection(tx, {
+        targetRuleSetVersionId: payload.ruleSetVersionId,
+        legalEvaluationDate: payload.legalEvaluationDate,
+        legalProjectionDigest: payload.legalImpact.legalProjectionDigest,
+        correlationId: input.correlationId,
+      });
+    }
     const claimed = await tx.reassessmentPlan.updateMany({
       where: {
         id: planId,
@@ -381,11 +426,6 @@ export class ReassessmentConfirmService {
       data: { status: REASSESSMENT_PLAN_STATUSES.CONSUMED },
     });
     if (claimed.count !== 1) return null;
-    await assertOwnerHasSpendableBillingBalanceInTx(tx, {
-      ownerId: input.ownerId,
-      correlationId: input.correlationId,
-    });
-
     const base = await tx.assessment.findFirst({
       where: { id: input.baseAssessmentId, ownerId: input.ownerId },
       select: {
@@ -417,6 +457,19 @@ export class ReassessmentConfirmService {
         { status: HttpStatus.CONFLICT },
       );
     }
+    if (payload.legalImpact?.ruleLineageDigest) {
+      await assertReassessmentLineage(tx, {
+        baseRuleSetVersionId: baseCase.ruleSetVersionId,
+        targetRuleSetVersionId: payload.ruleSetVersionId,
+        digest: payload.legalImpact.ruleLineageDigest,
+        correlationId: input.correlationId,
+      });
+    }
+    // A stale legal plan requires a new preview before the owner is asked to fund it.
+    await assertOwnerHasSpendableBillingBalanceInTx(tx, {
+      ownerId: input.ownerId,
+      correlationId: input.correlationId,
+    });
     const pinBySnapshot = new Map(
       baseCase.repositories.map((pin) => [pin.repositorySnapshotId, pin]),
     );
@@ -615,7 +668,11 @@ export class ReassessmentConfirmService {
       select: { repositorySetDigest: true },
     });
     await tx.assessmentReassessment.update({
-      where: { id: reassessmentId },
+      where: {
+        id: reassessmentId,
+        baseAssessment: { ownerId: input.ownerId },
+        targetAssessment: { ownerId: input.ownerId },
+      },
       data: {
         status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
         targetRepositoryDigest: targetCase.repositorySetDigest,
@@ -703,7 +760,8 @@ export class ReassessmentConfirmService {
    *   any other failure ends this reassessment as FAILED and the customer retries as a new reassessment.
    * Execution flow:
    * 1. Return finished outcomes; otherwise build the submit body from plan and target pins.
-   * 2. Submit through the rule-audit service, then record AUDIT_SUBMITTED or FAILED.
+   * 2. Seed eligible incremental decisions before the ordinary audit request can start.
+   * 3. Submit with the frozen legal projection and record AUDIT_SUBMITTED or FAILED.
    * Failure cases:
    * - Transient problems are rethrown; permanent ones are recorded with their problem code.
    * Side effects:
@@ -714,12 +772,17 @@ export class ReassessmentConfirmService {
     input: { ownerId: string; correlationId: string },
   ): Promise<ReassessmentOutcome> {
     const lineage = await this.prisma.assessmentReassessment.findUniqueOrThrow({
-      where: { id: reassessmentId },
+      where: {
+        id: reassessmentId,
+        baseAssessment: { ownerId: input.ownerId },
+        targetAssessment: { ownerId: input.ownerId },
+      },
       select: {
         id: true,
         status: true,
         failureCode: true,
         targetAssessmentId: true,
+        baseRuleSetVersionId: true,
         targetRuleSetVersionId: true,
         plan: { select: { payload: true } },
         targetRuleSet: { select: { ruleSetDigest: true } },
@@ -741,7 +804,7 @@ export class ReassessmentConfirmService {
 
     const payload = reassessmentPlanPayloadSchema.parse(lineage.plan.payload);
     const targetCase = await this.prisma.assessmentCase.findUniqueOrThrow({
-      where: { assessmentId: targetId },
+      where: { assessmentId: targetId, assessment: { ownerId: input.ownerId } },
       select: {
         repositorySnapshotId: true,
         repositoryCommit: true,
@@ -766,29 +829,67 @@ export class ReassessmentConfirmService {
           : payload.selectedRules,
     };
     try {
+      if (payload.executionMode === REASSESSMENT_EXECUTION_MODES.INCREMENTAL) {
+        await this.reuse.seed({ reassessmentId, ...input });
+      }
+      // Persist the frozen legal day and guard any reviewed legal projection within audit admission.
       await this.audits.submit(
         targetId,
         input.ownerId,
         input.correlationId,
         body,
+        {
+          legalEvaluationDate: payload.legalEvaluationDate,
+          expectedLegalProjectionDigest:
+            payload.legalImpact?.legalProjectionDigest,
+          ...(payload.legalImpact?.ruleLineageDigest
+            ? {
+                expectedLegalLineage: {
+                  baseRuleSetVersionId: lineage.baseRuleSetVersionId,
+                  digest: payload.legalImpact.ruleLineageDigest,
+                },
+              }
+            : {}),
+        },
       );
     } catch (error: unknown) {
       if (isTransient(error)) throw error;
       const failureCode =
         problemCodeOf(error) ?? "REASSESSMENT_AUDIT_START_FAILED";
-      await this.prisma.assessmentReassessment.update({
-        where: { id: reassessmentId },
-        data: { status: REASSESSMENT_STATUSES.FAILED, failureCode },
-      });
-      return {
-        reassessmentId,
-        targetAssessmentId: targetId,
-        status: REASSESSMENT_STATUSES.FAILED,
-        failureCode,
-      };
+      const legalDrift =
+        failureCode === REASSESSMENT_ERROR_CODES.LEGAL_PROJECTION_CHANGED;
+      // A parallel confirm can commit the audit before the lineage status advances. Its committed request wins.
+      const alreadySubmitted =
+        legalDrift &&
+        (await this.prisma.assessmentRuleAuditRequest.findUnique({
+          where: {
+            assessmentId_idempotencyKey: {
+              assessmentId: targetId,
+              idempotencyKey: body.idempotencyKey,
+            },
+            assessmentCase: { assessment: { ownerId: input.ownerId } },
+          },
+          select: { requestId: true },
+        }));
+      if (!alreadySubmitted) {
+        await this.prisma.assessmentReassessment.update({
+          where: {
+            id: reassessmentId,
+            baseAssessment: { ownerId: input.ownerId },
+          },
+          data: { status: REASSESSMENT_STATUSES.FAILED, failureCode },
+        });
+        if (legalDrift) throw error;
+        return {
+          reassessmentId,
+          targetAssessmentId: targetId,
+          status: REASSESSMENT_STATUSES.FAILED,
+          failureCode,
+        };
+      }
     }
     await this.prisma.assessmentReassessment.update({
-      where: { id: reassessmentId },
+      where: { id: reassessmentId, baseAssessment: { ownerId: input.ownerId } },
       data: { status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED },
     });
     return {
