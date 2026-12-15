@@ -119,9 +119,10 @@ export function normalizeImportItem(
  * - Only a SUCCEEDED current result built from the same pinned input counts as identical.
  * - Identity is the legal material of the result (source, obligations, context, criteria and evidence), the same projection reviewers approve. Search hints and non-normative analysis never make a result different, so a Preparation run and an import of the same rule replace each other without noise revisions.
  * - A declared main group is presentation metadata outside the legal-material key; a different declared group still counts as a change so re-importing a corrected group records a new revision. An output that declares no group never changes the stored group.
+ * - Declared investigation goals and criterion investigation focus follow the same rule: they steer the repository search and never alter legal material, but a re-import that declares different ones is a deliberate correction and records a new revision. An output that declares none never changes the stored hints.
  * Execution flow:
  * 1. Compare the current result's input fingerprint and run state.
- * 2. Parse the stored output, compare the declared main groups, then compare its material key with the incoming output's.
+ * 2. Parse the stored output, compare the declared main groups and declared investigation hints, then compare its material key with the incoming output's.
  * Failure cases:
  * - No current result, a different input, a non-succeeded run, an unreadable stored output or different legal material is not identical.
  * Side effects:
@@ -166,8 +167,31 @@ export function isIdenticalCurrentResult(
       rule.mainGroup === undefined ||
       storedGroups.get(rule.assessmentRuleId) === rule.mainGroup,
   );
+  const storedRules = new Map(
+    stored.data.assessmentRules.map((rule) => [rule.assessmentRuleId, rule]),
+  );
+  const sameDeclaredHints = output.assessmentRules.every((rule) => {
+    const before = storedRules.get(rule.assessmentRuleId);
+    if (!before) return true;
+    const goalsMatch =
+      !rule.investigationGoals?.length ||
+      JSON.stringify(rule.investigationGoals) ===
+        JSON.stringify(before.investigationGoals ?? []);
+    const beforeFocus = new Map(
+      before.criteria.map((c) => [c.criterionId, c.investigationFocus]),
+    );
+    return (
+      goalsMatch &&
+      rule.criteria.every(
+        (c) =>
+          !c.investigationFocus ||
+          beforeFocus.get(c.criterionId) === c.investigationFocus,
+      )
+    );
+  });
   return (
     sameDeclaredGroups &&
+    sameDeclaredHints &&
     selectedScopeKey(input, stored.data) === selectedScopeKey(input, output)
   );
 }
