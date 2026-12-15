@@ -789,14 +789,14 @@ describe("PreparationRuleService.importAssessmentRules", () => {
       isIdenticalCurrentResult(
         last,
         preparationInputFingerprint(input),
-        input as never,
+        input,
         {
           ...base,
           assessmentRules: base.assessmentRules.map((rule) => ({
             ...rule,
             investigationGoals: goals,
           })),
-        } as never,
+        },
       );
     expect(compare(["Tìm điểm vào cũ"])).toBe(true);
     expect(compare([])).toBe(true);
