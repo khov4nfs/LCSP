@@ -4054,3 +4054,41 @@ def test_followup_prioritizes_target_rule_report_over_unrelated_newer_reports(tm
     brief = middleware._reuse_research_context(request, f"Follow up {target}: verify the deletion entry point")
     handoff = json.loads(brief.split("): ", 1)[1])
     assert [row["excerpt"] for row in handoff] == ["source branch 0", "source branch 5", "source branch 4"]
+
+
+def test_a_rejected_applicability_basis_comes_back_with_a_targeted_repair_hint() -> None:
+    from assessment_root.tools import _failure
+
+    class _Error:
+        code = "ASSESSMENT_DECISION_VALIDATION_FAILED"
+        retryable = False
+        meta = {"failures": "APPLICABILITY_BASIS_REQUIRED:ER-1,SUFFICIENCY_PROVENANCE"}
+
+    hint = _failure(_Error())["hint"]
+    assert "applicability_basis" in hint and "only the rules named in failures" in hint
+
+
+def test_a_rejected_decision_is_repaired_by_resending_only_the_changed_fields(tmp_path) -> None:
+    client = _ClearsLocalVerificationClient()
+    client.reject_decision = AssessmentApiError(
+        422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "APPLICABILITY_BASIS_REQUIRED:ER-1"}
+    )
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    assert _submit_out_of_scope(tools, "LR-1")["ok"] is False
+    assert run.rejected_decision_drafts["ER-1"]["rationale"] == "Out of scope."
+
+    client.reject_decision = None
+    repaired = json.loads(tools["submit_rule_decision"].invoke({"assessment_rule_id": "ER-1", "legal_context_ids": ["LR-1"]}))
+    assert repaired["ok"] is True
+    assert "ER-1" not in run.rejected_decision_drafts
+    sent = [body for kind, body in client.calls if kind == "decision"][-1]
+    decision = sent.get("decision", sent)
+    assert decision["rationale"] == "Out of scope." and decision["applicability"] == "NOT_APPLICABLE"
+
+
+def test_a_first_submission_without_the_core_fields_is_told_which_are_missing(tmp_path) -> None:
+    tools = _tools(_run(tmp_path, _ClearsLocalVerificationClient()))
+    out = json.loads(tools["submit_rule_decision"].invoke({"assessment_rule_id": "ER-1"}))
+    assert out["code"] == "DECISION_FIELDS_REQUIRED"
+    assert out["missing"] == ["applicability", "rationale", "references"]

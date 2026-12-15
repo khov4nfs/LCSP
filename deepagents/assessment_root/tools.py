@@ -513,6 +513,8 @@ class RootRun:
     repository_set_digest: str | None = None
     decision_revisions: dict[str, int] = field(default_factory=dict)
     deterministic_decision_rejections: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # rule id -> the decision arguments last rejected for that rule, so a repair resends only what changed.
+    rejected_decision_drafts: dict[str, dict[str, Any]] = field(default_factory=dict)
     # rule id -> (case revision, outcomes the verifier rejected at that revision), to notice an agent that keeps
     # switching outcome instead of settling the one fact the verifier says is open.
     rejected_decision_outcomes: dict[str, tuple[int, list[tuple[str, str | None]]]] = field(default_factory=dict)
@@ -736,7 +738,7 @@ class CiteRepositoryDocumentArgs(_Args):
 
 
 class RecordSearchCoverageArgs(_Args):
-    source_evidence_ids: list[str] = Field(default_factory=list, max_length=20)
+    source_evidence_ids: list[str] = Field(default_factory=list, max_length=60)
     inspected_entry_points: list[str] = Field(
         default_factory=list,
         description="Entry-point files you read, a subset of files you actually read.",
@@ -970,10 +972,10 @@ class SearchLegalSourceArgs(_Args):
 
 class SubmitDecisionArgs(_Args):
     assessment_rule_id: str
-    applicability: Literal["APPLICABLE", "NOT_APPLICABLE"]
-    rationale: str = Field(min_length=1)
+    applicability: Literal["APPLICABLE", "NOT_APPLICABLE"] | None = None
+    rationale: str | None = Field(default=None, min_length=1)
     legal_context_ids: list[str] = Field(default_factory=list, description="LegalRequirement IDs for a full audit. Selected audits bind these IDs directly from the pinned rule.")
-    references: list[DecisionReference] = Field(min_length=1)
+    references: list[DecisionReference] | None = Field(default=None, min_length=1)
     applicability_basis: list[ApplicabilityBasisArgs] = Field(
         default_factory=list,
         description=(
@@ -1419,6 +1421,12 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
         hint = (
             "Evidence is rejected with SEARCH_COVERAGE_INCOMPLETE because knownGaps was not empty or queries were truncated. "
             "Re-record search coverage with known_gaps=[] after running complete searches across the scoped codebase, then cite the new evidence ID."
+        )
+    elif any(f.startswith("APPLICABILITY_BASIS_REQUIRED") for f in failures):
+        hint = (
+            "An APPLICABLE decision needs applicability_basis to cover every OPERATIVE_SCOPE and APPLICABILITY_CONDITION "
+            "element of the rule (indexes from get_assessment_rule detail), each ESTABLISHED with accepted evidence or fact "
+            "references. Resubmit only the rules named in failures; rules already accepted need no resubmission."
         )
     elif error.retryable:
         hint = "Transient server error; retry the same call."
@@ -3335,6 +3343,58 @@ def build_root_tools(
         return {"type": ref.type, "factId": ref.id, "caseRevision": run.case_revision}
 
     def submit_rule_decision(
+        assessment_rule_id: str,
+        applicability: str | None = None,
+        rationale: str | None = None,
+        references: list[dict[str, str]] | None = None,
+        legal_context_ids: list[str] | None = None,
+        criteria: list[dict[str, Any]] | None = None,
+        compliance: str | None = None,
+        applicability_basis: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Business purpose: Let a rejected rule decision be repaired by resending only the fields that change, so a validator rejection costs a patch instead of a full rewrite.
+
+        Business rules:
+        - The first submission of a rule must carry applicability, rationale and references.
+        - After a rejection the run keeps that rule's last submitted arguments; a field sent again replaces the kept value, an omitted field keeps it, and an explicit empty list clears it.
+        - A rule is repaired only from its own kept arguments, and an accepted decision discards them.
+        - Authority checks, validation and the stored decision are exactly those of a full submission.
+
+        Execution flow:
+        1. Merge the supplied fields over the rule's kept rejected arguments, if any.
+        2. Reject the call when applicability, rationale or references are still missing.
+        3. Submit the merged decision, then keep it when rejected and discard it when accepted.
+
+        Failure cases:
+        - A first submission without applicability, rationale or references returns DECISION_FIELDS_REQUIRED and names the missing fields.
+        - Every rejection of the underlying submission is returned unchanged and keeps the merged arguments for the next repair.
+
+        Side effects:
+        - Keeps or discards the in-run draft for the rule; persistence is that of the underlying submission.
+        """
+        supplied = {
+            "applicability": applicability, "rationale": rationale, "references": references,
+            "legal_context_ids": legal_context_ids, "criteria": criteria, "compliance": compliance,
+            "applicability_basis": applicability_basis,
+        }
+        merged = {**run.rejected_decision_drafts.get(assessment_rule_id, {}),
+                  **{key: value for key, value in supplied.items() if value is not None}}
+        missing = [key for key in ("applicability", "rationale", "references") if key not in merged]
+        if missing:
+            return {"ok": False, "code": "DECISION_FIELDS_REQUIRED", "missing": missing,
+                    "hint": "No earlier rejected submission of this rule is kept; send the full decision."}
+        try:
+            result = _submit_rule_decision_once(assessment_rule_id, **merged)
+        except Exception:
+            run.rejected_decision_drafts[assessment_rule_id] = merged
+            raise
+        if result.get("ok") is True:
+            run.rejected_decision_drafts.pop(assessment_rule_id, None)
+        else:
+            run.rejected_decision_drafts[assessment_rule_id] = merged
+        return result
+
+    def _submit_rule_decision_once(
         assessment_rule_id: str,
         applicability: str,
         rationale: str,
