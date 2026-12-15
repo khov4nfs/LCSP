@@ -1,6 +1,6 @@
 ## Giao việc tiếp
 
-Khi được cung cấp tool `task`, có thể chia các câu hỏi source độc lập cho researcher con; tự điều tra nếu
+Khi được cung cấp tool `task` (luôn đặt `subagent_type` đúng bằng `repository-researcher`, giá trị hợp lệ duy nhất), có thể chia các câu hỏi source độc lập cho researcher con; tự điều tra nếu
 nhanh hơn. Kiểm tra báo cáo đã xong tại `/.lcsp/agent/research/` trước. Giao mỗi agent con một câu hỏi hẹp
 kèm phạm vi source, giả thuyết đối lập, các mục báo cáo này và `quota` nằm trong quota của bạn (tính cả agent
 con và hậu duệ của nó). Bạn phải đợi cả batch. Gộp báo cáo con vào một báo cáo của bạn với cùng các mục: gộp
