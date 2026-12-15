@@ -38,6 +38,8 @@ import { PreparationCancellationService } from "./infrastructure/runtime/prepara
 import { SelectedPreparationDeadlineService } from "./infrastructure/runtime/selected-preparation-deadline.service.js";
 import { ReactivateComplianceRuleSetHandler } from "./application/commands/reactivate-compliance-rule-set/reactivate-compliance-rule-set.handler.js";
 import { AssessmentRuleLineageService } from "./application/services/assessment-rule-lineage.service.js";
+import { LegalDependencyManifestService } from "./application/services/legal-dependency-manifest.service.js";
+import { LegalChangeAnalyzerService } from "./application/services/legal-change-analyzer.service.js";
 import { RuleSetRuleInputsLoader } from "./infrastructure/persistence/rule-set-rule-inputs.loader.js";
 
 /**
@@ -51,6 +53,9 @@ import { RuleSetRuleInputsLoader } from "./infrastructure/persistence/rule-set-r
     // Both comparison and admin review use the same published rule-set inputs and lineage ledger.
     RuleSetRuleInputsLoader,
     AssessmentRuleLineageService,
+    // Assessments freeze the same legal projection that reassessment later compares.
+    LegalDependencyManifestService,
+    LegalChangeAnalyzerService,
     ClaimInventoryHandler,
     SourceReviewHandler,
     StartClaimDiscoveryDiagnosticHandler,
@@ -89,6 +94,8 @@ import { RuleSetRuleInputsLoader } from "./infrastructure/persistence/rule-set-r
     ComplianceRuleSetActivation,
     LegalSourceSnapshotLoader,
     AssessmentRuleLineageService,
+    LegalDependencyManifestService,
+    LegalChangeAnalyzerService,
     RuleSetRuleInputsLoader,
   ],
 })

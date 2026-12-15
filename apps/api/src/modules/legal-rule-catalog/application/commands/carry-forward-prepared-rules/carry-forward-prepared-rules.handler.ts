@@ -169,6 +169,7 @@ export class CarryForwardPreparedRulesHandler implements ICommandHandler<CarryFo
    *   is not part of the carry-forward.
    * - Classification follows `classifyCarryForward`; only UNCHANGED rules that can be expressed as an import become
    *   import items.
+   * - An unresolved effect on a draft citation sends the rule to preparation instead of importing its prior result.
    *
    * Execution flow:
    * 1. Load and check both catalogs.
@@ -263,7 +264,7 @@ export class CarryForwardPreparedRulesHandler implements ICommandHandler<CarryFo
           : [],
       ),
     );
-    const effective = await readEffectiveProvisionWording(
+    const { effective, unresolved } = await readEffectiveProvisionWording(
       tx,
       this.effectiveProvisions,
       target.legalSourceVersionId,
@@ -273,7 +274,12 @@ export class CarryForwardPreparedRulesHandler implements ICommandHandler<CarryFo
     const draftWording = new Map<string, ProvisionWording>(
       [...draft.wording].map(([key, wording]) => [
         key,
-        { ...wording, effectiveFingerprints: effective.get(key) ?? null },
+        // Keep uncertainty explicit when derived wording is missing, so stored text cannot trigger an import.
+        {
+          ...wording,
+          effectiveFingerprints: effective.get(key) ?? null,
+          effectUnresolved: unresolved.has(key),
+        },
       ]),
     );
 

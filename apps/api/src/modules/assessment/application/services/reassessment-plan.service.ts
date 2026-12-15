@@ -10,12 +10,15 @@ import {
   MAX_REASSESSMENT_CONTEXT_CANDIDATES,
   REASSESSMENT_BUSINESS_CONTEXT_MODES,
   REASSESSMENT_ERROR_CODES,
+  REASSESSMENT_EXECUTION_MODES,
   REASSESSMENT_LEGAL_VERSION_TYPES,
+  REASSESSMENT_NEW_RULE_SCOPES,
   REASSESSMENT_PLAN_STATUSES,
   REASSESSMENT_SCOPE_TYPES,
   REASSESSMENT_SELECTOR_TYPES,
   REASSESSMENT_TRIGGER_TYPES,
   RULE_SET_ADMISSION_PURPOSES,
+  RULE_AUDIT_SCOPE_MODES,
   reassessmentPlanPayloadSchema,
   reassessmentPreviewResponseSchema,
   ruleAuditAllowsNewRequest,
@@ -38,6 +41,8 @@ import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { RepositoryRevisionResolver } from "../../../github-integration/application/services/repository-revision-resolver.service.js";
 import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
+import { ReassessmentDecisionReuseService } from "./reassessment-decision-reuse.service.js";
+import { ReassessmentLegalImpactService } from "./reassessment-legal-impact.service.js";
 import { mapReassessmentRules } from "./reassessment-rule-mapper.js";
 import { RuleSetAdmissionService } from "./rule-set-admission.service.js";
 
@@ -115,6 +120,8 @@ export class ReassessmentPlanService {
     private readonly prisma: PrismaService,
     private readonly admission: RuleSetAdmissionService,
     private readonly revisions: RepositoryRevisionResolver,
+    private readonly impact: ReassessmentLegalImpactService,
+    private readonly reuse: ReassessmentDecisionReuseService,
   ) {}
 
   /**
@@ -133,7 +140,8 @@ export class ReassessmentPlanService {
    * 1. Load the owner's base assessment, its repository pins and previously selected rules.
    * 2. Resolve each repository to an exact target commit.
    * 3. Resolve and admit the target Rule Set, then map the rule scope onto its catalog.
-   * 4. Persist the plan with its digest and expiry and return it.
+   * 4. Resolve legal impact, freeze the executable scope and estimate conditional reuse.
+   * 5. Persist the plan with its digest and expiry and return it.
    * Failure cases:
    * - ASSESSMENT_NOT_FOUND (404); REASSESSMENT_BASE_NOT_ELIGIBLE (409); invalid coverage or empty scope (422);
    *   repository access or revision problems from the resolver; REASSESSMENT_RULE_SET_NOT_ADMITTED (422).
@@ -203,9 +211,66 @@ export class ReassessmentPlanService {
         customRules: input.request.scope.rules,
         targetCatalog,
       });
-      if (mapping.selectedRules.length === 0) {
+      const legalEvaluationDate = now.toISOString().slice(0, 10);
+      const incremental =
+        input.request.executionMode ===
+        REASSESSMENT_EXECUTION_MODES.INCREMENTAL;
+      // Same-version incremental requests still need legal proof because relation review can change after publication.
+      const impact =
+        legalChanged || incremental
+          ? await this.impact.compute(tx, {
+              baseAssessmentId: base.id,
+              ownerId: input.ownerId,
+              baseRuleSetVersionId: base.ruleSetVersionId,
+              targetRuleSetVersionId: admitted.ruleSetVersionId,
+              selectedRules: mapping.selectedRules,
+              targetCatalog,
+              evaluatedAt: new Date(`${legalEvaluationDate}T00:00:00.000Z`),
+              newRuleScope:
+                input.request.newRuleScope ??
+                REASSESSMENT_NEW_RULE_SCOPES.NOTIFY_ONLY,
+              codeChanged,
+            })
+          : null;
+      const selectedRules = impact?.selectedRules ?? mapping.selectedRules;
+      // A full-catalog legal reassessment also acknowledges obligations retired from the preceding catalog.
+      const unmappedRules =
+        mapping.scopeMode === RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET
+          ? (impact?.legalImpact.removedRules ?? mapping.unmappedRules)
+          : mapping.unmappedRules;
+      if (
+        selectedRules.length === 0 &&
+        !impact?.legalImpact.reviewRules.length &&
+        (!impact ||
+          (!unmappedRules.length && !impact.legalImpact.newRules.length))
+      ) {
         throw this.invalidRequest(input.correlationId);
       }
+      // Submitting FULL_RULE_SET would re-expand scope and include excluded rules. Freeze exact IDs when filtered.
+      const scopeMode =
+        selectedRules.length === targetCatalog.length
+          ? mapping.scopeMode
+          : RULE_AUDIT_SCOPE_MODES.SELECTED_RULES;
+      const selectedIds = new Set(
+        selectedRules.map((rule) => rule.assessmentRuleId),
+      );
+      const previousVersions = new Map(
+        [...previousSelected, ...input.request.scope.rules].map((rule) => [
+          rule.assessmentRuleId,
+          rule.assessmentRuleVersion,
+        ]),
+      );
+      const reusableCount =
+        incremental && impact
+          ? await this.reuse.estimate(tx, {
+              baseAssessmentId: base.id,
+              ownerId: input.ownerId,
+              rulePlan: impact.legalImpact.rulePlan.filter((entry) =>
+                selectedIds.has(entry.assessmentRuleId),
+              ),
+              repositories,
+            })
+          : 0;
 
       const contextCandidates = await this.contextCandidatesInTx(tx, input);
       const triggerType = deriveTrigger(codeChanged, legalChanged);
@@ -225,11 +290,17 @@ export class ReassessmentPlanService {
           ruleSetDigest: admitted.ruleSetDigest,
           legalSourceVersionId: admitted.legalSourceVersionId,
           historicalLegalBasis: admitted.historical,
-          legalEvaluationDate: now.toISOString().slice(0, 10),
-          scopeMode: mapping.scopeMode,
-          selectedRules: mapping.selectedRules,
-          unmappedRules: mapping.unmappedRules,
-          versionChangedRuleCount: mapping.versionChangedRuleCount,
+          legalEvaluationDate,
+          scopeMode,
+          selectedRules,
+          unmappedRules,
+          versionChangedRuleCount: selectedRules.filter(
+            (rule) =>
+              previousVersions.has(rule.assessmentRuleId) &&
+              previousVersions.get(rule.assessmentRuleId) !==
+                rule.assessmentRuleVersion,
+          ).length,
+          ...(impact ? { legalImpact: impact.legalImpact } : {}),
           contextCandidates,
         });
       const planDigest = `sha256:${sha256Hex(canonicalJson(payload))}`;
@@ -252,8 +323,8 @@ export class ReassessmentPlanService {
         expiresAt: expiresAt.toISOString(),
         plan: payload,
         selectedRuleCount: payload.selectedRules.length,
-        // Phase 1 runs everything it selects: no cross-version decision reuse yet.
-        estimatedRulesToExecute: payload.selectedRules.length,
+        estimatedRulesToExecute: payload.selectedRules.length - reusableCount,
+        ...(incremental ? { reuseEstimateProvisional: true } : {}),
       });
     });
   }

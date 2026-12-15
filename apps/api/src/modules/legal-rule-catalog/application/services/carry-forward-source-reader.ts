@@ -1,9 +1,11 @@
+import { LEGAL_EFFECTIVE_PROVISION_BLOCKING_ISSUES } from "@lcsp/contracts/legal-source";
 import type { Prisma } from "@prisma/client";
 
 import {
   provisionKey,
   type ProvisionWording,
 } from "../../domain/carry-forward-classification.js";
+import { citedNodeScope } from "../../../legal-source/application/services/cited-node-scope.js";
 import type { LegalEffectiveProvisionService } from "../../../legal-source/application/services/legal-effective-provision.service.js";
 import { legalTextFingerprints } from "./portable-import-resolution.js";
 
@@ -78,18 +80,17 @@ export async function readDraftProvisionWording(
  * because a confirmed amendment applies, so a rule prepared on the unamended text is not carried over silently.
  *
  * Business rules:
- * - Only confirmed amendments already in force count; the same derivation assessment uses decides this.
+ * - Confirmed amendments in force can modify wording. Other blocking effects on a cited node or its ancestry prevent reuse.
  * - A provision removed by an amendment has no wording in force, which is recorded as an empty list.
  * - A source without a document graph, or without this service, reports no amendments; the stored wording is then the wording in force.
  *
  * Execution flow:
  * 1. Resolve the draft's latest document graph and derive the changed provisions at the evaluation moment.
- * 2. Tie each changed graph node to the chunks that carry it.
- * 3. Fingerprint the wording in force for each tied provision.
+ * 2. Tie requested chunks to their nodes and ancestors in that graph.
+ * 3. Fingerprint changed wording and flag provisions reached by a blocking issue.
  *
  * Failure cases:
- * - Persistence errors propagate; amendments that cannot be applied safely are not reported here, so the stored
- *   wording stays authoritative for them.
+ * - Persistence errors propagate. A blocking issue makes the cited wording unresolved, even if the original text matches.
  *
  * Side effects:
  * - Read-only queries and in-memory resolution; nothing is written.
@@ -100,45 +101,58 @@ export async function readEffectiveProvisionWording(
   legalSourceVersionId: string,
   keyByChunkId: ReadonlyMap<string, string>,
   evaluatedAt: Date,
-): Promise<Map<string, string[]>> {
+): Promise<{ effective: Map<string, string[]>; unresolved: Set<string> }> {
   const effective = new Map<string, string[]>();
-  if (!service || keyByChunkId.size === 0) return effective;
+  const unresolved = new Set<string>();
+  const result = { effective, unresolved };
+  if (!service || keyByChunkId.size === 0) return result;
   const materialization = await tx.legalDocumentMaterialization.findFirst({
     where: { legalSourceVersionId },
     orderBy: { createdAt: "desc" },
     select: { id: true },
   });
-  if (!materialization) return effective;
+  if (!materialization) return result;
   const resolution = await service.resolve(tx, {
     legalSourceVersionId,
     materializationId: materialization.id,
     evaluatedAt,
   });
-  if (resolution.provisions.length === 0) return effective;
+  // Resolve the scope even when no text changed if a blocking issue might affect a citation.
+  const blockedNodes = new Set(
+    resolution.issues
+      .filter(({ issue }) =>
+        LEGAL_EFFECTIVE_PROVISION_BLOCKING_ISSUES.has(issue),
+      )
+      .map(({ targetNodeId }) => targetNodeId),
+  );
+  if (resolution.provisions.length === 0 && blockedNodes.size === 0)
+    return result;
   const contentByNode = new Map(
     resolution.provisions.map((provision) => [
       provision.nodeId,
       provision.effectiveContent,
     ]),
   );
-  const mappings = await tx.legalDocumentChunkNode.findMany({
-    where: {
-      materializationId: materialization.id,
-      chunkId: { in: [...keyByChunkId.keys()] },
-      legalDocumentNodeId: { in: [...contentByNode.keys()] },
-    },
-    select: { chunkId: true, legalDocumentNodeId: true },
-  });
-  for (const { chunkId, legalDocumentNodeId } of mappings) {
-    const key = keyByChunkId.get(chunkId);
-    const content = contentByNode.get(legalDocumentNodeId);
-    if (key === undefined || content === undefined) continue;
-    effective.set(
-      key,
-      content === null ? [] : [...legalTextFingerprints(content)],
-    );
+  const scopeByChunk = await citedNodeScope(tx, materialization.id, [
+    ...keyByChunkId.keys(),
+  ]);
+  for (const [chunkId, key] of keyByChunkId) {
+    const scope = scopeByChunk.get(chunkId);
+    if (!scope) continue;
+    if ([...scope.scopeNodeIds].some((nodeId) => blockedNodes.has(nodeId))) {
+      unresolved.add(key);
+    }
+    for (const nodeId of scope.nodeIds) {
+      const content = contentByNode.get(nodeId);
+      if (content !== undefined) {
+        effective.set(
+          key,
+          content === null ? [] : [...legalTextFingerprints(content)],
+        );
+      }
+    }
   }
-  return effective;
+  return result;
 }
 
 /**

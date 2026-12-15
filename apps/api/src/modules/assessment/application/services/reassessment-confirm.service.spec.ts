@@ -11,6 +11,7 @@ import {
   RULE_AUDIT_SCOPE_MODES,
   RULE_SET_ADMISSION_PURPOSES,
   type ReassessmentPlanPayload,
+  type LegalImpact,
 } from "@lcsp/contracts/assessment-domain";
 
 import {
@@ -66,6 +67,18 @@ const digestOf = (value: unknown) =>
   `sha256:${sha256Hex(canonicalJson(value))}`;
 const PLAN_DIGEST = digestOf(payload);
 
+const legalImpact: LegalImpact = {
+  legalProjectionDigest: digestOf("legal"),
+  evaluatedAt: `${payload.legalEvaluationDate}T00:00:00.000Z`,
+  effectPolicyRevision: "legal-effect-v1",
+  rulePlan: [],
+  newRules: [],
+  removedRules: [],
+  reviewRules: [],
+  changes: [],
+  uncoveredNewProvisions: [],
+};
+
 const baseConnection = {
   id: "conn-base",
   userId: OWNER,
@@ -91,9 +104,9 @@ const request = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const code = (error: unknown) =>
-  (error as { response?: { problem?: { code?: string } } }).response?.problem
-    ?.code;
+/** A mock that records any arguments it is called with while ignoring them. */
+const mockFn = <T>(implementation: () => T) =>
+  jest.fn<(...args: unknown[]) => T>(implementation);
 
 type Lineage = {
   id: string;
@@ -117,6 +130,9 @@ function harness(
     revisionError?: Error;
     submit?: () => Promise<unknown>;
     wallet?: { availableCredits: bigint } | null;
+    assertProjection?: () => Promise<void>;
+    seed?: () => Promise<void>;
+    auditAlreadyCommitted?: boolean;
   } = {},
 ) {
   const order: string[] = [];
@@ -125,8 +141,9 @@ function harness(
     status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
     failureCode: null,
     targetAssessmentId: "target-1",
+    baseRuleSetVersionId: RS_OLD,
     targetRuleSetVersionId: RS_NEW,
-    plan: { payload },
+    plan: { payload: options.planPayload ?? payload },
     targetRuleSet: { ruleSetDigest: "digest-new" },
   };
   const txCalls: Array<[string, unknown]> = [];
@@ -201,6 +218,13 @@ function harness(
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
+    assessmentRuleAuditRequest: {
+      findUnique: jest.fn(() =>
+        Promise.resolve(
+          options.auditAlreadyCommitted ? { requestId: "audit-id" } : null,
+        ),
+      ),
+    },
     assessmentReassessment: {
       findUnique: jest.fn(() => Promise.resolve(options.existing ?? null)),
       findUniqueOrThrow: jest.fn((arg: { where: { id: string } }) =>
@@ -217,7 +241,7 @@ function harness(
       }),
     },
     reassessmentPlan: {
-      findFirst: jest.fn((..._a: unknown[]) =>
+      findFirst: mockFn(() =>
         Promise.resolve(
           options.planFound === false
             ? null
@@ -283,9 +307,7 @@ function harness(
     }),
   };
   const audits = {
-    submit: jest.fn((..._a: unknown[]) =>
-      (options.submit ?? (() => Promise.resolve({})))(),
-    ),
+    submit: mockFn(() => (options.submit ?? (() => Promise.resolve({})))()),
   };
   const revisions = {
     resolveForReassessment: jest.fn((..._a: unknown[]) => {
@@ -296,9 +318,20 @@ function harness(
     }),
   };
   const auditWriter = {
-    writeInTx: jest.fn((..._a: unknown[]) => Promise.resolve()),
+    writeInTx: mockFn(() => Promise.resolve()),
   };
-  const outbox = { enqueue: jest.fn((..._a: unknown[]) => Promise.resolve()) };
+  const outbox = { enqueue: mockFn(() => Promise.resolve()) };
+  const impact = {
+    assertCurrentProjection: jest.fn(
+      options.assertProjection ?? (async () => {}),
+    ),
+  };
+  const reuse = {
+    seed: jest.fn(async () => {
+      order.push("seed");
+      await options.seed?.();
+    }),
+  };
   const service = new ReassessmentConfirmService(
     prisma as never,
     assessments as never,
@@ -308,6 +341,8 @@ function harness(
     runtimePreparation as never,
     audits as never,
     revisions as never,
+    impact as never,
+    reuse as never,
   );
   return {
     service,
@@ -321,6 +356,8 @@ function harness(
     revisions,
     auditWriter,
     outbox,
+    impact,
+    reuse,
   };
 }
 
@@ -337,6 +374,56 @@ const confirm = (
   });
 
 describe("ReassessmentConfirmService plan validation", () => {
+  it("requires acknowledgement of unsettled legal effects before preparing a reassessment", async () => {
+    const withReview = {
+      ...payload,
+      legalImpact: {
+        ...legalImpact,
+        reviewRules: [
+          { assessmentRuleId: "BLOCKED", assessmentRuleVersion: "1" },
+        ],
+      },
+    };
+    const { service, prisma } = harness({
+      planPayload: withReview,
+      planDigest: digestOf(withReview),
+    });
+    await expect(
+      confirm(service, request({ planDigest: digestOf(withReview) })),
+    ).rejects.toMatchObject({
+      status: 422,
+      response: {
+        problem: {
+          code: REASSESSMENT_ERROR_CODES.REVIEW_RULES_NOT_ACKNOWLEDGED,
+        },
+      },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("rejects changed legal projection before claiming the plan", async () => {
+    const planPayload = {
+      ...payload,
+      legalImpact,
+      executionMode: "INCREMENTAL",
+    };
+    const stale = new HttpException(
+      { problem: { code: REASSESSMENT_ERROR_CODES.LEGAL_PROJECTION_CHANGED } },
+      409,
+    );
+    const h = harness({
+      planPayload,
+      planDigest: digestOf(planPayload),
+      assertProjection: () => Promise.reject(stale),
+    });
+    await expect(
+      confirm(h.service, request({ planDigest: digestOf(planPayload) })),
+    ).rejects.toBe(stale);
+    expect(h.tx.reassessmentPlan.updateMany).not.toHaveBeenCalled();
+    expect(h.reuse.seed).not.toHaveBeenCalled();
+    expect(h.audits.submit).not.toHaveBeenCalled();
+  });
+
   it("hides an unknown or foreign plan behind PLAN_NOT_FOUND", async () => {
     const { service, prisma } = harness({ planFound: false });
     await expect(confirm(service)).rejects.toMatchObject({
@@ -620,23 +707,73 @@ describe("ReassessmentConfirmService creation", () => {
 });
 
 describe("ReassessmentConfirmService audit start", () => {
+  it("seeds an incremental target before atomically guarding and submitting its audit", async () => {
+    const planPayload = {
+      ...payload,
+      legalImpact,
+      executionMode: "INCREMENTAL",
+    };
+    const h = harness({ planPayload, planDigest: digestOf(planPayload) });
+    await confirm(h.service, request({ planDigest: digestOf(planPayload) }));
+    expect(h.reuse.seed.mock.invocationCallOrder[0]).toBeLessThan(
+      h.audits.submit.mock.invocationCallOrder[0],
+    );
+    expect(h.audits.submit.mock.calls[0][4]).toEqual({
+      legalEvaluationDate: payload.legalEvaluationDate,
+      expectedLegalProjectionDigest: legalImpact.legalProjectionDigest,
+    });
+  });
+
+  it("recovers an already-admitted audit if a concurrent replay detects legal drift", async () => {
+    const planPayload = {
+      ...payload,
+      legalImpact,
+      executionMode: "INCREMENTAL",
+    };
+    const stale = new HttpException(
+      { problem: { code: REASSESSMENT_ERROR_CODES.LEGAL_PROJECTION_CHANGED } },
+      409,
+    );
+    const h = harness({
+      planPayload,
+      planDigest: digestOf(planPayload),
+      auditAlreadyCommitted: true,
+      seed: () => Promise.reject(stale),
+    });
+    await expect(
+      confirm(h.service, request({ planDigest: digestOf(planPayload) })),
+    ).resolves.toMatchObject({
+      status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED,
+      failureCode: null,
+    });
+    expect(h.audits.submit).not.toHaveBeenCalled();
+  });
+
   it("submits the frozen scope with a deterministic key and the new assessment's own pins", async () => {
     const h = harness();
     await confirm(h.service);
     const lineageId =
       h.prisma.assessmentReassessment.findUniqueOrThrow.mock.calls[0][0].where
         .id;
-    expect(h.audits.submit).toHaveBeenCalledWith("target-1", OWNER, "cid", {
-      idempotencyKey: deterministicUuid(`reassessment:${lineageId}`),
-      expectedAuditRevision: 0,
-      ruleSetVersionId: RS_NEW,
-      ruleSetDigest: "digest-new",
-      repositorySnapshotId: "snap-target",
-      repositoryCommit: NEW_SHA,
-      repositorySetDigest: `sha256:${"e".repeat(64)}`,
-      scopeMode: RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
-      rules: payload.selectedRules,
-    });
+    expect(h.audits.submit).toHaveBeenCalledWith(
+      "target-1",
+      OWNER,
+      "cid",
+      {
+        idempotencyKey: deterministicUuid(`reassessment:${lineageId}`),
+        expectedAuditRevision: 0,
+        ruleSetVersionId: RS_NEW,
+        ruleSetDigest: "digest-new",
+        repositorySnapshotId: "snap-target",
+        repositoryCommit: NEW_SHA,
+        repositorySetDigest: `sha256:${"e".repeat(64)}`,
+        scopeMode: RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
+        rules: payload.selectedRules,
+      },
+      {
+        legalEvaluationDate: payload.legalEvaluationDate,
+      },
+    );
   });
 
   it("sends no rule list for a full-catalog scope", async () => {
@@ -653,6 +790,7 @@ describe("ReassessmentConfirmService audit start", () => {
           status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
           failureCode: null,
           targetAssessmentId: "target-1",
+          baseRuleSetVersionId: RS_OLD,
           targetRuleSetVersionId: RS_NEW,
           plan: { payload: full },
           targetRuleSet: { ruleSetDigest: "digest-new" },
@@ -688,7 +826,7 @@ describe("ReassessmentConfirmService audit start", () => {
       failureCode: ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
     });
     expect(h.prisma.assessmentReassessment.update).toHaveBeenCalledWith({
-      where: { id: expect.any(String) },
+      where: { id: expect.any(String), baseAssessment: { ownerId: OWNER } },
       data: {
         status: REASSESSMENT_STATUSES.FAILED,
         failureCode: ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,

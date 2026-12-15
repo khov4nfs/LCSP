@@ -17,6 +17,8 @@ export interface ProvisionWording {
    * Absent or null means no amendment applies; an empty list means the provision has been removed.
    */
   effectiveFingerprints?: readonly string[] | null;
+  /** A blocking effect issue on the provision or an ancestor prevents reliance on the derived wording. */
+  effectUnresolved?: boolean;
 }
 
 export interface CarryForwardCitation {
@@ -93,10 +95,12 @@ export function splitProvisionKey(key: string): {
     : { documentId: key.slice(0, at), locator: key.slice(at + 1) };
 }
 
+// Physical removal and changed source text are conclusive. Unresolved effects outrank proven amendments.
 const SEVERITY: Record<CarryForwardCitationChange, number> = {
   [CHANGE.AMENDED]: 1,
-  [CHANGE.CONTENT_CHANGED]: 2,
-  [CHANGE.REMOVED]: 3,
+  [CHANGE.EFFECT_UNRESOLVED]: 2,
+  [CHANGE.CONTENT_CHANGED]: 3,
+  [CHANGE.REMOVED]: 4,
 };
 
 const CLASSIFICATION_OF_CHANGE: Record<
@@ -104,6 +108,7 @@ const CLASSIFICATION_OF_CHANGE: Record<
   CarryForwardClassification
 > = {
   [CHANGE.AMENDED]: CLASS.AMENDED,
+  [CHANGE.EFFECT_UNRESOLVED]: CLASS.EFFECT_UNRESOLVED,
   [CHANGE.CONTENT_CHANGED]: CLASS.CONTENT_CHANGED,
   [CHANGE.REMOVED]: CLASS.CITATION_REMOVED,
 };
@@ -201,12 +206,12 @@ function sameEffectiveWording(base: ProvisionWording, draft: ProvisionWording) {
  *
  * Business rules:
  * - A provision missing from the draft is REMOVED.
- * - Changed stored wording is CONTENT_CHANGED and outranks an effective change; same text with different wording in
- *   force is AMENDED.
+ * - Changed stored wording is CONTENT_CHANGED. Identical stored text with a blocking issue is EFFECT_UNRESOLVED.
+ * - Identical stored text with a proven change to the wording in force is AMENDED.
  *
  * Execution flow:
  * 1. Return REMOVED when the draft has no such provision.
- * 2. Compare stored wording, then wording in force.
+ * 2. Compare stored wording, check for unresolved effects, then compare wording in force.
  *
  * Failure cases:
  * - None; null means the citation is unchanged.
@@ -220,6 +225,8 @@ function changeOf(
 ): CarryForwardCitationChange | null {
   if (!draft) return CHANGE.REMOVED;
   if (!sameStoredWording(citation.base, draft)) return CHANGE.CONTENT_CHANGED;
+  // Stored text cannot prove equivalence while the draft's effect is uncertain.
+  if (draft.effectUnresolved) return CHANGE.EFFECT_UNRESOLVED;
   if (!sameEffectiveWording(citation.base, draft)) return CHANGE.AMENDED;
   return null;
 }
@@ -230,13 +237,13 @@ function changeOf(
  *
  * Business rules:
  * - A rule is UNCHANGED only when every cited provision still exists with the same stored wording and the same
- *   effective wording; only then may its earlier result be carried forward.
+ *   effective wording and no blocking effect issue; only then may its earlier result be carried forward.
  * - Stored wording is compared by layout-free fingerprints: any shared fingerprint proves the same text, and a
  *   provision with nothing to compare is never proven unchanged.
  * - A provision whose stored wording is the same but whose wording in force differs because of a confirmed
  *   amendment is AMENDED; two removed provisions agree.
  * - Changed stored wording outranks an effective change on the same citation.
- * - The rule takes its most severe citation change: CITATION_REMOVED, then CONTENT_CHANGED, then AMENDED.
+ * - The rule takes its most severe citation change: CITATION_REMOVED, CONTENT_CHANGED, EFFECT_UNRESOLVED, then AMENDED.
  * - A rule that cites nothing can never be proven unchanged and is treated as CONTENT_CHANGED.
  *
  * Execution flow:

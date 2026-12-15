@@ -13,5 +13,10 @@ export * from "./discovery-interview.ts";
 export * from "./repository-set.ts";
 export * from "./evidence-sufficiency.ts";
 export * from "./reassessment.ts";
+// Incremental reassessment exposes portable legal comparison and action codes.
+export * from "./reassessment-legal-impact.ts";
+export * from "./decision-reuse.ts";
+// Expose the pinned legal inputs and change diagnostics to the reassessment API.
+export * from "./legal-dependency.ts";
 // The comparison payload has its own version and leaves existing assessment contracts intact.
 export * from "./comparison.ts";

@@ -524,6 +524,8 @@ export const enLegalRuleCatalog = {
     },
     change: {
       AMENDED: "Changed by a confirmed amendment",
+      // The report shows why this citation still needs preparation even when its stored wording matches.
+      EFFECT_UNRESOLVED: "Amendment needs review",
       CONTENT_CHANGED: "Wording changed",
       REMOVED: "Provision removed",
     },

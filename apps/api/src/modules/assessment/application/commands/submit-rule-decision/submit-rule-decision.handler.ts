@@ -1,35 +1,22 @@
 import {
-  AGENTIC_ASSESSMENT_EVENT_TYPES,
-  ASSESSMENT_EVENT_ACTOR_TYPES,
   DECISION_RESOLUTION_STATES,
-  decisionDependencyIds,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
   ruleDecisionSchema,
   type RuleDecision,
 } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_DECISION_RECORD_STATES,
-  ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
 } from "@lcsp/contracts/assessment-domain";
-import {
-  AUDIT_DECISIONS,
-  AUDIT_REDACTION_STATUSES,
-  AUDIT_RESOURCE_TYPES,
-} from "@lcsp/contracts/audit";
 import { HttpStatus } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
-import { randomUUID } from "node:crypto";
 import { AuditWriterService } from "../../../../../platform/audit/audit-writer.service.js";
 import { evaluateRuleDecisionGate } from "../../../domain/autonomous-decision-gate.js";
 import { canonicalJson, sha256Hex } from "../../../domain/domain-ids.js";
 
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
-import {
-  AssessmentCaseSupport,
-  ROOT_AUDIT_ACTOR,
-} from "../../../infrastructure/persistence/assessment-case-support.service.js";
+import { AssessmentCaseSupport } from "../../../infrastructure/persistence/assessment-case-support.service.js";
 import { humanRequestScopeWhere } from "../../../infrastructure/persistence/assessment-human-request-scope.js";
 import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
 import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
@@ -38,15 +25,21 @@ import {
   type SubmitRuleDecisionResult,
 } from "./submit-rule-decision.command.js";
 
+import { RuleDecisionRecorder } from "./rule-decision-recorder.js";
+
 @CommandHandler(SubmitRuleDecisionCommand)
 export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDecisionCommand> {
+  private readonly recorder: RuleDecisionRecorder;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly authority: AssessmentRuntimeAuthority,
     private readonly support: AssessmentCaseSupport,
-    private readonly events: AssessmentEventAppender,
-    private readonly audit: AuditWriterService,
-  ) {}
+    events: AssessmentEventAppender,
+    audit: AuditWriterService,
+  ) {
+    this.recorder = new RuleDecisionRecorder(support, events, audit);
+  }
 
   /**
    * Business purpose: Accept one Root-authored rule decision only when its current case and source authority validate.
@@ -59,8 +52,7 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
    *
    * Execution flow:
    * 1. Authorize and lock the case, then verify replay identity and current validation context.
-   * 2. Return an eligible replay, or compare revisions and atomically persist the next decision, its exact support dependency ledger, and coverage.
-   * 3. Append domain and audit records for a newly accepted effect.
+   * 2. Return an eligible replay, or delegate the next revision and its dependency, coverage and audit writes to the shared recorder.
    *
    * Failure cases:
    * - Invalid authority, conflicting idempotency, stale revisions or unsupported references reject without partial writes.
@@ -222,129 +214,21 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
         };
       }
 
-      const previous = await tx.assessmentRuleDecision.findFirst({
-        where: {
-          assessmentId: input.assessmentId,
-          assessmentRuleId: decision.assessmentRuleId,
-          scopeId: decision.scopeId,
-        },
-        orderBy: { decisionRevision: "desc" },
-        select: { decisionId: true, decisionRevision: true, state: true },
-      });
-      const latestRevision = previous?.decisionRevision ?? 0;
-      if (request.expectedDecisionRevision !== latestRevision) {
-        throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
-          input.correlationId,
-          {
-            status: HttpStatus.CONFLICT,
-            meta: { currentDecisionRevision: latestRevision },
-          },
-        );
-      }
-      if (previous?.state === ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED) {
-        await tx.assessmentRuleDecision.update({
-          where: { decisionId: previous.decisionId },
-          data: {
-            state: ASSESSMENT_DECISION_RECORD_STATES.SUPERSEDED,
-            supersededAt: new Date(),
-          },
-        });
-      }
-      const decisionId = randomUUID();
-      const decisionRevision = latestRevision + 1;
-      const dependencies = decisionDependencyIds(decision);
-      await tx.assessmentRuleDecision.create({
-        data: {
-          decisionId,
-          assessmentId: input.assessmentId,
-          auditRequestId: run.auditRequestId,
-          ruleSetVersionId: pins.ruleSetVersionId,
-          assessmentRuleId: decision.assessmentRuleId,
-          assessmentRuleVersion: decision.assessmentRuleVersion,
-          scopeId: decision.scopeId,
-          decisionRevision,
-          applicability: decision.applicability,
-          compliance: decision.compliance,
-          repositoryCommit: pins.repositoryCommit,
-          repositorySetDigest: pins.repositorySetDigest,
-          caseRevision: pins.caseRevision,
-          idempotencyKey: request.idempotencyKey,
-          requestDigest,
-          decision: decision,
-          dependencyGraphComplete: true,
-        },
-      });
-      if (dependencies.evidenceIds.length > 0) {
-        await tx.assessmentDecisionEvidenceDependency.createMany({
-          data: dependencies.evidenceIds.map((evidenceId) => ({
-            assessmentId: input.assessmentId,
-            decisionId,
-            evidenceId,
-          })),
-        });
-      }
-      if (dependencies.factIds.length > 0) {
-        await tx.assessmentDecisionFactDependency.createMany({
-          data: dependencies.factIds.map((factId) => ({
-            assessmentId: input.assessmentId,
-            decisionId,
-            factId,
-          })),
-        });
-      }
-      // Why: Ensure accepted decisions and their verification traces are transactionally consistent (Req 4).
-      // How: Persist AssessmentDecisionTrace unconditionally inside the same transaction.
-      await tx.assessmentDecisionTrace.create({
-        data: {
-          traceId: randomUUID(),
-          assessmentId: input.assessmentId,
-          decisionId,
-          ...gateResult.traceRecord,
-        },
-      });
-      await this.support.advanceCoverageToResolved(tx, {
-        assessmentId: input.assessmentId,
-        assessmentRuleId: decision.assessmentRuleId,
-        from: coverage.resolutionState,
-        decisionId,
-        decisionRevision,
-      });
-      await this.events.appendInTx(tx, {
+      // Both decision sources use the same domain writes after their own authorization and validation.
+      const recorded = await this.recorder.recordAcceptedInTx(tx, {
         assessmentId: input.assessmentId,
         correlationId: input.correlationId,
-        eventType: AGENTIC_ASSESSMENT_EVENT_TYPES.DECISION_ACCEPTED,
-        actorType: ASSESSMENT_EVENT_ACTOR_TYPES.API,
+        auditRequestId: run.auditRequestId,
+        pins,
+        decision,
+        requestDigest,
+        idempotencyKey: request.idempotencyKey,
+        expectedDecisionRevision: request.expectedDecisionRevision,
+        gateResult,
+        coverageState: coverage.resolutionState,
         executionId: run.executionId,
-        payload: {
-          decisionId,
-          assessmentRuleId: decision.assessmentRuleId,
-          decisionRevision,
-        },
-        auditActor: ROOT_AUDIT_ACTOR,
       });
-      await this.audit.writeInTx(
-        {
-          eventType: ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES.RULE_DECISION_ACCEPTED,
-          actorId: ROOT_AUDIT_ACTOR.id,
-          actor: ROOT_AUDIT_ACTOR,
-          assessmentId: input.assessmentId,
-          resourceType: AUDIT_RESOURCE_TYPES.assessment,
-          resourceId: input.assessmentId,
-          decision: AUDIT_DECISIONS.allow,
-          correlationId: input.correlationId,
-          redactionStatus: AUDIT_REDACTION_STATUSES.none,
-          payload: {
-            decisionId,
-            assessmentRuleId: decision.assessmentRuleId,
-            decisionRevision,
-            applicability: decision.applicability,
-            decisionTrace: gateResult.traceRecord,
-          },
-        },
-        tx,
-      );
-      return { decisionId, decisionRevision, replayed: false };
+      return { ...recorded, replayed: false };
     });
   }
 }

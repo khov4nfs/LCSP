@@ -2666,6 +2666,7 @@ enum ReassessmentTriggerType {
 
 enum ReassessmentExecutionMode {
   FULL
+  INCREMENTAL
 }
 
 enum ReassessmentStatus {
@@ -2733,6 +2734,8 @@ model AssessmentReassessment {
   targetRuleSet          ComplianceRuleSetVersion           @relation("ReassessmentTargetRuleSet", fields: [targetRuleSetVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   repositories           AssessmentReassessmentRepository[]
   contextCandidates      AssessmentReassessmentContextCandidate[]
+  /// Each planned revalidation leaves a durable outcome, including fallback to Root.
+  decisionReuseReceipts  AssessmentDecisionReuseReceipt[]
 
   @@unique([baseAssessmentId, idempotencyKey])
   @@unique([planId, planDigest])
@@ -2916,6 +2919,8 @@ model AssessmentRuleAuditRequest {
   repositoryCommit     String
   repositorySetDigest  String?
   requestedAt          DateTime                     @default(now()) @db.Timestamptz(3)
+  /// Ordinary audits record their submission moment; reassessments retain the planned UTC day.
+  legalEvaluationAt    DateTime?                    @db.Timestamptz(3)
   completedAt          DateTime?                    @db.Timestamptz(3)
   assessmentCase       AssessmentCase               @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
   rules                AssessmentRuleAuditItem[]
@@ -2933,6 +2938,9 @@ model AssessmentRuleAuditItem {
   assessmentRuleVersion String
   ordinal               Int
   reusedDecisionId      String? @db.Uuid
+  /// Historical projections stay nullable so decisions predating this contract cannot guess legal equivalence.
+  legalDependencyDigest String?
+  legalDependencyManifest Json?
   request               AssessmentRuleAuditRequest @relation(fields: [requestId], references: [requestId], onDelete: Cascade, onUpdate: Restrict)
 
   @@id([requestId, assessmentRuleId])
@@ -3118,6 +3126,37 @@ model AssessmentCaseFactEvidence {
   @@index([evidenceId])
 }
 
+enum DecisionExecutionMethod {
+  AGENT_INVESTIGATION
+  REVALIDATED_REUSE
+}
+
+enum DecisionReuseOutcome {
+  ACCEPTED
+  REJECTED
+}
+
+/// One durable revalidation outcome per target rule. The accepted decision retains its provenance independently.
+model AssessmentDecisionReuseReceipt {
+  receiptId              String                 @id @default(uuid()) @db.Uuid
+  reassessmentId         String                 @db.Uuid
+  targetAssessmentId     String
+  assessmentRuleId       String
+  baseDecisionId         String?                @db.Uuid
+  targetDecisionId       String?                @db.Uuid
+  outcome                DecisionReuseOutcome
+  failureCodes           Json                   @default("[]")
+  checks                 Json
+  baseDependencyDigest   String?
+  targetDependencyDigest String
+  createdAt              DateTime               @default(now()) @db.Timestamptz(3)
+  reassessment           AssessmentReassessment @relation(fields: [reassessmentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  // PostgreSQL shortens the migration's generated index identifier to 63 bytes.
+  @@unique([reassessmentId, assessmentRuleId], map: "AssessmentDecisionReuseReceipt_reassessmentId_assessmentRuleId_")
+  @@index([targetAssessmentId])
+}
+
 /// Latest ACCEPTED decision per (assessment, rule, scope) plus immutable history.
 model AssessmentRuleDecision {
   decisionId            String                         @id @db.Uuid
@@ -3138,6 +3177,10 @@ model AssessmentRuleDecision {
   requestDigest         String
   decision              Json
   dependencyGraphComplete Boolean                        @default(false)
+  /// Historical lineage uses plain UUIDs so removing the base cannot cascade into the target decision.
+  derivedFromDecisionId String?                         @db.Uuid
+  executionMethod       DecisionExecutionMethod         @default(AGENT_INVESTIGATION)
+  validationReceiptId   String?                         @db.Uuid
   createdAt             DateTime                       @default(now()) @db.Timestamptz(3)
   supersededAt          DateTime?                      @db.Timestamptz(3)
   invalidatedAt         DateTime?                      @db.Timestamptz(3)

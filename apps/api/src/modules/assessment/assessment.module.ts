@@ -98,6 +98,8 @@ import { AssessmentRuntimeAuthority } from "./application/services/assessment-ru
 import { AssessmentRuntimePreparation } from "./application/services/assessment-runtime-preparation.service.js";
 import { RuleSetAdmissionService } from "./application/services/rule-set-admission.service.js";
 import { ReassessmentConfirmService } from "./application/services/reassessment-confirm.service.js";
+import { ReassessmentDecisionReuseService } from "./application/services/reassessment-decision-reuse.service.js";
+import { ReassessmentLegalImpactService } from "./application/services/reassessment-legal-impact.service.js";
 import { ReassessmentLineageService } from "./application/services/reassessment-lineage.service.js";
 import { ReassessmentOptionsService } from "./application/services/reassessment-options.service.js";
 import { ReassessmentPlanService } from "./application/services/reassessment-plan.service.js";
@@ -168,6 +170,9 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     RuleSetAdmissionService,
     ReassessmentPlanService,
     ReassessmentConfirmService,
+    // Preview and confirmation share the same legal projection and reuse eligibility.
+    ReassessmentLegalImpactService,
+    ReassessmentDecisionReuseService,
     ReassessmentLineageService,
     ReassessmentOptionsService,
     AssessmentRuntimePreparation,

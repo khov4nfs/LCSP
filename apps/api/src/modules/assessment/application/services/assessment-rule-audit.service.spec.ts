@@ -11,6 +11,8 @@ import {
   ASSESSMENT_DECISION_SCOPE,
   ASSESSMENT_AUDIT_MODES,
   ASSESSMENT_DECISION_RECORD_STATES,
+  LEGAL_DEPENDENCY_COMPLETENESS,
+  type LegalDependencyManifest,
   RULE_AUDIT_DISPATCH_STATES,
   RULE_AUDIT_EXPORT_KINDS,
   RULE_AUDIT_EXPORT_SCHEMA_VERSION,
@@ -25,6 +27,7 @@ import type { PrismaService } from "../../../../infrastructure/prisma/prisma.ser
 import type { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import type { AssessmentCaseSupport } from "../../infrastructure/persistence/assessment-case-support.service.js";
 import type { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
+import type { LegalDependencyManifestService } from "../../../compliance-rule-set/application/services/legal-dependency-manifest.service.js";
 import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
 import { AssessmentRuleAuditService } from "./assessment-rule-audit.service.js";
 
@@ -59,7 +62,7 @@ function submission(ruleIds: string[]): SubmitRuleAudit {
   };
 }
 
-function submitFixture() {
+function submitFixture(manifests?: LegalDependencyManifestService) {
   const created = jest
     .fn<(input: unknown) => Promise<unknown>>()
     .mockResolvedValue({});
@@ -149,12 +152,14 @@ function submitFixture() {
   const prisma = {
     $transaction: (callback: (client: typeof tx) => Promise<unknown>) =>
       callback(tx),
+    assessment: { findFirst: () => Promise.resolve({ id: ASSESSMENT }) },
   };
   const service = new AssessmentRuleAuditService(
     prisma as unknown as PrismaService,
     { enqueue: enqueued } as unknown as OutboxRepository,
     {} as AssessmentCaseSupport,
     noOpAuditWriter(),
+    manifests,
   );
   jest
     .spyOn(service, "request")
@@ -164,6 +169,87 @@ function submitFixture() {
     );
   return { service, tx, created, coverageCreated, enqueued, requestFind };
 }
+
+it("freezes the selected rule's legal state and pinned UTC evaluation day", async () => {
+  const manifest: LegalDependencyManifest = {
+    assessmentRuleId: "Rule-3",
+    primaryProvisions: [],
+    definitions: [],
+    exceptions: [],
+    exceptionTextDigests: [],
+    applicabilityConditions: [],
+    semanticClaimIds: [],
+    effectDependencies: [],
+    incomingRelations: [],
+    effectiveDate: "2026-12-14",
+    effectPolicyRevision: "v1",
+    semanticClosureDigest: "closure",
+    effectiveContentDigest: "words",
+    incomingRelationsDigest: "links",
+    ruleContentDigest: "rule",
+    dependencyDigest: "pinned",
+    completeness: LEGAL_DEPENDENCY_COMPLETENESS.COMPLETE,
+    incompleteReasons: [],
+  };
+  const build = jest
+    .fn<LegalDependencyManifestService["build"]>()
+    .mockResolvedValue(new Map([["Rule-3", manifest]]));
+  const f = submitFixture({
+    build,
+  } as unknown as LegalDependencyManifestService);
+  await f.service.submit(
+    ASSESSMENT,
+    OWNER,
+    randomUUID(),
+    submission(["Rule-3"]),
+    { legalEvaluationDate: "2026-12-14" },
+  );
+
+  expect(build).toHaveBeenCalledWith(expect.anything(), {
+    ruleSetVersionId: RULE_SET,
+    evaluatedAt: new Date("2026-12-14T00:00:00.000Z"),
+    ruleIds: ["Rule-3"],
+  });
+  expect(f.created.mock.calls[0]?.[0]).toMatchObject({
+    data: {
+      legalEvaluationAt: new Date("2026-12-14T00:00:00.000Z"),
+      rules: {
+        create: [
+          {
+            legalDependencyDigest: "pinned",
+            legalDependencyManifest: manifest,
+          },
+        ],
+      },
+    },
+  });
+});
+
+it("still starts an ordinary audit when the legal manifest cannot be read", async () => {
+  const build = jest
+    .fn<LegalDependencyManifestService["build"]>()
+    .mockRejectedValue(new Error("lookup unavailable"));
+  const f = submitFixture({
+    build,
+  } as unknown as LegalDependencyManifestService);
+  await f.service.submit(
+    ASSESSMENT,
+    OWNER,
+    randomUUID(),
+    submission(["Rule-3"]),
+  );
+
+  expect(build).toHaveBeenCalled();
+  const created = f.created.mock.calls[0]?.[0] as {
+    data: {
+      legalEvaluationAt: Date;
+      rules: { create: { legalDependencyDigest: string | null }[] };
+    };
+  };
+  expect(created.data.legalEvaluationAt).toBeInstanceOf(Date);
+  expect(created.data.rules.create[0]?.legalDependencyDigest).toBeNull();
+  expect(f.enqueued).toHaveBeenCalledTimes(1);
+});
 
 it("freezes only Rule 3 from a 20-rule catalog and dispatches Root once", async () => {
   const f = submitFixture();

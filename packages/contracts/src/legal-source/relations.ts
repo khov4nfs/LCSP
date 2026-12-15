@@ -41,9 +41,19 @@ export const LEGAL_EFFECTIVE_PROVISION_ISSUES = {
   OLD_TEXT_NOT_FOUND: "OLD_TEXT_NOT_FOUND",
   OLD_TEXT_AMBIGUOUS: "OLD_TEXT_AMBIGUOUS",
   INVALID_OPERATION: "INVALID_OPERATION",
+  // Same-date amendments require review when the resulting wording depends on their order.
+  SAME_DATE_CONFLICT: "SAME_DATE_CONFLICT",
 } as const;
 export type LegalEffectiveProvisionIssue =
   (typeof LEGAL_EFFECTIVE_PROVISION_ISSUES)[keyof typeof LEGAL_EFFECTIVE_PROVISION_ISSUES];
+
+// Carry-forward and reassessment share a fail-closed policy. Future amendments alone do not block reliance today.
+export const LEGAL_EFFECTIVE_PROVISION_BLOCKING_ISSUES: ReadonlySet<LegalEffectiveProvisionIssue> =
+  new Set(
+    Object.values(LEGAL_EFFECTIVE_PROVISION_ISSUES).filter(
+      (issue) => issue !== LEGAL_EFFECTIVE_PROVISION_ISSUES.NOT_YET_EFFECTIVE,
+    ),
+  );
 
 export const LEGAL_RELATION_REVIEW_STATES = {
   SUGGESTED: "SUGGESTED",
