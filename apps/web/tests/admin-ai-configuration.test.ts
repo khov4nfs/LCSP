@@ -29,8 +29,14 @@ test("safe configuration form does not turn key-presence metadata into a secret 
   assert.equal("hasApiKey" in form.connections[0], false);
   // RHF needs an explicit undefined baseline; serialized requests must still omit the secret.
   assert.equal(form.connections[0].apiKey, undefined);
-  assert.equal("apiKey" in JSON.parse(JSON.stringify(form.connections[0])), false);
-  assert.equal(aiConfigurationWriteSchema.safeParse(normalizeAdminAiRoles(form)).success, true);
+  assert.equal(
+    "apiKey" in JSON.parse(JSON.stringify(form.connections[0])),
+    false,
+  );
+  assert.equal(
+    aiConfigurationWriteSchema.safeParse(normalizeAdminAiRoles(form)).success,
+    true,
+  );
   assert.equal(
     aiConfigurationWriteSchema.safeParse({
       ...form,
@@ -92,5 +98,29 @@ test("blank optional role controls inherit default without bypassing required de
       normalizeAdminAiRoles({ ...form, roles: { default: "" } }),
     ).success,
     false,
+  );
+});
+
+test("DeepSeek discovery uses explicit metadata without increasing the output budget", async () => {
+  const { applyDiscoveredAiModel } =
+    await import("../src/features/admin/schemas/admin-ai-configuration.schema.ts");
+  const current = { ...view.models[0], name: "", maxOutputTokens: 4096 };
+  const selected = {
+    id: "deepseek-flash",
+    owner: "deepseek",
+    protocols: [],
+    name: "DeepSeek Flash",
+    contextWindowTokens: 1048576,
+    maxOutputTokens: 393216,
+  };
+  const result = applyDiscoveredAiModel(current, selected);
+  assert.equal(result.model, "deepseek-flash");
+  assert.equal(result.name, "DeepSeek Flash");
+  assert.equal(result.contextWindowTokens, 1048576);
+  assert.equal(result.maxOutputTokens, 4096);
+  assert.equal(
+    applyDiscoveredAiModel(current, { ...selected, maxOutputTokens: 1024 })
+      .maxOutputTokens,
+    1024,
   );
 });

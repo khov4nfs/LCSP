@@ -516,6 +516,17 @@ class _DraftKeepingTool(StructuredTool):
     on_raw_input: Callable[[dict[str, Any]], None] | None = None
 
     def _parse_input(self, tool_input: Any, tool_call_id: str | None = None) -> Any:
+        """Business purpose: Retain a submitted decision draft before schema rejection so Root can repair only its invalid fields.
+        Business rules:
+        - Only dictionary arguments reach the configured raw-input hook; keeping a draft never bypasses base-tool validation or authorizes a verdict.
+        Execution flow:
+        1. Offer dictionary arguments to the configured draft hook before parsing.
+        2. Delegate argument parsing and validation to StructuredTool with the original tool-call identity.
+        Failure cases:
+        - Hook exceptions are ignored so they cannot mask schema errors; base-tool parsing failures retain their normal error behavior.
+        Side effects:
+        - The configured hook may update the run-local rejected-decision draft cache; this method performs no persistence, provider dispatch or decision submission.
+        """
         if self.on_raw_input is not None and isinstance(tool_input, dict):
             try:
                 self.on_raw_input(tool_input)

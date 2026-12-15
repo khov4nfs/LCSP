@@ -1,7 +1,7 @@
 import { OUTBOX_STATUSES } from "../outbox/outbox-message.types.ts";
 import { AI_PROVIDER_TYPES } from "./ai-provider-types.ts";
 import { z } from "zod";
-import { AI_PROTOCOLS } from "./ai-configuration.ts";
+import { AI_PROTOCOLS, AI_REASONING_EFFORTS } from "./ai-configuration.ts";
 
 export { AI_PROVIDER_TYPES, type AiProviderType } from "./ai-provider-types.ts";
 export const AI_PROVIDER_ACCOUNT_STATES = {
@@ -46,6 +46,20 @@ export const aiProviderModelListSchema = z.strictObject({
       z.strictObject({
         id: z.string().min(1).max(200),
         owner: z.string().max(200).nullable(),
+        // Metadata comes from provider discovery, never from display-name guesses or pricing.
+        name: z.string().min(1).max(100).optional(),
+        contextWindowTokens: z
+          .number()
+          .int()
+          .positive()
+          .max(2147483647)
+          .optional(),
+        maxOutputTokens: z.number().int().positive().max(2147483647).optional(),
+        effortLevels: z
+          .array(z.enum(AI_REASONING_EFFORTS))
+          .min(1)
+          .max(4)
+          .optional(),
         protocols: z.array(z.enum(AI_PROTOCOLS)),
       }),
     )

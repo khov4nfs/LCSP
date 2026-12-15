@@ -1,6 +1,8 @@
 import {
   aiConfigurationWriteSchema,
   AI_AGENT_ROLES,
+  AI_THINKING_MODES,
+  AI_REASONING_EFFORTS,
   type AiConfigurationView,
   type AiConfigurationWrite,
 } from "@lcsp/contracts/shared";
@@ -57,5 +59,58 @@ export function normalizeAdminAiRoles(
     roles: Object.fromEntries(
       Object.entries(values.roles).filter(([, modelId]) => !!modelId),
     ),
+  };
+}
+
+/**
+ * Business purpose: Apply a discovered model's exact metadata without increasing an Admin-selected output budget.
+ * Business rules:
+ * - Missing provider metadata preserves existing values; selection does not infer prices or change model identity keys.
+ * Execution flow: 1. Copy the current draft. 2. Apply explicit model metadata. 3. Clamp the existing output limit to the advertised maximum.
+ * Failure cases:
+ * - Invalid provider metadata must be rejected by the shared discovery contract before this projection.
+ * Side effects:
+ * - Pure model-draft projection; no configuration save or inference.
+ */
+export function applyDiscoveredAiModel(
+  current: AiConfigurationWrite["models"][number],
+  selected: import("@lcsp/contracts/shared").AiProviderModelList["models"][number],
+): AiConfigurationWrite["models"][number] {
+  // Discovery identifies capacity, not a request to spend the provider's full output allowance.
+  return {
+    ...current,
+    model: selected.id,
+    name: current.name || selected.name || "",
+    contextWindowTokens:
+      selected.contextWindowTokens ?? current.contextWindowTokens,
+    maxOutputTokens: selected.maxOutputTokens
+      ? Math.min(current.maxOutputTokens, selected.maxOutputTokens)
+      : current.maxOutputTokens,
+  };
+}
+
+/**
+ * Business purpose: Keep DeepSeek thinking and effort choices consistent while editing a model.
+ * Business rules:
+ * - Disabling thinking clears effort; enabling it retains an explicit previous effort or the provider default.
+ * Execution flow: 1. Read the selected mode. 2. Return a consistent inference draft.
+ * Failure cases:
+ * - Invalid thinking modes or incompatible connection settings cause shared-schema validation errors and cannot be saved.
+ * Side effects:
+ * - Pure projection; no persistence or model call.
+ */
+export function changeAiThinkingMode(
+  settings: AiConfigurationWrite["models"][number]["inference"],
+  thinking: NonNullable<
+    AiConfigurationWrite["models"][number]["inference"]
+  >["thinking"],
+) {
+  // A disabled reasoning mode must never retain a hidden, charge-affecting effort selection.
+  return {
+    thinking,
+    effort:
+      thinking === AI_THINKING_MODES.disabled
+        ? AI_REASONING_EFFORTS.default
+        : (settings?.effort ?? AI_REASONING_EFFORTS.default),
   };
 }

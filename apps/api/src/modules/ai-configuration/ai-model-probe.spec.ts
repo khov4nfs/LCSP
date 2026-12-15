@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { describe, it, expect, jest } from "@jest/globals";
-import { AI_PROTOCOLS } from "@lcsp/contracts/shared";
+import { AI_PROTOCOLS, AI_PROVIDER_TYPES } from "@lcsp/contracts/shared";
 let responseBody: unknown = { content: [{ type: "text", text: "OK" }] };
 let responseStatus = 200;
 let stalled = false;
@@ -73,6 +73,26 @@ describe("Saved model inference probe", () => {
     expect(
       (sent?.options.headers as Record<string, string>)["x-correlation-id"],
     ).toBe("probe-correlation");
+  });
+  // The connection probe must request visible text, rather than consume its tiny budget in default thinking.
+  it("disables DeepSeek thinking for the small connectivity probe", async () => {
+    responseBody = { content: [{ type: "text", text: "OK" }] };
+    responseStatus = 200;
+    expect(
+      (
+        await probeAiModel({
+          ...input,
+          connection: {
+            ...input.connection,
+            providerType: AI_PROVIDER_TYPES.deepSeek,
+          },
+        })
+      ).connected,
+    ).toBe(true);
+    expect(JSON.parse(sent!.body)).toMatchObject({
+      thinking: { type: "disabled" },
+      max_tokens: 16,
+    });
   });
   it("uses native OpenAI and Google inference endpoints", async () => {
     responseBody = { choices: [{ message: { content: "OK" } }] };

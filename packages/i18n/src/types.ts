@@ -5287,6 +5287,16 @@ export type PagesMessages = {
       };
     };
     aiConfiguration: {
+      providerDeepSeek: string;
+      thinkingMode: string;
+      thinkingDefault: string;
+      thinkingEnabled: string;
+      thinkingDisabled: string;
+      reasoningEffort: string;
+      effortLow: string;
+      effortHigh: string;
+      effortMax: string;
+
       sendTestEmail: string;
       testEmailSent: string;
       testEmailFailed: string;

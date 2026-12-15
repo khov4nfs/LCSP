@@ -1,0 +1,51 @@
+{
+  "configuration": {
+    "version": 1,
+    "connections": [
+      {
+        "id": "primary",
+        "name": "DeepSeek",
+        "protocol": "ANTHROPIC",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "enabled": true,
+        "hasApiKey": true,
+        "providerType": "DEEPSEEK"
+      }
+    ],
+    "models": [
+      {
+        "id": "sonnet",
+        "name": "DeepSeek Flash",
+        "connectionId": "primary",
+        "model": "deepseek-flash",
+        "enabled": true,
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 65536,
+        "streaming": true
+      }
+    ],
+    "roles": {
+      "default": "sonnet"
+    }
+  },
+  "models": {
+    "models": [
+      {
+        "id": "deepseek-flash",
+        "name": "DeepSeek Flash",
+        "protocols": [
+          "ANTHROPIC"
+        ],
+        "contextWindowTokens": 1048576,
+        "maxOutputTokens": 32768,
+        "effortLevels": [
+          "LOW",
+          "HIGH",
+          "MAX"
+        ],
+        "owner": "deepseek"
+      }
+    ],
+    "checkedAt": "2026-12-15T00:00:00Z"
+  }
+}

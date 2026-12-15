@@ -6007,6 +6007,17 @@ export const viPages = {
     },
     // AI management copy is shared by the settings and pricing forms.
     aiConfiguration: {
+      // DeepSeek controls use translated labels while wire values stay canonical.
+      providerDeepSeek: "DeepSeek",
+      thinkingMode: "Suy luận",
+      thinkingDefault: "Mặc định nhà cung cấp",
+      thinkingEnabled: "Bật",
+      thinkingDisabled: "Tắt",
+      reasoningEffort: "Mức suy luận",
+      effortLow: "Thấp",
+      effortHigh: "Cao",
+      effortMax: "Tối đa",
+
       sendTestEmail: "Gửi cảnh báo ngay",
       testEmailSent: "Đã gửi cảnh báo quota tới minhpnq1807@gmail.com",
       testEmailFailed: "Không gửi được cảnh báo. Hãy kiểm tra kết nối provider và cấu hình SMTP.",

@@ -1,3 +1,4 @@
+import { DeepSeekAiProviderAdapter } from "./infrastructure/providers/deepseek-ai-provider.adapter.js";
 import { AiProviderHistoryService } from "./application/services/ai-provider-history.service.js";
 import { AiProviderEvidenceRepository } from "./infrastructure/persistence/ai-provider-evidence.repository.js";
 import { AiProviderAlertService } from "./application/services/ai-provider-alert.service.js";
@@ -62,11 +63,14 @@ class AiConfigurationRefreshInterceptor implements NestInterceptor {
     // Management integration is opt-in metadata; existing inference routing continues through protocol and model settings.
     AiProviderHttpClient,
     TeamSocloAiProviderAdapter,
+    DeepSeekAiProviderAdapter,
     {
       provide: AiProviderAdapterRegistry,
-      useFactory: (teamSoclo: TeamSocloAiProviderAdapter) =>
-        new AiProviderAdapterRegistry([teamSoclo]),
-      inject: [TeamSocloAiProviderAdapter],
+      useFactory: (
+        teamSoclo: TeamSocloAiProviderAdapter,
+        deepSeek: DeepSeekAiProviderAdapter,
+      ) => new AiProviderAdapterRegistry([teamSoclo, deepSeek]),
+      inject: [TeamSocloAiProviderAdapter, DeepSeekAiProviderAdapter],
     },
     { provide: APP_INTERCEPTOR, useClass: AiConfigurationRefreshInterceptor },
   ],

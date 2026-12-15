@@ -33,6 +33,10 @@ export function AdminAiConnectionFields({
             {resolveAppMessage("pages.admin.aiConfiguration.providerCustom")}
           </option>
           <option value={AI_PROVIDER_TYPES.teamSoclo}>TeamSocLo</option>
+          {/* Explicit management identity enables official DeepSeek discovery without guessing from the display name. */}
+          <option value={AI_PROVIDER_TYPES.deepSeek}>
+            {resolveAppMessage("pages.admin.aiConfiguration.providerDeepSeek")}
+          </option>
         </AdminAiSelect>
         <div className="sm:col-span-2">
           <AdminAiField name={`connections.${index}.baseUrl`} label="baseUrl" />

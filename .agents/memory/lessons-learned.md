@@ -1076,3 +1076,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The wording reader discarded resolver issues, and deterministic relation sorting was treated as evidence of legal precedence.
 - **Resolution & Invariant**: Retain blocking issues on cited nodes and their ancestors, including suggestions and in-force confirmed amendments whose wording cannot be parsed. Treat explicit rejection as a completed review. Prove that both same-date operations succeed in either order against the same starting wording before applying either.
 - **Verification**: Resolver and carry-forward regressions cover independent and conflicting ties, preservation of earlier wording, pending and rejected amendments, ancestor scope, future amendments, and unrelated nodes. The bilingual report label resolves through the existing carry-forward form test.
+
+### [2026-12-15] [AI-CONFIGURATION/DEEPSEEK-THINKING] Make vendor defaults visible to the SDK
+- **Context / Symptom**: DeepSeek's Anthropic-compatible endpoint enables thinking by default, while the client SDK only detects explicitly supplied thinking settings when binding tools.
+- **Root Cause**: Omitting thinking preserves server semantics but can leave the SDK emitting forced client-tool choices that DeepSeek rejects in thinking mode.
+- **Resolution & Invariant**: Materialize the documented enabled default for DeepSeek routes only. Preserve complete thinking/tool-result history. Use disabled thinking for tasks that require forced structured output; a connectivity probe is not evidence of structured-output success.
+- **Verification**: Offline native-SDK tests assert forced-choice removal, complete assistant history and non-additive reasoning usage. Real provider and assessment verification still require a key.

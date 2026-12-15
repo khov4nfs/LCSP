@@ -1,4 +1,5 @@
 "use client";
+import { AdminAiInferenceFields } from "./admin-ai-inference-fields";
 import { AdminAiProviderModels } from "./admin-ai-provider-models";
 import type { AiConfigurationWrite } from "@lcsp/contracts/shared";
 import { resolveAppMessage } from "@/lib/i18n";
@@ -46,6 +47,7 @@ export function AdminAiModelFields({
           numeric
         />
       </div>
+      <AdminAiInferenceFields index={index} />
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-2">
         <div className="flex flex-wrap gap-x-6">
           <AdminAiToggle
