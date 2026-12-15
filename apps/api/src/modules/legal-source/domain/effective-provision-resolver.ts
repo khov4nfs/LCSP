@@ -157,10 +157,12 @@ export function resolveEffectiveProvisions(
       report(I.NOT_CONFIRMED);
       continue;
     }
-    if (
-      !operation.actingEffectiveDate ||
-      operation.actingEffectiveDate.getTime() > evaluatedAt.getTime()
-    ) {
+    // A confirmed amendment whose commencement is unknown cannot be proven in or out of force, so it blocks reuse.
+    if (!operation.actingEffectiveDate) {
+      report(I.INVALID_OPERATION);
+      continue;
+    }
+    if (operation.actingEffectiveDate.getTime() > evaluatedAt.getTime()) {
       report(I.NOT_YET_EFFECTIVE);
       continue;
     }

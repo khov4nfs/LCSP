@@ -130,12 +130,13 @@ export class LegalEffectiveProvisionService {
       let issue: LegalEffectiveProvisionIssue =
         LEGAL_EFFECTIVE_PROVISION_ISSUES.NOT_CONFIRMED;
       if (relation.reviewState === LEGAL_RELATION_REVIEW_STATES.CONFIRMED) {
-        const inForce =
+        // Only a known future commencement is harmless; an unknown one cannot be proven out of force.
+        const proven =
           relation.actingEffectiveDate !== null &&
-          relation.actingEffectiveDate <= input.evaluatedAt;
-        issue = inForce
-          ? LEGAL_EFFECTIVE_PROVISION_ISSUES.INVALID_OPERATION
-          : LEGAL_EFFECTIVE_PROVISION_ISSUES.NOT_YET_EFFECTIVE;
+          relation.actingEffectiveDate > input.evaluatedAt;
+        issue = proven
+          ? LEGAL_EFFECTIVE_PROVISION_ISSUES.NOT_YET_EFFECTIVE
+          : LEGAL_EFFECTIVE_PROVISION_ISSUES.INVALID_OPERATION;
       }
       resolution.issues.push({
         relationId: relation.id,

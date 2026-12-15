@@ -17,8 +17,10 @@ import { deterministicUuid, sha256Hex } from "../../domain/domain-ids.js";
 const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid/invalid");
 const disposable =
   url.hostname === "127.0.0.1" &&
-  url.port === "55435" &&
-  url.pathname === "/lcsp_api_test_phase3";
+  url.username === "postgres" &&
+  url.port === process.env.LCSP_TEST_POSTGRES_PORT &&
+  url.pathname === `/${process.env.LCSP_TEST_POSTGRES_DB}` &&
+  /^\/lcsp_api_(?:test(?:_[a-z0-9_]+)?|[a-z0-9_]+_test)$/u.test(url.pathname);
 
 (disposable ? describe : describe.skip)(
   "incremental decision reuse on PostgreSQL",

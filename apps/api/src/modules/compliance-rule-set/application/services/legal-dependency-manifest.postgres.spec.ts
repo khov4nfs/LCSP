@@ -25,7 +25,6 @@ const database = new URL(
 const safeTarget =
   database.hostname === "127.0.0.1" &&
   database.username === "postgres" &&
-  database.port === "55435" &&
   database.port === process.env.LCSP_TEST_POSTGRES_PORT &&
   database.pathname === `/${process.env.LCSP_TEST_POSTGRES_DB}` &&
   /^\/lcsp_api_test(?:_[a-z0-9_]+)?$/u.test(database.pathname);
