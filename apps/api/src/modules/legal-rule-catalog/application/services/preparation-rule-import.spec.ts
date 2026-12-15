@@ -770,6 +770,39 @@ describe("PreparationRuleService.importAssessmentRules", () => {
     ).toBe(true);
   });
 
+  it("treats declared investigation goals as a change but ignores undeclared ones", () => {
+    const base = normalizeImportItem(request().items[0], 0, "fixture");
+    const stored = {
+      ...base,
+      assessmentRules: base.assessmentRules.map((rule) => ({
+        ...rule,
+        investigationGoals: ["Tìm điểm vào cũ"],
+      })),
+    };
+    const last = {
+      inputFingerprint: preparationInputFingerprint(input),
+      inputSnapshot: input as never,
+      output: JSON.parse(canonicalJson(stored)) as never,
+      preparationRun: { executionState: AgentExecutionState.SUCCEEDED },
+    };
+    const compare = (goals: string[]) =>
+      isIdenticalCurrentResult(
+        last,
+        preparationInputFingerprint(input),
+        input as never,
+        {
+          ...base,
+          assessmentRules: base.assessmentRules.map((rule) => ({
+            ...rule,
+            investigationGoals: goals,
+          })),
+        } as never,
+      );
+    expect(compare(["Tìm điểm vào cũ"])).toBe(true);
+    expect(compare([])).toBe(true);
+    expect(compare(["Tìm điểm vào mới"])).toBe(false);
+  });
+
   it("previews a dry run from reads alone and records nothing", async () => {
     const { subject, tx, catalogs, enqueue } = setup();
     const result = await subject.importAssessmentRules(
