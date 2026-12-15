@@ -917,7 +917,42 @@ def activate_model_step(step_id: str | None = None) -> Iterator[str]:
 
 
 def active_model_step_id() -> str | None:
-    return _active_model_step_id.get()
+    """Business purpose: Identify the payable sample within the current graph task.
+
+    Business rules:
+    - The initial sample retains its original task identity. A replacement for a schema-rejected response is a separate operation.
+    Execution flow:
+    1. Read the base task and rejected-sample count.
+    2. Return the stable identity for this sample.
+    Failure cases:
+    - Outside a model scope return None.
+    Side effects:
+    - Reads context only and does not reserve, consume or settle an admission.
+    """
+    step = _active_model_step_id.get()
+    summary = active_model_step_summary.get() or {}
+    rejected = summary.get("schema_rejections", 0)
+    # Stable on graph replay: the same recovered response reproduces the same rejection.
+    return f"{step}:schema-resample:{rejected}" if step and rejected else step
+
+
+def advance_schema_rejected_sample() -> None:
+    """Business purpose: Allow bounded model fallback to replace a schema-rejected paid response.
+
+    Business rules:
+    - Advance only after a returned sample failed schema validation. Transport retries retain the current payable operation.
+    Execution flow:
+    1. Locate the active graph-model summary.
+    2. Advance its deterministic replacement index.
+    Failure cases:
+    - A guard without an active scope leaves accounting unchanged.
+    Side effects:
+    - Updates in-memory scope metadata. All admission and settlement checks still apply.
+    """
+    summary = active_model_step_summary.get()
+    if summary is not None:
+        # Keep this counter in the graph-model scope shared by retry and provider fallback.
+        summary["schema_rejections"] = summary.get("schema_rejections", 0) + 1
 
 
 class _ModelCallTelemetry:
@@ -2149,7 +2184,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         - SETTLED replay may return only a matching encrypted terminal response; every other non-ADMITTED state remains non-dispatchable.
         - Local hard ceilings must authorize the attempt before atomic CAS consume and provider invocation.
         - Prices exposure using the configured route input ceiling, never a request-local token estimate.
-        - A replacement execution lease changes the idempotency namespace; server-issued ordinals bind all usage and recovery callbacks.
+        - Only the same execution and sample can reuse a pinned admission request. Server-issued ordinals bind usage and recovery callbacks.
 
         Execution flow:
         1. Resolve WorkerApiClient from active run state or environment configuration.
@@ -2205,7 +2240,15 @@ class UsageMeteringMiddleware(AgentMiddleware):
         # Why: Preserve deterministic admissionRequestId and attempt ordinal across retries and lost responses.
         # How: Inspect if request already carries an admission_request_id; if not, initialize and pin it.
         # Invariants: A retry of the same attempt re-sends the exact same admissionRequestId without a new random UUID.
-        admission_request_id = getattr(request, "_lcsp_admission_request_id", None) or getattr(request, "admission_request_id", None)
+        # A request object can be used again after schema rejection. Reuse a pinned
+        # admission only within its operation and execution, including transport replay.
+        admission_scope = (logical_op_id, lease_token or run_id)
+        pinned_scope = getattr(request, "_lcsp_admission_scope", None)
+        admission_request_id = None
+        if pinned_scope == admission_scope:
+            admission_request_id = getattr(request, "_lcsp_admission_request_id", None)
+        elif pinned_scope is None:
+            admission_request_id = getattr(request, "admission_request_id", None)
         if not admission_request_id:
             if state is not None:
                 ordinals = getattr(state, "_attempt_ordinals", None)
@@ -2217,6 +2260,8 @@ class UsageMeteringMiddleware(AgentMiddleware):
             else:
                 tracker = getattr(request, "_lcsp_attempt_tracker", None)
                 if tracker is not None and isinstance(tracker, dict):
+                    if tracker.get("scope") != admission_scope:
+                        tracker.update(scope=admission_scope, ordinal=0)
                     tracker["ordinal"] = tracker.get("ordinal", 0) + 1
                     attempt_ordinal = tracker["ordinal"]
                 else:
@@ -2230,6 +2275,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
             execution_identity = hashlib.sha256(f"{logical_op_id}:{lease_token or run_id}".encode()).hexdigest()
             admission_request_id = f"adm-req-{execution_identity}-{attempt_ordinal}"
             try:
+                object.__setattr__(request, "_lcsp_admission_scope", admission_scope)
                 object.__setattr__(request, "_lcsp_admission_request_id", admission_request_id)
             except Exception:
                 pass

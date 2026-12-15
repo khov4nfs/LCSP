@@ -1110,3 +1110,56 @@ def test_timeout_reports_unknown_to_server_without_discarding_recovery(monkeypat
     client.settle_invocation_usage.assert_called_once()
     assert client.settle_invocation_usage.call_args.args[0]["providerCompletionState"] == "OUTCOME_UNKNOWN"
     assert client.settle_invocation_usage.call_args.args[0]["attemptOrdinal"] == 5
+
+
+def test_schema_rejected_sample_uses_distinct_replayable_billing_operation(monkeypatch):
+    from langchain.agents.middleware.types import ModelResponse
+    from middleware.failure_policy import MalformedToolCallSample
+    from middleware.model_governance import StopSchemaRepairMiddleware
+    from middleware.usage_metering import activate_model_step
+
+    client = MockWorkerApiClient()
+    issue = client.request_invocation_admission
+    operations = {}
+    client.settle_invocation_usage = MagicMock(return_value={"state": "SETTLED", "settled": True, "slotReleased": True})
+
+    def admit(payload):
+        operation = payload["logicalOperationId"]
+        if operation in operations:
+            original, receipt = operations[operation]
+            if original != payload:
+                raise WorkerCallbackError("Operation already settled", status_code=409,
+                                          error_code="BILLING_ADMISSION_ALREADY_SETTLED")
+            client.admission_requests.append(dict(payload))
+            return {**receipt, "state": "SETTLED"}
+        receipt = issue(payload)
+        operations[operation] = (dict(payload), receipt)
+        return receipt
+
+    client.request_invocation_admission = admit
+    monkeypatch.setattr("tools.common.capabilities.platform.api_client.WorkerApiClient", lambda *a, **k: client)
+    meter = UsageMeteringMiddleware()
+    guard = StopSchemaRepairMiddleware()
+    rejected = ModelResponse(result=[AIMessage(
+        content="", invalid_tool_calls=[{"name": "task", "args": "{", "id": "bad", "error": "invalid JSON"}],
+    )])
+    good = ModelResponse(result=[AIMessage(content="Valid replacement")])
+    provider = MagicMock(side_effect=[rejected, good])
+
+    # On checkpoint replay, both samples restore from the paid response store.
+    # A changed ordinal for either sample would yield the same 409 as production.
+    for _ in range(2):
+        request = _valid_model_request()
+        request.response_format = None
+        with activate_model_step("graph-task:fixture"):
+            with pytest.raises(MalformedToolCallSample):
+                guard.wrap_model_call(request, lambda req: meter.wrap_model_call(req, provider))
+            result = guard.wrap_model_call(request, lambda req: meter.wrap_model_call(req, provider))
+            assert result.result[0].content == "Valid replacement"
+
+    first, replacement, replay_first, replay_replacement = client.admission_requests
+    assert first["logicalOperationId"] != replacement["logicalOperationId"]
+    assert first["admissionRequestId"] != replacement["admissionRequestId"]
+    assert first == replay_first
+    assert replacement == replay_replacement
+    assert provider.call_count == len(client.consume_requests) == client.settle_invocation_usage.call_count == 2

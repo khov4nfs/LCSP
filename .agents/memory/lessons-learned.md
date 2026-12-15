@@ -1064,3 +1064,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The external-fact gate missed the deletion procedure wording. The compact decision view required another read even when it could fit, and naming every rule as a follow-up bypassed report reconciliation.
 - **Resolution & Invariant**: Keep organizational deletion procedures outside HITL. Inline the exact pinned decision view within the existing allocation. Require report reconciliation before reopening every selected rule while preserving independent verdicts and targeted follow-ups.
 - **Verification**: Focused regressions replay the requested deletion question, compare the inline view against the token-bound detail, and exercise the whole-scope follow-up gate.
+
+### [2026-12-15] [BILLING/SCHEMA-RESAMPLE] Separate replacement samples from transport retries
+- **Context / Symptom**: The #843 T37-11 run stopped before the first research batch with BILLING_ADMISSION_ALREADY_SETTLED.
+- **Root Cause**: The model emitted a task quota above its schema limit. The worker settled the returned answer, then the schema guard rejected it and provider fallback attempted another sample against the same graph-task billing operation.
+- **Resolution & Invariant**: A malformed tool-call response advances the model scope to a deterministic replacement operation. Transport retries retain their existing admission identity. Server settlement and replay fences still apply per operation.
+- **Verification**: The focused admission test reproduces the 409 and checks distinct initial and replacement operations with stable IDs across repeated graph execution.
