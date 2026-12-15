@@ -203,11 +203,16 @@ export function LegalRuleCatalogWorkflow({
     { value: STATES.FAILED, label: t("state_FAILED") },
   ];
   // Keep each catalog page compact (10 rules) so pagination controls stay reachable without long vertical scrolling.
-  const rules = useLegalRules(activeDocument ? catalogId : "", {
-    ...filters,
-    page,
-    limit: 10,
-  });
+  // Pause 3s polling while the import modal is open to avoid churn during interactive import steps.
+  const rules = useLegalRules(
+    activeDocument ? catalogId : "",
+    {
+      ...filters,
+      page,
+      limit: 10,
+    },
+    { poll: !importOpen },
+  );
   // Match the visible batch without letting historical runs change activation eligibility.
   const viewedBatch = usePreparationRuleBatch(batchId).data;
   const batchResults = new Map(

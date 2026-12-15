@@ -42,4 +42,83 @@ describe("ImportAssessmentRulesHandler source status", () => {
       { allowDraftSource: true },
     );
   });
+
+  it("issues a signed checkToken on dryRun and skips redundant catalog.entries re-checks on confirmed import", async () => {
+    const entries = jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockResolvedValue({
+        catalog: { id: "catalog", revision: 1, legalSourceVersionId: "source" },
+        items: [],
+      });
+    const catalogs = { lock: jest.fn(async () => undefined), entries };
+    const prisma = {
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
+        callback({
+          legalRuleCatalogVersion: {
+            findUnique: jest.fn(async () => ({
+              id: "catalog",
+              revision: 1,
+              legalSourceVersionId: "source",
+            })),
+          },
+        }),
+    };
+    const handler = new ImportAssessmentRulesHandler(
+      prisma as never,
+      catalogs as never,
+    );
+
+    const dryRunResult = await handler.execute(
+      new ImportAssessmentRulesCommand(
+        "catalog",
+        {
+          schemaVersion: 1,
+          dryRun: true,
+          items: [],
+          excludedItems: [],
+        } as never,
+        "admin",
+        "cid-dry",
+      ),
+    );
+    expect(entries).toHaveBeenCalledTimes(1);
+    expect(typeof (dryRunResult as { checkToken?: string }).checkToken).toBe(
+      "string",
+    );
+
+    const importResult = await handler.execute(
+      new ImportAssessmentRulesCommand(
+        "catalog",
+        {
+          schemaVersion: 1,
+          dryRun: false,
+          checkToken: (dryRunResult as { checkToken?: string }).checkToken,
+          items: [],
+          excludedItems: [],
+        } as never,
+        "admin",
+        "cid-write",
+      ),
+    );
+    expect(importResult.dryRun).toBe(false);
+    // Dry-run already checked catalog entries; confirmed import reuses the verified snapshot without re-checking entries.
+    expect(entries).toHaveBeenCalledTimes(1);
+
+    // Different actor must not reuse another actor's checkToken; falls back to full validation.
+    await handler.execute(
+      new ImportAssessmentRulesCommand(
+        "catalog",
+        {
+          schemaVersion: 1,
+          dryRun: false,
+          checkToken: (dryRunResult as { checkToken?: string }).checkToken,
+          items: [],
+          excludedItems: [],
+        } as never,
+        "other-admin",
+        "cid-other",
+      ),
+    );
+    expect(entries).toHaveBeenCalledTimes(2);
+  });
 });

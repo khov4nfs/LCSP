@@ -46,14 +46,14 @@ export function LegalRuleDocumentFilter({
         </div>
         <TabsList
           aria-label={t("filterBySourceFile")}
-          className="flex-col overflow-visible border-b-0 p-1"
+          className="flex-col items-stretch overflow-visible border-b-0 p-1"
         >
           {documents.map((document) => (
             <TabsTrigger
               key={document.documentId}
               value={document.documentId}
               disabled={disabled}
-              className="w-full min-w-0 rounded-md border-s-2 border-b-0 px-3 py-2 text-start whitespace-normal wrap-break-word focus-visible:ring-inset data-active:bg-primary/10"
+              className="w-full min-w-0 justify-start rounded-md border-s-2 border-b-0 px-3 py-2 text-left whitespace-normal wrap-break-word focus-visible:ring-inset data-active:bg-primary/10"
             >
               {/* Normalize the visible title while the tab stays keyed to the stored document ID. */}
               {formatLegalDocumentTitle(document.title)}

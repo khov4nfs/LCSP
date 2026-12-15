@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import type { LegalRuleActivationResult } from "@lcsp/contracts/legal-rule-catalog";
@@ -17,6 +18,7 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  legalRuleCatalogKey,
   useAssessmentRuleImport,
   useLegalRuleActivation,
 } from "@/lib/api/legal-rule-catalog-queries";
@@ -100,7 +102,11 @@ export function AssessmentRuleImportPanel({
     control: form.control,
     name: "selfAttestReason",
   });
-  const importer = useAssessmentRuleImport(catalogId);
+  const queryClient = useQueryClient();
+  // Defer cache invalidation until the sequential import batch finishes so multi-file writes invalidate once.
+  const importer = useAssessmentRuleImport(catalogId, {
+    invalidateOnSuccess: false,
+  });
   const activate = useLegalRuleActivation(catalogId);
   const [stage, setStage] = useState<(typeof STAGES)[keyof typeof STAGES]>(
     STAGES.IDLE,
@@ -111,6 +117,7 @@ export function AssessmentRuleImportPanel({
   const [checkedSnapshot, setCheckedSnapshot] = useState<{
     key: string;
     catalogRevision: number;
+    checkTokens: Record<number, string>;
   } | null>(null);
   const [selectedRuleIds, setSelectedRuleIds] = useState<Set<string>>(
     new Set(),
@@ -294,9 +301,12 @@ export function AssessmentRuleImportPanel({
    * - Dry-run writes nothing; write mode commits prepared rule revisions sequentially per document.
    */
   async function run(dryRun: boolean) {
+    // Never repeat dry-run checking once the current snapshot has already passed check.
+    if (dryRun && isCheckFresh) return;
     if (!dryRun && (!isCheckFresh || !checkedSnapshot)) return;
     setStage(dryRun ? STAGES.CHECKING : STAGES.IMPORTING);
     const next: Record<number, AssessmentRuleImportOutcome> = {};
+    const checkTokens: Record<number, string> = {};
     setOutcomes({});
     setSelectedRuleIds(new Set());
     setCommittedCount(0);
@@ -323,11 +333,19 @@ export function AssessmentRuleImportPanel({
         break;
       }
       try {
+        const checkToken = !dryRun
+          ? checkedSnapshot?.checkTokens[index]
+          : undefined;
         const result = await importer.mutateAsync({
           ...withSelfAttestation(item.request, form.getValues()),
           dryRun,
+          // Forward the server-signed dry-run receipt so the backend skips redundant rule checks.
+          ...(checkToken ? { checkToken } : {}),
         });
         next[index] = { kind: "RESULT", result };
+        if (dryRun && result.checkToken) {
+          checkTokens[index] = result.checkToken;
+        }
         if (!dryRun) {
           runningRevision = result.catalogRevision;
           committedDocs += 1;
@@ -349,10 +367,14 @@ export function AssessmentRuleImportPanel({
 
     if (dryRun) {
       setCheckedSnapshot(
-        failed ? null : { key: checkSnapshotKey, catalogRevision },
+        failed ? null : { key: checkSnapshotKey, catalogRevision, checkTokens },
       );
       setStage(failed ? STAGES.IDLE : STAGES.CHECKED);
       return;
+    }
+
+    if (committedDocs > 0) {
+      await queryClient.invalidateQueries({ queryKey: legalRuleCatalogKey });
     }
 
     if (failed) {
@@ -505,7 +527,13 @@ export function AssessmentRuleImportPanel({
     <FormProvider {...form}>
       <form
         className="min-w-0 space-y-5 p-6"
-        onSubmit={form.handleSubmit(() => run(true))}
+        onSubmit={form.handleSubmit(() => {
+          // Only run dry-run check when not already freshly checked in IDLE/stale CHECKED state.
+          if (busy || isCheckFresh || (stage !== STAGES.IDLE && stage !== STAGES.CHECKED)) {
+            return;
+          }
+          void run(true);
+        })}
         data-component="AssessmentRuleImportPanel"
       >
         {provenanceState !== LEGAL_PROVENANCE_STATES.UNKNOWN ? (
@@ -697,6 +725,7 @@ export function AssessmentRuleImportPanel({
                         resultId={candidate.resultId}
                         catalogId={catalogId}
                         sourceVersionId={legalSourceVersionId}
+                        live={false}
                       />
                     ) : null}
                   </li>
@@ -864,7 +893,7 @@ export function AssessmentRuleImportPanel({
               <Button
                 type="submit"
                 variant="outline"
-                disabled={!allReady || busy}
+                disabled={!allReady || busy || isCheckFresh}
               >
                 {stage === STAGES.CHECKING
                   ? t("importChecking")

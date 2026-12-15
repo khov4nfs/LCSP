@@ -1034,9 +1034,10 @@ export class LegalRuleCatalogService {
     cid: string,
     options: Partial<LegalRuleProjectionWindow> & {
       allowDraftSource?: boolean;
+      includeReferenceContext?: boolean;
     } = {},
   ) {
-    const { ruleIds, allowDraftSource } = options;
+    const { ruleIds, allowDraftSource, includeReferenceContext = true } = options;
     const allowedSourceStatuses = allowDraftSource
       ? PREPARATION_SOURCE_STATUSES
       : PUBLISHABLE_SOURCE_STATUSES;
@@ -1149,11 +1150,13 @@ export class LegalRuleCatalogService {
     }
     // Preload reference graphs once per document so list items can surface cross-references
     // (e.g. "khoản 1 Điều này") on the rule-selection screen without altering preparation input.
+    // Callers that never inspect referenceContext (e.g. activation) opt out to skip graph queries.
     const listReferenceGraphs = new Map<
       string,
       Awaited<ReturnType<LegalDocumentGraphService["referenceEvidence"]>>
     >();
     if (
+      includeReferenceContext &&
       chunks.length > 0 &&
       typeof this.documentGraph?.referenceEvidence === "function"
     ) {

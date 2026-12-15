@@ -282,3 +282,120 @@ test("a dry run reports portable entries the selected catalog could not match, b
     fetchStub.restore();
   }
 });
+
+test("after a clean check, Check button stays disabled, checkToken is forwarded to import, and multi-file import invalidates catalog queries once", async () => {
+  const token1 = "tok-file-1.sig";
+  const token2 = "tok-file-2.sig";
+  let importCount = 0;
+  const originalFetch = globalThis.fetch;
+  const calls: Array<{ url: string; method: string; body: string | null }> = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    const body = typeof init?.body === "string" ? init.body : null;
+    calls.push({ url, method, body });
+    if (`${method} ${url.split("?")[0]}` === importRoute) {
+      const parsedBody = JSON.parse(body ?? "{}");
+      if (parsedBody.dryRun === true) {
+        importCount += 1;
+        return Response.json({
+          ok: true,
+          data: {
+            ...result(true),
+            checkToken: importCount === 1 ? token1 : token2,
+          },
+        });
+      }
+      return Response.json({ ok: true, data: result(false) });
+    }
+    return Response.json(
+      { ok: false, problem: { code: "NOT_STUBBED", status: 404 } },
+      { status: 404 },
+    );
+  }) as typeof fetch;
+
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  let invalidations = 0;
+  const originalInvalidate = client.invalidateQueries.bind(client);
+  client.invalidateQueries = ((...args: Parameters<typeof originalInvalidate>) => {
+    invalidations += 1;
+    return originalInvalidate(...args);
+  }) as typeof client.invalidateQueries;
+
+  try {
+    render(
+      <QueryClientProvider client={client}>
+        <AssessmentRuleImportPanel
+          catalogId={CATALOG}
+          catalogRevision={REVISION}
+          onClose={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+    await settle();
+    await chooseFiles([
+      {
+        name: "one.import.json",
+        text: JSON.stringify(document_()),
+      },
+      {
+        name: "two.import.json",
+        text: JSON.stringify(
+          document_({
+            excludedItems: [
+              {
+                ruleId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+                reasonCode: ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS.OUT_OF_SCOPE,
+                reason: "Ngoài phạm vi.",
+              },
+            ],
+          }),
+        ),
+      },
+    ]);
+
+    const checkButton = () =>
+      byText<HTMLButtonElement>(document.body, "button", "Check (dry run)");
+    click(checkButton());
+    await settle();
+
+    // Once Check succeeds without any input changes, Check must be disabled and form submit must not repeat it.
+    assert.equal(
+      checkButton()?.disabled,
+      true,
+      "Check button should be disabled after a clean check until inputs change",
+    );
+    const formEl = document.querySelector("form");
+    assert.ok(formEl);
+    await act(async () => {
+      formEl.dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true }),
+      );
+    });
+    await settle();
+    const dryRunCalls = calls.filter(
+      (c) => JSON.parse(c.body ?? "{}").dryRun === true,
+    );
+    assert.equal(dryRunCalls.length, 2, "dryRun check must not repeat after passing");
+
+    // Clicking Import sends the issued checkTokens and invalidates catalog queries once after the batch.
+    click(byText<HTMLButtonElement>(document.body, "button", "Import"));
+    await settle();
+
+    const writeCalls = calls.filter(
+      (c) => JSON.parse(c.body ?? "{}").dryRun === false,
+    );
+    assert.equal(writeCalls.length, 2);
+    assert.equal(JSON.parse(writeCalls[0].body ?? "{}").checkToken, token1);
+    assert.equal(JSON.parse(writeCalls[1].body ?? "{}").checkToken, token2);
+    assert.equal(
+      invalidations,
+      1,
+      "multi-file import should invalidate catalog queries once at the end, not per file",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

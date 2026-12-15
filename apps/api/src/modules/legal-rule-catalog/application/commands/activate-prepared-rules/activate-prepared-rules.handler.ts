@@ -338,8 +338,15 @@ export class ActivatePreparedRulesHandler implements ICommandHandler<ActivatePre
     cid: string,
   ): Promise<AssembledActivation> {
     const requested = sortedResults(request.results);
+    const requestedRuleIds = [...new Set(requested.map((s) => s.ruleId))];
     await this.catalogs.lock(tx, catalogId, request.expectedRevision, cid);
-    const first = await this.catalogs.entries(tx, catalogId, cid);
+    // Why: Activation only evaluates the explicitly selected rules and never uses list referenceContext previews.
+    // How: Scope entries() to requestedRuleIds and skip list-only reference graph queries.
+    // Invariant: Still validates every selected rule under PreparationRule FOR UPDATE locks.
+    const first = await this.catalogs.entries(tx, catalogId, cid, {
+      ruleIds: requestedRuleIds,
+      includeReferenceContext: false,
+    });
     for (const selection of requested) {
       const item = first.items.find(
         (candidate) => candidate.id === selection.ruleId,
@@ -361,12 +368,15 @@ export class ActivatePreparedRulesHandler implements ICommandHandler<ActivatePre
       catalogFailure(E.RESULT_INVALID, cid, 422);
     const artifacts = [
       ...new Set(results.map((result) => result.preparationRuleId)),
-    ];
+    ].sort();
     await tx.$queryRaw(
       Prisma.sql`SELECT "id" FROM "PreparationRule" WHERE "id" IN (${Prisma.join(artifacts)}) ORDER BY "id" FOR UPDATE`,
     );
 
-    const current = await this.catalogs.entries(tx, catalogId, cid);
+    const current = await this.catalogs.entries(tx, catalogId, cid, {
+      ruleIds: requestedRuleIds,
+      includeReferenceContext: false,
+    });
     const currentItems = new Map(current.items.map((item) => [item.id, item]));
     const resultById = new Map(results.map((result) => [result.id, result]));
     const inputs = [] as PreparationRuleInput[];
