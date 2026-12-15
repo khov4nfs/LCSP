@@ -98,7 +98,8 @@ TOOL_PLAYBOOKS_EN = {
     "record_search_coverage": (
         "WHEN: documenting negative code searches. READ: inspected entrypoints and direct source fallbacks. "
         "NEXT: retain uncovered paths, truncation and negative controls. "
-        "FAILURE: zero hits cannot establish global absence or external organizational behavior."
+        "FAILURE: zero hits cannot establish global absence or external organizational behavior. "
+        "source_evidence_ids (IDs from cite_repository_source) must be passed ALONE; combining it with inspected_entry_points, known_gaps or direct_source_fallbacks is rejected."
     ),
     "submit_rule_decision": (
         "WHEN: either (1) APPLICABLE is supported — operative scope, qualifiers, complete pinned predicate (ALL/ANY and every materialConditionIndices entry), "
@@ -149,7 +150,8 @@ TOOL_PLAYBOOKS_VI = {
     "record_search_coverage": (
         "KHI DÙNG: phải mô tả cuộc tìm kiếm negative. ĐỌC: entrypoint đã kiểm và direct source fallback. "
         "TIẾP: lưu rõ gap, truncated và negative control. "
-        "LỖI: zero hit không chứng minh không tồn tại toàn cục hoặc thực tiễn bên ngoài repo."
+        "LỖI: zero hit không chứng minh không tồn tại toàn cục hoặc thực tiễn bên ngoài repo. "
+        "source_evidence_ids (ID từ cite_repository_source) phải truyền MỘT MÌNH; kết hợp với inspected_entry_points, known_gaps hoặc direct_source_fallbacks sẽ bị từ chối."
     ),
     "submit_rule_decision": (
         "KHI DÙNG: khi (1) APPLICABLE có căn cứ — scope, qualifier, toàn bộ biểu thức đã pin (ALL/ANY và mọi chỉ mục trong materialConditionIndices), ngoại lệ và mọi criterion applicable có chứng cứ hiện hành — hoặc (2) NOT_APPLICABLE có căn cứ — bác bỏ scope, bác bỏ toàn bộ biểu thức hoặc có ngoại lệ bao phủ — với criteria rỗng ([]). "
