@@ -1058,3 +1058,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The first follow-up batch reopened all three scopes before decisions. Root spent repeated turns correcting an omitted aggregate and confused a potential external control with uncertainty about actual repository-owned code paths.
 - **Resolution & Invariant**: Derive a missing aggregate only from supplied typed findings, and bind omitted selected-rule legal links from pinned authority. Preserve hard evidence and semantic checks. Submit ready rules before follow-ups and require a specific code branch that could change a result.
 - **Verification**: Checkpoint and before/after JSON comparison establish the observed failure modes. Focused tests replay omitted and empty fields and verify the original criterion outcomes and pinned legal links remain intact.
+
+### [2026-12-15] [ASSESSMENT/RESEARCH-RECONCILIATION] Verify evidence before reopening the selected scope
+- **Context / Symptom**: The #842 T37-11 run read rule detail 24 times and paused on an organizational deletion procedure.
+- **Root Cause**: The external-fact gate missed the deletion procedure wording. The compact decision view required another read even when it could fit, and naming every rule as a follow-up bypassed report reconciliation.
+- **Resolution & Invariant**: Keep organizational deletion procedures outside HITL. Inline the exact pinned decision view within the existing allocation. Require report reconciliation before reopening every selected rule while preserving independent verdicts and targeted follow-ups.
+- **Verification**: Focused regressions replay the requested deletion question, compare the inline view against the token-bound detail, and exercise the whole-scope follow-up gate.

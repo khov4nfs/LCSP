@@ -112,6 +112,8 @@ def test_bulk_external_document_requests_are_rejected(question):
     "Which incidents has your organization already reported?",
     "What did the notice issued to customers say?",
     "Nội dung văn bản đã ban hành là gì?",
+    "Khi một người yêu cầu xóa ảnh khuôn mặt hoặc dữ liệu nhận diện khuôn mặt của họ, tổ chức của bạn hiện có quy trình nào để xóa dữ liệu đó (bao gồm ảnh mẫu đã lưu và các mô hình nhận diện đã huấn luyện từ ảnh của họ) không?",
+    "What is your organization's procedure for deleting personal data when someone requests erasure?",
 ])
 def test_live_operational_questions_are_outside_scope(question):
     result = _evaluate(question, PUBLIC_SERVICE)

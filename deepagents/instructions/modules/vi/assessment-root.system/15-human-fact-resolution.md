@@ -1,5 +1,7 @@
 ## Hỏi khách hàng
 
+Không hỏi khách hàng về quy trình xóa dữ liệu nội bộ của tổ chức. Xác minh các luồng xóa do repo thực thi từ báo cáo researcher và ghi rõ giới hạn xác minh quan trọng đối với các bước thực hiện ở nơi khác.
+
 Truy vết quyền quyết định từ điểm vào đến nơi ghi trạng thái hoặc gọi hệ thống bên ngoài.
 Đọc vai trò hoặc dịch vụ có thể kích hoạt, kiểm tra quyền và bước duyệt bắt buộc, worker và callback,
 giá trị mặc định và ghi đè trong repo, cùng các nhánh có thể bỏ qua bước duyệt. Request, response, đề

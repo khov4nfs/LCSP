@@ -2404,7 +2404,7 @@ def _rule_detail_response(
     - A consistency token binds this case, thread, pins, source scope, authorized audit request and every field of the rule projection.
     - Foreign or changed content is rejected before returning a selected value or fragment.
     - The complete serialized success reply must fit its byte allocation, at most 4,096 UTF-8 bytes.
-    - Grouped navigation advertises an exact-field decision view alongside bounded investigation hints.
+    - Grouped navigation includes the exact-field decision view when it fits, or a direct pointer alongside bounded investigation hints.
     Execution flow:
     1. Hash the authoritative full projection and compare any supplied token.
     2. Resolve the exact selected node and reserve reply bytes for its identity envelope.
@@ -2467,7 +2467,17 @@ def _rule_detail_response(
         byte_limit = reply_max_bytes - len(json.dumps(
             {**reply, "detail": None}, ensure_ascii=False, default=str,
         ).encode("utf-8")) + len("null")
-        reply["detail"] = _rule_detail_view(value, pointer, offset, max_items, max_chars, byte_limit)
+        # Use the complete decision view directly when it fits within this grouped row's
+        # allocation. Otherwise keep the original navigation and token-bound direct pointer.
+        if include_research_brief and not pointer and offset == 0:
+            context = _rule_decision_context(payload)
+            candidate = {"kind": "VALUE", "pointer": "/decisionContext", "value": context}
+            if len(context) <= max_items and len(json.dumps(
+                candidate, ensure_ascii=False, default=str,
+            ).encode("utf-8")) <= byte_limit:
+                reply["detail"] = candidate
+        if "detail" not in reply:
+            reply["detail"] = _rule_detail_view(value, pointer, offset, max_items, max_chars, byte_limit)
     except ValueError as error:
         code = str(error)
         if code not in {"INVALID_RULE_DETAIL_POINTER", "INVALID_RULE_DETAIL_OFFSET", "RULE_DETAIL_METADATA_TOO_LARGE"}:

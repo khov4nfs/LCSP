@@ -275,6 +275,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - In production, repository exploration belongs to researchers. Root reconciliation requires a completed task from this audit.
         - The first multi-rule research turn must contain distinct parallel briefs when two slots are available.
         - Selected-rule follow-ups name concrete gaps and may share a rule when their briefs differ.
+        - Reopening every selected scope requires a checkpointed reconciliation tool result after the latest report.
         Execution flow:
         1. Inspect the model response.
         2. Return tool feedback for a turn that violates the question, delegation or decision batch limits.
@@ -313,8 +314,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             called = {call["name"] for call in response.tool_calls}
             # Native result metadata survives the checkpoint and cannot be supplied through task prose.
             reports = [
-                message.artifact
-                for message in state["messages"][:-1]
+                index
+                for index, message in enumerate(state["messages"][:-1])
                 if isinstance(message, ToolMessage) and message.name == "task" and message.status == "success"
                 and isinstance(message.artifact, dict)
                 and message.artifact.get("lcsp_research_audit_request_id") == scope
@@ -348,6 +349,17 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 elif len(descriptions) != len(task_calls):
                     code = "DUPLICATE_RESEARCH_BRIEF"
                     hint = "Give each task a distinct unresolved source check. Reuse completed reports for checks already performed."
+                elif len(selected) > 1 and set(followup_rules) == set(selected) and not any(
+                    isinstance(message, ToolMessage) and message.status == "success" and message.name in {
+                        "cite_repository_source", "cite_repository_document",
+                        "record_search_coverage", "submit_rule_decision",
+                    }
+                    for message in state["messages"][reports[-1] + 1:-1]
+                ):
+                    # Require an observable reconciliation attempt before restarting the whole
+                    # scope. Root keeps authority over which rules can be decided independently.
+                    code = "RESEARCH_RECONCILIATION_REQUIRED"
+                    hint = "Verify the returned source spans or search coverage and submit each independently supported rule before delegating any remaining gaps."
                 else:
                     code = None
                 if code:
