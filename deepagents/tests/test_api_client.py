@@ -431,3 +431,31 @@ def test_selected_validation_preserves_only_allowlisted_issue_category(client, r
             client.validate_selected_rule_output("selected-run", {"analysis": "draft"})
     assert caught.value.issue_code == expected
     assert caught.value.issue_paths == ()
+
+
+def _wallet_full():
+    return httpx.Response(409, json={"ok": False, "problem": {"code": "BILLING_WALLET_CONCURRENCY_LIMIT_EXCEEDED"}})
+
+
+def test_a_full_wallet_makes_the_admission_wait_for_a_slot(client):
+    answers = [_wallet_full(), _wallet_full(), httpx.Response(200, json={"ok": True, "data": {"state": "IN_FLIGHT"}})]
+    with patch("tools.common.capabilities.platform.api_client.httpx.post", side_effect=answers) as post:
+        assert client.request_invocation_admission({}) == {"state": "IN_FLIGHT"}
+        assert post.call_count == 3
+
+
+def test_a_wallet_that_stays_full_fails_after_the_wait_budget(client):
+    with patch("tools.common.capabilities.platform.api_client.WALLET_SLOT_WAIT_SECONDS", 6.0):
+        with patch("tools.common.capabilities.platform.api_client.httpx.post", side_effect=lambda *a, **k: _wallet_full()) as post:
+            with pytest.raises(WorkerCallbackError) as error:
+                client.request_invocation_admission({})
+    assert error.value.error_code == "BILLING_WALLET_CONCURRENCY_LIMIT_EXCEEDED"
+    assert post.call_count == 3
+
+
+def test_other_admission_conflicts_are_still_rejected_at_once(client):
+    conflict = httpx.Response(409, json={"ok": False, "problem": {"code": "BILLING_IDEMPOTENCY_CONFLICT"}})
+    with patch("tools.common.capabilities.platform.api_client.httpx.post", return_value=conflict) as post:
+        with pytest.raises(WorkerCallbackError):
+            client.request_invocation_admission({})
+        post.assert_called_once()
