@@ -33,6 +33,7 @@ from middleware.token_fallback import TokenFallbackMiddleware, model_protocol
 from middleware.usage_metering import (
     AgentRoleMiddleware,
     UsageMeteringMiddleware,
+    advance_schema_rejected_sample,
     output_token_limit,
     response_shape,
 )
@@ -144,14 +145,17 @@ class StopSchemaRepairMiddleware(AgentMiddleware):
 
         Failure cases:
         - Raise MalformedToolCallSample for an unusable tool-call sample and StructuredOutputRejected for disabled repair or invalid text-only structured output.
-        - Log a warning for malformed tool-call samples with the reason and response shape before raising.
+        - Record a schema-rejected sample for billing identity and log its shape before raising.
 
         Side effects:
-        - Reads the request and response and may emit a malformed-sample warning; it does not execute tools or call a model.
+        - Advances the scoped billing identity for a replacement sample and may log its rejection. It does not execute tools or call a model.
         """
         reason = _malformed_tool_call_reason(request, response)
         if reason is not None:
             logger.warning("MODEL_MALFORMED_TOOL_CALL_SAMPLE", reason=reason, sample=response_shape(response))
+            # Metering may already have settled this sample. A bounded replacement
+            # gets a separate billing operation without weakening the settled fence.
+            advance_schema_rejected_sample()
             raise MalformedToolCallSample(reason)
         output_format = request.response_format
         if output_format is None or isinstance(output_format, ProviderStrategy):
