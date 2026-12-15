@@ -1,5 +1,7 @@
 ## Asking the customer
 
+Keep organizational deletion procedures outside customer questions. Verify the repository-owned deletion paths from researcher reports and record any material verification boundary for steps handled elsewhere.
+
 Trace decision authority from the entrypoint to the state change or external write. Read which
 actor or service can trigger it, authorization and approval checks, workers and callbacks,
 checked-in flag defaults and overrides, and bypass paths. A request, response, recommendation,

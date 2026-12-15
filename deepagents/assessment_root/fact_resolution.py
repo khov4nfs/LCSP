@@ -727,6 +727,11 @@ _OUTSIDE_REPOSITORY_QUESTION = re.compile(
     r"|\b(?:đã|đang|được) triển khai\b"
     r"|\b(?:hiện có được dùng|trong hoạt động hiện tại|trong vận hành thực tế)\b"
     r"|\bhiện tại\b[^?.!]{0,140}\b(?:có xử lý|có sử dụng|có được dùng|có vận hành)\b"
+    # Internal deletion procedures are external operating facts, even when a source rule concerns erasure.
+    r"|\b(?:tổ chức|doanh nghiệp|công ty|đơn vị)\b[^?.!]{0,80}\bquy trình\b"
+    r"[^?.!]{0,80}\b(?:xóa|xoá|hủy)\b"
+    r"|\b(?:your (?:organization|organisation|company)|internal|manual)\b[^?.!]{0,80}"
+    r"\b(?:procedures?|process|workflow)\b[^?.!]{0,80}\b(?:delet\w*|eras\w*|purge)\b"
     r"|\b(?:incidents?|breaches?)\b[^?.!]{0,80}\b(?:already reported|been reported|were reported)\b"
     r"|\b(?:sự cố|vi phạm)\b[^?.!]{0,60}\b(?:đã|được) báo cáo\b"
     r"|\b(?:notice|letter|decision|document)\s+(?:already\s+)?issued\b"
@@ -910,7 +915,9 @@ def evaluate_hitl_necessity(
             code="OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE",
             reason=(
                 "Assess the pinned implementation and accepted facts. Keep external operating events outside "
-                "the finding scope and continue with the other criteria. Ask only for decisive missing product intent."
+                "the finding scope, including organizational deletion procedures. Decide what the repository shows, "
+                "preserve any material verification boundary, and continue with the other criteria. "
+                "Ask only for decisive missing product intent."
             ),
         )
 

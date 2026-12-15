@@ -3964,6 +3964,32 @@ def test_root_can_delegate_multiple_distinct_gaps_for_the_same_rule(tmp_path):
     assert middleware.after_model({"messages": [*reports[:2], duplicate]}, None) is not None
 
 
+def test_root_reconciles_reports_before_following_up_on_every_rule(tmp_path):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    selected = ["rule-a", "rule-b", "rule-c"]
+    run.audit_request = {"requestId": "audit-current", "selectedRuleIds": selected}
+    middleware = AssessmentCompletionMiddleware(run, require_delegated_research=True)
+    report = ToolMessage("Candidate source", name="task", tool_call_id="first-batch",
+                         artifact={"lcsp_research_audit_request_id": "audit-current"})
+    tasks = AIMessage(content="", tool_calls=[
+        {"name": "task", "id": rule, "args": {
+            "description": f"Follow up {rule}: inspect its one unresolved branch",
+            "subagent_type": RESEARCHER_NAME,
+        }}
+        for rule in selected
+    ])
+    result = middleware.after_model({"messages": [report, tasks]}, None)
+    assert result["jump_to"] == "model"
+    assert all(json.loads(message.content)["code"] == "RESEARCH_RECONCILIATION_REQUIRED"
+               for message in result["messages"])
+
+    # If none can be decided after verification, Root can still pursue independent gaps.
+    citation = ToolMessage('{"ok":true}', name="cite_repository_source", tool_call_id="verified")
+    assert middleware.after_model({"messages": [report, citation, tasks]}, None) is None
+
+
 def test_followup_reuses_three_same_audit_reports_and_only_durable_paths(tmp_path):
     from types import SimpleNamespace
 
