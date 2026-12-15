@@ -1037,7 +1037,11 @@ export class LegalRuleCatalogService {
       includeReferenceContext?: boolean;
     } = {},
   ) {
-    const { ruleIds, allowDraftSource, includeReferenceContext = true } = options;
+    const {
+      ruleIds,
+      allowDraftSource,
+      includeReferenceContext = true,
+    } = options;
     const allowedSourceStatuses = allowDraftSource
       ? PREPARATION_SOURCE_STATUSES
       : PUBLISHABLE_SOURCE_STATUSES;

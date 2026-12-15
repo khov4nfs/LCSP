@@ -97,7 +97,10 @@ interface VerifiedImportCheck {
   expiresAt: number;
   requiredScopeKeys: string[];
   selfAttestEntries: VerifiedSelfAttestEntry[];
-  recorded: Array<{ input: PreparationRuleInput; output: PreparationRuleOutput }>;
+  recorded: Array<{
+    input: PreparationRuleInput;
+    output: PreparationRuleOutput;
+  }>;
   hydratedExclusions: PreparationRuleInput[];
   exclusionScopeKeys: Array<string | null>;
   excludedItems: AssessmentRuleImportRequest["excludedItems"];
@@ -734,7 +737,11 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
       if (typeof tx.legalRetrievalIndex?.findUnique !== "function") {
         return null;
       }
-      await this.authority.requireVersion(tx, catalog.legalSourceVersionId, cid);
+      await this.authority.requireVersion(
+        tx,
+        catalog.legalSourceVersionId,
+        cid,
+      );
       const index = await tx.legalRetrievalIndex.findUnique({
         where: { id: verifiedCheck.indexId },
         include: { legalSourceVersion: { select: { status: true } } },
@@ -746,7 +753,9 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
         index.status !== LegalRetrievalIndexStatus.VALID ||
         !index.validatedAt ||
         !index.validationManifestRef ||
-        !ALLOWED_IMPORT_SOURCE_STATUSES.includes(index.legalSourceVersion.status)
+        !ALLOWED_IMPORT_SOURCE_STATUSES.includes(
+          index.legalSourceVersion.status,
+        )
       ) {
         return null;
       }
@@ -809,7 +818,9 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
         for (const entry of verifiedCheck.selfAttestEntries) {
           if (
             existingScopeKeys.has(entry.scopeKey) ||
-            existingScopeKeys.has(selectedScopeKey(entry.input, entry.output, 1))
+            existingScopeKeys.has(
+              selectedScopeKey(entry.input, entry.output, 1),
+            )
           ) {
             return null;
           }
