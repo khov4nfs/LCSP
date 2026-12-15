@@ -299,6 +299,15 @@ const incomingAmendment = {
     beforeAll(async () => {
       await prisma.$connect();
       await prisma.$transaction(async (db) => {
+        // Only one rule set may be ACTIVE at a time. Another suite sharing this disposable database may have left one
+        // ACTIVE; hand the slot back first. Rule sets are immutable history, so this supersedes rather than deletes.
+        await db.complianceRuleSetVersion.updateMany({
+          where: { lifecycleState: ArtifactLifecycleState.ACTIVE },
+          data: {
+            lifecycleState: ArtifactLifecycleState.SUPERSEDED,
+            supersededAt: new Date(),
+          },
+        });
         const connectionId = randomUUID();
         const scanId = randomUUID();
         const repository = {
