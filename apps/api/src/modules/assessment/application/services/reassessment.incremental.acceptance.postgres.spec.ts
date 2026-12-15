@@ -307,6 +307,18 @@ const incomingAmendment = {
         };
         await createRuleSet(db, baseRuleSetId, randomUUID(), baseRules);
         await createRuleSet(db, targetRuleSetId, targetSourceId, targetRules);
+        // Why: Postgres enforces ComplianceRuleSetVersion_single_active_idx (at most one ACTIVE rule set at a time),
+        // and earlier integration suites sharing the disposable test database may leave an ACTIVE row behind.
+        // How: Transition any existing ACTIVE rule set version to SUPERSEDED inside this setup transaction before
+        // promoting baseRuleSetId through ACTIVE -> SUPERSEDED, matching reassessment-schema.postgres.spec.ts.
+        // Invariant: Only runs inside the runOnDisposablePostgres-guarded fixture setup and preserves immutable history.
+        await db.complianceRuleSetVersion.updateMany({
+          where: { lifecycleState: ArtifactLifecycleState.ACTIVE },
+          data: {
+            lifecycleState: ArtifactLifecycleState.SUPERSEDED,
+            supersededAt: now,
+          },
+        });
         await db.complianceRuleSetVersion.update({
           where: { id: baseRuleSetId },
           data: {
