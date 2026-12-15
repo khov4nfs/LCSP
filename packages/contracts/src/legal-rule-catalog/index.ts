@@ -700,6 +700,9 @@ export const assessmentRuleImportRequestSchema = z
     legalSourceVersionId: id.optional(),
     // When true the document is fully validated and previewed but nothing is written.
     dryRun: z.boolean().default(false),
+    // Optional server-signed check receipt issued by a prior dry-run validation so confirmed import
+    // does not repeat identical static/portable rule validation when live catalog state is unchanged.
+    checkToken: z.string().min(1).max(4096).optional(),
     // Why: Model-free imports normally need a second reviewer's approval for each rule.
     // How: An Admin may explicitly confirm the document personally; the API records SELF_ATTESTED approvals and audits the reason.
     // Invariant: Absent means the independent-review requirement applies unchanged.
@@ -731,6 +734,8 @@ export const assessmentRuleImportResultSchema = z.strictObject({
   catalogRevision: z.number().int().positive(),
   legalSourceVersionId: id,
   dryRun: z.boolean(),
+  // Returned on dry-run checks so the subsequent confirmed import can reuse the verified server check.
+  checkToken: z.string().min(1).max(4096).optional(),
   imported: z.array(
     z.strictObject({
       ruleId: id,

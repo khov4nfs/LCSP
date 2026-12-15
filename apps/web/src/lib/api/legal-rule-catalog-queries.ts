@@ -192,7 +192,12 @@ function readLegalRulePage(catalogId: string, query: C.LegalRuleList) {
  * Side effects:
  * - Read-only API/cache activity.
  */
-export function useLegalRules(catalogId: string, query: C.LegalRuleList) {
+export function useLegalRules(
+  catalogId: string,
+  query: C.LegalRuleList,
+  options: { poll?: boolean } = {},
+) {
+  const { poll = true } = options;
   return useQuery({
     queryKey: [...legalRuleCatalogKey, "rules", catalogId, query],
     enabled: !!catalogId,
@@ -208,7 +213,8 @@ export function useLegalRules(catalogId: string, query: C.LegalRuleList) {
      * - One read request for rule eligibility and preparation state.
      */
     queryFn: () => readLegalRulePage(catalogId, query),
-    refetchInterval: 3000,
+    // Pause background polling while the import modal is open so repeated GET /rules calls do not churn modal state.
+    refetchInterval: poll ? 3000 : false,
   });
 }
 
@@ -680,7 +686,11 @@ export function useDeleteLegalRuleCatalog() {
  * Side effects:
  * - One explicit API request; a real import records prepared result revisions server-side and never activates them.
  */
-export function useAssessmentRuleImport(catalogId: string) {
+export function useAssessmentRuleImport(
+  catalogId: string,
+  options: { invalidateOnSuccess?: boolean } = {},
+) {
+  const { invalidateOnSuccess = true } = options;
   const client = useQueryClient();
   return useMutation({
     /**
@@ -708,15 +718,16 @@ export function useAssessmentRuleImport(catalogId: string) {
      * Business purpose: Refresh catalog reads once rules were really imported.
      * Business rules:
      * - A dry run changes nothing and therefore never invalidates caches.
+     * - Batch callers may disable per-file invalidation and invalidate once when the batch settles.
      * Execution flow:
-     * 1. Skip dry-run acknowledgements; otherwise invalidate the catalog prefix.
+     * 1. Skip dry-run acknowledgements or deferred batch mode; otherwise invalidate the catalog prefix.
      * Failure cases:
      * - Invalidation failures propagate through the mutation lifecycle.
      * Side effects:
      * - Marks catalog queries stale after a real import.
      */
     onSuccess: (data) =>
-      data.dryRun
+      data.dryRun || !invalidateOnSuccess
         ? undefined
         : client.invalidateQueries({ queryKey: legalRuleCatalogKey }),
   });

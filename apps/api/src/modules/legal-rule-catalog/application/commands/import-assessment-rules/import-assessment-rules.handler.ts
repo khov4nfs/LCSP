@@ -11,19 +11,30 @@ import { Injectable } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import {
   AgentExecutionState as A,
+  LegalRetrievalIndexStatus,
+  LegalSourceLifecycleStatus,
   PreparationExecutionContract,
+  PreparationScopeAttestation,
+  PreparationScopeReviewState,
   Prisma,
 } from "@prisma/client";
-import { randomUUID } from "node:crypto";
+import {
+  createHmac,
+  randomBytes,
+  randomUUID,
+  timingSafeEqual,
+} from "node:crypto";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import {
   canonicalJson,
   sha256Hex,
 } from "../../../../assessment/domain/domain-ids.js";
 import {
+  deriveSelfAttestedDecisions,
   findSelectedExclusionAuthorization,
   requireSelectedScopeAuthorization,
   resolveSelectedExclusionAuthorization,
+  selectedScopeKey,
   selfAttestSelectedScope,
 } from "../../../../compliance-rule-set/infrastructure/persistence/selected-scope-authority.js";
 import { LegalSourceAuthorityService } from "../../../../legal-source/application/services/legal-source-authority.service.js";
@@ -42,10 +53,209 @@ import {
 import { resolvePortableImport } from "../../services/portable-import-resolution.js";
 import { ImportAssessmentRulesCommand } from "./import-assessment-rules.command.js";
 
+import type {
+  AssessmentRuleImportRequest,
+  PreparationRuleInput,
+} from "@lcsp/contracts/legal-rule-catalog";
+
 // Why: Preparation already accepts a DRAFT Legal Source Version, so a prepared result imported from a file must reach the same catalogs.
 // How: Entry lookup and source hydration share one option object instead of each repeating the draft allowance.
 // Invariant: Only the import path to prepared revisions widens; activation of a Rule Set keeps its own source-status checks.
 const IMPORT_SOURCE_OPTIONS = { allowDraftSource: true } as const;
+
+const ALLOWED_IMPORT_SOURCE_STATUSES: readonly LegalSourceLifecycleStatus[] = [
+  LegalSourceLifecycleStatus.ACTIVE,
+  LegalSourceLifecycleStatus.SUPERSEDED,
+  LegalSourceLifecycleStatus.DRAFT,
+];
+
+// Why: Dry-run ("Kiểm tra") already validates portable matches, source chunks, output contracts, and scope decisions.
+// How: Cache the verified snapshot in a bounded TTL map keyed by an HMAC-signed token bound to (actor, catalogId, requestDigest).
+// Invariant: Any tampering, expiration, cache miss, or live catalog/index/approval drift transparently falls back to full validation.
+const CHECK_TOKEN_TTL_MS = 15 * 60 * 1000;
+const CHECK_TOKEN_MAX_ENTRIES = 200;
+const EPHEMERAL_IMPORT_CHECK_SECRET = randomBytes(32);
+
+interface VerifiedSelfAttestEntry {
+  ruleId: string;
+  scopeKey: string;
+  decisions: ReturnType<typeof deriveSelfAttestedDecisions>;
+  decisionDigest: string;
+  input: PreparationRuleInput;
+  output: PreparationRuleOutput;
+  alreadyExists: boolean;
+}
+
+interface VerifiedImportCheck {
+  actor: string;
+  catalogId: string;
+  catalogRevision: number;
+  legalSourceVersionId: string;
+  indexId: string | null;
+  indexContentHash: string | null;
+  requestDigest: string;
+  expiresAt: number;
+  requiredScopeKeys: string[];
+  selfAttestEntries: VerifiedSelfAttestEntry[];
+  recorded: Array<{ input: PreparationRuleInput; output: PreparationRuleOutput }>;
+  hydratedExclusions: PreparationRuleInput[];
+  exclusionScopeKeys: Array<string | null>;
+  excludedItems: AssessmentRuleImportRequest["excludedItems"];
+  unmatched: AssessmentRuleImportResult["unmatched"];
+  carriedFrom: Map<string, string>;
+}
+
+const verifiedImportChecks = new Map<string, VerifiedImportCheck>();
+
+/**
+ * Business purpose: Provide the HMAC signing key for dry-run import check tokens without storing secrets in database state.
+ * Business rules:
+ * - Prefers configured `APP_SECRET` or `JWT_SECRET`, falling back to a process-scoped random secret in ephemeral test environments.
+ * Execution flow:
+ * 1. Read `APP_SECRET` or `JWT_SECRET` from environment variables.
+ * 2. Return the configured secret or the process-local random buffer.
+ * Failure cases:
+ * - Never throws; always returns a non-empty signing secret.
+ * Side effects:
+ * - Read-only environment lookup.
+ */
+function importCheckSecret(): string | Buffer {
+  return (
+    process.env.APP_SECRET ||
+    process.env.JWT_SECRET ||
+    EPHEMERAL_IMPORT_CHECK_SECRET
+  );
+}
+
+/**
+ * Business purpose: Compute an immutable digest of an import payload independent of dryRun mode and checkToken.
+ * Business rules:
+ * - Dry-run check and confirmed import of the same document produce the exact same digest.
+ * Execution flow:
+ * 1. Strip `dryRun` and `checkToken` from the request.
+ * 2. Hash the canonical JSON representation with SHA-256.
+ * Failure cases:
+ * - Pure deterministic hash; never throws on schema-validated requests.
+ * Side effects:
+ * - Pure computation; no persistence or I/O.
+ */
+function importRequestDigest(request: AssessmentRuleImportRequest): string {
+  const { dryRun: _dryRun, checkToken: _checkToken, ...rest } = request;
+  return sha256Hex(canonicalJson(rest));
+}
+
+/**
+ * Business purpose: Sign a verified dry-run check receipt token bound to actor, catalog, payload digest, and expiry.
+ * Business rules:
+ * - Produces `<checkId>.<hmacHex>` using SHA-256 HMAC over canonical JSON metadata so clients cannot forge or alter check receipts.
+ * Execution flow:
+ * 1. Compute HMAC-SHA256 hex digest over the canonical check metadata payload.
+ * 2. Concatenate the check identifier and signature with a dot separator.
+ * Failure cases:
+ * - Pure cryptographic signing; never throws on valid string/number inputs.
+ * Side effects:
+ * - Pure computation; no persistence or I/O.
+ */
+function signCheckTokenPayload(payload: {
+  checkId: string;
+  actor: string;
+  catalogId: string;
+  requestDigest: string;
+  expiresAt: number;
+}): string {
+  const sig = createHmac("sha256", importCheckSecret())
+    .update(canonicalJson(payload))
+    .digest("hex");
+  return `${payload.checkId}.${sig}`;
+}
+
+/**
+ * Business purpose: Store a verified dry-run import snapshot in a bounded TTL cache and return its signed check token.
+ * Business rules:
+ * - Evicts expired entries and oldest entries once capacity reaches `CHECK_TOKEN_MAX_ENTRIES` to prevent unbounded memory growth.
+ * Execution flow:
+ * 1. Evict expired entries and enforce maximum cache size.
+ * 2. Store the verified snapshot under a fresh UUID and return its HMAC-signed token.
+ * Failure cases:
+ * - Pure in-memory cache insertion; never fails callers.
+ * Side effects:
+ * - Updates the process-local `verifiedImportChecks` map.
+ */
+function cacheVerifiedImportCheck(entry: VerifiedImportCheck): string {
+  const now = Date.now();
+  for (const [key, value] of verifiedImportChecks) {
+    if (value.expiresAt <= now) verifiedImportChecks.delete(key);
+  }
+  while (verifiedImportChecks.size >= CHECK_TOKEN_MAX_ENTRIES) {
+    const oldest = verifiedImportChecks.keys().next().value;
+    if (oldest === undefined) break;
+    verifiedImportChecks.delete(oldest);
+  }
+  const checkId = randomUUID();
+  verifiedImportChecks.set(checkId, entry);
+  return signCheckTokenPayload({
+    checkId,
+    actor: entry.actor,
+    catalogId: entry.catalogId,
+    requestDigest: entry.requestDigest,
+    expiresAt: entry.expiresAt,
+  });
+}
+
+/**
+ * Business purpose: Validate an incoming check token against actor, catalog, request digest, expiry, and constant-time HMAC signature.
+ * Business rules:
+ * - Any missing, expired, mismatched, or tampered token returns `null` so confirmed import falls back to full validation rather than trusting unverified input.
+ * Execution flow:
+ * 1. Parse `<checkId>.<sigHex>` and look up the cached snapshot.
+ * 2. Verify expiration, actor, catalogId, requestDigest, and timing-safe HMAC equality.
+ * Failure cases:
+ * - Invalid format, expired entry, mismatched binding, or bad signature returns `null`.
+ * Side effects:
+ * - Deletes an expired entry when encountered; otherwise read-only.
+ */
+function resolveVerifiedImportCheck(
+  token: string | undefined,
+  actor: string,
+  catalogId: string,
+  requestDigest: string,
+): VerifiedImportCheck | null {
+  if (!token) return null;
+  const dot = token.indexOf(".");
+  if (dot <= 0 || dot === token.length - 1) return null;
+  const checkId = token.slice(0, dot);
+  const sigHex = token.slice(dot + 1);
+  const entry = verifiedImportChecks.get(checkId);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    verifiedImportChecks.delete(checkId);
+    return null;
+  }
+  if (
+    entry.actor !== actor ||
+    entry.catalogId !== catalogId ||
+    entry.requestDigest !== requestDigest
+  ) {
+    return null;
+  }
+  const expected = signCheckTokenPayload({
+    checkId,
+    actor: entry.actor,
+    catalogId: entry.catalogId,
+    requestDigest: entry.requestDigest,
+    expiresAt: entry.expiresAt,
+  }).slice(checkId.length + 1);
+  if (sigHex.length !== expected.length) return null;
+  const actualBuf = Buffer.from(sigHex, "hex");
+  const expectedBuf = Buffer.from(expected, "hex");
+  if (
+    actualBuf.length !== expectedBuf.length ||
+    !timingSafeEqual(actualBuf, expectedBuf)
+  ) {
+    return null;
+  }
+  return entry;
+}
 
 // Why: Import writes a full preparation revision and must remain atomic across all selected rules.
 // How: This handler validates before writing and locks artifacts in stable order inside one transaction.
@@ -103,6 +313,15 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
     )
       catalogFailure(E.INVALID, cid, 422);
     const selfAttestation = request.selfAttestation;
+    const requestDigest = importRequestDigest(request);
+    const verifiedCheck = !request.dryRun
+      ? resolveVerifiedImportCheck(
+          request.checkToken,
+          actor,
+          catalogId,
+          requestDigest,
+        )
+      : null;
     return this.prisma.$transaction(
       async (tx) => {
         await this.catalogs.lock(
@@ -111,6 +330,16 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
           request.expectedCatalogRevision,
           cid,
         );
+        if (verifiedCheck) {
+          const fastResult = await this.tryFastPathImport(tx, {
+            catalogId,
+            request,
+            actor,
+            cid,
+            verifiedCheck,
+          });
+          if (fastResult) return fastResult;
+        }
         const { catalog, items } = await this.catalogs.entries(
           tx,
           catalogId,
@@ -265,6 +494,8 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
           scopeKey: string;
           decisionDigest: string;
         }> = [];
+        const requiredScopeKeys: string[] = [];
+        const selfAttestEntries: VerifiedSelfAttestEntry[] = [];
         for (const { input, output } of prepared) {
           // An explicit Admin confirmation may supply the missing approval for this exact content.
           const attested = selfAttestation
@@ -283,10 +514,22 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
               scopeKey: attested.scopeKey,
               decisionDigest: attested.decisionDigest,
             });
-            // A preview has no stored approval to re-read; the derived decisions were already validated.
-            if (request.dryRun) continue;
+            if (request.dryRun) {
+              selfAttestEntries.push({
+                ruleId: input.ruleId,
+                scopeKey: attested.scopeKey,
+                decisions: deriveSelfAttestedDecisions(input, output),
+                decisionDigest: attested.decisionDigest,
+                input,
+                output,
+                alreadyExists: false,
+              });
+            }
+            // Both dry-run (decisions just validated) and persisted self-attestation (just validated & created)
+            // already verified scope and source in this transaction, so skip a duplicate authorization lookup.
+            continue;
           }
-          await requireSelectedScopeAuthorization(
+          const scopeKey = await requireSelectedScopeAuthorization(
             tx,
             input,
             output,
@@ -294,6 +537,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             this.authority,
             { requireReviewedAuthorization: true },
           );
+          requiredScopeKeys.push(scopeKey);
         }
         // Every created self-attestation leaves its own audit trail with the Admin's stated reason.
         if (selfAttestation && !request.dryRun)
@@ -386,233 +630,519 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
               assessmentRules,
             });
           }
+          const primaryInput = hydrated[0] ?? hydratedExclusions[0] ?? null;
+          const checkToken = cacheVerifiedImportCheck({
+            actor,
+            catalogId,
+            catalogRevision: catalog.revision,
+            legalSourceVersionId: catalog.legalSourceVersionId,
+            indexId: primaryInput?.indexId ?? null,
+            indexContentHash: primaryInput?.indexContentHash ?? null,
+            requestDigest,
+            expiresAt: Date.now() + CHECK_TOKEN_TTL_MS,
+            requiredScopeKeys: [
+              ...requiredScopeKeys,
+              ...exclusionScopeKeys.filter((k): k is string => k !== null),
+            ],
+            selfAttestEntries,
+            recorded,
+            hydratedExclusions,
+            exclusionScopeKeys,
+            excludedItems: importDocument.excludedItems,
+            unmatched: portable.unmatched,
+            carriedFrom,
+          });
           return {
             catalogVersionId: catalog.id,
             catalogRevision: catalog.revision,
             legalSourceVersionId: catalog.legalSourceVersionId,
             dryRun: true,
+            checkToken,
             imported: preview,
             excludedItems: importDocument.excludedItems,
             unmatched: portable.unmatched,
           };
         }
 
-        // Why: Prevent deadlocks during bulk import by sorting and locking all PreparationRule rows upfront in canonical ID order.
-        // How: Upsert preparation rule artifacts, sort their IDs alphabetically, and lock via a single ordered SELECT ... FOR UPDATE.
-        // Invariant: Row lock ordering is strictly deterministic regardless of the order of items in the import payload.
-        const importArtifactMap = new Map<string, { id: string }>();
-        for (const { input } of recorded) {
-          const artifact = await tx.preparationRule.upsert({
-            where: { legalRuleId: input.ruleId },
-            create: { legalRuleId: input.ruleId },
-            update: {},
-          });
-          importArtifactMap.set(input.ruleId, artifact);
-        }
-        const sortedImportArtifactIds = [
-          ...new Set([...importArtifactMap.values()].map((a) => a.id)),
-        ].sort();
-        if (sortedImportArtifactIds.length > 0) {
-          await tx.$queryRaw(
-            Prisma.sql`SELECT "id" FROM "PreparationRule" WHERE "id" IN (${Prisma.join(sortedImportArtifactIds)}) ORDER BY "id" FOR UPDATE`,
-          );
-        }
-
-        const imported: AssessmentRuleImportResult["imported"] = [];
-        let batchId: string | null = null;
-        for (const { input, output } of recorded) {
-          const artifact = importArtifactMap.get(input.ruleId)!;
-          const last = await tx.preparationRuleResult.findFirst({
-            where: { preparationRuleId: artifact.id },
-            orderBy: { revision: "desc" },
-            include: { preparationRun: true },
-          });
-          const fingerprint = preparationInputFingerprint(input);
-          if (
-            last &&
-            this.unresolvedPreparationStates.has(
-              last.preparationRun.executionState,
-            )
-          )
-            catalogFailure(E.CONFLICT, cid);
-          if (
-            last &&
-            isIdenticalCurrentResult(last, fingerprint, input, output)
-          ) {
-            imported.push({
-              ruleId: input.ruleId,
-              title: input.title,
-              resultId: last.id,
-              revision: last.revision,
-              assessmentRuleCount: output.assessmentRules.length,
-              replayed: true,
-            });
-            continue;
-          }
-          if (!batchId) {
-            const pending = recorded.map((entry) => entry.input);
-            const selection = await tx.preparationRuleSelection.create({
-              data: {
-                catalogVersionId: catalog.id,
-                catalogRevision: catalog.revision,
-                createdBy: actor,
-                scope: {
-                  catalogVersionId: catalog.id,
-                  expectedRevision: catalog.revision,
-                  mode: LEGAL_RULE_SELECTION_MODES.EXPLICIT,
-                  filters: { search: "" },
-                  ruleIds: pending.map((entry) => entry.ruleId),
-                },
-                inputs: pending,
-                fingerprint: sha256Hex(
-                  canonicalJson(pending.map(preparationInputFingerprint)),
-                ),
-              },
-            });
-            const batch = await tx.preparationRuleBatch.create({
-              data: {
-                selectionId: selection.id,
-                requestedBy: actor,
-                idempotencyKey: `import:${randomUUID()}`,
-                requestHash: sha256Hex(canonicalJson(request)),
-              },
-            });
-            batchId = batch.id;
-          }
-          const revision = (last?.revision ?? 0) + 1;
-          const now = new Date();
-          const run = await tx.ruleSetPreparationRun.create({
-            data: {
-              idempotencyKey: `${IMPORTED_RULE_RUN_KEY_PREFIX}${artifact.id}:${revision}`, // Pins the run's model-free origin.
-              executionContract: PreparationExecutionContract.SELECTED_RULE_V1,
-              legalSourceVersionId: input.legalSourceVersionId,
-              requestedBy: actor,
-              correlationId: randomUUID(),
-              executionState: A.SUCCEEDED,
-              startedAt: now,
-              completedAt: now,
-            },
-          });
-          const result = await tx.preparationRuleResult.create({
-            data: {
-              preparationRuleId: artifact.id,
-              batchId,
-              preparationRunId: run.id,
-              revision,
-              inputSnapshot: input,
-              inputFingerprint: fingerprint,
-              output,
-              carriedForwardFromId: carriedFrom.get(input.legalRuleId) ?? null,
-            },
-          });
-          await this.catalogs.record(
-            tx,
-            EVENTS.RESULT_IMPORTED,
-            result.id,
-            actor,
-            cid,
-            {
-              preparationRunId: run.id,
-              inputFingerprint: fingerprint,
-              outputDigest: sha256Hex(canonicalJson(output)),
-              revision,
-              ...(carriedFrom.has(input.legalRuleId) && {
-                carriedForwardFromId: carriedFrom.get(input.legalRuleId),
-              }),
-            },
-          );
-          imported.push({
-            ruleId: input.ruleId,
-            title: input.title,
-            resultId: result.id,
-            revision,
-            assessmentRuleCount: output.assessmentRules.length,
-            replayed: false,
-          });
-        }
-        if (batchId)
-          await tx.preparationRuleBatch.update({
-            where: { id: batchId },
-            data: {
-              items: imported
-                .filter((entry) => !entry.replayed)
-                .map((entry) => ({
-                  ruleId: entry.ruleId,
-                  resultId: entry.resultId,
-                  skipped: false,
-                })),
-            },
-          });
-        // Keep an idempotent receipt even for exclusion-only or replay-only
-        // imports. Never dispatch a model; exclusion results are the reviewed,
-        // zero-assessment-rule output, exactly as a Preparation run stores it.
-        if (hydratedExclusions.length) {
-          const exclusions = importDocument.excludedItems.map((item, index) => {
-            const input = hydratedExclusions[index];
-            return {
-              ...item,
-              // The resolved catalog row id, whichever reference the document used.
-              ruleId: input.ruleId,
-              scopeAuthorizationKey: exclusionScopeKeys[index],
-              // Only a self-attested exclusion lacks an approved authority; the marker keeps ordinary receipts unchanged.
-              ...(exclusionScopeKeys[index] === null && { selfAttested: true }),
-              legalRuleId: input.legalRuleId,
-              inputFingerprint: preparationInputFingerprint(input),
-              indexId: input.indexId,
-              indexContentDigest: input.indexContentHash,
-              citations: input.citations.map(
-                ({ chunkId, documentId, locator, contentSha256 }) => ({
-                  chunkId,
-                  documentId,
-                  locator,
-                  contentSha256,
-                }),
-              ),
-            };
-          });
-          const receipt = {
-            catalogVersionId: catalog.id,
-            catalogRevision: catalog.revision,
-            legalSourceVersionId: catalog.legalSourceVersionId,
-            exclusions,
-            // The Admin's own confirmation and reason are part of the receipt, so they are part of its digest.
-            ...(selfAttestation &&
-              exclusionScopeKeys.includes(null) && {
-                selfAttested: true,
-                selfAttestationReason: selfAttestation.reason,
-              }),
-            imported: imported.map(({ ruleId, resultId, revision }) => ({
-              ruleId,
-              resultId,
-              revision,
-            })),
-          };
-          const receiptDigest = sha256Hex(canonicalJson(receipt));
-          await this.catalogs.record(
-            tx,
-            EVENTS.IMPORT_EXCLUSIONS_RECORDED,
-            catalog.id,
-            actor,
-            cid,
-            { ...receipt, receiptDigest },
-            `${EVENTS.IMPORT_EXCLUSIONS_RECORDED}:${actor}:${receiptDigest}`,
-          );
-        }
-        return {
-          catalogVersionId: catalog.id,
-          catalogRevision: catalog.revision,
-          legalSourceVersionId: catalog.legalSourceVersionId,
-          dryRun: false,
-          imported,
+        return this.persistImport(tx, {
+          catalog,
+          request,
+          actor,
+          cid,
+          recorded,
+          hydratedExclusions,
+          exclusionScopeKeys,
           excludedItems: importDocument.excludedItems,
           unmatched: portable.unmatched,
-        };
+          carriedFrom,
+        });
       },
       // Why: Interactive imports should not monopolize a connection for a full minute.
       // How: The shared 100-item contract bounds work; a 20-second transaction ceiling releases the pool on slow imports.
       // Invariant: Timeout rolls back every import revision and audit write together.
       { timeout: 20000 },
     );
+  }
+
+  /**
+   * Business purpose: Reuse a prior server-signed dry-run check during confirmed import when live catalog, index, and scope approvals remain unchanged.
+   *
+   * Business rules:
+   * - Never bypasses authorization or live state invariants: still verifies catalog revision, source admission, retrieval index hash, and scope authorization states inside the transaction.
+   * - Any drift, revoked approval, or missing Prisma lookup method returns `null` so the caller transparently falls back to full validation.
+   *
+   * Execution flow:
+   * 1. Re-read catalog revision and source pin; return `null` on mismatch.
+   * 2. Verify live source admission and retrieval index hash when inputs cite source material.
+   * 3. Verify pre-existing scope approvals and persist any newly self-attested approvals in one batch read.
+   * 4. Delegate result persistence to `persistImport`.
+   *
+   * Failure cases:
+   * - Active preparation run conflicts reject with `CONFLICT`; any unexpected state drift returns `null` for full validation fallback.
+   *
+   * Side effects:
+   * - Persists self-attested scope approvals (when requested) and imported rule revisions/audit events in the caller's transaction.
+   */
+  private async tryFastPathImport(
+    tx: Prisma.TransactionClient,
+    params: {
+      catalogId: string;
+      request: AssessmentRuleImportRequest;
+      actor: string;
+      cid: string;
+      verifiedCheck: VerifiedImportCheck;
+    },
+  ): Promise<AssessmentRuleImportResult | null> {
+    const { catalogId, request, actor, cid, verifiedCheck } = params;
+    if (typeof tx.legalRuleCatalogVersion?.findUnique !== "function") {
+      return null;
+    }
+    const catalog = await tx.legalRuleCatalogVersion.findUnique({
+      where: { id: catalogId, deletedAt: null },
+      select: { id: true, revision: true, legalSourceVersionId: true },
+    });
+    if (
+      !catalog ||
+      catalog.revision !== verifiedCheck.catalogRevision ||
+      catalog.legalSourceVersionId !== verifiedCheck.legalSourceVersionId ||
+      (request.legalSourceVersionId !== undefined &&
+        catalog.legalSourceVersionId !== request.legalSourceVersionId)
+    ) {
+      return null;
+    }
+    if (verifiedCheck.indexId !== null) {
+      if (typeof tx.legalRetrievalIndex?.findUnique !== "function") {
+        return null;
+      }
+      await this.authority.requireVersion(tx, catalog.legalSourceVersionId, cid);
+      const index = await tx.legalRetrievalIndex.findUnique({
+        where: { id: verifiedCheck.indexId },
+        include: { legalSourceVersion: { select: { status: true } } },
+      });
+      if (
+        !index ||
+        index.legalSourceVersionId !== catalog.legalSourceVersionId ||
+        index.contentHash !== verifiedCheck.indexContentHash ||
+        index.status !== LegalRetrievalIndexStatus.VALID ||
+        !index.validatedAt ||
+        !index.validationManifestRef ||
+        !ALLOWED_IMPORT_SOURCE_STATUSES.includes(index.legalSourceVersion.status)
+      ) {
+        return null;
+      }
+    }
+    if (
+      verifiedCheck.requiredScopeKeys.length > 0 ||
+      verifiedCheck.selfAttestEntries.length > 0
+    ) {
+      if (typeof tx.selectedRuleScopeAuthorization?.findMany !== "function") {
+        return null;
+      }
+      if (verifiedCheck.requiredScopeKeys.length > 0) {
+        const uniqueKeys = [...new Set(verifiedCheck.requiredScopeKeys)];
+        const rows = await tx.selectedRuleScopeAuthorization.findMany({
+          where: { scopeKey: { in: uniqueKeys } },
+          select: {
+            scopeKey: true,
+            state: true,
+            approvedBy: true,
+            approvedAt: true,
+          },
+        });
+        const byKey = new Map(rows.map((r) => [r.scopeKey, r]));
+        const allApproved = uniqueKeys.every((key) => {
+          const row = byKey.get(key);
+          return (
+            row &&
+            row.state === PreparationScopeReviewState.APPROVED &&
+            row.approvedBy &&
+            row.approvedAt
+          );
+        });
+        if (!allApproved) return null;
+      }
+      if (verifiedCheck.selfAttestEntries.length > 0) {
+        if (!request.selfAttestation) return null;
+        const ruleIds = [
+          ...new Set(verifiedCheck.selfAttestEntries.map((e) => e.ruleId)),
+        ];
+        const historyRows = await tx.selectedRuleScopeAuthorization.findMany({
+          where: {
+            legalSourceVersionId: catalog.legalSourceVersionId,
+            catalogId: catalog.id,
+            ruleId: { in: ruleIds },
+          },
+          select: {
+            scopeKey: true,
+            ruleId: true,
+            state: true,
+            attestation: true,
+          },
+        });
+        const existingScopeKeys = new Set(historyRows.map((r) => r.scopeKey));
+        const hasProtectedHistory = historyRows.some(
+          (row) =>
+            row.attestation !== PreparationScopeAttestation.SELF_ATTESTED ||
+            row.state !== PreparationScopeReviewState.APPROVED,
+        );
+        if (hasProtectedHistory) return null;
+        for (const entry of verifiedCheck.selfAttestEntries) {
+          if (
+            existingScopeKeys.has(entry.scopeKey) ||
+            existingScopeKeys.has(selectedScopeKey(entry.input, entry.output, 1))
+          ) {
+            return null;
+          }
+        }
+        const now = new Date();
+        for (const entry of verifiedCheck.selfAttestEntries) {
+          await tx.selectedRuleScopeAuthorization.create({
+            data: {
+              scopeKey: entry.scopeKey,
+              legalSourceVersionId: catalog.legalSourceVersionId,
+              catalogId: catalog.id,
+              ruleId: entry.ruleId,
+              state: PreparationScopeReviewState.APPROVED,
+              attestation: PreparationScopeAttestation.SELF_ATTESTED,
+              output: entry.output,
+              decisions: entry.decisions,
+              decisionDigest: entry.decisionDigest,
+              submittedBy: actor,
+              approvedBy: actor,
+              approvedAt: now,
+            },
+          });
+          await this.catalogs.record(
+            tx,
+            EVENTS.SCOPE_AUTHORIZATION_SELF_ATTESTED,
+            entry.scopeKey,
+            actor,
+            cid,
+            {
+              scopeAuthorizationId: entry.scopeKey,
+              ruleId: entry.ruleId,
+              decisionDigest: entry.decisionDigest,
+              reason: request.selfAttestation.reason,
+            },
+          );
+        }
+      }
+    }
+    return this.persistImport(tx, {
+      catalog,
+      request,
+      actor,
+      cid,
+      recorded: verifiedCheck.recorded,
+      hydratedExclusions: verifiedCheck.hydratedExclusions,
+      exclusionScopeKeys: verifiedCheck.exclusionScopeKeys,
+      excludedItems: verifiedCheck.excludedItems,
+      unmatched: verifiedCheck.unmatched,
+      carriedFrom: verifiedCheck.carriedFrom,
+    });
+  }
+
+  /**
+   * Business purpose: Atomically persist validated non-dry-run imported results, selection/batch metadata, and exclusion audit receipts.
+   *
+   * Business rules:
+   * - Locks all PreparationRule rows in deterministic ascending ID order to prevent deadlocks.
+   * - Rejects with CONFLICT when any target rule has an unresolved active preparation run.
+   * - Skips creating new revisions when the latest SUCCEEDED result already matches identical input and legal material.
+   *
+   * Execution flow:
+   * 1. Upsert PreparationRule rows and lock them via `SELECT ... FOR UPDATE`.
+   * 2. Load latest results, skip replays, and create selection/batch/run/result/audit rows for changed items.
+   * 3. Record exclusion audit receipt when exclusions exist.
+   *
+   * Failure cases:
+   * - Unresolved active runs reject with CONFLICT and roll back all writes in the enclosing transaction.
+   *
+   * Side effects:
+   * - Writes PreparationRule, PreparationRuleSelection, PreparationRuleBatch, RuleSetPreparationRun, PreparationRuleResult, and AuditEvent rows.
+   */
+  private async persistImport(
+    tx: Prisma.TransactionClient,
+    params: {
+      catalog: { id: string; revision: number; legalSourceVersionId: string };
+      request: AssessmentRuleImportRequest;
+      actor: string;
+      cid: string;
+      recorded: Array<{
+        input: PreparationRuleInput;
+        output: PreparationRuleOutput;
+      }>;
+      hydratedExclusions: PreparationRuleInput[];
+      exclusionScopeKeys: Array<string | null>;
+      excludedItems: AssessmentRuleImportRequest["excludedItems"];
+      unmatched: AssessmentRuleImportResult["unmatched"];
+      carriedFrom: Map<string, string>;
+    },
+  ): Promise<AssessmentRuleImportResult> {
+    const {
+      catalog,
+      request,
+      actor,
+      cid,
+      recorded,
+      hydratedExclusions,
+      exclusionScopeKeys,
+      excludedItems,
+      unmatched,
+      carriedFrom,
+    } = params;
+    const selfAttestation = request.selfAttestation;
+
+    // Why: Prevent deadlocks during bulk import by sorting and locking all PreparationRule rows upfront in canonical ID order.
+    // How: Upsert preparation rule artifacts, sort their IDs alphabetically, and lock via a single ordered SELECT ... FOR UPDATE.
+    // Invariant: Row lock ordering is strictly deterministic regardless of the order of items in the import payload.
+    const importArtifactMap = new Map<string, { id: string }>();
+    for (const { input } of recorded) {
+      const artifact = await tx.preparationRule.upsert({
+        where: { legalRuleId: input.ruleId },
+        create: { legalRuleId: input.ruleId },
+        update: {},
+      });
+      importArtifactMap.set(input.ruleId, artifact);
+    }
+    const sortedImportArtifactIds = [
+      ...new Set([...importArtifactMap.values()].map((a) => a.id)),
+    ].sort();
+    if (sortedImportArtifactIds.length > 0) {
+      await tx.$queryRaw(
+        Prisma.sql`SELECT "id" FROM "PreparationRule" WHERE "id" IN (${Prisma.join(sortedImportArtifactIds)}) ORDER BY "id" FOR UPDATE`,
+      );
+    }
+
+    const latestByArtifactId = new Map<
+      string,
+      Awaited<ReturnType<typeof tx.preparationRuleResult.findFirst>> & {
+        preparationRun: { executionState: A };
+      }
+    >();
+    if (
+      sortedImportArtifactIds.length > 0 &&
+      typeof tx.preparationRuleResult?.findMany === "function"
+    ) {
+      const latestRows = await tx.preparationRuleResult.findMany({
+        where: { preparationRuleId: { in: sortedImportArtifactIds } },
+        orderBy: [{ preparationRuleId: "asc" }, { revision: "desc" }],
+        distinct: ["preparationRuleId"],
+        include: { preparationRun: true },
+      });
+      for (const row of latestRows) {
+        latestByArtifactId.set(row.preparationRuleId, row);
+      }
+    }
+
+    const imported: AssessmentRuleImportResult["imported"] = [];
+    let batchId: string | null = null;
+    for (const { input, output } of recorded) {
+      const artifact = importArtifactMap.get(input.ruleId)!;
+      const last = latestByArtifactId.has(artifact.id)
+        ? latestByArtifactId.get(artifact.id)!
+        : typeof tx.preparationRuleResult?.findMany === "function"
+          ? null
+          : await tx.preparationRuleResult.findFirst({
+              where: { preparationRuleId: artifact.id },
+              orderBy: { revision: "desc" },
+              include: { preparationRun: true },
+            });
+      const fingerprint = preparationInputFingerprint(input);
+      if (
+        last &&
+        this.unresolvedPreparationStates.has(last.preparationRun.executionState)
+      )
+        catalogFailure(E.CONFLICT, cid);
+      if (last && isIdenticalCurrentResult(last, fingerprint, input, output)) {
+        imported.push({
+          ruleId: input.ruleId,
+          title: input.title,
+          resultId: last.id,
+          revision: last.revision,
+          assessmentRuleCount: output.assessmentRules.length,
+          replayed: true,
+        });
+        continue;
+      }
+      if (!batchId) {
+        const pending = recorded.map((entry) => entry.input);
+        const selection = await tx.preparationRuleSelection.create({
+          data: {
+            catalogVersionId: catalog.id,
+            catalogRevision: catalog.revision,
+            createdBy: actor,
+            scope: {
+              catalogVersionId: catalog.id,
+              expectedRevision: catalog.revision,
+              mode: LEGAL_RULE_SELECTION_MODES.EXPLICIT,
+              filters: { search: "" },
+              ruleIds: pending.map((entry) => entry.ruleId),
+            },
+            inputs: pending,
+            fingerprint: sha256Hex(
+              canonicalJson(pending.map(preparationInputFingerprint)),
+            ),
+          },
+        });
+        const batch = await tx.preparationRuleBatch.create({
+          data: {
+            selectionId: selection.id,
+            requestedBy: actor,
+            idempotencyKey: `import:${randomUUID()}`,
+            requestHash: sha256Hex(canonicalJson(request)),
+          },
+        });
+        batchId = batch.id;
+      }
+      const revision = (last?.revision ?? 0) + 1;
+      const now = new Date();
+      const run = await tx.ruleSetPreparationRun.create({
+        data: {
+          idempotencyKey: `${IMPORTED_RULE_RUN_KEY_PREFIX}${artifact.id}:${revision}`, // Pins the run's model-free origin.
+          executionContract: PreparationExecutionContract.SELECTED_RULE_V1,
+          legalSourceVersionId: input.legalSourceVersionId,
+          requestedBy: actor,
+          correlationId: randomUUID(),
+          executionState: A.SUCCEEDED,
+          startedAt: now,
+          completedAt: now,
+        },
+      });
+      const result = await tx.preparationRuleResult.create({
+        data: {
+          preparationRuleId: artifact.id,
+          batchId,
+          preparationRunId: run.id,
+          revision,
+          inputSnapshot: input,
+          inputFingerprint: fingerprint,
+          output,
+          carriedForwardFromId: carriedFrom.get(input.legalRuleId) ?? null,
+        },
+      });
+      await this.catalogs.record(
+        tx,
+        EVENTS.RESULT_IMPORTED,
+        result.id,
+        actor,
+        cid,
+        {
+          preparationRunId: run.id,
+          inputFingerprint: fingerprint,
+          outputDigest: sha256Hex(canonicalJson(output)),
+          revision,
+          ...(carriedFrom.has(input.legalRuleId) && {
+            carriedForwardFromId: carriedFrom.get(input.legalRuleId),
+          }),
+        },
+      );
+      imported.push({
+        ruleId: input.ruleId,
+        title: input.title,
+        resultId: result.id,
+        revision,
+        assessmentRuleCount: output.assessmentRules.length,
+        replayed: false,
+      });
+    }
+    if (batchId)
+      await tx.preparationRuleBatch.update({
+        where: { id: batchId },
+        data: {
+          items: imported
+            .filter((entry) => !entry.replayed)
+            .map((entry) => ({
+              ruleId: entry.ruleId,
+              resultId: entry.resultId,
+              skipped: false,
+            })),
+        },
+      });
+    // Keep an idempotent receipt even for exclusion-only or replay-only
+    // imports. Never dispatch a model; exclusion results are the reviewed,
+    // zero-assessment-rule output, exactly as a Preparation run stores it.
+    if (hydratedExclusions.length) {
+      const exclusions = excludedItems.map((item, index) => {
+        const input = hydratedExclusions[index];
+        return {
+          ...item,
+          // The resolved catalog row id, whichever reference the document used.
+          ruleId: input.ruleId,
+          scopeAuthorizationKey: exclusionScopeKeys[index],
+          // Only a self-attested exclusion lacks an approved authority; the marker keeps ordinary receipts unchanged.
+          ...(exclusionScopeKeys[index] === null && { selfAttested: true }),
+          legalRuleId: input.legalRuleId,
+          inputFingerprint: preparationInputFingerprint(input),
+          indexId: input.indexId,
+          indexContentDigest: input.indexContentHash,
+          citations: input.citations.map(
+            ({ chunkId, documentId, locator, contentSha256 }) => ({
+              chunkId,
+              documentId,
+              locator,
+              contentSha256,
+            }),
+          ),
+        };
+      });
+      const receipt = {
+        catalogVersionId: catalog.id,
+        catalogRevision: catalog.revision,
+        legalSourceVersionId: catalog.legalSourceVersionId,
+        exclusions,
+        // The Admin's own confirmation and reason are part of the receipt, so they are part of its digest.
+        ...(selfAttestation &&
+          exclusionScopeKeys.includes(null) && {
+            selfAttested: true,
+            selfAttestationReason: selfAttestation.reason,
+          }),
+        imported: imported.map(({ ruleId, resultId, revision }) => ({
+          ruleId,
+          resultId,
+          revision,
+        })),
+      };
+      const receiptDigest = sha256Hex(canonicalJson(receipt));
+      await this.catalogs.record(
+        tx,
+        EVENTS.IMPORT_EXCLUSIONS_RECORDED,
+        catalog.id,
+        actor,
+        cid,
+        { ...receipt, receiptDigest },
+        `${EVENTS.IMPORT_EXCLUSIONS_RECORDED}:${actor}:${receiptDigest}`,
+      );
+    }
+    return {
+      catalogVersionId: catalog.id,
+      catalogRevision: catalog.revision,
+      legalSourceVersionId: catalog.legalSourceVersionId,
+      dryRun: false,
+      imported,
+      excludedItems,
+      unmatched,
+    };
   }
 }
 
