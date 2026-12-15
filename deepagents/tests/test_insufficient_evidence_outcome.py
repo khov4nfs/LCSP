@@ -577,3 +577,33 @@ def test_the_semantic_judge_is_told_how_to_review_an_abstention() -> None:
     text = runtime_instruction("assessment-root.semantic-verifier")
     for code in ("ABSTENTION_EVIDENCE_SETTLES_CRITERION", "ABSTENTION_ASK_CUSTOMER_FIRST"):
         assert code in text
+
+
+@pytest.mark.parametrize(("outcomes", "expected"), [
+    (["MET"], "COMPLIANT"),
+    (["NOT_DETERMINED"], "INSUFFICIENT_EVIDENCE"),
+    (["NOT_MET", "NOT_DETERMINED"], "NON_COMPLIANT"),
+])
+def test_selected_submission_derives_omitted_compliance_from_authored_findings(outcomes, expected):
+    client = _fake_client()
+    client.context.return_value["auditRequest"] = {
+        "requestId": "audit", "scopeMode": "SELECTED_RULES", "status": "RUNNING", "selectedRuleIds": ["ER-1"],
+    }
+    criteria = []
+    for index, outcome in enumerate(outcomes, 1):
+        criterion = _criterion_args(criterion_id=f"C-{index}", outcome=outcome)
+        if outcome != "NOT_DETERMINED":
+            criterion.pop("gap")
+            criterion["references"] = [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}]
+        criteria.append(criterion)
+    # Reproduce T37's omitted aggregate and empty model-supplied legal links.
+    args = _submit_args(criteria=criteria, compliance=None, legal_context_ids=[])
+    if expected == "INSUFFICIENT_EVIDENCE":
+        # The native tool must also accept fields omitted entirely.
+        del args["compliance"], args["legal_context_ids"]
+    out = json.loads(_submit_tool(client).invoke(args))
+    assert out["ok"] is True, out
+    decision = client.post_decision.call_args.args[0]["decision"]
+    assert decision["compliance"] == expected
+    assert [criterion["outcome"] for criterion in decision["criteria"]] == outcomes
+    assert decision["legalContextRefs"] == [{"legalContextId": "LR-1"}]

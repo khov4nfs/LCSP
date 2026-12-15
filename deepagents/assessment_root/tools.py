@@ -972,7 +972,7 @@ class SubmitDecisionArgs(_Args):
     assessment_rule_id: str
     applicability: Literal["APPLICABLE", "NOT_APPLICABLE"]
     rationale: str = Field(min_length=1)
-    legal_context_ids: list[str] = Field(min_length=1, description="LegalRequirement IDs relied on.")
+    legal_context_ids: list[str] = Field(default_factory=list, description="LegalRequirement IDs for a full audit. Selected audits bind these IDs directly from the pinned rule.")
     references: list[DecisionReference] = Field(min_length=1)
     applicability_basis: list[ApplicabilityBasisArgs] = Field(
         default_factory=list,
@@ -996,8 +996,8 @@ class SubmitDecisionArgs(_Args):
     compliance: Literal["COMPLIANT", "NON_COMPLIANT", "INSUFFICIENT_EVIDENCE"] | None = Field(
         default=None,
         description=(
-            "Null when NOT_APPLICABLE. Otherwise NON_COMPLIANT if any criterion is NOT_MET; else INSUFFICIENT_EVIDENCE "
-            "if any criterion is NOT_DETERMINED; else COMPLIANT."
+            "Leave unset to derive the aggregate from your findings. NON_COMPLIANT if any criterion is NOT_MET; "
+            "else INSUFFICIENT_EVIDENCE if any criterion is NOT_DETERMINED; else COMPLIANT. Null when NOT_APPLICABLE."
         ),
     )
 
@@ -3321,8 +3321,8 @@ def build_root_tools(
         assessment_rule_id: str,
         applicability: str,
         rationale: str,
-        legal_context_ids: list[str],
         references: list[dict[str, str]],
+        legal_context_ids: list[str] | None = None,
         criteria: list[dict[str, Any]] | None = None,
         compliance: str | None = None,
         applicability_basis: list[dict[str, Any]] | None = None,
@@ -3332,11 +3332,12 @@ def build_root_tools(
         Business rules:
         - The API validates legal context, evidence, criteria and applicability basis; semantic choices remain the investigator’s.
         - Selected audits bind legal references from the pinned rule and reject IDs not accepted for the current case.
+        - An omitted aggregate is derived from the investigator's explicit criterion outcomes. Explicit contradictions still reach validation.
         - Use current pins, case revision and expected decision revision; an exact retry keeps a stable payload digest.
         - A criterion the investigation could not settle is NOT_DETERMINED with a named gap and the cited search coverage; the rule then ends INSUFFICIENT_EVIDENCE (NON_COMPLIANT when another criterion is NOT_MET). This is the investigator's own conclusion, never a question to the customer.
         Execution flow:
         1. Refresh run authority when the rule version is not known and validate the supplied decision arguments.
-        2. Bind the decision to the pinned Rule Set, repository snapshot, commit and case revision.
+        2. Derive any omitted aggregate and bind the decision to pinned rule and repository authority.
         3. Submit with the expected decision revision and update the cache only from the accepted API response.
         Failure cases:
         - Invalid arguments or rejected evidence, applicability and revision checks do not become accepted decisions.
@@ -3358,13 +3359,27 @@ def build_root_tools(
                 "assessment_rule_id": assessment_rule_id,
                 "applicability": applicability,
                 "rationale": rationale,
-                "legal_context_ids": legal_context_ids,
+                "legal_context_ids": legal_context_ids or [],
                 "references": references,
                 "criteria": criteria or [],
                 "compliance": compliance,
                 "applicability_basis": applicability_basis or [],
             }
         )
+        if not selected_audit and not args.legal_context_ids:
+            return {"ok": False, "code": "LEGAL_CONTEXT_IDS_REQUIRED",
+                    "hint": "For a full audit, supply the LegalRequirement IDs from the pinned rule."}
+        # Do not make the model restate a value already determined by its valid
+        # criterion outcomes. Empty criteria cannot produce a positive verdict.
+        aggregate = args.compliance
+        if aggregate is None and args.applicability == "APPLICABLE" and args.criteria:
+            outcomes = {criterion.outcome for criterion in args.criteria}
+            if "NOT_MET" in outcomes:
+                aggregate = "NON_COMPLIANT"
+            elif "NOT_DETERMINED" in outcomes:
+                aggregate = "INSUFFICIENT_EVIDENCE"
+            else:
+                aggregate = "COMPLIANT"
         decision = {
             "assessmentRuleId": args.assessment_rule_id,
             "assessmentRuleVersion": run.rule_versions.get(args.assessment_rule_id, ""),
@@ -3398,7 +3413,7 @@ def build_root_tools(
                 }
                 for c in args.criteria
             ],
-            "compliance": args.compliance,
+            "compliance": aggregate,
             **(
                 {
                     "applicabilityBasis": [
@@ -3417,8 +3432,9 @@ def build_root_tools(
                 else {}
             ),
         }
-        # Fail closed on missing authority even when the Root is the only model deciding the rule.
-        if strict_decision_context and (
+        # Omitted selected legal links require the same authoritative context as
+        # metered runs, so an incomplete legacy adapter cannot send empty links.
+        if (strict_decision_context or (selected_audit and not args.legal_context_ids)) and (
             not isinstance(ctx_for_verify.get("evidence"), list)
             or not isinstance(ctx_for_verify.get("facts"), list)
         ):
@@ -3598,7 +3614,7 @@ def build_root_tools(
             )
             if not verification.verified:
                 convergence = _convergence_guidance(
-                    run, args.assessment_rule_id, args.applicability, args.compliance
+                    run, args.assessment_rule_id, args.applicability, aggregate
                 )
                 failure = {
                     "ok": False,
@@ -4652,7 +4668,7 @@ def build_root_tools(
         tool(cite_repository_document, CiteRepositoryDocumentArgs, "cite_repository_document",
              "Accept an original pinned PDF page, DOCX paragraph or table cell. Supply only path and typed locator from the original-coordinate verification view; the runtime re-reads original bytes and derives all hashes."),
         tool(record_search_coverage, RecordSearchCoverageArgs, "record_search_coverage",
-             "Accept coverage from searches and reads actually recorded by the runtime. Use explicit source-scope paths; retain truncation and gaps. Your caveats do not prove a search ran, and a coverage record alone never proves absence."),
+             "Accept coverage from searches and reads recorded by the runtime. Use explicit paths and retain truncation and gaps. For a separate file-scoped record, pass only source_evidence_ids containing accepted repository citation IDs. A coverage record alone never proves absence."),
         tool(accept_case_fact, AcceptFactArgs, "accept_case_fact",
              "Record only what accepted source evidence supports, preserving scope and uncertainty. Code capability or a README claim does not establish real operator practice. Success advances caseRevision and invalidates older decisions; acceptance is not semantic certification."),
         tool(submit_rule_decision, SubmitDecisionArgs, "submit_rule_decision",
@@ -4660,7 +4676,9 @@ def build_root_tools(
              # The transport example prevents prose applicability and bare IDs from consuming a repair turn.
              "Use the JSON shapes below and substitute accepted IDs and actual findings. For facts use type "
              "CONFIRMED_FACT with the factId in id. On INVALID_TOOL_ARGUMENTS, correct the payload using the "
-             "same accepted inputs when only the shape is wrong. "
+             "same accepted inputs when only the shape is wrong. Omit compliance to derive it from criterion outcomes. "
+             "For SELECTED_RULES, legal_context_ids are bound from the pinned rule. A NOT_DETERMINED criterion "
+             "needs gap.kind NOT_FOUND or NOT_OBSERVABLE plus complete cited search coverage. "
              + DECISION_ARGUMENTS_EXAMPLE),
         tool(open_human_request, OpenHumanRequestArgs, "open_human_request",
              "Ask for a material missing fact after investigating sources and accepted facts. Anchor it to a criterion or legal element, using customer-safe wording and no requested legal verdict. The governed request pauses natively; explicit source sharing needs server validation."),

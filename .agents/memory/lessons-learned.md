@@ -1052,3 +1052,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The grouped read supplied investigation hints and IDs but no direct view of the exact decision fields. Follow-up handoffs used recency alone, which could leave the target rule's older report out when several sibling reports had arrived.
 - **Resolution & Invariant**: Give Root a bounded decision view under the existing pinned token. Retain exact criteria, applicability, logic and gate data. Prefer the named rule's native task receipts for follow-ups. Research reports remain source leads and all verdict checks still apply.
 - **Verification**: Production checkpoints identify repeated navigation. Local regressions cover exact bounded decision reads, stale tokens and reuse of an older report for the target rule. Production latency requires the deployed change.
+
+### [2026-12-15] [ASSESSMENT/VERDICT-REPAIR] Derive the aggregate from investigator findings
+- **Context / Symptom**: After #841, T37-11 reduced Root calls but reached JSON at 17m27s with three insufficient-evidence rulings and a failed gold verdict match.
+- **Root Cause**: The first follow-up batch reopened all three scopes before decisions. Root spent repeated turns correcting an omitted aggregate and confused a potential external control with uncertainty about actual repository-owned code paths.
+- **Resolution & Invariant**: Derive a missing aggregate only from supplied typed findings, and bind omitted selected-rule legal links from pinned authority. Preserve hard evidence and semantic checks. Submit ready rules before follow-ups and require a specific code branch that could change a result.
+- **Verification**: Checkpoint and before/after JSON comparison establish the observed failure modes. Focused tests replay omitted and empty fields and verify the original criterion outcomes and pinned legal links remain intact.
