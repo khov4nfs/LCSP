@@ -4092,3 +4092,36 @@ def test_a_first_submission_without_the_core_fields_is_told_which_are_missing(tm
     out = json.loads(tools["submit_rule_decision"].invoke({"assessment_rule_id": "ER-1"}))
     assert out["code"] == "DECISION_FIELDS_REQUIRED"
     assert out["missing"] == ["applicability", "rationale", "references"]
+
+
+def test_a_decision_rejected_by_the_schema_is_repaired_with_only_the_broken_field(tmp_path) -> None:
+    client = _ClearsLocalVerificationClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    broken = {
+        "assessment_rule_id": "ER-1", "applicability": "NOT_APPLICABLE", "rationale": "Out of scope.",
+        "legal_context_ids": "LR-1",
+        "references": [{"type": "CONFIRMED_FACT", "id": _ACCEPTED_FACT}, {"type": "ASSESSMENT_EVIDENCE", "id": _ACCEPTED_COVERAGE}],
+    }
+    first = json.loads(tools["submit_rule_decision"].invoke(broken))
+    assert first["ok"] is False and first["code"] == "INVALID_TOOL_ARGUMENTS"
+    assert run.rejected_decision_drafts["ER-1"]["rationale"] == "Out of scope."
+
+    repaired = json.loads(tools["submit_rule_decision"].invoke({"assessment_rule_id": "ER-1", "legal_context_ids": ["LR-1"]}))
+    assert repaired["ok"] is True
+    assert "ER-1" not in run.rejected_decision_drafts
+
+
+def test_a_null_clears_a_kept_scalar_so_a_broken_value_can_be_removed(tmp_path) -> None:
+    run = _run(tmp_path, _ClearsLocalVerificationClient())
+    tools = _tools(run)
+    base = {
+        "assessment_rule_id": "ER-1", "applicability": "NOT_APPLICABLE", "legal_context_ids": ["LR-1"],
+        "references": [{"type": "CONFIRMED_FACT", "id": _ACCEPTED_FACT}, {"type": "ASSESSMENT_EVIDENCE", "id": _ACCEPTED_COVERAGE}],
+    }
+    broken = json.loads(tools["submit_rule_decision"].invoke({**base, "rationale": "Out of scope.", "compliance": "NOT_A_VERDICT"}))
+    assert broken["code"] == "INVALID_TOOL_ARGUMENTS"
+    assert run.rejected_decision_drafts["ER-1"]["compliance"] == "NOT_A_VERDICT"
+
+    repaired = json.loads(tools["submit_rule_decision"].invoke({"assessment_rule_id": "ER-1", "compliance": None}))
+    assert repaired["ok"] is True, repaired
