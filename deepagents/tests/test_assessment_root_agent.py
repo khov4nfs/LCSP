@@ -735,6 +735,14 @@ def test_bounded_coverage_reuses_accepted_spans_without_reusing_partial_inventor
     bad = json.loads(coverage.invoke({"source_evidence_ids": ["fabricated"]}))
     assert bad["code"] == "BOUNDED_SOURCE_EVIDENCE_INVALID"
 
+    mixed = json.loads(coverage.invoke({
+        "source_evidence_ids": ["accepted-source"], "known_gaps": ["not checked"], "inspected_entry_points": ["src/a.py"],
+    }))
+    assert mixed["ok"] is True and mixed["coverageComplete"] is True
+    assert mixed["ignoredFields"] == ["inspected_entry_points", "known_gaps"]
+    body = [body for kind, body in client.calls if kind == "evidence"][-1]
+    assert body["knownGaps"] == [] and body["queries"] == []
+
 
 def test_selected_decision_rejects_unbound_ids_before_rule_hydration(tmp_path) -> None:
     class SelectedClient(FakeClient):

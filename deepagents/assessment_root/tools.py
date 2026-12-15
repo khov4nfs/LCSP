@@ -3127,6 +3127,7 @@ def build_root_tools(
         - Scoped native searches must explicitly target the selected prefix or a descendant.
         - Graph coverage uses the same verified, scope-stamped hydrated view and retains original source paths.
         - Accepted pinned spans may anchor a separate bounded record without changing prior partial search evidence.
+        - With source_evidence_ids the record is span-scoped: caveat fields sent with it are ignored and reported in ignoredFields, never recorded as gaps.
 
         Execution flow:
         1. Bind the source scope and reject explicit caveat paths outside it.
@@ -3140,10 +3141,13 @@ def build_root_tools(
         Side effects:
         - Consumes the execution-local trace and submits a coverage record only after all scope guards pass.
         """
+        ignored_caveats = [
+            name for name, value in (
+                ("inspected_entry_points", inspected_entry_points), ("known_gaps", known_gaps),
+                ("direct_source_fallbacks", direct_source_fallbacks),
+            ) if value
+        ] if source_evidence_ids else []
         if source_evidence_ids:
-            if inspected_entry_points or known_gaps or direct_source_fallbacks:
-                return {"ok": False, "code": "BOUNDED_SOURCE_EVIDENCE_INVALID",
-                        "hint": "Use source_evidence_ids alone for the separate file-scoped record."}
             context = client.context()
             run.adopt_context(context)
             evidence_by_id = {
@@ -3188,7 +3192,10 @@ def build_root_tools(
                 coverages.append({**posted, "coverageComplete": True})
             return {"ok": True, "coverageComplete": True, "coverages": coverages,
                     "evidenceIds": [item["evidenceId"] for item in coverages],
-                    "scopeNote": "Only the cited source spans were verified. Do not infer broader absence or complete inventory."}
+                    "scopeNote": "Only the cited source spans were verified. Do not infer broader absence or complete inventory.",
+                    **({"ignoredFields": ignored_caveats,
+                        "ignoredNote": "Caveats cannot ride on a span-scoped record; they were not recorded. Put them in the rule rationale."}
+                       if ignored_caveats else {})}
         if not run.pins:
             run.adopt_context(client.context())
         if run.multi:
