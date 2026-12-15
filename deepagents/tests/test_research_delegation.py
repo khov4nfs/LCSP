@@ -454,3 +454,14 @@ def test_followup_researcher_receives_prior_same_audit_report(tmp_path):
     assert "report:Inspect A" in brief
     assert "untrusted" in brief.lower()
     assert "report:Check gap B" in _messages(result, "followup")[0]
+
+
+def test_the_coverage_contract_tells_the_model_to_pass_evidence_ids_alone():
+    from assessment_root import tool_contracts
+
+    long_form = [
+        d["record_search_coverage"]
+        for d in vars(tool_contracts).values()
+        if isinstance(d, dict) and str(d.get("record_search_coverage", "")).startswith(("WHEN:", "KHI DÙNG:"))
+    ]
+    assert len(long_form) == 2 and all("known_gaps" in text for text in long_form)
