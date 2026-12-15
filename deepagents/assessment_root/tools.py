@@ -493,6 +493,37 @@ def is_reviewable_human_answer(answer: dict[str, Any]) -> bool:
     )
 
 
+class _DraftKeepingTool(StructuredTool):
+    """A tool that hands its raw arguments to a hook before the schema validates them.
+
+    Business purpose: A decision payload rejected by the argument schema must still be kept so the repair resends only the broken fields.
+
+    Business rules:
+    - The hook sees the model's raw arguments exactly as sent, before any validation.
+    - Validation, execution and error feedback are those of the base tool.
+
+    Execution flow:
+    1. Pass the raw dictionary to the hook when one is set.
+    2. Validate as the base tool does.
+
+    Failure cases:
+    - A hook failure never blocks validation; the base tool reports the argument error as usual.
+
+    Side effects:
+    - Whatever the hook does; the tool itself changes nothing.
+    """
+
+    on_raw_input: Callable[[dict[str, Any]], None] | None = None
+
+    def _parse_input(self, tool_input: Any, tool_call_id: str | None = None) -> Any:
+        if self.on_raw_input is not None and isinstance(tool_input, dict):
+            try:
+                self.on_raw_input(tool_input)
+            except Exception:  # pragma: no cover - a hook slip must not hide the real validation error
+                pass
+        return super()._parse_input(tool_input, tool_call_id)
+
+
 @dataclass
 class RootRun:
     """Everything one Root execution binds: client/lease, repository backend, caches."""
@@ -974,10 +1005,10 @@ class SubmitDecisionArgs(_Args):
     assessment_rule_id: str
     applicability: Literal["APPLICABLE", "NOT_APPLICABLE"] | None = None
     rationale: str | None = Field(default=None, min_length=1)
-    legal_context_ids: list[str] = Field(default_factory=list, description="LegalRequirement IDs for a full audit. Selected audits bind these IDs directly from the pinned rule.")
+    legal_context_ids: list[str] | None = Field(default=None, description="LegalRequirement IDs for a full audit. Selected audits bind these IDs directly from the pinned rule.")
     references: list[DecisionReference] | None = Field(default=None, min_length=1)
-    applicability_basis: list[ApplicabilityBasisArgs] = Field(
-        default_factory=list,
+    applicability_basis: list[ApplicabilityBasisArgs] | None = Field(
+        default=None,
         description=(
             "Findings for every OPERATIVE_SCOPE, plus material conditions, qualifiers and exceptions. "
             "ALL requires every necessary condition established; one affirmative counterfact refutes a necessary conjunction. "
@@ -990,8 +1021,8 @@ class SubmitDecisionArgs(_Args):
             "UNCONDITIONAL does not establish actor or deployment; technical capability does not establish actual operations."
         ),
     )
-    criteria: list[CriterionDecisionArgs] = Field(
-        default_factory=list, description="Every criterion, when APPLICABLE; empty when NOT_APPLICABLE."
+    criteria: list[CriterionDecisionArgs] | None = Field(
+        default=None, description="Every criterion, when APPLICABLE; empty when NOT_APPLICABLE."
     )
     # The rule outcome follows from its criteria: any NOT_MET is NON_COMPLIANT, otherwise any NOT_DETERMINED is
     # INSUFFICIENT_EVIDENCE (neither compliant nor non-compliant), otherwise COMPLIANT.
@@ -3355,7 +3386,7 @@ def build_root_tools(
         """Business purpose: Let a rejected rule decision be repaired by resending only the fields that change, so a validator rejection costs a patch instead of a full rewrite.
 
         Business rules:
-        - The first submission of a rule must carry applicability, rationale and references.
+        - The first submission of a rule must carry applicability, the investigator's own rationale and references; the rationale is never generated.
         - After a rejection the run keeps that rule's last submitted arguments; a field sent again replaces the kept value, an omitted field keeps it, and an explicit empty list clears it.
         - A rule is repaired only from its own kept arguments, and an accepted decision discards them.
         - Authority checks, validation and the stored decision are exactly those of a full submission.
@@ -3379,7 +3410,7 @@ def build_root_tools(
         }
         merged = {**run.rejected_decision_drafts.get(assessment_rule_id, {}),
                   **{key: value for key, value in supplied.items() if value is not None}}
-        missing = [key for key in ("applicability", "rationale", "references") if key not in merged]
+        missing = [key for key in ("applicability", "rationale", "references") if not merged.get(key)]
         if missing:
             return {"ok": False, "code": "DECISION_FIELDS_REQUIRED", "missing": missing,
                     "hint": "No earlier rejected submission of this rule is kept; send the full decision."}
@@ -4685,6 +4716,35 @@ def build_root_tools(
         )
         return {"ok": True, **result}
 
+    def keep_raw_decision(raw: dict[str, Any]) -> None:
+        """Business purpose: Keep a decision payload that failed schema validation so the repair resends only the broken fields.
+
+        Business rules:
+        - Only a payload naming a rule is kept, and only for that rule in this run.
+        - A field sent as null clears the kept value, so a repair can remove a broken scalar as well as an empty list.
+
+        Execution flow:
+        1. Read the rule id from the raw payload before schema validation.
+        2. Merge the supplied fields over any draft already kept for the rule.
+
+        Failure cases:
+        - A payload without a rule id is ignored; validation then reports it as usual.
+
+        Side effects:
+        - Updates the in-run draft for the rule; nothing is persisted or sent to the API.
+        """
+        rule_id = raw.get("assessment_rule_id")
+        if isinstance(rule_id, str) and rule_id:
+            draft = dict(run.rejected_decision_drafts.get(rule_id, {}))
+            for key, value in raw.items():
+                if key == "assessment_rule_id":
+                    continue
+                if value is None:
+                    draft.pop(key, None)
+                else:
+                    draft[key] = value
+            run.rejected_decision_drafts[rule_id] = draft
+
     def tool(func, schema: type[BaseModel] | None, name: str, description: str) -> StructuredTool:
         """Business purpose: Expose clear model instructions without repeatedly sending developer documentation.
 
@@ -4702,13 +4762,14 @@ def build_root_tools(
         Side effects:
         - Constructs a tool object only; no domain state or provider request is changed during construction.
         """
-        return StructuredTool.from_function(
+        return (_DraftKeepingTool if name == "submit_rule_decision" else StructuredTool).from_function(
             func=_guard(func),
             name=name,
             description=description,
             args_schema=schema,
             infer_schema=schema is None,
             handle_validation_error=_validation_feedback,
+            **({"on_raw_input": keep_raw_decision} if name == "submit_rule_decision" else {}),
         )
 
     class _NoArgs(_Args):
