@@ -24,6 +24,11 @@ from tools.common.capabilities.platform.callback_schemas import (
     AuditExportCallbackPayload,
 )
 
+# One wallet allows a few in-flight model calls; a call that finds it full waits for a slot instead of failing the run.
+WALLET_FULL_ERROR_CODE = "BILLING_WALLET_CONCURRENCY_LIMIT_EXCEEDED"
+WALLET_SLOT_WAIT_SECONDS = 600.0
+WALLET_SLOT_MAX_DELAY_SECONDS = 10.0
+
 logger = get_logger(__name__)
 
 _AGENT_STREAM_NETWORK_BACKOFF_SECONDS = 2.0
@@ -536,24 +541,42 @@ class WorkerApiClient:
 
         Business rules:
         - Payload contains logicalOperationId, runId, requestedProvider, requestedModel, etc.
-        - Fails closed with WorkerCallbackError on HTTP 402 PAYMENT_REQUIRED, 429/409 concurrency limit, or 403 context mismatch.
+        - Fails closed with WorkerCallbackError on HTTP 402 PAYMENT_REQUIRED, a 409 idempotency conflict, or 403 context mismatch.
+        - A full wallet (BILLING_WALLET_CONCURRENCY_LIMIT_EXCEEDED) is a capacity condition, not a rejection: the invocation waits for another in-flight call of the same wallet to finish, so two assessments of one customer never fail each other.
         - Retries and lost responses may return an existing admission with capabilityToken.
         Execution flow:
         1. POST to /internal/billing/admission/request.
-        2. Unwrap and return admission response dictionary.
+        2. When the wallet is full, sleep with a capped backoff and ask again until a slot frees or the wait budget is spent.
+        3. Unwrap and return admission response dictionary.
         Failure cases:
-        - Network/server errors retry; client errors (402, 409, 429) raise WorkerCallbackError immediately.
+        - Network/server errors retry; client errors (402, other 409, 429) raise WorkerCallbackError immediately.
+        - A wallet still full after WALLET_SLOT_WAIT_SECONDS raises the original WorkerCallbackError.
+        - A cancelled or superseded execution stops the wait because every attempt re-checks that the execution is active.
         Side effects:
         - Reserves an admission slot on the server; zero provider calls made here.
         """
         # Why: Guarantees server admission authorization before sending tokens to external LLM provider.
         # How: Sends request payload to internal admission endpoint with worker API key and correlation tracking.
         # Invariants & Constraints: Client errors (402, 429, 409) fail closed without provider dispatch.
-        return self._post_with_retry(
-            "/internal/billing/admission/request",
-            payload,
-            redact=False,
-        )
+        waited = 0.0
+        delay = 2.0
+        while True:
+            try:
+                return self._post_with_retry(
+                    "/internal/billing/admission/request",
+                    payload,
+                    redact=False,
+                )
+            except WorkerCallbackError as full:
+                if (
+                    getattr(full, "error_code", None) != WALLET_FULL_ERROR_CODE
+                    or waited >= WALLET_SLOT_WAIT_SECONDS
+                ):
+                    raise
+                logger.warning("BILLING_WALLET_SLOT_WAIT", waited=waited, sleep=delay)
+                time.sleep(delay)
+                waited += delay
+                delay = min(delay * 2, WALLET_SLOT_MAX_DELAY_SECONDS)
 
     def operate_run_budget(self, payload: dict) -> dict:
         """Business purpose: Access the server-owned run safety budget before a physical model call.
