@@ -609,7 +609,9 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
         if (request.dryRun) {
           // Preview only: report what an import would record, using reads alone.
           // Batch lookup existing artifacts & latest results to avoid N+1 per-rule roundtrips on large files.
-          const dryRunRuleIds = [...new Set(recorded.map(({ input }) => input.ruleId))];
+          const dryRunRuleIds = [
+            ...new Set(recorded.map(({ input }) => input.ruleId)),
+          ];
           const dryRunArtifactsByRuleId = new Map<string, { id: string }>();
           const dryRunLatestByArtifactId = new Map<
             string,
@@ -920,7 +922,9 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             approvedBy: actor,
             approvedAt: now,
           }));
-          if (typeof tx.selectedRuleScopeAuthorization?.createMany === "function") {
+          if (
+            typeof tx.selectedRuleScopeAuthorization?.createMany === "function"
+          ) {
             await tx.selectedRuleScopeAuthorization.createMany({
               data: createRows,
               skipDuplicates: true,
