@@ -349,7 +349,8 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
         const computedRisk = riskPhase
           ? deriveAutomaticReportRiskAssessment(report, riskPhase.findings)
           : report.ruleDetails.some(
-                (rule) => "riskBasis" in rule.decision && rule.decision.riskBasis,
+                (rule) =>
+                  "riskBasis" in rule.decision && rule.decision.riskBasis,
               )
             ? deriveAutomaticReportRiskAssessment(report, [])
             : null;
