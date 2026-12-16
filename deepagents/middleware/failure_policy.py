@@ -1,4 +1,5 @@
 """Shared terminal failure classification for model calls and queue delivery."""
+import httpx
 from anthropic import APIConnectionError as AnthropicAPIConnectionError, APITimeoutError as AnthropicAPITimeoutError
 from langchain_anthropic.chat_models import AnthropicModelNotFoundError
 from langchain.agents.structured_output import StructuredOutputError
@@ -255,6 +256,9 @@ def is_auth_failure(error: BaseException) -> bool:
 
 
 _GATEWAY_TIMEOUT_STATUSES = frozenset({524})
+# A streamed response that the peer cut mid-body surfaces as a raw httpx transport error rather than
+# an Anthropic connection error; like the SDK's own connection failure it says nothing about the credential.
+_STREAM_TRANSPORT_ERRORS = (httpx.RemoteProtocolError, httpx.ReadError, httpx.ConnectError, httpx.WriteError)
 
 
 def is_retryable_provider_interruption(error: BaseException) -> bool:
@@ -265,7 +269,7 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
     - A gateway HTTP 503 with bad_response_status_code qualifies as an upstream interruption.
     - A Cloudflare HTTP 524 proxy read timeout or a gateway stream_timeout qualifies: the proxy stopped waiting on a slow turn, which is not a credential failure.
     - A selected-rule first-output timeout qualifies without treating every credential exhaustion as recoverable.
-    - Anthropic connection failures qualify; SDK request timeouts retain their existing treatment.
+    - Anthropic connection failures and raw stream transport drops (peer closed the body early, read/connect/write errors) qualify; SDK request timeouts retain their existing treatment.
     Execution flow:
     1. Exclude authentication and quota rejection.
     2. Check the stream error code/status, then walk causes for a first-output timeout or connection failure.
@@ -294,7 +298,7 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
             return True
         if isinstance(current, AnthropicAPITimeoutError):
             return False
-        if isinstance(current, AnthropicAPIConnectionError):
+        if isinstance(current, (AnthropicAPIConnectionError, *_STREAM_TRANSPORT_ERRORS)):
             return True
         current = current.__cause__ or current.__context__
     return False
