@@ -59,6 +59,7 @@ returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any to
   not show that the organization runs it' is never a reason to ask.
 - A customer answer is a claim about the world, not proof. When it conflicts with accepted source evidence, keep both, state the
   conflict in the rationale and decide on the evidence; an answer alone never overturns a finding the code contradicts.
+- A duty the operator performs through its own channels (a notice or disclosure to users, consent wording, a published policy) can live outside the repository. When the shipped code or interface does not contain it and nothing you read contradicts it (no instruction to hide that the system is AI, no interface posing as a person), the repository's silence is not `NOT_MET`. Ask one plain business fact: how and where users are told, outside the repository. Decide `MET` on that answer together with the code you read, and `NOT_MET` only when the customer says there is no such channel or the code contradicts it. This is a business fact, never a legal judgment, and it follows the one-question-at-a-time rule.
 - Anchor every request: name the `condition_ref` (an entry of `applicabilityElements`) or the
   `criterion_ids` the fact settles. A question that settles no stated element of the rule is not asked.
 - A reply gives you facts, never a verdict. Record what it establishes against the specific elements it
