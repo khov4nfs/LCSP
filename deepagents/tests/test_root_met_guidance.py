@@ -21,6 +21,7 @@ def test_en_instructions_name_the_shipped_path_and_the_decisive_missing_observat
     assert "the path the product ships" in text
     assert "name the one decisive observation that is missing" in text
     assert "never add a duty" in text
+    assert "delivers its output or effect through it" in text
 
 
 def test_vi_instructions_carry_the_same_guidance() -> None:
@@ -28,6 +29,7 @@ def test_vi_instructions_carry_the_same_guidance() -> None:
     assert "Đạt `MET`" in text
     assert "đường đi mà sản phẩm thực sự phát hành" in text
     assert "một quan sát quyết định còn thiếu" in text
+    assert "trả đầu ra hoặc tạo hiệu ứng qua đường đó" in text
 
 
 def test_the_guidance_reaches_the_generated_mirrors() -> None:
