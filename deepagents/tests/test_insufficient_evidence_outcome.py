@@ -644,3 +644,11 @@ def test_a_non_compliant_decision_must_carry_impact_and_exposure() -> None:
     covered = {**args, "criteria": [{**criterion, "references": [*criterion["references"], {"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"}]}]}
     refused = json.loads(tool.invoke({**covered, "risk_basis": {"impact": searched_only, "exposure": searched_only}}))
     assert refused["code"] == "RISK_BASIS_NEEDS_OBSERVED_EVIDENCE", refused
+
+
+def test_exposure_is_not_rated_high_from_code_capability_alone() -> None:
+    from assessment_root.tools import SubmitDecisionArgs
+
+    description = SubmitDecisionArgs.model_fields["risk_basis"].description
+    assert "HIGH only when accepted evidence or a confirmed fact shows" in description
+    assert "Code capability does not prove deployment" in description
