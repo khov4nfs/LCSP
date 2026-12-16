@@ -647,7 +647,7 @@ def test_native_root_keeps_registered_todos_grep_and_full_catalog_with_compact_m
         config={"configurable": {"thread_id": THREAD}},
     )
 
-    from assessment_root.delegation import QuotaTaskSchema
+    from assessment_root.delegation import ResearchTaskSchema
     registered_by_name = agent.get_graph().nodes["tools"].data.tools_by_name
     registered = [registered_by_name[name] for name in model.bound_tool_names[0]]
     assert governed.requests
@@ -657,8 +657,8 @@ def test_native_root_keeps_registered_todos_grep_and_full_catalog_with_compact_m
         assert [tool.name for tool in request.tools] == [tool.name for tool in registered]
         for shown in request.tools:
             native = registered_by_name[shown.name]
-            # Governance sees what the model is given, so ``task`` already carries its quota.
-            assert shown.args_schema is (QuotaTaskSchema if shown.name == "task" else native.args_schema)
+            # Governance sees what the model is given, so ``task`` already carries the research schema.
+            assert shown.args_schema is (ResearchTaskSchema if shown.name == "task" else native.args_schema)
             assert getattr(shown, "func", None) is getattr(native, "func", None)
             assert getattr(shown, "coroutine", None) is getattr(native, "coroutine", None)
             assert shown.return_direct == native.return_direct
@@ -674,8 +674,8 @@ def test_native_root_keeps_registered_todos_grep_and_full_catalog_with_compact_m
     from runtime_instruction_bundle import production_runtime_bundle
     from middleware.approved_instructions import approved_tool_specs
     bundle = production_runtime_bundle()
-    # The only difference at dispatch is the delegation quota advertised on ``task``.
-    advertised = [tool.model_copy(update={"args_schema": QuotaTaskSchema}) if tool.name == "task" else tool
+    # The only difference at dispatch is the research schema advertised on ``task``.
+    advertised = [tool.model_copy(update={"args_schema": ResearchTaskSchema}) if tool.name == "task" else tool
                   for tool in registered]
     assert model.bound_tools[0] == approved_tool_specs(advertised, bundle)
     for messages in model.prompts:
