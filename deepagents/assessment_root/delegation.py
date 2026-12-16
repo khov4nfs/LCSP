@@ -1,15 +1,14 @@
-"""Quota-bounded recursive delegation over the native blocking ``task`` tool (LCSP-442).
+"""Recursive delegation over the native blocking ``task`` tool (LCSP-442).
 
 Native ``task`` keeps execution, context isolation, subgraph checkpoints and interrupts. This
-module only adds a ``quota`` argument, enforces it per agent, and lets researchers reach the
-same native tool.
+module lets researchers reach the same native tool with no quota, pool or depth limit: the
+agent that calls ``task`` decides how to split its work, as coding agents do for sub-agents.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
-import os
 import re
 import threading
 import time
@@ -28,114 +27,21 @@ from langgraph.types import Command, interrupt
 from pydantic import Field
 
 from assessment_root.researcher import RESEARCHER_NAME
-from orchestration.workflow_monitor import delegation_observation, record_queue_wait
+from orchestration.workflow_monitor import record_queue_wait
 from tools.common.capabilities.platform.logging import get_logger
 
-MAX_RESEARCHERS_PER_ASSESSMENT = 20
-# The wider tree stays off until paid admission is verified with more researchers.
-DEFAULT_RESEARCHERS_PER_ASSESSMENT = 4
-RESEARCHER_QUOTA_ENV = "LCSP_RESEARCHERS_PER_ASSESSMENT"
-# "off" keeps every researcher a leaf, so flat and recursive setups can be benchmarked apart.
-RESEARCHER_RECURSION_ENV = "LCSP_RESEARCHER_RECURSION"
 # Matches the API's per-wallet in-flight limit (PILOT_MAX_IN_FLIGHT_INVOCATIONS_PER_WALLET).
 MAX_CONCURRENT_RESEARCH_MODEL_CALLS = 3
 WORKSPACE_DIR = "/.lcsp/agent/research"
 logger = get_logger(__name__)
 
 
-def researchers_per_assessment() -> int:
-    """Business purpose: Decide how many researchers one Assessment may hold at the same time.
-
-    Business rules:
-    - The ceiling is twenty; the default keeps today's four until an operator raises it.
-    Execution flow:
-    1. Read the operator setting and clamp it between one and the ceiling.
-    Failure cases:
-    - A missing or non-numeric setting uses the default.
-    Side effects:
-    - Reads one environment variable.
-    """
-    try:
-        wanted = int(os.environ.get(RESEARCHER_QUOTA_ENV, DEFAULT_RESEARCHERS_PER_ASSESSMENT))
-    except ValueError:
-        wanted = DEFAULT_RESEARCHERS_PER_ASSESSMENT
-    return max(1, min(wanted, MAX_RESEARCHERS_PER_ASSESSMENT))
-
-
-def recursion_enabled() -> bool:
-    """Business purpose: Let an operator compare flat delegation with recursive delegation.
-
-    Business rules:
-    - Recursion is on unless the setting says exactly off.
-    Execution flow:
-    1. Read the operator setting.
-    Failure cases:
-    - A missing or unrecognized value keeps recursion on.
-    Side effects:
-    - Reads one environment variable.
-    """
-    return os.environ.get(RESEARCHER_RECURSION_ENV, "").strip().lower() != "off"
-
-
-def requested_quota(args: dict[str, Any]) -> int | None:
-    """Business purpose: Read the subtree size a delegation asks for.
-
-    Business rules:
-    - An omitted quota means one researcher without further delegation; only positive integers count.
-    Execution flow:
-    1. Read the argument and validate its type and sign.
-    Failure cases:
-    - Anything else yields no quota so the caller can reject the call.
-    Side effects:
-    - Reads the supplied arguments only; reserves nothing.
-    """
-    quota = args.get("quota", 1)
-    return quota if type(quota) is int and quota >= 1 else None
-
-
 class Allocation:
-    """One agent's share of the researcher quota; the Root's share is the whole assessment."""
+    """One agent's identity in the researcher tree; the Root's is the assessment run. It limits nothing."""
 
-    def __init__(self, capacity: int, execution_id: str, parent: "Allocation | None" = None, quota: int = 0) -> None:
-        self.capacity = capacity
+    def __init__(self, execution_id: str, parent: "Allocation | None" = None) -> None:
         self.execution_id = execution_id
         self.parent = parent
-        self.quota = quota
-        self.used = 0
-        self.lock = threading.Lock()
-
-    def take(self, quota: int) -> bool:
-        """Business purpose: Reserve part of this agent's share for one running child.
-
-        Business rules:
-        - Children running at the same time never exceed this agent's capacity.
-        Execution flow:
-        1. Under the lock, compare the request with the unused capacity and reserve it.
-        Failure cases:
-        - An oversized request is refused without changing the share.
-        Side effects:
-        - Updates the in-memory reservation.
-        """
-        with self.lock:
-            if quota > self.capacity - self.used:
-                return False
-            self.used += quota
-            return True
-
-    def release(self, quota: int) -> None:
-        """Business purpose: Return a finished child's share for a later batch.
-
-        Business rules:
-        - Called once per successful reservation, after the child call has ended.
-        Execution flow:
-        1. Under the lock, subtract the reservation.
-        Failure cases:
-        - None; it only reverses a recorded reservation.
-        Side effects:
-        - Updates the in-memory reservation.
-        """
-        with self.lock:
-            self.used -= quota
 
 
 _current: ContextVar[Allocation | None] = ContextVar("lcsp_research_allocation", default=None)
@@ -176,8 +82,7 @@ def focused_followup_rule(description: str, selected_rule_ids: list[str] | tuple
     return None
 
 
-class QuotaTaskSchema(TaskToolSchema):
-    quota: int = Field(default=1, ge=1, le=MAX_RESEARCHERS_PER_ASSESSMENT)
+class ResearchTaskSchema(TaskToolSchema):
     # One registered subagent: expose it as a single-value enum so the model cannot guess another name.
     subagent_type: str = Field(
         default=RESEARCHER_NAME,
@@ -186,7 +91,7 @@ class QuotaTaskSchema(TaskToolSchema):
 
 
 class DelegationMiddleware(AgentMiddleware):
-    """Root side: advertise ``quota`` on ``task`` and enforce it around native execution.
+    """Root side: advertise ``task`` and bind each child's lineage around native execution.
 
     It defines only wrap hooks, so it adds no node to the Root graph and keeps saved
     checkpoints compatible.
@@ -197,40 +102,23 @@ class DelegationMiddleware(AgentMiddleware):
         self.run = run
         self.root = root
 
-    def _allocation(self) -> Allocation:
-        """Business purpose: Find the share of the agent that is acting now.
-
-        Business rules:
-        - Outside a delegated call the acting agent is the Root.
-        Execution flow:
-        1. Prefer the context-local child share, else the Root share.
-        Failure cases:
-        - Without a delegated context the Root share is returned.
-        Side effects:
-        - Reads the context variable without changing any reservation.
-        """
-        return _current.get() or self.root
-
     def _advertise(self, request):
-        """Business purpose: Show ``task`` with ``quota`` only to agents that can still delegate.
+        """Business purpose: Show every agent the same ``task`` schema so it decides for itself when to split work.
 
         Business rules:
-        - An agent without remaining capacity is not offered ``task``.
-        - The schema is the same with recursion off: the prompt names ``quota``, so a call that passes it stays valid.
+        - No count, depth or per-task quota is imposed; the model-facing schema has no ``quota``.
         Execution flow:
-        1. Replace the model-facing ``task`` schema, or drop the tool for a leaf.
+        1. Replace the model-facing ``task`` schema.
         Failure cases:
         - Other tools pass through unchanged.
         Side effects:
         - Copies the request; the registered tool is unchanged.
         """
-        can_delegate = self._allocation().capacity > 0
-        tools = []
-        for tool in request.tools:
-            if not (isinstance(tool, BaseTool) and tool.name == "task"):
-                tools.append(tool)
-            elif can_delegate:
-                tools.append(tool.model_copy(update={"args_schema": QuotaTaskSchema}))
+        tools = [
+            tool.model_copy(update={"args_schema": ResearchTaskSchema})
+            if isinstance(tool, BaseTool) and tool.name == "task" else tool
+            for tool in request.tools
+        ]
         return request.override(tools=tools)
 
     def _reuse_research_context(self, request, description: str) -> str:
@@ -281,48 +169,34 @@ class DelegationMiddleware(AgentMiddleware):
 
     @contextmanager
     def _delegation(self, request):
-        """Business purpose: Hold the requested share for exactly as long as one child runs.
+        """Business purpose: Bind one child's lineage for exactly as long as it runs.
 
         Business rules:
-        - The child may allocate its quota minus itself; quota is handed down, never created.
-        - Identity and capacity come from the runtime, not from model arguments other than quota.
-        - With recursion off every child takes a share of one and cannot delegate.
+        - Nothing caps how many researchers run or how deep they nest; the agent calling ``task`` decides.
+        - Identity comes from the runtime, never from model arguments; a stale ``quota`` is dropped.
         - Every delegation runs the repository researcher, the only subagent; a guessed type name is corrected.
         Execution flow:
-        1. Validate and reserve quota, attach bounded same-audit candidate reports, and bind the child share.
-        2. Release both when the call ends, including on error or interrupt.
+        1. Attach bounded same-audit candidate reports and bind the child's lineage under the caller.
+        2. Restore the caller's lineage when the call ends, including on error or interrupt.
         Failure cases:
-        - An invalid or unavailable quota yields a refusal message instead of running a child.
+        - None of its own; a runaway child is stopped by the native step limit.
         Side effects:
-        - Changes in-memory reservations and the context-local share.
+        - Changes the context-local lineage.
         """
         call = request.tool_call
         args = dict(call["args"])
-        # Honor Root's subtree allocation without promoting any brief automatically.
-        quota = requested_quota(args) if recursion_enabled() else 1
         args.pop("quota", None)
-        parent = self._allocation()
-        if quota is None or not parent.take(quota):
-            yield None, ToolMessage(
-                content=json.dumps({"ok": False, "code": "RESEARCH_QUOTA_EXCEEDED",
-                                    "availableQuota": parent.capacity - parent.used}),
-                tool_call_id=call["id"], name="task", status="error",
-            )
-            return
         description = args.get("description")
         if isinstance(description, str):
             args["description"] = self._reuse_research_context(request, description)
         # The only registered subagent is the researcher; a model-guessed name such as
         # "researcher" would be rejected and waste a whole model turn.
         args["subagent_type"] = RESEARCHER_NAME
-        token = _current.set(Allocation(quota - 1, str(uuid.uuid4()), parent, quota))
-        observed = delegation_observation.set({"quota": quota})
+        token = _current.set(Allocation(str(uuid.uuid4()), _current.get() or self.root))
         try:
             yield request.override(tool_call={**call, "args": args}), None
         finally:
-            delegation_observation.reset(observed)
             _current.reset(token)
-            parent.release(quota)
 
     def _runaway(self, call) -> ToolMessage:
         """Business purpose: Keep one non-terminating researcher from failing the whole assessment.
@@ -412,7 +286,7 @@ class DelegationMiddleware(AgentMiddleware):
         return replace(result, update={**result.update, "messages": [marked]})
 
     def wrap_model_call(self, request, handler):
-        """Business purpose: Advertise delegation capacity before one synchronous model call.
+        """Business purpose: Advertise the delegation tool before one synchronous model call.
 
         Business rules:
         - Downstream admission and metering are unchanged.
@@ -426,7 +300,7 @@ class DelegationMiddleware(AgentMiddleware):
         return handler(self._advertise(request))
 
     async def awrap_model_call(self, request, handler):
-        """Business purpose: Advertise delegation capacity before one asynchronous model call.
+        """Business purpose: Advertise the delegation tool before one asynchronous model call.
 
         Business rules:
         - Same projection as the synchronous path.
@@ -440,22 +314,20 @@ class DelegationMiddleware(AgentMiddleware):
         return await handler(self._advertise(request))
 
     def wrap_tool_call(self, request, handler):
-        """Business purpose: Enforce quota around one synchronous delegation.
+        """Business purpose: Bind lineage and contain a runaway child around one synchronous delegation.
 
         Business rules:
         - Only ``task`` is affected.
         Execution flow:
-        1. Reserve, run the native child, remember its report and release.
+        1. Run the native child, remember its report and release.
         Failure cases:
-        - Quota refusals and step-limit failures return tool errors; other errors and interrupts propagate.
+        - Step-limit failures return tool errors; other errors and interrupts propagate.
         Side effects:
         - Runs the child and may write its report.
         """
         if request.tool_call["name"] != "task":
             return handler(request)
-        with self._delegation(request) as (allowed, refusal):
-            if refusal is not None:
-                return refusal
+        with self._delegation(request) as (allowed, _):
             try:
                 result = handler(allowed)
             except GraphRecursionError:
@@ -464,22 +336,20 @@ class DelegationMiddleware(AgentMiddleware):
             return self._bind_completed_research(request.tool_call, result, report_path)
 
     async def awrap_tool_call(self, request, handler):
-        """Business purpose: Enforce quota around one asynchronous delegation.
+        """Business purpose: Bind lineage and contain a runaway child around one asynchronous delegation.
 
         Business rules:
         - Same rules as the synchronous path.
         Execution flow:
-        1. Reserve, await the native child, remember its report and release.
+        1. Await the native child, remember its report and release.
         Failure cases:
-        - Quota refusals and step-limit failures return tool errors; other errors and interrupts propagate.
+        - Step-limit failures return tool errors; other errors and interrupts propagate.
         Side effects:
         - Runs the child and may write its report.
         """
         if request.tool_call["name"] != "task":
             return await handler(request)
-        with self._delegation(request) as (allowed, refusal):
-            if refusal is not None:
-                return refusal
+        with self._delegation(request) as (allowed, _):
             try:
                 result = await handler(allowed)
             except GraphRecursionError:
