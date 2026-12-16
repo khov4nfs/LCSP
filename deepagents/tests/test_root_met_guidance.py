@@ -55,3 +55,12 @@ def test_the_operator_channel_bullet_does_not_split_the_customer_answer_bullet()
     lines = HUMAN_EN.read_text().split("\n")
     start = next(i for i, line in enumerate(lines) if line.startswith("- A customer answer is a claim"))
     assert lines[start + 1].startswith("  conflict in the rationale")
+
+
+def test_an_unobservable_part_does_not_keep_a_whole_criterion_open() -> None:
+    en = EN.read_text()
+    assert "keeps open only the part nobody can read" in en
+    assert "A record the shipped code never emits cannot be retained elsewhere" in en
+    vi = VI.read_text()
+    assert "chỉ để ngỏ đúng phần không ai đọc được" in vi
+    assert "Bản ghi mà mã phát hành không hề tạo ra" in vi
