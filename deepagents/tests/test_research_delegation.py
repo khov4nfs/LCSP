@@ -1,4 +1,4 @@
-"""Quota-bounded recursive delegation through the real Assessment Root graph (LCSP-442)."""
+"""Unlimited recursive delegation chosen by each agent through the real Assessment Root graph (LCSP-442)."""
 
 from __future__ import annotations
 
@@ -19,11 +19,8 @@ from pydantic import Field
 
 from assessment_root.agent import _runs_without_root_lock, create_assessment_root_agent
 from assessment_root.delegation import (
-    RESEARCHER_QUOTA_ENV,
-    RESEARCHER_RECURSION_ENV,
     Allocation,
     ResearcherDelegationMiddleware,
-    researchers_per_assessment,
 )
 from assessment_root.researcher import RESEARCHER_NAME
 from assessment_root.runner import run_assessment_root
@@ -43,10 +40,8 @@ from test_assessment_root_agent import (
 )
 
 
-def _task(description: str, call_id: str, quota: int | None = None) -> dict[str, Any]:
+def _task(description: str, call_id: str) -> dict[str, Any]:
     args = {"description": description, "subagent_type": RESEARCHER_NAME}
-    if quota is not None:
-        args["quota"] = quota
     return {"name": "task", "args": args, "id": call_id}
 
 
@@ -81,12 +76,11 @@ def _messages(result, call_id: str) -> list[str]:
     return [str(m.content) for m in result["messages"] if isinstance(m, ToolMessage) and m.tool_call_id == call_id]
 
 
-def test_researchers_delegate_three_levels_deep_inside_their_quota(tmp_path, monkeypatch):
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "20")
+def test_researchers_delegate_three_levels_deep_inside_the_pool(tmp_path, monkeypatch):
     model = TreeModel(
-        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead", 4)]), *complete_root_messages()],
+        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead")]), *complete_root_messages()],
         plan={
-            "lead": [_task("middle", "t-middle", 2), _task("leaf-a", "t-a")],
+            "lead": [_task("middle", "t-middle"), _task("leaf-a", "t-a")],
             "middle": [_task("leaf-b", "t-b")],
         },
     )
@@ -105,7 +99,6 @@ def test_researchers_delegate_three_levels_deep_inside_their_quota(tmp_path, mon
 
 
 def test_a_guessed_subagent_type_still_runs_the_repository_researcher(tmp_path, monkeypatch):
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "4")
     wrong = _task("lead", "t-lead")
     wrong["args"]["subagent_type"] = "researcher"
     model = TreeModel(
@@ -118,50 +111,7 @@ def test_a_guessed_subagent_type_still_runs_the_repository_researcher(tmp_path, 
     assert _messages(result, "t-lead") == ["report:lead"]
 
 
-@pytest.mark.parametrize(("quota", "recursion", "lead_quota", "expect_child"), [
-    ("4", "on", 2, True), ("4", "on", 1, False), ("3", "on", 1, False), ("4", "off", 2, False),
-])
-def test_selected_parallel_batch_preserves_root_quota_choices(
-    tmp_path, monkeypatch, quota, recursion, lead_quota, expect_child,
-):
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, quota)
-    monkeypatch.setenv("LCSP_RESEARCHER_RECURSION", recursion)
-    registry = WorkflowMonitor()
-    root = registry.start("ASSESSMENT_RUN")
-
-    model = TreeModel(
-        plan={"Account creation": [_task("Check alternate account creation", "nested-check")]} if expect_child else {},
-        responses=[
-            AIMessage(content="", tool_calls=[
-                _task("Account creation", "accounts", lead_quota),
-                _task("Interaction disclosure", "disclosure", 1),
-                _task("Product data flow", "health", 1),
-            ]),
-            *complete_root_messages(),
-        ],
-    )
-    run = _run(tmp_path, FakeClient())
-    run.audit_request = {"requestId": "audit-current", "selectedRuleIds": ["a", "b", "c"]}
-    agent = create_assessment_root_agent(run=run, model=model, governance=(),
-                                         checkpointer=InMemorySaver(), graph_tools=[])
-    agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]},
-                 config={"configurable": {"thread_id": THREAD}, "recursion_limit": 200,
-                         "callbacks": [WorkflowCallbacks(registry, root)]})
-
-    researchers = [node for node in registry.snapshot()["nodes"] if node["role"] == "RESEARCH_AGENT"]
-    assert len(researchers) == (4 if expect_child else 3)
-    if not expect_child:
-        assert all(node["quota"] == 1 for node in researchers)
-        return
-    lead = next(node for node in researchers if node["quota"] == 2)
-    assert any(node["parentId"] == lead["id"] and node["quota"] == 1 for node in researchers)
-    assert "report:Check alternate account creation" in next(
-        entry["results"] for brief, entry in model.seen.items() if brief.startswith("Account creation")
-    )
-
-
-def test_monitor_tree_carries_each_researchers_quota_and_usage(tmp_path, monkeypatch):
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "20")
+def test_monitor_tree_carries_each_researchers_lineage_and_usage(tmp_path, monkeypatch):
     registry = WorkflowMonitor()
     root = registry.start("ASSESSMENT_RUN")
 
@@ -173,7 +123,7 @@ def test_monitor_tree_carries_each_researchers_quota_and_usage(tmp_path, monkeyp
             return reply
 
     model = UsageModel(
-        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead", 3)]), *complete_root_messages()],
+        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead")]), *complete_root_messages()],
         plan={"lead": [_task("leaf", "t-leaf")]},
     )
     run = _run(tmp_path, FakeClient())
@@ -185,13 +135,11 @@ def test_monitor_tree_carries_each_researchers_quota_and_usage(tmp_path, monkeyp
 
     researchers = [n for n in registry.snapshot()["nodes"] if n["role"] == "RESEARCH_AGENT"]
     lead, leaf = researchers
-    assert (lead["quota"], leaf["quota"]) == (3, 1) and leaf["parentId"] == lead["id"]
+    assert leaf["parentId"] == lead["id"]
     assert (leaf["modelCalls"], leaf["inputTokens"], leaf["outputTokens"]) == (1, 10, 2)
-    assert all("quota" not in n for n in registry.snapshot()["nodes"] if n["role"] != "RESEARCH_AGENT")
 
 
 def test_monitor_shows_a_stopped_researcher_as_waiting_not_failed(tmp_path, monkeypatch):
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "20")
 
     class StoppingClient(FakeClient):
         stop = False
@@ -211,7 +159,7 @@ def test_monitor_shows_a_stopped_researcher_as_waiting_not_failed(tmp_path, monk
             return reply
 
     model = StopAfterLead(
-        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead", 2)]), *complete_root_messages()],
+        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead")]), *complete_root_messages()],
         plan={"lead": [_task("leaf", "t-leaf")]},
     )
     registry = WorkflowMonitor()
@@ -227,48 +175,11 @@ def test_monitor_shows_a_stopped_researcher_as_waiting_not_failed(tmp_path, monk
     assert all("failureReason" not in n for n in researchers)
 
 
-def test_flat_setup_keeps_every_researcher_a_leaf(tmp_path, monkeypatch):
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "20")
-    monkeypatch.setenv(RESEARCHER_RECURSION_ENV, "off")
+def test_governance_accepts_nested_tasks_without_a_quota_argument(tmp_path, monkeypatch):
+    # The schema shown to the model has no ``quota``; nested calls must pass the governance argument check.
     model = TreeModel(
-        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead", 4)]), *complete_root_messages()],
+        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead")]), *complete_root_messages()],
         plan={"lead": [_task("leaf", "t-leaf")]},
-    )
-
-    agent = create_assessment_root_agent(run=_run(tmp_path, FakeClient()), model=model,
-                                         governance=(StopSchemaRepairMiddleware(),),
-                                         checkpointer=InMemorySaver(), graph_tools=[])
-    result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]},
-                          config={"configurable": {"thread_id": THREAD}, "recursion_limit": 200})
-
-    assert "task" not in model.bound_tool_names[1] and "leaf" not in model.seen
-    assert _messages(result, "t-lead") == ["report:lead"]
-
-
-def test_async_invocation_delegates_through_the_same_quota(tmp_path, monkeypatch):
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "20")
-    model = TreeModel(
-        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead", 3)]), *complete_root_messages()],
-        plan={"lead": [_task("too-big", "t-big", 3), _task("leaf", "t-leaf")]},
-    )
-    run = _run(tmp_path, FakeClient())
-    agent = create_assessment_root_agent(run=run, model=model, governance=(),
-                                         checkpointer=InMemorySaver(), graph_tools=[])
-
-    result = asyncio.run(agent.ainvoke({"messages": [{"role": "user", "content": "Investigate"}]},
-                                       config={"configurable": {"thread_id": THREAD}, "recursion_limit": 200}))
-
-    assert set(model.seen) == {"lead", "leaf"}
-    assert any("RESEARCH_QUOTA_EXCEEDED" in item for item in model.seen["lead"]["results"])
-    assert _messages(result, "t-lead") == ["report:lead"]
-
-
-def test_governance_accepts_quota_at_every_depth(tmp_path, monkeypatch):
-    # A real model passes ``quota``; the governance argument check must judge the schema it was shown.
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "20")
-    model = TreeModel(
-        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead", 3)]), *complete_root_messages()],
-        plan={"lead": [_task("leaf", "t-leaf", 2)]},
     )
     agent = create_assessment_root_agent(run=_run(tmp_path, FakeClient()), model=model,
                                          governance=(StopSchemaRepairMiddleware(),),
@@ -280,55 +191,18 @@ def test_governance_accepts_quota_at_every_depth(tmp_path, monkeypatch):
     assert set(model.seen) == {"lead", "leaf"}
 
 
-def test_a_lead_cannot_run_more_children_than_its_quota_allows(tmp_path, monkeypatch):
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "20")
-    model = TreeModel(
-        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead", 3)]), *complete_root_messages()],
-        plan={"lead": [_task("too-big", "t-big", 3), _task("fits", "t-fits", 2)]},
-    )
-
-    _invoke(tmp_path, model)
-
-    assert "too-big" not in model.seen and "fits" in model.seen
-    refused = next(r for r in model.seen["lead"]["results"] if "RESEARCH_QUOTA_EXCEEDED" in r)
-    assert json.loads(refused)["ok"] is False
-
-
-def test_leaf_researchers_are_not_offered_delegation(tmp_path):
-    model = TreeModel(responses=[AIMessage(content="", tool_calls=[_task("leaf", "t-leaf")]),
-                                 *complete_root_messages()])
-
-    _invoke(tmp_path, model)
-
-    root_tools, leaf_tools = model.bound_tool_names[0], model.bound_tool_names[1]
-    assert "task" in root_tools and "task" not in leaf_tools
-
-
-@pytest.mark.parametrize(("quotas", "rejected"), [([3, 1], False), ([3, 2], True)])
-def test_root_turn_cannot_request_more_than_the_assessment_quota(tmp_path, quotas, rejected):
-    model = TreeModel(responses=[
-        AIMessage(content="", tool_calls=[_task(f"q{i}", f"t-{i}", q) for i, q in enumerate(quotas)]),
-        *complete_root_messages(),
-    ])
+def test_a_stale_quota_argument_is_ignored(tmp_path, monkeypatch):
+    stale = _task("lead", "t-lead")
+    stale["args"]["quota"] = 99
+    model = TreeModel(responses=[AIMessage(content="", tool_calls=[stale]), *complete_root_messages()],
+                      plan={"lead": [_task("leaf", "t-leaf")]})
 
     _, result = _invoke(tmp_path, model)
 
-    assert ("INVALID_RESEARCH_BATCH" in _messages(result, "t-0")[0]) is rejected
-    assert bool(model.seen) is not rejected
-
-
-@pytest.mark.parametrize(("setting", "expected"), [(None, 4), ("20", 20), ("99", 20), ("0", 1), ("many", 4)])
-def test_assessment_quota_is_clamped_and_defaults_to_four(monkeypatch, setting, expected):
-    if setting is None:
-        monkeypatch.delenv(RESEARCHER_QUOTA_ENV, raising=False)
-    else:
-        monkeypatch.setenv(RESEARCHER_QUOTA_ENV, setting)
-
-    assert researchers_per_assessment() == expected
+    assert set(model.seen) == {"lead", "leaf"} and _messages(result, "t-lead") == ["report:lead"]
 
 
 def test_stop_reaches_a_nested_researcher_and_resume_repeats_no_finished_turn(tmp_path, monkeypatch):
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "20")
 
     class StoppingClient(FakeClient):
         stop = False
@@ -354,7 +228,7 @@ def test_stop_reaches_a_nested_researcher_and_resume_repeats_no_finished_turn(tm
             return reply
 
     model = StopAfterLead(
-        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead", 2)]), *complete_root_messages()],
+        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead")]), *complete_root_messages()],
         plan={"lead": [_task("leaf", "t-leaf")]},
     )
 
@@ -380,7 +254,7 @@ def test_stop_reaches_a_nested_researcher_and_resume_repeats_no_finished_turn(tm
 
 def test_metered_researchers_never_exceed_the_wallet_slots():
     permits = threading.BoundedSemaphore(3)
-    middleware = ResearcherDelegationMiddleware(SimpleNamespace(), Allocation(0, "root"), permits)
+    middleware = ResearcherDelegationMiddleware(SimpleNamespace(), Allocation("root"), permits)
     lock, running, peak, release = threading.Lock(), [0], [0], threading.Event()
     request = SimpleNamespace(tools=[], override=lambda **_: request)
 
@@ -424,10 +298,9 @@ def test_runtime_scratch_reads_are_not_repository_coverage():
 
 
 def test_nested_tasks_are_reported_under_the_researcher_that_spawned_them(tmp_path, monkeypatch):
-    monkeypatch.setenv(RESEARCHER_QUOTA_ENV, "20")
     client = FakeClient()
     model = TreeModel(
-        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead", 2)]), *complete_root_messages()],
+        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead")]), *complete_root_messages()],
         plan={"lead": [_task("leaf", "t-leaf")]},
     )
 
@@ -465,3 +338,29 @@ def test_the_coverage_contract_tells_the_model_to_pass_evidence_ids_alone():
         if isinstance(d, dict) and str(d.get("record_search_coverage", "")).startswith(("WHEN:", "KHI DÙNG:"))
     ]
     assert len(long_form) == 2 and all("known_gaps" in text for text in long_form)
+
+
+def test_researchers_split_work_as_wide_and_as_deep_as_they_decide(tmp_path):
+    model = TreeModel(
+        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead")]), *complete_root_messages()],
+        plan={
+            "lead": [_task(f"child-{i}", f"t-c{i}") for i in range(6)],
+            "child-0": [_task("g-1", "t-g1")], "g-1": [_task("g-2", "t-g2")],
+            "g-2": [_task("g-3", "t-g3")], "g-3": [_task("g-4", "t-g4")],
+        },
+    )
+
+    _, result = _invoke(tmp_path, model)
+
+    assert {f"child-{i}" for i in range(6)} | {"g-1", "g-2", "g-3", "g-4"} <= set(model.seen)
+    assert not any("RESEARCH_QUOTA_EXCEEDED" in r for entry in model.seen.values() for r in entry["results"])
+    assert _messages(result, "t-lead") == ["report:lead"]
+
+
+def test_every_researcher_is_offered_delegation(tmp_path):
+    model = TreeModel(responses=[AIMessage(content="", tool_calls=[_task("leaf", "t-leaf")]),
+                                 *complete_root_messages()])
+
+    _invoke(tmp_path, model)
+
+    assert "task" in model.bound_tool_names[0] and "task" in model.bound_tool_names[1]

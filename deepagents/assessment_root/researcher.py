@@ -1,6 +1,6 @@
 """The bounded, ephemeral Repository Researcher (native ``task()`` subagent).
 
-It may delegate further through the same ``task`` tool when its quota allows (see
+It may delegate further through the same ``task`` tool while the assessment's researcher pool and depth limit allow (see
 :mod:`assessment_root.delegation`). It is read-only for assessment semantics and shared memory: no governed tools, no write
 permission to the repository, no human or lifecycle authority. It returns candidate findings
 with source references; only the Root verifies and accepts evidence.

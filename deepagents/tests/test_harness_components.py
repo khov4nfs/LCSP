@@ -216,7 +216,8 @@ def test_native_component_calls_use_scoped_skills_child_and_memory(tmp_path, opt
                    for message in messages)
         ]
         assert child_turns
-        assert all("task" not in model.bound_tool_names[index]
+        # Researchers may split their own work, so they hold the task tool but no governed Root tool.
+        assert all("task" in model.bound_tool_names[index]
                    and not (set(model.bound_tool_names[index]) & set(ROOT_TOOL_NAMES)) for index in child_turns)
         root_receipt = run.prompt_manifest["toolDescriptionsSha256"]
         assert root_receipt["task"] == resolved_tool_hashes(bundle)["task"]

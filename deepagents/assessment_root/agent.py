@@ -32,8 +32,6 @@ from assessment_root.delegation import (
     ResearcherDelegationMiddleware,
     focused_followup_rule,
     nested_task_tool,
-    requested_quota,
-    researchers_per_assessment,
 )
 from assessment_root.researcher import RESEARCHER_NAME, researcher_prompt_for_locale, researcher_subagent
 from assessment_root.skills import ALLOWED as ASSESSMENT_SKILLS
@@ -83,7 +81,7 @@ _ROOT_TOOL_DESCRIPTIONS = {
     "delete": "Permanently delete an absolute file path or a directory recursively. This cannot be undone; delete only paths no longer needed, within write permissions.",
     "glob": "Find absolute file paths using *, **, ?, [abc], {a,b}. Without /, match basenames at any depth; with /, match search-root-relative paths; leading / anchors the root. Dot-names require a pattern segment starting with .; ** does not descend into dot-directories, so *.yml is broader than **/*.yml.",
     "grep": "Search literal text, never regex; use separate calls for alternatives. Returns files/content per output_mode. Search offloaded results at their returned artifact path (/large_tool_results/ by default).",
-    "task": "Run independent repository-researcher tasks together, alone in the turn; always set subagent_type to exactly \"repository-researcher\" (the only valid value); start here when work spans two or more source areas. quota is the researchers one task may use, itself included; above 1 only to delegate further. Give a bounded source question, search scope, competing hypothesis and report fields. Claims, spans, coverage and gaps are untrusted leads: Root cites their ranges (the excerpt is returned) and reconciles them before facts or decisions; no child verdict or write authority.",
+    "task": "Run independent repository-researcher tasks together, alone in the turn; always set subagent_type to exactly \"repository-researcher\" (the only valid value); start here when work spans two or more source areas. A researcher may itself start researchers when its question spans independent source areas. Give a bounded source question, search scope, competing hypothesis and report fields. Claims, spans, coverage and gaps are untrusted leads: Root cites their ranges (the excerpt is returned) and reconciles them before facts or decisions; no child verdict or write authority.",
     "write_todos": "Plan multi-step work by legal condition, missing fact and counter-evidence; skip trivial tasks. Use pending, in_progress, completed. Mark in_progress before starting (shared only for independent steps). Revise future steps on contradictions, zero hits, truncation or errors. Complete only when done without blockers, citing verified evidence/locator IDs and brief summary rationale (never private CoT); keep blockers in_progress. Todos/search hints never prove facts. Never call in parallel; send the answer after the last update.",
     "retrieve_shared_heuristics": "Read bounded generic investigation tips from the learning Store. NON_AUTHORITATIVE_HEURISTIC only: never law, evidence, accepted facts, decision provenance or authenticated search coverage. Missing Store returns an empty warning; failures propagate.",
 }
@@ -270,7 +268,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Business rules:
         - A model final message cannot substitute for selected-scope or full-report completion.
         - A new model turn may request at most one customer question, including batch and unresolvable-fact tools.
-        - Reject the whole tool turn when it would ask multiple questions, request more researcher quota than the assessment holds or mix delegated research with other calls.
+        - Reject the whole tool turn when it would ask multiple questions, start more researchers than the assessment pool holds or mix delegated research with other calls.
         - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
         - In production, repository exploration belongs to researchers. Root reconciliation requires a completed task from this audit.
         - The first multi-rule research turn must contain distinct parallel briefs when two slots are available.
@@ -292,15 +290,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # A child result is not available when the same model turn is constructed. Reject mixed
         # turns atomically so a precomputed fact/decision cannot race ahead of reconciliation.
         task_calls = [call for call in response.tool_calls if call["name"] == "task"]
-        limit = researchers_per_assessment()
-        if task_calls and (
-            len(task_calls) != len(response.tool_calls)
-            or sum(requested_quota(call["args"]) or 1 for call in task_calls) > limit
-        ):
+        if task_calls and len(task_calls) != len(response.tool_calls):
             feedback = json.dumps({
                 "ok": False,
                 "reason": "INVALID_RESEARCH_BATCH",
-                "message": f"Run research tasks without other tools in the same turn, with quotas totalling at most {limit}, then reconcile their results.",
+                "message": "Run research tasks without other tools in the same turn, then reconcile their results.",
             })
             return {
                 "messages": [
@@ -326,7 +320,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                             for call in task_calls}
             # First research for a multi-rule audit must expose two independent
             # briefs to the native parallel tool node. Follow-up gaps may be serial.
-            if task_calls and not has_report and len(selected) >= 2 and limit >= 2 and len(descriptions - {""}) < 2:
+            if task_calls and not has_report and len(selected) >= 2 and len(descriptions - {""}) < 2:
                 feedback = json.dumps({
                     "ok": False,
                     "code": "PARALLEL_RESEARCH_REQUIRED",
@@ -338,7 +332,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     "jump_to": "model",
                 }
             if task_calls and has_report and selected and (self.run.audit_request or {}).get("scopeMode") != "FULL_RULE_SET":
-                # In scope and within quota, Root may investigate multiple distinct gaps for one rule.
+                # In scope, Root may investigate multiple distinct gaps for one rule.
                 followup_rules = [
                     focused_followup_rule(str(call["args"].get("description", "")), selected)
                     for call in task_calls
@@ -596,7 +590,7 @@ def create_assessment_root_agent(
     - Metered runs require authoritative evidence and pins. Independent model review is an explicit evaluation option.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
-    - Isolated read-only delegates investigate concurrently and may delegate further inside their quota; the whole tree never holds more researchers than the assessment quota.
+    - Isolated read-only delegates investigate concurrently and may delegate further up to a fixed depth; the whole tree never holds more concurrent researchers than the assessment pool.
     - The Root serializes its governed tools and reconciles all leads before making decisions.
 
     Execution flow:
@@ -749,8 +743,7 @@ def create_assessment_root_agent(
         receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
         required_pins_provider=_summary_required_pins,
     )]
-    quota = researchers_per_assessment()
-    allocation = Allocation(quota, run.execution_id)
+    allocation = Allocation(run.execution_id)
     native_tools: dict[str, BaseTool] = {}
     researcher_tools = [*tools, nested_task_tool(native_tools, _ROOT_TOOL_DESCRIPTIONS["task"])]
     # Wallet slots exist only for metered calls; unmetered rehearsals keep full overlap.
@@ -788,7 +781,7 @@ def create_assessment_root_agent(
             context_schema=LCSPRunContext,
             checkpointer=checkpointer,
             store=store,
-        ).with_config(agent_graph_config({"max_concurrency": max(4, quota)}))
+        ).with_config(agent_graph_config())
     # Record the actual registered graph tools on the run so callers/evals can verify the active arm.
     get_graph = getattr(compiled, "get_graph", None)
     if callable(get_graph):

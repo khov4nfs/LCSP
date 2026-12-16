@@ -1012,7 +1012,8 @@ def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_t
     assert set(ROOT_TOOL_NAMES) <= root_tools and "task" in root_tools
     # The researcher is the only task target and holds no governed assessment tool at all.
     assert not (child_tools & set(ROOT_TOOL_NAMES))
-    assert "task" not in child_tools
+    # Researchers may split their own work, so they are offered the same task tool.
+    assert "task" in child_tools
     model_task_tool = next(t["function"] for bound in model.bound_tools[:1] for t in bound if t.get("function", {}).get("name") == "task")
     assert RESEARCHER_NAME in model_task_tool["description"]
     assert model_task_tool["parameters"]["properties"]["subagent_type"]
@@ -3178,8 +3179,8 @@ def test_mixed_native_delegation_turn_cannot_submit_or_finalize_before_reconcili
     assert not any(kind in {"evidence", "fact", "decision"} for kind, _ in client.calls)
 
 
-@pytest.mark.parametrize(("task_count", "rejected"), [(4, False), (5, True)])
-def test_root_allows_at_most_four_research_tasks_in_one_turn(tmp_path, task_count, rejected):
+@pytest.mark.parametrize("task_count", [4, 9])
+def test_root_may_start_as_many_researchers_in_one_turn_as_it_judges_useful(tmp_path, task_count):
     from assessment_root.agent import AssessmentCompletionMiddleware
 
     middleware = AssessmentCompletionMiddleware(_run(tmp_path, FakeClient()))
@@ -3187,8 +3188,7 @@ def test_root_allows_at_most_four_research_tasks_in_one_turn(tmp_path, task_coun
         {"name": "task", "args": {"description": str(index), "subagent_type": RESEARCHER_NAME}, "id": f"task-{index}"}
         for index in range(task_count)
     ])
-    feedback = middleware.after_model({"messages": [response]}, None)
-    assert (feedback is not None) == rejected
+    assert middleware.after_model({"messages": [response]}, None) is None
 
 
 def test_four_native_researchers_overlap_and_keep_distinct_lineage(tmp_path):
@@ -3566,7 +3566,6 @@ def test_researcher_read_only_permissions_and_shared_memory_boundary(tmp_path) -
     child_tools = set(model.bound_tool_names[1])
     assert not (child_tools & set(ROOT_TOOL_NAMES))
     assert "retrieve_shared_heuristics" not in child_tools
-    assert "task" not in child_tools
     deny_rule = root_permissions()[-1]
     assert (deny_rule.operations, deny_rule.paths, deny_rule.mode) == (["write"], ["/.lcsp/**", "/**"], "deny")
     # Child's write_file attempt was denied and the repository file remained untouched.
@@ -4005,7 +4004,7 @@ def test_followup_reuses_three_same_audit_reports_and_only_durable_paths(tmp_pat
 
     run = _run(tmp_path, FakeClient())
     run.audit_request = {"requestId": "audit-current"}
-    middleware = DelegationMiddleware(run, Allocation(4, EXECUTION))
+    middleware = DelegationMiddleware(run, Allocation(EXECUTION))
     # A failed scratch write can still contribute its checkpointed excerpt.
     reports = [
         ToolMessage(f"source branch {i}", name="task", tool_call_id=f"report-{i}",
@@ -4037,7 +4036,7 @@ def test_followup_prioritizes_target_rule_report_over_unrelated_newer_reports(tm
     target, sibling = "src-pinned:delete-rule", "src-pinned:access-rule"
     run = _run(tmp_path, FakeClient())
     run.audit_request = {"requestId": "audit-current", "selectedRuleIds": [target, sibling]}
-    middleware = DelegationMiddleware(run, Allocation(4, EXECUTION))
+    middleware = DelegationMiddleware(run, Allocation(EXECUTION))
     # T37 had six reports. A recent-only handoff could discard the first report
     # for the rule whose remaining branch the researcher is about to check.
     messages = [
