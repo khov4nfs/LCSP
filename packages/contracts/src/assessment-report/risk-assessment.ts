@@ -389,7 +389,12 @@ export function deriveAutomaticReportRiskAssessment(
       rule.decision.applicability !== RULE_DECISION_APPLICABILITIES.APPLICABLE ||
       rule.decision.compliance !== RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT
     ) continue;
-    const basis = byRule.get(rule.assessmentRuleId);
+    // A selected-rule run never opens the risk phase, so its basis lives on the decision itself.
+    const basis = byRule.has(rule.assessmentRuleId)
+      ? byRule.get(rule.assessmentRuleId)
+      : rule.decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE
+        ? rule.decision.riskBasis
+        : undefined;
     if (!basis) continue;
     const candidate: ReviewedFindingRisk = {
       assessmentRuleId: rule.assessmentRuleId,

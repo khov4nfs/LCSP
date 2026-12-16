@@ -28,6 +28,9 @@ import {
   isRuntimeFailureReason,
   openHumanResolutionRequestSchema,
   ruleDecisionSchema,
+  findingRiskDimensionProposalSchema,
+  findingRiskProposalSchema,
+  type FindingRiskProposal,
 } from "../assessment/agentic-runtime.ts";
 import {
   ASSESSMENT_DESCRIPTION_MAX_LENGTH,
@@ -836,23 +839,11 @@ export type AssessmentCompletionGateResult = z.infer<
   typeof assessmentCompletionGateResultSchema
 >;
 
-// Model supplies evidence-bound reasoning, never the final severity or approval.
-export const findingRiskDimensionProposalSchema = z.strictObject({
-  level: z.enum(["LOW", "MEDIUM", "HIGH"]),
-  rationale: privateTextSchema,
-  factIds: z
-    .array(uuidSchema)
-    .max(ASSESSMENT_DOMAIN_LIMITS.MAX_EVIDENCE_REFERENCES),
-  evidenceIds: z
-    .array(uuidSchema)
-    .min(1)
-    .max(ASSESSMENT_DOMAIN_LIMITS.MAX_EVIDENCE_REFERENCES),
-});
-export const findingRiskProposalSchema = z.strictObject({
-  impact: findingRiskDimensionProposalSchema,
-  exposure: findingRiskDimensionProposalSchema,
-});
-export type FindingRiskProposal = z.infer<typeof findingRiskProposalSchema>;
+export {
+  findingRiskDimensionProposalSchema,
+  findingRiskProposalSchema,
+  type FindingRiskProposal,
+};
 
 // Root submits only reasoned predicates, never a statutory level or an approval.
 export const statutoryRiskPredicateSchema = z.strictObject({

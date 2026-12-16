@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ASSESSMENT_DOMAIN_LIMITS } from "../assessment-domain/constants.ts";
 
 /** Frozen V2 contract. No legacy aliases; adoption and deletion occur in later waves.
  * Schemas validate structure only. API boundaries must authenticate tenant/actor,
@@ -902,6 +903,24 @@ const decisionScopeShape = {
   legalContextRefs: z.array(ruleDecisionLegalContextReferenceSchema).min(1),
 };
 
+// Model supplies evidence-bound reasoning, never the final severity or approval.
+export const findingRiskDimensionProposalSchema = z.strictObject({
+  level: z.enum(["LOW", "MEDIUM", "HIGH"]),
+  rationale: privateTextSchema,
+  factIds: z
+    .array(uuidSchema)
+    .max(ASSESSMENT_DOMAIN_LIMITS.MAX_EVIDENCE_REFERENCES),
+  evidenceIds: z
+    .array(uuidSchema)
+    .min(1)
+    .max(ASSESSMENT_DOMAIN_LIMITS.MAX_EVIDENCE_REFERENCES),
+});
+export const findingRiskProposalSchema = z.strictObject({
+  impact: findingRiskDimensionProposalSchema,
+  exposure: findingRiskDimensionProposalSchema,
+});
+export type FindingRiskProposal = z.infer<typeof findingRiskProposalSchema>;
+
 /** Root-authored private domain data. Required criterion IDs and reference authority
  * must be checked against the pinned rule set/ledger by DecisionValidator, not
  * trusted from this packet. No semantic outcome is derived by this schema.
@@ -929,6 +948,8 @@ export const ruleDecisionSchema = z
         .optional(),
       criteria: z.array(ruleDecisionCriterionSchema).min(1),
       compliance: z.enum(RULE_DECISION_COMPLIANCE_OUTCOMES),
+      /** Impact and exposure of a non-compliant finding; severity is derived from the fixed rubric. */
+      riskBasis: findingRiskProposalSchema.optional(),
     }),
   ])
   .superRefine((decision, ctx) => {
@@ -964,6 +985,42 @@ export const ruleDecisionSchema = z
         path: ["criteria"],
         message: "Criterion IDs must be unique",
       });
+    }
+    if (
+      decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE &&
+      decision.riskBasis !== undefined
+    ) {
+      if (
+        decision.compliance !==
+        RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["riskBasis"],
+          message: "Only a NON_COMPLIANT decision may carry a risk basis",
+        });
+      }
+      const cited = new Set(
+        ruleDecisionReferences(decision).map((reference) =>
+          reference.type === RULE_DECISION_REFERENCE_TYPES.CONFIRMED_FACT
+            ? reference.factId
+            : reference.evidenceId,
+        ),
+      );
+      const { impact, exposure } = decision.riskBasis;
+      if (
+        [impact, exposure].some((dimension) =>
+          [...dimension.evidenceIds, ...dimension.factIds].some(
+            (id) => !cited.has(id),
+          ),
+        )
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["riskBasis"],
+          message: "Risk basis may cite only references of this decision",
+        });
+      }
     }
     const basisKeys = (decision.applicabilityBasis ?? []).map(
       (entry) => `${entry.legalRequirementId}|${entry.kind}|${entry.index}`,

@@ -35,6 +35,7 @@ import { buildLegalRulePresentationModel, formatHumanReadableLocator } from "../
 import { CriterionGapNotice } from "../molecules/criterion-gap-notice";
 import { EvidenceLinkCard } from "../molecules/evidence-link-card";
 import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
+import { FindingRiskSummary } from "../molecules/finding-risk-summary";
 import { LegalExcerptQuote } from "../molecules/legal-excerpt-quote";
 import { OriginalLegalExcerpt } from "../molecules/original-legal-excerpt";
 import { CITATION_VIEW_STATES } from "../molecules/raw-legal-rule-viewer";
@@ -233,6 +234,8 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
           </ul>
         ) : null}
       </div>
+
+      <FindingRiskSummary decision={turn.record.decision} />
 
       <ol className="relative flex flex-col gap-4">
         <span

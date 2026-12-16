@@ -438,7 +438,11 @@ export async function advanceRiskPhase(
             evidenceIds.add(id);
         }
       }
-    const basis = finding.riskBasis;
+    // A decision that already carries its basis keeps it, so the findings view and the report never disagree.
+    const basis =
+      decision && "riskBasis" in decision && decision.riskBasis
+        ? decision.riskBasis
+        : finding.riskBasis;
     const supported =
       basis &&
       [basis.impact, basis.exposure].every(

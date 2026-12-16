@@ -1012,6 +1012,18 @@ class SearchLegalSourceArgs(_Args):
     query: str = Field(min_length=2, max_length=200, description="Words that must all occur in the provision text.")
 
 
+class RiskDimensionProposalArgs(_Args):
+    level: Literal["LOW", "MEDIUM", "HIGH"]
+    rationale: str = Field(min_length=1, description="Explain this dimension from the specific accepted evidence, including contrary evidence. Do not invent operating facts.")
+    fact_ids: list[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(min_length=1, description="Accepted evidence IDs already bound to this rule's current decision. Search coverage alone is insufficient.")
+
+
+class FindingRiskProposalArgs(_Args):
+    impact: RiskDimensionProposalArgs
+    exposure: RiskDimensionProposalArgs
+
+
 class SubmitDecisionArgs(_Args):
     assessment_rule_id: str
     applicability: Literal["APPLICABLE", "NOT_APPLICABLE"] | None = None
@@ -1042,6 +1054,16 @@ class SubmitDecisionArgs(_Args):
         description=(
             "Leave unset to derive the aggregate from your findings. NON_COMPLIANT if any criterion is NOT_MET; "
             "else INSUFFICIENT_EVIDENCE if any criterion is NOT_DETERMINED; else COMPLIANT. Null when NOT_APPLICABLE."
+        ),
+    )
+    risk_basis: FindingRiskProposalArgs | None = Field(
+        default=None,
+        description=(
+            "Required when the outcome is NON_COMPLIANT, omitted otherwise. Judge impact and exposure separately "
+            "(LOW, MEDIUM, HIGH), each with a rationale and evidence_ids/fact_ids already cited in this decision. "
+            "Impact: LOW localized/reversible, MEDIUM material but bounded, HIGH serious harm to rights, safety or "
+            "security. Exposure: LOW constrained reachability, MEDIUM bounded population or recurring path, HIGH "
+            "extensive or broad path. Never ask the customer to rate risk; never submit a final severity."
         ),
     )
 
@@ -1232,18 +1254,6 @@ def _fact_need_payload(value: FactNeedArgs | dict[str, Any] | None) -> dict[str,
         "sourceInvestigationAttempts": need.source_investigation_attempts,
         "acceptedEvidenceIds": need.accepted_evidence_ids,
     }
-
-
-class RiskDimensionProposalArgs(_Args):
-    level: Literal["LOW", "MEDIUM", "HIGH"]
-    rationale: str = Field(min_length=1, description="Explain this dimension from the specific accepted evidence, including contrary evidence. Do not invent operating facts.")
-    fact_ids: list[str] = Field(default_factory=list)
-    evidence_ids: list[str] = Field(min_length=1, description="Accepted evidence IDs already bound to this rule's current decision. Search coverage alone is insufficient.")
-
-
-class FindingRiskProposalArgs(_Args):
-    impact: RiskDimensionProposalArgs
-    exposure: RiskDimensionProposalArgs
 
 
 class StatutoryRiskLegalRefArgs(_Args):
@@ -3393,6 +3403,7 @@ def build_root_tools(
         criteria: list[dict[str, Any]] | None = None,
         compliance: str | None = None,
         applicability_basis: list[dict[str, Any]] | None = None,
+        risk_basis: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Business purpose: Let a rejected rule decision be repaired by resending only the fields that change, so a validator rejection costs a patch instead of a full rewrite.
 
@@ -3417,7 +3428,7 @@ def build_root_tools(
         supplied = {
             "applicability": applicability, "rationale": rationale, "references": references,
             "legal_context_ids": legal_context_ids, "criteria": criteria, "compliance": compliance,
-            "applicability_basis": applicability_basis,
+            "applicability_basis": applicability_basis, "risk_basis": risk_basis,
         }
         merged = {**run.rejected_decision_drafts.get(assessment_rule_id, {}),
                   **{key: value for key, value in supplied.items() if value is not None}}
@@ -3445,6 +3456,7 @@ def build_root_tools(
         criteria: list[dict[str, Any]] | None = None,
         compliance: str | None = None,
         applicability_basis: list[dict[str, Any]] | None = None,
+        risk_basis: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Business purpose: Submit the investigator’s actual applicability and criterion findings for one pinned assessment rule.
 
@@ -3483,6 +3495,7 @@ def build_root_tools(
                 "criteria": criteria or [],
                 "compliance": compliance,
                 "applicability_basis": applicability_basis or [],
+                "risk_basis": risk_basis,
             }
         )
         if not selected_audit and not args.legal_context_ids:
@@ -3499,6 +3512,12 @@ def build_root_tools(
                 aggregate = "INSUFFICIENT_EVIDENCE"
             else:
                 aggregate = "COMPLIANT"
+        if require_authoritative_context and aggregate == "NON_COMPLIANT" and args.risk_basis is None:
+            return {
+                "ok": False, "code": "RISK_BASIS_REQUIRED",
+                "hint": "A NON_COMPLIANT decision needs risk_basis {impact, exposure}, each with level, rationale, "
+                        "fact_ids and evidence_ids already cited by this decision. Resend only risk_basis.",
+            }
         decision = {
             "assessmentRuleId": args.assessment_rule_id,
             "assessmentRuleVersion": run.rule_versions.get(args.assessment_rule_id, ""),
@@ -3533,6 +3552,7 @@ def build_root_tools(
                 for c in args.criteria
             ],
             "compliance": aggregate,
+            **({"riskBasis": _risk_wire(args.risk_basis)} if aggregate == "NON_COMPLIANT" and args.risk_basis else {}),
             **(
                 {
                     "applicabilityBasis": [
@@ -3565,6 +3585,19 @@ def build_root_tools(
             *(ref for row in decision["criteria"] for ref in row["references"]),
             *(ref for row in decision.get("applicabilityBasis", []) for ref in row["references"]),
         ]
+        cited_ids = {ref.get("evidenceId") or ref.get("factId") for ref in references_for_review}
+        uncited_risk_ids = sorted({
+            item for dimension in decision.get("riskBasis", {}).values()
+            for item in (*dimension["evidenceIds"], *dimension["factIds"]) if item not in cited_ids
+        })
+        if uncited_risk_ids:
+            return {"ok": False, "code": "RISK_BASIS_UNCITED_REFERENCE", "ids": uncited_risk_ids,
+                    "hint": "risk_basis may cite only IDs already in this decision's references. Resend only risk_basis."}
+        coverage_ids = {row.get("evidenceId") for row in ctx_for_verify.get("evidence") or []
+                        if isinstance(row, dict) and row.get("type") == "SEARCH_COVERAGE"}
+        if any(set(d["evidenceIds"]) <= coverage_ids for d in decision.get("riskBasis", {}).values()):
+            return {"ok": False, "code": "RISK_BASIS_NEEDS_OBSERVED_EVIDENCE",
+                    "hint": "Each risk dimension needs at least one cited item besides search coverage. Resend only risk_basis."}
         if selected_audit:
             # Validate every reference before excerpt reads or legal hydration.
             # An invalid ID never gets silently replaced or treated as evidence.
