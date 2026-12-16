@@ -62,6 +62,36 @@ function applicable(
 }
 
 describe("rule decision outcomes", () => {
+  it("carries a risk basis only on a violation, citing only the decision's own references", () => {
+    const dimension = {
+      level: "HIGH",
+      rationale: "Reachable without the control",
+      factIds: [],
+      evidenceIds: [ID],
+    };
+    const riskBasis = { impact: dimension, exposure: dimension };
+    const violation = applicable(NON_COMPLIANT, [criterion("c1", NOT_MET)]);
+    expect(
+      ruleDecisionSchema.safeParse({ ...violation, riskBasis }).success,
+    ).toBe(true);
+    expect(
+      ruleDecisionSchema.safeParse({
+        ...applicable(COMPLIANT, [criterion("c1", MET)]),
+        riskBasis,
+      }).success,
+    ).toBe(false);
+    const uncited = {
+      ...dimension,
+      evidenceIds: ["00000000-0000-4000-8000-000000000002"],
+    };
+    expect(
+      ruleDecisionSchema.safeParse({
+        ...violation,
+        riskBasis: { impact: uncited, exposure: dimension },
+      }).success,
+    ).toBe(false);
+  });
+
   it("derives compliance from the criteria: a proven violation always wins", () => {
     expect(deriveRuleCompliance([{ outcome: MET }, { outcome: MET }])).toBe(
       COMPLIANT,

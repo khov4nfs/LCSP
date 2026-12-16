@@ -232,9 +232,32 @@ export function rebindDecision(
     reference.type === RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE
       ? { ...reference, evidenceId: evidenceIdMap.get(reference.evidenceId) }
       : reference;
+  /**
+   * Business purpose: Keep a reused violation's risk basis pointing at the same accepted evidence.
+   * Business rules:
+   * - The basis cites only the decision's own references, so their authorized mapping covers it.
+   * Execution flow:
+   * 1. Replace each cited evidence id with its target id.
+   * Failure cases:
+   * - An absent mapping leaves an invalid id that the rebound decision parser rejects.
+   * Side effects:
+   * - Pure transformation of one risk dimension.
+   */
+  const rebindRisk = <T extends { evidenceIds: string[] }>(dimension: T) => ({
+    ...dimension,
+    evidenceIds: dimension.evidenceIds.map((id) => evidenceIdMap.get(id)),
+  });
   const rebound = ruleDecisionSchema.safeParse({
     ...decision,
     ...pins,
+    ...("riskBasis" in decision && decision.riskBasis
+      ? {
+          riskBasis: {
+            impact: rebindRisk(decision.riskBasis.impact),
+            exposure: rebindRisk(decision.riskBasis.exposure),
+          },
+        }
+      : {}),
     references: decision.references.map(rebind),
     criteria: decision.criteria.map((criterion) => ({
       ...criterion,

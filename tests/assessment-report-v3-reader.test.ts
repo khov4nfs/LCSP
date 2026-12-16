@@ -618,3 +618,26 @@ test("LCSP-437: agent reasoning is automatically bound and persists distinct sev
   assert.equal(unsupported.findings[0].status, RISK_ASSESSMENT_STATUSES.UNKNOWN);
   assert.equal(unsupported.findings[0].reviewedBasis, null);
 });
+
+test("LCSP-442: a selected-rule run takes severity from the decision, but never over an explicit risk-phase null", () => {
+  const report = createV3Fixture({ compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT });
+  const rule = report.ruleDetails[0];
+  assert.equal(rule.decision.applicability, "APPLICABLE");
+  const dimension = {
+    level: RISK_DIMENSION_LEVELS.HIGH,
+    rationale: "Synthetic evidence supports the tested dimension.",
+    factIds: [FACT_HUMAN_ID],
+    evidenceIds: [EVIDENCE_REPO_ID, EVIDENCE_HUMAN_ID],
+  };
+  Object.assign(rule.decision, { riskBasis: { impact: dimension, exposure: dimension } });
+  assert.equal(
+    deriveAutomaticReportRiskAssessment(report, []).findings[0].riskLevel,
+    COMPLIANCE_RISK_LEVELS.CRITICAL,
+  );
+  assert.equal(
+    deriveAutomaticReportRiskAssessment(report, [
+      { assessmentRuleId: rule.assessmentRuleId, riskBasis: null },
+    ]).findings[0].riskLevel,
+    null,
+  );
+});

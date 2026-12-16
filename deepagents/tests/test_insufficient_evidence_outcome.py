@@ -607,3 +607,40 @@ def test_selected_submission_derives_omitted_compliance_from_authored_findings(o
     assert decision["compliance"] == expected
     assert [criterion["outcome"] for criterion in decision["criteria"]] == outcomes
     assert decision["legalContextRefs"] == [{"legalContextId": "LR-1"}]
+
+
+def test_a_non_compliant_decision_must_carry_impact_and_exposure() -> None:
+    client = _fake_client()
+    client.context.return_value["auditRequest"] = {
+        "requestId": "audit", "scopeMode": "SELECTED_RULES", "status": "RUNNING", "selectedRuleIds": ["ER-1"],
+    }
+    criterion = _criterion_args(criterion_id="C-1", outcome="NOT_MET")
+    criterion.pop("gap")
+    criterion["references"] = [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}]
+    args = _submit_args(criteria=[criterion], compliance="NON_COMPLIANT", legal_context_ids=[])
+    run = RootRun(client=client, assessment_id="a1", thread_id="t1", execution_id="e1", backend=None)
+    # Metered production runs require the authoritative context; the requirement is bound to that mode.
+    tool = {t.name: t for t in build_root_tools(run, require_authoritative_context=True)}["submit_rule_decision"]
+
+    rejected = json.loads(tool.invoke(args))
+    assert rejected["code"] == "RISK_BASIS_REQUIRED"
+    client.post_decision.assert_not_called()
+
+    dimension = {"level": "MEDIUM", "rationale": "Observed.", "fact_ids": [], "evidence_ids": ["ev-other"]}
+    uncited = json.loads(tool.invoke({**args, "risk_basis": {"impact": dimension, "exposure": dimension}}))
+    assert uncited["code"] == "RISK_BASIS_UNCITED_REFERENCE"
+    assert uncited["ids"] == ["ev-other"]
+
+    dimension = {**dimension, "evidence_ids": ["ev-src"]}
+    risk = {"impact": dimension, "exposure": dimension}
+    accepted = json.loads(tool.invoke({**args, "risk_basis": risk}))
+    assert accepted["ok"] is True, accepted
+    stored = client.post_decision.call_args.args[0]["decision"]["riskBasis"]
+    assert stored["impact"]["level"] == "MEDIUM"
+    assert stored["exposure"]["evidenceIds"] == ["ev-src"]
+
+    client.context.return_value["evidence"].append({"evidenceId": "ev-cov", "type": "SEARCH_COVERAGE", "state": "ACCEPTED"})
+    searched_only = {**dimension, "evidence_ids": ["ev-cov"]}
+    covered = {**args, "criteria": [{**criterion, "references": [*criterion["references"], {"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"}]}]}
+    refused = json.loads(tool.invoke({**covered, "risk_basis": {"impact": searched_only, "exposure": searched_only}}))
+    assert refused["code"] == "RISK_BASIS_NEEDS_OBSERVED_EVIDENCE", refused
