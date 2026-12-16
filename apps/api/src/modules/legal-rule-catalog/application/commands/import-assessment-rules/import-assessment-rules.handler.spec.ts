@@ -39,8 +39,131 @@ describe("ImportAssessmentRulesHandler source status", () => {
       expect.anything(),
       "catalog",
       "cid-1",
-      { allowDraftSource: true },
+      { allowDraftSource: true, includeReferenceContext: false },
     );
+  });
+
+  it("reuses checkToken when selfAttestation is added after a clean dry run without falling back to full validation", async () => {
+    const entries = jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockResolvedValue({
+        catalog: { id: "catalog", revision: 1, legalSourceVersionId: "source" },
+        items: [],
+      });
+    const catalogs = { lock: jest.fn(async () => undefined), entries };
+    const prisma = {
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
+        callback({
+          legalRuleCatalogVersion: {
+            findUnique: jest.fn(async () => ({
+              id: "catalog",
+              revision: 1,
+              legalSourceVersionId: "source",
+            })),
+          },
+        }),
+    };
+    const handler = new ImportAssessmentRulesHandler(
+      prisma as never,
+      catalogs as never,
+    );
+
+    const dryRunResult = await handler.execute(
+      new ImportAssessmentRulesCommand(
+        "catalog",
+        {
+          schemaVersion: 1,
+          dryRun: true,
+          items: [],
+          excludedItems: [],
+        } as never,
+        "admin",
+        "cid-dry-no-attest",
+      ),
+    );
+    expect(entries).toHaveBeenCalledTimes(1);
+
+    const importResult = await handler.execute(
+      new ImportAssessmentRulesCommand(
+        "catalog",
+        {
+          schemaVersion: 1,
+          dryRun: false,
+          checkToken: (dryRunResult as { checkToken?: string }).checkToken,
+          selfAttestation: {
+            confirmsSelfAttestation: true,
+            reason: "Admin ticked confirm after dry-run passed",
+          },
+          items: [],
+          excludedItems: [],
+        } as never,
+        "admin",
+        "cid-write-with-attest",
+      ),
+    );
+    expect(importResult.dryRun).toBe(false);
+    expect(entries).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not reuse checkToken when selfAttestation was used in dryRun and later omitted", async () => {
+    const entries = jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockResolvedValue({
+        catalog: { id: "catalog", revision: 1, legalSourceVersionId: "source" },
+        items: [],
+      });
+    const catalogs = { lock: jest.fn(async () => undefined), entries };
+    const prisma = {
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
+        callback({
+          legalRuleCatalogVersion: {
+            findUnique: jest.fn(async () => ({
+              id: "catalog",
+              revision: 1,
+              legalSourceVersionId: "source",
+            })),
+          },
+        }),
+    };
+    const handler = new ImportAssessmentRulesHandler(
+      prisma as never,
+      catalogs as never,
+    );
+
+    const dryRunResult = await handler.execute(
+      new ImportAssessmentRulesCommand(
+        "catalog",
+        {
+          schemaVersion: 1,
+          dryRun: true,
+          selfAttestation: {
+            confirmsSelfAttestation: true,
+            reason: "Checked with self-attestation",
+          },
+          items: [],
+          excludedItems: [],
+        } as never,
+        "admin",
+        "cid-dry-with-attest",
+      ),
+    );
+    expect(entries).toHaveBeenCalledTimes(1);
+
+    await handler.execute(
+      new ImportAssessmentRulesCommand(
+        "catalog",
+        {
+          schemaVersion: 1,
+          dryRun: false,
+          checkToken: (dryRunResult as { checkToken?: string }).checkToken,
+          items: [],
+          excludedItems: [],
+        } as never,
+        "admin",
+        "cid-write-without-attest",
+      ),
+    );
+    expect(entries).toHaveBeenCalledTimes(2);
   });
 
   it("issues a signed checkToken on dryRun and skips redundant catalog.entries re-checks on confirmed import", async () => {

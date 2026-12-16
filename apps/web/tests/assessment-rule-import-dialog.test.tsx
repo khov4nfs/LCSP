@@ -399,3 +399,95 @@ test("after a clean check, Check button stays disabled, checkToken is forwarded 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("enabling self-attestation after a clean check preserves the check result and clicking Import keeps outcomes visible until settled", async () => {
+  const token = "tok-clean.sig";
+  const writeResolver: { resolve: ((value: Response) => void) | null } = {
+    resolve: null,
+  };
+  const originalFetch = globalThis.fetch;
+  const calls: Array<{ method: string; body: string | null }> = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    const body = typeof init?.body === "string" ? init.body : null;
+    calls.push({ method, body });
+    if (`${method} ${url.split("?")[0]}` === importRoute) {
+      const parsedBody = JSON.parse(body ?? "{}");
+      if (parsedBody.dryRun === true) {
+        return Response.json({
+          ok: true,
+          data: {
+            ...result(true),
+            checkToken: token,
+          },
+        });
+      }
+      return new Promise<Response>((resolve) => {
+        writeResolver.resolve = resolve;
+      });
+    }
+    return Response.json(
+      { ok: false, problem: { code: "NOT_STUBBED", status: 404 } },
+      { status: 404 },
+    );
+  }) as typeof fetch;
+
+  try {
+    renderDialog();
+    await settle();
+    await chooseFiles([
+      { name: "one.import.json", text: JSON.stringify(document_()) },
+    ]);
+
+    const checkButton = () =>
+      byText<HTMLButtonElement>(document.body, "button", "Check (dry run)");
+    const importButton = () =>
+      byText<HTMLButtonElement>(document.body, "button", "Import");
+
+    click(checkButton());
+    await settle();
+    assert.match(document.body.textContent ?? "", /Check passed/);
+    assert.match(document.body.textContent ?? "", /Would record: 0/);
+    assert.equal(importButton()?.disabled, false);
+
+    // Ticking self-attestation after a passing check (false -> true -> false) must preserve the check and avoid re-checking.
+    const attest = document.querySelector<HTMLElement>(
+      "#assessment-rule-import-self-attest",
+    );
+    assert.ok(attest);
+    click(attest);
+    await settle();
+    assert.equal(checkButton()?.disabled, true, "Check remains unnecessary");
+    assert.equal(importButton()?.disabled, false, "Import stays unlocked");
+    assert.match(document.body.textContent ?? "", /Check passed/);
+
+    click(attest);
+    await settle();
+    assert.equal(checkButton()?.disabled, true, "Check stays disabled when returning to false");
+    assert.equal(importButton()?.disabled, false, "Import stays unlocked when returning to false");
+
+    // Clicking Import twice synchronously while in-flight must fire once and preserve dry-run outcomes.
+    const activeImportBtn = importButton();
+    assert.ok(activeImportBtn);
+    click(activeImportBtn);
+    click(activeImportBtn);
+    await settle();
+    assert.doesNotMatch(
+      document.body.textContent ?? "",
+      /Ready to check/,
+      "in-flight Import must not wipe verified dry-run outcomes",
+    );
+    assert.ok(writeResolver.resolve);
+    writeResolver.resolve(Response.json({ ok: true, data: result(false) }));
+    await settle();
+
+    const writeCalls = calls.filter(
+      (c) => JSON.parse(c.body ?? "{}").dryRun === false,
+    );
+    assert.equal(writeCalls.length, 1);
+    assert.equal(JSON.parse(writeCalls[0].body ?? "{}").checkToken, token);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
