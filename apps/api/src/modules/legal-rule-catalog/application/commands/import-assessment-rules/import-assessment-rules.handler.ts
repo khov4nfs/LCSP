@@ -59,9 +59,12 @@ import type {
 } from "@lcsp/contracts/legal-rule-catalog";
 
 // Why: Preparation already accepts a DRAFT Legal Source Version, so a prepared result imported from a file must reach the same catalogs.
-// How: Entry lookup and source hydration share one option object instead of each repeating the draft allowance.
+// How: Entry lookup and source hydration share one option object instead of each repeating the draft allowance, and opt out of catalog-wide reference graphs that import never inspects.
 // Invariant: Only the import path to prepared revisions widens; activation of a Rule Set keeps its own source-status checks.
-const IMPORT_SOURCE_OPTIONS = { allowDraftSource: true } as const;
+const IMPORT_SOURCE_OPTIONS = {
+  allowDraftSource: true,
+  includeReferenceContext: false,
+} as const;
 
 const ALLOWED_IMPORT_SOURCE_STATUSES: readonly LegalSourceLifecycleStatus[] = [
   LegalSourceLifecycleStatus.ACTIVE,
@@ -94,6 +97,8 @@ interface VerifiedImportCheck {
   indexId: string | null;
   indexContentHash: string | null;
   requestDigest: string;
+  baseRequestDigest: string;
+  selfAttestedDuringCheck: boolean;
   expiresAt: number;
   requiredScopeKeys: string[];
   selfAttestEntries: VerifiedSelfAttestEntry[];
@@ -144,6 +149,29 @@ function importCheckSecret(): string | Buffer {
  */
 function importRequestDigest(request: AssessmentRuleImportRequest): string {
   const { dryRun: _dryRun, checkToken: _checkToken, ...rest } = request;
+  return sha256Hex(canonicalJson(rest));
+}
+
+/**
+ * Business purpose: Compute a digest of the import payload excluding self-attestation metadata so adding self-attestation after an independently approved dry-run can still reuse the verified check.
+ * Business rules:
+ * - Only valid when the prior dry-run already proved every rule had existing scope authorization (`selfAttestEntries.length === 0 && !selfAttestedDuringCheck`).
+ * - Withdrawing self-attestation (`true -> false`) never matches via this digest.
+ * Execution flow:
+ * 1. Strip `dryRun`, `checkToken`, and `selfAttestation` from the request.
+ * 2. Hash the canonical JSON representation with SHA-256.
+ * Failure cases:
+ * - Pure deterministic hash; never throws on schema-validated requests.
+ * Side effects:
+ * - Pure computation; no persistence or I/O.
+ */
+function importBaseRequestDigest(request: AssessmentRuleImportRequest): string {
+  const {
+    dryRun: _dryRun,
+    checkToken: _checkToken,
+    selfAttestation: _selfAttestation,
+    ...rest
+  } = request;
   return sha256Hex(canonicalJson(rest));
 }
 
@@ -222,6 +250,7 @@ function resolveVerifiedImportCheck(
   actor: string,
   catalogId: string,
   requestDigest: string,
+  baseRequestDigest: string,
 ): VerifiedImportCheck | null {
   if (!token) return null;
   const dot = token.indexOf(".");
@@ -234,10 +263,18 @@ function resolveVerifiedImportCheck(
     verifiedImportChecks.delete(checkId);
     return null;
   }
+  const matchesExactRequest = entry.requestDigest === requestDigest;
+  // Why: If dry-run already verified every rule had existing scope approvals without self-attestation,
+  // checking "selfAttest" afterward cannot invalidate those existing approvals.
+  // How: Allow matching baseRequestDigest only when dryRun did not use or queue self-attestation.
+  const matchesAddedSelfAttest =
+    !entry.selfAttestedDuringCheck &&
+    entry.selfAttestEntries.length === 0 &&
+    entry.baseRequestDigest === baseRequestDigest;
   if (
     entry.actor !== actor ||
     entry.catalogId !== catalogId ||
-    entry.requestDigest !== requestDigest
+    (!matchesExactRequest && !matchesAddedSelfAttest)
   ) {
     return null;
   }
@@ -317,12 +354,14 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
       catalogFailure(E.INVALID, cid, 422);
     const selfAttestation = request.selfAttestation;
     const requestDigest = importRequestDigest(request);
+    const baseRequestDigest = importBaseRequestDigest(request);
     const verifiedCheck = !request.dryRun
       ? resolveVerifiedImportCheck(
           request.checkToken,
           actor,
           catalogId,
           requestDigest,
+          baseRequestDigest,
         )
       : null;
     return this.prisma.$transaction(
@@ -569,17 +608,57 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
         ];
         if (request.dryRun) {
           // Preview only: report what an import would record, using reads alone.
+          // Batch lookup existing artifacts & latest results to avoid N+1 per-rule roundtrips on large files.
+          const dryRunRuleIds = [...new Set(recorded.map(({ input }) => input.ruleId))];
+          const dryRunArtifactsByRuleId = new Map<string, { id: string }>();
+          const dryRunLatestByArtifactId = new Map<
+            string,
+            Awaited<ReturnType<typeof tx.preparationRuleResult.findFirst>> & {
+              preparationRun: { executionState: A };
+            }
+          >();
+          const canBatchDryRunReads =
+            dryRunRuleIds.length > 0 &&
+            typeof tx.preparationRule?.findMany === "function" &&
+            typeof tx.preparationRuleResult?.findMany === "function";
+          if (canBatchDryRunReads) {
+            const artifacts = await tx.preparationRule.findMany({
+              where: { legalRuleId: { in: dryRunRuleIds } },
+              select: { id: true, legalRuleId: true },
+            });
+            for (const artifact of artifacts) {
+              dryRunArtifactsByRuleId.set(artifact.legalRuleId, {
+                id: artifact.id,
+              });
+            }
+            const artifactIds = artifacts.map((a) => a.id);
+            if (artifactIds.length > 0) {
+              const latestRows = await tx.preparationRuleResult.findMany({
+                where: { preparationRuleId: { in: artifactIds } },
+                orderBy: [{ preparationRuleId: "asc" }, { revision: "desc" }],
+                distinct: ["preparationRuleId"],
+                include: { preparationRun: true },
+              });
+              for (const row of latestRows) {
+                dryRunLatestByArtifactId.set(row.preparationRuleId, row);
+              }
+            }
+          }
           const preview: AssessmentRuleImportResult["imported"] = [];
           for (const { input, output } of recorded) {
-            const artifact = await tx.preparationRule.findUnique({
-              where: { legalRuleId: input.ruleId },
-            });
+            const artifact = canBatchDryRunReads
+              ? (dryRunArtifactsByRuleId.get(input.ruleId) ?? null)
+              : await tx.preparationRule.findUnique({
+                  where: { legalRuleId: input.ruleId },
+                });
             const last = artifact
-              ? await tx.preparationRuleResult.findFirst({
-                  where: { preparationRuleId: artifact.id },
-                  orderBy: { revision: "desc" },
-                  include: { preparationRun: true },
-                })
+              ? canBatchDryRunReads
+                ? (dryRunLatestByArtifactId.get(artifact.id) ?? null)
+                : await tx.preparationRuleResult.findFirst({
+                    where: { preparationRuleId: artifact.id },
+                    orderBy: { revision: "desc" },
+                    include: { preparationRun: true },
+                  })
               : null;
             if (
               last &&
@@ -642,6 +721,8 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             indexId: primaryInput?.indexId ?? null,
             indexContentHash: primaryInput?.indexContentHash ?? null,
             requestDigest,
+            baseRequestDigest,
+            selfAttestedDuringCheck: Boolean(selfAttestation),
             expiresAt: Date.now() + CHECK_TOKEN_TTL_MS,
             requiredScopeKeys: [
               ...requiredScopeKeys,
@@ -815,47 +896,55 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             row.state !== PreparationScopeReviewState.APPROVED,
         );
         if (hasProtectedHistory) return null;
-        for (const entry of verifiedCheck.selfAttestEntries) {
-          if (
-            existingScopeKeys.has(entry.scopeKey) ||
-            existingScopeKeys.has(
+        // Skip entries whose identical SELF_ATTESTED + APPROVED row already exists rather than discarding the fast path.
+        const entriesToCreate = verifiedCheck.selfAttestEntries.filter(
+          (entry) =>
+            !existingScopeKeys.has(entry.scopeKey) &&
+            !existingScopeKeys.has(
               selectedScopeKey(entry.input, entry.output, 1),
-            )
-          ) {
-            return null;
+            ),
+        );
+        if (entriesToCreate.length > 0) {
+          const now = new Date();
+          const createRows = entriesToCreate.map((entry) => ({
+            scopeKey: entry.scopeKey,
+            legalSourceVersionId: catalog.legalSourceVersionId,
+            catalogId: catalog.id,
+            ruleId: entry.ruleId,
+            state: PreparationScopeReviewState.APPROVED,
+            attestation: PreparationScopeAttestation.SELF_ATTESTED,
+            output: entry.output,
+            decisions: entry.decisions,
+            decisionDigest: entry.decisionDigest,
+            submittedBy: actor,
+            approvedBy: actor,
+            approvedAt: now,
+          }));
+          if (typeof tx.selectedRuleScopeAuthorization?.createMany === "function") {
+            await tx.selectedRuleScopeAuthorization.createMany({
+              data: createRows,
+              skipDuplicates: true,
+            });
+          } else {
+            for (const row of createRows) {
+              await tx.selectedRuleScopeAuthorization.create({ data: row });
+            }
           }
-        }
-        const now = new Date();
-        for (const entry of verifiedCheck.selfAttestEntries) {
-          await tx.selectedRuleScopeAuthorization.create({
-            data: {
-              scopeKey: entry.scopeKey,
-              legalSourceVersionId: catalog.legalSourceVersionId,
-              catalogId: catalog.id,
-              ruleId: entry.ruleId,
-              state: PreparationScopeReviewState.APPROVED,
-              attestation: PreparationScopeAttestation.SELF_ATTESTED,
-              output: entry.output,
-              decisions: entry.decisions,
-              decisionDigest: entry.decisionDigest,
-              submittedBy: actor,
-              approvedBy: actor,
-              approvedAt: now,
-            },
-          });
-          await this.catalogs.record(
-            tx,
-            EVENTS.SCOPE_AUTHORIZATION_SELF_ATTESTED,
-            entry.scopeKey,
-            actor,
-            cid,
-            {
-              scopeAuthorizationId: entry.scopeKey,
-              ruleId: entry.ruleId,
-              decisionDigest: entry.decisionDigest,
-              reason: request.selfAttestation.reason,
-            },
-          );
+          for (const entry of entriesToCreate) {
+            await this.catalogs.record(
+              tx,
+              EVENTS.SCOPE_AUTHORIZATION_SELF_ATTESTED,
+              entry.scopeKey,
+              actor,
+              cid,
+              {
+                scopeAuthorizationId: entry.scopeKey,
+                ruleId: entry.ruleId,
+                decisionDigest: entry.decisionDigest,
+                reason: request.selfAttestation.reason,
+              },
+            );
+          }
         }
       }
     }
@@ -928,13 +1017,32 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
     // How: Upsert preparation rule artifacts, sort their IDs alphabetically, and lock via a single ordered SELECT ... FOR UPDATE.
     // Invariant: Row lock ordering is strictly deterministic regardless of the order of items in the import payload.
     const importArtifactMap = new Map<string, { id: string }>();
-    for (const { input } of recorded) {
-      const artifact = await tx.preparationRule.upsert({
-        where: { legalRuleId: input.ruleId },
-        create: { legalRuleId: input.ruleId },
-        update: {},
+    if (
+      recorded.length > 0 &&
+      typeof tx.preparationRule?.createMany === "function" &&
+      typeof tx.preparationRule?.findMany === "function"
+    ) {
+      const ruleIds = [...new Set(recorded.map(({ input }) => input.ruleId))];
+      await tx.preparationRule.createMany({
+        data: ruleIds.map((legalRuleId) => ({ legalRuleId })),
+        skipDuplicates: true,
       });
-      importArtifactMap.set(input.ruleId, artifact);
+      const artifacts = await tx.preparationRule.findMany({
+        where: { legalRuleId: { in: ruleIds } },
+        select: { id: true, legalRuleId: true },
+      });
+      for (const artifact of artifacts) {
+        importArtifactMap.set(artifact.legalRuleId, { id: artifact.id });
+      }
+    } else {
+      for (const { input } of recorded) {
+        const artifact = await tx.preparationRule.upsert({
+          where: { legalRuleId: input.ruleId },
+          create: { legalRuleId: input.ruleId },
+          update: {},
+        });
+        importArtifactMap.set(input.ruleId, artifact);
+      }
     }
     const sortedImportArtifactIds = [
       ...new Set([...importArtifactMap.values()].map((a) => a.id)),

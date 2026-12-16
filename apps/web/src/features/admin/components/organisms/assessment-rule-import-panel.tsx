@@ -115,7 +115,9 @@ export function AssessmentRuleImportPanel({
     Record<number, AssessmentRuleImportOutcome>
   >({});
   const [checkedSnapshot, setCheckedSnapshot] = useState<{
-    key: string;
+    inputKey: string;
+    selfAttest: boolean;
+    selfAttestReason: string;
     catalogRevision: number;
     checkTokens: Record<number, string>;
   } | null>(null);
@@ -128,6 +130,9 @@ export function AssessmentRuleImportPanel({
   const [activationResult, setActivationResult] =
     useState<LegalRuleActivationResult | null>(null);
   const chooseSequenceRef = useRef(0);
+  // Synchronous re-entrancy guard prevents double-clicks or rapid Enter presses in the same render tick
+  // from firing duplicate check/import requests before `busy` React state flips.
+  const runInFlightRef = useRef(false);
   // The preview is requested only while the confirm step is open on a pinned snapshot, so cancelling
   // the review (which keeps the snapshot in memory) stops asking the server about it.
   const removalGuard = useActivationRemovalGuard(
@@ -150,24 +155,19 @@ export function AssessmentRuleImportPanel({
     [documents, catalogId, catalogRevision],
   );
 
-  const checkSnapshotKey = useMemo(
+  // Bind file/catalog/source identity separately from self-attestation so adding self-attestation after
+  // an independently approved check does not force re-running dry-run verification.
+  const checkInputKey = useMemo(
     () =>
       buildImportCheckSnapshotKey({
         catalogId,
         catalogRevision,
         legalSourceVersionId,
         documents: documents ?? [],
-        selfAttest,
-        selfAttestReason: selfAttestReason ?? "",
+        selfAttest: false,
+        selfAttestReason: "",
       }),
-    [
-      catalogId,
-      catalogRevision,
-      legalSourceVersionId,
-      documents,
-      selfAttest,
-      selfAttestReason,
-    ],
+    [catalogId, catalogRevision, legalSourceVersionId, documents],
   );
 
   const provenanceState = useMemo(() => {
@@ -187,14 +187,21 @@ export function AssessmentRuleImportPanel({
   }, [parsed]);
 
   const allReady = parsed.length > 0 && parsed.every((item) => item.ok);
-  const isCheckFresh =
-    stage === STAGES.CHECKED &&
+  const hasSameCheckInputs =
+    checkedSnapshot !== null && checkedSnapshot.inputKey === checkInputKey;
+  // Adding self-attestation (false -> true) after a passing check preserves check validity, whereas
+  // withdrawing self-attestation (true -> false) or changing the reason requires a fresh check.
+  const attestationSatisfiesCheck =
     checkedSnapshot !== null &&
-    checkedSnapshot.key === checkSnapshotKey;
+    (!checkedSnapshot.selfAttest ||
+      (selfAttest &&
+        (selfAttestReason ?? "").trim() === checkedSnapshot.selfAttestReason));
+  const isCheckFresh =
+    stage === STAGES.CHECKED && hasSameCheckInputs && attestationSatisfiesCheck;
   const isCheckStale =
     stage === STAGES.CHECKED &&
     checkedSnapshot !== null &&
-    checkedSnapshot.key !== checkSnapshotKey;
+    (!hasSameCheckInputs || !attestationSatisfiesCheck);
 
   const busy =
     stage === STAGES.CHECKING ||
@@ -292,7 +299,7 @@ export function AssessmentRuleImportPanel({
    * - `dryRun: true` requires no prior check and binds `checkedSnapshot` when every document passes.
    * - `dryRun: false` requires fresh `checkedSnapshot`, tracks sequential `runningRevision` across multi-file writes, and transitions to `PARTIAL` when earlier files persisted before a subsequent error.
    * Execution flow:
-   * 1. Enter `CHECKING` or `IMPORTING` and clear prior outcomes/selections.
+   * 1. Enter `CHECKING` (clearing prior outcomes) or `IMPORTING` (preserving dry-run outcomes while updating each row).
    * 2. Submit each ready document sequentially with explicit attestation and live revision guard.
    * 3. Transition to `CHECKED`, `DONE`, `PARTIAL`, or `IDLE` faithfully matching server persistence.
    * Failure cases:
@@ -301,88 +308,109 @@ export function AssessmentRuleImportPanel({
    * - Dry-run writes nothing; write mode commits prepared rule revisions sequentially per document.
    */
   async function run(dryRun: boolean) {
-    // Never repeat dry-run checking once the current snapshot has already passed check.
+    // Never repeat dry-run checking once the current snapshot has already passed check, and never allow
+    // synchronous double-trigger before React commits `busy`.
+    if (runInFlightRef.current) return;
     if (dryRun && isCheckFresh) return;
     if (!dryRun && (!isCheckFresh || !checkedSnapshot)) return;
-    setStage(dryRun ? STAGES.CHECKING : STAGES.IMPORTING);
-    const next: Record<number, AssessmentRuleImportOutcome> = {};
-    const checkTokens: Record<number, string> = {};
-    setOutcomes({});
-    setSelectedRuleIds(new Set());
-    setCommittedCount(0);
-    setActivationSnapshot(null);
-    setActivationResult(null);
-    removalGuard.resetAcknowledgement();
-    let failed = false;
-    let committedDocs = 0;
-    let runningRevision = checkedSnapshot?.catalogRevision ?? catalogRevision;
-
-    for (const [index, item] of parsed.entries()) {
-      if (!item.ok) continue;
-      if (
-        !dryRun &&
-        item.request.expectedCatalogRevision !== undefined &&
-        item.request.expectedCatalogRevision !== runningRevision
-      ) {
-        failed = true;
-        next[index] = {
-          kind: "ERROR",
-          message: t(ISSUES.STALE_REVISION),
-        };
-        setOutcomes({ ...next });
-        break;
+    runInFlightRef.current = true;
+    try {
+      setStage(dryRun ? STAGES.CHECKING : STAGES.IMPORTING);
+      const next: Record<number, AssessmentRuleImportOutcome> = dryRun
+        ? {}
+        : { ...outcomes };
+      const checkTokens: Record<number, string> = {};
+      // Keep prior dry-run outcomes visible during write mode so rows transition directly to persisted status.
+      if (dryRun) {
+        setOutcomes({});
       }
-      try {
-        const checkToken = !dryRun
-          ? checkedSnapshot?.checkTokens[index]
-          : undefined;
-        const result = await importer.mutateAsync({
-          ...withSelfAttestation(item.request, form.getValues()),
-          dryRun,
-          // Forward the server-signed dry-run receipt so the backend skips redundant rule checks.
-          ...(checkToken ? { checkToken } : {}),
-        });
-        next[index] = { kind: "RESULT", result };
-        if (dryRun && result.checkToken) {
-          checkTokens[index] = result.checkToken;
-        }
-        if (!dryRun) {
-          runningRevision = result.catalogRevision;
-          committedDocs += 1;
-          setCommittedCount(committedDocs);
-        }
-      } catch (error: unknown) {
-        failed = true;
-        next[index] = {
-          kind: "ERROR",
-          message: assessmentRuleImportErrorMessage(error),
-        };
-        if (!dryRun) {
+      setSelectedRuleIds(new Set());
+      setCommittedCount(0);
+      setActivationSnapshot(null);
+      setActivationResult(null);
+      removalGuard.resetAcknowledgement();
+      let failed = false;
+      let committedDocs = 0;
+      let runningRevision = checkedSnapshot?.catalogRevision ?? catalogRevision;
+
+      for (const [index, item] of parsed.entries()) {
+        if (!item.ok) continue;
+        if (
+          !dryRun &&
+          item.request.expectedCatalogRevision !== undefined &&
+          item.request.expectedCatalogRevision !== runningRevision
+        ) {
+          failed = true;
+          next[index] = {
+            kind: "ERROR",
+            message: t(ISSUES.STALE_REVISION),
+          };
           setOutcomes({ ...next });
           break;
         }
+        try {
+          const checkToken = !dryRun
+            ? checkedSnapshot?.checkTokens[index]
+            : undefined;
+          const result = await importer.mutateAsync({
+            ...withSelfAttestation(item.request, form.getValues()),
+            dryRun,
+            // Forward the server-signed dry-run receipt so the backend skips redundant rule checks.
+            ...(checkToken ? { checkToken } : {}),
+          });
+          next[index] = { kind: "RESULT", result };
+          if (dryRun && result.checkToken) {
+            checkTokens[index] = result.checkToken;
+          }
+          if (!dryRun) {
+            runningRevision = result.catalogRevision;
+            committedDocs += 1;
+            setCommittedCount(committedDocs);
+          }
+        } catch (error: unknown) {
+          failed = true;
+          next[index] = {
+            kind: "ERROR",
+            message: assessmentRuleImportErrorMessage(error),
+          };
+          if (!dryRun) {
+            setOutcomes({ ...next });
+            break;
+          }
+        }
+        setOutcomes({ ...next });
       }
-      setOutcomes({ ...next });
-    }
 
-    if (dryRun) {
-      setCheckedSnapshot(
-        failed ? null : { key: checkSnapshotKey, catalogRevision, checkTokens },
-      );
-      setStage(failed ? STAGES.IDLE : STAGES.CHECKED);
-      return;
-    }
+      if (dryRun) {
+        const values = form.getValues();
+        setCheckedSnapshot(
+          failed
+            ? null
+            : {
+                inputKey: checkInputKey,
+                selfAttest: values.selfAttest,
+                selfAttestReason: (values.selfAttestReason ?? "").trim(),
+                catalogRevision,
+                checkTokens,
+              },
+        );
+        setStage(failed ? STAGES.IDLE : STAGES.CHECKED);
+        return;
+      }
 
-    if (committedDocs > 0) {
-      await queryClient.invalidateQueries({ queryKey: legalRuleCatalogKey });
-    }
+      if (committedDocs > 0) {
+        await queryClient.invalidateQueries({ queryKey: legalRuleCatalogKey });
+      }
 
-    if (failed) {
-      setCheckedSnapshot(null);
-      setStage(committedDocs > 0 ? STAGES.PARTIAL : STAGES.IDLE);
-      return;
+      if (failed) {
+        setCheckedSnapshot(null);
+        setStage(committedDocs > 0 ? STAGES.PARTIAL : STAGES.IDLE);
+        return;
+      }
+      setStage(STAGES.DONE);
+    } finally {
+      runInFlightRef.current = false;
     }
-    setStage(STAGES.DONE);
   }
 
   /**
@@ -527,13 +555,15 @@ export function AssessmentRuleImportPanel({
     <FormProvider {...form}>
       <form
         className="min-w-0 space-y-5 p-6"
-        onSubmit={form.handleSubmit(() => {
-          // Only run dry-run check when not already freshly checked in IDLE/stale CHECKED state.
-          if (busy || isCheckFresh || (stage !== STAGES.IDLE && stage !== STAGES.CHECKED)) {
-            return;
-          }
-          void run(true);
-        })}
+        onSubmit={(event) =>
+          void form.handleSubmit(() => {
+            // Only run dry-run check when not already freshly checked in IDLE/stale CHECKED state.
+            if (busy || isCheckFresh || (stage !== STAGES.IDLE && stage !== STAGES.CHECKED)) {
+              return;
+            }
+            void run(true);
+          })(event)
+        }
         data-component="AssessmentRuleImportPanel"
       >
         {provenanceState !== LEGAL_PROVENANCE_STATES.UNKNOWN ? (
@@ -604,9 +634,21 @@ export function AssessmentRuleImportPanel({
                     busy || stage === STAGES.DONE || stage === STAGES.PARTIAL
                   }
                   onCheckedChange={(checked) => {
-                    form.setValue("selfAttest", checked === true, {
+                    const nextSelfAttest = checked === true;
+                    form.setValue("selfAttest", nextSelfAttest, {
                       shouldValidate: true,
                     });
+                    // Keep an already-passed check intact when the check did not rely on self-attestation
+                    // (`!checkedSnapshot.selfAttest`), or while self-attestation stays enabled (`nextSelfAttest`);
+                    // only invalidate when withdrawing a required self-attestation or resetting an earlier failure.
+                    if (
+                      stage === STAGES.CHECKED &&
+                      checkedSnapshot !== null &&
+                      checkedSnapshot.inputKey === checkInputKey &&
+                      (!checkedSnapshot.selfAttest || nextSelfAttest)
+                    ) {
+                      return;
+                    }
                     invalidateCheck();
                   }}
                 />
