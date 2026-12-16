@@ -1062,8 +1062,11 @@ class SubmitDecisionArgs(_Args):
             "Required when the outcome is NON_COMPLIANT, omitted otherwise. Judge impact and exposure separately "
             "(LOW, MEDIUM, HIGH), each with a rationale and evidence_ids/fact_ids already cited in this decision. "
             "Impact: LOW localized/reversible, MEDIUM material but bounded, HIGH serious harm to rights, safety or "
-            "security. Exposure: LOW constrained reachability, MEDIUM bounded population or recurring path, HIGH "
-            "extensive or broad path. Never ask the customer to rate risk; never submit a final severity."
+            "security. Exposure: LOW verified constrained reachability, MEDIUM a default-reachable or recurring "
+            "path, HIGH only when accepted evidence or a confirmed fact shows the affected service is publicly "
+            "reachable or used at scale. Code capability does not prove deployment; an unverified protection or "
+            "external control is a limit in the rationale. Never ask the customer to rate risk; never submit a "
+            "final severity."
         ),
     )
 
