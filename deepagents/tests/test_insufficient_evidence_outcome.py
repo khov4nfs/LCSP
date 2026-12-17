@@ -558,11 +558,15 @@ def test_both_root_prompts_teach_abstention_as_the_auditors_own_conclusion(promp
         "Root's pre-submit check", "strongest cited counterevidence",
         "If the missing fact turned out favorably",
         "Research goals guide discovery",
+        "If confirmed:", "If ruled out:",
+        "same-audit evidence accepted for another rule",
     )),
     ("vi", (
         "Root tự kiểm tra trước khi nộp", "bằng chứng trái chiều mạnh nhất đã trích dẫn",
         "Nếu dữ kiện còn thiếu được xác nhận theo hướng có lợi",
         "Mục tiêu điều tra định hướng tìm kiếm",
+        "Nếu được xác nhận:", "Nếu bị bác bỏ:",
+        "bằng chứng đã được chấp nhận ở quy tắc khác trong cùng lượt đánh giá",
     )),
 ], ids=["en", "vi"])
 def test_root_reviews_its_own_criterion_verdict_in_investigation_and_recovery(language, clauses):
