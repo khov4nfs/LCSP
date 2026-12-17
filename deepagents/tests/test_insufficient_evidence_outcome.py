@@ -632,6 +632,17 @@ def test_a_non_compliant_decision_must_carry_impact_and_exposure() -> None:
     assert uncited["ids"] == ["ev-other"]
 
     dimension = {**dimension, "evidence_ids": ["ev-src"]}
+    unproven = {**dimension, "level": "HIGH"}
+    refused = json.loads(tool.invoke({**args, "risk_basis": {"impact": dimension, "exposure": unproven}}))
+    assert refused["code"] == "RISK_HIGH_EXPOSURE_NEEDS_DEPLOYMENT_FACT", refused
+
+    client.context.return_value["facts"] = [{"factId": "f-code", "kind": "FACT", "state": "ACCEPTED",
+                                             "authority": "EVIDENCE_CITED", "statement": "Auth is off by default."}]
+    from_code = {**args, "criteria": [{**criterion, "references": [*criterion["references"], {"type": "CONFIRMED_FACT", "id": "f-code"}]}]}
+    refused = json.loads(tool.invoke({**from_code, "risk_basis": {"impact": dimension, "exposure": {**unproven, "fact_ids": ["f-code"]}}}))
+    assert refused["code"] == "RISK_HIGH_EXPOSURE_NEEDS_DEPLOYMENT_FACT", refused
+    client.context.return_value["facts"] = []
+
     risk = {"impact": dimension, "exposure": dimension}
     accepted = json.loads(tool.invoke({**args, "risk_basis": risk}))
     assert accepted["ok"] is True, accepted
@@ -650,5 +661,5 @@ def test_exposure_is_not_rated_high_from_code_capability_alone() -> None:
     from assessment_root.tools import SubmitDecisionArgs
 
     description = SubmitDecisionArgs.model_fields["risk_basis"].description
-    assert "HIGH only when accepted evidence or a confirmed fact shows" in description
+    assert "HIGH only when a HUMAN_PROVIDED fact cited in fact_ids shows" in description
     assert "Code capability does not prove deployment" in description

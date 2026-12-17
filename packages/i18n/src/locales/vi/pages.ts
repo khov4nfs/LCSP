@@ -1366,7 +1366,7 @@ export const viPages = {
         highestKnown: "Rủi ro cao nhất đã xác định",
         findingLevel: "Rủi ro của phát hiện",
         impact: "Tác động",
-        exposure: "Mức độ phơi nhiễm",
+        exposure: "Khả năng xảy ra",
         levels: {
           LOW: "Thấp",
           MEDIUM: "Trung bình",
@@ -1374,21 +1374,21 @@ export const viPages = {
           CRITICAL: "Nghiêm trọng",
         },
         legalBasis: "Căn cứ rủi ro",
-        rubricTitle: "Ma trận rủi ro tuân thủ (Phơi nhiễm × Tác động)",
+        rubricTitle: "Ma trận rủi ro tuân thủ (Khả năng xảy ra × Tác động)",
         rubricIntro:
-          "Đối chiếu các rủi ro đã đánh giá theo hàng Phơi nhiễm và cột Tác động dựa trên bằng chứng kiểm chứng.",
-        rubricExposure: "Phơi nhiễm",
+          "Đối chiếu các rủi ro đã đánh giá theo hàng Khả năng xảy ra và cột Tác động dựa trên bằng chứng kiểm chứng.",
+        rubricExposure: "Khả năng xảy ra",
         rubricImpact: "Tác động",
         rubricDimensions: { LOW: "Thấp", MEDIUM: "Trung bình", HIGH: "Cao" },
         rubricUnassessedNote:
-          "Các nhận định chưa đủ căn cứ Tác động và Phơi nhiễm được hiển thị ở bảng danh sách rủi ro phía trên với trạng thái Chưa đánh giá / Chưa đủ chứng cứ.",
+          "Các nhận định chưa đủ căn cứ Tác động và Khả năng xảy ra được hiển thị ở bảng danh sách rủi ro phía trên với trạng thái Chưa đánh giá / Chưa đủ chứng cứ.",
         findingsTableTitle: "Danh sách rủi ro theo từng nhận định",
         findingsTableIntro:
-          "Trình bày rõ từng rủi ro là gì, mức độ Tác động, Phơi nhiễm và mức độ rủi ro tương ứng trong phiên đánh giá.",
+          "Trình bày rõ từng rủi ro là gì, mức độ Tác động, Khả năng xảy ra và mức độ rủi ro tương ứng trong phiên đánh giá.",
         findingsColumnCode: "Mã",
         findingsColumnRisk: "Vấn đề tuân thủ",
         findingsColumnImpact: "Tác động",
-        findingsColumnExposure: "Phơi nhiễm",
+        findingsColumnExposure: "Khả năng xảy ra",
         findingsColumnLevel: "Mức độ rủi ro",
         findingsEmpty:
           "Chưa ghi nhận phát hiện rủi ro nào trong phiên đánh giá này.",
