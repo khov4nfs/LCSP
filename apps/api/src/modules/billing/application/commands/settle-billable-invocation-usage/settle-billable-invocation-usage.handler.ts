@@ -134,7 +134,11 @@ function isConfirmedNoUsageRejection(
     payload.finishReason === PROVIDER_REJECTION_REASONS.firstOutputTimeout;
   return (
     payload.providerCompletionState === PROVIDER_COMPLETION_STATES.FAILED &&
-    (isQuota || isCredentialRejection || isModelUnavailable || isRateLimited || isSilentTimeout) &&
+    (isQuota ||
+      isCredentialRejection ||
+      isModelUnavailable ||
+      isRateLimited ||
+      isSilentTimeout) &&
     !payload.workerClaimedPreSocketError &&
     payload.workerClaimFailureCategory === undefined &&
     payload.workerClaimTimestamp === undefined &&
