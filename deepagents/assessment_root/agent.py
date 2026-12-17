@@ -39,6 +39,7 @@ from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
 from assessment_root.tool_contracts import describe_tool
 from assessment_root.tools import RootRun, build_root_tools
+from middleware.short_ids import ShortIdMiddleware
 from middleware.working_context_policy import stamp_authoritative_tool_result
 from rule_set_preparation.agent import _lookup_profile_key, _without_general_purpose_subagent
 from orchestration.graph_execution import agent_graph_config
@@ -777,7 +778,9 @@ def create_assessment_root_agent(
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language,
                                 "pins": run.pins or {"assessmentId": run.assessment_id}, "skill_names": ASSESSMENT_SKILLS, "selected_skills": run.used_skill_hashes},
                             receipt_sink=lambda manifest: setattr(run, "prompt_manifest", manifest),
-                            presentation_context=lambda: {"response_language": run.response_language, "assessment_id": run.assessment_id})],
+                            presentation_context=lambda: {"response_language": run.response_language, "assessment_id": run.assessment_id}),
+                        # Innermost: only the model sees the short IDs.
+                        ShortIdMiddleware()],
             context_schema=LCSPRunContext,
             checkpointer=checkpointer,
             store=store,
