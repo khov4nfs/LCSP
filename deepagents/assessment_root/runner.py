@@ -654,6 +654,10 @@ def run_assessment_root(
             middleware=[RootRuntimeControl(client, run.execution_id, run=run)],
             # Preserve the evaluation arm across construction/recovery; no customer-facing toggle.
             delegation_enabled=delegation_enabled,
+            # One extra governed call per rule that rests on absence (MET or NOT_DETERMINED), never for a proven violation.
+            # Only the production-resolved model reviews; an injected (scripted or probe) model keeps its exact call sequence.
+            semantic_verification=model is None,
+            semantic_review_unsettled_only=True,
         )
         # Checkpoint metadata is a historical observation, not an authorization pin.
         # Root construction and inference use this same cached/context-scoped bundle.

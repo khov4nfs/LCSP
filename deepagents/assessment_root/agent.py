@@ -15,7 +15,7 @@ from threading import BoundedSemaphore, RLock
 import json
 import os
 from types import SimpleNamespace
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 from deepagents import create_deep_agent
 from deepagents.backends import CompositeBackend
@@ -570,6 +570,50 @@ def _graph_tools(locale: str = "en") -> list[Any]:
     ]
 
 
+def _unsettled_only(judge: Callable[[dict[str, Any]], dict[str, Any]]) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    """Business purpose: Spend the independent review only on verdicts that rest on absence, where a wrong call hides a violation.
+
+    Business rules:
+    - A proposal with a NOT_DETERMINED criterion, or whose criteria are all MET, is reviewed: those verdicts say "no violation proven", and the reviewer checks the criterion's connectives and the required parts the repository itself lacks.
+    - A proposal that already carries a NOT_MET criterion, or has no criterion outcomes to read, is accepted without a model call; the existing deterministic checks still apply to it.
+
+    Execution flow:
+    1. Read the proposed criterion outcomes from the review packet.
+    2. Return ENTAILS without a model call when the proposal is settled by a violation.
+    3. Otherwise delegate to the governed review.
+
+    Failure cases:
+    - Review failures of the wrapped judge propagate unchanged; no verdict is fabricated.
+
+    Side effects:
+    - May perform the wrapped judge's metered model call; none otherwise.
+    """
+    def review(payload: dict[str, Any]) -> dict[str, Any]:
+        """Business purpose: Route one review packet to the governed judge only when its verdict rests on absence.
+
+        Business rules:
+        - Only the proposed criterion outcomes decide the routing; no evidence or rationale is read here.
+
+        Execution flow:
+        1. Collect the proposed criterion outcomes.
+        2. Skip the model call for a proposal with a NOT_MET criterion or no outcomes.
+
+        Failure cases:
+        - A malformed packet is treated as having no outcomes and is accepted without review.
+
+        Side effects:
+        - Delegates to the wrapped judge when the verdict rests on absence.
+        """
+        criteria = ((payload.get("proposedVerdict") or {}).get("criteria") or [])
+        outcomes = [str(c.get("outcome") or "") for c in criteria if isinstance(c, dict)]
+        rests_on_absence = bool(outcomes) and "NOT_MET" not in outcomes and (
+            "NOT_DETERMINED" in outcomes or all(o == "MET" for o in outcomes)
+        )
+        return judge(payload) if rests_on_absence else {"status": "ENTAILS", "issueCode": None, "reason": ""}
+
+    return review
+
+
 def create_assessment_root_agent(
     *,
     run: RootRun,
@@ -581,6 +625,7 @@ def create_assessment_root_agent(
     middleware: Sequence[Any] = (),
     delegation_enabled: bool = True,
     semantic_verification: bool = False,
+    semantic_review_unsettled_only: bool = False,
 ):
     """Business purpose: Build the native investigator for one execution on the Assessment's server-owned thread.
 
@@ -675,7 +720,7 @@ def create_assessment_root_agent(
                 interrupt({"reason": "PAYMENT_REQUIRED", "targetExecutionId": run.execution_id})
             return result
 
-        semantic_judge = _judge
+        semantic_judge = _unsettled_only(_judge) if semantic_review_unsettled_only else _judge
     root_tools = build_root_tools(run, semantic_judge=semantic_judge, require_authoritative_context=metered_run)
     # Fingerprint only the prompts and tools actually enabled for this arm so delegation-on vs
     # delegation-off manifests differ in both toolDescriptionsSha256 and promptsSha256.
