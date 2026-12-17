@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from functools import partial
 from typing import Any, Callable
 
 from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse
@@ -68,6 +69,27 @@ def _rewrite_message(message: BaseMessage, rewrite: Callable[[str], str]) -> Bas
     return message.model_copy(update=update)
 
 
+def _short_form(match: re.Match[str], known: dict[str, str]) -> str:
+    """Business purpose: Choose the short alias the model sees for one long pinned ID.
+
+    Business rules:
+    - The alias is `src-` plus the first eight hash characters of the ID.
+    - An alias already taken by a different long ID is never reused; the second ID stays long.
+
+    Execution flow:
+    1. Build the alias from the matched hash.
+    2. Record it against the long ID in `known` unless another ID already holds it.
+
+    Failure cases:
+    - A clashing alias returns the long ID unchanged rather than merging two IDs.
+
+    Side effects:
+    - Adds one entry to the caller's `known` map; no other state is touched.
+    """
+    alias = f"src-{match[1]}"
+    return alias if known.setdefault(alias, match[0]) == match[0] else match[0]
+
+
 def _shorten_text(text: str, known: dict[str, str]) -> str:
     """Business purpose: Replace each pinned long ID in a text with its short form for the model.
 
@@ -86,11 +108,7 @@ def _shorten_text(text: str, known: dict[str, str]) -> str:
     - Adds entries to the caller's `known` map; no other state is touched.
     """
 
-    def short(match: re.Match[str]) -> str:
-        alias = f"src-{match[1]}"
-        return alias if known.setdefault(alias, match[0]) == match[0] else match[0]
-
-    return _LONG.sub(short, text)
+    return _LONG.sub(partial(_short_form, known=known), text)
 
 
 def _restore_text(text: str, known: dict[str, str]) -> str:
@@ -155,11 +173,8 @@ class ShortIdMiddleware(AgentMiddleware):
         """
         known: dict[str, str] = {}
 
-        def shorten(text: str) -> str:
-            return _shorten_text(text, known)
-
-        def restore(text: str) -> str:
-            return _restore_text(text, known)
+        shorten = partial(_shorten_text, known=known)
+        restore = partial(_restore_text, known=known)
 
         system = request.system_message
         shortened = request.override(
