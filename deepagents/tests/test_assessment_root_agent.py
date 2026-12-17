@@ -1610,10 +1610,13 @@ def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeyp
 
     client = RetryClient()
     agent = FailingAgent()
-    monkeypatch.setattr(
-        "assessment_root.runner.create_assessment_root_agent",
-        lambda **_kwargs: agent,
-    )
+    agent_options = {}
+
+    def build_agent(**options):
+        agent_options.update(options)
+        return agent
+
+    monkeypatch.setattr("assessment_root.runner.create_assessment_root_agent", build_agent)
 
     result = run_assessment_root(
         client,
@@ -1623,6 +1626,9 @@ def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeyp
         governance=(),
     )
 
+    # A runtime-resolved model must not add a second model gate to decision submission.
+    assert agent_options["model"] is None
+    assert agent_options.get("semantic_verification", False) is False
     assert result["state"] == "FAILED"
     assert result["checkpointId"] == checkpoint_id
     assert client.finishes[-1] == ("FAILED", {"checkpoint_id": checkpoint_id, "reason": "INTERNAL_ERROR"})

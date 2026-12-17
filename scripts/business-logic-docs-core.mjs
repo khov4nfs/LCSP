@@ -70,6 +70,9 @@ export function isPythonBusinessSource(path) {
   return (
     /^(?:deepagents|deepagents-langgraph)\//.test(name) &&
     name.endsWith(".py") &&
+    // Evaluation workspaces contain downloaded repositories that LCSP audits.
+    // Exclude those inputs while continuing to check LCSP's evaluation code.
+    !name.startsWith("deepagents/evals/tasks/") &&
     !/(?:^|\/)(?:tests?|fixtures|migrations|\.venv|venv|__pycache__|\.mda|generated)\//.test(
       name,
     ) &&
