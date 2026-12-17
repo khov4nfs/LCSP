@@ -16,7 +16,12 @@ from langgraph.types import Command
 
 from assessment_root.agent import ASSESSMENT_ARTIFACT_ROOT, create_assessment_root_agent
 from assessment_root.delegation import current_allocation
-from assessment_root.failure_reasons import NativeCheckpointAuthorizationError, classify_runtime_failure
+from assessment_root.failure_reasons import (
+    RUNTIME_FAILURE_REASONS,
+    NativeCheckpointAuthorizationError,
+    classify_runtime_failure,
+    model_refusal_log_fields,
+)
 from evals.run_manifest import save_runtime_manifest, settle_runtime_manifest
 from pathlib import Path
 import os
@@ -943,6 +948,16 @@ def run_assessment_root(
             error_type = None
             failure_reason = None
             logger.info("ASSESSMENT_ROOT_PAYMENT_REQUIRED", assessment_id=assessment_id)
+        elif failure_reason == RUNTIME_FAILURE_REASONS["MODEL_REFUSAL"]:
+            # Keep the original checkpoint and failure settlement, with only bounded
+            # provider metadata in the operator log and a stable reason in the API.
+            logger.warning(
+                "ASSESSMENT_ROOT_MODEL_REFUSAL",
+                assessment_id=assessment_id,
+                execution_id=claim["executionId"],
+                call_phase=run.instruction_phase.value if run is not None else None,
+                **model_refusal_log_fields(error),
+            )
         else:
             logger.error(
                 "ASSESSMENT_ROOT_RUN_FAILED",

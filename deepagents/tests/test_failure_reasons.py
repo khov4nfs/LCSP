@@ -8,13 +8,15 @@ from pathlib import Path
 import httpx
 import pytest
 from anthropic import APIConnectionError
-from langchain_core.exceptions import ModelError
+from langchain_core.exceptions import ModelError, ModelRefusalError
+from langchain_core.messages import AIMessage
 
 from assessment_root.client import AssessmentApiError
 from assessment_root.failure_reasons import (
     RUNTIME_FAILURE_REASONS,
     NativeCheckpointAuthorizationError,
     classify_runtime_failure,
+    model_refusal_log_fields,
 )
 from middleware.failure_policy import ProviderFirstOutputTimeout, TerminalCredentialError
 from middleware.usage_metering import DurableUsageCommitError
@@ -52,6 +54,7 @@ def test_python_reasons_match_the_contract() -> None:
         (AssessmentApiError(500, "ASSESSMENT_PROVENANCE_INTEGRITY_MISMATCH"), "PLATFORM_INTEGRITY_ERROR"),
         (AssessmentApiError(422, "ASSESSMENT_EVIDENCE_PIN_MISMATCH"), "PLATFORM_INTEGRITY_ERROR"),
         (APIConnectionError(request=httpx.Request("POST", "https://provider.invalid/v1/messages")), "MODEL_PROVIDER_UNAVAILABLE"),
+        (ModelRefusalError(), "MODEL_REFUSAL"),
         (ModelError("provider rejected the request"), "MODEL_CALL_FAILED"),
         (ProviderFirstOutputTimeout("no first output"), "MODEL_CALL_FAILED"),
         (_StatusError(503), "MODEL_CALL_FAILED"),
@@ -107,3 +110,23 @@ def test_a_classifier_internal_failure_settles_as_internal_error(monkeypatch: py
 
     monkeypatch.setattr("assessment_root.failure_reasons._classify_one", broken)
     assert classify_runtime_failure(ModelError("provider rejected the request")) == "INTERNAL_ERROR"
+
+@pytest.mark.parametrize(("metadata", "request_id"), [
+    ({"request_id": "req_123"}, "req_123"),
+    ({"headers": {"request-id": "req_header"}}, "req_header"),
+    ({"request_id": "invalid\nvalue"}, None),
+    ({}, None),
+])
+def test_refusal_log_extracts_only_safe_provider_fields(metadata, request_id):
+    # The raw message includes arbitrary provider prose, which must not become log metadata.
+    refusal = ModelRefusalError(raw_message=AIMessage(
+        content="refusal details",
+        response_metadata={"stop_reason": "refusal", **metadata},
+        id="message-id-is-not-a-provider-request-id",
+    ))
+    outer = RuntimeError("graph wrapper")
+    outer.__cause__ = refusal
+    assert classify_runtime_failure(outer) == "MODEL_REFUSAL"
+    assert model_refusal_log_fields(outer) == {
+        "stop_reason": "refusal", "provider_request_id": request_id,
+    }

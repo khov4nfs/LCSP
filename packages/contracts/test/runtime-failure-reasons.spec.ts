@@ -14,6 +14,7 @@ describe("runtime failure reasons", () => {
       "INTERNAL_ERROR",
       "MODEL_CALL_FAILED",
       "MODEL_PROVIDER_UNAVAILABLE",
+      "MODEL_REFUSAL",
       "PLATFORM_INTEGRITY_ERROR",
       "REPOSITORY_INDEX_FAILED",
       "REPOSITORY_SANDBOX_UNAVAILABLE",

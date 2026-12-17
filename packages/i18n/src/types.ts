@@ -1151,6 +1151,8 @@ export type PagesMessages = {
       failureReasons: {
         MODEL_PROVIDER_UNAVAILABLE: string;
         MODEL_CALL_FAILED: string;
+        // A provider can decline an output after a successful transport response.
+        MODEL_REFUSAL: string;
         REPOSITORY_INDEX_FAILED: string;
         REPOSITORY_SANDBOX_UNAVAILABLE: string;
         USAGE_RECORDING_FAILED: string;

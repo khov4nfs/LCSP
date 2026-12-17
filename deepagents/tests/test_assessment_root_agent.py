@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 from deepagents.backends import FilesystemBackend
+from langchain_core.exceptions import ModelRefusalError
 from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import ValidationError
@@ -1577,7 +1578,16 @@ def test_root_stop_uses_native_checkpoint_and_same_execution_resume(tmp_path):
     assert resumed["executionId"] == first["executionId"]
 
 
-def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeypatch, tmp_path):
+@pytest.mark.parametrize(("failure", "reason"), [
+    (RuntimeError("model step failed after graph checkpoint"), "INTERNAL_ERROR"),
+    (ModelRefusalError(raw_message=AIMessage(
+        content="private response text",
+        response_metadata={"stop_reason": "refusal", "request_id": "req_123"},
+    )), "MODEL_REFUSAL"),
+])
+def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeypatch, tmp_path, failure, reason):
+    from unittest.mock import MagicMock
+
     checkpoint_id = "44444444-4444-4444-8444-444444444444"
 
     class RetryClient(FakeClient):
@@ -1606,7 +1616,7 @@ def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeyp
 
         def invoke(self, _packet, *, config, context, durability=None):
             self.current_checkpoint = checkpoint_id
-            raise RuntimeError("model step failed after graph checkpoint")
+            raise failure
 
     client = RetryClient()
     agent = FailingAgent()
@@ -1618,6 +1628,8 @@ def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeyp
 
     monkeypatch.setattr("assessment_root.runner.create_assessment_root_agent", build_agent)
 
+    logger = MagicMock()
+    monkeypatch.setattr("assessment_root.runner.logger", logger)
     result = run_assessment_root(
         client,
         ASSESSMENT,
@@ -1631,7 +1643,15 @@ def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeyp
     assert agent_options.get("semantic_verification", False) is False
     assert result["state"] == "FAILED"
     assert result["checkpointId"] == checkpoint_id
-    assert client.finishes[-1] == ("FAILED", {"checkpoint_id": checkpoint_id, "reason": "INTERNAL_ERROR"})
+    assert client.finishes[-1] == ("FAILED", {"checkpoint_id": checkpoint_id, "reason": reason})
+    if reason == "MODEL_REFUSAL":
+        # The worker callback carries only the stable reason. Operators get the bounded receipt.
+        fields = next(call.kwargs for call in logger.warning.call_args_list
+                      if call.args == ("ASSESSMENT_ROOT_MODEL_REFUSAL",))
+        assert fields["stop_reason"] == "refusal"
+        assert fields["provider_request_id"] == "req_123"
+        assert fields["call_phase"]
+        assert "private response text" not in str(logger.mock_calls)
 
 
 @pytest.mark.parametrize(

@@ -621,7 +621,7 @@ test("failures separated by a run's work stay separate notices that follow their
       events.execution(3, 2, EXEC.RUNNING, EXEC.FAILED, RUNTIME_FAILURE_REASONS.CAPACITY_UNAVAILABLE),
       events.execution(4, 3, EXEC.QUEUED, EXEC.RUNNING),
       events.activity(5, 4, LABEL.REPOSITORY_INSPECTED),
-      events.execution(6, 5, EXEC.RUNNING, EXEC.FAILED, RUNTIME_FAILURE_REASONS.MODEL_CALL_FAILED),
+      events.execution(6, 5, EXEC.RUNNING, EXEC.FAILED, RUNTIME_FAILURE_REASONS.MODEL_REFUSAL),
     ],
     detail: detail({ lifecycle: LIFE.ACTIVE, execution: EXEC.FAILED }),
     requests: [],
@@ -641,7 +641,7 @@ test("failures separated by a run's work stay separate notices that follow their
   assert.equal(first.failureReason, RUNTIME_FAILURE_REASONS.CAPACITY_UNAVAILABLE);
   assert.equal(first.superseded, false);
   assert.equal(second.failedRuns, 1);
-  assert.equal(second.failureReason, RUNTIME_FAILURE_REASONS.MODEL_CALL_FAILED);
+  assert.equal(second.failureReason, RUNTIME_FAILURE_REASONS.MODEL_REFUSAL);
   assert.equal(second.superseded, false);
 });
 

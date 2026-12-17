@@ -7,8 +7,11 @@ fails if the two sets drift.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping
+
 from anthropic import APIConnectionError
-from langchain_core.exceptions import ModelError
+from langchain_core.exceptions import ModelError, ModelRefusalError
 
 from assessment_root.client import AssessmentApiError
 from middleware.failure_policy import (
@@ -28,6 +31,7 @@ from tools.common.capabilities.platform.docker_sandbox import DockerSandboxError
 RUNTIME_FAILURE_REASONS: dict[str, str] = {
     "MODEL_PROVIDER_UNAVAILABLE": "MODEL_PROVIDER_UNAVAILABLE",
     "MODEL_CALL_FAILED": "MODEL_CALL_FAILED",
+    "MODEL_REFUSAL": "MODEL_REFUSAL",
     "REPOSITORY_INDEX_FAILED": "REPOSITORY_INDEX_FAILED",
     "REPOSITORY_SANDBOX_UNAVAILABLE": "REPOSITORY_SANDBOX_UNAVAILABLE",
     "USAGE_RECORDING_FAILED": "USAGE_RECORDING_FAILED",
@@ -91,7 +95,7 @@ def _classify_one(error: BaseException) -> str | None:
     2. Handle platform callback errors: integrity codes yield a reason, any other callback error yields no reason.
     3. Decline when the error wraps a platform callback error in its cause/context chain.
     4. Return MODEL_PROVIDER_UNAVAILABLE for provider availability and credential problems.
-    5. Return MODEL_CALL_FAILED for other model-call failures, otherwise decline with None.
+    5. Identify explicit provider refusals before the generic model-call failure classification.
 
     Failure cases:
     - Unrecognized errors return None so the caller can examine the next link or settle on INTERNAL_ERROR.
@@ -125,6 +129,9 @@ def _classify_one(error: BaseException) -> str | None:
         or is_provider_model_unavailable(error)
     ):
         return RUNTIME_FAILURE_REASONS["MODEL_PROVIDER_UNAVAILABLE"]
+    # A typed refusal can arrive with HTTP 200 and must reach the distinct UI notice.
+    if isinstance(error, ModelRefusalError):
+        return RUNTIME_FAILURE_REASONS["MODEL_REFUSAL"]
     if isinstance(error, (ModelError, ProviderFirstOutputTimeout, TerminalSchemaError)) or error_status(error) is not None:
         return RUNTIME_FAILURE_REASONS["MODEL_CALL_FAILED"]
     return None
@@ -161,3 +168,44 @@ def classify_runtime_failure(error: BaseException) -> str:
     except Exception:  # noqa: BLE001 - classification must never break run settlement
         pass
     return RUNTIME_FAILURE_REASONS["INTERNAL_ERROR"]
+
+
+def model_refusal_log_fields(error: BaseException) -> dict[str, str | None]:
+    """Business purpose: Give operators a bounded receipt for a provider refusal.
+
+    Business rules:
+    - Use only the typed refusal's provider metadata. Never log response text, prompts or message IDs.
+    - Send no provider identifiers to the customer-facing failure contract.
+
+    Execution flow:
+    1. Find the typed refusal in the same bounded exception chain used for classification.
+    2. Read stop reason and request ID from explicit fields or provider response headers.
+    3. Return only short single-token values suitable for structured logs.
+
+    Failure cases:
+    - Absent or malformed metadata yields an empty field; it never blocks failure settlement.
+
+    Side effects:
+    - Pure extraction from the exception; no persistence or external request.
+    """
+    current: BaseException | None = error
+    for _ in range(_MAX_CHAIN_DEPTH):
+        if isinstance(current, ModelRefusalError):
+            metadata = getattr(current.raw_message, "response_metadata", None)
+            metadata = metadata if isinstance(metadata, Mapping) else {}
+            headers = metadata.get("headers")
+            headers = headers if isinstance(headers, Mapping) else {}
+            values = {
+                "stop_reason": metadata.get("stop_reason") or metadata.get("finish_reason"),
+                "provider_request_id": metadata.get("request_id") or metadata.get("provider_request_id")
+                or headers.get("request-id") or headers.get("x-request-id"),
+            }
+            # Bounded tokens keep provider-supplied prose and line breaks out of logs.
+            return {
+                key: value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", value) else None
+                for key, value in values.items()
+            }
+        if current is None:
+            break
+        current = current.__cause__ or current.__context__
+    return {"stop_reason": None, "provider_request_id": None}
