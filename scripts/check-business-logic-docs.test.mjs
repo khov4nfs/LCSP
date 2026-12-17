@@ -66,6 +66,9 @@ test("documents are required in shared business directories, not unit tests or t
   );
   assert.equal(isPythonBusinessSource("deepagents/decision/eval.py"), true);
   assert.equal(isPythonBusinessSource("deepagents/tests/test_eval.py"), false);
+  // Downloaded evaluation repositories are inputs. LCSP's evaluation code is still business source.
+  assert.equal(isPythonBusinessSource("deepagents/evals/tasks/case/project/service.py"), false);
+  assert.equal(isPythonBusinessSource("deepagents/evals/langsmith_runner.py"), true);
 });
 
 test("all five meaningful sections are validated in a JSDoc comment", () => {

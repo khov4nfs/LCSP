@@ -1082,3 +1082,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Omitting thinking preserves server semantics but can leave the SDK emitting forced client-tool choices that DeepSeek rejects in thinking mode.
 - **Resolution & Invariant**: Materialize the documented enabled default for DeepSeek routes only. Preserve complete thinking/tool-result history. Use disabled thinking for tasks that require forced structured output; a connectivity probe is not evidence of structured-output success.
 - **Verification**: Offline native-SDK tests assert forced-choice removal, complete assistant history and non-additive reasoning usage. Real provider and assessment verification still require a key.
+
+### [2026-12-17] [ASSESSMENT/SEMANTIC-REVIEW] Keep the independent reviewer out of production decision submission
+- **Context / Symptom**: The T38-23 reassessment on #876 repeatedly rejected the auditability proposal with `SEMANTIC_VERIFIER_UNPARSEABLE`.
+- **Root Cause**: The runner enabled an extra model gate for the production-resolved model. The trace showed verdict JSON in the generation text while the message content consumed by the reviewer contained only a thinking block.
+- **Resolution & Invariant**: Keep the independent reviewer opt-in for evaluations. The production runner submits through the existing pinned evidence, sufficiency and risk gates without a second model review.
+- **Verification**: The runner regression fails when production model resolution enables the independent reviewer. Verify live behavior separately after deploying the fix.

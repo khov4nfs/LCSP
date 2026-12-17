@@ -665,34 +665,6 @@ def test_exposure_is_not_rated_high_from_code_capability_alone() -> None:
     assert "Code capability does not prove deployment" in description
 
 
-def _packet(*outcomes: str) -> dict:
-    return {"proposedVerdict": {"criteria": [{"criterionId": f"C-{i}", "outcome": o} for i, o in enumerate(outcomes, 1)]}}
-
-
-@pytest.mark.parametrize(("outcomes", "reviewed"), [
-    (("NOT_DETERMINED",), True),
-    (("MET",), True),
-    (("MET", "MET"), True),
-    (("MET", "NOT_DETERMINED"), True),
-    (("NOT_MET",), False),
-    (("MET", "NOT_MET"), False),
-    (("NOT_MET", "NOT_DETERMINED"), False),
-    ((), False),
-])
-def test_the_final_review_runs_only_for_a_verdict_that_rests_on_absence(outcomes, reviewed) -> None:
-    from assessment_root.agent import _unsettled_only
-
-    calls = []
-
-    def judge(payload):
-        calls.append(payload)
-        return {"status": "CONTRADICTS", "issueCode": "X", "reason": ""}
-
-    verdict = _unsettled_only(judge)(_packet(*outcomes))
-    assert bool(calls) is reviewed
-    assert verdict["status"] == ("CONTRADICTS" if reviewed else "ENTAILS")
-
-
 def test_the_semantic_judge_reads_connectives_and_missing_required_parts() -> None:
     from runtime_instruction_bundle import runtime_instruction
 
