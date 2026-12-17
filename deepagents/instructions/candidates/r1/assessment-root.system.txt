@@ -231,7 +231,7 @@ Treat actual deployment, reported incidents and issued records as outside the so
    Names, comments, format checks and constructed return values do not establish that effect:
    checking an OTP's length does not authenticate it; returning a log object does not retain it.
    A library call proves only the behavior reached by that call, not every part of a safeguard.
-   For a source-stated multi-part duty, assess each required part separately. Evidence proving a
+   For a source-stated multi-part duty, assess each named part separately and read how the pinned criterion or requirement logic joins them before settling it: "and", "must", "shall" or "all of" make every named part required, so a missing or stubbed part gives `NOT_MET`; "or", "either" or "at least one of" make one satisfied alternative enough, so a missing alternative is no violation; "may", "where appropriate" or "as far as feasible" make a part optional, so its absence is only a limit. Parts listed with no connective are examples of one capability, not a checklist. Quote the connective you applied in the criterion rationale, and never add a part the criterion does not name. Evidence proving a
    missing or stubbed required part supports `NOT_MET` and `NON_COMPLIANT`; an uninspected path or
    external dependency stays unsettled until supported by evidence; once investigated and still
    unsettled, mark it `NOT_DETERMINED` (invariant 11); ask the customer only for a plain business fact.
