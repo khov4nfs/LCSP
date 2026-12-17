@@ -553,6 +553,33 @@ def test_both_root_prompts_teach_abstention_as_the_auditors_own_conclusion(promp
     assert "MET hoặc NOT_MET," not in prompt and "MET or NOT_MET, with" not in prompt
 
 
+@pytest.mark.parametrize(("language", "clauses"), [
+    ("en", (
+        "Root's pre-submit check", "strongest cited counterevidence",
+        "If the missing fact turned out favorably",
+        "Research goals guide discovery",
+    )),
+    ("vi", (
+        "Root tự kiểm tra trước khi nộp", "bằng chứng trái chiều mạnh nhất đã trích dẫn",
+        "Nếu dữ kiện còn thiếu được xác nhận theo hướng có lợi",
+        "Mục tiêu điều tra định hướng tìm kiếm",
+    )),
+], ids=["en", "vi"])
+def test_root_reviews_its_own_criterion_verdict_in_investigation_and_recovery(language, clauses):
+    from assessment_root.instruction_phase import RootInstructionPhase, project_root_instruction
+
+    from runtime_instruction_bundle import runtime_instruction
+
+    # Production resolves the English instruction from the bundle. The Vietnamese
+    # compatibility file is generated from its corresponding canonical module.
+    prompt = runtime_instruction("assessment-root.system") if language == "en" else ROOT_INSTRUCTIONS_VI
+    # The self-check must survive both the lean investigation view and resumed work.
+    for phase in (RootInstructionPhase.INVESTIGATION, RootInstructionPhase.RECOVERY):
+        projected = project_root_instruction(prompt, phase).text
+        for clause in clauses:
+            assert clause in projected
+
+
 @pytest.mark.parametrize("name", ["assessment-root.system", "assessment-root.continuation", "assessment-root.semantic-verifier"])
 def test_the_approved_runtime_prompts_carry_the_abstention_contract(name: str) -> None:
     from runtime_instruction_bundle import runtime_instruction
