@@ -2,6 +2,20 @@ import type { GitHubArchiveRedirectValidationStatus } from "@lcsp/contracts/gith
 import type { CredentialProvider } from "@lcsp/contracts/github-integration";
 
 import type { CredentialLease } from "../security/credential-lease.js";
+import type { GitHubComparePage } from "../../domain/repository-change-set.js";
+
+export type {
+  GitHubCompareFile,
+  GitHubComparePage,
+} from "../../domain/repository-change-set.js";
+
+/** The provider could not compare the two commits (unknown sha, history rewritten, malformed answer). */
+export class ProviderCompareFailure extends Error {
+  constructor() {
+    super("provider_compare_failure");
+    this.name = "ProviderCompareFailure";
+  }
+}
 
 export const GITHUB_REPOSITORY_PROVIDER = Symbol("GITHUB_REPOSITORY_PROVIDER");
 export const REPOSITORY_PROVIDER_REGISTRY = Symbol(
@@ -80,6 +94,18 @@ export interface GitHubRepositoryProviderPort {
     commitSha: string,
     path: string,
   ): Promise<string>;
+  /**
+   * One page of the file-level comparison between two commits. Absent for providers that cannot compare; callers
+   * then treat the change set as unsupported. Throws ProviderCompareFailure when the provider cannot compare the
+   * commits (unknown or garbage-collected sha); transient provider errors keep their provider category.
+   */
+  compareCommits?(
+    credential: CredentialLease,
+    repositoryFullName: string,
+    baseSha: string,
+    headSha: string,
+    page: { page: number; perPage: number },
+  ): Promise<GitHubComparePage>;
   resolveCommit(
     credential: CredentialLease,
     repositoryFullName: string,

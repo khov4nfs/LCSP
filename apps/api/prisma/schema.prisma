@@ -3780,3 +3780,19 @@ model LegalDocumentUpdateAlert {
   @@unique([documentId, fingerprint])
   @@index([status, createdAt])
 }
+
+/// Immutable file-level difference between two commits of one repository. Incomplete results are stored too so a
+/// reassessment plan can pin them. `sourcePathPrefix` uses "" (not NULL) for "no prefix" so the composite key is unique.
+model RepositoryChangeSet {
+  id               String   @id @default(uuid()) @db.Uuid
+  digest           String   @unique
+  repositoryKey    String
+  baseCommit       String
+  targetCommit     String
+  sourcePathPrefix String   @default("")
+  payload          Json
+  complete         Boolean
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([repositoryKey, baseCommit, targetCommit, sourcePathPrefix], map: "RepositoryChangeSet_commit_range_key")
+}

@@ -78,6 +78,9 @@ import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { isExternalIdentitySchemaCompatible } from "./infrastructure/external-identity-schema.readiness.js";
 import { RuntimeHydrationTicketLifecycle } from "./application/services/runtime-hydration-ticket-lifecycle.service.js";
 import { RepositoryRevisionResolver } from "./application/services/repository-revision-resolver.service.js";
+import { RepositoryChangeDetectorService } from "./application/services/repository-change-detector.service.js";
+import { REPOSITORY_CHANGE_SET_REPOSITORY } from "./application/ports/persistence/repository-change-set.repository.js";
+import { PrismaRepositoryChangeSetRepository } from "./infrastructure/persistence/prisma-repository-change-set.repository.js";
 import { FinalizeRuntimeHydrationTicketHandler } from "./application/commands/finalize-runtime-hydration-ticket/finalize-runtime-hydration-ticket.handler.js";
 import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/reconcile-runtime-hydration-ticket/reconcile-runtime-hydration-ticket.handler.js";
 
@@ -94,6 +97,7 @@ import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/r
   providers: [
     PinSnapshotHandler,
     RepositoryRevisionResolver,
+    RepositoryChangeDetectorService,
     StreamSnapshotArchiveHandler,
     RuntimeHydrationTicketLifecycle,
     FinalizeRuntimeHydrationTicketHandler,
@@ -284,6 +288,11 @@ import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/r
       provide: REPOSITORY_SNAPSHOT_REPOSITORY,
       useExisting: PrismaRepositorySnapshotRepository,
     },
+    PrismaRepositoryChangeSetRepository,
+    {
+      provide: REPOSITORY_CHANGE_SET_REPOSITORY,
+      useExisting: PrismaRepositoryChangeSetRepository,
+    },
     {
       provide: PROVIDER_CREDENTIAL_REPOSITORY,
       useExisting: PrismaProviderCredentialRepository,
@@ -311,6 +320,6 @@ import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/r
       useExisting: PrismaCredentialAuthorizationResolver,
     },
   ],
-  exports: [RepositoryRevisionResolver],
+  exports: [RepositoryRevisionResolver, RepositoryChangeDetectorService],
 })
 export class GitHubIntegrationModule {}
