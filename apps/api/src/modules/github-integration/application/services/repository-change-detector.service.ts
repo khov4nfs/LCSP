@@ -181,17 +181,21 @@ export class RepositoryChangeDetectorService {
         correlationId: input.correlationId,
       },
       async (provider, lease): Promise<PageFetchOutcome> => {
-        const compare = provider.compareCommits?.bind(provider);
-        if (!compare) return { pages: [], truncated: false, unsupported: true };
-        return this.readPages((pageRequest) =>
-          compare(
+        if (!provider.compareCommits) {
+          return { pages: [], truncated: false, unsupported: true };
+        }
+        return this.readPages(async (pageRequest) => {
+          // The check above proved the method exists; the optional call only keeps the narrowing across the closure.
+          const page = await provider.compareCommits?.(
             lease,
             connection.repositoryFullName,
             baseCommit,
             targetCommit,
             pageRequest,
-          ),
-        );
+          );
+          if (!page) throw new ProviderCompareFailure();
+          return page;
+        });
       },
     );
 

@@ -69,7 +69,7 @@ import type {
 
 /** What the real pure pipeline produced for one rule of one case. */
 export interface RuleOutcome {
-  verdict: ReassessmentRulePlanEntry["codeVerdict"];
+  verdict: ReassessmentRulePlanEntry["codeVerdict"] | null;
   reasons: string[];
   action: ReassessmentRulePlanEntry["action"];
   rebindRequired: boolean;

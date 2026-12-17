@@ -1,6 +1,4 @@
 import { Injectable } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
-
 import {
   repositoryChangeSetSchema,
   type RepositoryChangeSet,
@@ -77,7 +75,7 @@ export class PrismaRepositoryChangeSetRepository implements RepositoryChangeSetR
         {
           ...where(key),
           digest: changeSet.digest,
-          payload: changeSet as unknown as Prisma.InputJsonValue,
+          payload: changeSet,
           complete: changeSet.complete,
         },
       ],

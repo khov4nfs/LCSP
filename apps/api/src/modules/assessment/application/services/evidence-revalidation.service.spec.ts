@@ -83,15 +83,12 @@ function harness(
 ) {
   const files = options.files ?? {};
   const readTextFile = jest.fn(
-    async (
-      _lease: unknown,
-      _repository: string,
-      _commit: string,
-      path: string,
-    ) => {
+    (_lease: unknown, _repository: string, _commit: string, path: string) => {
+      void [_lease, _repository, _commit];
       const content = files[path];
-      if (content === undefined) throw new Error("not found");
-      return content;
+      return content === undefined
+        ? Promise.reject(new Error("not found"))
+        : Promise.resolve(content);
     },
   );
   const provider = options.withoutReadTextFile ? {} : { readTextFile };
@@ -105,8 +102,10 @@ function harness(
       return action(provider, lease);
     },
   );
-  const findById = jest.fn(async () =>
-    options.connection === undefined ? connection() : options.connection,
+  const findById = jest.fn(() =>
+    Promise.resolve(
+      options.connection === undefined ? connection() : options.connection,
+    ),
   );
   const service = new EvidenceRevalidationService(
     { withConnectionLease } as never,
@@ -310,7 +309,7 @@ describe("EvidenceRevalidationService", () => {
     ["no connection", null],
   ])("fails before leasing a credential for %s", async (_name, conn) => {
     const f = harness({
-      connection: conn as ReturnType<typeof connection> | null,
+      connection: conn,
       files: { "src/service.ts": SERVICE_LINES.join("\n") },
     });
     const result = await f.run({

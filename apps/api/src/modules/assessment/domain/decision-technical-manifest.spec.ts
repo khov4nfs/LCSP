@@ -43,7 +43,9 @@ function coverage(
     repositoryCommit: commitA,
     contentSha256: sha("2"),
     payload: {
-      scopes: [{ kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_DIRECTORY, path: "src" }],
+      scopes: [
+        { kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_DIRECTORY, path: "src" },
+      ],
       queries: [
         {
           tool: "grep",
@@ -99,7 +101,9 @@ describe("buildDecisionTechnicalManifest", () => {
       searchCoverage: [
         {
           repositoryKey: "repo-1",
-          scopes: [{ kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_DIRECTORY, path: "src" }],
+          scopes: [
+            { kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_DIRECTORY, path: "src" },
+          ],
           queries: ["consent"],
           matchedPaths: ["src/consent.ts"],
           complete: true,
@@ -116,7 +120,12 @@ describe("buildDecisionTechnicalManifest", () => {
       coverage(),
       coverage(
         {
-          scopes: [{ kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_FILE, path: "src/consent.ts" }],
+          scopes: [
+            {
+              kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_FILE,
+              path: "src/consent.ts",
+            },
+          ],
           queries: [
             { tool: "grep", query: "gdpr", resultCount: 0, truncated: false },
           ],
@@ -130,7 +139,10 @@ describe("buildDecisionTechnicalManifest", () => {
     expect(manifest.searchCoverage[0]).toMatchObject({
       scopes: [
         { kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_DIRECTORY, path: "src" },
-        { kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_FILE, path: "src/consent.ts" },
+        {
+          kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_FILE,
+          path: "src/consent.ts",
+        },
       ],
       queries: ["consent", "gdpr"],
       matchedPaths: ["src/consent.ts", "src/gdpr.ts"],
@@ -326,7 +338,14 @@ describe("buildDecisionTechnicalManifest", () => {
         () =>
           build([
             source(),
-            coverage({ scopes: [{ kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_DIRECTORY, path: "lib" }] }),
+            coverage({
+              scopes: [
+                {
+                  kind: SEARCH_COVERAGE_SCOPE_KINDS.SOURCE_DIRECTORY,
+                  path: "lib",
+                },
+              ],
+            }),
           ]),
       ],
       [
@@ -367,13 +386,9 @@ describe("buildDecisionTechnicalManifest", () => {
       ],
       [
         "repository key",
-        () =>
-          build([source({ repositoryKey: "repo-2" }), coverage()]),
+        () => build([source({ repositoryKey: "repo-2" }), coverage()]),
       ],
-      [
-        "fact ids",
-        () => build([source(), coverage()], { factIds: ["f-1"] }),
-      ],
+      ["fact ids", () => build([source(), coverage()], { factIds: ["f-1"] })],
       [
         "completeness",
         () => build([source(), coverage({ knownGaps: ["gap"] })]),

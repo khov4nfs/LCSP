@@ -107,12 +107,13 @@ function harness(options: {
     ),
   };
   const saved: RepositoryChangeSet[] = [];
+  const find = jest.fn((_key: RepositoryChangeSetKey) => {
+    void _key;
+    // Stateful like the real table: a row saved earlier is found later.
+    return Promise.resolve(options.stored ?? saved.at(-1) ?? null);
+  });
   const repository: RepositoryChangeSetRepository = {
-    find: jest.fn((_key: RepositoryChangeSetKey) => {
-      void _key;
-      // Stateful like the real table: a row saved earlier is found later.
-      return Promise.resolve(options.stored ?? saved.at(-1) ?? null);
-    }),
+    find,
     saveIfAbsent: jest.fn(
       (_key: RepositoryChangeSetKey, set: RepositoryChangeSet) => {
         void _key;
@@ -143,6 +144,7 @@ function harness(options: {
     markInvalid,
     resolveForConnection,
     repository,
+    find,
     saved,
     connections,
   };
@@ -203,7 +205,7 @@ describe("RepositoryChangeDetectorService.detect", () => {
     const stored: RepositoryChangeSet = await harness({
       compare: jest.fn<CompareFn>().mockResolvedValue(page([])),
     }).service.detect(input);
-    const { service, repository } = harness({
+    const { service, find } = harness({
       stored,
       conn: connection({ userId: "someone-else" }),
     });
@@ -211,7 +213,7 @@ describe("RepositoryChangeDetectorService.detect", () => {
     await expect(service.detect(input)).rejects.toBeInstanceOf(
       RevisionResolutionFailure,
     );
-    expect(repository.find).not.toHaveBeenCalled();
+    expect(find).not.toHaveBeenCalled();
   });
 
   it("rejects a connection for another repository or an inactive connection", async () => {
@@ -451,13 +453,13 @@ describe("RepositoryChangeDetectorService.detect", () => {
       .mockResolvedValue(
         page([modified("services/api/a.ts"), modified("docs/b.md")]),
       );
-    const { service, repository } = harness({ compare });
+    const { service, find } = harness({ compare });
     const result = await service.detect({
       ...input,
       sourcePathPrefix: "services/api/",
     });
     expect(result.modifiedFiles).toEqual(["services/api/a.ts"]);
-    expect(repository.find).toHaveBeenCalledWith(
+    expect(find).toHaveBeenCalledWith(
       expect.objectContaining({ sourcePathPrefix: "services/api" }),
     );
   });

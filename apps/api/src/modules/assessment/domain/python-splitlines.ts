@@ -15,17 +15,12 @@ const LINE_FEED = 0x0a;
 /**
  * Business purpose: Reproduce the exact line numbering the Python agents used when they hashed an evidence excerpt, so the server can re-locate the same excerpt in a newer commit and prove it unchanged.
  * Business rules:
- * - Mirrors Python `str.splitlines()` without `keepends`: boundaries are `
-`, `
-`, `
-`, ``, ``, ``, ``, ``, ``, U+2028 and U+2029.
+ * - Mirrors Python `str.splitlines()` without `keepends`: boundaries are LF, CR, CRLF, VT, FF, the file, group and record separators (U+001C to U+001E), NEL (U+0085), U+2028 and U+2029.
  * - A final boundary does not create a trailing empty element and the empty string yields no lines.
  * - Any divergence would silently shift excerpt hashes, so this function must not be improved or simplified.
  * Execution flow:
  * 1. Walk the text once, tracking the start of the current line.
- * 2. On a boundary character, emit the slice before it; a `
-` directly followed by `
-` consumes both as one boundary.
+ * 2. On a boundary character, emit the slice before it; a CR directly followed by LF consumes both as one boundary.
  * 3. After the walk, emit the remaining text only when it is non-empty.
  * Failure cases:
  * - None: every string is accepted and returns an array.

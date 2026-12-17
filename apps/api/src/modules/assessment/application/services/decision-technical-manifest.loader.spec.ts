@@ -25,10 +25,16 @@ function sourceEvidence(id: string, path: string, state = "ACCEPTED") {
 }
 
 function fakeDb(decisions: unknown[]) {
-  const findDecisions = jest.fn(async (_args: unknown) => decisions);
-  const findRepositories = jest.fn(async (_args: unknown) => [
-    { repositoryKey: "repo-1", repositoryCommit: commit },
-  ]);
+  const findDecisions = jest.fn((_args: unknown) => {
+    void _args;
+    return Promise.resolve(decisions);
+  });
+  const findRepositories = jest.fn((_args: unknown) => {
+    void _args;
+    return Promise.resolve([
+      { repositoryKey: "repo-1", repositoryCommit: commit },
+    ]);
+  });
   const db = {
     assessmentRuleDecision: { findMany: findDecisions },
     assessmentCaseRepository: { findMany: findRepositories },
@@ -53,11 +59,12 @@ describe("DecisionTechnicalManifestLoader", () => {
       },
     ]);
 
-    const manifests = await new DecisionTechnicalManifestLoader().loadForDecisions(
-      db,
-      "assessment-1",
-      ["d-1", "d-2"],
-    );
+    const manifests =
+      await new DecisionTechnicalManifestLoader().loadForDecisions(
+        db,
+        "assessment-1",
+        ["d-1", "d-2"],
+      );
 
     expect([...manifests.keys()].sort()).toEqual(["AR-1", "AR-2"]);
     expect(manifests.get("AR-1")).toMatchObject({
@@ -95,11 +102,12 @@ describe("DecisionTechnicalManifestLoader", () => {
       },
     ]);
 
-    const manifests = await new DecisionTechnicalManifestLoader().loadForDecisions(
-      db,
-      "assessment-1",
-      ["d-1"],
-    );
+    const manifests =
+      await new DecisionTechnicalManifestLoader().loadForDecisions(
+        db,
+        "assessment-1",
+        ["d-1"],
+      );
 
     expect(manifests.get("AR-1")?.manifestIncomplete).toBe(true);
   });
@@ -107,11 +115,12 @@ describe("DecisionTechnicalManifestLoader", () => {
   it("does not query when no decision is requested", async () => {
     const { db, findDecisions, findRepositories } = fakeDb([]);
 
-    const manifests = await new DecisionTechnicalManifestLoader().loadForDecisions(
-      db,
-      "assessment-1",
-      [],
-    );
+    const manifests =
+      await new DecisionTechnicalManifestLoader().loadForDecisions(
+        db,
+        "assessment-1",
+        [],
+      );
 
     expect(manifests.size).toBe(0);
     expect(findDecisions).not.toHaveBeenCalled();

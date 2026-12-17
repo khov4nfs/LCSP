@@ -143,11 +143,12 @@ export class EvidenceRevalidationService {
           correlationId: input.correlationId ?? randomUUID(),
         },
         async (provider, lease) => {
-          const read = provider.readTextFile?.bind(provider);
-          if (!read) throw new Error("PROVIDER_CANNOT_READ_FILES");
+          if (!provider.readTextFile) {
+            throw new Error("PROVIDER_CANNOT_READ_FILES");
+          }
           const files = new Map<string, string>();
           for (const path of distinctPaths) {
-            const content = await read(
+            const content = await provider.readTextFile(
               lease,
               connection.repositoryFullName,
               input.targetCommit,
@@ -171,7 +172,7 @@ export class EvidenceRevalidationService {
 
     const rebound: RebindResult[] = [];
     for (const [index, item] of manifest.positiveEvidence.entries()) {
-      const path = resolvedPaths[index]!;
+      const path = resolvedPaths[index];
       const result = rebindSourceEvidence({
         evidence: item,
         targetContent: contents.get(path) ?? "",

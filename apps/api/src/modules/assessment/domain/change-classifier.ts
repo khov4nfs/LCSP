@@ -386,7 +386,7 @@ export function classifyChangedFile(file: ClassifiableFile): ClassifiedFile {
   for (const rule of STRONG_PATH_RULES) {
     if (matches.includes(rule)) {
       return result(file.path, rule.changeClass, [
-        PATH_REASON_BY_CLASS[rule.changeClass]!,
+        PATH_REASON_BY_CLASS[rule.changeClass],
       ]);
     }
   }
