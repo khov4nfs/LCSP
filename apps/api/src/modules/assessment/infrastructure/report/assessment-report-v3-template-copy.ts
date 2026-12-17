@@ -734,20 +734,21 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
     unverifiedEffective: "Chưa xác minh đầy đủ",
     rubricIntroPrefix: "Khung đánh giá LCSP",
     rubricMethodBody:
-      "Kết hợp tác động và mức độ phơi nhiễm cùng chứng cứ kỹ thuật đã kiểm chứng. Không tự tính hoặc suy diễn mức rủi ro khi thiếu dữ kiện.",
+      "Kết hợp tác động và khả năng xảy ra cùng chứng cứ kỹ thuật đã kiểm chứng. Không tự tính hoặc suy diễn mức rủi ro khi thiếu dữ kiện.",
     rubricLevelHeaders: ["Mức rủi ro", "Tiêu chí", "Hướng xử lý"],
     rubricLevelRows: [
       {
         code: COMPLIANCE_RISK_LEVELS.CRITICAL,
         label: "Nghiêm trọng",
         definition:
-          "Hậu quả đặc biệt nghiêm trọng, tác động cao và phơi nhiễm rộng",
+          "Hậu quả đặc biệt nghiêm trọng, tác động cao và khả năng xảy ra trên diện rộng",
         response: "Xử lý khẩn cấp",
       },
       {
         code: COMPLIANCE_RISK_LEVELS.HIGH,
         label: "Cao",
-        definition: "Tác động đáng kể hoặc phơi nhiễm cao cần kiểm soát chặt",
+        definition:
+          "Tác động đáng kể hoặc khả năng xảy ra cao cần kiểm soát chặt",
         response: "Ưu tiên khắc phục",
       },
       {
@@ -759,7 +760,7 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
       {
         code: COMPLIANCE_RISK_LEVELS.LOW,
         label: "Thấp",
-        definition: "Tác động và mức phơi nhiễm hạn chế",
+        definition: "Tác động và khả năng xảy ra hạn chế",
         response: "Cải thiện theo kế hoạch",
       },
     ],
@@ -819,7 +820,7 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
     },
     riskMetaLabels: {
       statusOrLevel: "Mức độ / trạng thái",
-      exposure: "Khả năng xảy ra / Phơi nhiễm",
+      exposure: "Khả năng xảy ra",
       impact: "Tác động",
       legalBasis: "Căn cứ pháp lý rủi ro",
     },

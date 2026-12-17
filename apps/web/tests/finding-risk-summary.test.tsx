@@ -41,7 +41,7 @@ describe("finding risk summary", () => {
     });
     assert.match(html, /Rủi ro của phát hiện: Cao/);
     assert.match(html, /Tác động: Cao/);
-    assert.match(html, /Mức độ phơi nhiễm: Trung bình/);
+    assert.match(html, /Khả năng xảy ra: Trung bình/);
     assert.match(html, /Reachable from the default API/);
   });
 

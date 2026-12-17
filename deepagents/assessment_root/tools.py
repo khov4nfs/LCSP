@@ -1063,10 +1063,10 @@ class SubmitDecisionArgs(_Args):
             "(LOW, MEDIUM, HIGH), each with a rationale and evidence_ids/fact_ids already cited in this decision. "
             "Impact: LOW localized/reversible, MEDIUM material but bounded, HIGH serious harm to rights, safety or "
             "security. Exposure: LOW verified constrained reachability, MEDIUM a default-reachable or recurring "
-            "path, HIGH only when accepted evidence or a confirmed fact shows the affected service is publicly "
+            "path, HIGH only when a HUMAN_PROVIDED fact cited in fact_ids shows the affected service is publicly "
             "reachable or used at scale. Code capability does not prove deployment; an unverified protection or "
             "external control is a limit in the rationale. Never ask the customer to rate risk; never submit a "
-            "final severity."
+            "final severity. In Vietnamese text, call exposure 'khả năng xảy ra'."
         ),
     )
 
@@ -3601,6 +3601,16 @@ def build_root_tools(
         if any(set(d["evidenceIds"]) <= coverage_ids for d in decision.get("riskBasis", {}).values()):
             return {"ok": False, "code": "RISK_BASIS_NEEDS_OBSERVED_EVIDENCE",
                     "hint": "Each risk dimension needs at least one cited item besides search coverage. Resend only risk_basis."}
+        exposure = decision.get("riskBasis", {}).get("exposure")
+        # Source code cannot show a deployment, and prose guidance alone did not keep the rating bounded.
+        # Facts proposed from repository evidence restate the code; only the customer's own facts describe deployment.
+        human_facts = {row.get("factId") for row in ctx_for_verify.get("facts") or []
+                       if isinstance(row, dict) and row.get("authority") == "HUMAN_PROVIDED"}
+        if exposure and exposure["level"] == "HIGH" and not human_facts.intersection(exposure["factIds"]):
+            return {"ok": False, "code": "RISK_HIGH_EXPOSURE_NEEDS_DEPLOYMENT_FACT",
+                    "hint": "HIGH exposure needs a HUMAN_PROVIDED fact about the deployment in fact_ids; facts taken "
+                            "from repository evidence do not prove deployment. Without one, rate exposure MEDIUM and "
+                            "do not ask the customer for it. Resend only risk_basis."}
         if selected_audit:
             # Validate every reference before excerpt reads or legal hydration.
             # An invalid ID never gets silently replaced or treated as evidence.
