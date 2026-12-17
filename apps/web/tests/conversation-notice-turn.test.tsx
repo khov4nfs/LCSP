@@ -73,3 +73,22 @@ test("en: a completed run shows its marker without a pill", () => {
     null,
   );
 });
+
+test("a model refusal is explained in both locales", () => {
+  // The notice renders from the stable execution reason, without provider payloads.
+  try {
+    for (const [locale, expected] of [
+      ["en", /The AI model declined to generate a response/],
+      ["vi", /Mô hình AI từ chối tạo phản hồi/],
+    ] as const) {
+      act(() => setAppLocale(locale));
+      const view = render(
+        <ConversationNoticeTurn turn={notice({ failureReason: RUNTIME_FAILURE_REASONS.MODEL_REFUSAL })} />,
+      );
+      assert.match(view.textContent ?? "", expected);
+      assert.doesNotMatch(view.textContent ?? "", /MODEL_REFUSAL/);
+    }
+  } finally {
+    act(() => setAppLocale("en"));
+  }
+});

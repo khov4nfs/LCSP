@@ -27,7 +27,7 @@ from domain.usage_classification import feature_for_role
 
 from langchain.agents.middleware import AgentMiddleware
 from langchain.agents.middleware import ModelResponse
-from langchain_core.exceptions import ModelError
+from langchain_core.exceptions import ModelError, ModelRefusalError
 from langchain_core.messages import BaseMessage, message_to_dict, messages_from_dict
 
 from middleware.token_fallback import model_protocol, model_provider
@@ -2071,6 +2071,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         """Business purpose: Preserve exposure and observable failure when a physical provider attempt has no accepted response.
 
         Business rules:
+        - A typed refusal can carry provider-authored prose; omit it from the attempt log.
         - An attached admission becomes outcome-unknown; a direct integer HTTP 4xx/5xx classifies the observed attempt FAILED, otherwise OUTCOME_UNKNOWN.
         Execution flow:
         1. Find the current run state.
@@ -2088,7 +2089,8 @@ class UsageMeteringMiddleware(AgentMiddleware):
             invocation_id=invocation_id,
             error_type=type(error).__name__,
             status_code=getattr(error, "status_code", None),
-            error_message=str(error)[:300],
+            # The Root emits bounded refusal diagnostics separately from usage accounting.
+            error_message=None if isinstance(error, ModelRefusalError) else str(error)[:300],
         )
         observe_provider_pressure(error)
         state = active_agent_run_state()

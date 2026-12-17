@@ -1229,6 +1229,8 @@ export const enPages = {
         MODEL_PROVIDER_UNAVAILABLE:
           "The AI model service could not be reached.",
         MODEL_CALL_FAILED: "An AI model call did not succeed.",
+        // Explain the provider refusal without exposing its response.
+        MODEL_REFUSAL: "The AI model declined to generate a response. The assessment stopped at this step.",
         REPOSITORY_INDEX_FAILED: "The repository could not be indexed.",
         REPOSITORY_SANDBOX_UNAVAILABLE:
           "The repository reading environment could not start.",

@@ -1088,3 +1088,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The runner enabled an extra model gate for the production-resolved model. The trace showed verdict JSON in the generation text while the message content consumed by the reviewer contained only a thinking block.
 - **Resolution & Invariant**: Keep the independent reviewer opt-in for evaluations. The production runner submits through the existing pinned evidence, sufficiency and risk gates without a second model review.
 - **Verification**: The runner regression fails when production model resolution enables the independent reviewer. Verify live behavior separately after deploying the fix.
+
+### [2026-12-17] [ASSESSMENT/MODEL-REFUSAL] Preserve a distinct terminal provider outcome
+- **Context / Symptom**: T38-24 p7 stopped before saving verdicts. The retry's first call and the original p7 first call had equal recorded message contents and invocation options but different provider outcomes.
+- **Root Cause**: Anthropic returned a refusal in a successful transport response. The runtime grouped the resulting typed exception under generic model failure. The refusal trigger itself remains unknown.
+- **Resolution & Invariant**: Emit a bounded customer reason, log the active phase and available provider metadata, and settle without automatic retries or model changes.
+- **Verification**: Regression tests exercise classification, the failed checkpoint settlement, safe metadata extraction and localized notices without calling a provider.

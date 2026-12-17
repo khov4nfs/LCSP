@@ -1231,6 +1231,8 @@ export const viPages = {
       failureReasons: {
         MODEL_PROVIDER_UNAVAILABLE: "Không kết nối được dịch vụ mô hình AI.",
         MODEL_CALL_FAILED: "Lời gọi mô hình AI không thành công.",
+        // Explain the provider refusal without exposing its response.
+        MODEL_REFUSAL: "Mô hình AI từ chối tạo phản hồi. Lượt đánh giá đã dừng ở bước này.",
         REPOSITORY_INDEX_FAILED: "Không lập chỉ mục được kho mã.",
         REPOSITORY_SANDBOX_UNAVAILABLE:
           "Không khởi tạo được môi trường đọc kho mã.",
