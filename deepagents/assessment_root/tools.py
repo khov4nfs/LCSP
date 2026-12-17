@@ -4779,10 +4779,11 @@ def build_root_tools(
         Business rules:
         - Only a payload naming a rule is kept, and only for that rule in this run.
         - A field sent as null clears the kept value, so a repair can remove a broken scalar as well as an empty list.
+        - Only fields the decision schema defines are kept. An invented field (for example a top-level `outcome`) is what the schema rejected; keeping it would make every later repair crash the run instead of returning feedback.
 
         Execution flow:
         1. Read the rule id from the raw payload before schema validation.
-        2. Merge the supplied fields over any draft already kept for the rule.
+        2. Merge the supplied schema fields over any draft already kept for the rule, dropping the others.
 
         Failure cases:
         - A payload without a rule id is ignored; validation then reports it as usual.
@@ -4794,7 +4795,7 @@ def build_root_tools(
         if isinstance(rule_id, str) and rule_id:
             draft = dict(run.rejected_decision_drafts.get(rule_id, {}))
             for key, value in raw.items():
-                if key == "assessment_rule_id":
+                if key == "assessment_rule_id" or key not in SubmitDecisionArgs.model_fields:
                     continue
                 if value is None:
                     draft.pop(key, None)

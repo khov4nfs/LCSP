@@ -4111,6 +4111,22 @@ def test_a_decision_rejected_by_the_schema_is_repaired_with_only_the_broken_fiel
     assert "ER-1" not in run.rejected_decision_drafts
 
 
+def test_an_invented_field_is_not_kept_so_the_repair_still_runs(tmp_path) -> None:
+    run = _run(tmp_path, _ClearsLocalVerificationClient())
+    tools = _tools(run)
+    broken = {
+        "assessment_rule_id": "ER-1", "applicability": "NOT_APPLICABLE", "rationale": "Out of scope.",
+        "legal_context_ids": ["LR-1"], "outcome": "NOT_MET",
+        "references": [{"type": "CONFIRMED_FACT", "id": _ACCEPTED_FACT}, {"type": "ASSESSMENT_EVIDENCE", "id": _ACCEPTED_COVERAGE}],
+    }
+    first = json.loads(tools["submit_rule_decision"].invoke(broken))
+    assert first["code"] == "INVALID_TOOL_ARGUMENTS"
+    assert "outcome" not in run.rejected_decision_drafts["ER-1"]
+
+    repaired = json.loads(tools["submit_rule_decision"].invoke({"assessment_rule_id": "ER-1"}))
+    assert repaired["ok"] is True, repaired
+
+
 def test_a_null_clears_a_kept_scalar_so_a_broken_value_can_be_removed(tmp_path) -> None:
     run = _run(tmp_path, _ClearsLocalVerificationClient())
     tools = _tools(run)
