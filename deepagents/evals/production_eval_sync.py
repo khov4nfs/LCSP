@@ -11,7 +11,6 @@ from dotenv import dotenv_values
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.postgres import PostgresSaver
 from langsmith import Client
-from langsmith.utils import LangSmithNotFoundError
 from psycopg import connect
 from psycopg.rows import dict_row
 from psycopg.conninfo import make_conninfo
@@ -149,6 +148,7 @@ def publish(client, audit, spec, example):
 
     Business rules:
     - Publish only operational counts and accepted verdicts; exclude agent messages and customer text.
+    - Stored feedback proves the run exists, so a published audit is never read or written again.
 
     Execution flow:
     1. Resolve the dataset case. 2. Upsert the experiment row and attach measurable feedback.
@@ -190,12 +190,6 @@ def publish(client, audit, spec, example):
         "observed_hitl_state": "NONE" if audit["hitl"] == 0 else "OBSERVED",
     }
     run_id = audit["id"]
-    try:
-        client.read_run(run_id)
-    except LangSmithNotFoundError:
-        client.create_run("Fogewise production audit", {"case_id": case, "repositoryCommit": audit["commit"]},
-                          "chain", id=run_id, start_time=start, project_name=project,
-                          reference_example_id=matches[0].id, outputs=outputs, end_time=audit["ended"])
     feedback = [eval_verdict_match(example["inputs"], outputs, example["outputs"])]
     if not audit["hitl"]:
         feedback.extend(
@@ -212,7 +206,12 @@ def publish(client, audit, spec, example):
     for name, count in audit["retrieval"].items():
         feedback.append({"key": f"retrieval_{name}_calls", "score": count})
     # A stable key makes the scheduled replay idempotent even after a partial upload.
-    existing = {row.key: row.id for row in client.list_feedback(run_ids=[run_id])}
+    existing = {row.key for row in client.list_feedback(run_ids=[run_id])}
+    if not existing:
+        # No read first: the SDK ignores the conflict when an earlier attempt already created this run.
+        client.create_run("Fogewise production audit", {"case_id": case, "repositoryCommit": audit["commit"]},
+                          "chain", id=run_id, start_time=start, project_name=project,
+                          reference_example_id=matches[0].id, outputs=outputs, end_time=audit["ended"])
     for row in feedback:
         key = row["key"]
         if key in existing:
