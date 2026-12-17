@@ -747,7 +747,8 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
       {
         code: COMPLIANCE_RISK_LEVELS.HIGH,
         label: "Cao",
-        definition: "Tác động đáng kể hoặc khả năng xảy ra cao cần kiểm soát chặt",
+        definition:
+          "Tác động đáng kể hoặc khả năng xảy ra cao cần kiểm soát chặt",
         response: "Ưu tiên khắc phục",
       },
       {
