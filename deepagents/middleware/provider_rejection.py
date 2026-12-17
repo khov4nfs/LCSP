@@ -10,9 +10,9 @@ QUOTA_REJECTION = {"providerCompletionState": "FAILED", "responseStatus": "402",
 # Mirrors PROVIDER_REJECTION_REASONS.firstOutputTimeout: the gateway accepted the request but sent no event at all.
 FIRST_OUTPUT_TIMEOUT_REJECTION = {"providerCompletionState": "FAILED", "finishReason": "FIRST_OUTPUT_TIMEOUT"}
 
-# Non-2xx responses are conclusive pre-generation refusals; HTTP 200 stream interruptions are not.
+# Auth, unavailable-model and rate-limit responses are pre-generation refusals; 402 stays on its stricter body-and-usage parser.
+# This keeps broad provider classifiers from releasing a quota reservation for malformed or usage-bearing 402 responses.
 _NO_USAGE_HTTP_REJECTIONS = {
-    402: "QUOTA_EXCEEDED",
     401: "CREDENTIAL_REJECTED",
     403: "CREDENTIAL_REJECTED",
     404: "MODEL_UNAVAILABLE",
@@ -68,6 +68,7 @@ def provider_http_rejection_evidence(error: BaseException) -> dict[str, str] | N
     """Business purpose: Normalize explicit provider HTTP refusals that terminate before model generation.
 
     Business rules:
+    - Quota evidence is handled separately by the strict structured 402 parser, which also rejects usage-bearing bodies.
     - Credential rejection is limited to classified authentication errors at 401/403.
     - Model unavailability requires the 404 status and the shared unavailable-model classifier.
     - HTTP 429 is treated as a rate-limit refusal; HTTP 200 stream failures remain unknown.
@@ -88,7 +89,6 @@ def provider_http_rejection_evidence(error: BaseException) -> dict[str, str] | N
         is_auth_failure,
         is_provider_capacity_failure,
         is_provider_model_unavailable,
-        is_provider_quota_exhaustion,
     )
 
     status = error_status(error)
@@ -98,8 +98,6 @@ def provider_http_rejection_evidence(error: BaseException) -> dict[str, str] | N
     if status in (401, 403) and not is_auth_failure(error):
         return None
     if status == 404 and not is_provider_model_unavailable(error):
-        return None
-    if status == 402 and not is_provider_quota_exhaustion(error):
         return None
     if status == 429 and not is_provider_capacity_failure(error):
         return None

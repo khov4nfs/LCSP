@@ -716,13 +716,23 @@ def test_retry_rotation_fallback_and_terminal_exhaustion_are_all_admitted(tmp_pa
     token_fallback._DEAD_CREDENTIAL_SLOTS.clear()
     attempts = []
     class OfflineAuthError(Exception): status_code = 401
-    class OfflineQuotaError(Exception):
-        status_code = 402
-        error_code = "insufficient_quota"
+    import httpx
+    import openai
+    def quota_refusal():
+        # Why: The paid retry exception requires the exact structured provider receipt, not a generic 402.
+        # How: Build the same OpenAI SDK status error shape consumed by the adapter's strict quota parser.
+        # Invariant: Malformed or usage-bearing 402 responses remain OUTCOME_UNKNOWN.
+        body = {"error": {"type": "quota_exceeded", "message": "quota exhausted"}}
+        response = httpx.Response(
+            402,
+            json=body,
+            request=httpx.Request("POST", "https://provider.example/v1/chat/completions"),
+        )
+        return openai.APIStatusError("quota exhausted", response=response, body=body)
     def raw(request):
         attempts.append(request_identity(request.model))
         if len(attempts) == 1: raise OfflineAuthError()
-        if len(attempts) == 2: raise OfflineQuotaError()
+        if len(attempts) == 2: raise quota_refusal()
         return answer()
     meter, rotate, providers = UsageMeteringMiddleware(recovery_store=offline_server_state(state)), TokenFallbackMiddleware(), ProviderFallbackMiddleware()
     with activate_agent_run_state(state), activate_model_step("retry-rotation-fallback"):
