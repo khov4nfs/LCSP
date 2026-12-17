@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Sequence
 
+from middleware.short_ids import ShortIdMiddleware
 from orchestration.context import resolve_response_language
 
 from deepagents.middleware.filesystem import FilesystemPermission
@@ -70,6 +71,7 @@ def researcher_subagent(graph_tools: list[Any], *, middleware: Sequence[Any] = (
     - Explicit research tools prevent inheritance of governed Assessment tools; filesystem writes and domain decisions remain unavailable.
     - The only delegation tool passed in runs this same read-only researcher.
     - Supplied middleware governs delegated inference without making research findings authoritative facts or decisions.
+    - Like the Root, the researcher reads pinned rule and requirement IDs in their short form.
 
     Execution flow:
     1. Bind the researcher instructions, allowed graph tools and read-only filesystem permissions.
@@ -101,6 +103,6 @@ def researcher_subagent(graph_tools: list[Any], *, middleware: Sequence[Any] = (
         "mode": "isolated",
         # Explicit empty/read-only tool set: no governed assessment tool is ever inherited.
         "tools": list(graph_tools),
-        "middleware": [*child_middleware, __import__("middleware.approved_instructions", fromlist=["ApprovedInstructionMiddleware"]).ApprovedInstructionMiddleware(["repository-researcher.system", "runtime.response-language"], presentation_context=lambda: {"response_language": locale})],
+        "middleware": [*child_middleware, __import__("middleware.approved_instructions", fromlist=["ApprovedInstructionMiddleware"]).ApprovedInstructionMiddleware(["repository-researcher.system", "runtime.response-language"], presentation_context=lambda: {"response_language": locale}), ShortIdMiddleware()],
         "permissions": read_only_permissions(),
     }
