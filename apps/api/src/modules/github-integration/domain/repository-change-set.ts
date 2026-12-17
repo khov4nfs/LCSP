@@ -185,7 +185,7 @@ function sortedUnique(values: Iterable<string>): string[] {
  * Business purpose: Seal a change set with a deterministic identity so plans and caches can pin exactly what was
  * compared and detect any later difference.
  * Business rules:
- * - Every list is sorted and de-duplicated so the order the provider returned files in never changes the identity.
+ * - Every list, including changed ranges, is sorted and de-duplicated so the order the provider returned files in never changes the identity.
  * - The digest covers every field, including completeness and reasons, so an incomplete result never shares an
  *   identity with a complete one, and the source path scope, so one commit pair scoped differently has distinct identities.
  * Execution flow:
@@ -213,7 +213,15 @@ function sealChangeSet(
     renamedFiles: [...content.renamedFiles].sort(
       (a, b) => compare(a.newPath, b.newPath) || compare(a.oldPath, b.oldPath),
     ),
-    changedRanges: [...content.changedRanges].sort(
+    // The same hunk can arrive twice (for example the same file on two pages); a duplicate adds no information.
+    changedRanges: [
+      ...new Map(
+        content.changedRanges.map((range) => [
+          `${range.path}\u0000${String(range.oldStart)},${String(range.oldLines)},${String(range.newStart)},${String(range.newLines)}`,
+          range,
+        ]),
+      ).values(),
+    ].sort(
       (a, b) =>
         compare(a.path, b.path) ||
         a.newStart - b.newStart ||

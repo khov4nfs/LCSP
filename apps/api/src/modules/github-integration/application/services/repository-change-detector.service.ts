@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 
 import {
   CHANGE_SET_INCOMPLETE_REASONS,
+  type ChangeSetIncompleteReason,
   type RepositoryChangeSet,
 } from "@lcsp/contracts/assessment-domain";
 import {
@@ -49,7 +50,22 @@ export type DetectRepositoryChangesInput = {
   correlationId: string;
 };
 
-type PageFetchOutcome = { pages: GitHubComparePage[]; truncated: boolean };
+type PageFetchOutcome = {
+  pages: GitHubComparePage[];
+  truncated: boolean;
+  /** The adapter turned out not to implement compare, so no page could ever be read. */
+  unsupported?: boolean;
+};
+
+/**
+ * Reasons that describe a failed attempt rather than a property of the commit pair. Such results are returned to the
+ * caller but never stored, so a retry of the same pair asks the provider again. The remaining reasons are
+ * deterministic for the pair and are pinned.
+ */
+const UNPERSISTED_INCOMPLETE_REASONS: readonly ChangeSetIncompleteReason[] = [
+  CHANGE_SET_INCOMPLETE_REASONS.PROVIDER_ERROR,
+  CHANGE_SET_INCOMPLETE_REASONS.PAGINATION_TRUNCATED,
+];
 
 /**
  * Determines, for one repository, which files changed between two commits and whether that answer can be trusted as
@@ -77,8 +93,11 @@ export class RepositoryChangeDetectorService {
    *   immutable: a stored row is returned as-is and the provider is not asked again.
    * - Identical commits are IDENTICAL by definition and need no provider call.
    * - Provider-side incompleteness (provider cannot compare, commits cannot be compared, a page was lost, history is
-   *   not linear, files are too many or lack patches) is returned as complete=false with reasons and is stored so a
-   *   plan can pin it; it is never reported as an empty change set.
+   *   not linear, files are too many or lack patches) is returned as complete=false with reasons; it is never
+   *   reported as an empty change set.
+   * - Only deterministic results are stored so a plan can pin them (complete sets, NON_LINEAR_HISTORY,
+   *   FILE_LIMIT_REACHED, PATCH_UNAVAILABLE, PROVIDER_UNSUPPORTED). A failed attempt (PROVIDER_ERROR,
+   *   PAGINATION_TRUNCATED) is returned but never stored, so a retry of the same pair asks the provider again.
    * - Credential problems and transient provider failures are not incompleteness: they keep the resolver's categorised
    *   failure so callers can retry, and an authoritative invalid credential is marked invalid exactly as revision
    *   resolution does.
@@ -89,13 +108,15 @@ export class RepositoryChangeDetectorService {
    *    incomplete PROVIDER_UNSUPPORTED set.
    * 4. Otherwise lease the credential once, read compare pages while each page is full and the file cap is not
    *    reached, then dispose the lease.
-   * 5. Normalize the pages (or an incomplete PROVIDER_ERROR set when the first page failed) and store the result.
+   * 5. Normalize the pages (or an incomplete PROVIDER_ERROR / PROVIDER_UNSUPPORTED set when no page was read) and
+   *    store the result unless it records a failed attempt.
    * Failure cases:
    * - RevisionResolutionFailure (connection not found, credential invalid/expired, access denied, rate limit,
-   *   timeout) is thrown and nothing is stored; every provider-side comparison failure is returned as complete=false.
+   *   timeout, 5xx or network error) is thrown and nothing is stored; a deterministic comparison refusal (unknown
+   *   sha) is returned as complete=false.
    * Side effects:
    * - Calls the provider (at most a few read-only compare requests), may mark a credential version invalid, and
-   *   inserts at most one RepositoryChangeSet row.
+   *   inserts at most one RepositoryChangeSet row (none for a failed attempt).
    */
   async detect(
     input: DetectRepositoryChangesInput,
@@ -161,7 +182,7 @@ export class RepositoryChangeDetectorService {
       },
       async (provider, lease): Promise<PageFetchOutcome> => {
         const compare = provider.compareCommits?.bind(provider);
-        if (!compare) return { pages: [], truncated: false };
+        if (!compare) return { pages: [], truncated: false, unsupported: true };
         return this.readPages((pageRequest) =>
           compare(
             lease,
@@ -178,7 +199,9 @@ export class RepositoryChangeDetectorService {
       outcome.pages.length === 0
         ? buildIncompleteChangeSet({
             ...key,
-            reason: CHANGE_SET_INCOMPLETE_REASONS.PROVIDER_ERROR,
+            reason: outcome.unsupported
+              ? CHANGE_SET_INCOMPLETE_REASONS.PROVIDER_UNSUPPORTED
+              : CHANGE_SET_INCOMPLETE_REASONS.PROVIDER_ERROR,
           })
         : normalizeComparePages({
             ...common,
@@ -186,6 +209,14 @@ export class RepositoryChangeDetectorService {
             truncated: outcome.truncated,
             fileLimit: COMPARE_MAX_FILES_TOTAL,
           });
+    // A lost comparison or lost page says nothing durable about the commit pair, so it is returned but never pinned.
+    if (
+      changeSet.incompleteReasons.some((reason) =>
+        UNPERSISTED_INCOMPLETE_REASONS.includes(reason),
+      )
+    ) {
+      return changeSet;
+    }
     return this.changeSets.saveIfAbsent(key, changeSet);
   }
 

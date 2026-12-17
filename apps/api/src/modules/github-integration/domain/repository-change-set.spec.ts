@@ -246,6 +246,17 @@ describe("normalizeComparePages", () => {
     ]);
   });
 
+  it("de-duplicates an identical range that arrives twice", () => {
+    const once = normalize([page([file({ filename: "a.ts" })])]);
+    const twice = normalize([
+      page([file({ filename: "a.ts" })]),
+      page([file({ filename: "a.ts" })]),
+    ]);
+    expect(twice.changedRanges).toHaveLength(1);
+    expect(twice.changedRanges).toEqual(once.changedRanges);
+    expect(twice.digest).toBe(once.digest);
+  });
+
   it("merges files from every page", () => {
     const result = normalize([
       page([file({ filename: "a.ts" })]),

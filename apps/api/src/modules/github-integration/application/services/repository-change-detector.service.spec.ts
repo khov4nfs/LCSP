@@ -85,6 +85,7 @@ function harness(options: {
   compare?: jest.Mock<CompareFn> | null;
   conn?: Record<string, unknown> | null;
   stored?: RepositoryChangeSet | null;
+  lacksCompareInLease?: boolean;
 }) {
   const dispose = jest.fn();
   const lease = { credentialVersion: 3, dispose };
@@ -109,7 +110,8 @@ function harness(options: {
   const repository: RepositoryChangeSetRepository = {
     find: jest.fn((_key: RepositoryChangeSetKey) => {
       void _key;
-      return Promise.resolve(options.stored ?? null);
+      // Stateful like the real table: a row saved earlier is found later.
+      return Promise.resolve(options.stored ?? saved.at(-1) ?? null);
     }),
     saveIfAbsent: jest.fn(
       (_key: RepositoryChangeSetKey, set: RepositoryChangeSet) => {
@@ -119,7 +121,11 @@ function harness(options: {
       },
     ),
   };
-  const registry = { get: () => provider };
+  let lookups = 0;
+  const registry = {
+    // The service looks the adapter up once before leasing and the resolver once inside the lease.
+    get: () => (options.lacksCompareInLease && ++lookups > 1 ? {} : provider),
+  };
   const resolver = new RepositoryRevisionResolver(
     { resolveForConnection, markInvalid } as never,
     registry as never,
@@ -296,26 +302,68 @@ describe("RepositoryChangeDetectorService.detect", () => {
       .fn<CompareFn>()
       .mockResolvedValueOnce(page(fullPage))
       .mockRejectedValueOnce(new ProviderCompareFailure());
-    const result = await harness({ compare }).service.detect(input);
+    const { service, saved } = harness({ compare });
+    const result = await service.detect(input);
     expect(result.complete).toBe(false);
     expect(result.incompleteReasons).toEqual([
       CHANGE_SET_INCOMPLETE_REASONS.PAGINATION_TRUNCATED,
     ]);
+    expect(saved).toEqual([]);
   });
 
-  it("converts a compare failure on the first page to PROVIDER_ERROR and stores it", async () => {
+  it("returns PROVIDER_ERROR for a first-page compare failure without storing it, and asks the provider again on retry", async () => {
     const compare = jest
       .fn<CompareFn>()
-      .mockRejectedValue(new ProviderCompareFailure());
+      .mockRejectedValueOnce(new ProviderCompareFailure())
+      .mockResolvedValueOnce(page([modified("a.ts")]));
     const { service, saved, dispose } = harness({ compare });
-    const result = await service.detect(input);
-    expect(result.complete).toBe(false);
-    expect(result.incompleteReasons).toEqual([
+
+    const failed = await service.detect(input);
+    expect(failed.complete).toBe(false);
+    expect(failed.incompleteReasons).toEqual([
       CHANGE_SET_INCOMPLETE_REASONS.PROVIDER_ERROR,
     ]);
-    expect(saved).toEqual([result]);
+    expect(saved).toEqual([]);
     expect(dispose).toHaveBeenCalledTimes(1);
+
+    const retried = await service.detect(input);
+    expect(compare).toHaveBeenCalledTimes(2);
+    expect(retried.complete).toBe(true);
+    expect(retried.modifiedFiles).toEqual(["a.ts"]);
+    expect(saved).toEqual([retried]);
   });
+
+  it.each([
+    [
+      "NON_LINEAR_HISTORY",
+      page([], { status: COMPARE_STATUSES.diverged }),
+      CHANGE_SET_INCOMPLETE_REASONS.NON_LINEAR_HISTORY,
+    ],
+    [
+      "FILE_LIMIT_REACHED",
+      page(
+        Array.from({ length: COMPARE_MAX_FILES_TOTAL }, (_, index) =>
+          modified(`f${String(index)}.ts`),
+        ),
+      ),
+      CHANGE_SET_INCOMPLETE_REASONS.FILE_LIMIT_REACHED,
+    ],
+    [
+      "PATCH_UNAVAILABLE",
+      page([{ ...modified("big.ts"), patch: undefined, additions: 900 }]),
+      CHANGE_SET_INCOMPLETE_REASONS.PATCH_UNAVAILABLE,
+    ],
+  ])(
+    "still stores the deterministic incomplete result %s",
+    async (_name, answer, reason) => {
+      const { service, saved } = harness({
+        compare: jest.fn<CompareFn>().mockResolvedValue(answer),
+      });
+      const result = await service.detect(input);
+      expect(result.incompleteReasons).toContain(reason);
+      expect(saved).toEqual([result]);
+    },
+  );
 
   it("returns PROVIDER_UNSUPPORTED instead of throwing when the provider cannot compare", async () => {
     const { service, resolveForConnection } = harness({ compare: null });
@@ -363,6 +411,38 @@ describe("RepositoryChangeDetectorService.detect", () => {
     });
     expect(markInvalid).not.toHaveBeenCalled();
     expect(saved).toEqual([]);
+  });
+
+  it("stores nothing after a transient 5xx and completes on the next call instead of serving a cached error", async () => {
+    const compare = jest
+      .fn<CompareFn>()
+      .mockRejectedValueOnce(
+        new GitHubCliProviderError(
+          GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid,
+          502,
+        ),
+      )
+      .mockResolvedValueOnce(page([modified("a.ts")]));
+    const { service, saved } = harness({ compare });
+
+    await expect(service.detect(input)).rejects.toBeInstanceOf(
+      RevisionResolutionFailure,
+    );
+    expect(saved).toEqual([]);
+
+    const result = await service.detect(input);
+    expect(compare).toHaveBeenCalledTimes(2);
+    expect(result.complete).toBe(true);
+  });
+
+  it("reports PROVIDER_UNSUPPORTED (not PROVIDER_ERROR) when the adapter lacks compare inside the lease", async () => {
+    const { service, dispose, saved } = harness({ lacksCompareInLease: true });
+    const result = await service.detect(input);
+    expect(result.incompleteReasons).toEqual([
+      CHANGE_SET_INCOMPLETE_REASONS.PROVIDER_UNSUPPORTED,
+    ]);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(saved).toEqual([result]);
   });
 
   it("keys the stored row on the normalized prefix and scopes the files", async () => {

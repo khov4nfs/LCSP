@@ -12,6 +12,7 @@ import {
 import { ProviderCompareFailure } from "../../application/ports/github-repository-provider.port.js";
 import { CredentialLease } from "../../application/security/credential-lease.js";
 import {
+  GitHubCliProviderError,
   GitHubCliRepositoryProvider,
   type GitHubCliProcessOptions,
   type GitHubCliProcessRunner,
@@ -487,24 +488,72 @@ describe("GitHubCliRepositoryProvider compareCommits", () => {
     ).rejects.toBeInstanceOf(ProviderCompareFailure);
   });
 
-  it("maps a malformed answer to a typed compare failure", async () => {
-    const provider = providerReplying((child) => {
-      child.stdout.end(JSON.stringify(comparePayload({ status: "sideways" })));
-      child.emit("close", 0);
-    });
-    await expect(
-      provider.compareCommits(
-        lease(MANAGER_A_SECRET),
-        "acme/repository",
-        baseSha,
-        headSha,
-        {
-          page: 1,
-          perPage: 100,
-        },
-      ),
-    ).rejects.toBeInstanceOf(ProviderCompareFailure);
-  });
+  it.each([
+    [
+      "a malformed answer",
+      (child: FakeChild) => {
+        child.stdout.end(
+          JSON.stringify(comparePayload({ status: "sideways" })),
+        );
+        child.emit("close", 0);
+      },
+    ],
+    [
+      "invalid JSON",
+      (child: FakeChild) => {
+        child.stdout.end("<html>bad gateway</html>");
+        child.emit("close", 0);
+      },
+    ],
+    [
+      "HTTP 502 Bad Gateway",
+      (child: FakeChild) => {
+        child.stderr.end("gh: Bad Gateway (HTTP 502)");
+        child.emit("close", 1);
+      },
+    ],
+    [
+      "HTTP 503 Service Unavailable",
+      (child: FakeChild) => {
+        child.stderr.end("HTTP 503 Service Unavailable");
+        child.emit("close", 1);
+      },
+    ],
+    [
+      "a network error",
+      (child: FakeChild) => {
+        child.stderr.end(
+          "Post https://api.github.com: dial tcp: connection reset by peer",
+        );
+        child.emit("close", 1);
+      },
+    ],
+    [
+      "a spawn error",
+      (child: FakeChild) => {
+        child.emit("error", new Error("spawn failed"));
+      },
+    ],
+  ])(
+    "rethrows %s as a retryable provider error, not a compare failure",
+    async (_name, respond) => {
+      const provider = providerReplying(respond);
+      let failure: unknown;
+      try {
+        await provider.compareCommits(
+          lease(MANAGER_A_SECRET),
+          "acme/repository",
+          baseSha,
+          headSha,
+          { page: 1, perPage: 100 },
+        );
+      } catch (error: unknown) {
+        failure = error;
+      }
+      expect(failure).toBeInstanceOf(GitHubCliProviderError);
+      expect(failure).not.toBeInstanceOf(ProviderCompareFailure);
+    },
+  );
 
   it.each([
     [
