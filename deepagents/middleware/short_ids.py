@@ -68,6 +68,70 @@ def _rewrite_message(message: BaseMessage, rewrite: Callable[[str], str]) -> Bas
     return message.model_copy(update=update)
 
 
+def _shorten_text(text: str, known: dict[str, str]) -> str:
+    """Business purpose: Replace each pinned long ID in a text with its short form for the model.
+
+    Business rules:
+    - The short form is `src-` plus the first eight hash characters, so the slug after it stays readable.
+    - A short form already taken by a different long ID is not reused; the second ID stays long.
+
+    Execution flow:
+    1. Find each long ID in the text.
+    2. Record the short form against the long ID in `known` and substitute it when it is free for that ID.
+
+    Failure cases:
+    - A clashing short form leaves that long ID unchanged rather than merging two IDs.
+
+    Side effects:
+    - Adds entries to the caller's `known` map; no other state is touched.
+    """
+
+    def short(match: re.Match[str]) -> str:
+        alias = f"src-{match[1]}"
+        return alias if known.setdefault(alias, match[0]) == match[0] else match[0]
+
+    return _LONG.sub(short, text)
+
+
+def _restore_text(text: str, known: dict[str, str]) -> str:
+    """Business purpose: Turn each short form the model wrote back into the real pinned ID.
+
+    Business rules:
+    - Only short forms recorded for this request are restored; anything else is left as written.
+
+    Execution flow:
+    1. Find each short form in the text.
+    2. Substitute the recorded long ID when there is one.
+
+    Failure cases:
+    - An invented short form stays unchanged and is rejected later by the normal ID checks.
+
+    Side effects:
+    - None; reads the caller's `known` map.
+    """
+    return _SHORT.sub(lambda match: known.get(match[0], match[0]), text)
+
+
+def _restore_response(response: Any, restore: Callable[[str], str]) -> Any:
+    """Business purpose: Give outer middleware and tools the model's answer with real IDs again.
+
+    Business rules:
+    - A bare message and a model response wrapper are both restored before anything else reads them.
+
+    Execution flow:
+    1. Restore the message directly, or each message of the response result.
+
+    Failure cases:
+    - None; messages without IDs pass through unchanged.
+
+    Side effects:
+    - None; builds new message objects.
+    """
+    if isinstance(response, BaseMessage):
+        return _rewrite_message(response, restore)
+    return replace(response, result=[_rewrite_message(message, restore) for message in response.result])
+
+
 class ShortIdMiddleware(AgentMiddleware):
     """Innermost model wrapper: shorten IDs on the way to the model and restore them on the way back."""
 
@@ -92,27 +156,17 @@ class ShortIdMiddleware(AgentMiddleware):
         known: dict[str, str] = {}
 
         def shorten(text: str) -> str:
-            def short(match: re.Match[str]) -> str:
-                alias = f"src-{match[1]}"
-                return alias if known.setdefault(alias, match[0]) == match[0] else match[0]
-
-            return _LONG.sub(short, text)
+            return _shorten_text(text, known)
 
         def restore(text: str) -> str:
-            return _SHORT.sub(lambda match: known.get(match[0], match[0]), text)
+            return _restore_text(text, known)
 
         system = request.system_message
         shortened = request.override(
             system_message=_rewrite_message(system, shorten) if system is not None else None,
             messages=[_rewrite_message(message, shorten) for message in request.messages],
         )
-
-        def restore_response(response: Any) -> Any:
-            if isinstance(response, BaseMessage):
-                return _rewrite_message(response, restore)
-            return replace(response, result=[_rewrite_message(message, restore) for message in response.result])
-
-        return shortened, restore_response
+        return shortened, lambda response: _restore_response(response, restore)
 
     def wrap_model_call(self, request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]) -> ModelResponse:
         """Business purpose: Keep long IDs out of the model's hands for a synchronous call.
