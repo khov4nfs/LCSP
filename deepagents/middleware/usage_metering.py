@@ -2141,6 +2141,10 @@ class UsageMeteringMiddleware(AgentMiddleware):
             )
             mark_paid_retry_safety(error, confirmed_no_usage=confirmed_no_usage)
             if confirmed_no_usage:
+                # Only the same active run's physical invocation may reclaim its local ceiling reservation.
+                state = active_agent_run_state()
+                if state is not None and state.admission is not None and state.run_id == state.admission.run_id:
+                    state.admission.confirm_no_usage(invocation_id)
                 store.remove_admission_recovery(admission["admissionId"])
         except Exception as callback_error:
             # Keep the original provider error visible and the durable envelope available for callback recovery.

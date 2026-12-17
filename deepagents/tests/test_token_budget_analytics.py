@@ -80,9 +80,9 @@ def test_configured_token_only_rehearsal_covers_all_governed_attempts(tmp_path):
     from vertical.bounded_admission_rehearsal import main
     result = main(str(tmp_path / "rehearsal"), token_only=True)
     assert result["physicalOfflineHandlerCalls"] == 7
-    assert result["recoveredCompletedResponses"] == 4
+    assert result["recoveredCompletedResponses"] == 6
     assert result["noDispatchAfterDenial"]
-    assert result["admission"]["unresolvedAttempts"] == 3
+    assert result["admission"]["unresolvedAttempts"] == 0
     assert result["admission"]["actualChargeNanoUSD"] is None
 
 

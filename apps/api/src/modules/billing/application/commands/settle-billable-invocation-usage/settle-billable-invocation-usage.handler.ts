@@ -103,28 +103,38 @@ function pricingPendingResult(
 /**
  * Business purpose: Recognize the narrow provider refusals that cannot have consumed model usage.
  * Business rules:
- * - Quota refusal: FAILED, HTTP 402 and the adapter-normalized quota code.
- * - Silent stream: FAILED, no HTTP status and the adapter-normalized first-output-timeout code (zero events received).
- * - Any usage, tool, worker pre-socket claim or other status remains ambiguous.
- * Execution flow: 1. Match one structured refusal shape. 2. Reject token/tool evidence and generic worker claims.
+ * - Credential rejection is FAILED with HTTP 401/403; unavailable model is FAILED with HTTP 404.
+ * - Quota and rate-limit refusals require the matching normalized HTTP 402/429 pair.
+ * - Silent first-output timeout requires FAILED with no HTTP status; HTTP 200 stream errors remain ambiguous.
+ * - Any usage, tool call, or worker pre-socket claim prevents no-usage confirmation.
+ * Execution flow: 1. Match a status/reason pair. 2. Reject token/tool evidence and generic worker claims.
  * Failure cases:
  * - Other HTTP statuses, error codes, partial responses and generic timeouts return false.
  * Side effects:
  * - Pure classification; authentication and admission state are checked by the caller.
  */
-function isQuotaRejection(
+function isConfirmedNoUsageRejection(
   payload: BillableInvocationSettlementRequest,
 ): boolean {
-  // This approved exception trusts the authenticated provider adapter, never an arbitrary failure message.
+  // Only normalized pre-generation provider responses release a failed attempt; HTTP 200 stream failures stay ambiguous.
   const isQuota =
     payload.responseStatus === "402" &&
     payload.finishReason === PROVIDER_REJECTION_REASONS.quotaExceeded;
+  const isCredentialRejection =
+    ["401", "403"].includes(payload.responseStatus ?? "") &&
+    payload.finishReason === PROVIDER_REJECTION_REASONS.credentialRejected;
+  const isModelUnavailable =
+    payload.responseStatus === "404" &&
+    payload.finishReason === PROVIDER_REJECTION_REASONS.modelUnavailable;
+  const isRateLimited =
+    payload.responseStatus === "429" &&
+    payload.finishReason === PROVIDER_REJECTION_REASONS.rateLimited;
   const isSilentTimeout =
     payload.responseStatus === undefined &&
     payload.finishReason === PROVIDER_REJECTION_REASONS.firstOutputTimeout;
   return (
     payload.providerCompletionState === PROVIDER_COMPLETION_STATES.FAILED &&
-    (isQuota || isSilentTimeout) &&
+    (isQuota || isCredentialRejection || isModelUnavailable || isRateLimited || isSilentTimeout) &&
     !payload.workerClaimedPreSocketError &&
     payload.workerClaimFailureCategory === undefined &&
     payload.workerClaimTimestamp === undefined &&
@@ -144,7 +154,7 @@ function isQuotaRejection(
 }
 
 /**
- * Business purpose: Return the stable nonbillable terminal result for an accepted quota refusal.
+ * Business purpose: Return the stable nonbillable terminal result for an accepted pre-generation refusal.
  * Business rules:
  * - No usage receipt or wallet debit exists; only the invocation slot is released.
  * Execution flow: 1. Preserve pinned rollout/debit authority. 2. Return zero charge and the original closure instant.
@@ -153,7 +163,7 @@ function isQuotaRejection(
  * Side effects:
  * - Pure response projection.
  */
-function quotaRejectionResult(admission: {
+function confirmedNoUsageResult(admission: {
   rolloutMode: string;
   debitMode: string;
   settledAt: Date | null;
@@ -392,10 +402,10 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
     // Exact lost-response replay of this narrow refusal is terminal; conflicting late evidence still follows review.
     if (
       admission.state === ADMISSION_STATES.CONFIRMED_NO_USAGE &&
-      isQuotaRejection(payload) &&
+      isConfirmedNoUsageRejection(payload) &&
       admission.settlementFingerprint === settlementFingerprint
     ) {
-      return quotaRejectionResult(admission);
+      return confirmedNoUsageResult(admission);
     }
     // Check terminal precedence: if already CONFIRMED_NO_USAGE, route to BILLING_INTEGRITY_REVIEW
     if (admission.state === ADMISSION_STATES.CONFIRMED_NO_USAGE) {
@@ -625,10 +635,10 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
       if (lockedAdmission.state === ADMISSION_STATES.CONFIRMED_NO_USAGE) {
         // Concurrent identical callbacks must return the closure committed by their winner.
         if (
-          isQuotaRejection(payload) &&
+          isConfirmedNoUsageRejection(payload) &&
           lockedAdmission.settlementFingerprint === settlementFingerprint
         ) {
-          return quotaRejectionResult(lockedAdmission);
+          return confirmedNoUsageResult(lockedAdmission);
         }
         // Late race conflict: reconciliation committed while we were waiting for row lock.
         // Return conflict sentinel so we can commit update to BillingReconciliationCase outside tx
@@ -1364,7 +1374,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
 
       // Only a fresh IN_FLIGHT refusal may use the approved adapter exception; prior unknown/review states retain exposure.
       if (
-        isQuotaRejection(payload) &&
+        isConfirmedNoUsageRejection(payload) &&
         lockedAdmission.state === ADMISSION_STATES.IN_FLIGHT &&
         !lockedAdmission.reconciliationCaseId &&
         !lockedAdmission.settlementFingerprint
@@ -1400,7 +1410,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             },
           },
         });
-        return quotaRejectionResult(closed);
+        return confirmedNoUsageResult(closed);
       }
 
       // A pre-existing financial-integrity hold is stronger than a later transport failure.

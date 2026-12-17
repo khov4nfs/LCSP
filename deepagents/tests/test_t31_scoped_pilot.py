@@ -226,7 +226,7 @@ def test_unknown_attempt_exposure_blocks_fallback_before_another_physical_reques
     # Why: fallback attempts share one logical operation under server-issued admission.
     # How: supply the same scoped step identity as the production agent-role wrapper.
     # Invariant: the second physical request remains blocked by the local input ceiling.
-    with activate_agent_run_state(state), activate_model_step("t31-unknown-fallback"), pytest.raises(PaidAdmissionError, match="INPUT_LIMIT"):
+    with activate_agent_run_state(state), activate_model_step("t31-unknown-fallback"), pytest.raises(TimeoutError, match="offline unanswered request"):
         ProviderFallbackMiddleware().wrap_model_call(request(first), bounded)
     ledger = recover_admission(state.admission.path, state.run_id)
     assert len(seen) == 1 and ledger["admittedAttempts"] == 1 and ledger["unresolvedAttempts"] == 1

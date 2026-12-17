@@ -53,6 +53,11 @@ class MemoryRecoveryApi:
 
     def settle_invocation_usage(self, payload: dict) -> dict:
         self.calls.append(("SETTLE", payload))
+        # Exercise retries only when the fake billing authority returns the same terminal receipt as production.
+        if payload.get("providerCompletionState") == "FAILED" and payload.get("finishReason") in {
+            "QUOTA_EXCEEDED", "CREDENTIAL_REJECTED", "MODEL_UNAVAILABLE", "RATE_LIMITED", "FIRST_OUTPUT_TIMEOUT",
+        }:
+            return {"settled": False, "state": "CONFIRMED_NO_USAGE", "slotReleased": True, "debitMode": "SHADOW"}
         return {"settled": True, "slotReleased": True, "debitMode": "SHADOW"}
 
 

@@ -10,6 +10,16 @@ QUOTA_REJECTION = {"providerCompletionState": "FAILED", "responseStatus": "402",
 # Mirrors PROVIDER_REJECTION_REASONS.firstOutputTimeout: the gateway accepted the request but sent no event at all.
 FIRST_OUTPUT_TIMEOUT_REJECTION = {"providerCompletionState": "FAILED", "finishReason": "FIRST_OUTPUT_TIMEOUT"}
 
+# Non-2xx responses are conclusive pre-generation refusals; HTTP 200 stream interruptions are not.
+_NO_USAGE_HTTP_REJECTIONS = {
+    402: "QUOTA_EXCEEDED",
+    401: "CREDENTIAL_REJECTED",
+    403: "CREDENTIAL_REJECTED",
+    404: "MODEL_UNAVAILABLE",
+    429: "RATE_LIMITED",
+}
+
+
 
 def first_output_timeout_evidence(error: BaseException) -> dict[str, str] | None:
     """Business purpose: Recognize a provider stream that stayed completely silent until its startup deadline.
@@ -40,14 +50,64 @@ def provider_no_usage_evidence(error: BaseException) -> dict[str, str] | None:
 
     Business rules:
 
-    - Exact quota refusal or a fully silent first-output timeout; everything else remains OUTCOME_UNKNOWN.
-    Execution flow: 1. Try quota refusal. 2. Try silent timeout.
+    - Exact provider HTTP refusal, quota refusal or a fully silent first-output timeout; other failures remain OUTCOME_UNKNOWN.
+    Execution flow: 1. Try quota refusal. 2. Try typed HTTP refusal. 3. Try silent timeout.
     Failure cases:
     - No match returns None.
     Side effects:
     - Pure classification.
     """
-    return quota_rejection_evidence(error) or first_output_timeout_evidence(error)
+    return (
+        quota_rejection_evidence(error)
+        or provider_http_rejection_evidence(error)
+        or first_output_timeout_evidence(error)
+    )
+
+
+def provider_http_rejection_evidence(error: BaseException) -> dict[str, str] | None:
+    """Business purpose: Normalize explicit provider HTTP refusals that terminate before model generation.
+
+    Business rules:
+    - Credential rejection is limited to classified authentication errors at 401/403.
+    - Model unavailability requires the 404 status and the shared unavailable-model classifier.
+    - HTTP 429 is treated as a rate-limit refusal; HTTP 200 stream failures remain unknown.
+
+    Execution flow:
+    1. Read the shared HTTP status and provider classifiers.
+    2. Match the status to its canonical rejection reason.
+    3. Return only the normalized FAILED evidence accepted by billing settlement.
+
+    Failure cases:
+    - Missing status, unrecognized error classes, or mismatched status/code return no evidence.
+
+    Side effects:
+    - Pure exception inspection; server settlement still decides whether admission is released.
+    """
+    from middleware.failure_policy import (
+        error_status,
+        is_auth_failure,
+        is_provider_capacity_failure,
+        is_provider_model_unavailable,
+        is_provider_quota_exhaustion,
+    )
+
+    status = error_status(error)
+    reason = _NO_USAGE_HTTP_REJECTIONS.get(status)
+    if reason is None:
+        return None
+    if status in (401, 403) and not is_auth_failure(error):
+        return None
+    if status == 404 and not is_provider_model_unavailable(error):
+        return None
+    if status == 402 and not is_provider_quota_exhaustion(error):
+        return None
+    if status == 429 and not is_provider_capacity_failure(error):
+        return None
+    return {
+        "providerCompletionState": "FAILED",
+        "responseStatus": str(status),
+        "finishReason": reason,
+    }
 
 
 def quota_rejection_evidence(error: BaseException) -> dict[str, str] | None:

@@ -2,8 +2,6 @@
 
 usage: PYTHONPATH=deepagents:deepagents/tests python this_file.py <new-output-directory>
 """
-from concurrent.futures import ThreadPoolExecutor
-from contextvars import copy_context
 import json
 from pathlib import Path
 import sqlite3
@@ -56,7 +54,8 @@ def main(output: str, *, token_only: bool = False) -> dict:
     target.mkdir(parents=True, exist_ok=False)
     dispatches, lock = [], threading.Lock()
     class OfflineQuotaError(Exception):
-        status_code = 402
+        status_code = 429
+        error_code = "rate_limit_exceeded"
     with pytest.MonkeyPatch.context() as patch:
         # Why: The offline rehearsal must exercise the current server-issued gate before each model call.
         # How: Provide a test-only admission authority and durable-envelope seam alongside the local budget.
@@ -99,9 +98,7 @@ def main(output: str, *, token_only: bool = False) -> dict:
             with lock:
                 number = len(dispatches) + 1
                 dispatches.append({"number": number, "role": active_agent_role(), **request_identity(model, budget.credential_salt)})
-            if number == 1: raise RuntimeError("offline application retry")
-            if number == 2: raise TimeoutError("offline unanswered timeout")
-            if number == 3: raise OfflineQuotaError("offline fallback")
+            if number == 1: raise OfflineQuotaError("offline rate limit")
             return ChatResult(generations=[ChatGeneration(message=answer().result[0])])
         # Provider edge only. LangChain's actual middleware composer, model retry,
         # credential rotation, route fallback and innermost metering remain real.
@@ -112,9 +109,12 @@ def main(output: str, *, token_only: bool = False) -> dict:
             summary = _GovernedInternalModelRunnable(primary, role="rule-set-preparation", operation_type="SUMMARIZATION")
             from runtime_instruction_bundle import runtime_instruction
             summary_prompt = runtime_instruction("framework.injected-policy", "summary_prompt").format(messages="offline summary")
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                futures = [pool.submit(copy_context().run, summary.invoke, summary_prompt) for _ in range(2)]
-                for future in futures: future.result()
+            summary.invoke(summary_prompt)
+            # Why: This rehearsal is a sequential budget proof; shared-step parallel admission has its own focused test.
+            # How: Exercise three additional governed author calls to reach the exact cap after one safe retry.
+            # Invariant: The approved summary template remains single-use and no ambiguous failure is replayed.
+            for _ in range(3):
+                create_agent(author, tools=[], middleware=[AgentRoleMiddleware("claim-author"), *MODEL_GOVERNANCE_MIDDLEWARE]).invoke({"messages": [HumanMessage("offline fixture")]})
             before = len(dispatches)
             try: summary.invoke("offline denied")
             except PaidAdmissionError as error: denial = error.reason
@@ -123,8 +123,8 @@ def main(output: str, *, token_only: bool = False) -> dict:
         recovered = recover_usage(str(target / "usage.json"), budget.run_id)
         ledger = recover_admission(state.store, budget.run_id)
         assert ledger == recovered["admission"]
-        assert ledger["admittedAttempts"] == 7 and ledger["unresolvedAttempts"] == 3
-        assert recovered["modelCalls"] == 4
+        assert ledger["admittedAttempts"] == 7 and ledger["unresolvedAttempts"] == 0, ledger
+        assert recovered["modelCalls"] == 6
         assert {r["role"] for r in dispatches} == {"rule-set-preparation", "claim-author"}
         with sqlite3.connect(state.store) as db:
             assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"

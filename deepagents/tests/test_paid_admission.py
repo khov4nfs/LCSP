@@ -248,6 +248,11 @@ class RecordedServerAdmission:
 
     def settle_invocation_usage(self, payload):
         self.events.append("settle")
+        if payload.get("providerCompletionState") == "FAILED" and payload.get("finishReason") in {
+            "QUOTA_EXCEEDED", "CREDENTIAL_REJECTED", "MODEL_UNAVAILABLE", "RATE_LIMITED", "FIRST_OUTPUT_TIMEOUT",
+        }:
+            return {"settled": False, "state": "CONFIRMED_NO_USAGE", "slotReleased": True,
+                    "debitMode": "OFF", "paymentRequired": False}
         if payload.get("providerCompletionState") == "OUTCOME_UNKNOWN":
             return {"settled": False, "slotReleased": False, "debitMode": "OFF",
                     "paymentRequired": False}
@@ -348,6 +353,23 @@ def test_unknown_outcomes_retain_full_exposure(tmp_path, failure):
     assert result["attempts"][0]["state"] == "OUTCOME_UNKNOWN"
     assert result["inputExposure"] == 1000 and result["outputExposure"] == 262144
     assert result["knownActualChargeNanoUSD"] == 0 and result["unresolvedChargeExposureNanoUSD"] > 0
+
+
+def test_server_confirmed_no_usage_releases_local_unknown_reservation(tmp_path):
+    model = native()
+    state = state_for(tmp_path, model)
+    attempt_id = "confirmed-unused-attempt"
+    state.admission.admit(attempt_id, request_identity(model))
+    state.admission.transition(attempt_id, "IN_FLIGHT")
+    state.admission.transition(attempt_id, "OUTCOME_UNKNOWN")
+
+    state.admission.confirm_no_usage(attempt_id)
+
+    ledger = snapshot(state)
+    assert ledger["unresolvedAttempts"] == 0
+    assert ledger["admittedAttempts"] == 1
+    assert ledger["attempts"][0]["state"] == "DENIED"
+    assert json.loads(ledger["attempts"][0]["history"])[-1]["reason"] == "SERVER_CONFIRMED_PROVIDER_NO_USAGE"
 
 
 @pytest.mark.parametrize("usage", [None, {}, {"input_tokens": 1, "output_tokens": 2},
@@ -694,7 +716,9 @@ def test_retry_rotation_fallback_and_terminal_exhaustion_are_all_admitted(tmp_pa
     token_fallback._DEAD_CREDENTIAL_SLOTS.clear()
     attempts = []
     class OfflineAuthError(Exception): status_code = 401
-    class OfflineQuotaError(Exception): status_code = 402
+    class OfflineQuotaError(Exception):
+        status_code = 402
+        error_code = "insufficient_quota"
     def raw(request):
         attempts.append(request_identity(request.model))
         if len(attempts) == 1: raise OfflineAuthError()
@@ -705,7 +729,7 @@ def test_retry_rotation_fallback_and_terminal_exhaustion_are_all_admitted(tmp_pa
         providers.wrap_model_call(req(primary), lambda r: rotate.wrap_model_call(r, lambda rr: meter.wrap_model_call(rr, raw)))
         with pytest.raises(PaidAdmissionError, match="CALL_LIMIT"):
             providers.wrap_model_call(req(primary), lambda r: rotate.wrap_model_call(r, lambda rr: meter.wrap_model_call(rr, raw)))
-    assert len(attempts) == 3 and snapshot(state)["unresolvedAttempts"] == 2
+    assert len(attempts) == 3 and snapshot(state)["unresolvedAttempts"] == 0
     assert [a["provider"] for a in attempts] == ["miraiapi", "miraiapi", "inception"]
     error = PaidAdmissionError("CALL_LIMIT", "run")
     error.__cause__ = OfflineAuthError()
@@ -750,9 +774,9 @@ def test_application_retry_has_a_new_physical_reservation(tmp_path, monkeypatch)
         if len(seen) == 1: raise TimeoutError("offline timeout")
         return ChatResult(generations=[ChatGeneration(message=answer().result[0])])
     monkeypatch.setattr(ChatAnthropic, "_generate", generate)
-    with activate_agent_run_state(state):
+    with activate_agent_run_state(state), pytest.raises(TimeoutError, match="offline timeout"):
         create_agent(model, tools=[], middleware=[AgentRoleMiddleware("rule-set-preparation"), ModelRetryMiddleware(max_retries=1, initial_delay=0, retry_on=retry_model_error), UsageMeteringMiddleware()]).invoke({"messages": [HumanMessage("offline")]})
-    assert len(seen) == 2 and snapshot(state)["admittedAttempts"] == 2 and snapshot(state)["unresolvedAttempts"] == 1
+    assert len(seen) == 1 and snapshot(state)["admittedAttempts"] == 1 and snapshot(state)["unresolvedAttempts"] == 1
 
 
 @pytest.mark.parametrize("route", ["primary", "fallback", "fallback-01", "fallback-02", "fallback", "fallback-02"])
@@ -891,7 +915,7 @@ async def test_async_exhaustion_does_not_rotate_or_fallback(tmp_path, monkeypatc
     async def handler(r):
         async def metered(rr): return await meter.awrap_model_call(rr, raw)
         return await rotate.awrap_model_call(r, metered)
-    with activate_agent_run_state(state), activate_model_step("async-exhaustion"), pytest.raises(PaidAdmissionError, match="CALL_LIMIT"):
+    with activate_agent_run_state(state), activate_model_step("async-exhaustion"), pytest.raises(TimeoutError, match="offline unanswered"):
         await ProviderFallbackMiddleware().awrap_model_call(req(primary), handler)
     assert len(seen) == 1 and snapshot(state)["unresolvedAttempts"] == 1
 
@@ -930,13 +954,13 @@ def test_bounded_offline_rehearsal(tmp_path, monkeypatch):
         route["options"]["context_window_tokens"] = 1000000
     monkeypatch.setattr(rehearsal, "REHEARSAL_MODEL_ROUTES", routes)
     monkeypatch.setattr(rehearsal, "LiveUsage", ServerBackedLiveUsage)
-    # Why: The rehearsal itself now supplies the current encrypted recovery protocol.
-    # How: Let its fixture return the same store for admission, usage, and paid response recovery.
-    # Invariant: The test observes seven real offline dispatches, not retries caused by a broken mock.
+    # Why: Offline retries need a provider rejection with authoritative no-usage evidence.
+    # How: Use one explicit 429 refusal, then let all remaining physical calls succeed.
+    # Invariant: An ambiguous timeout is never replayed to reach the rehearsal's call limit.
     result = rehearsal.main(str(tmp_path / "rehearsal"))
     assert result["physicalOfflineHandlerCalls"] == 7 and result["noDispatchAfterDenial"]
-    assert result["admission"]["unresolvedAttempts"] == 3
-    assert result["admission"]["actualChargeNanoUSD"] is None
+    assert result["admission"]["unresolvedAttempts"] == 0
+    assert result["admission"]["actualChargeNanoUSD"] is not None
 
 
 def test_unrestricted_authorization_keeps_accounting_unknown_usage_and_provider_constraints(tmp_path):

@@ -133,8 +133,24 @@ class RunAdmission:
                 raise PaidAdmissionError("DUPLICATE_ATTEMPT", self.run_id, attempt_id)
             reason = envelope["stopped"] or reason
             exposure = (policy.input_upper_bound, policy.output_upper_bound, (policy.exposure() if isinstance(policy, ChargePolicy) else 0)) if policy else (0, 0, 0)
-            totals = db.execute("""SELECT count(*),coalesce(sum(input_exposure),0),coalesce(sum(output_exposure),0),coalesce(sum(charge_exposure),0)
+            # Why: A server-confirmed no-usage rejection clears exposure but remains a physical provider attempt.
+            # How: Count its terminal history while summing exposure only from active reservations.
+            # Invariant: Repeated no-usage responses cannot bypass the run's maximum call count.
+            prior_attempts = db.execute(
+                "SELECT state,history FROM inference_attempts WHERE run_id=?",
+                (self.run_id,),
+            ).fetchall()
+            admitted_count = sum(
+                row["state"] != "DENIED"
+                or any(
+                    item.get("reason") == "SERVER_CONFIRMED_PROVIDER_NO_USAGE"
+                    for item in json.loads(row["history"])
+                )
+                for row in prior_attempts
+            )
+            exposure_totals = db.execute("""SELECT coalesce(sum(input_exposure),0),coalesce(sum(output_exposure),0),coalesce(sum(charge_exposure),0)
                 FROM inference_attempts WHERE run_id=? AND state!='DENIED'""", (self.run_id,)).fetchone()
+            totals = (admitted_count, *exposure_totals)
             for label, used, increment, limit in zip(
                 ("CALL_LIMIT", "INPUT_LIMIT", "OUTPUT_LIMIT", "CHARGE_LIMIT"), totals,
                 (1, *exposure), (self.budget.maximum_calls, self.budget.maximum_input_tokens,
@@ -235,6 +251,46 @@ class RunAdmission:
                        "charge_exposure=0,history=? WHERE run_id=? AND attempt_id=?",
                        (json.dumps(history), self.run_id, attempt_id))
 
+    def confirm_no_usage(self, attempt_id: str) -> None:
+        """Business purpose: Release a local run-budget reservation after billing confirms a provider rejection consumed no usage.
+
+        Business rules:
+        - The caller must first receive server state CONFIRMED_NO_USAGE with slotReleased=true.
+        - Only ADMITTED, IN_FLIGHT, or OUTCOME_UNKNOWN attempts can be closed; settled and denied records remain unchanged.
+
+        Execution flow:
+        1. Lock the local journal and verify its immutable run budget.
+        2. Find the same physical invocation and close its reservation with zero exposure.
+        3. Record the provider-call no-usage receipt separately from pre-dispatch cancellation.
+
+        Failure cases:
+        - Missing, denied or settled attempts raise ATTEMPT_IDENTITY rather than releasing another reservation.
+
+        Side effects:
+        - Atomically updates the local journal and returns this attempt's budget exposure to the run ceiling.
+        """
+        # Why: A server terminal receipt supersedes the worker's earlier OUTCOME_UNKNOWN reservation.
+        # How: Release only the matching invocation after the caller supplies server-confirmed no-usage.
+        # Invariant: The method has no authority to infer no-usage from provider text or status on its own.
+        with self._transaction() as db:
+            self._check_identity(db)
+            row = db.execute(
+                "SELECT * FROM inference_attempts WHERE run_id=? AND attempt_id=?",
+                (self.run_id, attempt_id),
+            ).fetchone()
+            if row is None or row["state"] not in {"ADMITTED", "IN_FLIGHT", "OUTCOME_UNKNOWN"}:
+                raise PaidAdmissionError("ATTEMPT_IDENTITY", self.run_id, attempt_id)
+            history = json.loads(row["history"]) + [{
+                "state": "DENIED",
+                "at": time.time(),
+                "reason": "SERVER_CONFIRMED_PROVIDER_NO_USAGE",
+            }]
+            db.execute(
+                "UPDATE inference_attempts SET state='DENIED',input_exposure=0,output_exposure=0,"
+                "charge_exposure=0,history=? WHERE run_id=? AND attempt_id=?",
+                (json.dumps(history), self.run_id, attempt_id),
+            )
+
     def settle(self, attempt_id: str, usage: dict | None):
         """Idempotent authoritative reconciliation; incomplete usage retains all exposure.
 
@@ -327,7 +383,7 @@ def recover_admission(path: str | Path, run_id: str) -> dict:
     Business purpose: Reconstruct persisted run-wide admission and unresolved exposure after restart.
 
     Business rules:
-    - Open SQLite read-only; unresolved ADMITTED, IN_FLIGHT and OUTCOME_UNKNOWN attempts retain exposure.
+    - Open SQLite read-only; unresolved ADMITTED, IN_FLIGHT and OUTCOME_UNKNOWN attempts retain exposure; server-confirmed no-usage is terminal and bill-free.
     - Token-only/unrestricted envelopes must not be presented as financially enforced.
     Execution flow:
     1. Read the original envelope and ordered attempt ledger.
@@ -349,10 +405,19 @@ def recover_admission(path: str | Path, run_id: str) -> dict:
         rows = [dict(r) for r in db.execute("SELECT * FROM inference_attempts WHERE run_id=? ORDER BY rowid", (run_id,))]
         schema_version = json.loads(budget["envelope"])["schema_version"]
         token_only = schema_version in {3, 4}
+        # Why: Confirmed no-usage clears exposure but still counts the physical provider dispatch against the call cap.
+        # How: Distinguish provider-rejection history from pre-dispatch cancellation while retaining the existing SQLite state constraint.
+        # Invariant: Unknown outcomes remain unresolved and keep their full reservation.
         result = {"state": "STOPPED" if budget["stopped"] else ("UNRESTRICTED" if schema_version == 4 else "BOUNDED"), "runId": run_id,
                 "schemaVersion": json.loads(budget["envelope"])["schema_version"],
                 "budgetFingerprint": budget["fingerprint"], "terminalReason": budget["stopped"],
-                "attempts": rows, "admittedAttempts": sum(r["state"] != "DENIED" for r in rows),
+                "attempts": rows, "admittedAttempts": sum(
+                    r["state"] != "DENIED" or any(
+                        item.get("reason") == "SERVER_CONFIRMED_PROVIDER_NO_USAGE"
+                        for item in json.loads(r["history"])
+                    )
+                    for r in rows
+                ),
                 "inputExposure": sum(r["input_exposure"] for r in rows),
                 "outputExposure": sum(r["output_exposure"] for r in rows),
                 "chargeExposureNanoUSD": sum(r["charge_exposure"] for r in rows),
