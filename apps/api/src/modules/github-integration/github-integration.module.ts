@@ -320,6 +320,10 @@ import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/r
       useExisting: PrismaCredentialAuthorizationResolver,
     },
   ],
-  exports: [RepositoryRevisionResolver, RepositoryChangeDetectorService],
+  exports: [
+    RepositoryRevisionResolver,
+    RepositoryChangeDetectorService,
+    REPOSITORY_CONNECTION_REPOSITORY,
+  ],
 })
 export class GitHubIntegrationModule {}
