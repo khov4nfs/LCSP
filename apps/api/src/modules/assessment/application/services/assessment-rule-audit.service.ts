@@ -92,6 +92,22 @@ type Tx = Prisma.TransactionClient;
  * Side effects:
  * - None; this is a pure projection of authoritative rows.
  */
+/**
+ * Business purpose: Tell the customer what stage one selected rule is in, so a running audit never looks idle.
+ * Business rules:
+ * - Unselected, stale and accepted-result rules keep their own stage regardless of the request.
+ * - A rule waiting for customer input, or in a failed or interrupted request, reports that stage first.
+ * - An unresolved rule in a request the runtime is executing (RUNNING) is being investigated: researchers read the repository for every selected rule long before a decision is saved, and the coverage row only moves to INVESTIGATING inside the decision transaction.
+ * - Only a rule whose request has not started (QUEUED) reports queued.
+ * Execution flow:
+ * 1. Resolve selection, staleness and accepted results.
+ * 2. Resolve customer wait, failure and interruption.
+ * 3. Report investigating for a coverage row already investigating or a running request, otherwise queued.
+ * Failure cases:
+ * - A missing request status leaves an unresolved rule queued.
+ * Side effects:
+ * - None; pure projection over durable state.
+ */
 function progressOf(input: {
   selected: boolean;
   resolutionState?: string;
@@ -122,7 +138,10 @@ function progressOf(input: {
     return RULE_AUDIT_PROGRESS_STATES.FAILED;
   if (input.requestStatus === RULE_AUDIT_STATUSES.INTERRUPTED)
     return RULE_AUDIT_PROGRESS_STATES.INTERRUPTED;
-  if (input.resolutionState === DECISION_RESOLUTION_STATES.INVESTIGATING)
+  if (
+    input.resolutionState === DECISION_RESOLUTION_STATES.INVESTIGATING ||
+    input.requestStatus === RULE_AUDIT_STATUSES.RUNNING
+  )
     return RULE_AUDIT_PROGRESS_STATES.INVESTIGATING;
   return RULE_AUDIT_PROGRESS_STATES.QUEUED;
 }
