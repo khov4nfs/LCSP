@@ -121,6 +121,55 @@ class OneNativeSchemaRepair:
         )
 
 
+def _log_model_retry_decision(error: Exception) -> bool:
+    """Business purpose: Make bounded model retry decisions auditable without replacing the provider's original error.
+
+    Business rules:
+    - Retry permission comes only from retry_model_error and its metering settlement guard.
+    - Logs include error class, HTTP status, safe gateway code, and decision; never request content or credentials.
+
+    Execution flow:
+    1. Classify the exception with the shared retry policy.
+    2. Extract bounded scalar diagnostics from the exception chain.
+    3. Emit one decision log and return the classification unchanged.
+
+    Failure cases:
+    - Missing optional diagnostics are logged as absent and do not change retry permission.
+
+    Side effects:
+    - Emits structured operational logging only; it does not settle, retry, or alter the exception.
+    """
+    retry = retry_model_error(error)
+    status_code = None
+    error_code = None
+    provider_request_id = None
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        status_code = status_code or getattr(current, "status_code", None)
+        error_code = error_code or getattr(current, "type", None) or getattr(current, "error_code", None)
+        response = getattr(current, "response", None)
+        headers = getattr(response, "headers", None)
+        if headers is not None:
+            provider_request_id = (
+                provider_request_id
+                or headers.get("x-oneapi-request-id")
+                or headers.get("request-id")
+                or headers.get("x-request-id")
+            )
+        current = current.__cause__ or current.__context__
+    logger.warning(
+        "MODEL_RETRY_DECISION",
+        error_type=type(error).__name__,
+        status_code=status_code if isinstance(status_code, int) else None,
+        error_code=error_code[:100] if isinstance(error_code, str) else None,
+        provider_request_id=provider_request_id[:160] if isinstance(provider_request_id, str) else None,
+        retry=retry,
+    )
+    return retry
+
+
 class StopSchemaRepairMiddleware(AgentMiddleware):
     """Preserve native output and enforce the explicit request's schema repair policy."""
 
@@ -365,7 +414,7 @@ MODEL_GOVERNANCE_MIDDLEWARE = (
     # Keep assignment names and line structure available for source analysis.
     _redacting_pii("credential_assignment", detect_credential_values),
     # A synthetic error message has no structured handoff and hides the cause.
-    ModelRetryMiddleware(max_retries=MODEL_RETRIES, on_failure="error", retry_on=retry_model_error),
+    ModelRetryMiddleware(max_retries=MODEL_RETRIES, on_failure="error", retry_on=_log_model_retry_decision),
     # Provider fallback wraps same-provider key rotation. A provider is not left
     # until its configured credential pool has been exhausted.
     ProviderFallbackMiddleware(),

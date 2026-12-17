@@ -142,8 +142,8 @@ class AdmittedFakeClient(FakeClient):
     def settle_invocation_usage(self, payload):
         self.settlements.append(payload)
         if payload.get("providerCompletionState") == "OUTCOME_UNKNOWN":
-            return {"settled": False, "slotReleased": False, "debitMode": "OFF"}
-        return {"settled": True, "slotReleased": True, "debitMode": "OFF"}
+            return {"state": "OUTCOME_UNKNOWN", "settled": False, "slotReleased": False, "debitMode": "OFF"}
+        return {"state": "SETTLED", "settled": True, "slotReleased": True, "debitMode": "OFF"}
 
     def heartbeat_invocation_admission(self, payload):
         self.heartbeats.append(payload)
@@ -341,6 +341,140 @@ def test_partial_response_is_recorded_without_inventing_missing_tokens():
     assert client.payloads[0].outputTokens is None
     # A returned response is COMPLETED, but missing output usage must not become a zero-token receipt.
     assert client.settlements[0]["providerCompletionState"] == "COMPLETED"
+
+
+def test_unknown_paid_attempt_blocks_outer_retry_and_preserves_gateway_error(monkeypatch, tmp_path):
+    """A streamed gateway error cannot be replayed while its paid outcome is unresolved."""
+    import httpx
+    from anthropic import APIStatusError
+    from langchain.agents.middleware import ModelRetryMiddleware
+    from middleware.failure_policy import retry_model_error
+
+    class Client(AdmittedFakeClient):
+        def __init__(self):
+            super().__init__()
+            self.admissions_requested = []
+
+        def request_invocation_admission(self, payload):
+            self.admissions_requested.append(payload)
+            return super().request_invocation_admission(payload)
+
+    class RetryProbe(ModelRetryMiddleware):
+        def wrap_model_call(self, request, handler):
+            try:
+                return handler(request)
+            except Exception as error:
+                if self.retry_on and self.retry_on(error):
+                    return handler(request)
+                raise
+
+    client = Client()
+    state = _state(client)
+    state.execution_lease_token = "lease-unresolved-retry"
+    request = SimpleNamespace(model=SimpleNamespace(
+        provider="openai", protocol="openai", model_name="model-alpha",
+        options={"context_window_tokens": 1000, "max_output_tokens": 100},
+    ), messages=[], tools=[])
+    monkeypatch.setattr(usage_metering, "distinct_runtime_identities", lambda: {("openai", "openai", "model-alpha")})
+    monkeypatch.setattr(usage_metering, "provider_identity", lambda *_a, **_kw: ("openai", "model-alpha"))
+    monkeypatch.setattr(usage_metering, "model_protocol", lambda *_a, **_kw: "openai")
+    provider_error = APIStatusError(
+        "gateway overloaded",
+        response=httpx.Response(200, request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
+        body={"error": {"type": "overloaded_error"}},
+    )
+    calls = []
+    metering = UsageMeteringMiddleware()
+    class RecoveryStore:
+        def record_in_flight_admission(self, _payload): pass
+        def record_usage_evidence(self, _invocation_id, _evidence): pass
+        def remove_admission_recovery(self, _admission_id): pass
+
+    monkeypatch.setattr(metering, "_get_recovery_store", lambda: RecoveryStore())
+    retry = RetryProbe(max_retries=2, initial_delay=0, jitter=False, retry_on=retry_model_error)
+    def dispatch(model_request):
+        calls.append(model_request)
+        governed_request = SimpleNamespace(
+            model=request.model, messages=[], tools=[], logical_operation_id="op-unresolved-retry"
+        )
+        return metering.wrap_model_call(governed_request, lambda _r: (_ for _ in ()).throw(provider_error))
+
+    with activate_agent_run_state(state), pytest.raises(APIStatusError) as raised:
+        retry.wrap_model_call(request, dispatch)
+
+    assert raised.value is provider_error
+    assert len(calls) == 1
+    assert len(client.admissions_requested) == 1
+    assert client.settlements[0]["providerCompletionState"] == "OUTCOME_UNKNOWN"
+
+
+def test_server_confirmed_no_usage_allows_bounded_retry(monkeypatch):
+    """Only the actual server settlement response can enable another paid attempt."""
+    import httpx
+    from anthropic import APIStatusError
+    from middleware.failure_policy import retry_model_error
+    from middleware.provider_fallback import provider_fallback_failure
+    from middleware.token_fallback import credential_failure
+
+    class RecoveryStore:
+        def record_in_flight_admission(self, _payload): pass
+        def record_usage_evidence(self, _invocation_id, _evidence): pass
+        def remove_admission_recovery(self, _admission_id): pass
+
+    class Client(AdmittedFakeClient):
+        def __init__(self, response):
+            super().__init__()
+            self.response = response
+
+        def settle_invocation_usage(self, payload):
+            self.settlements.append(payload)
+            return self.response
+
+    error = APIStatusError(
+        "exact quota refusal",
+        response=httpx.Response(402, request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
+        body={"error": {"type": "quota_exceeded"}},
+    )
+    from middleware import provider_rejection
+    from middleware.provider_rejection import QUOTA_REJECTION
+    monkeypatch.setattr(provider_rejection, "provider_no_usage_evidence", lambda _error: dict(QUOTA_REJECTION))
+    monkeypatch.setattr(usage_metering, "distinct_runtime_identities", lambda: {("openai", "openai", "model-alpha")})
+    monkeypatch.setattr(usage_metering, "provider_identity", lambda *_a, **_kw: ("openai", "model-alpha"))
+    monkeypatch.setattr(usage_metering, "model_protocol", lambda *_a, **_kw: "openai")
+    request = SimpleNamespace(
+        model=SimpleNamespace(provider="openai", protocol="openai", model_name="model-alpha",
+                              options={"context_window_tokens": 1000, "max_output_tokens": 100}),
+        messages=[], tools=[], logical_operation_id="op-confirmed-no-usage",
+    )
+
+    for settlement, expected in [
+        ({"state": "CONFIRMED_NO_USAGE", "slotReleased": True}, True),
+        ({"state": "OUTCOME_UNKNOWN", "slotReleased": False}, False),
+        (RuntimeError("settlement unavailable"), False),
+    ]:
+        if isinstance(settlement, Exception):
+            response_fn = lambda _payload: (_ for _ in ()).throw(settlement)
+        else:
+            response_fn = lambda _payload, value=settlement: value
+        client = Client(settlement if isinstance(settlement, dict) else {})
+        client.settle_invocation_usage = response_fn
+        state = _state(client)
+        state.execution_lease_token = "lease-confirmed-no-usage"
+        middleware = UsageMeteringMiddleware()
+        monkeypatch.setattr(middleware, "_get_recovery_store", lambda: RecoveryStore())
+        with activate_agent_run_state(state), pytest.raises(APIStatusError) as raised:
+            middleware.wrap_model_call(request, lambda _r: (_ for _ in ()).throw(error))
+        assert raised.value is error
+        # Even when a capacity response is confirmed no-usage, the same model request is never resampled.
+        assert retry_model_error(error) is False
+        assert provider_fallback_failure(error) is expected
+        assert credential_failure(error) is expected
+        # Each loop iteration uses a fresh exception so a previous server reply cannot leak.
+        error = APIStatusError(
+            "exact quota refusal",
+            response=httpx.Response(402, request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
+            body={"error": {"type": "quota_exceeded"}},
+        )
 
 
 def _settle_with_unreported_usage(op_id: str):
@@ -867,7 +1001,7 @@ def test_request_shape_diagnostic_stays_bounded_for_long_runs():
     assert len(str(fields)) < 1_000
 
 
-def test_key_fallback_failed_attempt_reports_nothing_and_success_reports_once(monkeypatch):
+def test_unresolved_paid_connection_failure_does_not_rotate_credentials(monkeypatch):
     from middleware import token_fallback
     from middleware.token_fallback import TokenFallbackMiddleware
 
@@ -875,36 +1009,29 @@ def test_key_fallback_failed_attempt_reports_nothing_and_success_reports_once(mo
     attempts = []
     fallback = TokenFallbackMiddleware()
     monkeypatch.setattr(token_fallback, "model_provider", lambda _model: "openai")
-    monkeypatch.setattr(
-        token_fallback, "provider_token_source", lambda _p: ("OPENAI_API_KEY", ("key-1", "key-2"))
-    )
+    monkeypatch.setattr(token_fallback, "provider_token_source", lambda _p: ("OPENAI_API_KEY", ("key-1", "key-2")))
     monkeypatch.setattr(
         fallback,
         "_candidate_request",
-        # Preserve logical_operation_id on each fallback candidate so every physical attempt
-        # carries the caller's logical operation identity into server admission.
         lambda candidate, _p, _t, index: SimpleNamespace(
-            model=candidate.model,
-            key_slot=index,
+            model=candidate.model, key_slot=index,
             logical_operation_id=getattr(candidate, "logical_operation_id", "op-fb"),
         ),
     )
 
     def provider_call(candidate):
         attempts.append(candidate.key_slot)
-        if candidate.key_slot == 0:
-            raise ConnectionError("temporary provider failure")
-        return response(response_id="resp-after-fallback")
+        raise ConnectionError("temporary provider failure")
 
-    with activate_agent_run_state(_state(client)):
+    with activate_agent_run_state(_state(client)), pytest.raises(ConnectionError):
         fallback.wrap_model_call(
             _request(logical_operation_id="op-fb"),
             lambda candidate: UsageMeteringMiddleware().wrap_model_call(candidate, provider_call),
         )
 
-    assert attempts == [0, 1]
-    (succeeded,) = client.payloads
-    assert succeeded.providerResponseId == "resp-after-fallback"
+    assert attempts == [0]
+    assert not client.payloads
+    assert client.settlements[0]["providerCompletionState"] == "OUTCOME_UNKNOWN"
 
 
 # --- effective runtime model -----------------------------------------------------------------

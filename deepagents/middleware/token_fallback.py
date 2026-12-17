@@ -21,10 +21,12 @@ from middleware.failure_policy import (
     error_status,
     is_auth_failure,
     is_paid_admission_error,
+    paid_retry_is_safe,
     is_provider_capacity_failure,
     is_provider_quota_exhaustion,
     is_retryable_provider_interruption,
     is_terminal_task_error,
+    _exception_chain,
 )
 from model_policy import attach_model_route, model_route_config, route_for_model
 from orchestration.agent_stream import model_wait_heartbeat, note_model_step
@@ -58,6 +60,33 @@ _COOLDOWN_WAIT_TEXT = "model call waiting for credential cooldown"
 _FURTHER_PROVIDER_ROUTE: ContextVar[bool] = ContextVar(
     "lcsp_further_provider_route", default=False
 )
+
+
+def _has_paid_retry_outcome(error: BaseException) -> bool:
+    """Business purpose: Detect whether usage metering has attached a paid-attempt retry decision.
+
+    Business rules:
+    - Only explicit metering decisions alter normal transient credential rotation.
+    - Unmetered errors retain the existing provider retry policy.
+
+    Execution flow:
+    1. Walk the exception cause/context chain once.
+    2. Return true when any error carries the metering marker.
+
+    Failure cases:
+    - Cyclic or unmarked chains return false.
+
+    Side effects:
+    - Pure in-memory inspection; no credential or billing state changes.
+    """
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if hasattr(current, "_lcsp_paid_retry_safe"):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
 
 
 @contextmanager
@@ -121,7 +150,7 @@ def _is_retryable_transient_error(error: BaseException) -> bool:
     """Business purpose: Recognize temporary model-provider failures that may justify trying another credential slot.
 
     Business rules:
-    - Terminal task errors are never transient for credential rotation.
+    - Terminal task errors and unresolved paid attempts are never transient for credential rotation.
     - Recognized overload events and first-output timeouts remain transient even when an SSE connection has HTTP status 200.
     - Explicit retryable HTTP statuses and statuses at or above 500 are transient; without a status, timeout names, provider API errors, and local timeout/connection errors qualify.
 
@@ -138,14 +167,15 @@ def _is_retryable_transient_error(error: BaseException) -> bool:
     Side effects:
     - Pure classification with no cooldown, logging, or provider invocation.
     """
-    if _is_terminal_model_error(error):
+    has_paid_outcome = _has_paid_retry_outcome(error)
+    if (has_paid_outcome and not paid_retry_is_safe(error)) or _is_terminal_model_error(error):
         return False
     if is_retryable_provider_interruption(error):
         return True
     status = _error_status(error)
-    if status in _RETRYABLE_TRANSIENT_STATUSES:
+    if status in _RETRYABLE_TRANSIENT_STATUSES and not (has_paid_outcome and paid_retry_is_safe(error)):
         return True
-    if status is not None:
+    if status is not None and not has_paid_outcome:
         return status >= 500
     seen: set[int] = set()
     current: BaseException | None = error
@@ -231,7 +261,14 @@ def credential_failure(error: BaseException) -> bool:
     Side effects:
     - Pure classification; slot health changes are performed by the middleware caller.
     """
-    return not is_paid_admission_error(error) and (is_provider_capacity_failure(error) or _is_retryable_transient_error(error))
+    return (
+        not is_paid_admission_error(error)
+        and not (
+            any(hasattr(current, "_lcsp_paid_retry_safe") for current in _exception_chain(error))
+            and not paid_retry_is_safe(error)
+        )
+        and (is_provider_capacity_failure(error) or _is_retryable_transient_error(error))
+    )
 
 
 def model_provider(model) -> str | None:
