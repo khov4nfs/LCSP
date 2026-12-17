@@ -241,4 +241,21 @@ describe("httpBodyParser (route-specific JSON and raw body limits)", () => {
     expect(body.sourceRevision).toBe("6".repeat(64));
     expect(body.batchCount).toBe(500);
   });
+
+  it("admits graph impact results above 1 MB only on the code impact result route", async () => {
+    const route =
+      "/internal/code-impact-analyses/11111111-1111-4111-8111-111111111111/result";
+    app.post(route, (_req, res) => res.json({ ok: true }));
+    const payload = JSON.stringify({ data: "x".repeat(2 * 1024 * 1024) });
+    const accepted = await request(app)
+      .post(route)
+      .set("Content-Type", "application/json")
+      .send(payload);
+    expect(accepted.status).toBe(200);
+    const rejected = await request(app)
+      .post("/internal/compliance-rule-set/failures")
+      .set("Content-Type", "application/json")
+      .send(payload);
+    expect(rejected.status).toBe(413);
+  });
 });

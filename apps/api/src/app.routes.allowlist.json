@@ -261,6 +261,7 @@
   "POST /internal/billing/run-safety/operate",
   "POST /internal/billing/usage",
   "POST /internal/billing/usage/settle",
+  "POST /internal/code-impact-analyses/:analysisId/result",
   "POST /internal/compliance-rule-set/claim-inventories",
   "POST /internal/compliance-rule-set/claims",
   "POST /internal/compliance-rule-set/discovery-diagnostics",

@@ -42,6 +42,7 @@ import { AssessmentSessionExportController } from "./presentation/http/assessmen
 import { AssessmentAgentLogExportController } from "./presentation/http/assessment-agent-log-export.controller.js";
 import { AssessmentTrackingController } from "./presentation/http/assessment-tracking.controller.js";
 import { InternalAgentStreamController } from "./presentation/http/internal-agent-stream.controller.js";
+import { InternalCodeImpactController } from "./presentation/http/internal-code-impact.controller.js";
 import { PreparationActivityController } from "./presentation/http/preparation-activity.controller.js";
 import { WorkspaceRuntimeEventsController } from "./presentation/http/workspace-runtime-events.controller.js";
 
@@ -101,6 +102,7 @@ import { EvidenceRevalidationService } from "./application/services/evidence-rev
 import { DecisionTechnicalManifestLoader } from "./application/services/decision-technical-manifest.loader.js";
 import { NullCodeImpactExpander } from "./application/services/null-code-impact-expander.js";
 import { ReassessmentCodeImpactService } from "./application/services/reassessment-code-impact.service.js";
+import { CodeImpactGraphService } from "./application/services/code-impact-graph.service.js";
 import { CODE_IMPACT_EXPANDER } from "./domain/code-impact.js";
 import { ReassessmentConfirmService } from "./application/services/reassessment-confirm.service.js";
 import { ReassessmentDecisionReuseService } from "./application/services/reassessment-decision-reuse.service.js";
@@ -142,6 +144,8 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentRootCapacityController,
     AdminAssessmentRootCapacityController,
     InternalAgentStreamController,
+    // Worker result hand-off for the Graphify code impact job (Stage B).
+    InternalCodeImpactController,
     AssessmentRuntimeControlController,
     AdminAssessmentBudgetController,
     AssessmentController,
@@ -183,6 +187,8 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     ReassessmentCodeImpactService,
     DecisionTechnicalManifestLoader,
     { provide: CODE_IMPACT_EXPANDER, useClass: NullCodeImpactExpander },
+    // Graph impact cache + worker command (Stage B); not yet consulted by the plan.
+    CodeImpactGraphService,
     ReassessmentLineageService,
     ReassessmentOptionsService,
     AssessmentRuntimePreparation,

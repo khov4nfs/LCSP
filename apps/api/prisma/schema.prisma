@@ -3796,3 +3796,31 @@ model RepositoryChangeSet {
 
   @@unique([repositoryKey, baseCommit, targetCommit, sourcePathPrefix], map: "RepositoryChangeSet_commit_range_key")
 }
+
+/// Lifecycle of one Graphify impact analysis. A worker failure is stored as UNRESOLVED; FAILED is reserved.
+enum CodeImpactAnalysisStatus {
+  REQUESTED
+  RESOLVED
+  UNRESOLVED
+  FAILED
+}
+
+/// Owner-scoped cache of one Graphify impact analysis over a repository commit range and its stored change set.
+/// A completed row is immutable: the first worker result wins, so a plan that pins its digest can re-read it.
+model CodeImpactAnalysis {
+  id               String                   @id @default(uuid()) @db.Uuid
+  ownerId          String
+  repositoryKey    String
+  baseCommit       String
+  targetCommit     String
+  sourcePathPrefix String?
+  changeSetDigest  String
+  status           CodeImpactAnalysisStatus @default(REQUESTED)
+  result           Json?
+  resultDigest     String?
+  graphIdentity    String?
+  requestedAt      DateTime                 @default(now()) @db.Timestamptz(3)
+  completedAt      DateTime?                @db.Timestamptz(3)
+
+  @@unique([ownerId, repositoryKey, baseCommit, targetCommit, changeSetDigest], map: "CodeImpactAnalysis_range_key")
+}

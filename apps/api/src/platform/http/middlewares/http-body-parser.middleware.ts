@@ -62,6 +62,14 @@ export function httpBodyParser(): RequestHandler {
       )(req, res, next);
       return;
     }
+    // A graph impact result lists every affected file of a repository, which outgrows the default ceiling.
+    if (
+      req.method === "POST" &&
+      /^\/internal\/code-impact-analyses\/[\da-f-]{36}\/result$/i.test(req.path)
+    ) {
+      (json({ limit: "16mb" }) as RequestHandler)(req, res, next);
+      return;
+    }
     if (req.path.match(/^\/internal\/scan-jobs\/[^/]+\/callback$/)) {
       (json({ limit: "50mb" }) as RequestHandler)(req, res, next);
       return;
