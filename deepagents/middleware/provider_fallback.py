@@ -19,6 +19,8 @@ from middleware.failure_policy import (
     error_status,
     is_auth_failure,
     is_paid_admission_error,
+    paid_retry_is_safe,
+    _exception_chain,
     is_provider_capacity_failure,
     is_provider_model_unavailable,
     is_provider_quota_exhaustion,
@@ -159,7 +161,7 @@ def provider_fallback_failure(error: BaseException) -> bool:
     """Business purpose: Decide whether a failed model call may move to another configured provider route.
 
     Business rules:
-    - Paid-call admission denial never triggers another route.
+    - Paid-call admission denial never triggers another route; an explicitly unresolved paid failure cannot be replayed by another route.
     - Credential exhaustion, route incompatibility, model unavailability, refusal, and structured-output rejection can use another route.
     - Other terminal task errors cannot; authentication, capacity, retryable credential, and provider API errors can.
 
@@ -175,7 +177,10 @@ def provider_fallback_failure(error: BaseException) -> bool:
     Side effects:
     - Pure classification; it does not invoke another provider or change circuit state.
     """
-    if is_paid_admission_error(error):
+    if is_paid_admission_error(error) or (
+        any(hasattr(current, "_lcsp_paid_retry_safe") for current in _exception_chain(error))
+        and not paid_retry_is_safe(error)
+    ):
         return False
     if _contains_terminal_credential_error(error):
         return True

@@ -1172,6 +1172,15 @@ def test_outer_model_retry_does_not_resend_provider_capacity_failure(monkeypatch
     assert not retry_model_error(CapacityError("insufficient balance"))
 
 
+def test_unresolved_metered_provider_error_cannot_rotate_credentials():
+    from middleware.token_fallback import _is_retryable_transient_error
+
+    error = RuntimeError("provider response was lost after dispatch")
+    error._lcsp_paid_retry_safe = False
+
+    assert not _is_retryable_transient_error(error)
+
+
 def test_multi_token_primary_disables_sdk_internal_retries(monkeypatch):
     monkeypatch.setenv("GOOGLE_API_KEY", "primary-test-token,secondary-test-token")
     monkeypatch.setenv("OPENAI_API_KEY", "primary-test-token,secondary-test-token")

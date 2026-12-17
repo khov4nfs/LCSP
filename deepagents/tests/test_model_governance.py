@@ -148,6 +148,34 @@ async def test_schema_error_never_retries(asynchronous):
     assert handler.call_count == 1
 
 
+def test_retry_decision_logs_provider_request_id_without_error_text(monkeypatch):
+    import httpx
+    from anthropic import APIStatusError
+    import middleware.model_governance as governance
+
+    emitted = []
+    monkeypatch.setattr(governance, "logger", MagicMock(warning=lambda event, **fields: emitted.append((event, fields))))
+    error = APIStatusError(
+        "sensitive provider body text",
+        response=httpx.Response(
+            200,
+            headers={"x-oneapi-request-id": "provider-request-123"},
+            request=httpx.Request("POST", "https://provider.invalid/v1/messages"),
+        ),
+        body={"error": {"type": "overloaded_error"}},
+    )
+    error._lcsp_paid_retry_safe = False
+
+    assert governance._log_model_retry_decision(error) is False
+    event, fields = emitted[0]
+    assert event == "MODEL_RETRY_DECISION"
+    assert fields["status_code"] == 200
+    assert fields["error_code"] == "overloaded_error"
+    assert fields["provider_request_id"] == "provider-request-123"
+    assert fields["retry"] is False
+    assert "sensitive provider body text" not in str(fields)
+
+
 def test_schema_repair_message_stops_before_next_model_call():
     from langchain.agents.structured_output import AutoStrategy
     from langchain_core.messages import ToolMessage

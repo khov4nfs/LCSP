@@ -33,7 +33,7 @@ from langchain_core.messages import BaseMessage, message_to_dict, messages_from_
 from middleware.token_fallback import model_protocol, model_provider
 from middleware.paid_admission import prepare_admitted_request
 from middleware.capability_recovery import response_replay_ready
-from middleware.failure_policy import PaidAdmissionError
+from middleware.failure_policy import PaidAdmissionError, mark_paid_retry_safety
 from model_policy import (
     ResolvedModelConfig,
     attach_model_route,
@@ -2106,7 +2106,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
 
         Business rules:
 
-        - Only an exact quota rejection or a fully silent first-output timeout proves no usage; timeout, cancellation and other failures report unknown outcome, preserve recovery and propagate the original error.
+        - Only an exact quota rejection or a fully silent first-output timeout proves no usage; a retry is allowed only after the server confirms no usage and releases the slot.
         Execution flow: 1. Classify refusal. 2. Commit bounded evidence. 3. Send settlement. 4. Remove recovery only on terminal release.
         Failure cases:
         - Callback/storage errors retain recovery material; other failures never claim no usage.
@@ -2116,6 +2116,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         from middleware.provider_rejection import provider_no_usage_evidence
 
         evidence = provider_no_usage_evidence(error)
+        mark_paid_retry_safety(error, confirmed_no_usage=False)
         # Unknown transport failure frees capacity without claiming zero usage; the durable envelope survives for later evidence.
         quota_refusal = evidence is not None
         if evidence is None:
@@ -2133,7 +2134,13 @@ class UsageMeteringMiddleware(AgentMiddleware):
                 "capabilityToken": admission["capabilityToken"],
                 "attemptOrdinal": admission.get("attemptOrdinal", 1), **evidence,
             })
-            if result.get("state") == "CONFIRMED_NO_USAGE" and result.get("slotReleased") is True:
+            confirmed_no_usage = (
+                isinstance(result, dict)
+                and result.get("state") == "CONFIRMED_NO_USAGE"
+                and result.get("slotReleased") is True
+            )
+            mark_paid_retry_safety(error, confirmed_no_usage=confirmed_no_usage)
+            if confirmed_no_usage:
                 store.remove_admission_recovery(admission["admissionId"])
         except Exception as callback_error:
             # Keep the original provider error visible and the durable envelope available for callback recovery.

@@ -63,6 +63,59 @@ _PROVIDER_REFUSAL_PHRASES = (
     "potentially dangerous or harmful content",
 )
 
+_PAID_RETRY_SAFE_ATTRIBUTE = "_lcsp_paid_retry_safe"
+
+
+def paid_retry_is_safe(error: BaseException) -> bool:
+    """Business purpose: Decide whether a metered provider failure is safe to resend.
+
+    Business rules:
+    - A paid attempt may be retried only when its own exception carries server-confirmed no-usage and slot-release evidence.
+    - Missing, unknown, or unmetered outcomes do not grant retry permission.
+
+    Execution flow:
+    1. Walk the exception cause/context chain once.
+    2. Return true only for an explicit retry-safe marker on that failure.
+
+    Failure cases:
+    - An absent marker or cyclic exception chain returns false.
+
+    Side effects:
+    - Pure classification; it does not alter billing state or initiate a provider call.
+    """
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if getattr(current, _PAID_RETRY_SAFE_ATTRIBUTE, False) is True:
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
+def mark_paid_retry_safety(error: BaseException, *, confirmed_no_usage: bool) -> None:
+    """Business purpose: Attach the settlement authority's retry decision to the original provider exception.
+
+    Business rules:
+    - Only a durable CONFIRMED_NO_USAGE response with a released slot can set the marker true.
+    - The original provider exception remains the error surfaced to callers.
+
+    Execution flow:
+    1. Set a boolean marker on the provider exception after settlement completes.
+    2. Let retry, credential, and route policies consult the same marker.
+
+    Failure cases:
+    - Immutable exception instances simply remain unmarked and therefore fail closed.
+
+    Side effects:
+    - Mutates only the in-memory provider exception; no billing, logging, or network operation.
+    """
+    try:
+        setattr(error, _PAID_RETRY_SAFE_ATTRIBUTE, confirmed_no_usage is True)
+    except Exception:
+        # An unmarkable exception cannot prove that replay is safe.
+        return
+
 
 class TerminalCredentialError(RuntimeError):
     """Every configured credential has failed; do not retry the list."""
@@ -278,7 +331,10 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
     Side effects:
     - Pure exception classification; no inference, credential health changes or persistence.
     """
-    if is_auth_failure(error) or is_provider_quota_exhaustion(error):
+    if (
+        any(hasattr(current, _PAID_RETRY_SAFE_ATTRIBUTE) for current in _exception_chain(error))
+        and not paid_retry_is_safe(error)
+    ) or is_auth_failure(error) or is_provider_quota_exhaustion(error):
         return False
     status = error_status(error)
     codes = _error_codes(error)
@@ -463,7 +519,7 @@ def retry_model_error(error: Exception) -> bool:
     """Business purpose: Decide whether the model retry layer may resubmit a failed inference.
 
     Business rules:
-    - Paid-call admission, terminal task, authentication, provider-capacity, and unavailable-model failures are not retried on the same model attempt.
+    - Paid-call admission, unresolved paid outcomes, terminal task, authentication, provider-capacity, and unavailable-model failures are not retried.
     - Other errors remain eligible for the surrounding bounded model retry policy.
 
     Execution flow:
@@ -476,8 +532,13 @@ def retry_model_error(error: Exception) -> bool:
     Side effects:
     - Pure classification with no scheduling, logging, or provider call.
     """
+    has_paid_outcome = any(
+        hasattr(current, _PAID_RETRY_SAFE_ATTRIBUTE)
+        for current in _exception_chain(error)
+    )
     return (
-        not is_paid_admission_error(error)
+        (paid_retry_is_safe(error) or not has_paid_outcome)
+        and not is_paid_admission_error(error)
         and not is_terminal_task_error(error)
         and not is_auth_failure(error)
         and not is_provider_capacity_failure(error)
@@ -485,3 +546,27 @@ def retry_model_error(error: Exception) -> bool:
         # the retry budget that provider fallback needs.
         and not is_provider_model_unavailable(error)
     )
+
+
+def _exception_chain(error: BaseException):
+    """Business purpose: Traverse an exception cause/context chain once for retry-policy markers.
+
+    Business rules:
+    - Visit each exception identity at most once and prefer explicit cause over implicit context.
+
+    Execution flow:
+    1. Start at the supplied exception.
+    2. Yield each unseen exception and follow its cause/context until absent or repeated.
+
+    Failure cases:
+    - Cyclic chains stop after every unique exception has been yielded.
+
+    Side effects:
+    - Pure iteration over in-memory exceptions; no state mutation or provider operation.
+    """
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        yield current
+        current = current.__cause__ or current.__context__

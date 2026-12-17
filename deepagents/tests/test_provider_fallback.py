@@ -357,232 +357,79 @@ def test_usage_delivery_failure_stops_before_provider_and_does_not_enter_fallbac
     assert provider_calls == []
 
 
-def test_apx_402_fallback_reports_usage_of_the_answering_route_only(monkeypatch, tmp_path):
-    import middleware.provider_fallback as fallback_module
-
+def test_unverified_apx_capacity_failure_is_not_replayed_on_another_route(monkeypatch, tmp_path):
     _routes(monkeypatch, "apx", "google_genai")
-    monkeypatch.setattr(
-        fallback_module,
-        "fallback_model",
-        lambda config: _FakeModel(config.provider, config.model),
-    )
-
     payloads = []
-    class UsageClient:
-        def post_settled_usage(self, payload):
-            payloads.append(payload)
-
-    session = AgentRunState(
-        api_client=UsageClient(),
-        assessment_id="assessment-1",
-        run_id="run-1",
-        agent_role="planner",
-    )
+    session = AgentRunState(api_client=SimpleNamespace(post_settled_usage=payloads.append),
+                            assessment_id="assessment-1", run_id="run-1", agent_role="planner")
     _with_offline_admission(monkeypatch, tmp_path, session)
     provider_calls = []
 
     def provider_handler(request):
         provider_calls.append(request.model.provider)
-        if request.model.provider == "apx":
-            raise CapacityError("insufficient balance")
-        return _usage_response()
+        raise CapacityError("insufficient balance")
 
-    request = _FakeRequest(_FakeModel("apx"))
     billing = UsageMeteringMiddleware()
-    with activate_agent_run_state(session), activate_model_step("step-fb"):
-        response = ProviderFallbackMiddleware().wrap_model_call(
-            request,
-            lambda next_request: billing.wrap_model_call(
-                next_request,
-                provider_handler,
-            ),
+    request = _FakeRequest(_FakeModel("apx"))
+    with activate_agent_run_state(session), activate_model_step("step-fb"), pytest.raises(CapacityError):
+        ProviderFallbackMiddleware().wrap_model_call(
+            request, lambda next_request: billing.wrap_model_call(next_request, provider_handler)
         )
 
-    assert isinstance(response, ModelResponse)
-    assert provider_calls == ["apx", "google_genai"]
-    # Only the answered callback carries usage; both physical attempts retain lifecycle evidence.
-    assert [payload.provider for payload in payloads if payload.attemptStatus == "COMPLETED"] == ["GOOGLE_GENAI"]
-    payloads = [p for p in payloads if p.attemptStatus == "COMPLETED"]
-    assert payloads[0].inputTokens == "3"
-    assert payloads[0].inputTokensIncludingCache == "3"
-    assert payloads[0].outputTokens == "2"
+    assert provider_calls == ["apx"]
+    assert session.provider_route_disabled(route_key("apx", MODEL_FOR["apx"], "anthropic")) is False
+    assert not [payload for payload in payloads if payload.attemptStatus == "COMPLETED"]
 
 
-def test_apx_402_opens_run_scoped_circuit_and_skips_next_primary(monkeypatch, tmp_path):
-    import middleware.provider_fallback as fallback_module
-
-    stream_events = []
-    import middleware.usage_metering as billing_module
-
-    monkeypatch.setattr(
-        billing_module,
-        "publish_agent_stream_event",
-        lambda event_type, **fields: stream_events.append((event_type, fields)),
-    )
+def test_unverified_apx_capacity_failure_does_not_open_route_circuit(monkeypatch, tmp_path):
     _routes(monkeypatch, "apx", "google_genai")
-    monkeypatch.setattr(
-        fallback_module,
-        "fallback_model",
-        lambda config: _FakeModel(config.provider, config.model),
-    )
-
-    class UsageClient:
-        def __init__(self):
-            self.payloads = []
-
-        def post_settled_usage(self, payload):
-            self.payloads.append(payload)
-
-    client = UsageClient()
-    session = AgentRunState(
-        api_client=client,
-        assessment_id="assessment-circuit",
-        run_id="run-circuit",
-        agent_role="investigator",
-    )
+    client = SimpleNamespace(payloads=[], post_settled_usage=lambda payload: client.payloads.append(payload))
+    session = AgentRunState(api_client=client, assessment_id="assessment-circuit",
+                            run_id="run-circuit", agent_role="investigator")
+    _with_offline_admission(monkeypatch, tmp_path, session)
     provider_calls = []
 
     def provider_handler(request):
         provider_calls.append(request.model.provider)
-        if request.model.provider == "apx":
-            raise CapacityError("insufficient balance")
-        return _usage_response()
+        raise CapacityError("insufficient balance")
 
-    request = _FakeRequest(_FakeModel("apx"))
-    fallback = ProviderFallbackMiddleware()
     billing = UsageMeteringMiddleware()
-    _with_offline_admission(monkeypatch, tmp_path, session)
+    fallback = ProviderFallbackMiddleware()
+    with activate_agent_run_state(session), activate_model_step("step-fb"), pytest.raises(CapacityError):
+        fallback.wrap_model_call(
+            _FakeRequest(_FakeModel("apx")),
+            lambda next_request: billing.wrap_model_call(next_request, provider_handler),
+        )
 
-    with activate_agent_run_state(session), activate_model_step("step-fb"):
-        for _ in range(2):
-            assert isinstance(
-                fallback.wrap_model_call(
-                    request,
-                    lambda next_request: billing.wrap_model_call(
-                        next_request,
-                        provider_handler,
-                    ),
-                ),
-                ModelResponse,
-            )
-
-    assert provider_calls == ["apx", "google_genai", "google_genai"]
-    assert session.provider_route_disabled(route_key("apx", MODEL_FOR["apx"], "anthropic")) is True
-    assert [payload.provider for payload in client.payloads if payload.attemptStatus == "COMPLETED"] == [
-        "GOOGLE_GENAI",
-        "GOOGLE_GENAI",
-    ]
-    # Routing transitions are infrastructure, never assessment events.
-    assert not {"PROVIDER_FALLBACK", "CREDENTIAL_ROTATION"} & {
-        event_type for event_type, _ in stream_events
-    }
+    assert provider_calls == ["apx"]
+    assert session.provider_route_disabled(route_key("apx", MODEL_FOR["apx"], "anthropic")) is False
+    assert not [payload for payload in client.payloads if payload.attemptStatus == "COMPLETED"]
 
 
-def test_apx_upstream_unprocessable_fallback_preserves_tool_continuation_and_opens_circuit(monkeypatch, tmp_path):
-    import middleware.provider_fallback as fallback_module
 
-    stream_events = []
-    import middleware.usage_metering as billing_module
-
-    monkeypatch.setattr(
-        billing_module,
-        "publish_agent_stream_event",
-        lambda event_type, **fields: stream_events.append((event_type, fields)),
-    )
+def test_unverified_upstream_unprocessable_failure_does_not_replay_paid_tool_turn(monkeypatch, tmp_path):
     _routes(monkeypatch, "apx", "google_genai")
-    monkeypatch.setattr(
-        fallback_module,
-        "fallback_model",
-        lambda config: _FakeModel(config.provider, config.model),
-    )
-
-    class UsageClient:
-        def __init__(self):
-            self.payloads = []
-
-        def post_settled_usage(self, payload):
-            self.payloads.append(payload)
-
-    client = UsageClient()
-    session = AgentRunState(
-        api_client=client,
-        assessment_id="assessment-tools",
-        run_id="run-tools",
-        agent_role="investigator",
-    )
-    messages = [
-        HumanMessage(content="inspect the repository"),
-        AIMessage(
-            content="",
-            tool_calls=[
-                {
-                    "name": "ls",
-                    "args": {"path": "/workspace/repository"},
-                    "id": "call_repository_ls",
-                }
-            ],
-        ),
-        ToolMessage(
-            content='{"entries":["src"]}',
-            tool_call_id="call_repository_ls",
-            name="ls",
-        ),
-    ]
-    request = _FakeRequest(
-        _FakeModel("apx"),
-        messages=messages,
-    )
+    client = SimpleNamespace(payloads=[], post_settled_usage=lambda payload: client.payloads.append(payload))
+    session = AgentRunState(api_client=client, assessment_id="assessment-tools",
+                            run_id="run-tools", agent_role="investigator")
+    messages = [HumanMessage(content="inspect the repository")]
+    request = _FakeRequest(_FakeModel("apx"), messages=messages)
     provider_calls = []
 
     def provider_handler(next_request):
         provider_calls.append((next_request.model.provider, next_request.messages))
-        if next_request.model.provider == "apx":
-            raise UpstreamUnprocessableError("upstream provider could not process the request")
-        return ModelResponse(
-            result=[],
-            structured_response={
-                "summary": "Gemini completed the same repository conversation"
-            },
-        )
+        raise UpstreamUnprocessableError("upstream provider could not process the request")
 
-    fallback = ProviderFallbackMiddleware()
-    billing = UsageMeteringMiddleware()
+    fallback, billing = ProviderFallbackMiddleware(), UsageMeteringMiddleware()
     _with_offline_admission(monkeypatch, tmp_path, session)
-
-    with activate_agent_run_state(session), activate_model_step("step-fb"):
-        first_response = fallback.wrap_model_call(
-            request,
-            lambda next_request: billing.wrap_model_call(
-                next_request,
-                provider_handler,
-            ),
+    with activate_agent_run_state(session), activate_model_step("step-fb"), pytest.raises(UpstreamUnprocessableError):
+        fallback.wrap_model_call(
+            request, lambda next_request: billing.wrap_model_call(next_request, provider_handler)
         )
-        assert isinstance(first_response, ModelResponse)
-        assert first_response.structured_response == {
-            "summary": "Gemini completed the same repository conversation"
-        }
-        second_response = fallback.wrap_model_call(
-            request,
-            lambda next_request: billing.wrap_model_call(
-                next_request,
-                provider_handler,
-            ),
-        )
-        assert isinstance(second_response, ModelResponse)
 
-    assert provider_calls == [
-        ("apx", messages),
-        ("google_genai", messages),
-        ("google_genai", messages),
-    ]
-    assert session.provider_route_disabled(route_key("apx", MODEL_FOR["apx"], "anthropic")) is True
-    # No provider-reported usage on these responses: nothing is posted, no zeros invented.
-    assert len([p for p in client.payloads if p.attemptStatus == "COMPLETED"]) == 2
-    assert all(p.inputTokens is None and p.outputTokens is None for p in client.payloads)
-    # Routing transitions are infrastructure, never assessment events.
-    assert not {"PROVIDER_FALLBACK", "CREDENTIAL_ROTATION"} & {
-        event_type for event_type, _ in stream_events
-    }
+    assert provider_calls == [("apx", messages)]
+    assert session.provider_route_disabled(route_key("apx", MODEL_FOR["apx"], "anthropic")) is False
+    assert not [payload for payload in client.payloads if payload.attemptStatus == "COMPLETED"]
 
 
 def test_provider_route_incompatibility_is_fallback_before_generic_422_terminal():
@@ -591,6 +438,13 @@ def test_provider_route_incompatibility_is_fallback_before_generic_422_terminal(
     assert is_provider_route_incompatibility(error)
     assert provider_fallback_failure(error)
     assert provider_circuit_breaker_failure(error)
+
+
+def test_unresolved_metered_provider_error_cannot_fall_back_to_another_route():
+    error = RuntimeError("provider response was lost after dispatch")
+    error._lcsp_paid_retry_safe = False
+
+    assert not provider_fallback_failure(error)
 
 
 def test_local_validation_422_remains_terminal_without_provider_fallback():
@@ -1534,50 +1388,30 @@ def test_sticky_fallback_failure_stays_bounded(monkeypatch, provider_pauses):
     assert provider_pauses == list(_RATE_LIMIT_BACKOFF_SECONDS)
 
 
-def test_sticky_fallback_reports_usage_per_answered_attempt_without_extra_logical_turns(monkeypatch, tmp_path):
-    import middleware.provider_fallback as fallback_module
-
+def test_unverified_rate_limit_does_not_rotate_or_stick_provider_route(monkeypatch, tmp_path):
     _routes(monkeypatch, "openai", "apx")
-    monkeypatch.setattr(fallback_module, "fallback_model", lambda config: _FakeModel(config.provider, config.model))
-
-    class Client:
-        def __init__(self):
-            self.payloads = []
-
-        def post_settled_usage(self, payload):
-            self.payloads.append(payload)
-
-    client = Client()
-    session = AgentRunState(
-        api_client=client,
-        assessment_id="a",
-        run_id="run-bill",
-        agent_role="repository_analyst",
-    )
+    client = SimpleNamespace(payloads=[], post_settled_usage=lambda payload: client.payloads.append(payload))
+    session = AgentRunState(api_client=client, assessment_id="a", run_id="run-bill",
+                            agent_role="repository_analyst")
+    _with_offline_admission(monkeypatch, tmp_path, session)
     calls = []
 
     def provider_handler(request):
         calls.append(request.model.provider)
-        if request.model.provider == "openai":
-            raise QuotaError()
-        return _usage_response()
+        raise QuotaError()
 
-    billing = UsageMeteringMiddleware()
-    _with_offline_admission(monkeypatch, tmp_path, session)
-    fallback = ProviderFallbackMiddleware()
+    billing, fallback = UsageMeteringMiddleware(), ProviderFallbackMiddleware()
     with activate_agent_run_state(session), activate_model_step("step-fb"):
         for _ in range(2):
-            fallback.wrap_model_call(
-                _FakeRequest(_FakeModel("openai")),
-                lambda r: billing.wrap_model_call(r, provider_handler),
-            )
+            with pytest.raises(QuotaError):
+                fallback.wrap_model_call(
+                    _FakeRequest(_FakeModel("openai")),
+                    lambda request: billing.wrap_model_call(request, provider_handler),
+                )
 
-    # Turn 1: failed primary attempt + fallback success; turn 2: fallback only.
-    assert calls == ["openai", "apx", "apx"]
-    # The failed attempt remains observable without fabricated usage.
-    assert [p.provider for p in client.payloads if p.attemptStatus == "COMPLETED"] == ["APX", "APX"]
-    assert len({p.invocationId for p in client.payloads}) == 3
-    assert [p.attemptStatus for p in client.payloads] == ["STARTED", "FAILED", "STARTED", "COMPLETED", "STARTED", "COMPLETED"]
+    assert calls == ["openai", "openai"]
+    assert session.provider_route_disabled(route_key("openai", ALPHA, "openai")) is False
+    assert not [payload for payload in client.payloads if payload.attemptStatus == "COMPLETED"]
 
 
 @pytest.mark.parametrize("asynchronous", [False, True])
