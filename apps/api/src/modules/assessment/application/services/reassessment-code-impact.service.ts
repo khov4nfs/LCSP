@@ -140,7 +140,9 @@ function isPackageManifest(path: string): boolean {
  * Side effects:
  * - Pure function.
  */
-function classifiableFiles(changeSet: RepositoryChangeSet): ClassifiableFile[] {
+export function classifiableFiles(
+  changeSet: RepositoryChangeSet,
+): ClassifiableFile[] {
   const unpatched = new Set(changeSet.unpatchedFiles);
   return [
     ...changeSet.addedFiles.map((path) => ({

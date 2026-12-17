@@ -1,0 +1,142 @@
+{
+  "id": "add-ai-dependency",
+  "row": "Add an AI dependency",
+  "description": "package.json gains the openai dependency. All rules are impacted by the dependency change and the preview reports the new capability signal.",
+  "repositories": [
+    {
+      "key": "app",
+      "base": {
+        "files": {
+          "src/consent/consent.service.ts": "export function recordConsent(userId: string, purpose: string) {\n  if (!userId) {\n    throw new Error(\"user required\");\n  }\n  return store.save({ userId, purpose, grantedAt: Date.now() });\n}\n\nexport const CONSENT_VERSION = 3;",
+          "src/middleware/audit-logging.ts": "import { logger } from \"../logger\";\nexport function auditLogging(req: Request, next: Handler) {\n  logger.info(\"request\", { path: req.path });\n  return next(req);\n}",
+          "src/retention/purge.ts": "export function purgeExpired(records: Rec[]) {\n  const now = Date.now();\n  return records.filter((r) => r.expiresAt > now);\n}\nexport const RETENTION_DAYS = 30;",
+          "docs/privacy-policy.pdf": "%PDF privacy policy v1",
+          "legal/terms.pdf": "%PDF terms v1",
+          "README.md": "# App\n",
+          "config/feature-flags.json": "{\"consentBanner\":true}",
+          "package.json": "{\"name\":\"app\",\"dependencies\":{\"express\":\"4.19.0\"}}"
+        }
+      },
+      "target": {
+        "files": {
+          "src/consent/consent.service.ts": "export function recordConsent(userId: string, purpose: string) {\n  if (!userId) {\n    throw new Error(\"user required\");\n  }\n  return store.save({ userId, purpose, grantedAt: Date.now() });\n}\n\nexport const CONSENT_VERSION = 3;",
+          "src/middleware/audit-logging.ts": "import { logger } from \"../logger\";\nexport function auditLogging(req: Request, next: Handler) {\n  logger.info(\"request\", { path: req.path });\n  return next(req);\n}",
+          "src/retention/purge.ts": "export function purgeExpired(records: Rec[]) {\n  const now = Date.now();\n  return records.filter((r) => r.expiresAt > now);\n}\nexport const RETENTION_DAYS = 30;",
+          "docs/privacy-policy.pdf": "%PDF privacy policy v1",
+          "legal/terms.pdf": "%PDF terms v1",
+          "README.md": "# App\n",
+          "config/feature-flags.json": "{\"consentBanner\":true}",
+          "package.json": "{\"name\":\"app\",\"dependencies\":{\"express\":\"4.19.0\",\"openai\":\"4.52.0\"}}"
+        }
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "ruleId": "R-CONSENT",
+      "evidence": [
+        {
+          "type": "REPOSITORY_SOURCE",
+          "repositoryKey": "app",
+          "path": "src/consent/consent.service.ts",
+          "startLine": 1,
+          "endLine": 6
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src/consent"
+            }
+          ],
+          "queries": [
+            {
+              "query": "consent",
+              "matches": [
+                "src/consent/consent.service.ts"
+              ]
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    },
+    {
+      "ruleId": "R-LOGGING",
+      "evidence": [
+        {
+          "type": "REPOSITORY_SOURCE",
+          "repositoryKey": "app",
+          "path": "src/middleware/audit-logging.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src/middleware"
+            }
+          ],
+          "queries": [
+            {
+              "query": "logger",
+              "matches": [
+                "src/middleware/audit-logging.ts"
+              ]
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    }
+  ],
+  "expected": {
+    "changeSets": {
+      "app": {
+        "complete": true,
+        "incompleteReasons": []
+      }
+    },
+    "fileClasses": {
+      "app": {
+        "package.json": "DEPENDENCY"
+      }
+    },
+    "newCapabilitySignals": [
+      "openai"
+    ],
+    "perRule": {
+      "R-CONSENT": {
+        "verdict": "IMPACTED",
+        "reasons": [
+          "CODE_DEPENDENCY_CHANGED"
+        ],
+        "action": "REINVESTIGATE",
+        "rebindRequired": false,
+        "reuse": false,
+        "truthImpacted": true
+      },
+      "R-LOGGING": {
+        "verdict": "IMPACTED",
+        "reasons": [
+          "CODE_DEPENDENCY_CHANGED"
+        ],
+        "action": "REINVESTIGATE",
+        "rebindRequired": false,
+        "reuse": false,
+        "truthImpacted": false
+      }
+    },
+    "mustNotReuse": [
+      "R-CONSENT",
+      "R-LOGGING"
+    ]
+  }
+}

@@ -650,6 +650,12 @@ export async function incrementalReassessmentPostgresFixture(
           correlationId,
         }),
       submit: () => submit(id, targetRuleSet, pin, incremental),
+      /** The owner's view of one audit request (per-rule progress), as the customer sees it. */
+      auditView: (requestId: string) =>
+        auditService.request(id, ownerId, correlationId, requestId),
+      /** The owner's retry of a failed audit request, which re-queues Root for the same frozen scope. */
+      retryAudit: (requestId: string) =>
+        auditService.retry(id, ownerId, correlationId, requestId, randomUUID()),
       fakeRoot: (requestId: string) =>
         fakeRoot(id, requestId, baseDecision.decision),
     };
