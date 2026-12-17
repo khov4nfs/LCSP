@@ -8,12 +8,19 @@ import {
 } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_DECISION_RECORD_STATES,
+  ASSESSMENT_EVIDENCE_TYPES,
   ASSESSMENT_RECORD_STATES,
+  CODE_REUSE_MODES,
+  CODE_RULE_VERDICTS,
   DECISION_REUSE_FAILURE_CODES as FAILURE,
   LEGAL_DEPENDENCY_COMPLETENESS,
+  type CodeReuseMode,
+  type CodeRuleVerdict,
   type DecisionReuseFailureCode,
   type LegalDependencyManifest,
 } from "@lcsp/contracts/assessment-domain";
+import { coverageTouchedByPaths } from "./code-impact.js";
+import { buildDecisionTechnicalManifest } from "./decision-technical-manifest.js";
 
 type ManifestProof = Pick<
   LegalDependencyManifest,
@@ -27,6 +34,19 @@ export interface ReuseRepository {
   changed: boolean;
   previousCommit?: string;
   targetCommit?: string;
+  /**
+   * Every path the pinned, complete change set of a changed repository touches. Null or absent means the change is
+   * not proven (incomplete, missing or mismatching stored change set); it is only read for changed repositories.
+   */
+  changedPaths?: readonly string[] | null;
+}
+
+/** Where one cited source excerpt of the base decision was proven to live in the target commit. */
+export interface EvidenceRebinding {
+  baseEvidenceId: string;
+  path: string;
+  startLine: number;
+  endLine: number;
 }
 
 export interface ReuseCandidate {
@@ -49,7 +69,24 @@ export interface ReuseCandidate {
     repositoryKey: string | null;
     repositoryCommit: string;
     contentSha256: string;
+    /** Needed only for evidence on a changed repository (source rebinding, coverage intersection). */
+    type?: string;
+    payload?: unknown;
   }>;
+  /** The plan's per-rule code verdict; null or absent when the plan analysed no code for this rule. */
+  codeVerdict?: CodeRuleVerdict | null;
+  /** The rollout mode pinned in the plan's code-impact block (D8); absent when the plan has none. */
+  reuseMode?: CodeReuseMode;
+  /** Proven target locations of source evidence on changed repositories; null when rebinding was not attempted. */
+  evidenceRebinding?: readonly EvidenceRebinding[] | null;
+}
+
+export interface ReuseValidationOptions {
+  /**
+   * The preview estimate cannot read files: source evidence on a changed repository counts as rebindable there, and
+   * seeding proves it later. Never set when a decision is actually reused.
+   */
+  rebindingProvisional?: boolean;
 }
 interface ReuseCheckRecord {
   code: DecisionReuseFailureCode;
@@ -64,19 +101,31 @@ export type ReuseCheck =
     };
 
 /**
- * Business purpose: Establish whether historical evidence and legal decisions may be revalidated for unchanged repositories.
+ * Business purpose: Establish whether historical evidence and legal decisions may be revalidated for the target pins,
+ * including across a code change whose impact on the rule is provably nil (D2, D6, D8).
  * Business rules:
  * - Accepted decisions need their exact recorded support, no confirmed facts, complete equal legal manifests and the preview's target digest.
+ * - Without a changed repository the checks are exactly the Phase 3 ones: every evidence must sit on its unchanged pin.
+ * - A changed repository is acceptable only in the ENFORCED mode pinned by the plan, only for a CLEAN or REBIND_REQUIRED
+ *   verdict and only when its stored change set is complete; SHADOW and OFF never pass a changed-code candidate.
+ * - Evidence on a changed repository must come from that pin's previous commit. Source evidence needs a proven
+ *   rebinding to the target commit; any other positive evidence (documents) cannot be rebound. Search coverage is
+ *   carried only when no changed file, even a cosmetic one, lies inside its scopes or matched paths.
  * Execution flow:
  * 1. Parse the stored decision and compare the explicit dependency ledger with its references.
- * 2. Check legal and repository continuity, then prove each referenced evidence row is accepted on its unchanged pin.
- * 3. Return the outcome and all checks so an unsuccessful reuse remains explainable.
+ * 2. Check legal continuity, then repository continuity or, for changed repositories, the mode, verdict and change-set proof.
+ * 3. Prove each referenced evidence row is accepted on its pin, then that changed-pin evidence is rebound or untouched coverage.
+ * 4. Return the outcome and all checks so an unsuccessful reuse remains explainable.
  * Failure cases:
- * - Missing, inconsistent, or unaccepted support falls through to Root with failure codes.
+ * - Missing, inconsistent, or unaccepted support falls through to Root with failure codes; code-change failures are
+ *   CODE_CHANGED, CODE_IMPACTED, CODE_IMPACT_UNKNOWN, EVIDENCE_REBIND_FAILED and COVERAGE_SCOPE_CHANGED.
  * Side effects:
  * - Pure calculation over the caller's loaded data.
  */
-export function validateDecisionReuse(c: ReuseCandidate): ReuseCheck {
+export function validateDecisionReuse(
+  c: ReuseCandidate,
+  options: ReuseValidationOptions = {},
+): ReuseCheck {
   const base = ruleDecisionSchema.safeParse(c.baseDecision.decision);
   const references = base.success ? decisionDependencyIds(base.data) : null;
   const evidenceIds = new Set(c.baseDecision.evidenceDependencyIds);
@@ -84,6 +133,31 @@ export function validateDecisionReuse(c: ReuseCandidate): ReuseCheck {
     c.baseEvidence.map((row) => [row.evidenceId, row]),
   );
   const complete = LEGAL_DEPENDENCY_COMPLETENESS.COMPLETE;
+  const codeChanged = c.repositories.some((pin) => pin.changed);
+  /**
+   * Business purpose: Find the pinned repository a historical evidence row belongs to.
+   * Business rules:
+   * - A keyless row (single-repository history) belongs to the only pin; otherwise the keys must be equal.
+   * Execution flow:
+   * 1. Return the first pin whose key matches.
+   * Failure cases:
+   * - Undefined when no pin can own the row; the pin check then fails.
+   * Side effects:
+   * - Pure lookup over the candidate's repositories; nothing is written.
+   */
+  const pinOf = (evidence: ReuseCandidate["baseEvidence"][number]) =>
+    c.repositories.find(
+      (pin) =>
+        evidence.repositoryKey === pin.repositoryKey ||
+        (evidence.repositoryKey === null && c.repositories.length === 1),
+    );
+  const changedPinEvidence = c.baseEvidence.flatMap((evidence) => {
+    const pin = pinOf(evidence);
+    return pin?.changed ? [{ evidence, pin }] : [];
+  });
+  const rebound = new Set(
+    (c.evidenceRebinding ?? []).map(({ baseEvidenceId }) => baseEvidenceId),
+  );
   const checks: ReuseCheckRecord[] = [
     {
       code: FAILURE.BASE_DECISION_NOT_ACCEPTED,
@@ -126,10 +200,31 @@ export function validateDecisionReuse(c: ReuseCandidate): ReuseCheck {
       code: FAILURE.CODE_CHANGED,
       passed:
         c.repositories.length > 0 &&
-        c.repositories.every(
-          (pin) => !pin.changed && pin.previousCommit === pin.targetCommit,
+        c.repositories.every((pin) =>
+          pin.changed
+            ? c.reuseMode === CODE_REUSE_MODES.ENFORCED &&
+              !!pin.previousCommit &&
+              !!pin.targetCommit
+            : pin.previousCommit === pin.targetCommit,
         ),
     },
+    ...(codeChanged
+      ? [
+          {
+            code: FAILURE.CODE_IMPACTED,
+            passed: c.codeVerdict !== CODE_RULE_VERDICTS.IMPACTED,
+          },
+          {
+            code: FAILURE.CODE_IMPACT_UNKNOWN,
+            passed:
+              !!c.codeVerdict &&
+              c.codeVerdict !== CODE_RULE_VERDICTS.UNKNOWN &&
+              c.repositories.every(
+                (pin) => !pin.changed || Array.isArray(pin.changedPaths),
+              ),
+          },
+        ]
+      : []),
     {
       code: FAILURE.FACT_DEPENDENCY_PRESENT,
       passed:
@@ -148,23 +243,83 @@ export function validateDecisionReuse(c: ReuseCandidate): ReuseCheck {
     },
     {
       code: FAILURE.EVIDENCE_PIN_UNCHANGED_REQUIRED,
-      passed: c.baseEvidence.every((evidence) =>
-        c.repositories.some(
-          (pin) =>
-            (evidence.repositoryKey === pin.repositoryKey ||
-              (evidence.repositoryKey === null &&
-                c.repositories.length === 1)) &&
-            !pin.changed &&
-            evidence.repositoryCommit === pin.previousCommit &&
-            evidence.repositoryCommit === pin.targetCommit,
-        ),
-      ),
+      passed: c.baseEvidence.every((evidence) => {
+        const pin = pinOf(evidence);
+        if (!pin) return false;
+        return pin.changed
+          ? evidence.repositoryCommit === pin.previousCommit
+          : evidence.repositoryCommit === pin.previousCommit &&
+              evidence.repositoryCommit === pin.targetCommit;
+      }),
     },
+    ...(codeChanged
+      ? [
+          {
+            code: FAILURE.EVIDENCE_REBIND_FAILED,
+            passed: changedPinEvidence.every(
+              ({ evidence }) =>
+                evidence.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ||
+                (evidence.type ===
+                  ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE &&
+                  (options.rebindingProvisional === true ||
+                    rebound.has(evidence.evidenceId))),
+            ),
+          },
+          {
+            code: FAILURE.COVERAGE_SCOPE_CHANGED,
+            passed: changedPinEvidence.every(
+              ({ evidence, pin }) =>
+                evidence.type !== ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ||
+                coverageUntouched(evidence, pin.changedPaths),
+            ),
+          },
+        ]
+      : []),
   ];
   const failures = checks.flatMap(({ code, passed }) => (passed ? [] : [code]));
   return failures.length
     ? { ok: false, failures, checks }
     : { ok: true, checks };
+}
+
+/**
+ * Business purpose: Prove that a search a decision recorded on a changed repository still describes the target commit.
+ * Business rules:
+ * - Coverage is carried only when the change set is proven and no changed path (cosmetic ones included) lies inside
+ *   any of its scopes or equals any path its queries matched (D6).
+ * - A coverage payload that no longer parses as search coverage proves nothing.
+ * Execution flow:
+ * 1. Reject an unproven change set, derive the coverage footprint of the row and intersect it with the changed paths.
+ * Failure cases:
+ * - Returns false for unproven change sets, malformed or unaccepted coverage and any intersection.
+ * Side effects:
+ * - Pure function.
+ */
+function coverageUntouched(
+  evidence: ReuseCandidate["baseEvidence"][number],
+  changedPaths: readonly string[] | null | undefined,
+): boolean {
+  if (!Array.isArray(changedPaths)) return false;
+  const footprint = buildDecisionTechnicalManifest({
+    assessmentRuleId: "",
+    decisionId: "",
+    pins: {},
+    evidence: [
+      {
+        ...evidence,
+        type: ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
+        payload: evidence.payload,
+      },
+    ],
+    factIds: [],
+  });
+  return (
+    !footprint.manifestIncomplete &&
+    footprint.searchCoverage.length > 0 &&
+    footprint.searchCoverage.every(
+      (coverage) => !coverageTouchedByPaths(coverage, changedPaths),
+    )
+  );
 }
 
 interface RebindTarget {

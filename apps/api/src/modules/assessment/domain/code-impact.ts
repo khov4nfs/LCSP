@@ -262,6 +262,67 @@ function touchesCoverage(file: TouchedFile, footprint: RuleFootprint): boolean {
 }
 
 /**
+ * Business purpose: List every path a stored change set touches, so reuse can prove that no change (not even a
+ * cosmetic one) reached where a decision searched (D6).
+ * Business rules:
+ * - Added, modified, deleted, type-changed and unpatched files count, and a rename counts under its old and new path.
+ * - An absent or incomplete change set proves nothing: the result is null, never an empty list.
+ * Execution flow:
+ * 1. Return null for an absent or incomplete set, otherwise the de-duplicated, sorted union of its paths.
+ * Failure cases:
+ * - None: unknown completeness is expressed as null for the caller to reject conservatively.
+ * Side effects:
+ * - Pure function.
+ */
+export function changeSetTouchedPaths(
+  changeSet: RepositoryChangeSet | null | undefined,
+): string[] | null {
+  if (!changeSet?.complete) return null;
+  return [
+    ...new Set([
+      ...changeSet.addedFiles,
+      ...changeSet.modifiedFiles,
+      ...changeSet.deletedFiles,
+      ...changeSet.typeChangedFiles,
+      ...changeSet.unpatchedFiles,
+      ...changeSet.renamedFiles.flatMap((rename) => [
+        rename.oldPath,
+        rename.newPath,
+      ]),
+    ]),
+  ].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/**
+ * Business purpose: Tell whether any changed path lies where a decision's search coverage looked, so a recorded
+ * absence or match can no longer be carried to the new commit.
+ * Business rules:
+ * - Uses the same containment as the plan's verdicts: a root scope covers everything, a directory scope its subtree,
+ *   a file scope that file; a matched path is compared exactly after path normalization.
+ * Execution flow:
+ * 1. Test every changed path against every scope and matched path.
+ * Failure cases:
+ * - None: no changed path means no intersection.
+ * Side effects:
+ * - Pure function.
+ */
+export function coverageTouchedByPaths(
+  coverage: Pick<
+    DecisionTechnicalManifest["searchCoverage"][number],
+    "scopes" | "matchedPaths"
+  >,
+  changedPaths: readonly string[],
+): boolean {
+  return changedPaths.some(
+    (path) =>
+      coverage.scopes.some((scope) => scopeContains(scope.path, path)) ||
+      coverage.matchedPaths.some(
+        (match) => normalizePath(match) === normalizePath(path),
+      ),
+  );
+}
+
+/**
  * Business purpose: Collect every changed file of a repository with all paths it touches, so rename sources are not
  * forgotten when a decision cited the old path.
  * Business rules:

@@ -16,6 +16,8 @@ import {
 import {
   analyzeCodeImpact,
   buildCodeImpactBlock,
+  changeSetTouchedPaths,
+  coverageTouchedByPaths,
   type CodeImpactRepositoryInput,
   type GraphImpactResult,
 } from "./code-impact.js";
@@ -531,5 +533,42 @@ describe("buildCodeImpactBlock", () => {
     expect(
       buildCodeImpactBlock(clean, CODE_REUSE_MODES.ENFORCED).impactDigest,
     ).not.toBe(block.impactDigest);
+  });
+});
+
+describe("reuse helpers over a stored change set", () => {
+  it("lists every touched path, renames under both names, and proves nothing for an incomplete set", () => {
+    expect(
+      changeSetTouchedPaths(
+        changeSet({
+          addedFiles: ["b.ts"],
+          modifiedFiles: ["a.ts"],
+          deletedFiles: ["c.ts"],
+          renamedFiles: [
+            { oldPath: "old.ts", newPath: "new.ts", identical: true },
+          ],
+        }),
+      ),
+    ).toEqual(["a.ts", "b.ts", "c.ts", "new.ts", "old.ts"]);
+    expect(changeSetTouchedPaths(changeSet({ complete: false }))).toBeNull();
+    expect(changeSetTouchedPaths(undefined)).toBeNull();
+  });
+
+  it("intersects coverage by scope containment and exact matched path", () => {
+    const coverage = {
+      scopes: [{ kind: "SOURCE_DIRECTORY", path: "src/" }],
+      matchedPaths: ["lib/x.ts"],
+    };
+    expect(coverageTouchedByPaths(coverage, ["src/a/b.ts"])).toBe(true);
+    expect(coverageTouchedByPaths(coverage, ["./lib/x.ts"])).toBe(true);
+    expect(coverageTouchedByPaths(coverage, ["srcx/a.ts", "docs/x.md"])).toBe(
+      false,
+    );
+    expect(
+      coverageTouchedByPaths(
+        { scopes: [{ kind: "SOURCE_DIRECTORY", path: "." }], matchedPaths: [] },
+        ["any.md"],
+      ),
+    ).toBe(true);
   });
 });

@@ -29,12 +29,56 @@ import {
   type LegalDependencyManifest,
   type ReassessmentPlanPayload,
 } from "@lcsp/contracts/assessment-domain";
-import { deterministicUuid } from "../../domain/domain-ids.js";
+import {
+  CODE_CHANGE_CLASSES,
+  CODE_IMPACT_POLICY_REVISION,
+  CODE_REUSE_MODES,
+  CODE_RULE_VERDICTS,
+  COMMIT_RELATIONS,
+  GRAPH_IMPACT_STATUSES,
+  type CodeReuseMode,
+  type CodeRuleVerdict,
+  type RepositoryChangeSet,
+} from "@lcsp/contracts/assessment-domain";
+import { deterministicUuid, sha256Hex } from "../../domain/domain-ids.js";
 import { projectReassessmentLaw } from "../../domain/reassessment-planner.js";
+import {
+  assessmentEvidenceId,
+  sourceEvidenceRecord,
+} from "../commands/accept-assessment-evidence/evidence-identity.js";
 
 const baseDecisionId = randomUUID();
 const baseEvidenceId = randomUUID();
 const repositoryCommit = "a".repeat(40);
+const TARGET_COMMIT = "c".repeat(40);
+const TARGET_CONNECTION = randomUUID();
+const EXCERPT = `sha256:${"1".repeat(64)}`;
+// Only comment lines were added above the cited excerpt between the two commits.
+const CHANGE_SET: RepositoryChangeSet = {
+  repositoryKey: "repo",
+  baseCommit: repositoryCommit,
+  targetCommit: TARGET_COMMIT,
+  relation: COMMIT_RELATIONS.AHEAD,
+  mergeBaseCommit: repositoryCommit,
+  addedFiles: [],
+  modifiedFiles: ["src/index.ts"],
+  deletedFiles: [],
+  renamedFiles: [],
+  typeChangedFiles: [],
+  changedRanges: [
+    {
+      path: "src/index.ts",
+      oldStart: 0,
+      oldLines: 0,
+      newStart: 1,
+      newLines: 3,
+    },
+  ],
+  unpatchedFiles: [],
+  complete: true,
+  incompleteReasons: [],
+  digest: `sha256:${"9".repeat(64)}`,
+};
 const legal = {
   assessmentRuleId: "rule-1",
   completeness: LEGAL_DEPENDENCY_COMPLETENESS.COMPLETE,
@@ -134,8 +178,16 @@ function seedFixture(
     codeChanged?: boolean;
     skipRule?: boolean;
     drift?: boolean;
+    codeReuse?: {
+      mode: CodeReuseMode;
+      verdict: CodeRuleVerdict;
+      rebindFails?: boolean;
+      changeSetMissing?: boolean;
+      coverageScope?: string;
+    };
   } = {},
 ) {
+  const code = input.codeReuse;
   const auditId = randomUUID();
   const reassessmentId = randomUUID();
   const baseRuleSet = randomUUID();
@@ -146,6 +198,7 @@ function seedFixture(
   const targetId = randomUUID();
   const ownerId = "owner";
   const repositoryKey = "repo";
+  const targetCommit = code ? TARGET_COMMIT : repositoryCommit;
   const applicableRuleVersion = "1";
   const evaluationDay = "2026-12-14";
   const time = new Date(`${evaluationDay}T00:00:00.000Z`);
@@ -185,10 +238,21 @@ function seedFixture(
     caseRevision: 0,
     ruleSetVersionId: targetRuleSet,
     repositorySnapshotId: targetSnapshot,
-    repositoryCommit,
+    repositoryCommit: targetCommit,
     repositorySetDigest: `sha256:${"b".repeat(64)}`,
     repositories: [
-      { repositoryKey, repositoryCommit, repositorySnapshotId: targetSnapshot },
+      {
+        repositoryKey,
+        repositoryCommit: targetCommit,
+        repositorySnapshotId: targetSnapshot,
+        ...(code
+          ? {
+              connectionId: TARGET_CONNECTION,
+              repositoryFullName: "acme/repo",
+              sourcePathPrefix: null,
+            }
+          : {}),
+      },
     ],
   };
   const manifest: LegalDependencyManifest = {
@@ -230,8 +294,9 @@ function seedFixture(
         selectorType: REASSESSMENT_SELECTOR_TYPES.SAME_COMMIT,
         requestedRevision: "main",
         previousCommit: repositoryCommit,
-        targetCommit: input.codeChanged ? "c".repeat(40) : repositoryCommit,
-        changed: input.codeChanged ?? false,
+        targetCommit:
+          input.codeChanged || code ? TARGET_COMMIT : repositoryCommit,
+        changed: (input.codeChanged ?? false) || !!code,
       },
     ],
     ruleSetVersionId: targetRuleSet,
@@ -255,7 +320,19 @@ function seedFixture(
           ...entry,
           action: input.skipRule
             ? REASSESSMENT_RULE_ACTIONS.REEVALUATE
-            : entry.action,
+            : code &&
+                (code.verdict === CODE_RULE_VERDICTS.IMPACTED ||
+                  code.verdict === CODE_RULE_VERDICTS.UNKNOWN)
+              ? REASSESSMENT_RULE_ACTIONS.REINVESTIGATE
+              : entry.action,
+          ...(code
+            ? {
+                codeVerdict: code.verdict,
+                rebindRequired:
+                  code.verdict === CODE_RULE_VERDICTS.REBIND_REQUIRED,
+                codeReasons: [],
+              }
+            : {}),
           reasons: [],
           changedComponents: [],
           needsHumanReview: false,
@@ -267,9 +344,30 @@ function seedFixture(
       changes: [],
       uncoveredNewProvisions: [],
     },
+    ...(code
+      ? {
+          codeImpact: {
+            policyRevision: CODE_IMPACT_POLICY_REVISION,
+            reuseMode: code.mode,
+            repositories: [
+              {
+                repositoryKey,
+                changeSetDigest: CHANGE_SET.digest,
+                complete: true,
+                classHistogram: { [CODE_CHANGE_CLASSES.COSMETIC]: 1 },
+                graphImpactStatus: GRAPH_IMPACT_STATUSES.NOT_REQUESTED,
+                graphImpactDigest: null,
+              },
+            ],
+            newCapabilitySignals: [],
+            impactDigest: `sha256:${"e".repeat(64)}`,
+          },
+        }
+      : {}),
   };
   const sourceEvidence = {
     ...baseDecision.evidenceDependencies[0].evidence,
+    ...(code ? { contentSha256: EXCERPT } : {}),
     type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE,
     payload: { path: "src/index.ts", startLine: 1, endLine: 10 },
   };
@@ -278,7 +376,9 @@ function seedFixture(
     evidenceId: coverageEvidence,
     type: ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
     payload: {
-      scopes: [{ kind: "SOURCE_DIRECTORY", path: "src/" }],
+      scopes: [
+        { kind: "SOURCE_DIRECTORY", path: code?.coverageScope ?? "src/" },
+      ],
       queries: [
         { tool: "rg", query: "bypass", resultCount: 0, truncated: false },
       ],
@@ -369,6 +469,15 @@ function seedFixture(
   };
   const prisma = {
     assessmentReassessment: tx.assessmentReassessment,
+    assessmentDecisionReuseReceipt: tx.assessmentDecisionReuseReceipt,
+    assessmentDecisionCoverage: tx.assessmentDecisionCoverage,
+    assessmentRuleAuditItem: tx.assessmentRuleAuditItem,
+    repositoryChangeSet: {
+      findUnique: () =>
+        code?.changeSetMissing
+          ? null
+          : { digest: CHANGE_SET.digest, complete: true, payload: CHANGE_SET },
+    },
     $transaction: async <Result>(
       work: (client: typeof tx) => Promise<Result>,
     ) => {
@@ -404,14 +513,48 @@ function seedFixture(
     }),
     advanceCoverageToResolved: jest.fn(() => undefined),
   };
+  const revalidate = jest.fn(
+    (request: {
+      manifest: {
+        positiveEvidence: Array<{
+          path: string;
+          startLine: number;
+          endLine: number;
+        }>;
+      };
+    }) =>
+      Promise.resolve(
+        code?.rebindFails
+          ? { ok: false, failure: FAILURE.EVIDENCE_REBIND_FAILED }
+          : {
+              ok: true,
+              rebound: request.manifest.positiveEvidence.map((item) => ({
+                ok: true,
+                path: item.path,
+                startLine: item.startLine + 3,
+                endLine: item.endLine + 3,
+                moved: true,
+              })),
+            },
+      ),
+  );
   const service = new ReassessmentDecisionReuseService(
     prisma as never,
     support as never,
     { appendInTx: () => undefined } as never,
     { writeInTx: () => undefined } as never,
     { build: () => manifests } as never,
+    { revalidate } as never,
   );
+  const baseChecksum = () =>
+    sha256Hex(
+      JSON.stringify([baseDecision, decision, sourceEvidence, sourceCoverage]),
+    );
   return {
+    revalidate,
+    baseChecksum,
+    targetId,
+    coverageEvidence,
     service,
     seedInput: { reassessmentId, ownerId, correlationId: "test" },
     receipts,
@@ -485,5 +628,315 @@ describe("ReassessmentDecisionReuseService seeding", () => {
       status: 409,
     });
     expect(stale.receipts).toHaveLength(0);
+  });
+});
+
+describe("ReassessmentDecisionReuseService seeding across a code change", () => {
+  const enforced = {
+    mode: CODE_REUSE_MODES.ENFORCED,
+    verdict: CODE_RULE_VERDICTS.REBIND_REQUIRED,
+    coverageScope: "docs/",
+  };
+
+  it("rebinds moved source evidence onto the target commit and records an accepted, traceable reuse", async () => {
+    const fixture = seedFixture({ codeReuse: enforced });
+    const original = fixture.baseChecksum();
+    await fixture.service.seed(fixture.seedInput);
+
+    expect(fixture.revalidate).toHaveBeenCalledTimes(1);
+    expect(fixture.revalidate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ownerId: fixture.seedInput.ownerId,
+        connectionId: TARGET_CONNECTION,
+        repositoryFullName: "acme/repo",
+        targetCommit: TARGET_COMMIT,
+        sourcePathPrefix: null,
+        renameMap: new Map(),
+        manifest: expect.objectContaining({
+          manifestIncomplete: false,
+          // Only the source excerpt is rebound; coverage is never sent to the file reader.
+          positiveEvidence: [
+            {
+              repositoryKey: "repo",
+              path: "src/index.ts",
+              startLine: 1,
+              endLine: 10,
+              excerptSha256: EXCERPT,
+            },
+          ],
+          searchCoverage: [],
+        }),
+      }),
+    );
+
+    const rebound = sourceEvidenceRecord({
+      path: "src/index.ts",
+      startLine: 4,
+      endLine: 13,
+      excerptSha256: EXCERPT,
+    });
+    const reboundId = assessmentEvidenceId({
+      assessmentId: fixture.targetId,
+      repositoryKey: "repo",
+      repositoryCommit: TARGET_COMMIT,
+      identity: rebound.identity,
+      repositoryCount: 1,
+    });
+    const coverageId = deterministicUuid(
+      `${fixture.targetId}:${fixture.coverageEvidence}`,
+    );
+    expect(fixture.evidence.get(reboundId)).toMatchObject({
+      assessmentId: fixture.targetId,
+      type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE,
+      repositoryKey: "repo",
+      repositoryCommit: TARGET_COMMIT,
+      contentSha256: EXCERPT,
+      payload: rebound.payload,
+    });
+    expect(fixture.evidence.get(coverageId)).toMatchObject({
+      type: ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
+      repositoryCommit: TARGET_COMMIT,
+    });
+    expect(fixture.evidence.size).toBe(2);
+
+    expect(fixture.decisions).toEqual([
+      expect.objectContaining({
+        derivedFromDecisionId: baseDecisionId,
+        executionMethod: DECISION_EXECUTION_METHODS.REVALIDATED_REUSE,
+        validationReceiptId: expect.any(String),
+        decision: expect.objectContaining({
+          repositoryCommit: TARGET_COMMIT,
+          references: expect.arrayContaining([
+            {
+              type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+              evidenceId: reboundId,
+            },
+            {
+              type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+              evidenceId: coverageId,
+            },
+          ]),
+        }),
+      }),
+    ]);
+    expect(fixture.receipts).toEqual([
+      expect.objectContaining({
+        outcome: DECISION_REUSE_OUTCOMES.ACCEPTED,
+        targetDecisionId: expect.any(String),
+        checks: expect.arrayContaining([
+          { code: FAILURE.CODE_IMPACTED, passed: true },
+          { code: FAILURE.EVIDENCE_REBIND_FAILED, passed: true },
+          { code: FAILURE.COVERAGE_SCOPE_CHANGED, passed: true },
+          {
+            evidenceRebinding: [
+              {
+                baseEvidenceId,
+                targetEvidenceId: reboundId,
+                path: "src/index.ts",
+                startLine: 4,
+                endLine: 13,
+              },
+            ],
+          },
+        ]),
+      }),
+    ]);
+    expect(fixture.baseChecksum()).toBe(original);
+  });
+
+  it("falls through to Root with an EVIDENCE_REBIND_FAILED receipt when the excerpt cannot be proven", async () => {
+    const fixture = seedFixture({
+      codeReuse: { ...enforced, rebindFails: true },
+    });
+    await fixture.service.seed(fixture.seedInput);
+    expect(fixture.revalidate).toHaveBeenCalledTimes(1);
+    expect(fixture.decisions).toHaveLength(0);
+    expect(fixture.evidence.size).toBe(0);
+    expect(fixture.receipts).toEqual([
+      expect.objectContaining({
+        outcome: DECISION_REUSE_OUTCOMES.REJECTED,
+        failureCodes: [FAILURE.EVIDENCE_REBIND_FAILED],
+      }),
+    ]);
+  });
+
+  it("requires the rebound decision to pass the decision gate", async () => {
+    const fixture = seedFixture({ codeReuse: enforced, gateReject: true });
+    await fixture.service.seed(fixture.seedInput);
+    expect(fixture.decisions).toHaveLength(0);
+    expect(fixture.evidence.size).toBe(0);
+    expect(fixture.receipts).toEqual([
+      expect.objectContaining({
+        outcome: DECISION_REUSE_OUTCOMES.REJECTED,
+        failureCodes: [FAILURE.GATE_REJECTED],
+      }),
+    ]);
+  });
+
+  it.each([
+    [
+      "the SHADOW mode pinned in the plan",
+      { ...enforced, mode: CODE_REUSE_MODES.SHADOW },
+      FAILURE.CODE_CHANGED,
+    ],
+    [
+      "a pinned change set that is no longer stored",
+      { ...enforced, changeSetMissing: true },
+      FAILURE.CODE_IMPACT_UNKNOWN,
+    ],
+    [
+      "coverage whose scope contains the changed file",
+      { ...enforced, coverageScope: "src/" },
+      FAILURE.COVERAGE_SCOPE_CHANGED,
+    ],
+  ] as const)(
+    "rejects without reading files for %s",
+    async (_label, codeReuse, reason) => {
+      const fixture = seedFixture({ codeReuse });
+      await fixture.service.seed(fixture.seedInput);
+      expect(fixture.revalidate).not.toHaveBeenCalled();
+      expect(fixture.decisions).toHaveLength(0);
+      expect(fixture.evidence.size).toBe(0);
+      expect(fixture.receipts).toEqual([
+        expect.objectContaining({
+          outcome: DECISION_REUSE_OUTCOMES.REJECTED,
+          failureCodes: expect.arrayContaining([reason]),
+        }),
+      ]);
+    },
+  );
+
+  it("leaves an IMPACTED rule untouched for Root", async () => {
+    const fixture = seedFixture({
+      codeReuse: { ...enforced, verdict: CODE_RULE_VERDICTS.IMPACTED },
+    });
+    await fixture.service.seed(fixture.seedInput);
+    expect(fixture.revalidate).not.toHaveBeenCalled();
+    expect(fixture.receipts).toHaveLength(0);
+    expect(fixture.evidence.size).toBe(0);
+  });
+
+  it("estimates a rebind-required rule as provisionally reusable only in ENFORCED", async () => {
+    const coverage = {
+      findMany: () =>
+        Promise.resolve([
+          {
+            currentDecision: {
+              ...baseDecision,
+              auditRequestId: "audit",
+              factDependencies: [],
+              decision: {
+                assessmentRuleId: legal.assessmentRuleId,
+                assessmentRuleVersion: "1",
+                scopeId: ASSESSMENT_DECISION_SCOPE,
+                ruleSetVersionId: randomUUID(),
+                repositorySnapshotId: randomUUID(),
+                repositoryCommit,
+                caseRevision: 0,
+                applicability: RULE_DECISION_APPLICABILITIES.APPLICABLE,
+                compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
+                legalContextRefs: [{ legalContextId: "LR-1" }],
+                rationale: "The source verifies this obligation.",
+                references: [
+                  {
+                    type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+                    evidenceId: baseEvidenceId,
+                  },
+                ],
+                criteria: [
+                  {
+                    criterionId: "C-1",
+                    outcome: RULE_DECISION_CRITERION_OUTCOMES.MET,
+                    rationale: "Source evidence supports the result.",
+                    references: [
+                      {
+                        type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+                        evidenceId: baseEvidenceId,
+                      },
+                    ],
+                  },
+                ],
+              },
+              evidenceDependencies: [
+                {
+                  evidenceId: baseEvidenceId,
+                  evidence: {
+                    ...baseDecision.evidenceDependencies[0].evidence,
+                    contentSha256: EXCERPT,
+                    type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE,
+                    payload: {
+                      path: "src/index.ts",
+                      startLine: 1,
+                      endLine: 10,
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        ]),
+    };
+    const manifest: LegalDependencyManifest = {
+      ...legal,
+      primaryProvisions: [],
+      definitions: [],
+      exceptions: [],
+      exceptionTextDigests: [],
+      applicabilityConditions: [],
+      semanticClaimIds: [],
+      effectDependencies: [],
+      incomingRelations: [],
+      effectiveDate: "2026-12-14",
+      effectPolicyRevision: "policy-1",
+      semanticClosureDigest: "semantic",
+      effectiveContentDigest: "content",
+      incomingRelationsDigest: "incoming",
+      ruleContentDigest: "rule",
+      incompleteReasons: [],
+    };
+    const db = {
+      assessmentDecisionCoverage: coverage,
+      assessmentRuleAuditItem: {
+        findMany: () => [
+          {
+            requestId: "audit",
+            assessmentRuleId: legal.assessmentRuleId,
+            assessmentRuleVersion: "1",
+            reusedDecisionId: null,
+            legalDependencyManifest: manifest,
+            legalDependencyDigest: manifest.dependencyDigest,
+          },
+        ],
+        findFirst: () => null,
+      },
+    };
+    const service = new ReassessmentDecisionReuseService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const selection = (reuseMode: CodeReuseMode) => ({
+      baseAssessmentId: "base",
+      ownerId: "owner",
+      reuseMode,
+      rulePlan: [{ ...entry, codeVerdict: CODE_RULE_VERDICTS.REBIND_REQUIRED }],
+      repositories: [
+        {
+          repositoryKey: "repo",
+          changed: true,
+          previousCommit: repositoryCommit,
+          targetCommit: TARGET_COMMIT,
+          changedPaths: ["src/index.ts"],
+        },
+      ],
+    });
+    await expect(
+      service.estimate(db as never, selection(CODE_REUSE_MODES.ENFORCED)),
+    ).resolves.toBe(1);
+    await expect(
+      service.estimate(db as never, selection(CODE_REUSE_MODES.SHADOW)),
+    ).resolves.toBe(0);
   });
 });

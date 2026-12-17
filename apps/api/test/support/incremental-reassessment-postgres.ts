@@ -15,6 +15,11 @@ import {
   ASSESSMENT_EVIDENCE_TYPES,
   ASSESSMENT_FACT_AUTHORITIES,
   ASSESSMENT_FACT_KINDS,
+  CODE_CHANGE_CLASSES,
+  CODE_IMPACT_POLICY_REVISION,
+  CODE_IMPACT_REASONS,
+  CODE_RULE_VERDICTS,
+  GRAPH_IMPACT_STATUSES,
   LEGAL_DEPENDENCY_COMPLETENESS,
   REASSESSMENT_BUSINESS_CONTEXT_MODES,
   REASSESSMENT_EXECUTION_MODES,
@@ -27,7 +32,10 @@ import {
   RULE_AUDIT_STATUSES,
   RULE_SET_ADMISSION_PURPOSES,
   computeRepositorySetDigest,
+  type CodeReuseMode,
+  type CodeRuleVerdict,
   type LegalDependencyManifest,
+  type RepositoryChangeSet,
   type ReassessmentExecutionMode,
   type ReassessmentPlanPayload,
 } from "@lcsp/contracts/assessment-domain";
@@ -40,6 +48,7 @@ import {
 import type { PrismaService } from "../../src/infrastructure/prisma/prisma.service.js";
 import { AssessmentRuleAuditService } from "../../src/modules/assessment/application/services/assessment-rule-audit.service.js";
 import { AssessmentEventAppender } from "../../src/modules/assessment/application/services/assessment-event-appender.service.js";
+import type { EvidenceRevalidationService } from "../../src/modules/assessment/application/services/evidence-revalidation.service.js";
 import { ReassessmentDecisionReuseService } from "../../src/modules/assessment/application/services/reassessment-decision-reuse.service.js";
 import { RuleDecisionRecorder } from "../../src/modules/assessment/application/commands/submit-rule-decision/rule-decision-recorder.js";
 import { evaluateRuleDecisionGate } from "../../src/modules/assessment/domain/autonomous-decision-gate.js";
@@ -66,7 +75,20 @@ const RULE = { assessmentRuleId: "R-1", assessmentRuleVersion: "1" };
 // The legal projection is deterministic so each test can focus on execution and decision lineage.
 export async function incrementalReassessmentPostgresFixture(
   prisma: PrismaService,
-  options: { factDependency?: boolean } = {},
+  options: {
+    factDependency?: boolean;
+    /** Overrides the cited source excerpt of the base decision (a real excerpt hash for rebinding scenarios). */
+    sourceEvidence?: {
+      path: string;
+      startLine: number;
+      endLine: number;
+      excerptSha256: string;
+    };
+    /** Directory the base decision's search coverage scanned (default `src/`). */
+    searchScope?: string;
+    /** Lets the reuse service re-locate source evidence across a code change. */
+    revalidation?: EvidenceRevalidationService;
+  } = {},
 ) {
   const ownerId = randomUUID();
   const baseId = randomUUID();
@@ -169,7 +191,11 @@ export async function incrementalReassessmentPostgresFixture(
   const baseRuleSet = await createRuleSet(`old-${ownerId}`);
   const targetRuleSet = await createRuleSet(`next-${ownerId}`);
 
-  const createCase = (assessmentId: string, ruleSetVersionId: string) =>
+  const createCase = (
+    assessmentId: string,
+    ruleSetVersionId: string,
+    commit = COMMIT,
+  ) =>
     prisma.$transaction(async (tx) => {
       const connectionId = randomUUID();
       const repositorySnapshotId = randomUUID();
@@ -211,7 +237,7 @@ export async function incrementalReassessmentPostgresFixture(
           connectionId,
           repositoryId: REPOSITORY_ID,
           repositoryFullName: REPOSITORY_FULL_NAME,
-          commitSha: COMMIT,
+          commitSha: commit,
           actorId: ownerId,
           providerMetadata: {},
         },
@@ -233,7 +259,7 @@ export async function incrementalReassessmentPostgresFixture(
         repositoryId: REPOSITORY_ID,
         repositoryFullName: REPOSITORY_FULL_NAME,
         repositorySnapshotId,
-        repositoryCommit: COMMIT,
+        repositoryCommit: commit,
         repositoryScanJobId,
         sourcePathPrefix: null,
       };
@@ -245,7 +271,7 @@ export async function incrementalReassessmentPostgresFixture(
           ruleSetVersionId,
           auditMode: ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED,
           repositorySnapshotId,
-          repositoryCommit: COMMIT,
+          repositoryCommit: commit,
           repositoryScanJobId,
           repositorySetDigest,
           repositoryCount: 1,
@@ -298,6 +324,7 @@ export async function incrementalReassessmentPostgresFixture(
     events,
     audit,
     manifestService as never,
+    options.revalidation,
   );
   const recorder = new RuleDecisionRecorder(support, events, audit);
   const legalProjectionDigest = projectReassessmentLaw(DATE, manifests);
@@ -335,15 +362,25 @@ export async function incrementalReassessmentPostgresFixture(
     prisma.$transaction(async (tx) => {
       await support.lockCase(tx, id);
       const pins = await support.loadPins(tx, id, correlationId, true);
+      const cited = options.sourceEvidence ?? {
+        path: "src/index.ts",
+        startLine: 1,
+        endLine: 8,
+        excerptSha256: `sha256:${"a".repeat(64)}`,
+      };
       const sourceEvidence = await tx.assessmentEvidence.create({
         data: {
           assessmentId: id,
           evidenceId: randomUUID(),
           type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE,
           repositoryKey: REPOSITORY_KEY,
-          repositoryCommit: COMMIT,
-          contentSha256: `sha256:${"a".repeat(64)}`,
-          payload: { path: "src/index.ts", startLine: 1, endLine: 8 },
+          repositoryCommit: pins.repositoryCommit,
+          contentSha256: cited.excerptSha256,
+          payload: {
+            path: cited.path,
+            startLine: cited.startLine,
+            endLine: cited.endLine,
+          },
         },
       });
       const searchEvidence = await tx.assessmentEvidence.create({
@@ -352,10 +389,12 @@ export async function incrementalReassessmentPostgresFixture(
           evidenceId: randomUUID(),
           type: ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
           repositoryKey: REPOSITORY_KEY,
-          repositoryCommit: COMMIT,
+          repositoryCommit: pins.repositoryCommit,
           contentSha256: `sha256:${"b".repeat(64)}`,
           payload: {
-            scopes: [{ kind: "SOURCE_DIRECTORY", path: "src/" }],
+            scopes: [
+              { kind: "SOURCE_DIRECTORY", path: options.searchScope ?? "src/" },
+            ],
             queries: [
               { tool: "rg", query: "bypass", resultCount: 0, truncated: false },
             ],
@@ -453,11 +492,35 @@ export async function incrementalReassessmentPostgresFixture(
     });
   const baseRequest = await submit(baseId, baseRuleSet, basePin);
   const baseDecision = await fakeRoot(baseId, baseRequest.requestId);
-  const createTarget = async (executionMode: ReassessmentExecutionMode) => {
+  const createTarget = async (
+    executionMode: ReassessmentExecutionMode,
+    // A code change pins the target commit, the stored change set and the plan's code verdict for the rule.
+    codeChange?: {
+      changeSet: RepositoryChangeSet;
+      reuseMode: CodeReuseMode;
+      verdict: CodeRuleVerdict;
+    },
+  ) => {
     const id = randomUUID();
-    const pin = await createCase(id, targetRuleSet.id);
+    const targetCommit = codeChange?.changeSet.targetCommit ?? COMMIT;
+    const pin = await createCase(id, targetRuleSet.id, targetCommit);
     const incremental =
       executionMode === REASSESSMENT_EXECUTION_MODES.INCREMENTAL;
+    if (codeChange) {
+      const { changeSet } = codeChange;
+      await prisma.repositoryChangeSet.upsert({
+        where: { digest: changeSet.digest },
+        update: {},
+        create: {
+          digest: changeSet.digest,
+          repositoryKey: changeSet.repositoryKey,
+          baseCommit: changeSet.baseCommit,
+          targetCommit: changeSet.targetCommit,
+          payload: changeSet,
+          complete: changeSet.complete,
+        },
+      });
+    }
     const payload: ReassessmentPlanPayload = {
       baseAssessmentId: baseId,
       triggerType: REASSESSMENT_TRIGGER_TYPES.MANUAL_LEGAL_REASSESSMENT,
@@ -479,10 +542,30 @@ export async function incrementalReassessmentPostgresFixture(
           selectorType: REASSESSMENT_SELECTOR_TYPES.SAME_COMMIT,
           requestedRevision: "main",
           previousCommit: COMMIT,
-          targetCommit: COMMIT,
-          changed: false,
+          targetCommit,
+          changed: !!codeChange,
         },
       ],
+      ...(codeChange
+        ? {
+            codeImpact: {
+              policyRevision: CODE_IMPACT_POLICY_REVISION,
+              reuseMode: codeChange.reuseMode,
+              repositories: [
+                {
+                  repositoryKey: REPOSITORY_KEY,
+                  changeSetDigest: codeChange.changeSet.digest,
+                  complete: codeChange.changeSet.complete,
+                  classHistogram: { [CODE_CHANGE_CLASSES.COSMETIC]: 1 },
+                  graphImpactStatus: GRAPH_IMPACT_STATUSES.NOT_REQUESTED,
+                  graphImpactDigest: null,
+                },
+              ],
+              newCapabilitySignals: [],
+              impactDigest: `sha256:${"c".repeat(64)}`,
+            },
+          }
+        : {}),
       scopeMode: RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
       selectedRules: [RULE],
       unmappedRules: [],
@@ -503,6 +586,19 @@ export async function incrementalReassessmentPostgresFixture(
                   needsHumanReview: false,
                   targetDependencyDigest: manifest.dependencyDigest,
                   baseDecisionId: baseDecision.decisionId,
+                  ...(codeChange
+                    ? {
+                        codeVerdict: codeChange.verdict,
+                        rebindRequired:
+                          codeChange.verdict ===
+                          CODE_RULE_VERDICTS.REBIND_REQUIRED,
+                        codeReasons:
+                          codeChange.verdict ===
+                          CODE_RULE_VERDICTS.REBIND_REQUIRED
+                            ? [CODE_IMPACT_REASONS.CODE_EVIDENCE_TOUCHED]
+                            : [],
+                      }
+                    : {}),
                 },
               ],
               newRules: [],

@@ -44,6 +44,7 @@ import {
   codeImpactAnalysisEnabled,
   codeReuseCountsTowardEstimate,
 } from "../../domain/code-reuse-mode.js";
+import { changeSetTouchedPaths } from "../../domain/code-impact.js";
 import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
 import {
   ReassessmentCodeImpactService,
@@ -310,7 +311,20 @@ export class ReassessmentPlanService {
               rulePlan: impact.legalImpact.rulePlan.filter((entry) =>
                 selectedIds.has(entry.assessmentRuleId),
               ),
-              repositories,
+              repositories: code
+                ? repositories.map((repository) => ({
+                    ...repository,
+                    changedPaths: repository.changed
+                      ? changeSetTouchedPaths(
+                          collected?.repositories.find(
+                            (entry) =>
+                              entry.repositoryKey === repository.repositoryKey,
+                          )?.changeSet,
+                        )
+                      : [],
+                  }))
+                : repositories,
+              ...(code ? { reuseMode: code.codeImpact.reuseMode } : {}),
             })
           : 0;
 

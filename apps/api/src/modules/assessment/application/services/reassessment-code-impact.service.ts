@@ -282,10 +282,37 @@ export async function assertPinnedCodeChangeSets(
   db: Pick<Prisma.TransactionClient, "repositoryChangeSet">,
   input: { payload: ReassessmentPlanPayload; correlationId: string },
 ): Promise<void> {
-  const codeImpact = input.payload.codeImpact;
-  if (!codeImpact) return;
+  if (!(await readPinnedCodeChangeSets(db, input.payload)).intact) {
+    throw reassessmentCodeProjectionChanged(input.correlationId);
+  }
+}
+
+/**
+ * Business purpose: Re-read the exact stored change sets a plan's code verdicts were computed from (D5), so execution
+ * relies on the same comparison the customer confirmed and never asks the provider again.
+ * Business rules:
+ * - Only complete pinned change sets are read; incomplete ones prove nothing and are left out.
+ * - A stored row must exist under the pinned digest, be complete, parse as a change set and match the plan's
+ *   repository key and commit pair; any other row is reported as not intact and left out.
+ * - A plan without code impact has nothing to read and is intact.
+ * Execution flow:
+ * 1. For each pinned complete repository read the stored row by digest.
+ * 2. Keep the rows that match the plan, and flag the result when one does not.
+ * Failure cases:
+ * - Never throws for data problems: `intact: false` lets the caller reject (confirm) or fall back to Root (seed).
+ * Side effects:
+ * - Read-only queries of RepositoryChangeSet.
+ */
+export async function readPinnedCodeChangeSets(
+  db: Pick<Prisma.TransactionClient, "repositoryChangeSet">,
+  payload: ReassessmentPlanPayload,
+): Promise<{ intact: boolean; changeSets: Map<string, RepositoryChangeSet> }> {
+  const changeSets = new Map<string, RepositoryChangeSet>();
+  let intact = true;
+  const codeImpact = payload.codeImpact;
+  if (!codeImpact) return { intact, changeSets };
   const repositories = new Map(
-    input.payload.repositories.map((repository) => [
+    payload.repositories.map((repository) => [
       repository.repositoryKey,
       repository,
     ]),
@@ -310,9 +337,12 @@ export async function assertPinnedCodeChangeSets(
       stored.data.baseCommit !== repository.previousCommit.toLowerCase() ||
       stored.data.targetCommit !== repository.targetCommit.toLowerCase()
     ) {
-      throw reassessmentCodeProjectionChanged(input.correlationId);
+      intact = false;
+      continue;
     }
+    changeSets.set(pinned.repositoryKey, stored.data);
   }
+  return { intact, changeSets };
 }
 
 /**

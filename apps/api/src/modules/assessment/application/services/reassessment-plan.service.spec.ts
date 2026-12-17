@@ -906,6 +906,17 @@ describe("ReassessmentPlanService.preview code impact", () => {
     });
     const response = await preview(h.service, changedIncremental());
     expect(h.estimate).toHaveBeenCalledTimes(1);
+    // The estimate validates against the pinned mode and the stored change set's touched paths.
+    expect(h.estimate.mock.calls[0]?.[1]).toMatchObject({
+      reuseMode: CODE_REUSE_MODES.ENFORCED,
+      repositories: [
+        expect.objectContaining({
+          repositoryKey: "backend",
+          changed: true,
+          changedPaths: ["docs/changelog.md"],
+        }),
+      ],
+    });
     expect(response.plan.codeImpact?.reuseMode).toBe(CODE_REUSE_MODES.ENFORCED);
     expect(response.estimatedRulesToExecute).toBe(
       response.selectedRuleCount - 1,
