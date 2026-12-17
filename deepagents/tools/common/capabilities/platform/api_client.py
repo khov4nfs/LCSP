@@ -884,6 +884,34 @@ class WorkerApiClient:
             raise WorkerCallbackError("Legal discovery observation response was invalid.")
         return data
 
+    def post_code_impact_result(self, analysis_id: str, payload: dict) -> dict:
+        """Report the outcome of one Graphify code-impact analysis.
+
+        Business purpose: Let the API cache the graph impact of a code change so later reassessment previews narrow it.
+
+        Business rules:
+        - The analysis id comes from the API's own command and must be a UUID; the payload names the owner, which the
+          API re-checks against the stored analysis.
+        - File paths are repository-relative metadata the API needs verbatim, so the payload is not redacted.
+
+        Execution flow:
+        1. Validate the analysis id and post the payload to its result endpoint.
+        2. Return the API's stored status.
+
+        Failure cases:
+        - Raises ValueError for a malformed id; WorkerCallbackError on a permanent rejection (4xx, carrying the status)
+          or when retries are exhausted.
+
+        Side effects:
+        - One authenticated internal API write that completes at most one analysis row.
+        """
+        if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", analysis_id):
+            raise ValueError("invalid code impact analysis id")
+        data = self._post_with_retry(f"/internal/code-impact-analyses/{analysis_id}/result", payload, redact=False)
+        if not isinstance(data, dict):
+            raise WorkerCallbackError("Code impact result response was invalid.")
+        return data
+
     def register_validated_retrieval_index(
         self, legal_source_version_id: str, payload: dict
     ) -> dict:

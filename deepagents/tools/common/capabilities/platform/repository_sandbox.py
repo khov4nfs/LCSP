@@ -1070,6 +1070,61 @@ def hydrate_repository(
     )
 
 
+def hydrate_repository_at(
+    backend: object,
+    *,
+    repository_root: str,
+    snapshot_id: str,
+    scan_job_id: str,
+    commit_sha: str,
+    owner_tag: str,
+    source_path_prefix: str | None = None,
+    correlation_id: str | None = None,
+) -> dict[str, Any]:
+    """Business purpose:
+    Mount one pinned snapshot into a caller-chosen sandbox directory, for jobs (such as the old/new code-impact graph)
+    that need two revisions of the same repository side by side instead of the assessment layout.
+
+    Business rules:
+    - Download, archive guards, scope filtering and the reuse rule are exactly those of assessment hydration.
+    - The directory must be a plain child of the multi-repository root, so the assessment roots and agent state are
+      never touched; the marker lives in the directory's own `.lcsp` folder.
+    - The returned source coverage tells the caller which in-scope files the guards omitted.
+
+    Execution flow:
+    1. Validate the directory.
+    2. Hydrate the snapshot into it with its own archive path and marker.
+    3. Read back the marker's source coverage.
+
+    Failure cases:
+    - An invalid directory raises ValueError; download, guard and sandbox failures propagate as in assessment hydration.
+
+    Side effects:
+    - Downloads the snapshot through the worker archive endpoint and writes the directory, its Git baseline and marker.
+    """
+    name = repository_root.removeprefix(f"{REPOSITORIES_ROOT}/")
+    if name == repository_root or not _REPOSITORY_KEY_PATTERN.fullmatch(name):
+        raise ValueError("hydration directory must be a plain child of the repositories root")
+    marker_path = f"{repository_root}/.lcsp/repository.json"
+    _hydrate_one_repository(
+        backend,
+        snapshot_id=snapshot_id,
+        scan_job_id=scan_job_id,
+        commit_sha=commit_sha,
+        assessment_id=owner_tag,
+        source_path_prefix=source_path_prefix,
+        correlation_id=correlation_id,
+        lifecycle=None,
+        repository_root=repository_root,
+        marker_path=marker_path,
+        archive_path=f"/tmp/lcsp-repository-{name}.tar.gz",
+        agent_state=None,
+        marker_extra={"agentFilesystemRoot": "/", "agentRepositoryPath": f"/{name}"},
+    )
+    coverage = _read_marker(backend, marker_path).get("sourceCoverage")
+    return coverage if isinstance(coverage, dict) else {}
+
+
 def hydrate_repository_set(
     backend: object,
     pins: list[RepositoryPin],
