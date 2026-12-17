@@ -283,6 +283,11 @@ class FakeApi:
         return {"consumed": True}
 
     def settle_invocation_usage(self, payload: dict) -> dict:
+        # This API fake mirrors terminal non-usage only for normalized pre-generation provider refusals.
+        if payload.get("providerCompletionState") == "FAILED" and payload.get("finishReason") in {
+            "QUOTA_EXCEEDED", "CREDENTIAL_REJECTED", "MODEL_UNAVAILABLE", "RATE_LIMITED", "FIRST_OUTPUT_TIMEOUT",
+        }:
+            return {"settled": False, "state": "CONFIRMED_NO_USAGE", "slotReleased": True}
         return {"settled": True, "slotReleased": True}
 
     def cancel_invocation_admission(self, payload: dict) -> dict:

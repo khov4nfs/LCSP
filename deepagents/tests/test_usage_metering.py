@@ -143,6 +143,8 @@ class AdmittedFakeClient(FakeClient):
         self.settlements.append(payload)
         if payload.get("providerCompletionState") == "OUTCOME_UNKNOWN":
             return {"state": "OUTCOME_UNKNOWN", "settled": False, "slotReleased": False, "debitMode": "OFF"}
+        if payload.get("providerCompletionState") == "FAILED":
+            return {"state": "CONFIRMED_NO_USAGE", "settled": False, "slotReleased": True, "debitMode": "OFF"}
         return {"state": "SETTLED", "settled": True, "slotReleased": True, "debitMode": "OFF"}
 
     def heartbeat_invocation_admission(self, payload):

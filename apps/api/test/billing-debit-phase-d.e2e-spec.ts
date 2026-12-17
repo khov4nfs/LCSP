@@ -971,6 +971,32 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     await requestAdmissionHelper("on-after-quota-refusal");
   });
 
+  it("releases a rate-limited provider attempt only with the normalized 429 receipt", async () => {
+    rolloutAuthority.setTestRolloutOverride({
+      rolloutMode: BILLING_ROLLOUT_MODES.DEBIT_ENABLED,
+      debitMode: MODEL_USAGE_DEBIT_MODES.ON,
+    });
+    const admission = await requestAdmissionHelper("on-rate-limit-refusal");
+    await consumeAdmissionHelper(admission);
+    const response = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
+        responseStatus: "429",
+        finishReason: PROVIDER_REJECTION_REASONS.rateLimited,
+      });
+    assert.equal(response.status, 200);
+    const result = successBody<BillableInvocationSettlementResponse>(response);
+    assert.equal(result.state, ADMISSION_STATES.CONFIRMED_NO_USAGE);
+    assert.equal(result.slotReleased, true);
+    assert.equal(result.chargedMicrocredits, "0");
+  });
+
   it("RED Test D1b: commits receipt, ledger, wallet projection, audit, and outbox atomically under DEBIT_ENABLED", async () => {
     rolloutAuthority.setTestRolloutOverride({
       rolloutMode: BILLING_ROLLOUT_MODES.DEBIT_ENABLED,
