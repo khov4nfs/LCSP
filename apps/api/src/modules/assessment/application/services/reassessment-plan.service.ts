@@ -40,7 +40,15 @@ import {
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { RepositoryRevisionResolver } from "../../../github-integration/application/services/repository-revision-resolver.service.js";
+import {
+  codeImpactAnalysisEnabled,
+  codeReuseCountsTowardEstimate,
+} from "../../domain/code-reuse-mode.js";
 import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
+import {
+  ReassessmentCodeImpactService,
+  type CodeImpactRepositoryRequest,
+} from "./reassessment-code-impact.service.js";
 import { ReassessmentDecisionReuseService } from "./reassessment-decision-reuse.service.js";
 import { ReassessmentLegalImpactService } from "./reassessment-legal-impact.service.js";
 import { mapReassessmentRules } from "./reassessment-rule-mapper.js";
@@ -122,6 +130,7 @@ export class ReassessmentPlanService {
     private readonly revisions: RepositoryRevisionResolver,
     private readonly impact: ReassessmentLegalImpactService,
     private readonly reuse: ReassessmentDecisionReuseService,
+    private readonly codeImpact: ReassessmentCodeImpactService,
   ) {}
 
   /**
@@ -136,17 +145,26 @@ export class ReassessmentPlanService {
    * - Rules that do not exist in the target Rule Set are listed, never dropped.
    * - Business facts are always collected again; with CONFIRM_PREVIOUS the base's accepted human-provided answers are
    *   listed in the plan as re-confirmation hints and never become facts of the new assessment by themselves.
+   * - Code impact (D3/D4/D8): only an INCREMENTAL plan with a changed repository and a reuse mode other than OFF is
+   *   analysed; the change set digests, classifications and per-rule verdicts are pinned in `codeImpact` so the plan
+   *   digest covers them. OFF and FULL plans keep the historical payload. Decisions about changed code count in the
+   *   reuse estimate only in ENFORCED.
+   * - `persist: false` returns an advisory plan without storing it, so monitoring can show a summary without leaving
+   *   confirmable plans behind.
    * Execution flow:
    * 1. Load the owner's base assessment, its repository pins and previously selected rules.
-   * 2. Resolve each repository to an exact target commit.
+   * 2. Resolve each repository to an exact target commit; gather code changes when code impact applies (outside any
+   *    database transaction).
    * 3. Resolve and admit the target Rule Set, then map the rule scope onto its catalog.
-   * 4. Resolve legal impact, freeze the executable scope and estimate conditional reuse.
-   * 5. Persist the plan with its digest and expiry and return it.
+   * 4. Compute per-rule code verdicts, resolve legal impact, freeze the executable scope and estimate conditional reuse.
+   * 5. Persist the plan with its digest and expiry (unless persist is false) and return it.
    * Failure cases:
    * - ASSESSMENT_NOT_FOUND (404); REASSESSMENT_BASE_NOT_ELIGIBLE (409); invalid coverage or empty scope (422);
    *   repository access or revision problems from the resolver; REASSESSMENT_RULE_SET_NOT_ADMITTED (422).
+   * - Failed change detection or file reads never fail the preview; they make the affected rules UNKNOWN.
    * Side effects:
-   * - Calls the repository provider and inserts one ReassessmentPlan; the base assessment is never modified.
+   * - Calls the repository provider (revisions, comparisons, file reads), may store RepositoryChangeSet rows and inserts
+   *   one ReassessmentPlan unless persist is false; the base assessment is never modified.
    */
   async preview(input: {
     baseAssessmentId: string;
@@ -154,6 +172,8 @@ export class ReassessmentPlanService {
     correlationId: string;
     request: ReassessmentPreviewRequest;
     now?: Date;
+    /** False returns an advisory plan without storing it (it can then never be confirmed). Default true. */
+    persist?: boolean;
   }): Promise<ReassessmentPreviewResponse> {
     const now = input.now ?? new Date();
     const base = await this.prisma.$transaction((tx) =>
@@ -161,6 +181,18 @@ export class ReassessmentPlanService {
     );
     const repositories = await this.resolveRepositories(base.pins, input);
     const codeChanged = repositories.some((repository) => repository.changed);
+    const incremental =
+      input.request.executionMode === REASSESSMENT_EXECUTION_MODES.INCREMENTAL;
+    const reuseMode = this.codeImpact.reuseMode();
+    // FULL re-investigates every rule anyway, so its payload stays exactly as before code impact existed.
+    const collected =
+      incremental && codeChanged && codeImpactAnalysisEnabled(reuseMode)
+        ? await this.codeImpact.collect({
+            ownerId: input.ownerId,
+            correlationId: input.correlationId,
+            repositories: codeImpactRequests(base.pins, repositories),
+          })
+        : null;
 
     return this.prisma.$transaction(async (tx) => {
       const legalRequested =
@@ -212,9 +244,16 @@ export class ReassessmentPlanService {
         targetCatalog,
       });
       const legalEvaluationDate = now.toISOString().slice(0, 10);
-      const incremental =
-        input.request.executionMode ===
-        REASSESSMENT_EXECUTION_MODES.INCREMENTAL;
+      const code = collected
+        ? await this.codeImpact.analyzeInTx(tx, {
+            baseAssessmentId: base.id,
+            ownerId: input.ownerId,
+            baseRuleSetVersionId: base.ruleSetVersionId,
+            ruleIds: targetCatalog.map((rule) => rule.assessmentRuleId),
+            collected,
+            reuseMode,
+          })
+        : null;
       // Same-version incremental requests still need legal proof because relation review can change after publication.
       const impact =
         legalChanged || incremental
@@ -229,7 +268,7 @@ export class ReassessmentPlanService {
               newRuleScope:
                 input.request.newRuleScope ??
                 REASSESSMENT_NEW_RULE_SCOPES.NOTIFY_ONLY,
-              codeChanged,
+              code: { codeChanged, verdicts: code?.verdicts ?? null },
             })
           : null;
       const selectedRules = impact?.selectedRules ?? mapping.selectedRules;
@@ -260,8 +299,11 @@ export class ReassessmentPlanService {
           rule.assessmentRuleVersion,
         ]),
       );
+      // Decisions about changed code count as reusable only once code reuse is ENFORCED (D8).
       const reusableCount =
-        incremental && impact
+        incremental &&
+        impact &&
+        (!codeChanged || codeReuseCountsTowardEstimate(reuseMode))
           ? await this.reuse.estimate(tx, {
               baseAssessmentId: base.id,
               ownerId: input.ownerId,
@@ -301,22 +343,25 @@ export class ReassessmentPlanService {
                 rule.assessmentRuleVersion,
           ).length,
           ...(impact ? { legalImpact: impact.legalImpact } : {}),
+          ...(code ? { codeImpact: code.codeImpact } : {}),
           contextCandidates,
         });
       const planDigest = `sha256:${sha256Hex(canonicalJson(payload))}`;
       const planId = randomUUID();
       const expiresAt = new Date(now.getTime() + REASSESSMENT_PLAN_TTL_MS);
-      await tx.reassessmentPlan.create({
-        data: {
-          id: planId,
-          baseAssessmentId: base.id,
-          ownerId: input.ownerId,
-          planDigest,
-          payload,
-          status: REASSESSMENT_PLAN_STATUSES.OPEN,
-          expiresAt,
-        },
-      });
+      if (input.persist !== false) {
+        await tx.reassessmentPlan.create({
+          data: {
+            id: planId,
+            baseAssessmentId: base.id,
+            ownerId: input.ownerId,
+            planDigest,
+            payload,
+            status: REASSESSMENT_PLAN_STATUSES.OPEN,
+            expiresAt,
+          },
+        });
+      }
       return reassessmentPreviewResponseSchema.parse({
         planId,
         planDigest,
@@ -601,6 +646,41 @@ function toResolverSelector(selector: ReassessmentSelector) {
       // SAME_COMMIT is answered from the base pin and never reaches the provider.
       throw new Error("same-commit selector must not be resolved remotely");
   }
+}
+
+/**
+ * Business purpose: Name the repositories whose code changed, with the base connection that may read them, so code
+ * impact is computed for exactly the commit pairs the customer will confirm.
+ * Business rules:
+ * - Only changed repositories are compared; each comparison runs from the pinned commit to the resolved target commit
+ *   through the base assessment's own connection.
+ * Execution flow:
+ * 1. Pair each changed planned repository with its base pin by repository key.
+ * Failure cases:
+ * - Throws a programming error if a changed repository has no base pin, because silently skipping it would hide its
+ *   change from every rule.
+ * Side effects:
+ * - Pure mapping: no provider call, persistence or audit.
+ */
+function codeImpactRequests(
+  pins: readonly BasePin[],
+  repositories: ReassessmentPlanPayload["repositories"],
+): CodeImpactRepositoryRequest[] {
+  const pinByKey = new Map(pins.map((pin) => [pin.repositoryKey, pin]));
+  return repositories
+    .filter((repository) => repository.changed)
+    .map((repository) => {
+      const pin = pinByKey.get(repository.repositoryKey);
+      if (!pin) throw new Error("changed repository has no base pin");
+      return {
+        repositoryKey: repository.repositoryKey,
+        connectionId: pin.connectionId,
+        repositoryFullName: repository.repositoryFullName,
+        sourcePathPrefix: repository.sourcePathPrefix,
+        previousCommit: repository.previousCommit,
+        targetCommit: repository.targetCommit,
+      };
+    });
 }
 
 /**

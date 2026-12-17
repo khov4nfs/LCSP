@@ -98,6 +98,10 @@ import { AssessmentRuntimeAuthority } from "./application/services/assessment-ru
 import { AssessmentRuntimePreparation } from "./application/services/assessment-runtime-preparation.service.js";
 import { RuleSetAdmissionService } from "./application/services/rule-set-admission.service.js";
 import { EvidenceRevalidationService } from "./application/services/evidence-revalidation.service.js";
+import { DecisionTechnicalManifestLoader } from "./application/services/decision-technical-manifest.loader.js";
+import { NullCodeImpactExpander } from "./application/services/null-code-impact-expander.js";
+import { ReassessmentCodeImpactService } from "./application/services/reassessment-code-impact.service.js";
+import { CODE_IMPACT_EXPANDER } from "./domain/code-impact.js";
 import { ReassessmentConfirmService } from "./application/services/reassessment-confirm.service.js";
 import { ReassessmentDecisionReuseService } from "./application/services/reassessment-decision-reuse.service.js";
 import { ReassessmentLegalImpactService } from "./application/services/reassessment-legal-impact.service.js";
@@ -175,6 +179,10 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     ReassessmentLegalImpactService,
     ReassessmentDecisionReuseService,
     EvidenceRevalidationService,
+    // Code impact (Stage A): no dependency graph, so behavioural changes stay unscoped.
+    ReassessmentCodeImpactService,
+    DecisionTechnicalManifestLoader,
+    { provide: CODE_IMPACT_EXPANDER, useClass: NullCodeImpactExpander },
     ReassessmentLineageService,
     ReassessmentOptionsService,
     AssessmentRuntimePreparation,

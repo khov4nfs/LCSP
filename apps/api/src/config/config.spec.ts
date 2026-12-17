@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { CODE_REUSE_MODES } from "@lcsp/contracts/assessment-domain";
 import { MODEL_USAGE_DEBIT_MODES } from "@lcsp/contracts/billing";
 import { config, createConfigValidationSchema } from "./config.js";
 
@@ -553,6 +554,10 @@ describe("config()", () => {
       modelUsageDebit: {
         mode: MODEL_USAGE_DEBIT_MODES.OFF,
       },
+      reassessment: {
+        codeReuseMode: CODE_REUSE_MODES.SHADOW,
+        codeImpactMaxContentFiles: 40,
+      },
       providerAvailability: {
         bitbucketRestEnabled: false,
         azureDevOpsRestEnabled: false,
@@ -649,6 +654,48 @@ describe("config()", () => {
 
       process.env.MODEL_USAGE_DEBIT = "ENABLED";
       expect(() => config()).toThrow("MODEL_USAGE_DEBIT");
+    });
+  });
+
+  describe("LCSP_CODE_REUSE_MODE configuration", () => {
+    it("defaults to SHADOW with a bounded content cap", () => {
+      const unset = validate({ ...VALID_ENV });
+      expect(unset.error).toBeUndefined();
+      expect(
+        (unset.value as Record<string, unknown>).LCSP_CODE_REUSE_MODE,
+      ).toBe(CODE_REUSE_MODES.SHADOW);
+      delete process.env.LCSP_CODE_REUSE_MODE;
+      delete process.env.LCSP_CODE_IMPACT_MAX_CONTENT_FILES;
+      expect(config().reassessment).toEqual({
+        codeReuseMode: CODE_REUSE_MODES.SHADOW,
+        codeImpactMaxContentFiles: 40,
+      });
+    });
+
+    it.each(Object.values(CODE_REUSE_MODES))(
+      "accepts %s in the schema and config()",
+      (mode) => {
+        expect(
+          validate({ ...VALID_ENV, LCSP_CODE_REUSE_MODE: mode }).error,
+        ).toBeUndefined();
+        process.env.LCSP_CODE_REUSE_MODE = ` ${mode} `;
+        expect(config().reassessment.codeReuseMode).toBe(mode);
+      },
+    );
+
+    it("rejects an unknown mode and an out-of-range content cap", () => {
+      expect(
+        validate({ ...VALID_ENV, LCSP_CODE_REUSE_MODE: "ON" }).error?.message,
+      ).toContain("LCSP_CODE_REUSE_MODE");
+      expect(
+        validate({ ...VALID_ENV, LCSP_CODE_IMPACT_MAX_CONTENT_FILES: "9999" })
+          .error?.message,
+      ).toContain("LCSP_CODE_IMPACT_MAX_CONTENT_FILES");
+      process.env.LCSP_CODE_REUSE_MODE = "ON";
+      expect(() => config()).toThrow("LCSP_CODE_REUSE_MODE");
+      process.env.LCSP_CODE_REUSE_MODE = CODE_REUSE_MODES.OFF;
+      process.env.LCSP_CODE_IMPACT_MAX_CONTENT_FILES = "9999";
+      expect(config().reassessment.codeImpactMaxContentFiles).toBe(500);
     });
   });
 

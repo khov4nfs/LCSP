@@ -1,3 +1,4 @@
+import type { CodeReuseMode } from "@lcsp/contracts/assessment-domain";
 import type { ModelUsageDebitMode } from "@lcsp/contracts/billing";
 
 export interface DatabaseConfig {
@@ -118,6 +119,16 @@ export interface ModelUsageDebitConfig {
 }
 
 /**
+ * Reassessment code-impact rollout (D8).
+ * Rationale: OFF never analyses code changes, SHADOW records per-rule code verdicts without counting code reuse,
+ * ENFORCED lets the verdicts gate reuse. The content cap bounds provider reads per plan; files beyond it stay UNKNOWN.
+ */
+export interface ReassessmentConfig {
+  codeReuseMode: CodeReuseMode;
+  codeImpactMaxContentFiles: number;
+}
+
+/**
  * MFA security encryption key configuration.
  * Rationale: Injected into Auth security utilities via ConfigService to eliminate unvalidated process.env reads.
  */
@@ -171,6 +182,7 @@ export interface AppConfig {
   billing: BillingConfig;
   legalDiscovery: LegalDiscoveryConfig;
   modelUsageDebit: ModelUsageDebitConfig;
+  reassessment: ReassessmentConfig;
   mfa: MfaConfig;
   storage: StorageConfig;
 }

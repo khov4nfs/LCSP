@@ -3,6 +3,8 @@ import { HttpException, HttpStatus } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
+  CODE_REUSE_MODES,
+  COMMIT_RELATIONS,
   REASSESSMENT_ERROR_CODES,
   REASSESSMENT_PLAN_STATUSES,
   REASSESSMENT_SELECTOR_TYPES,
@@ -133,6 +135,7 @@ function harness(
     assertProjection?: () => Promise<void>;
     seed?: () => Promise<void>;
     auditAlreadyCommitted?: boolean;
+    storedChangeSet?: unknown;
   } = {},
 ) {
   const order: string[] = [];
@@ -214,6 +217,12 @@ function harness(
       findUniqueOrThrow: jest.fn(() =>
         Promise.resolve({ repositorySetDigest: `sha256:${"e".repeat(64)}` }),
       ),
+    },
+    repositoryChangeSet: {
+      findUnique: jest.fn((..._a: unknown[]) => {
+        void _a;
+        return Promise.resolve(options.storedChangeSet ?? null);
+      }),
     },
   };
   const prisma = {
@@ -422,6 +431,106 @@ describe("ReassessmentConfirmService plan validation", () => {
     expect(h.tx.reassessmentPlan.updateMany).not.toHaveBeenCalled();
     expect(h.reuse.seed).not.toHaveBeenCalled();
     expect(h.audits.submit).not.toHaveBeenCalled();
+  });
+
+  describe("pinned code change sets", () => {
+    const changeSet = {
+      repositoryKey: "backend",
+      baseCommit: OLD_SHA,
+      targetCommit: NEW_SHA,
+      relation: COMMIT_RELATIONS.AHEAD,
+      mergeBaseCommit: OLD_SHA,
+      addedFiles: [],
+      modifiedFiles: ["docs/a.md"],
+      deletedFiles: [],
+      renamedFiles: [],
+      typeChangedFiles: [],
+      changedRanges: [],
+      unpatchedFiles: [],
+      complete: true,
+      incompleteReasons: [],
+      digest: "sha256:pinned",
+    };
+    const withCode = (complete: boolean) => ({
+      ...payload,
+      executionMode: "INCREMENTAL",
+      legalImpact,
+      codeImpact: {
+        policyRevision: "code-impact-v1",
+        reuseMode: CODE_REUSE_MODES.SHADOW,
+        repositories: [
+          {
+            repositoryKey: "backend",
+            changeSetDigest: "sha256:pinned",
+            complete,
+            classHistogram: { NON_EXECUTABLE: 1 },
+            graphImpactStatus: "NOT_REQUESTED",
+            graphImpactDigest: null,
+          },
+        ],
+        newCapabilitySignals: [],
+        impactDigest: "sha256:impact",
+      },
+    });
+
+    it("rejects a plan whose stored change set is missing before claiming it", async () => {
+      const planPayload = withCode(true);
+      const h = harness({ planPayload, planDigest: digestOf(planPayload) });
+      await expect(
+        confirm(h.service, request({ planDigest: digestOf(planPayload) })),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: {
+          problem: { code: REASSESSMENT_ERROR_CODES.CODE_PROJECTION_CHANGED },
+        },
+      });
+      expect(h.tx.repositoryChangeSet.findUnique).toHaveBeenCalledWith({
+        where: { digest: "sha256:pinned" },
+        select: { digest: true, complete: true, payload: true },
+      });
+      expect(h.tx.reassessmentPlan.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("rejects a plan whose stored change set was modified", async () => {
+      const planPayload = withCode(true);
+      const h = harness({
+        planPayload,
+        planDigest: digestOf(planPayload),
+        storedChangeSet: {
+          digest: "sha256:pinned",
+          complete: true,
+          payload: { ...changeSet, modifiedFiles: [], digest: "sha256:other" },
+        },
+      });
+      await expect(
+        confirm(h.service, request({ planDigest: digestOf(planPayload) })),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: {
+          problem: { code: REASSESSMENT_ERROR_CODES.CODE_PROJECTION_CHANGED },
+        },
+      });
+      expect(h.tx.reassessmentPlan.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("proceeds with an unchanged stored change set and never demands one for an incomplete set", async () => {
+      for (const [complete, stored] of [
+        [true, { digest: "sha256:pinned", complete: true, payload: changeSet }],
+        [false, null],
+      ] as const) {
+        const planPayload = withCode(complete);
+        const h = harness({
+          planPayload,
+          planDigest: digestOf(planPayload),
+          storedChangeSet: stored,
+        });
+        await confirm(
+          h.service,
+          request({ planDigest: digestOf(planPayload) }),
+        );
+        expect(h.tx.reassessmentPlan.updateMany).toHaveBeenCalledTimes(1);
+      }
+    });
   });
 
   it("hides an unknown or foreign plan behind PLAN_NOT_FOUND", async () => {

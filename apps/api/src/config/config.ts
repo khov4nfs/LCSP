@@ -3,11 +3,19 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  CODE_REUSE_MODES,
+  type CodeReuseMode,
+} from "@lcsp/contracts/assessment-domain";
+import {
   MODEL_USAGE_DEBIT_MODES,
   type ModelUsageDebitMode,
 } from "@lcsp/contracts/billing";
 
 import { NODE_ENVS, type AppConfig, type NodeEnv } from "./config.types.js";
+
+/** Files whose old/new content a single reassessment plan may read to prove a cosmetic-only edit. */
+const DEFAULT_CODE_IMPACT_CONTENT_FILES = 40;
+const MAX_CODE_IMPACT_CONTENT_FILES = 500;
 
 export const CONFIG_WORKSPACE_ROOT = findWorkspaceRoot(
   dirname(fileURLToPath(import.meta.url)),
@@ -325,6 +333,22 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
       .messages({
         "any.only": '"MODEL_USAGE_DEBIT" must be OFF, SHADOW or ON',
       }),
+    // Why: code-impact reuse is rolled out OFF -> SHADOW -> ENFORCED (D8); SHADOW records verdicts without reuse.
+    // How: one of the three modes, default SHADOW; the content cap bounds provider file reads per reassessment plan.
+    // Invariants: an unknown mode fails boot instead of silently enabling reuse.
+    LCSP_CODE_REUSE_MODE: Joi.string()
+      .trim()
+      .empty("")
+      .valid(...Object.values(CODE_REUSE_MODES))
+      .default(CODE_REUSE_MODES.SHADOW)
+      .messages({
+        "any.only": '"LCSP_CODE_REUSE_MODE" must be OFF, SHADOW or ENFORCED',
+      }),
+    LCSP_CODE_IMPACT_MAX_CONTENT_FILES: Joi.number()
+      .integer()
+      .min(0)
+      .max(MAX_CODE_IMPACT_CONTENT_FILES)
+      .default(DEFAULT_CODE_IMPACT_CONTENT_FILES),
   })
     .unknown(true)
     .custom((env: Record<string, unknown>, helpers) => {
@@ -592,6 +616,29 @@ function parseModelUsageDebitMode(
 }
 
 /**
+ * Business purpose: Resolve how far code-impact analysis may influence reassessment reuse (D8 rollout).
+ * Business rules:
+ * - Default SHADOW: verdicts are computed and recorded but never let a changed-code decision be reused.
+ * - Only OFF, SHADOW and ENFORCED are accepted; anything else is a configuration error.
+ * Execution flow: 1. Trim the value. 2. Default when empty. 3. Return the canonical mode or reject.
+ * Failure cases:
+ * - Throws for an unknown mode so a typo cannot silently change reuse behaviour.
+ * Side effects:
+ * - Reads process configuration only.
+ */
+function parseCodeReuseMode(value: string | undefined): CodeReuseMode {
+  const trimmed = value?.trim() ?? "";
+  if (trimmed.length === 0) return CODE_REUSE_MODES.SHADOW;
+  const mode = Object.values(CODE_REUSE_MODES).find(
+    (candidate) => candidate === trimmed,
+  );
+  if (!mode) {
+    throw new Error('"LCSP_CODE_REUSE_MODE" must be OFF, SHADOW or ENFORCED');
+  }
+  return mode;
+}
+
+/**
  * Business purpose:
  * Builds the typed application configuration object from validated process environment variables.
  *
@@ -816,6 +863,16 @@ export function config(): AppConfig {
     },
     modelUsageDebit: {
       mode: parseModelUsageDebitMode(env.MODEL_USAGE_DEBIT),
+    },
+    reassessment: {
+      codeReuseMode: parseCodeReuseMode(env.LCSP_CODE_REUSE_MODE),
+      codeImpactMaxContentFiles: Math.min(
+        parsePositiveInteger(
+          env.LCSP_CODE_IMPACT_MAX_CONTENT_FILES,
+          DEFAULT_CODE_IMPACT_CONTENT_FILES,
+        ),
+        MAX_CODE_IMPACT_CONTENT_FILES,
+      ),
     },
     mfa: {
       secretEncryptionKey: env.MFA_SECRET_ENCRYPTION_KEY?.trim() ?? "",

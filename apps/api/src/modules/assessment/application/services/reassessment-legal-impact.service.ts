@@ -9,6 +9,7 @@ import {
   type LegalDependencyManifest,
   type LegalImpact,
   type ReassessmentNewRuleScope,
+  type RuleCodeVerdict,
   type RuleLineageEntry,
 } from "@lcsp/contracts/assessment-domain";
 import { Prisma } from "@prisma/client";
@@ -25,6 +26,17 @@ import {
 } from "../../domain/reassessment-planner.js";
 import { reassessmentLegalProjectionChanged } from "./reassessment-legal-problems.js";
 import type { RuleIdentity } from "./reassessment-rule-mapper.js";
+
+/** How a code change enters legal impact planning. */
+export interface ReassessmentCodeInput {
+  /** True when any repository's target commit differs from its base commit. */
+  codeChanged: boolean;
+  /**
+   * Per-rule code verdicts by assessmentRuleId when code impact was analysed (SHADOW/ENFORCED); null keeps the
+   * historical behaviour where changed code is only a bare reuse obstacle.
+   */
+  verdicts: ReadonlyMap<string, RuleCodeVerdict> | null;
+}
 
 interface DecisionLegalBinding extends RuleIdentity {
   decisionId: string;
@@ -238,9 +250,11 @@ export class ReassessmentLegalImpactService {
    * Business rules:
    * - Historical legal state comes from saved audit items. Reuse requires an exact rule identity, and excluded
    *   obligations are listed separately. Notification-only new rules never enter the executable scope.
+   * - A code change either stays a bare reuse obstacle (no analysis) or, when per-rule code verdicts were computed,
+   *   is merged into each rule's action so an impacted rule is re-investigated (D4).
    * Execution flow:
    * 1. Load the historical and target legal state and lineage.
-   * 2. Classify rules.
+   * 2. Classify rules, merging the code verdicts when present.
    * 3. Freeze the filtered executable scope and projection.
    * Failure cases:
    * - A target catalog with a missing projection aborts preview. Legacy base proofs are treated as unknown.
@@ -258,7 +272,7 @@ export class ReassessmentLegalImpactService {
       targetCatalog: readonly RuleIdentity[];
       evaluatedAt: Date;
       newRuleScope: ReassessmentNewRuleScope;
-      codeChanged: boolean;
+      code: ReassessmentCodeInput;
     },
   ): Promise<{ legalImpact: LegalImpact; selectedRules: RuleIdentity[] }> {
     const [edges, target, baseCatalog, latest, coverage] = await Promise.all([
@@ -378,12 +392,15 @@ export class ReassessmentLegalImpactService {
         baseManifest: exact ? (baseManifests.get(id) ?? null) : null,
         baseDecisionId: decision?.decisionId ?? null,
         targetManifest,
+        codeVerdict: input.code.verdicts?.get(id) ?? null,
       };
     });
     const rulePlan = planReassessmentRules({
       rules: inputs,
       removed: [...removedIds],
-      codeChanged: input.codeChanged,
+      codeImpact: input.code.codeChanged
+        ? { analyzed: input.code.verdicts !== null }
+        : null,
     });
     const blocked = new Set(
       rulePlan

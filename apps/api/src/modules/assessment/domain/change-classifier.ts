@@ -237,6 +237,23 @@ function normalize(fileName: string, text: string): string | null {
 }
 
 /**
+ * Business purpose: Tell callers whether reading a file's old and new text could ever prove a formatting-only edit, so
+ * provider reads are spent only where a cosmetic verdict is possible.
+ * Business rules:
+ * - Only the TypeScript/JavaScript family and JSON have a canonical form; every other language can never be cosmetic.
+ * Execution flow:
+ * 1. Check the lower-cased extension against the supported parsers.
+ * Failure cases:
+ * - None: an unsupported extension returns false.
+ * Side effects:
+ * - Pure function: no persistence or external actions.
+ */
+export function supportsCosmeticComparison(fileName: string): boolean {
+  const ext = fileExtension(fileName);
+  return ext === ".json" || TS_KINDS[ext] !== undefined;
+}
+
+/**
  * Business purpose: Decide whether a code edit is provably formatting-only, so existing compliance decisions can be reused instead of re-run.
  * Business rules:
  * - True only when both versions parse cleanly in a supported language and normalise to byte-equal output.

@@ -4,6 +4,10 @@ import {
   ASSESSMENT_LIFECYCLE_STATES,
 } from "@lcsp/contracts/assessment";
 import {
+  CODE_CHANGE_CLASSES,
+  CODE_REUSE_MODES,
+  CODE_RULE_VERDICTS,
+  COMMIT_RELATIONS,
   REASSESSMENT_ERROR_CODES,
   REASSESSMENT_LEGAL_VERSION_TYPES,
   REASSESSMENT_SCOPE_TYPES,
@@ -13,10 +17,16 @@ import {
   RULE_SET_ADMISSION_PURPOSES,
   RULE_SET_REJECTION_REASONS,
   reassessmentPlanPayloadSchema,
+  type CodeChangeClass,
+  type DecisionTechnicalManifest,
   type ReassessmentPreviewRequest,
 } from "@lcsp/contracts/assessment-domain";
 import { ArtifactLifecycleState } from "@prisma/client";
 
+import {
+  analyzeCodeImpact,
+  buildCodeImpactBlock,
+} from "../../domain/code-impact.js";
 import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
 import { ReassessmentPlanService } from "./reassessment-plan.service.js";
 
@@ -27,6 +37,11 @@ const NEW_SHA = "b".repeat(40);
 const RS_OLD = "22222222-2222-4222-8222-222222222222";
 const RS_NEW = "33333333-3333-4333-8333-333333333333";
 const NOW = new Date("2026-12-13T10:00:00.000Z");
+// Captured from the implementation before code impact was added (commit d652f75ac); must never change.
+const FULL_BASELINE_DIGEST =
+  "sha256:396859aa5ad6148551e9d37c1b3f791d9a552d19bf3d6929313121d58d10098c";
+const FULL_CODE_AND_LEGAL_BASELINE_DIGEST =
+  "sha256:1b59c23f897eef1e74f5274996514e428f15f0577a9e88ee9ca962fa7400b390";
 
 const pin = {
   repositoryKey: "backend",
@@ -81,6 +96,8 @@ type Options = {
   }>;
   resolved?: { commitSha: string } | Error;
   facts?: unknown[];
+  reuseMode?: (typeof CODE_REUSE_MODES)[keyof typeof CODE_REUSE_MODES];
+  codeFiles?: Array<[string, CodeChangeClass]>;
 };
 
 function harness(options: Options = {}) {
@@ -178,13 +195,75 @@ function harness(options: Options = {}) {
         },
       }),
   );
-  const estimate = jest.fn(() => Promise.resolve(1));
+  const estimate = jest.fn((..._args: unknown[]) => {
+    void _args;
+    return Promise.resolve(1);
+  });
+  const collected = {
+    repositories: [
+      {
+        repositoryKey: "backend",
+        changeSet: {
+          repositoryKey: "backend",
+          baseCommit: OLD_SHA,
+          targetCommit: NEW_SHA,
+          relation: COMMIT_RELATIONS.AHEAD,
+          mergeBaseCommit: OLD_SHA,
+          addedFiles: [],
+          modifiedFiles: (options.codeFiles ?? []).map(([path]) => path),
+          deletedFiles: [],
+          renamedFiles: [],
+          typeChangedFiles: [],
+          changedRanges: [],
+          unpatchedFiles: [],
+          complete: true,
+          incompleteReasons: [],
+          digest: "sha256:set-backend",
+        },
+        files: (options.codeFiles ?? []).map(([path, changeClass]) => ({
+          path,
+          changeClass,
+          reasons: [],
+        })),
+        graph: null,
+      },
+    ],
+  };
+  const reuseMode = jest.fn(() => options.reuseMode ?? CODE_REUSE_MODES.SHADOW);
+  const collect = jest.fn((..._args: unknown[]) => {
+    void _args;
+    return Promise.resolve(collected);
+  });
+  const analyzeInTx = jest.fn(
+    (
+      _tx: unknown,
+      args: {
+        ruleIds: readonly string[];
+        reuseMode: (typeof CODE_REUSE_MODES)[keyof typeof CODE_REUSE_MODES];
+      },
+    ) => {
+      const analysis = analyzeCodeImpact({
+        repositories: collected.repositories,
+        manifests: new Map(
+          args.ruleIds.map((ruleId) => [ruleId, citing(ruleId, "docs/a.md")]),
+        ),
+        selectedRuleIds: [...args.ruleIds],
+      });
+      return Promise.resolve({
+        codeImpact: buildCodeImpactBlock(analysis, args.reuseMode),
+        verdicts: new Map(
+          analysis.verdicts.map((entry) => [entry.assessmentRuleId, entry]),
+        ),
+      });
+    },
+  );
   const service = new ReassessmentPlanService(
     prisma as never,
     { admitInTx } as never,
     { resolveForReassessment } as never,
     { compute } as never,
     { estimate } as never,
+    { reuseMode, collect, analyzeInTx } as never,
   );
   return {
     service,
@@ -194,12 +273,37 @@ function harness(options: Options = {}) {
     tx,
     compute,
     estimate,
+    collect,
+    analyzeInTx,
+  };
+}
+
+/** A base decision manifest that cites one repository document. */
+function citing(ruleId: string, path: string): DecisionTechnicalManifest {
+  return {
+    assessmentRuleId: ruleId,
+    decisionId: `decision-${ruleId}`,
+    repositoryCommits: { backend: OLD_SHA },
+    positiveEvidence: [
+      {
+        repositoryKey: "backend",
+        path,
+        startLine: 0,
+        endLine: 0,
+        excerptSha256: "sha256:x",
+      },
+    ],
+    searchCoverage: [],
+    businessFactIds: [],
+    manifestIncomplete: false,
+    digest: `digest-${ruleId}`,
   };
 }
 
 const preview = (
   service: ReassessmentPlanService,
   body: ReassessmentPreviewRequest = request(),
+  extra: { persist?: boolean } = {},
 ) =>
   service.preview({
     baseAssessmentId: BASE_ID,
@@ -207,6 +311,22 @@ const preview = (
     correlationId: "cid",
     request: body,
     now: NOW,
+    ...extra,
+  });
+
+/** An incremental request that moves the only repository to a new commit. */
+const changedIncremental = () =>
+  request({
+    executionMode: "INCREMENTAL",
+    repositories: [
+      {
+        baseRepositorySnapshotId: "snap-1",
+        selector: {
+          type: REASSESSMENT_SELECTOR_TYPES.BRANCH,
+          branch: "develop",
+        },
+      },
+    ],
   });
 
 const code = (error: unknown) =>
@@ -593,6 +713,80 @@ describe("ReassessmentPlanService.preview", () => {
     await expect(preview(empty.service)).rejects.toMatchObject({ status: 422 });
   });
 
+  it("keeps the FULL payload of a code-unchanged assessment byte-for-byte as before code impact existed", async () => {
+    const { service } = harness();
+    const response = await preview(service);
+    expect(response.plan).toEqual({
+      baseAssessmentId: BASE_ID,
+      triggerType: REASSESSMENT_TRIGGER_TYPES.MANUAL_RERUN,
+      executionMode: "FULL",
+      purpose: RULE_SET_ADMISSION_PURPOSES.CURRENT_ASSESSMENT,
+      businessContextMode: "COLLECT_AGAIN",
+      repositories: [
+        {
+          baseRepositorySnapshotId: "snap-1",
+          repositoryKey: "backend",
+          repositoryId: "42",
+          repositoryFullName: "acme/backend",
+          sourcePathPrefix: null,
+          selectorType: REASSESSMENT_SELECTOR_TYPES.SAME_COMMIT,
+          requestedRevision: OLD_SHA,
+          previousCommit: OLD_SHA,
+          targetCommit: OLD_SHA,
+          changed: false,
+        },
+      ],
+      ruleSetVersionId: RS_OLD,
+      ruleSetDigest: "digest-old",
+      legalSourceVersionId: "ls-1",
+      historicalLegalBasis: false,
+      legalEvaluationDate: "2026-12-13",
+      scopeMode: RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
+      selectedRules: [
+        { assessmentRuleId: "R1", assessmentRuleVersion: "1" },
+        { assessmentRuleId: "R2", assessmentRuleVersion: "1" },
+      ],
+      unmappedRules: [],
+      versionChangedRuleCount: 0,
+      contextCandidates: [],
+    });
+    // Digest captured from the pre-code-impact implementation.
+    expect(response.planDigest).toBe(FULL_BASELINE_DIGEST);
+    expect(response.estimatedRulesToExecute).toBe(2);
+  });
+
+  it("keeps the FULL payload of a code-and-legal change byte-for-byte as before code impact existed", async () => {
+    const { service } = harness({
+      admission: {
+        admitted: true,
+        ruleSetVersionId: RS_NEW,
+        legalSourceVersionId: "ls-2",
+        ruleSetDigest: "digest-new",
+        lifecycleState: ArtifactLifecycleState.ACTIVE,
+        historical: false,
+      },
+    });
+    const response = await preview(
+      service,
+      request({
+        repositories: [
+          {
+            baseRepositorySnapshotId: "snap-1",
+            selector: {
+              type: REASSESSMENT_SELECTOR_TYPES.BRANCH,
+              branch: "develop",
+            },
+          },
+        ],
+        legalVersion: {
+          type: REASSESSMENT_LEGAL_VERSION_TYPES.LATEST_APPROVED,
+        },
+      }),
+    );
+    expect(response.plan).not.toHaveProperty("codeImpact");
+    expect(response.planDigest).toBe(FULL_CODE_AND_LEGAL_BASELINE_DIGEST);
+  });
+
   it("persists exactly the returned payload under a digest that covers it, valid for 30 minutes", async () => {
     const { service, planCreate } = harness();
     const response = await preview(service);
@@ -616,5 +810,141 @@ describe("ReassessmentPlanService.preview", () => {
     );
     const again = await preview(harness().service);
     expect(again.planDigest).toBe(response.planDigest);
+  });
+});
+
+describe("ReassessmentPlanService.preview code impact", () => {
+  it("never asks for a change set when no repository changed", async () => {
+    const h = harness();
+    const response = await preview(
+      h.service,
+      request({ executionMode: "INCREMENTAL" }),
+    );
+    expect(h.collect).not.toHaveBeenCalled();
+    expect(h.analyzeInTx).not.toHaveBeenCalled();
+    expect(h.compute.mock.calls[0]?.[1]).toMatchObject({
+      code: { codeChanged: false, verdicts: null },
+    });
+    expect(response.plan).not.toHaveProperty("codeImpact");
+  });
+
+  it("skips analysis in OFF and keeps changed code a bare reuse obstacle", async () => {
+    const h = harness({ reuseMode: CODE_REUSE_MODES.OFF });
+    const response = await preview(h.service, changedIncremental());
+    expect(h.collect).not.toHaveBeenCalled();
+    expect(h.compute.mock.calls[0]?.[1]).toMatchObject({
+      code: { codeChanged: true, verdicts: null },
+    });
+    expect(response.plan).not.toHaveProperty("codeImpact");
+    expect(response.estimatedRulesToExecute).toBe(response.selectedRuleCount);
+  });
+
+  it("never analyses code for a FULL execution", async () => {
+    const h = harness();
+    await preview(
+      h.service,
+      request({
+        repositories: changedIncremental().repositories,
+      }),
+    );
+    expect(h.collect).not.toHaveBeenCalled();
+  });
+
+  it("records verdicts in SHADOW without counting code reuse", async () => {
+    const h = harness({
+      codeFiles: [["docs/changelog.md", CODE_CHANGE_CLASSES.NON_EXECUTABLE]],
+    });
+    const response = await preview(h.service, changedIncremental());
+    expect(h.collect).toHaveBeenCalledWith({
+      ownerId: OWNER,
+      correlationId: "cid",
+      repositories: [
+        {
+          repositoryKey: "backend",
+          connectionId: "conn-1",
+          repositoryFullName: "acme/backend",
+          sourcePathPrefix: null,
+          previousCommit: OLD_SHA,
+          targetCommit: NEW_SHA,
+        },
+      ],
+    });
+    expect(h.analyzeInTx).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        baseAssessmentId: BASE_ID,
+        ownerId: OWNER,
+        baseRuleSetVersionId: RS_OLD,
+        ruleIds: ["R1", "R2"],
+        reuseMode: CODE_REUSE_MODES.SHADOW,
+      }),
+    );
+    const code = h.compute.mock.calls[0]?.[1] as unknown as {
+      code: {
+        codeChanged: boolean;
+        verdicts: Map<string, { verdict: string }>;
+      };
+    };
+    expect(code.code.codeChanged).toBe(true);
+    expect(code.code.verdicts.get("R1")?.verdict).toBe(
+      CODE_RULE_VERDICTS.CLEAN,
+    );
+    expect(response.plan.codeImpact).toMatchObject({
+      reuseMode: CODE_REUSE_MODES.SHADOW,
+      repositories: [
+        { repositoryKey: "backend", changeSetDigest: "sha256:set-backend" },
+      ],
+    });
+    expect(h.estimate).not.toHaveBeenCalled();
+    expect(response.estimatedRulesToExecute).toBe(response.selectedRuleCount);
+  });
+
+  it("counts code reuse only when ENFORCED", async () => {
+    const h = harness({
+      reuseMode: CODE_REUSE_MODES.ENFORCED,
+      codeFiles: [["docs/changelog.md", CODE_CHANGE_CLASSES.NON_EXECUTABLE]],
+    });
+    const response = await preview(h.service, changedIncremental());
+    expect(h.estimate).toHaveBeenCalledTimes(1);
+    expect(response.plan.codeImpact?.reuseMode).toBe(CODE_REUSE_MODES.ENFORCED);
+    expect(response.estimatedRulesToExecute).toBe(
+      response.selectedRuleCount - 1,
+    );
+  });
+
+  it("changes the plan digest when a verdict changes", async () => {
+    const clean = await preview(
+      harness({
+        codeFiles: [["docs/changelog.md", CODE_CHANGE_CLASSES.NON_EXECUTABLE]],
+      }).service,
+      changedIncremental(),
+    );
+    const touched = await preview(
+      harness({
+        codeFiles: [["docs/a.md", CODE_CHANGE_CLASSES.NON_EXECUTABLE]],
+      }).service,
+      changedIncremental(),
+    );
+    expect(touched.plan.codeImpact?.impactDigest).not.toBe(
+      clean.plan.codeImpact?.impactDigest,
+    );
+    expect(touched.planDigest).not.toBe(clean.planDigest);
+    expect(clean.planDigest).toBe(
+      `sha256:${sha256Hex(canonicalJson(clean.plan))}`,
+    );
+  });
+
+  it("returns an advisory preview without storing a plan when persist is false", async () => {
+    const h = harness({
+      codeFiles: [["docs/changelog.md", CODE_CHANGE_CLASSES.NON_EXECUTABLE]],
+    });
+    const response = await preview(h.service, changedIncremental(), {
+      persist: false,
+    });
+    expect(h.planCreate).not.toHaveBeenCalled();
+    expect(response.plan.codeImpact).toBeDefined();
+    expect(response.planDigest).toBe(
+      `sha256:${sha256Hex(canonicalJson(response.plan))}`,
+    );
   });
 });

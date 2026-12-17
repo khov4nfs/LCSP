@@ -5,9 +5,29 @@ import {
   classifyChangedFile,
   detectNewCapabilitySignals,
   isCosmeticOnly,
+  supportsCosmeticComparison,
 } from "./change-classifier.js";
 
 const { ADDED, REMOVED, MODIFIED, RENAMED } = CLASSIFIABLE_FILE_STATUSES;
+
+describe("supportsCosmeticComparison", () => {
+  it("is true only for languages with a canonical form", () => {
+    for (const path of [
+      "a.ts",
+      "B.TSX",
+      "c.js",
+      "d.jsx",
+      "e.mjs",
+      "f.cjs",
+      "g.json",
+    ]) {
+      expect(supportsCosmeticComparison(path)).toBe(true);
+    }
+    for (const path of ["a.py", "b.go", "Makefile", "c.yaml"]) {
+      expect(supportsCosmeticComparison(path)).toBe(false);
+    }
+  });
+});
 
 describe("isCosmeticOnly", () => {
   it("treats whitespace, indentation, blank-line and comment-only TS edits as cosmetic", () => {
