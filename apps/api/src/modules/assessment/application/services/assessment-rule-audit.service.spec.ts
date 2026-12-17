@@ -1113,6 +1113,17 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
       .dispatchState,
   ).toBe(RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE);
   row.status = RULE_AUDIT_STATUSES.RUNNING;
+  // The runtime is executing the request, so the unresolved rule is being investigated before any decision is saved.
+  const running = await service.request(
+    ASSESSMENT,
+    OWNER,
+    randomUUID(),
+    REQUEST,
+  );
+  expect(running.rules.map((rule) => rule.progress)).toEqual([
+    RULE_AUDIT_PROGRESS_STATES.RESULT_READY,
+    RULE_AUDIT_PROGRESS_STATES.INVESTIGATING,
+  ]);
   row.rules.pop();
   const laterScope = await service.request(
     ASSESSMENT,
