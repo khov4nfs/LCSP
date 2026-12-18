@@ -20,6 +20,8 @@ export * from "./decision-reuse.ts";
 export * from "./code-impact.ts";
 // Graph impact job boundary between the API and the agent runtime (worker command and result).
 export * from "./code-impact-graph.ts";
+// Shadow evaluation of code reuse: value sets and the admin metrics read model.
+export * from "./reassessment-shadow.ts";
 // Expose the pinned legal inputs and change diagnostics to the reassessment API.
 export * from "./legal-dependency.ts";
 // The comparison payload has its own version and leaves existing assessment contracts intact.

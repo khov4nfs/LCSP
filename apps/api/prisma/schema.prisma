@@ -2736,6 +2736,8 @@ model AssessmentReassessment {
   contextCandidates      AssessmentReassessmentContextCandidate[]
   /// Each planned revalidation leaves a durable outcome, including fallback to Root.
   decisionReuseReceipts  AssessmentDecisionReuseReceipt[]
+  /// What incremental code reuse would have carried in SHADOW mode, compared with the real run afterwards.
+  shadowVerdicts         ReassessmentShadowVerdict[]
 
   @@unique([baseAssessmentId, idempotencyKey])
   @@unique([planId, planDigest])
@@ -3803,6 +3805,53 @@ enum CodeImpactAnalysisStatus {
   RESOLVED
   UNRESOLVED
   FAILED
+}
+
+/// Mirrors the contract CODE_RULE_VERDICTS (translated only at the persistence boundary).
+enum CodeRuleVerdict {
+  CLEAN
+  REBIND_REQUIRED
+  IMPACTED
+  UNKNOWN
+}
+
+/// Mirrors the contract REASSESSMENT_RULE_ACTIONS (translated only at the persistence boundary).
+enum ReassessmentRuleAction {
+  REVALIDATE
+  REEVALUATE
+  REINVESTIGATE
+  NEW_RULE
+  REMOVED_RULE
+  REQUIRES_REVIEW
+}
+
+/// Mirrors the contract SHADOW_OUTCOMES (translated only at the persistence boundary).
+enum ShadowOutcome {
+  MATCH
+  MISMATCH
+  NOT_COMPARABLE
+}
+
+/// One rule that incremental code reuse WOULD have carried in SHADOW mode. Nothing is seeded in SHADOW, so Root runs
+/// the rule; once the target audit is over, the comparator stores how the real decision compares (`shadowOutcome`).
+/// A compared row is immutable. `baseDecisionId` / `comparedDecisionId` are plain UUIDs (no FK) so retention of the base
+/// or target decision rows can never cascade into the evaluation history.
+model ReassessmentShadowVerdict {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  reassessmentId     String                 @db.Uuid
+  assessmentRuleId   String
+  wouldReuse         Boolean
+  codeVerdict        CodeRuleVerdict
+  legalAction        ReassessmentRuleAction
+  baseDecisionId     String                 @db.Uuid
+  shadowOutcome      ShadowOutcome?
+  comparedDecisionId String?                @db.Uuid
+  mismatchFields     Json?
+  createdAt          DateTime               @default(now()) @db.Timestamptz(3)
+  reassessment       AssessmentReassessment @relation(fields: [reassessmentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([reassessmentId, assessmentRuleId])
+  @@index([shadowOutcome])
 }
 
 /// Owner-scoped cache of one Graphify impact analysis over a repository commit range and its stored change set.

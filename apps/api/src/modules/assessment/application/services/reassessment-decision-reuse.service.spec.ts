@@ -997,3 +997,84 @@ describe("ReassessmentDecisionReuseService seeding across a code change", () => 
     ).resolves.toBe(0);
   });
 });
+
+describe("ReassessmentDecisionReuseService SHADOW dry run", () => {
+  const shadow = {
+    mode: CODE_REUSE_MODES.SHADOW,
+    verdict: CODE_RULE_VERDICTS.REBIND_REQUIRED,
+    coverageScope: "docs/",
+  };
+
+  it("reports a rebind-required rule that would pass the ENFORCED checks and records nothing", async () => {
+    const fixture = seedFixture({ codeReuse: shadow });
+    const original = fixture.baseChecksum();
+
+    await expect(
+      fixture.service.dryRunCodeReuse(fixture.seedInput),
+    ).resolves.toEqual([
+      {
+        assessmentRuleId: legal.assessmentRuleId,
+        codeVerdict: CODE_RULE_VERDICTS.REBIND_REQUIRED,
+        legalAction: REASSESSMENT_RULE_ACTIONS.REVALIDATE,
+        baseDecisionId,
+      },
+    ]);
+
+    // Nothing is carried: no decision, evidence clone, receipt or file read.
+    expect(fixture.decisions).toHaveLength(0);
+    expect(fixture.evidence.size).toBe(0);
+    expect(fixture.receipts).toHaveLength(0);
+    expect(fixture.revalidate).not.toHaveBeenCalled();
+    expect(fixture.baseChecksum()).toBe(original);
+  });
+
+  it("reports a clean rule as well", async () => {
+    const fixture = seedFixture({
+      codeReuse: { ...shadow, verdict: CODE_RULE_VERDICTS.CLEAN },
+    });
+    await expect(
+      fixture.service.dryRunCodeReuse(fixture.seedInput),
+    ).resolves.toEqual([
+      expect.objectContaining({ codeVerdict: CODE_RULE_VERDICTS.CLEAN }),
+    ]);
+  });
+
+  it.each([
+    [
+      "an IMPACTED verdict",
+      { ...shadow, verdict: CODE_RULE_VERDICTS.IMPACTED },
+    ],
+    ["an UNKNOWN verdict", { ...shadow, verdict: CODE_RULE_VERDICTS.UNKNOWN }],
+    [
+      "coverage that contains the changed file",
+      { ...shadow, coverageScope: "src/" },
+    ],
+    [
+      "a pinned change set that is no longer stored",
+      { ...shadow, changeSetMissing: true },
+    ],
+    [
+      "a pinned graph analysis whose digest drifted",
+      { ...shadow, graph: "DRIFTED" as const },
+    ],
+    [
+      "the ENFORCED mode (nothing to evaluate in shadow)",
+      { ...shadow, mode: CODE_REUSE_MODES.ENFORCED },
+    ],
+    ["the OFF mode", { ...shadow, mode: CODE_REUSE_MODES.OFF }],
+  ] as const)("reports nothing for %s", async (_label, codeReuse) => {
+    const fixture = seedFixture({ codeReuse });
+    await expect(
+      fixture.service.dryRunCodeReuse(fixture.seedInput),
+    ).resolves.toEqual([]);
+    expect(fixture.receipts).toHaveLength(0);
+    expect(fixture.decisions).toHaveLength(0);
+  });
+
+  it("reports nothing when no repository changed", async () => {
+    const fixture = seedFixture();
+    await expect(
+      fixture.service.dryRunCodeReuse(fixture.seedInput),
+    ).resolves.toEqual([]);
+  });
+});

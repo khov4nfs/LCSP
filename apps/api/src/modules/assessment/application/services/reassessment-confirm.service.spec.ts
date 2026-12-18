@@ -134,6 +134,8 @@ function harness(
     wallet?: { availableCredits: bigint } | null;
     assertProjection?: () => Promise<void>;
     seed?: () => Promise<void>;
+    /** Records the shadow gate's calls; omitted means the service has no shadow gate (optional dependency). */
+    shadow?: boolean;
     auditAlreadyCommitted?: boolean;
     storedChangeSet?: unknown;
     storedAnalysis?: unknown;
@@ -348,6 +350,13 @@ function harness(
       await options.seed?.();
     }),
   };
+  const shadow = {
+    recordWouldReuse: jest.fn((..._a: unknown[]) => {
+      void _a;
+      order.push("shadow");
+      return Promise.resolve(0);
+    }),
+  };
   const service = new ReassessmentConfirmService(
     prisma as never,
     assessments as never,
@@ -359,8 +368,10 @@ function harness(
     revisions as never,
     impact as never,
     reuse as never,
+    (options.shadow ? shadow : undefined) as never,
   );
   return {
+    shadow,
     service,
     prisma,
     tx,
@@ -923,6 +934,48 @@ describe("ReassessmentConfirmService audit start", () => {
       legalEvaluationDate: payload.legalEvaluationDate,
       expectedLegalProjectionDigest: legalImpact.legalProjectionDigest,
     });
+  });
+
+  it("records the shadow verdicts of an incremental target after the plan is accepted and before seeding and the audit", async () => {
+    const planPayload = {
+      ...payload,
+      legalImpact,
+      executionMode: "INCREMENTAL",
+    };
+    const h = harness({
+      planPayload,
+      planDigest: digestOf(planPayload),
+      shadow: true,
+    });
+    await confirm(h.service, request({ planDigest: digestOf(planPayload) }));
+    expect(h.shadow.recordWouldReuse).toHaveBeenCalledTimes(1);
+    expect(h.shadow.recordWouldReuse).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerId: OWNER, correlationId: "cid" }),
+    );
+    const shadowAt = h.shadow.recordWouldReuse.mock.invocationCallOrder[0];
+    expect(shadowAt).toBeLessThan(h.reuse.seed.mock.invocationCallOrder[0]);
+    expect(shadowAt).toBeLessThan(h.audits.submit.mock.invocationCallOrder[0]);
+    // The shadow call comes after the target was created and the plan consumed.
+    expect(h.order.indexOf("prepare")).toBeLessThan(h.order.indexOf("shadow"));
+  });
+
+  it("records no shadow verdicts for a full execution", async () => {
+    const h = harness({ shadow: true });
+    await confirm(h.service);
+    expect(h.shadow.recordWouldReuse).not.toHaveBeenCalled();
+    expect(h.reuse.seed).not.toHaveBeenCalled();
+  });
+
+  it("still seeds and submits when no shadow gate is installed", async () => {
+    const planPayload = {
+      ...payload,
+      legalImpact,
+      executionMode: "INCREMENTAL",
+    };
+    const h = harness({ planPayload, planDigest: digestOf(planPayload) });
+    await confirm(h.service, request({ planDigest: digestOf(planPayload) }));
+    expect(h.reuse.seed).toHaveBeenCalledTimes(1);
+    expect(h.audits.submit).toHaveBeenCalledTimes(1);
   });
 
   it("recovers an already-admitted audit if a concurrent replay detects legal drift", async () => {

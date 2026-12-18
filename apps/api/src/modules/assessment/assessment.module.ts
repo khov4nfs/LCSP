@@ -111,6 +111,8 @@ import { ReassessmentLegalImpactService } from "./application/services/reassessm
 import { ReassessmentLineageService } from "./application/services/reassessment-lineage.service.js";
 import { ReassessmentOptionsService } from "./application/services/reassessment-options.service.js";
 import { ReassessmentPlanService } from "./application/services/reassessment-plan.service.js";
+import { ReassessmentShadowService } from "./application/services/reassessment-shadow.service.js";
+import { AdminReassessmentShadowController } from "./presentation/http/admin-reassessment-shadow.controller.js";
 import { AssessmentReassessmentController } from "./presentation/http/assessment-reassessment.controller.js";
 import { AssessmentComparisonController } from "./presentation/http/assessment-comparison.controller.js";
 import { AssessmentComparisonService } from "./application/services/assessment-comparison.service.js";
@@ -164,6 +166,8 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentAgentLogExportController,
     AssessmentTrackingController,
     AdminTrackingController,
+    // Admin read of the shadow gate that decides whether code reuse may leave SHADOW mode.
+    AdminReassessmentShadowController,
   ],
   providers: [
     AssessmentRootCapacityService,
@@ -183,6 +187,8 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     // Preview and confirmation share the same legal projection and reuse eligibility.
     ReassessmentLegalImpactService,
     ReassessmentDecisionReuseService,
+    // SHADOW evaluation of code reuse: records would-reuse rules at confirm, compares them after the real audit.
+    ReassessmentShadowService,
     EvidenceRevalidationService,
     // Code impact: behavioural changes are narrowed by a cached Graphify analysis once it is RESOLVED (Stage B).
     ReassessmentCodeImpactService,

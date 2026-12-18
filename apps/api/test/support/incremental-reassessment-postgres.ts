@@ -656,8 +656,11 @@ export async function incrementalReassessmentPostgresFixture(
       /** The owner's retry of a failed audit request, which re-queues Root for the same frozen scope. */
       retryAudit: (requestId: string) =>
         auditService.retry(id, ownerId, correlationId, requestId, randomUUID()),
-      fakeRoot: (requestId: string) =>
-        fakeRoot(id, requestId, baseDecision.decision),
+      /** A real Root decision; by default it repeats the base conclusion, a caller may pass another one. */
+      fakeRoot: (
+        requestId: string,
+        conclusion: RuleDecision = baseDecision.decision,
+      ) => fakeRoot(id, requestId, conclusion),
     };
   };
   // Immutable legal publication fixtures remain on the guarded disposable database.
@@ -665,6 +668,9 @@ export async function incrementalReassessmentPostgresFixture(
     ownerId,
     baseId,
     baseDecision,
+    /** The real reuse service, for specs that observe what it would do (the SHADOW dry run). */
+    reuse,
+    correlationId,
     createTarget,
     changeLegalProjection: () => {
       manifests.set(manifest.assessmentRuleId, {

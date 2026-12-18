@@ -18,10 +18,12 @@ import {
   reassessmentPlanPayloadSchema,
   repositoryDocumentEvidencePayloadSchema,
   type CodeReuseMode,
+  type CodeRuleVerdict,
   type DecisionReuseFailureCode,
   type DecisionTechnicalManifest,
   type LegalDependencyManifest,
   type ReassessmentPlanPayload,
+  type ReassessmentRuleAction,
 } from "@lcsp/contracts/assessment-domain";
 import {
   AUDIT_DECISIONS,
@@ -92,6 +94,13 @@ interface SeedInput {
   reassessmentId: string;
   ownerId: string;
   correlationId: string;
+}
+/** One rule a SHADOW dry run says incremental code reuse would have carried. */
+export interface ShadowDryRunEntry {
+  assessmentRuleId: string;
+  codeVerdict: CodeRuleVerdict;
+  legalAction: ReassessmentRuleAction;
+  baseDecisionId: string;
 }
 interface SeedRule extends SeedInput {
   targetAssessmentId: string;
@@ -164,50 +173,94 @@ export class ReassessmentDecisionReuseService {
     db: Prisma.TransactionClient,
     input: BaseSelection,
   ): Promise<number> {
-    const rulePlan = input.rulePlan.filter(
-      (entry) =>
-        entry.action === REASSESSMENT_RULE_ACTIONS.REVALIDATE &&
-        entry.baseDecisionId &&
-        entry.targetDependencyDigest,
-    );
-    if (!rulePlan.length) return 0;
-    const decisions = await readCurrentDecisions(db, { ...input, rulePlan });
-    const current = decisions.flatMap(({ currentDecision }) =>
-      currentDecision ? [currentDecision] : [],
-    );
-    const decisionById = new Map(
-      current.map((decision) => [decision.decisionId, decision]),
-    );
-    const manifests = await loadDecisionLegalManifests(db, {
-      assessmentId: input.baseAssessmentId,
-      ownerId: input.ownerId,
-      decisions: current,
+    return (await eligibleEntries(db, input)).length;
+  }
+
+  /**
+   * Business purpose: Tell the shadow gate which rules incremental code reuse WOULD have carried, without carrying any,
+   * so the real FULL run can later be compared against exactly those decisions (D8).
+   * Business rules:
+   * - Applies only to a prepared, unsubmitted INCREMENTAL reassessment whose plan pinned the SHADOW mode and whose
+   *   repository changed; every other mode (OFF, ENFORCED) or an unchanged repository records nothing.
+   * - A rule qualifies only if the plan marks it REVALIDATE with a CLEAN or REBIND_REQUIRED code verdict, it is part of
+   *   the confirmed scope, and the same pure reuse checks seeding runs would pass if the mode were ENFORCED: the
+   *   current base decision, fact-free dependencies, accepted evidence, untouched coverage, a proven stored change set
+   *   and an intact pinned graph analysis.
+   * - This is an approximation: source evidence is assumed rebindable (as in the preview estimate) because a dry run
+   *   reads no files, so a rule whose excerpt could not really be re-located at the target commit is still reported.
+   * Execution flow:
+   * 1. Load the owner's prepared lineage and return nothing unless it is an unsubmitted SHADOW code reassessment.
+   * 2. Read the pinned change sets and graph analyses once (drifted ones leave their repository unproven).
+   * 3. Run the pure reuse validation per candidate rule with the mode overridden to ENFORCED.
+   * Failure cases:
+   * - A missing lineage, unreadable decision or unproven change set yields no entry for that rule; nothing throws for
+   *   a rule that would fall back to Root.
+   * Side effects:
+   * - Read-only database queries. No decision, evidence clone, receipt or audit record is written and no file is read.
+   */
+  async dryRunCodeReuse(input: SeedInput): Promise<ShadowDryRunEntry[]> {
+    const lineage = await this.prisma.assessmentReassessment.findFirst({
+      where: {
+        id: input.reassessmentId,
+        baseAssessment: { ownerId: input.ownerId },
+        targetAssessment: {
+          ownerId: input.ownerId,
+          domainCase: { auditRequestRevision: 0 },
+        },
+        status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
+        executionMode: REASSESSMENT_EXECUTION_MODES.INCREMENTAL,
+      },
+      select: {
+        baseAssessmentId: true,
+        targetAssessmentId: true,
+        plan: { select: { payload: true } },
+      },
     });
-    return rulePlan.reduce((count, entry) => {
-      const decision =
-        entry.baseDecisionId && decisionById.get(entry.baseDecisionId);
-      if (!decision || !entry.targetDependencyDigest) return count;
-      const eligible = validateDecisionReuse(
-        toCandidate(
-          decision,
-          manifests.get(decision.decisionId) ?? null,
-          {
-            assessmentRuleId: entry.assessmentRuleId,
-            completeness: LEGAL_DEPENDENCY_COMPLETENESS.COMPLETE,
-            dependencyDigest: entry.targetDependencyDigest,
-          },
-          entry.targetDependencyDigest,
-          input.repositories,
-          {
-            codeVerdict: entry.codeVerdict ?? null,
-            reuseMode: input.reuseMode,
-            evidenceRebinding: null,
-          },
-        ),
-        { rebindingProvisional: true },
-      );
-      return eligible.ok ? count + 1 : count;
-    }, 0);
+    if (!lineage?.targetAssessmentId) return [];
+    const payload = reassessmentPlanPayloadSchema.parse(lineage.plan.payload);
+    const impact = payload.legalImpact;
+    if (
+      !impact ||
+      payload.codeImpact?.reuseMode !== CODE_REUSE_MODES.SHADOW ||
+      !payload.repositories.some((repository) => repository.changed)
+    ) {
+      return [];
+    }
+    const selected = new Set(
+      payload.selectedRules.map(({ assessmentRuleId }) => assessmentRuleId),
+    );
+    const candidates = impact.rulePlan.filter(
+      (entry) =>
+        selected.has(entry.assessmentRuleId) &&
+        (entry.codeVerdict === CODE_RULE_VERDICTS.CLEAN ||
+          entry.codeVerdict === CODE_RULE_VERDICTS.REBIND_REQUIRED),
+    );
+    if (candidates.length === 0) return [];
+    const code = await this.codeChangeContext(
+      payload,
+      lineage.targetAssessmentId,
+      input.ownerId,
+      input.correlationId,
+    );
+    const eligible = await eligibleEntries(this.prisma, {
+      baseAssessmentId: lineage.baseAssessmentId,
+      ownerId: input.ownerId,
+      rulePlan: candidates,
+      repositories: code.repositories,
+      reuseMode: CODE_REUSE_MODES.ENFORCED,
+    });
+    return eligible.flatMap((entry) =>
+      entry.baseDecisionId && entry.codeVerdict
+        ? [
+            {
+              assessmentRuleId: entry.assessmentRuleId,
+              codeVerdict: entry.codeVerdict,
+              legalAction: entry.action,
+              baseDecisionId: entry.baseDecisionId,
+            },
+          ]
+        : [],
+    );
   }
 
   /**
@@ -783,6 +836,70 @@ export class ReassessmentDecisionReuseService {
       tx,
     );
   }
+}
+
+/**
+ * Business purpose: Find the planned revalidation rules whose pure reuse checks pass, which is what the preview
+ * estimates and what the shadow gate reports as "would be reused".
+ * Business rules:
+ * - Only REVALIDATE entries with a current base decision and a target legal digest are considered.
+ * - The reuse validator runs in provisional-rebinding mode: files are never read, so source evidence counts as
+ *   rebindable. Verdict, mode, coverage and change-set checks are exact.
+ * Execution flow:
+ * 1. Load the owner-scoped current decisions and their audit-time legal manifests in batches.
+ * 2. Keep each entry whose decision passes the pure validation against the entry's target digest.
+ * Failure cases:
+ * - An absent or superseded decision, or any failed check, drops that entry.
+ * Side effects:
+ * - Read-only database queries.
+ */
+async function eligibleEntries(
+  db: Prisma.TransactionClient,
+  input: BaseSelection,
+): Promise<ReuseEntry[]> {
+  const rulePlan = input.rulePlan.filter(
+    (entry) =>
+      entry.action === REASSESSMENT_RULE_ACTIONS.REVALIDATE &&
+      entry.baseDecisionId &&
+      entry.targetDependencyDigest,
+  );
+  if (!rulePlan.length) return [];
+  const decisions = await readCurrentDecisions(db, { ...input, rulePlan });
+  const current = decisions.flatMap(({ currentDecision }) =>
+    currentDecision ? [currentDecision] : [],
+  );
+  const decisionById = new Map(
+    current.map((decision) => [decision.decisionId, decision]),
+  );
+  const manifests = await loadDecisionLegalManifests(db, {
+    assessmentId: input.baseAssessmentId,
+    ownerId: input.ownerId,
+    decisions: current,
+  });
+  return rulePlan.filter((entry) => {
+    const decision =
+      entry.baseDecisionId && decisionById.get(entry.baseDecisionId);
+    if (!decision || !entry.targetDependencyDigest) return false;
+    return validateDecisionReuse(
+      toCandidate(
+        decision,
+        manifests.get(decision.decisionId) ?? null,
+        {
+          assessmentRuleId: entry.assessmentRuleId,
+          completeness: LEGAL_DEPENDENCY_COMPLETENESS.COMPLETE,
+          dependencyDigest: entry.targetDependencyDigest,
+        },
+        entry.targetDependencyDigest,
+        input.repositories,
+        {
+          codeVerdict: entry.codeVerdict ?? null,
+          reuseMode: input.reuseMode,
+          evidenceRebinding: null,
+        },
+      ),
+      { rebindingProvisional: true },
+    ).ok;
+  });
 }
 
 /**

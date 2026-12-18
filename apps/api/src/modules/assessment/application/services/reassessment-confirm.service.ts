@@ -32,7 +32,13 @@ import {
   buildOutboxMessageInput,
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
-import { HttpException, HttpStatus, Inject, Injectable } from "@nestjs/common";
+import {
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Optional,
+} from "@nestjs/common";
 import {
   Prisma,
   RepositoryConnectionStatus,
@@ -65,6 +71,7 @@ import {
 import { assertPinnedCodeChangeSets } from "./reassessment-code-impact.service.js";
 import { assertPinnedCodeImpactAnalyses } from "./code-impact-graph.service.js";
 import { ReassessmentDecisionReuseService } from "./reassessment-decision-reuse.service.js";
+import { ReassessmentShadowService } from "./reassessment-shadow.service.js";
 import {
   assertReassessmentLineage,
   ReassessmentLegalImpactService,
@@ -106,6 +113,8 @@ export class ReassessmentConfirmService {
     private readonly revisions: RepositoryRevisionResolver,
     private readonly impact: ReassessmentLegalImpactService,
     private readonly reuse: ReassessmentDecisionReuseService,
+    // Optional so a deployment (or test) without the shadow gate still confirms and seeds exactly as before.
+    @Optional() private readonly shadow?: ReassessmentShadowService,
   ) {}
 
   /**
@@ -779,7 +788,8 @@ export class ReassessmentConfirmService {
    *   any other failure ends this reassessment as FAILED and the customer retries as a new reassessment.
    * Execution flow:
    * 1. Return finished outcomes; otherwise build the submit body from plan and target pins.
-   * 2. Seed eligible incremental decisions before the ordinary audit request can start.
+   * 2. In SHADOW mode record the rules code reuse would have carried (best effort, nothing seeded), then seed eligible
+   *    incremental decisions before the ordinary audit request can start.
    * 3. Submit with the frozen legal projection and record AUDIT_SUBMITTED or FAILED.
    * Failure cases:
    * - Transient problems are rethrown; permanent ones are recorded with their problem code.
@@ -849,6 +859,8 @@ export class ReassessmentConfirmService {
     };
     try {
       if (payload.executionMode === REASSESSMENT_EXECUTION_MODES.INCREMENTAL) {
+        // SHADOW only: remember what code reuse would have carried. It seeds nothing, so Root runs every rule.
+        await this.shadow?.recordWouldReuse({ reassessmentId, ...input });
         await this.reuse.seed({ reassessmentId, ...input });
       }
       // Persist the frozen legal day and guard any reviewed legal projection within audit admission.

@@ -15,6 +15,17 @@ import {
   type LegalSourceDocumentCorpusRole,
 } from "@lcsp/contracts/legal-source";
 import {
+  CODE_RULE_VERDICTS,
+  REASSESSMENT_RULE_ACTIONS,
+  SHADOW_OUTCOMES,
+  type CodeRuleVerdict,
+  type ReassessmentRuleAction,
+  type ShadowOutcome,
+} from "@lcsp/contracts/assessment-domain";
+import {
+  CodeRuleVerdict as PrismaCodeRuleVerdict,
+  ReassessmentRuleAction as PrismaReassessmentRuleAction,
+  ShadowOutcome as PrismaShadowOutcome,
   AdmissionFundingPrincipal as PrismaAdmissionFundingPrincipal,
   AdmissionState as PrismaAdmissionState,
   AuditExportStatus as PrismaAuditExportStatus,
@@ -1362,5 +1373,131 @@ export function fromPrismaNotificationResolutionState(
     PRISMA_NOTIFICATION_RESOLUTION_STATE_TO_CONTRACT,
     state,
     "Unsupported Prisma notification resolution state",
+  );
+}
+
+const CODE_RULE_VERDICT_TO_PRISMA = {
+  [CODE_RULE_VERDICTS.CLEAN]: PrismaCodeRuleVerdict.CLEAN,
+  [CODE_RULE_VERDICTS.REBIND_REQUIRED]: PrismaCodeRuleVerdict.REBIND_REQUIRED,
+  [CODE_RULE_VERDICTS.IMPACTED]: PrismaCodeRuleVerdict.IMPACTED,
+  [CODE_RULE_VERDICTS.UNKNOWN]: PrismaCodeRuleVerdict.UNKNOWN,
+} as const satisfies Record<CodeRuleVerdict, PrismaCodeRuleVerdict>;
+
+const PRISMA_CODE_RULE_VERDICT_TO_CONTRACT = {
+  [PrismaCodeRuleVerdict.CLEAN]: CODE_RULE_VERDICTS.CLEAN,
+  [PrismaCodeRuleVerdict.REBIND_REQUIRED]: CODE_RULE_VERDICTS.REBIND_REQUIRED,
+  [PrismaCodeRuleVerdict.IMPACTED]: CODE_RULE_VERDICTS.IMPACTED,
+  [PrismaCodeRuleVerdict.UNKNOWN]: CODE_RULE_VERDICTS.UNKNOWN,
+} as const satisfies Record<PrismaCodeRuleVerdict, CodeRuleVerdict>;
+
+/** Maps a code-impact rule verdict from `@lcsp/contracts/assessment-domain` to Prisma. */
+export function toPrismaCodeRuleVerdict(
+  verdict: CodeRuleVerdict,
+): PrismaCodeRuleVerdict {
+  return mapEnumValue(
+    CODE_RULE_VERDICT_TO_PRISMA,
+    verdict,
+    "Unsupported code rule verdict",
+  );
+}
+
+/** Maps a code-impact rule verdict from Prisma to `@lcsp/contracts/assessment-domain`. */
+export function fromPrismaCodeRuleVerdict(
+  verdict: PrismaCodeRuleVerdict,
+): CodeRuleVerdict {
+  return mapEnumValue(
+    PRISMA_CODE_RULE_VERDICT_TO_CONTRACT,
+    verdict,
+    "Unsupported Prisma code rule verdict",
+  );
+}
+
+const REASSESSMENT_RULE_ACTION_TO_PRISMA = {
+  [REASSESSMENT_RULE_ACTIONS.REVALIDATE]:
+    PrismaReassessmentRuleAction.REVALIDATE,
+  [REASSESSMENT_RULE_ACTIONS.REEVALUATE]:
+    PrismaReassessmentRuleAction.REEVALUATE,
+  [REASSESSMENT_RULE_ACTIONS.REINVESTIGATE]:
+    PrismaReassessmentRuleAction.REINVESTIGATE,
+  [REASSESSMENT_RULE_ACTIONS.NEW_RULE]: PrismaReassessmentRuleAction.NEW_RULE,
+  [REASSESSMENT_RULE_ACTIONS.REMOVED_RULE]:
+    PrismaReassessmentRuleAction.REMOVED_RULE,
+  [REASSESSMENT_RULE_ACTIONS.REQUIRES_REVIEW]:
+    PrismaReassessmentRuleAction.REQUIRES_REVIEW,
+} as const satisfies Record<
+  ReassessmentRuleAction,
+  PrismaReassessmentRuleAction
+>;
+
+const PRISMA_REASSESSMENT_RULE_ACTION_TO_CONTRACT = {
+  [PrismaReassessmentRuleAction.REVALIDATE]:
+    REASSESSMENT_RULE_ACTIONS.REVALIDATE,
+  [PrismaReassessmentRuleAction.REEVALUATE]:
+    REASSESSMENT_RULE_ACTIONS.REEVALUATE,
+  [PrismaReassessmentRuleAction.REINVESTIGATE]:
+    REASSESSMENT_RULE_ACTIONS.REINVESTIGATE,
+  [PrismaReassessmentRuleAction.NEW_RULE]: REASSESSMENT_RULE_ACTIONS.NEW_RULE,
+  [PrismaReassessmentRuleAction.REMOVED_RULE]:
+    REASSESSMENT_RULE_ACTIONS.REMOVED_RULE,
+  [PrismaReassessmentRuleAction.REQUIRES_REVIEW]:
+    REASSESSMENT_RULE_ACTIONS.REQUIRES_REVIEW,
+} as const satisfies Record<
+  PrismaReassessmentRuleAction,
+  ReassessmentRuleAction
+>;
+
+/** Maps a reassessment rule action from `@lcsp/contracts/assessment-domain` to Prisma. */
+export function toPrismaReassessmentRuleAction(
+  action: ReassessmentRuleAction,
+): PrismaReassessmentRuleAction {
+  return mapEnumValue(
+    REASSESSMENT_RULE_ACTION_TO_PRISMA,
+    action,
+    "Unsupported reassessment rule action",
+  );
+}
+
+/** Maps a reassessment rule action from Prisma to `@lcsp/contracts/assessment-domain`. */
+export function fromPrismaReassessmentRuleAction(
+  action: PrismaReassessmentRuleAction,
+): ReassessmentRuleAction {
+  return mapEnumValue(
+    PRISMA_REASSESSMENT_RULE_ACTION_TO_CONTRACT,
+    action,
+    "Unsupported Prisma reassessment rule action",
+  );
+}
+
+const SHADOW_OUTCOME_TO_PRISMA = {
+  [SHADOW_OUTCOMES.MATCH]: PrismaShadowOutcome.MATCH,
+  [SHADOW_OUTCOMES.MISMATCH]: PrismaShadowOutcome.MISMATCH,
+  [SHADOW_OUTCOMES.NOT_COMPARABLE]: PrismaShadowOutcome.NOT_COMPARABLE,
+} as const satisfies Record<ShadowOutcome, PrismaShadowOutcome>;
+
+const PRISMA_SHADOW_OUTCOME_TO_CONTRACT = {
+  [PrismaShadowOutcome.MATCH]: SHADOW_OUTCOMES.MATCH,
+  [PrismaShadowOutcome.MISMATCH]: SHADOW_OUTCOMES.MISMATCH,
+  [PrismaShadowOutcome.NOT_COMPARABLE]: SHADOW_OUTCOMES.NOT_COMPARABLE,
+} as const satisfies Record<PrismaShadowOutcome, ShadowOutcome>;
+
+/** Maps a shadow comparison outcome from `@lcsp/contracts/assessment-domain` to Prisma. */
+export function toPrismaShadowOutcome(
+  outcome: ShadowOutcome,
+): PrismaShadowOutcome {
+  return mapEnumValue(
+    SHADOW_OUTCOME_TO_PRISMA,
+    outcome,
+    "Unsupported shadow outcome",
+  );
+}
+
+/** Maps a shadow comparison outcome from Prisma to `@lcsp/contracts/assessment-domain`. */
+export function fromPrismaShadowOutcome(
+  outcome: PrismaShadowOutcome,
+): ShadowOutcome {
+  return mapEnumValue(
+    PRISMA_SHADOW_OUTCOME_TO_CONTRACT,
+    outcome,
+    "Unsupported Prisma shadow outcome",
   );
 }

@@ -12,6 +12,8 @@ export const REASSESSMENT_RULE_ACTIONS = {
   REMOVED_RULE: "REMOVED_RULE",
   REQUIRES_REVIEW: "REQUIRES_REVIEW",
 } as const;
+export type ReassessmentRuleAction =
+  (typeof REASSESSMENT_RULE_ACTIONS)[keyof typeof REASSESSMENT_RULE_ACTIONS];
 
 // Clients can translate these codes without relying on prose or internal database identifiers.
 export const REASSESSMENT_PLAN_REASONS = {
