@@ -185,4 +185,10 @@ export const REASSESSMENT_TRIGGER_MESSAGE_KEYS = {
     "assessment.reassessment.origin.triggers.MANUAL_LEGAL_REASSESSMENT",
   [REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_AND_LEGAL_REASSESSMENT]:
     "assessment.reassessment.origin.triggers.MANUAL_CODE_AND_LEGAL_REASSESSMENT",
+  [REASSESSMENT_TRIGGER_TYPES.MONITORED_CODE_REASSESSMENT]:
+    "assessment.reassessment.origin.triggers.MONITORED_CODE_REASSESSMENT",
+  [REASSESSMENT_TRIGGER_TYPES.MONITORED_LEGAL_REASSESSMENT]:
+    "assessment.reassessment.origin.triggers.MONITORED_LEGAL_REASSESSMENT",
+  [REASSESSMENT_TRIGGER_TYPES.MONITORED_CODE_AND_LEGAL_REASSESSMENT]:
+    "assessment.reassessment.origin.triggers.MONITORED_CODE_AND_LEGAL_REASSESSMENT",
 } as const satisfies Record<string, MessageKey>;

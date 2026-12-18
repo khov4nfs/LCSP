@@ -1160,3 +1160,17 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The shared registration transaction locked the case without checking pending questions before inserting a new row.
 - **Resolution & Invariant**: Check OPEN requests while holding the same case lock as answer processing. The single-request path can still share an existing request. The batch route only replays existing receipts.
 - **Verification**: The API reproducer first returned success for a second question. It now returns conflict until resolution; historical batch replay returns the same request identities without writes.
+
+### [2026-12-18] [API/MONITORING] Preserve claim order after updating a leased batch
+
+- **Context / Symptom**: LCSP-452 PostgreSQL verification observed the correct set of due monitors in the wrong order.
+- **Root Cause**: Ordering inside the locking CTE only determines which rows are selected. PostgreSQL does not carry that order through `UPDATE ? RETURNING`.
+- **Resolution & Invariant**: Carry the original due time through the update, then order the final result explicitly by that time with stable identity tie-breakers. Preserve atomic claiming and `SKIP LOCKED`.
+- **Verification**: The PostgreSQL poll-runner spec failed on the reversed result and passed after the final result ordering was added. It also verifies that concurrent pollers cannot claim the same repository.
+
+### [2026-12-18] [WEB/RUNTIME-QUERY] Share fetch options with cache-only observers
+
+- **Context / Symptom**: A workspace runtime event raised a TanStack Query skip-token warning while the rule picker and active runtime controls were both mounted.
+- **Root Cause**: The picker used the runtime controls' query key with a skip-token query function, replacing the fetch options on a query that still had an active observer.
+- **Resolution & Invariant**: Use the same fetchable query options for all observers of the runtime state. Disable automatic fetching on cache-only consumers so they can read shared state without making a request.
+- **Verification**: The picker test reproduces the warning and the missing runtime refetch, then checks that invalidation triggers one refetch while the picker itself makes none.

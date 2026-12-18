@@ -9,7 +9,9 @@ import { OutboxPublisherService } from "./outbox-publisher.service.js";
 import { OutboxRepository } from "./outbox.repository.js";
 import { RabbitMqClient } from "./rabbitmq.client.js";
 import { LEGAL_DISCOVERY_EMAIL_DELIVERER } from "./legal-discovery-email-deliverer.port.js";
+import { COMPLIANCE_CHANGE_EMAIL_DELIVERER } from "./compliance-change-email-deliverer.port.js";
 import { NOTIFICATION_OUTBOX_DELIVERER } from "./notification-outbox-deliverer.port.js";
+import { ComplianceChangeEmailDeliveryService } from "../../modules/compliance-monitoring/infrastructure/delivery/compliance-change-email-delivery.service.js";
 import { LegalDiscoveryEmailDeliveryService } from "../../modules/legal-discovery/infrastructure/delivery/legal-discovery-email-delivery.service.js";
 import { HumanRequestEmailDeliveryService } from "../../modules/notifications/infrastructure/delivery/human-request-email-delivery.service.js";
 
@@ -58,6 +60,11 @@ import { HumanRequestEmailDeliveryService } from "../../modules/notifications/in
     {
       provide: LEGAL_DISCOVERY_EMAIL_DELIVERER,
       useExisting: LegalDiscoveryEmailDeliveryService,
+    },
+    ComplianceChangeEmailDeliveryService,
+    {
+      provide: COMPLIANCE_CHANGE_EMAIL_DELIVERER,
+      useExisting: ComplianceChangeEmailDeliveryService,
     },
   ],
   exports: [OutboxRepository, RabbitMqClient],

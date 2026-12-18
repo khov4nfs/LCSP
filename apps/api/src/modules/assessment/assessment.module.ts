@@ -42,6 +42,7 @@ import { AssessmentSessionExportController } from "./presentation/http/assessmen
 import { AssessmentAgentLogExportController } from "./presentation/http/assessment-agent-log-export.controller.js";
 import { AssessmentTrackingController } from "./presentation/http/assessment-tracking.controller.js";
 import { InternalAgentStreamController } from "./presentation/http/internal-agent-stream.controller.js";
+import { InternalCodeImpactController } from "./presentation/http/internal-code-impact.controller.js";
 import { PreparationActivityController } from "./presentation/http/preparation-activity.controller.js";
 import { WorkspaceRuntimeEventsController } from "./presentation/http/workspace-runtime-events.controller.js";
 
@@ -97,12 +98,21 @@ import { AssessmentRuleAuditService } from "./application/services/assessment-ru
 import { AssessmentRuntimeAuthority } from "./application/services/assessment-runtime-authority.service.js";
 import { AssessmentRuntimePreparation } from "./application/services/assessment-runtime-preparation.service.js";
 import { RuleSetAdmissionService } from "./application/services/rule-set-admission.service.js";
+import { EvidenceRevalidationService } from "./application/services/evidence-revalidation.service.js";
+import { DecisionTechnicalManifestLoader } from "./application/services/decision-technical-manifest.loader.js";
+import { GraphCodeImpactExpander } from "./application/services/graph-code-impact-expander.service.js";
+import { ReassessmentCodeImpactService } from "./application/services/reassessment-code-impact.service.js";
+import { CodeImpactGraphService } from "./application/services/code-impact-graph.service.js";
+import { CodeImpactArchiveService } from "./application/services/code-impact-archive.service.js";
+import { CODE_IMPACT_EXPANDER } from "./domain/code-impact.js";
 import { ReassessmentConfirmService } from "./application/services/reassessment-confirm.service.js";
 import { ReassessmentDecisionReuseService } from "./application/services/reassessment-decision-reuse.service.js";
 import { ReassessmentLegalImpactService } from "./application/services/reassessment-legal-impact.service.js";
 import { ReassessmentLineageService } from "./application/services/reassessment-lineage.service.js";
 import { ReassessmentOptionsService } from "./application/services/reassessment-options.service.js";
 import { ReassessmentPlanService } from "./application/services/reassessment-plan.service.js";
+import { ReassessmentShadowService } from "./application/services/reassessment-shadow.service.js";
+import { AdminReassessmentShadowController } from "./presentation/http/admin-reassessment-shadow.controller.js";
 import { AssessmentReassessmentController } from "./presentation/http/assessment-reassessment.controller.js";
 import { AssessmentComparisonController } from "./presentation/http/assessment-comparison.controller.js";
 import { AssessmentComparisonService } from "./application/services/assessment-comparison.service.js";
@@ -137,6 +147,8 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentRootCapacityController,
     AdminAssessmentRootCapacityController,
     InternalAgentStreamController,
+    // Worker archive read and result hand-off for the Graphify code impact job (Stage B).
+    InternalCodeImpactController,
     AssessmentRuntimeControlController,
     AdminAssessmentBudgetController,
     AssessmentController,
@@ -154,6 +166,8 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentAgentLogExportController,
     AssessmentTrackingController,
     AdminTrackingController,
+    // Admin read of the shadow gate that decides whether code reuse may leave SHADOW mode.
+    AdminReassessmentShadowController,
   ],
   providers: [
     AssessmentRootCapacityService,
@@ -173,6 +187,16 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     // Preview and confirmation share the same legal projection and reuse eligibility.
     ReassessmentLegalImpactService,
     ReassessmentDecisionReuseService,
+    // SHADOW evaluation of code reuse: records would-reuse rules at confirm, compares them after the real audit.
+    ReassessmentShadowService,
+    EvidenceRevalidationService,
+    // Code impact: behavioural changes are narrowed by a cached Graphify analysis once it is RESOLVED (Stage B).
+    ReassessmentCodeImpactService,
+    DecisionTechnicalManifestLoader,
+    { provide: CODE_IMPACT_EXPANDER, useClass: GraphCodeImpactExpander },
+    // Graph impact cache + worker command, and the worker's analysis-scoped commit archive read.
+    CodeImpactGraphService,
+    CodeImpactArchiveService,
     ReassessmentLineageService,
     ReassessmentOptionsService,
     AssessmentRuntimePreparation,
@@ -250,6 +274,13 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
       provide: ASSESSMENT_BILLING_RETENTION,
       useExisting: PrismaAssessmentBillingRetention,
     },
+  ],
+  // Continuous monitoring proposes and starts reassessments through the same preview and confirm services.
+  // Monitoring requests an existing shadow comparison once its run reaches a terminal state.
+  exports: [
+    ReassessmentPlanService,
+    ReassessmentConfirmService,
+    ReassessmentShadowService,
   ],
 })
 export class AssessmentModule {}

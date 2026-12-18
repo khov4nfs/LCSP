@@ -1,6 +1,5 @@
 "use client";
-import { skipToken, useQuery } from "@tanstack/react-query";
-import type { AssessmentRuntimeControlResult } from "@lcsp/contracts/evidence";
+import { useAssessmentRuntimeControlCache } from "@/lib/api/assessment-runtime-control-queries";
 import { ASSESSMENT_RUNTIME_CONTROL_STATES } from "@lcsp/contracts/evidence";
 import { LoadingText } from "@/components/atoms/loading-text";
 import { PANEL_STATES, PanelState } from "@/components/molecules/panel-state";
@@ -122,13 +121,10 @@ export function RuleAuditPicker({
   onViewProgress?: () => void;
   onOpenTopUpModal?: () => void;
 }) {
-  // A resume the control channel already acknowledged is no longer "paused", so the run card agrees with the header badge.
+  // Share the active controls' cache so an acknowledged resume updates the run card without another request.
   const resumeRequested =
-    // Subscribe to the header's control cache entry without issuing a second request.
-    useQuery<AssessmentRuntimeControlResult>({
-      queryKey: ["assessment-runtime-control", assessmentId],
-      queryFn: skipToken,
-    }).data?.state === ASSESSMENT_RUNTIME_CONTROL_STATES.resumeRequested;
+    useAssessmentRuntimeControlCache(assessmentId)?.state ===
+    ASSESSMENT_RUNTIME_CONTROL_STATES.resumeRequested;
   const effectivelyPaused = paused && !resumeRequested;
   // Start wallet polling/invalidation observation lazily once blocked so unclicked catalog mounts emit zero billing requests.
   const [blockedWalletSnapshot, setBlockedWalletSnapshot] = useState<{

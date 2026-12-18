@@ -10,6 +10,7 @@ const eventPolicy = JSON.parse(
 ) as { retired: string[]; retained: string[] };
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
 import { ASSESSMENT_ROOT_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
+import { COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/compliance-monitoring";
 import { LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/legal-discovery";
 import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
@@ -488,6 +489,9 @@ describe("OutboxRepository", () => {
       );
       expect(interpolated).toContain(
         LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES.newCandidatesEmail,
+      );
+      expect(interpolated).toContain(
+        COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES.changeEmail,
       );
     });
   });

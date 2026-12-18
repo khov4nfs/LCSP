@@ -3,6 +3,8 @@ import { HttpException, HttpStatus } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
+  CODE_REUSE_MODES,
+  COMMIT_RELATIONS,
   REASSESSMENT_ERROR_CODES,
   REASSESSMENT_PLAN_STATUSES,
   REASSESSMENT_SELECTOR_TYPES,
@@ -132,7 +134,11 @@ function harness(
     wallet?: { availableCredits: bigint } | null;
     assertProjection?: () => Promise<void>;
     seed?: () => Promise<void>;
+    /** Records the shadow gate's calls; omitted means the service has no shadow gate (optional dependency). */
+    shadow?: boolean;
     auditAlreadyCommitted?: boolean;
+    storedChangeSet?: unknown;
+    storedAnalysis?: unknown;
   } = {},
 ) {
   const order: string[] = [];
@@ -214,6 +220,18 @@ function harness(
       findUniqueOrThrow: jest.fn(() =>
         Promise.resolve({ repositorySetDigest: `sha256:${"e".repeat(64)}` }),
       ),
+    },
+    repositoryChangeSet: {
+      findUnique: jest.fn((..._a: unknown[]) => {
+        void _a;
+        return Promise.resolve(options.storedChangeSet ?? null);
+      }),
+    },
+    codeImpactAnalysis: {
+      findUnique: jest.fn((..._a: unknown[]) => {
+        void _a;
+        return Promise.resolve(options.storedAnalysis ?? null);
+      }),
     },
   };
   const prisma = {
@@ -332,6 +350,13 @@ function harness(
       await options.seed?.();
     }),
   };
+  const shadow = {
+    recordWouldReuse: jest.fn((..._a: unknown[]) => {
+      void _a;
+      order.push("shadow");
+      return Promise.resolve(0);
+    }),
+  };
   const service = new ReassessmentConfirmService(
     prisma as never,
     assessments as never,
@@ -343,8 +368,10 @@ function harness(
     revisions as never,
     impact as never,
     reuse as never,
+    (options.shadow ? shadow : undefined) as never,
   );
   return {
+    shadow,
     service,
     prisma,
     tx,
@@ -422,6 +449,191 @@ describe("ReassessmentConfirmService plan validation", () => {
     expect(h.tx.reassessmentPlan.updateMany).not.toHaveBeenCalled();
     expect(h.reuse.seed).not.toHaveBeenCalled();
     expect(h.audits.submit).not.toHaveBeenCalled();
+  });
+
+  describe("pinned code change sets", () => {
+    const changeSet = {
+      repositoryKey: "backend",
+      baseCommit: OLD_SHA,
+      targetCommit: NEW_SHA,
+      relation: COMMIT_RELATIONS.AHEAD,
+      mergeBaseCommit: OLD_SHA,
+      addedFiles: [],
+      modifiedFiles: ["docs/a.md"],
+      deletedFiles: [],
+      renamedFiles: [],
+      typeChangedFiles: [],
+      changedRanges: [],
+      unpatchedFiles: [],
+      complete: true,
+      incompleteReasons: [],
+      digest: "sha256:pinned",
+    };
+    const withCode = (complete: boolean) => ({
+      ...payload,
+      executionMode: "INCREMENTAL",
+      legalImpact,
+      codeImpact: {
+        policyRevision: "code-impact-v1",
+        reuseMode: CODE_REUSE_MODES.SHADOW,
+        repositories: [
+          {
+            repositoryKey: "backend",
+            changeSetDigest: "sha256:pinned",
+            complete,
+            classHistogram: { NON_EXECUTABLE: 1 },
+            graphImpactStatus: "NOT_REQUESTED",
+            graphImpactDigest: null,
+          },
+        ],
+        newCapabilitySignals: [],
+        impactDigest: "sha256:impact",
+      },
+    });
+
+    it("rejects a plan whose stored change set is missing before claiming it", async () => {
+      const planPayload = withCode(true);
+      const h = harness({ planPayload, planDigest: digestOf(planPayload) });
+      await expect(
+        confirm(h.service, request({ planDigest: digestOf(planPayload) })),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: {
+          problem: { code: REASSESSMENT_ERROR_CODES.CODE_PROJECTION_CHANGED },
+        },
+      });
+      expect(h.tx.repositoryChangeSet.findUnique).toHaveBeenCalledWith({
+        where: { digest: "sha256:pinned" },
+        select: { digest: true, complete: true, payload: true },
+      });
+      expect(h.tx.reassessmentPlan.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("rejects a plan whose stored change set was modified", async () => {
+      const planPayload = withCode(true);
+      const h = harness({
+        planPayload,
+        planDigest: digestOf(planPayload),
+        storedChangeSet: {
+          digest: "sha256:pinned",
+          complete: true,
+          payload: { ...changeSet, modifiedFiles: [], digest: "sha256:other" },
+        },
+      });
+      await expect(
+        confirm(h.service, request({ planDigest: digestOf(planPayload) })),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: {
+          problem: { code: REASSESSMENT_ERROR_CODES.CODE_PROJECTION_CHANGED },
+        },
+      });
+      expect(h.tx.reassessmentPlan.updateMany).not.toHaveBeenCalled();
+    });
+
+    describe("with a graph-narrowed plan (Stage B)", () => {
+      const pinnedGraph = `sha256:${"9".repeat(64)}`;
+      const withGraph = () => {
+        const base = withCode(true);
+        return {
+          ...base,
+          codeImpact: {
+            ...base.codeImpact,
+            repositories: base.codeImpact.repositories.map((repository) => ({
+              ...repository,
+              graphImpactStatus: "RESOLVED",
+              graphImpactDigest: pinnedGraph,
+            })),
+          },
+        };
+      };
+      const analysis = (resultDigest: string) => ({
+        id: "11111111-1111-4111-8111-111111111111",
+        repositoryKey: "backend",
+        status: "RESOLVED",
+        resultDigest,
+        result: {
+          status: "RESOLVED",
+          affectedFiles: [],
+          unresolvedFiles: [],
+          truncated: false,
+          digest: resultDigest,
+          failureCode: null,
+        },
+      });
+      const stored = {
+        digest: "sha256:pinned",
+        complete: true,
+        payload: changeSet,
+      };
+
+      it("rejects with 409 before claiming the plan when the stored graph digest drifted", async () => {
+        const planPayload = withGraph();
+        const h = harness({
+          planPayload,
+          planDigest: digestOf(planPayload),
+          storedChangeSet: stored,
+          storedAnalysis: analysis(`sha256:${"8".repeat(64)}`),
+        });
+        await expect(
+          confirm(h.service, request({ planDigest: digestOf(planPayload) })),
+        ).rejects.toMatchObject({
+          status: 409,
+          response: {
+            problem: {
+              code: REASSESSMENT_ERROR_CODES.CODE_PROJECTION_CHANGED,
+              status: 409,
+            },
+          },
+        });
+        expect(h.tx.codeImpactAnalysis.findUnique).toHaveBeenCalledWith({
+          where: {
+            ownerId_repositoryKey_baseCommit_targetCommit_changeSetDigest: {
+              ownerId: OWNER,
+              repositoryKey: "backend",
+              baseCommit: OLD_SHA,
+              targetCommit: NEW_SHA,
+              changeSetDigest: "sha256:pinned",
+            },
+          },
+        });
+        expect(h.tx.reassessmentPlan.updateMany).not.toHaveBeenCalled();
+      });
+
+      it("proceeds when the stored graph analysis is the pinned one", async () => {
+        const planPayload = withGraph();
+        const h = harness({
+          planPayload,
+          planDigest: digestOf(planPayload),
+          storedChangeSet: stored,
+          storedAnalysis: analysis(pinnedGraph),
+        });
+        await confirm(
+          h.service,
+          request({ planDigest: digestOf(planPayload) }),
+        );
+        expect(h.tx.reassessmentPlan.updateMany).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it("proceeds with an unchanged stored change set and never demands one for an incomplete set", async () => {
+      for (const [complete, stored] of [
+        [true, { digest: "sha256:pinned", complete: true, payload: changeSet }],
+        [false, null],
+      ] as const) {
+        const planPayload = withCode(complete);
+        const h = harness({
+          planPayload,
+          planDigest: digestOf(planPayload),
+          storedChangeSet: stored,
+        });
+        await confirm(
+          h.service,
+          request({ planDigest: digestOf(planPayload) }),
+        );
+        expect(h.tx.reassessmentPlan.updateMany).toHaveBeenCalledTimes(1);
+      }
+    });
   });
 
   it("hides an unknown or foreign plan behind PLAN_NOT_FOUND", async () => {
@@ -722,6 +934,48 @@ describe("ReassessmentConfirmService audit start", () => {
       legalEvaluationDate: payload.legalEvaluationDate,
       expectedLegalProjectionDigest: legalImpact.legalProjectionDigest,
     });
+  });
+
+  it("records the shadow verdicts of an incremental target after the plan is accepted and before seeding and the audit", async () => {
+    const planPayload = {
+      ...payload,
+      legalImpact,
+      executionMode: "INCREMENTAL",
+    };
+    const h = harness({
+      planPayload,
+      planDigest: digestOf(planPayload),
+      shadow: true,
+    });
+    await confirm(h.service, request({ planDigest: digestOf(planPayload) }));
+    expect(h.shadow.recordWouldReuse).toHaveBeenCalledTimes(1);
+    expect(h.shadow.recordWouldReuse).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerId: OWNER, correlationId: "cid" }),
+    );
+    const shadowAt = h.shadow.recordWouldReuse.mock.invocationCallOrder[0];
+    expect(shadowAt).toBeLessThan(h.reuse.seed.mock.invocationCallOrder[0]);
+    expect(shadowAt).toBeLessThan(h.audits.submit.mock.invocationCallOrder[0]);
+    // The shadow call comes after the target was created and the plan consumed.
+    expect(h.order.indexOf("prepare")).toBeLessThan(h.order.indexOf("shadow"));
+  });
+
+  it("records no shadow verdicts for a full execution", async () => {
+    const h = harness({ shadow: true });
+    await confirm(h.service);
+    expect(h.shadow.recordWouldReuse).not.toHaveBeenCalled();
+    expect(h.reuse.seed).not.toHaveBeenCalled();
+  });
+
+  it("still seeds and submits when no shadow gate is installed", async () => {
+    const planPayload = {
+      ...payload,
+      legalImpact,
+      executionMode: "INCREMENTAL",
+    };
+    const h = harness({ planPayload, planDigest: digestOf(planPayload) });
+    await confirm(h.service, request({ planDigest: digestOf(planPayload) }));
+    expect(h.reuse.seed).toHaveBeenCalledTimes(1);
+    expect(h.audits.submit).toHaveBeenCalledTimes(1);
   });
 
   it("recovers an already-admitted audit if a concurrent replay detects legal drift", async () => {

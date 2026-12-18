@@ -4,6 +4,7 @@ import httpx
 import pytest
 from tools.common.capabilities.platform import repository_snapshot_client
 from tools.common.capabilities.platform.repository_snapshot_client import (
+    CodeImpactArchiveRequest,
     RepositoryArchiveDownload,
     RepositoryArchiveRequest,
     RepositorySnapshotClient,
@@ -327,3 +328,63 @@ def test_download_archive_rejects_ambiguous_root_metadata():
             assert "root metadata" in str(error)
         else:
             raise AssertionError("ambiguous wrapper metadata must be rejected")
+
+
+CODE_IMPACT_ANALYSIS = "11111111-1111-4111-8111-111111111111"
+
+
+def code_impact_response(commit: str) -> MagicMock:
+    response = MagicMock()
+    response.status_code = 200
+    response.content = b"\x1f\x8barchive"
+    response.headers = {
+        "content-type": "application/gzip",
+        "x-repository-archive-root": "acme-repo-abc",
+        "x-repository-archive-root-status": "VERIFIED_WRAPPER",
+        "x-commit-sha": commit,
+    }
+    return response
+
+
+def code_impact_request(side: str = "TARGET", commit: str = "c" * 40) -> CodeImpactArchiveRequest:
+    return CodeImpactArchiveRequest(
+        analysis_id=CODE_IMPACT_ANALYSIS, owner_id="owner-1", side=side, commit_sha=commit,
+        correlation_id="corr-ci",
+    )
+
+
+def test_code_impact_archive_reads_the_analysis_side_with_the_owner_and_worker_key():
+    with patch(
+        "tools.common.capabilities.platform.repository_snapshot_client.httpx.get",
+        return_value=code_impact_response("C" * 40),
+    ) as http_get, patch(
+        "tools.common.capabilities.platform.repository_snapshot_client.httpx.post",
+    ) as http_post:
+        archive = RepositorySnapshotClient("http://api", "worker-key").download_code_impact_archive(
+            code_impact_request()
+        )
+
+    assert archive.content == b"\x1f\x8barchive"
+    assert archive.archive_root == "acme-repo-abc"
+    # No commit or credential is sent: the API resolves both from the analysis row.
+    http_get.assert_called_once_with(
+        f"http://api/internal/code-impact-analyses/{CODE_IMPACT_ANALYSIS}/archive/TARGET",
+        params={"ownerId": "owner-1"},
+        headers={"X-Worker-Api-Key": "worker-key", "X-Correlation-Id": "corr-ci"},
+        timeout=httpx.Timeout(30.0, read=None),
+    )
+    # No hydration ticket exists for a code-impact revision.
+    http_post.assert_not_called()
+
+
+def test_code_impact_archive_rejects_a_different_commit_and_invalid_requests():
+    with patch(
+        "tools.common.capabilities.platform.repository_snapshot_client.httpx.get",
+        return_value=code_impact_response("d" * 40),
+    ):
+        with pytest.raises(RuntimeError, match="commit does not match"):
+            RepositorySnapshotClient("http://api", "k").download_code_impact_archive(code_impact_request())
+    for request in (code_impact_request(side="HEAD"),
+                    CodeImpactArchiveRequest("../x", "owner-1", "BASE", "a" * 40, "c")):
+        with pytest.raises(ValueError):
+            RepositorySnapshotClient("http://api", "k").download_code_impact_archive(request)

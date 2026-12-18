@@ -1,0 +1,57 @@
+{
+  "directed": true,
+  "multigraph": false,
+  "graph": {},
+  "nodes": [
+    {
+      "file_type": "code",
+      "id": "worker_src_jobs_export_ts__export_ts",
+      "label": "export.ts",
+      "source_file": "worker/src/jobs/export.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "worker_src_jobs_export_ts__exportuserdata",
+      "label": "exportUserData()",
+      "source_file": "worker/src/jobs/export.ts",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "app_src_consent_consent_service_ts__consent_service_ts",
+      "label": "consent.service.ts",
+      "source_file": "app/src/consent/consent.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "app_src_consent_consent_service_ts__recordconsent",
+      "label": "recordConsent()",
+      "source_file": "app/src/consent/consent.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "app_src_retention_purge_ts__purge_ts",
+      "label": "purge.ts",
+      "source_file": "app/src/retention/purge.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "app_src_retention_purge_ts__purgeexpired",
+      "label": "purgeExpired()",
+      "source_file": "app/src/retention/purge.ts",
+      "source_location": "L2"
+    }
+  ],
+  "links": [
+    {
+      "source": "worker_src_jobs_export_ts__exportuserdata",
+      "target": "app_src_consent_consent_service_ts__recordconsent",
+      "relation": "calls",
+      "confidence": "EXTRACTED"
+    }
+  ]
+}

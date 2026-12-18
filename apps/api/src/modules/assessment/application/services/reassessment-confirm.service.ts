@@ -32,7 +32,13 @@ import {
   buildOutboxMessageInput,
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
-import { HttpException, HttpStatus, Inject, Injectable } from "@nestjs/common";
+import {
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Optional,
+} from "@nestjs/common";
 import {
   Prisma,
   RepositoryConnectionStatus,
@@ -62,7 +68,10 @@ import {
   AssessmentRuntimePreparation,
   PREPARATION_RESULTS,
 } from "./assessment-runtime-preparation.service.js";
+import { assertPinnedCodeChangeSets } from "./reassessment-code-impact.service.js";
+import { assertPinnedCodeImpactAnalyses } from "./code-impact-graph.service.js";
 import { ReassessmentDecisionReuseService } from "./reassessment-decision-reuse.service.js";
+import { ReassessmentShadowService } from "./reassessment-shadow.service.js";
 import {
   assertReassessmentLineage,
   ReassessmentLegalImpactService,
@@ -104,6 +113,8 @@ export class ReassessmentConfirmService {
     private readonly revisions: RepositoryRevisionResolver,
     private readonly impact: ReassessmentLegalImpactService,
     private readonly reuse: ReassessmentDecisionReuseService,
+    // Optional so a deployment (or test) without the shadow gate still confirms and seeds exactly as before.
+    @Optional() private readonly shadow?: ReassessmentShadowService,
   ) {}
 
   /**
@@ -113,7 +124,8 @@ export class ReassessmentConfirmService {
    * - Only the base owner holding an unexpired, unaltered plan may confirm; the plan's commits are used as-is and
    *   never re-resolved to a newer HEAD. Every commit must still exist and the repository must still be reachable.
    * - Unmapped and review-blocked rules must be acknowledged by ID. At least one rule must remain executable.
-   * - A legal plan must have the same projection at creation and audit submission.
+   * - A legal plan must have the same projection at creation and audit submission; a plan with code impact must still
+   *   find the exact stored change sets it pinned.
    * - A plan is consumed once. The same idempotency key and plan replays the earlier result and resumes an
    *   unstarted audit; the same key with another plan, or a consumed plan under another key, is a conflict.
    * - The new assessment gets its own repository connections (same credential) and snapshots; base rows are never changed.
@@ -124,7 +136,8 @@ export class ReassessmentConfirmService {
    * 4. Revalidate eligible decisions, submit the frozen scope with a deterministic key and record the outcome.
    * Failure cases:
    * - REASSESSMENT_PLAN_NOT_FOUND (404), PLAN_DIGEST_MISMATCH/PLAN_EXPIRED/IDEMPOTENCY_CONFLICT (409),
-   *   UNMAPPED_RULES_NOT_ACKNOWLEDGED (422), REPOSITORY_ACCESS_LOST (409), REVISION_NOT_RESOLVABLE (422),
+   *   UNMAPPED_RULES_NOT_ACKNOWLEDGED (422), REPOSITORY_ACCESS_LOST (409), CODE_PROJECTION_CHANGED (409),
+   *   REVISION_NOT_RESOLVABLE (422),
    *   RULE_SET_NOT_ADMITTED (422), PAYMENT_REQUIRED (402). A failed transaction leaves the plan open.
    * - A non-retryable audit-submit failure marks the lineage FAILED; a transient one keeps READY_FOR_AUDIT for replay.
    * Side effects:
@@ -380,15 +393,19 @@ export class ReassessmentConfirmService {
    * so a partially created reassessment can never exist.
    * Business rules:
    * - The plan is consumed by an atomic open-to-consumed claim; losing that claim means another confirm won.
+   * - A plan with code impact is valid only while every complete change set it pinned is still the stored row, and
+   *   every concluded graph analysis it pinned still has the pinned status and result digest.
    * - The Rule Set is pinned through the shared admission policy for the plan's purpose.
    * - Connections are cloned from the base's active, owner-held connections; snapshots carry the plan's commits.
    * - Repository pins reuse the existing immutable-set rules by activating through the runtime preparation service.
    * Execution flow:
-   * 1. Lock the owner-scoped base and the reviewed legal projection, claim the plan and check billing.
+   * 1. Lock the owner-scoped base and the reviewed legal projection, re-read the pinned code change sets and graph
+   *    analyses, claim the plan and check billing.
    * 2. Create the assessment, runtime state, case with Rule Set pin, and PREPARING lifecycle.
    * 3. Clone connections, create snapshots, record lineage, pin map and re-confirmation hints, then pin and activate.
    * 4. Mark lineage READY_FOR_AUDIT with the target repository digest; write audit and outbox events.
    * Failure cases:
+   * - REASSESSMENT_CODE_PROJECTION_CHANGED (409) when a pinned change set or graph analysis is missing or differs.
    * - Any rejection rolls back everything including the plan claim; returns null when the plan was already claimed.
    * Side effects:
    * - Inserts rows described above; never updates or deletes base assessment rows.
@@ -415,6 +432,17 @@ export class ReassessmentConfirmService {
         correlationId: input.correlationId,
       });
     }
+    // The code verdicts are only valid for the exact stored comparisons the plan pinned (D5).
+    await assertPinnedCodeChangeSets(tx, {
+      payload,
+      correlationId: input.correlationId,
+    });
+    // Graph-narrowed verdicts are only valid for the exact stored graph result the plan pinned (Stage B).
+    await assertPinnedCodeImpactAnalyses(tx, {
+      payload,
+      ownerId: input.ownerId,
+      correlationId: input.correlationId,
+    });
     const claimed = await tx.reassessmentPlan.updateMany({
       where: {
         id: planId,
@@ -760,7 +788,8 @@ export class ReassessmentConfirmService {
    *   any other failure ends this reassessment as FAILED and the customer retries as a new reassessment.
    * Execution flow:
    * 1. Return finished outcomes; otherwise build the submit body from plan and target pins.
-   * 2. Seed eligible incremental decisions before the ordinary audit request can start.
+   * 2. In SHADOW mode record the rules code reuse would have carried (best effort, nothing seeded), then seed eligible
+   *    incremental decisions before the ordinary audit request can start.
    * 3. Submit with the frozen legal projection and record AUDIT_SUBMITTED or FAILED.
    * Failure cases:
    * - Transient problems are rethrown; permanent ones are recorded with their problem code.
@@ -830,6 +859,8 @@ export class ReassessmentConfirmService {
     };
     try {
       if (payload.executionMode === REASSESSMENT_EXECUTION_MODES.INCREMENTAL) {
+        // SHADOW only: remember what code reuse would have carried. It seeds nothing, so Root runs every rule.
+        await this.shadow?.recordWouldReuse({ reassessmentId, ...input });
         await this.reuse.seed({ reassessmentId, ...input });
       }
       // Persist the frozen legal day and guard any reviewed legal projection within audit admission.

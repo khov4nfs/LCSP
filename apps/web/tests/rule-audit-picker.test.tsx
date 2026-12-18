@@ -1,3 +1,5 @@
+import { ASSESSMENT_RUNTIME_CONTROL_STATES } from "@lcsp/contracts/evidence";
+import { useAssessmentRuntimeControl } from "../src/lib/api/assessment-runtime-control-queries.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -36,6 +38,66 @@ const request = JSON.parse(
   ),
 );
 setAppLocale("en");
+
+// The picker and the active runtime controls share one query when the workspace receives an SSE update.
+test("invalidating runtime controls still fetches when the rule picker observes their cache", async () => {
+  const assessmentId = catalog.assessmentId as string;
+  const queryKey = ["assessment-runtime-control", assessmentId];
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  const runtimePath = `/api/assessments/${assessmentId}/runtime/control`;
+  const installed = installFetch({
+    [`GET ${runtimePath}`]: {
+      state: ASSESSMENT_RUNTIME_CONTROL_STATES.running,
+      targetRunId: assessmentId,
+      requestId: null,
+    },
+    [`GET /api/assessments/${assessmentId}/rules`]: catalog,
+    [`GET /api/assessments/${assessmentId}/discovery-runs/latest`]: {
+      available: false,
+      run: null,
+      runs: [],
+    },
+  });
+  const runtimeRequests = () =>
+    installed.calls.filter(({ url }) => url === runtimePath).length;
+
+  function ActiveRuntimeControls() {
+    useAssessmentRuntimeControl(assessmentId);
+    return null;
+  }
+
+  try {
+    render(
+      <QueryClientProvider client={client}>
+        <ActiveRuntimeControls />
+      </QueryClientProvider>,
+    );
+    await settle();
+    assert.equal(runtimeRequests(), 1);
+
+    render(
+      <QueryClientProvider client={client}>
+        <RuleAuditPicker assessmentId={assessmentId} />
+      </QueryClientProvider>,
+    );
+    await settle();
+    assert.equal(runtimeRequests(), 1, "The picker only observes the cache");
+
+    await act(async () => {
+      await client.invalidateQueries({ queryKey });
+    });
+    assert.equal(
+      runtimeRequests(),
+      2,
+      "The active control query refetches once",
+    );
+    assert.equal(client.getQueryState(queryKey)?.status, "success");
+  } finally {
+    installed.restore();
+  }
+});
 
 for (const [locale, forceFresh] of [
   ["en", false],

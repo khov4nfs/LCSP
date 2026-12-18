@@ -5,9 +5,7 @@ import type {
   AgentExecutionState,
   AssessmentLifecycleState,
 } from "@lcsp/contracts/assessment";
-import type {
-  AssessmentDetail,
-} from "@lcsp/contracts/assessment-domain";
+import type { AssessmentDetail } from "@lcsp/contracts/assessment-domain";
 import type { AssessmentRuntimeControlResult } from "@lcsp/contracts/evidence";
 import type { CustomerAssessmentState } from "../../features/assessment-runtime/config/customer-assessment-states";
 import type { WorkspaceRuntimeConnectionState } from "../../features/workspace/types/workspace-runtime.types";
@@ -27,6 +25,64 @@ export type UseAssessmentRuntimeControlOptions = {
   targetRunId?: string | null;
   connectionState?: WorkspaceRuntimeConnectionState | null;
 };
+
+/**
+ * Business purpose:
+ * Share one fetchable cache entry for each assessment's runtime control state.
+ *
+ * Business rules:
+ * - All observers for the assessment use the same fetch function, including observers that disable automatic fetching.
+ *
+ * Execution flow:
+ * 1. Bind the assessment ID to the runtime control cache key and read operation.
+ *
+ * Failure cases:
+ * - Authentication and runtime read failures propagate through the shared API client if the query fetches.
+ *
+ * Side effects:
+ * - Defines query options without fetching until TanStack Query executes the function.
+ */
+function runtimeControlQueryOptions(assessmentId: string) {
+  return {
+    queryKey: ["assessment-runtime-control", assessmentId] as const,
+    /**
+     * Business purpose: Refresh the authoritative control state for one assessment.
+     * Business rules:
+     * - Both observers use the same assessment-scoped control endpoint.
+     * Execution flow:
+     * 1. Read the assessment's runtime controls through the shared API client.
+     * Failure cases:
+     * - Access and upstream errors propagate to the query.
+     * Side effects:
+     * - Sends an authenticated GET request when an active observer fetches.
+     */
+    queryFn: () => assessmentRuntimeControl(assessmentId, "control"),
+  };
+}
+
+/**
+ * Business purpose:
+ * Let the rule picker reflect runtime control updates shared by the assessment workspace.
+ *
+ * Business rules:
+ * - The picker observes cached state without initiating requests on its own.
+ * - Both observers retain a real query function so workspace invalidation can refetch the active controls.
+ *
+ * Execution flow:
+ * 1. Subscribe to the shared assessment control query with automatic fetching disabled.
+ *
+ * Failure cases:
+ * - An empty cache provides no runtime state until the active controls fetch it.
+ *
+ * Side effects:
+ * - Subscribes to cache changes; refetching remains owned by the active controls.
+ */
+export function useAssessmentRuntimeControlCache(assessmentId: string) {
+  return useQuery({
+    ...runtimeControlQueryOptions(assessmentId),
+    enabled: false,
+  }).data;
+}
 
 /**
  * Business purpose:
@@ -64,7 +120,8 @@ export function useAssessmentRuntimeControl(
   options?: UseAssessmentRuntimeControlOptions,
 ) {
   const client = useQueryClient();
-  const queryKey = ["assessment-runtime-control", assessmentId];
+  const queryOptions = runtimeControlQueryOptions(assessmentId);
+  const { queryKey } = queryOptions;
 
   const beginRequest = async (targetRunId: string | undefined) => {
     const previousTargetRunId =
@@ -102,8 +159,7 @@ export function useAssessmentRuntimeControl(
   });
 
   const control = useQuery({
-    queryKey,
-    queryFn: () => assessmentRuntimeControl(assessmentId, "control"),
+    ...queryOptions,
     /**
      * Business purpose:
      * Dynamically compute the runtime control polling schedule based on live query data, caller options, and connectivity.

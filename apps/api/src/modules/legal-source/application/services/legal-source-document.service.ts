@@ -156,6 +156,41 @@ export class LegalSourceDocumentService {
   ) {}
 
   /**
+   * Business purpose: Read publication metadata for document references in a pinned legal plan.
+   * Business rules:
+   * - Resolve only requested document identities inside the supplied Legal Source Version.
+   * Execution flow:
+   * 1. Load the matching documents and their recorded provenance.
+   * 2. Return the known publication number and effective day.
+   * Failure cases:
+   * - A missing document is absent from the result. Unrecorded metadata remains null.
+   * Side effects:
+   * - Read-only. No document content, origin URL or ingestion metadata is returned.
+   */
+  async readDocumentFacts(legalSourceVersionId: string, documentIds: string[]) {
+    const rows = await this.prisma.legalSourceDocument.findMany({
+      where: { legalSourceVersionId, documentId: { in: documentIds } },
+      select: { documentId: true, provenance: true, effectiveDate: true },
+    });
+    return new Map(
+      rows.map((row) => {
+        const number = readDocumentProvenance(row.provenance).documentNumber;
+        return [
+          row.documentId,
+          {
+            documentNumberRef:
+              typeof number === "string" && number.trim()
+                ? number.trim()
+                : null,
+            effectiveDate:
+              row.effectiveDate?.toISOString().slice(0, 10) ?? null,
+          },
+        ] as const;
+      }),
+    );
+  }
+
+  /**
    * Business purpose: Snapshot an uploaded legal document into a draft legal-source version.
    *
    * Business rules:

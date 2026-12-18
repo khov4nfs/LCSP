@@ -21,6 +21,7 @@ import { GitHubIntegrationModule } from "./modules/github-integration/github-int
 import { HealthModule } from "./modules/health/health.module.js";
 import { ComplianceRuleSetModule } from "./modules/compliance-rule-set/compliance-rule-set.module.js";
 import { LegalRuleCatalogModule } from "./modules/legal-rule-catalog/legal-rule-catalog.module.js";
+import { ComplianceMonitoringModule } from "./modules/compliance-monitoring/compliance-monitoring.module.js";
 import { LegalDiscoveryModule } from "./modules/legal-discovery/legal-discovery.module.js";
 import { LegalSourceModule } from "./modules/legal-source/legal-source.module.js";
 import { NotificationsModule } from "./modules/notifications/notifications.module.js";
@@ -116,6 +117,7 @@ function findUpwards(
     LegalRuleCatalogModule,
     LegalSourceModule,
     LegalDiscoveryModule,
+    ComplianceMonitoringModule,
     NotificationsModule,
     HealthModule,
   ],

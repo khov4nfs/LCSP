@@ -1,0 +1,42 @@
+{
+  "id": "dynamic-dispatch-unresolved-marker",
+  "description": "The extractor marked the changed route handler as having unresolved dynamic dispatch.",
+  "changedFiles": [
+    {
+      "path": "src/routes/admin.ts",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          2,
+          3
+        ]
+      ],
+      "oldRanges": [
+        [
+          2,
+          3
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "status": "UNRESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/logger.ts"
+      },
+      {
+        "path": "src/middleware/audit-logging.ts"
+      },
+      {
+        "path": "src/routes/admin.ts"
+      }
+    ],
+    "unresolvedFiles": [
+      {
+        "path": "src/routes/admin.ts"
+      }
+    ],
+    "truncated": false
+  }
+}

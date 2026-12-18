@@ -1,0 +1,32 @@
+{
+  "id": "unrelated-module",
+  "description": "Only the billing module changes; nothing else is reachable from it.",
+  "changedFiles": [
+    {
+      "path": "src/billing/invoice.ts",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          2,
+          1
+        ]
+      ],
+      "oldRanges": [
+        [
+          2,
+          1
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "status": "RESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/billing/invoice.ts"
+      }
+    ],
+    "unresolvedFiles": [],
+    "truncated": false
+  }
+}

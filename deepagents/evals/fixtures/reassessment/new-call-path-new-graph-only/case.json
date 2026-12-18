@@ -1,0 +1,48 @@
+{
+  "id": "new-call-path-new-graph-only",
+  "description": "The retention job starts calling the audit middleware. The call exists only in the new graph; an old-graph-only analysis would miss the middleware and the logger.",
+  "notes": "Old graph alone: the middleware and the logger are not affected.",
+  "changedFiles": [
+    {
+      "path": "src/jobs/retention-job.ts",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          2,
+          4
+        ]
+      ],
+      "oldRanges": [
+        [
+          2,
+          3
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "status": "RESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/jobs/retention-job.ts"
+      },
+      {
+        "path": "src/logger.ts"
+      },
+      {
+        "path": "src/main.ts"
+      },
+      {
+        "path": "src/middleware/audit-logging.ts"
+      },
+      {
+        "path": "src/retention/purge.ts"
+      },
+      {
+        "path": "src/store.ts"
+      }
+    ],
+    "unresolvedFiles": [],
+    "truncated": false
+  }
+}

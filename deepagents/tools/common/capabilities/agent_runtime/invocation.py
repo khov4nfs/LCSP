@@ -45,6 +45,12 @@ AGENT_INVOCATION_BOUNDARIES: tuple[AgentInvocationBoundary, ...] = (
         "cron.legal-discovery.run.v1",
     ),
     AgentInvocationBoundary(
+        "code_impact_graph_requested",
+        "tools.common.code_impact.boundary:CodeImpactGraphBoundary",
+        "assessment.code-impact-graph",
+        "command.assessment.code-impact-graph.v1",
+    ),
+    AgentInvocationBoundary(
         "assessment_root_requested",
         "assessment_root.boundary:AssessmentRootBoundary",
         "assessment.root-run",

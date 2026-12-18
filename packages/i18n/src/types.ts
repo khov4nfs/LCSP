@@ -6221,6 +6221,9 @@ export type AssessmentMessages = {
         MANUAL_CODE_REASSESSMENT: string;
         MANUAL_LEGAL_REASSESSMENT: string;
         MANUAL_CODE_AND_LEGAL_REASSESSMENT: string;
+        MONITORED_CODE_REASSESSMENT: string;
+        MONITORED_LEGAL_REASSESSMENT: string;
+        MONITORED_CODE_AND_LEGAL_REASSESSMENT: string;
       };
     };
     result: { failedTitle: string; failedBody: string };

@@ -1,3 +1,4 @@
+import type { CodeReuseMode } from "@lcsp/contracts/assessment-domain";
 import type { ModelUsageDebitMode } from "@lcsp/contracts/billing";
 
 export interface DatabaseConfig {
@@ -86,6 +87,26 @@ interface LegalDiscoveryJobConfig {
   intervalMs: number;
 }
 
+/**
+ * Continuous compliance monitoring. `enabled` gates only the background runners (polling, legal checks);
+ * the subscription API stays available regardless.
+ */
+export interface ComplianceMonitoringConfig {
+  /** Per-instance webhook requests allowed per minute and monitor/source pair. */
+  webhookRateLimit?: number;
+  /** The polling fallback interval for published legal changes. */
+  legalSweepIntervalMs?: number;
+  enabled: boolean;
+  /** Per-repository branch-head poll interval. */
+  pollIntervalMs: number;
+  /** Quiet window before a burst of changes becomes one ready event. */
+  settleMs: number;
+  /** Repositories claimed per poll tick. */
+  batchSize: number;
+  /** Consecutive failures that open the monitor's circuit breaker (resume is a customer action). */
+  failureThreshold: number;
+}
+
 /** Automated legal discovery schedule. Off by default; each job has its own switch and interval. */
 export interface LegalDiscoveryConfig {
   enabled: boolean;
@@ -115,6 +136,16 @@ export interface BillingConfig {
  */
 export interface ModelUsageDebitConfig {
   mode: ModelUsageDebitMode;
+}
+
+/**
+ * Reassessment code-impact rollout (D8).
+ * Rationale: OFF never analyses code changes, SHADOW records per-rule code verdicts without counting code reuse,
+ * ENFORCED lets the verdicts gate reuse. The content cap bounds provider reads per plan; files beyond it stay UNKNOWN.
+ */
+export interface ReassessmentConfig {
+  codeReuseMode: CodeReuseMode;
+  codeImpactMaxContentFiles: number;
 }
 
 /**
@@ -170,7 +201,9 @@ export interface AppConfig {
   orchestration: OrchestrationConfig;
   billing: BillingConfig;
   legalDiscovery: LegalDiscoveryConfig;
+  complianceMonitoring: ComplianceMonitoringConfig;
   modelUsageDebit: ModelUsageDebitConfig;
+  reassessment: ReassessmentConfig;
   mfa: MfaConfig;
   storage: StorageConfig;
 }

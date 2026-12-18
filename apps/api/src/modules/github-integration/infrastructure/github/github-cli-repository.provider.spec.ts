@@ -9,8 +9,10 @@ import {
   GITHUB_CREDENTIAL_ERROR_CODES,
 } from "@lcsp/contracts/github-integration";
 
+import { ProviderCompareFailure } from "../../application/ports/github-repository-provider.port.js";
 import { CredentialLease } from "../../application/security/credential-lease.js";
 import {
+  GitHubCliProviderError,
   GitHubCliRepositoryProvider,
   type GitHubCliProcessOptions,
   type GitHubCliProcessRunner,
@@ -348,6 +350,284 @@ describe("GitHubCliRepositoryProvider validation and limits", () => {
       category: GITHUB_CREDENTIAL_ERROR_CODES.providerTimeout,
     });
   });
+});
+
+describe("GitHubCliRepositoryProvider compareCommits", () => {
+  const baseSha = "a".repeat(40);
+  const headSha = "b".repeat(40);
+
+  function comparePayload(overrides: Record<string, unknown> = {}) {
+    return {
+      status: "ahead",
+      total_commits: 2,
+      merge_base_commit: { sha: baseSha.toUpperCase() },
+      files: [
+        {
+          filename: "src/a.ts",
+          status: "modified",
+          additions: 3,
+          deletions: 1,
+          changes: 4,
+          patch: "@@ -1 +1,3 @@\n-a\n+b\n+c\n+d",
+          sha: "c".repeat(40),
+          blob_url: "must-not-cross",
+        },
+        {
+          filename: "src/new-name.ts",
+          previous_filename: "src/old-name.ts",
+          status: "renamed",
+          additions: 0,
+          deletions: 0,
+          changes: 0,
+        },
+      ],
+      ...overrides,
+    };
+  }
+
+  function providerReplying(
+    respond: (child: FakeChild) => void,
+    observed: ObservedSpawn[] = [],
+  ) {
+    return new GitHubCliRepositoryProvider(
+      options(),
+      runnerWith(respond, observed),
+    );
+  }
+
+  it("requests the paginated compare endpoint and maps the answer", async () => {
+    const observed: ObservedSpawn[] = [];
+    const provider = providerReplying((child) => {
+      child.stdout.end(JSON.stringify(comparePayload()));
+      child.emit("close", 0);
+    }, observed);
+
+    const result = await provider.compareCommits(
+      lease(MANAGER_A_SECRET),
+      "acme/repository",
+      baseSha,
+      headSha,
+      { page: 2, perPage: 100 },
+    );
+
+    expect(observed[0].args).toContain(
+      `repos/acme/repository/compare/${baseSha}...${headSha}?per_page=100&page=2`,
+    );
+    expect(observed[0].args).not.toContain(MANAGER_A_SECRET);
+    expect(result).toEqual({
+      status: "ahead",
+      mergeBaseSha: baseSha,
+      totalCommits: 2,
+      files: [
+        {
+          filename: "src/a.ts",
+          status: "modified",
+          additions: 3,
+          deletions: 1,
+          changes: 4,
+          patch: "@@ -1 +1,3 @@\n-a\n+b\n+c\n+d",
+          sha: "c".repeat(40),
+        },
+        {
+          filename: "src/new-name.ts",
+          previousFilename: "src/old-name.ts",
+          status: "renamed",
+          additions: 0,
+          deletions: 0,
+          changes: 0,
+        },
+      ],
+    });
+  });
+
+  it.each(["identical", "behind", "diverged"])(
+    "maps status %s",
+    async (status) => {
+      const provider = providerReplying((child) => {
+        child.stdout.end(
+          JSON.stringify(
+            comparePayload({ status, files: [], merge_base_commit: null }),
+          ),
+        );
+        child.emit("close", 0);
+      });
+      await expect(
+        provider.compareCommits(
+          lease(MANAGER_A_SECRET),
+          "acme/repository",
+          baseSha,
+          headSha,
+          {
+            page: 1,
+            perPage: 100,
+          },
+        ),
+      ).resolves.toMatchObject({ status, mergeBaseSha: null, files: [] });
+    },
+  );
+
+  it.each([
+    ["HTTP 404 Not Found"],
+    ["HTTP 422 Unprocessable Entity: No common ancestor"],
+  ])("maps %s to a typed compare failure", async (stderr) => {
+    const provider = providerReplying((child) => {
+      child.stderr.end(stderr);
+      child.emit("close", 1);
+    });
+    await expect(
+      provider.compareCommits(
+        lease(MANAGER_A_SECRET),
+        "acme/repository",
+        baseSha,
+        headSha,
+        {
+          page: 1,
+          perPage: 100,
+        },
+      ),
+    ).rejects.toBeInstanceOf(ProviderCompareFailure);
+  });
+
+  it.each([
+    [
+      "a malformed answer",
+      (child: FakeChild) => {
+        child.stdout.end(
+          JSON.stringify(comparePayload({ status: "sideways" })),
+        );
+        child.emit("close", 0);
+      },
+    ],
+    [
+      "invalid JSON",
+      (child: FakeChild) => {
+        child.stdout.end("<html>bad gateway</html>");
+        child.emit("close", 0);
+      },
+    ],
+    [
+      "HTTP 502 Bad Gateway",
+      (child: FakeChild) => {
+        child.stderr.end("gh: Bad Gateway (HTTP 502)");
+        child.emit("close", 1);
+      },
+    ],
+    [
+      "HTTP 503 Service Unavailable",
+      (child: FakeChild) => {
+        child.stderr.end("HTTP 503 Service Unavailable");
+        child.emit("close", 1);
+      },
+    ],
+    [
+      "a network error",
+      (child: FakeChild) => {
+        child.stderr.end(
+          "Post https://api.github.com: dial tcp: connection reset by peer",
+        );
+        child.emit("close", 1);
+      },
+    ],
+    [
+      "a spawn error",
+      (child: FakeChild) => {
+        child.emit("error", new Error("spawn failed"));
+      },
+    ],
+  ])(
+    "rethrows %s as a retryable provider error, not a compare failure",
+    async (_name, respond) => {
+      const provider = providerReplying(respond);
+      let failure: unknown;
+      try {
+        await provider.compareCommits(
+          lease(MANAGER_A_SECRET),
+          "acme/repository",
+          baseSha,
+          headSha,
+          { page: 1, perPage: 100 },
+        );
+      } catch (error: unknown) {
+        failure = error;
+      }
+      expect(failure).toBeInstanceOf(GitHubCliProviderError);
+      expect(failure).not.toBeInstanceOf(ProviderCompareFailure);
+    },
+  );
+
+  it.each([
+    [
+      "HTTP 429 rate limit exceeded",
+      GITHUB_CREDENTIAL_ERROR_CODES.providerRateLimited,
+    ],
+    [
+      "HTTP 401 bad credentials",
+      GITHUB_CREDENTIAL_ERROR_CODES.credentialInvalid,
+    ],
+    [
+      "HTTP 403 forbidden",
+      GITHUB_CREDENTIAL_ERROR_CODES.repositoryAccessDenied,
+    ],
+  ])("keeps provider category for %s", async (stderr, category) => {
+    const provider = providerReplying((child) => {
+      child.stderr.end(stderr);
+      child.emit("close", 1);
+    });
+    await expect(
+      provider.compareCommits(
+        lease(MANAGER_A_SECRET),
+        "acme/repository",
+        baseSha,
+        headSha,
+        {
+          page: 1,
+          perPage: 100,
+        },
+      ),
+    ).rejects.toMatchObject({ category });
+  });
+
+  it("keeps the timeout category", async () => {
+    const provider = new GitHubCliRepositoryProvider(
+      options({ discoveryTimeoutMs: 10 }),
+      runnerWith(() => undefined),
+    );
+    await expect(
+      provider.compareCommits(
+        lease(MANAGER_A_SECRET),
+        "acme/repository",
+        baseSha,
+        headSha,
+        {
+          page: 1,
+          perPage: 100,
+        },
+      ),
+    ).rejects.toMatchObject({
+      category: GITHUB_CREDENTIAL_ERROR_CODES.providerTimeout,
+    });
+  });
+
+  it.each([
+    ["other/repository", baseSha, headSha, 1, 100],
+    ["acme/repository", "main", headSha, 1, 100],
+    ["acme/repository", baseSha, "x;y", 1, 100],
+    ["acme/repository", baseSha, headSha, 0, 100],
+    ["acme/repository", baseSha, headSha, 1, 101],
+  ])(
+    "rejects unsafe compare input without spawning",
+    async (repo, base, head, pageNumber, perPage) => {
+      const runner = jest.fn() as unknown as GitHubCliProcessRunner;
+      const provider = new GitHubCliRepositoryProvider(options(), runner);
+      await expect(
+        provider.compareCommits(lease(MANAGER_A_SECRET), repo, base, head, {
+          page: pageNumber,
+          perPage,
+        }),
+      ).rejects.toBeInstanceOf(Error);
+      expect(runner).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("GitHubCliRepositoryProvider archive boundary", () => {

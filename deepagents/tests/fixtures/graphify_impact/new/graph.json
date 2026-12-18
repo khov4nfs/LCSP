@@ -1,0 +1,208 @@
+{
+  "links": [
+    {
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "source": "cli_main",
+      "target": "api_handle"
+    },
+    {
+      "confidence": "EXTRACTED",
+      "relation": "indirect_call",
+      "source": "loader_load",
+      "target": "plugin_run"
+    },
+    {
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "source": "service_compute",
+      "target": "util_fmt"
+    },
+    {
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "source": "service_helper",
+      "target": "util_fmt"
+    },
+    {
+      "confidence": "EXTRACTED",
+      "relation": "imports_from",
+      "source": "consumer_py",
+      "target": "service_py"
+    },
+    {
+      "confidence": "EXTRACTED",
+      "relation": "contains",
+      "source": "api_py",
+      "target": "api_handle"
+    },
+    {
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "source": "api_handle",
+      "target": "service_compute"
+    },
+    {
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "source": "service_compute",
+      "target": "newdep_fresh"
+    }
+  ],
+  "nodes": [
+    {
+      "file_type": "code",
+      "id": "added_py",
+      "label": "added.py",
+      "source_file": "app/added.py",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "api_handle",
+      "label": "handle()",
+      "source_file": "app/api.py",
+      "source_location": "L10"
+    },
+    {
+      "file_type": "code",
+      "id": "api_py",
+      "label": "api.py",
+      "source_file": "app/api.py",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "cli_main",
+      "label": "main()",
+      "source_file": "app/cli.py",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "cli_py",
+      "label": "cli.py",
+      "source_file": "app/cli.py",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "consumer_py",
+      "label": "consumer.py",
+      "source_file": "app/consumer.py",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "consumer_run",
+      "label": "run_report()",
+      "source_file": "app/consumer.py",
+      "source_location": "L6"
+    },
+    {
+      "file_type": "code",
+      "id": "legacy_audit",
+      "label": "legacy_audit()",
+      "source_file": "app/legacy.py",
+      "source_location": "L4"
+    },
+    {
+      "file_type": "code",
+      "id": "legacy_py",
+      "label": "legacy.py",
+      "source_file": "app/legacy.py",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "loader_load",
+      "label": "load()",
+      "source_file": "app/loader.py",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "loader_py",
+      "label": "loader.py",
+      "source_file": "app/loader.py",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "lonely_fn",
+      "label": "lonely()",
+      "source_file": "app/unrelated.py",
+      "source_location": "L3"
+    },
+    {
+      "file_type": "code",
+      "id": "lonely_py",
+      "label": "unrelated.py",
+      "source_file": "app/unrelated.py",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "newdep_fresh",
+      "label": "fresh()",
+      "source_file": "app/newdep.py",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "newdep_py",
+      "label": "newdep.py",
+      "source_file": "app/newdep.py",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "plugin_py",
+      "label": "plugin.py",
+      "source_file": "app/plugin.py",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "plugin_run",
+      "label": "plugin_run()",
+      "source_file": "app/plugin.py",
+      "source_location": "L3"
+    },
+    {
+      "file_type": "code",
+      "id": "service_compute",
+      "label": "compute()",
+      "source_file": "app/service.py",
+      "source_location": "L5"
+    },
+    {
+      "file_type": "code",
+      "id": "service_helper",
+      "label": "helper()",
+      "source_file": "app/service.py",
+      "source_location": "L34"
+    },
+    {
+      "file_type": "code",
+      "id": "service_py",
+      "label": "service.py",
+      "source_file": "app/service.py",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "util_fmt",
+      "label": "fmt()",
+      "source_file": "app/util.py",
+      "source_location": "L3"
+    },
+    {
+      "file_type": "code",
+      "id": "util_py",
+      "label": "util.py",
+      "source_file": "app/util.py",
+      "source_location": "L1"
+    }
+  ]
+}

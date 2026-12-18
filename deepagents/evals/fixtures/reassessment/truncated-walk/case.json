@@ -1,0 +1,36 @@
+{
+  "id": "truncated-walk",
+  "description": "A seven-step call chain is walked with a depth bound of 3; the walk is cut short, so the analysis is unresolved.",
+  "notes": "The affected files are only a lower bound when the walk is truncated; the unresolved status is what keeps every rule from being reused.",
+  "changedFiles": [
+    {
+      "path": "src/chain/c1.ts",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          2,
+          1
+        ]
+      ],
+      "oldRanges": [
+        [
+          2,
+          1
+        ]
+      ]
+    }
+  ],
+  "options": {
+    "depth": 3
+  },
+  "expected": {
+    "status": "UNRESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/chain/c1.ts"
+      }
+    ],
+    "unresolvedFiles": [],
+    "truncated": true
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "id": "rename-identical",
+  "row": "Only line positions change",
+  "description": "The consent service file is renamed with identical bytes. The cited excerpt is found under its new path, so the rule is re-bound to the new path and reused; the untouched logging rule is carried.",
+  "repositories": [
+    {
+      "key": "app",
+      "base": {
+        "files": {
+          "src/consent/consent.service.ts": "export function recordConsent(userId: string, purpose: string) {\n  if (!userId) {\n    throw new Error(\"user required\");\n  }\n  return store.save({ userId, purpose, grantedAt: Date.now() });\n}\n\nexport const CONSENT_VERSION = 3;",
+          "src/middleware/audit-logging.ts": "import { logger } from \"../logger\";\nexport function auditLogging(req: Request, next: Handler) {\n  logger.info(\"request\", { path: req.path });\n  return next(req);\n}",
+          "src/retention/purge.ts": "export function purgeExpired(records: Rec[]) {\n  const now = Date.now();\n  return records.filter((r) => r.expiresAt > now);\n}\nexport const RETENTION_DAYS = 30;",
+          "docs/privacy-policy.pdf": "%PDF privacy policy v1",
+          "legal/terms.pdf": "%PDF terms v1",
+          "README.md": "# App\n",
+          "config/feature-flags.json": "{\"consentBanner\":true}",
+          "package.json": "{\"name\":\"app\",\"dependencies\":{\"express\":\"4.19.0\"}}"
+        }
+      },
+      "target": {
+        "files": {
+          "src/middleware/audit-logging.ts": "import { logger } from \"../logger\";\nexport function auditLogging(req: Request, next: Handler) {\n  logger.info(\"request\", { path: req.path });\n  return next(req);\n}",
+          "src/retention/purge.ts": "export function purgeExpired(records: Rec[]) {\n  const now = Date.now();\n  return records.filter((r) => r.expiresAt > now);\n}\nexport const RETENTION_DAYS = 30;",
+          "docs/privacy-policy.pdf": "%PDF privacy policy v1",
+          "legal/terms.pdf": "%PDF terms v1",
+          "README.md": "# App\n",
+          "config/feature-flags.json": "{\"consentBanner\":true}",
+          "package.json": "{\"name\":\"app\",\"dependencies\":{\"express\":\"4.19.0\"}}",
+          "src/consent/consent-service.ts": "export function recordConsent(userId: string, purpose: string) {\n  if (!userId) {\n    throw new Error(\"user required\");\n  }\n  return store.save({ userId, purpose, grantedAt: Date.now() });\n}\n\nexport const CONSENT_VERSION = 3;"
+        }
+      },
+      "renames": [
+        {
+          "from": "src/consent/consent.service.ts",
+          "to": "src/consent/consent-service.ts"
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "ruleId": "R-CONSENT",
+      "evidence": [
+        {
+          "type": "REPOSITORY_SOURCE",
+          "repositoryKey": "app",
+          "path": "src/consent/consent.service.ts",
+          "startLine": 1,
+          "endLine": 6
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src/policies"
+            }
+          ],
+          "queries": [
+            {
+              "query": "consent",
+              "matches": []
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    },
+    {
+      "ruleId": "R-LOGGING",
+      "evidence": [
+        {
+          "type": "REPOSITORY_SOURCE",
+          "repositoryKey": "app",
+          "path": "src/middleware/audit-logging.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src/middleware"
+            }
+          ],
+          "queries": [
+            {
+              "query": "logger",
+              "matches": [
+                "src/middleware/audit-logging.ts"
+              ]
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    }
+  ],
+  "expected": {
+    "changeSets": {
+      "app": {
+        "complete": true,
+        "incompleteReasons": []
+      }
+    },
+    "fileClasses": {
+      "app": {
+        "src/consent/consent-service.ts": "RENAMED_IDENTICAL"
+      }
+    },
+    "newCapabilitySignals": [],
+    "perRule": {
+      "R-CONSENT": {
+        "verdict": "REBIND_REQUIRED",
+        "reasons": [
+          "CODE_COSMETIC_ONLY"
+        ],
+        "action": "REVALIDATE",
+        "rebindRequired": true,
+        "reuse": true,
+        "truthImpacted": false,
+        "rebinding": [
+          {
+            "repositoryKey": "app",
+            "path": "src/consent/consent-service.ts",
+            "startLine": 1,
+            "endLine": 6
+          }
+        ]
+      },
+      "R-LOGGING": {
+        "verdict": "CLEAN",
+        "reasons": [],
+        "action": "REVALIDATE",
+        "rebindRequired": false,
+        "reuse": true,
+        "truthImpacted": false,
+        "rebinding": [
+          {
+            "repositoryKey": "app",
+            "path": "src/middleware/audit-logging.ts",
+            "startLine": 1,
+            "endLine": 5
+          }
+        ]
+      }
+    },
+    "mustNotReuse": []
+  }
+}

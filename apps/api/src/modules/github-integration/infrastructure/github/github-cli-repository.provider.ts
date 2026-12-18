@@ -13,15 +13,23 @@ import {
   type GitHubCredentialErrorCode,
 } from "@lcsp/contracts/github-integration";
 
-import type {
-  GitHubArchiveStream,
-  GitHubIdentity,
-  GitHubRepositoryMetadata,
-  GitHubRepositoryPagePolicy,
-  GitHubRepositoryProviderPort,
-  GitHubRepositorySummary,
-  GitHubResolvedCommit,
+import {
+  ProviderCompareFailure,
+  type GitHubArchiveStream,
+  type GitHubCompareFile,
+  type GitHubComparePage,
+  type GitHubIdentity,
+  type GitHubRepositoryMetadata,
+  type GitHubRepositoryPagePolicy,
+  type GitHubRepositoryProviderPort,
+  type GitHubRepositorySummary,
+  type GitHubResolvedCommit,
 } from "../../application/ports/github-repository-provider.port.js";
+import {
+  COMPARE_FILE_STATUSES,
+  COMPARE_MAX_FILES_PER_PAGE,
+  COMPARE_STATUSES,
+} from "../../domain/repository-change-set.js";
 import {
   CredentialLeaseError,
   type CredentialLease,
@@ -35,6 +43,9 @@ const MAX_REVISION_LENGTH = 256;
 const DISCOVERY_MIN_PER_PAGE = 1;
 const DISCOVERY_MAX_PER_PAGE = 100;
 const GH_CONFIG_DIRECTORY_PREFIX = "lcsp-gh-";
+// HTTP statuses GitHub answers a compare with when a commit is unknown or no longer reachable.
+const COMPARE_UNKNOWN_COMMIT_STATUS_NOT_FOUND = 404;
+const COMPARE_UNKNOWN_COMMIT_STATUS_UNPROCESSABLE = 422;
 
 export type GitHubCliProcessOptions = {
   cwd: string;
@@ -72,7 +83,15 @@ export type GitHubCliRepositoryProviderOptions = {
 
 /** Safe provider failure containing only a contract category. */
 export class GitHubCliProviderError extends Error {
-  constructor(readonly category: GitHubCredentialErrorCode) {
+  /**
+   * @param category Contract failure category; the only detail that crosses the boundary.
+   * @param httpStatus Provider HTTP status when the CLI reported one, kept so callers can tell a deterministic
+   *   refusal (404/422) from a transient one (5xx); it never affects the category.
+   */
+  constructor(
+    readonly category: GitHubCredentialErrorCode,
+    readonly httpStatus?: number,
+  ) {
     super(category);
     this.name = "GitHubCliProviderError";
   }
@@ -236,6 +255,68 @@ export class GitHubCliRepositoryProvider implements GitHubRepositoryProviderPort
       authorDate: optionalString(author?.date),
       committerDate: optionalString(committer?.date),
     };
+  }
+
+  /**
+   * Business purpose: Learn which files changed between two commits of a repository so a reassessment can reuse
+   * what the new commit did not touch.
+   * Business rules: Only the repository bound to the lease and full commit SHAs are compared; page and page size are
+   * bounded to GitHub's documented maximum. Only fields the change detector needs cross the boundary (no blob or raw URLs).
+   * An unknown or garbage-collected sha (HTTP 404/422) is a typed compare failure, while access, credential,
+   * rate-limit, timeout, 5xx/network and malformed-answer failures keep their provider category so callers can retry
+   * or invalidate; a transient failure is never presented as a deterministic comparison result.
+   * Execution flow: 1. Validate scope, shas and paging. 2. Request one page of the compare endpoint. 3. Validate the
+   * answer and project status, merge base, commit count and files.
+   * Failure cases: ProviderCompareFailure for HTTP 404/422; GitHubCliProviderError for every other provider failure.
+   * Side effects: One read-only GitHub API call; nothing is stored.
+   */
+  async compareCommits(
+    credential: CredentialLease,
+    repositoryFullName: string,
+    baseSha: string,
+    headSha: string,
+    page: { page: number; perPage: number },
+  ): Promise<GitHubComparePage> {
+    const repository = validateRepositoryScope(credential, repositoryFullName);
+    const base = validateCommitSha(baseSha);
+    const head = validateCommitSha(headSha);
+    if (
+      !Number.isInteger(page.page) ||
+      page.page < 1 ||
+      page.page > 1000 ||
+      !Number.isInteger(page.perPage) ||
+      page.perPage < 1 ||
+      page.perPage > COMPARE_MAX_FILES_PER_PAGE
+    ) {
+      throw providerResponseInvalid();
+    }
+    let body: unknown;
+    try {
+      body = await this.runJson(
+        credential,
+        [
+          "api",
+          `repos/${repository}/compare/${base}...${head}?per_page=${page.perPage}&page=${page.page}`,
+          ...apiHeaders(),
+        ],
+        this.options.discoveryTimeoutMs,
+        this.options.maxDiscoveryOutputBytes,
+      );
+    } catch (error: unknown) {
+      // Only a deterministic refusal (unknown or garbage-collected sha) is a compare failure; 5xx, network,
+      // timeout, rate-limit and invalid-JSON failures stay retryable provider errors.
+      if (
+        error instanceof GitHubCliProviderError &&
+        (error.httpStatus === COMPARE_UNKNOWN_COMMIT_STATUS_NOT_FOUND ||
+          error.httpStatus === COMPARE_UNKNOWN_COMMIT_STATUS_UNPROCESSABLE)
+      ) {
+        throw new ProviderCompareFailure();
+      }
+      throw error;
+    }
+    const projected = projectComparePage(body);
+    if (!projected) throw providerResponseInvalid();
+    return projected;
   }
 
   /**
@@ -637,14 +718,21 @@ function mapNonZeroExit(stderr: string): GitHubCliProviderError {
   if (/\b404\b/u.test(normalized)) {
     return new GitHubCliProviderError(
       GITHUB_CREDENTIAL_ERROR_CODES.repositoryUnavailable,
+      404,
     );
   }
   if (/\b409\b|git repository is empty|repository is empty/u.test(normalized)) {
     return new GitHubCliProviderError(
       GITHUB_CREDENTIAL_ERROR_CODES.repositoryUnavailable,
+      409,
     );
   }
-  return providerResponseInvalid();
+  // The category stays "response invalid" for every other caller; the status only lets compare tell 422 from 5xx.
+  const reported = /\bhttp (\d{3})\b/u.exec(normalized);
+  return new GitHubCliProviderError(
+    GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid,
+    reported ? Number(reported[1]) : undefined,
+  );
 }
 
 function asSafeProviderError(error: unknown): GitHubCliProviderError {
@@ -743,6 +831,90 @@ function projectRepository(value: unknown): GitHubRepositorySummary {
     fullName: value.full_name,
     defaultBranch: value.default_branch,
     private: value.private,
+  };
+}
+
+const COMPARE_STATUS_VALUES: readonly string[] =
+  Object.values(COMPARE_STATUSES);
+const COMPARE_FILE_STATUS_VALUES: readonly string[] = Object.values(
+  COMPARE_FILE_STATUSES,
+);
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+/**
+ * Business purpose: Accept only a well-formed compare answer so a malformed provider response can never be read as
+ * "nothing changed".
+ * Business rules: Status values and file kinds must belong to GitHub's documented vocabulary; counts are non-negative
+ * integers; a rename must name its previous path; a missing file list (later pages) is an empty page.
+ * Execution flow: 1. Validate the envelope. 2. Project each file to the whitelisted fields.
+ * Failure cases: Returns null for any structural violation; the caller turns it into a typed compare failure.
+ * Side effects: Pure projection with no persistence.
+ */
+function projectComparePage(body: unknown): GitHubComparePage | null {
+  if (
+    !isRecord(body) ||
+    typeof body.status !== "string" ||
+    !COMPARE_STATUS_VALUES.includes(body.status) ||
+    !isCount(body.total_commits)
+  ) {
+    return null;
+  }
+  const mergeBase = isRecord(body.merge_base_commit)
+    ? body.merge_base_commit.sha
+    : null;
+  if (
+    mergeBase !== null &&
+    (typeof mergeBase !== "string" || !COMMIT_SHA_PATTERN.test(mergeBase))
+  ) {
+    return null;
+  }
+  const rawFiles: unknown = body.files ?? [];
+  if (!Array.isArray(rawFiles)) return null;
+  const files: GitHubCompareFile[] = [];
+  for (const raw of rawFiles as unknown[]) {
+    if (
+      !isRecord(raw) ||
+      typeof raw.filename !== "string" ||
+      raw.filename === "" ||
+      typeof raw.status !== "string" ||
+      !COMPARE_FILE_STATUS_VALUES.includes(raw.status) ||
+      !isCount(raw.additions) ||
+      !isCount(raw.deletions) ||
+      !isCount(raw.changes) ||
+      (raw.patch !== undefined && typeof raw.patch !== "string") ||
+      (raw.sha !== undefined && typeof raw.sha !== "string") ||
+      (raw.previous_filename !== undefined &&
+        typeof raw.previous_filename !== "string")
+    ) {
+      return null;
+    }
+    if (
+      raw.status === COMPARE_FILE_STATUSES.renamed &&
+      raw.previous_filename === undefined
+    ) {
+      return null;
+    }
+    files.push({
+      filename: raw.filename,
+      status: raw.status as GitHubCompareFile["status"],
+      ...(raw.previous_filename === undefined
+        ? {}
+        : { previousFilename: raw.previous_filename }),
+      additions: raw.additions,
+      deletions: raw.deletions,
+      changes: raw.changes,
+      ...(raw.patch === undefined ? {} : { patch: raw.patch }),
+      ...(raw.sha === undefined ? {} : { sha: raw.sha }),
+    });
+  }
+  return {
+    status: body.status as GitHubComparePage["status"],
+    mergeBaseSha: mergeBase === null ? null : mergeBase.toLowerCase(),
+    totalCommits: body.total_commits,
+    files,
   };
 }
 

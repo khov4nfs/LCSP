@@ -1,10 +1,13 @@
+import { describe, expect, it } from "@jest/globals";
 import {
+  CODE_RULE_VERDICTS as CV,
   LEGAL_DEPENDENCY_COMPLETENESS as C,
   REASSESSMENT_PLAN_REASONS as R,
   REASSESSMENT_RULE_ACTIONS as A,
   RULE_LINEAGE_RELATIONSHIPS as L,
   RULE_LINEAGE_VERIFICATION_STATES as V,
   type LegalDependencyManifest,
+  type RuleCodeVerdict,
 } from "@lcsp/contracts/assessment-domain";
 import { computeLegalDependencyDigest } from "../../compliance-rule-set/domain/legal-dependency-manifest.js";
 import {
@@ -48,6 +51,7 @@ const planned = {
   baseManifest: manifest(),
   targetManifest: manifest(),
   baseDecisionId: null,
+  codeVerdict: null,
 };
 
 it.each([
@@ -89,7 +93,7 @@ it.each([
       },
     ],
     removed: [],
-    codeChanged: false,
+    codeImpact: null,
   });
   expect(result).toMatchObject({
     action,
@@ -108,7 +112,7 @@ it("classifies legacy, newly published and removed rules and returns stable orde
     },
   ];
   const run = () =>
-    planReassessmentRules({ rules, removed: ["rule-c"], codeChanged: false });
+    planReassessmentRules({ rules, removed: ["rule-c"], codeImpact: null });
   const result = run();
   expect(result.map(({ action, reasons }) => [action, reasons])).toEqual([
     [A.REINVESTIGATE, [R.BASE_MANIFEST_MISSING]],
@@ -124,11 +128,156 @@ it("preserves the legal classification but records changed code as a reuse obsta
     planReassessmentRules({
       rules: [planned],
       removed: [],
-      codeChanged: true,
+      codeImpact: { analyzed: false },
     })[0],
   ).toMatchObject({
     action: A.REVALIDATE,
     reasons: [R.NO_LEGAL_CHANGE, R.CODE_CHANGED],
+  });
+});
+
+describe("merging per-rule code verdicts (D4)", () => {
+  const code = (
+    verdict: RuleCodeVerdict["verdict"],
+    reasons: RuleCodeVerdict["reasons"] = [],
+  ): RuleCodeVerdict => ({
+    assessmentRuleId: base.assessmentRuleId,
+    verdict,
+    reasons,
+    rebindRequired: verdict === CV.REBIND_REQUIRED,
+    repositoryKeys: ["backend"],
+  });
+  const plan = (
+    change: Partial<LegalDependencyManifest>,
+    codeVerdict: RuleCodeVerdict | null,
+    rule: Partial<typeof planned> = {},
+  ) =>
+    planReassessmentRules({
+      rules: [
+        {
+          ...planned,
+          ...rule,
+          targetManifest: manifest(change),
+          codeVerdict,
+        },
+      ],
+      removed: [],
+      codeImpact: { analyzed: true },
+    })[0];
+
+  it("escalates legal revalidation to reinvestigation for impacted code, with reasons from both", () => {
+    expect(plan({}, code(CV.IMPACTED, [R.CODE_IMPACT_UNSCOPED]))).toMatchObject(
+      {
+        action: A.REINVESTIGATE,
+        reasons: [R.NO_LEGAL_CHANGE, R.CODE_IMPACT_UNSCOPED],
+        codeVerdict: CV.IMPACTED,
+        codeReasons: [R.CODE_IMPACT_UNSCOPED],
+        rebindRequired: false,
+        needsHumanReview: false,
+      },
+    );
+  });
+
+  it("treats UNKNOWN code like an impact", () => {
+    expect(
+      plan({}, code(CV.UNKNOWN, [R.CODE_CHANGE_SET_INCOMPLETE])),
+    ).toMatchObject({
+      action: A.REINVESTIGATE,
+      codeVerdict: CV.UNKNOWN,
+    });
+  });
+
+  it("keeps legal re-evaluation when the code is clean and drops the bare CODE_CHANGED reason", () => {
+    const entry = plan({ effectiveContentDigest: "threshold" }, code(CV.CLEAN));
+    expect(entry).toMatchObject({
+      action: A.REEVALUATE,
+      reasons: [R.PROVISIONS_CHANGED],
+      codeVerdict: CV.CLEAN,
+      codeReasons: [],
+      rebindRequired: false,
+    });
+    expect(plan({}, code(CV.CLEAN))).toMatchObject({
+      action: A.REVALIDATE,
+      reasons: [R.NO_LEGAL_CHANGE],
+    });
+  });
+
+  it("never softens a legal review requirement with clean code", () => {
+    expect(plan({ completeness: C.UNRESOLVED }, code(CV.CLEAN))).toMatchObject({
+      action: A.REQUIRES_REVIEW,
+      needsHumanReview: true,
+    });
+    expect(
+      plan(
+        { completeness: C.UNRESOLVED },
+        code(CV.IMPACTED, [R.CODE_IMPACT_UNSCOPED]),
+      ),
+    ).toMatchObject({ action: A.REQUIRES_REVIEW, needsHumanReview: true });
+  });
+
+  it("keeps revalidation and flags rebinding for cosmetic-only code", () => {
+    expect(
+      plan({}, code(CV.REBIND_REQUIRED, [R.CODE_COSMETIC_ONLY])),
+    ).toMatchObject({
+      action: A.REVALIDATE,
+      reasons: [R.NO_LEGAL_CHANGE, R.CODE_COSMETIC_ONLY],
+      rebindRequired: true,
+      codeVerdict: CV.REBIND_REQUIRED,
+    });
+  });
+
+  it("treats a rule without a verdict as UNKNOWN once code was analysed", () => {
+    expect(plan({}, null)).toMatchObject({
+      action: A.REINVESTIGATE,
+      codeVerdict: CV.UNKNOWN,
+      codeReasons: [R.CODE_IMPACT_UNKNOWN],
+    });
+  });
+
+  it("leaves new and removed obligations to legal lineage", () => {
+    const [created, removed] = planReassessmentRules({
+      rules: [
+        {
+          ...planned,
+          lineage: { ...exact, relationship: L.NEW },
+          codeVerdict: code(CV.IMPACTED, [R.CODE_IMPACT_UNSCOPED]),
+        },
+      ],
+      removed: ["rule-z"],
+      codeImpact: { analyzed: true },
+    });
+    expect(created).toEqual({
+      assessmentRuleId: "rule-a",
+      action: A.NEW_RULE,
+      reasons: [R.NEW_OBLIGATION],
+      changedComponents: [],
+      needsHumanReview: false,
+      targetDependencyDigest: manifest().dependencyDigest,
+      baseDecisionId: null,
+    });
+    expect(removed).toMatchObject({
+      action: A.REMOVED_RULE,
+      reasons: [R.OBLIGATION_REMOVED],
+    });
+    expect(removed).not.toHaveProperty("codeVerdict");
+  });
+
+  it("adds no code fields when code did not change or was not analysed", () => {
+    for (const codeImpact of [null, { analyzed: false }]) {
+      const [entry] = planReassessmentRules({
+        rules: [
+          {
+            ...planned,
+            codeVerdict: code(CV.IMPACTED, [R.CODE_IMPACT_UNSCOPED]),
+          },
+        ],
+        removed: [],
+        codeImpact,
+      });
+      expect(entry).not.toHaveProperty("codeVerdict");
+      expect(entry).not.toHaveProperty("rebindRequired");
+      expect(entry?.action).toBe(A.REVALIDATE);
+    }
   });
 });
 

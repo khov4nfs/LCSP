@@ -1,0 +1,39 @@
+{
+  "id": "dynamic-dispatch-indirect-call",
+  "description": "The plugin loader is reached through an indirect (dynamic) call; its callers cannot be proven.",
+  "changedFiles": [
+    {
+      "path": "src/plugins/loader.ts",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          1,
+          3
+        ]
+      ],
+      "oldRanges": [
+        [
+          1,
+          3
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "status": "UNRESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/main.ts"
+      },
+      {
+        "path": "src/plugins/loader.ts"
+      }
+    ],
+    "unresolvedFiles": [
+      {
+        "path": "src/plugins/loader.ts"
+      }
+    ],
+    "truncated": false
+  }
+}

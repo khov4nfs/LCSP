@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { RULE_DECISION_APPLICABILITIES } from "@lcsp/contracts/assessment";
+import { ASSESSMENT_RUNTIME_CONTROL_STATES } from "@lcsp/contracts/evidence";
 
 const mock = (name: string) =>
   JSON.parse(
@@ -122,6 +123,12 @@ async function openSelectedAudit(
             hasMore: false,
             nextAfterSequence: null,
           };
+    else if (suffix === "/runtime/control")
+      data = {
+        state: ASSESSMENT_RUNTIME_CONTROL_STATES.running,
+        targetRunId: initialDetail.runtime.currentExecutionId,
+        requestId: null,
+      };
     else if (suffix === "/provenance") data = provenance;
     else if (suffix === "/human-requests")
       data = { caseRevision: 1, requests: [] };
@@ -152,6 +159,66 @@ async function openSelectedAudit(
     },
   };
 }
+
+test("workspace runtime events refresh active controls while the rule picker is open", async ({
+  page,
+}) => {
+  const warnings: string[] = [];
+  let controlReads = 0;
+  page.on("console", (message) => {
+    if (
+      message
+        .text()
+        .includes("Attempted to invoke queryFn when set to skipToken")
+    ) {
+      warnings.push(message.text());
+    }
+  });
+  page.on("response", (response) => {
+    if (
+      new URL(response.url()).pathname ===
+        `/api/assessments/${id}/runtime/control` &&
+      response.ok()
+    ) {
+      controlReads += 1;
+    }
+  });
+
+  // Hold the first workspace event until both the picker and the active controls have mounted.
+  let emit = () => {};
+  const eventReady = new Promise<void>((resolve) => {
+    emit = resolve;
+  });
+  await page.route("**/api/workspace/runtime-events", async (route) => {
+    await eventReady;
+    const snapshot = {
+      emitted_at: initialDetail.runtime.updatedAt,
+      canonical_assessments: [
+        {
+          assessmentId: id,
+          lifecycle: initialDetail.lifecycle,
+          runtime: { ...initialDetail.runtime, checkpointId: null },
+        },
+      ],
+      canonical_events: [],
+    };
+    await route.fulfill({
+      contentType: "text/event-stream",
+      body: `event: workspace.runtime\ndata: ${JSON.stringify(snapshot)}\n\n`,
+    });
+  });
+
+  try {
+    await openSelectedAudit(page);
+    await expect.poll(() => controlReads).toBeGreaterThan(0);
+    const previousReads = controlReads;
+    emit();
+    await expect.poll(() => controlReads).toBeGreaterThan(previousReads);
+    expect(warnings).toEqual([]);
+  } finally {
+    emit();
+  }
+});
 
 test("customer can submit the pinned rules without translations", async ({
   page,

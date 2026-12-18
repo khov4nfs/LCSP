@@ -1,4 +1,6 @@
 import {
+  CODE_IMPACT_REASONS as CodeReason,
+  CODE_RULE_VERDICTS as CodeVerdict,
   LEGAL_DEPENDENCY_COMPLETENESS as Completeness,
   MANIFEST_COMPONENTS as Component,
   REASSESSMENT_PLAN_REASONS as Reason,
@@ -8,6 +10,7 @@ import {
   type LegalDependencyManifest,
   type ManifestComponent,
   type ReassessmentRulePlanEntry,
+  type RuleCodeVerdict,
   type RuleLineageRelationship,
   type RuleLineageVerificationState,
 } from "@lcsp/contracts/assessment-domain";
@@ -26,7 +29,33 @@ export interface PlannerRuleInput {
   baseManifest: LegalDependencyManifest | null;
   targetManifest: LegalDependencyManifest;
   baseDecisionId: string | null;
+  /** Code verdict of the rule when code impact was analysed; null means none was produced for it. */
+  codeVerdict: RuleCodeVerdict | null;
 }
+
+/**
+ * How code change enters the plan. `null` means no repository changed. `analyzed: false` keeps the historical
+ * behaviour (a bare CODE_CHANGED reason on revalidation, reuse blocked downstream); `analyzed: true` merges each rule's
+ * code verdict into its action (D4).
+ */
+export interface PlannerCodeImpact {
+  analyzed: boolean;
+}
+
+// Severity order of D4; NEW_RULE and REMOVED_RULE come from legal lineage only and are never merged.
+const ACTION_SEVERITY: Partial<
+  Record<ReassessmentRulePlanEntry["action"], number>
+> = {
+  [Action.REVALIDATE]: 0,
+  [Action.REEVALUATE]: 1,
+  [Action.REINVESTIGATE]: 2,
+  [Action.REQUIRES_REVIEW]: 3,
+};
+
+const UNKNOWN_CODE: Pick<RuleCodeVerdict, "verdict" | "reasons"> = {
+  verdict: CodeVerdict.UNKNOWN,
+  reasons: [CodeReason.CODE_IMPACT_UNKNOWN],
+};
 
 // The legal component determines the reason and whether existing investigation can still inform execution.
 const changes: Record<
@@ -75,30 +104,41 @@ const changes: Record<
 };
 
 /**
- * Business purpose: Explain the work needed on each obligation before a legal reassessment is confirmed.
+ * Business purpose: Explain the work needed on each obligation before a reassessment is confirmed, combining what
+ * changed in the law with what changed in the code.
  * Business rules:
  * - Unresolved target law blocks execution even for newly published rules. Exact, complete comparisons alone
- *   can qualify for revalidation. Changed code is an independent reuse obstacle.
+ *   can qualify for revalidation.
+ * - Without code analysis, changed code stays an independent reuse obstacle (bare CODE_CHANGED reason).
+ * - With code analysis (D4) the final action is the more severe of the legal and the code action
+ *   (REVALIDATE < REEVALUATE < REINVESTIGATE < REQUIRES_REVIEW): IMPACTED/UNKNOWN code means REINVESTIGATE,
+ *   REBIND_REQUIRED keeps the legal action and flags rebinding, CLEAN keeps the legal action. A rule without a verdict
+ *   is UNKNOWN. New and removed obligations come from legal lineage only. Human review is decided by law alone.
  * Execution flow:
- * 1. Classify target rules.
+ * 1. Classify target rules legally, then merge their code verdicts when code was analysed.
  * 2. Record removed obligations.
  * 3. Return stable rule-id order.
  * Failure cases:
- * - Missing or unresolved prior law requires a new investigation.
+ * - Missing or unresolved prior law requires a new investigation; unknown code impact requires one too.
  * Side effects:
  * - Pure calculation.
  */
 export function planReassessmentRules(input: {
   rules: readonly PlannerRuleInput[];
   removed: readonly string[];
-  codeChanged: boolean;
+  codeImpact: PlannerCodeImpact | null;
 }): ReassessmentRulePlanEntry[] {
-  const entries: ReassessmentRulePlanEntry[] = input.rules.map((rule) => ({
-    ...classifyTarget(rule, input.codeChanged),
-    assessmentRuleId: rule.assessmentRuleId,
-    targetDependencyDigest: rule.targetManifest.dependencyDigest,
-    baseDecisionId: rule.baseDecisionId,
-  }));
+  const analyzed = input.codeImpact?.analyzed === true;
+  const legacyCodeChanged = input.codeImpact !== null && !analyzed;
+  const entries: ReassessmentRulePlanEntry[] = input.rules.map((rule) => {
+    const legal = classifyTarget(rule, legacyCodeChanged);
+    return {
+      ...(analyzed ? mergeCodeVerdict(legal, rule.codeVerdict) : legal),
+      assessmentRuleId: rule.assessmentRuleId,
+      targetDependencyDigest: rule.targetManifest.dependencyDigest,
+      baseDecisionId: rule.baseDecisionId,
+    };
+  });
   for (const assessmentRuleId of input.removed) {
     entries.push({
       assessmentRuleId,
@@ -117,8 +157,55 @@ export function planReassessmentRules(input: {
 
 type Classification = Pick<
   ReassessmentRulePlanEntry,
-  "action" | "reasons" | "changedComponents" | "needsHumanReview"
+  | "action"
+  | "reasons"
+  | "changedComponents"
+  | "needsHumanReview"
+  | "codeVerdict"
+  | "rebindRequired"
+  | "codeReasons"
 >;
+
+/**
+ * Business purpose: Combine one rule's legal classification with its code verdict so the plan never reuses a decision
+ * whose code footprint may have changed (D4).
+ * Business rules:
+ * - IMPACTED and UNKNOWN code require REINVESTIGATE unless the law already requires more; CLEAN and REBIND_REQUIRED
+ *   keep the legal action. A missing verdict counts as UNKNOWN.
+ * - NEW_RULE comes from legal lineage only and is returned unchanged.
+ * - Reasons are the legal reasons followed by the code reasons; human review stays a legal decision.
+ * Execution flow:
+ * 1. Return NEW_RULE classifications untouched.
+ * 2. Pick the more severe of the legal and code actions and attach the verdict fields.
+ * Failure cases:
+ * - None: unknown code impact degrades to reinvestigation.
+ * Side effects:
+ * - Pure calculation.
+ */
+function mergeCodeVerdict(
+  legal: Classification,
+  codeVerdict: RuleCodeVerdict | null,
+): Classification {
+  const legalSeverity = ACTION_SEVERITY[legal.action];
+  if (legalSeverity === undefined) return legal;
+  const code = codeVerdict ?? UNKNOWN_CODE;
+  const codeAction =
+    code.verdict === CodeVerdict.IMPACTED ||
+    code.verdict === CodeVerdict.UNKNOWN
+      ? Action.REINVESTIGATE
+      : Action.REVALIDATE;
+  return {
+    ...legal,
+    action:
+      (ACTION_SEVERITY[codeAction] ?? 0) > legalSeverity
+        ? codeAction
+        : legal.action,
+    reasons: [...new Set([...legal.reasons, ...code.reasons])],
+    codeVerdict: code.verdict,
+    rebindRequired: code.verdict === CodeVerdict.REBIND_REQUIRED,
+    codeReasons: [...code.reasons],
+  };
+}
 
 /**
  * Business purpose: Route one target obligation through legal review, revalidation, or a fresh investigation.
