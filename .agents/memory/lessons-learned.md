@@ -1094,3 +1094,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Anthropic returned a refusal in a successful transport response. The runtime grouped the resulting typed exception under generic model failure. The refusal trigger itself remains unknown.
 - **Resolution & Invariant**: Emit a bounded customer reason, log the active phase and available provider metadata, and settle without automatic retries or model changes.
 - **Verification**: Regression tests exercise classification, the failed checkpoint settlement, safe metadata extraction and localized notices without calling a provider.
+
+### [2026-12-18] [ASSESSMENT/DECISION-EVIDENCE-SCOPE] Preserve cited evidence and bounded search scope
+- **Context / Symptom**: T38-24 omitted aggregate references while supplying finding citations. A later adverse proposal passed after labeling a source excerpt as the decisive witness.
+- **Root Cause**: The patch schema makes aggregate references optional, and the scope guard accepted a typed repository citation as a substitute for recorded query coverage.
+- **Resolution & Invariant**: Project omitted aggregate references from explicit, validated findings. A repository witness label cannot expand span coverage. Retain Root's authored outcomes and the API's evidence validation.
+- **Verification**: Local regressions replay the missing aggregate references and span witness bypass. A scripted benchmark records a bounded query before adverse proposals. Live model behavior requires a deployed trace.

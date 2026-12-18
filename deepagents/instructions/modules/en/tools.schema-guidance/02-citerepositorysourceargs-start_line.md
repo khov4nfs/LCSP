@@ -1,5 +1,5 @@
 "CiteRepositorySourceArgs.start_line": "First line of the cited range (1-based).",
-  "CriterionDecisionArgs.observed_violation_evidence_id": "For span-only coverage, cite the evidence ID directly proving the decisive failure for this criterion.",
+  "CriterionDecisionArgs.observed_violation_evidence_id": "Cite the evidence ID directly witnessing the decisive failure. A repository witness does not extend span-only coverage; cite authenticated query coverage for material alternatives or choose NOT_DETERMINED when unresolved.",
   "SubmitDecisionArgs.rationale": "Include the rule rationale on the first submission; omit it only when patching a draft that already has it.",
   "CriterionDecisionArgs.gap": "Required exactly when outcome is NOT_DETERMINED, and forbidden otherwise.",
   "CriterionDecisionArgs.outcome": "MET or NOT_MET only with affirmative evidence you cite. NOT_DETERMINED is your conclusion that bounded investigation cannot settle this criterion either way: cite the complete SEARCH_COVERAGE in references and name the gap. Never use NOT_DETERMINED when the cited material already settles the criterion.",

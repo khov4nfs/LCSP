@@ -2,7 +2,7 @@
   "CiteRepositorySourceArgs.path": "Đường dẫn file tương đối trong repository đã pin.",
   "CiteRepositorySourceArgs.start_line": "Dòng đầu của range được cite, đếm từ 1.",
   "CiteRepositorySourceArgs.end_line": "Dòng cuối của range, bao gồm dòng này.",
-  "CriterionDecisionArgs.observed_violation_evidence_id": "Khi chỉ có phạm vi đoạn trích, nêu ID bằng chứng trực tiếp chứng minh thiếu hụt quyết định của tiêu chí.",
+  "CriterionDecisionArgs.observed_violation_evidence_id": "Nêu ID bằng chứng trực tiếp chứng minh thiếu hụt quyết định. ID đoạn mã không mở rộng phạm vi của đoạn trích; dẫn bản ghi truy vấn về cơ chế thay thế hoặc chọn NOT_DETERMINED nếu chưa xác minh được.",
   "SubmitDecisionArgs.rationale": "Nêu lập luận cấp quy tắc khi nộp lần đầu; chỉ bỏ qua khi sửa bản nháp đã có lập luận đó.",
   "CriterionDecisionArgs.gap": "Bắt buộc đúng khi outcome là NOT_DETERMINED và bị cấm trong các trường hợp khác.",
   "CriterionDecisionArgs.outcome": "MET hoặc NOT_MET chỉ khi có chứng cứ khẳng định bạn trích dẫn. NOT_DETERMINED là kết luận của bạn rằng điều tra có giới hạn không thể xác định criterion này theo hướng nào: trích SEARCH_COVERAGE đầy đủ trong references và nêu gap. Không dùng NOT_DETERMINED khi tài liệu đã trích dẫn đã giải quyết criterion.",

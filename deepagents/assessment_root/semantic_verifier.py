@@ -204,7 +204,7 @@ def verify_rule_decision_proposal(
     - The judge reviews pinned legal elements and verified document coordinates, with evidence confined to the cited decision and fact references.
     - Conflict is derived from opposite-polarity referenced facts or contradictory criterion rationales.
     - Counterevidence is derived from explicit receipt or presence of ACCEPTED SEARCH_COVERAGE evidence.
-    - Read receipts for cited source spans cannot establish absence outside those spans.
+    - Read receipts for cited source spans cannot establish absence outside those spans. A repository witness label cannot substitute for recorded alternative searches.
     - Never returns AUTO_ACCEPT disposition when verification issues remain.
     - A NOT_DETERMINED criterion is an abstention: it must name its gap and cite complete recorded search coverage, and the rule outcome must follow from the criteria (any NOT_MET is NON_COMPLIANT, else any NOT_DETERMINED is INSUFFICIENT_EVIDENCE). A clean abstention is accepted as a deferral, never as an auto-accepted conclusion.
 
@@ -659,18 +659,19 @@ def verify_rule_decision_proposal(
             observed = evidence_by_id.get(observed_id or "", {})
             if (
                 observed_id in cited_ids
-                and observed.get("type") in {"REPOSITORY_SOURCE", "REPOSITORY_DOCUMENT", "HUMAN_ANSWER"}
+                # Direct human evidence can establish the failure independently. A source or
+                # document excerpt still needs authenticated search coverage for alternatives.
+                and observed.get("type") == "HUMAN_ANSWER"
                 and observed.get("state") == "ACCEPTED"
             ):
                 continue
             issues.append(f"SPAN_COVERAGE_CANNOT_ESTABLISH_ABSENCE:{criterion_id}")
             repair_hints.append(
                 f"Criterion {criterion_id}: the receipt verifies only cited source files or spans. "
-                "If a cited item directly shows a required capability fails on its applicable path, "
-                "name it in observed_violation_evidence_id and explain why that failure is decisive. "
-                "A disabled example or no confirmed alternative does not prove broad absence. "
-                "Otherwise investigate material alternatives in scope or use NOT_DETERMINED with the "
-                "specific unresolved capability and investigation attempts."
+                "An observed_violation_evidence_id on a repository excerpt does not extend this receipt. "
+                "For NOT_MET based on repository evidence, inspect material alternatives and cite the "
+                "authenticated query coverage in this criterion. Use NOT_DETERMINED with the exact unresolved "
+                "capability and investigation attempts if the investigation cannot settle it."
             )
 
     # When NOT_APPLICABLE is established via decisive applicability refutation backed

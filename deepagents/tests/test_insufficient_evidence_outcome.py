@@ -743,7 +743,7 @@ def test_span_receipt_cannot_establish_absence_but_can_support_abstention():
     assert _verify(abstention, evidence=evidence).verified
 
 
-def test_span_receipt_is_not_a_direct_violation_reference():
+def test_span_receipt_requires_recorded_search_even_with_a_repository_witness():
     coverage = _coverage()
     coverage["payload"].update({
         "scopes": [{"kind": "SOURCE_FILE", "path": "src/app.py"}],
@@ -758,8 +758,15 @@ def test_span_receipt_is_not_a_direct_violation_reference():
 
     rejected = _verify(proposal, evidence=evidence, observed_violation_evidence={"C-1": "ev-cov"})
     assert "SPAN_COVERAGE_CANNOT_ESTABLISH_ABSENCE:C-1" in rejected.issues
-    accepted = _verify(proposal, evidence=evidence, observed_violation_evidence={"C-1": "ev-src"})
-    assert accepted.verified, accepted.issues
+    # Marking an accepted repository span as a witness cannot expand its scope.
+    relabeled = _verify(proposal, evidence=evidence, observed_violation_evidence={"C-1": "ev-src"})
+    assert "SPAN_COVERAGE_CANNOT_ESTABLISH_ABSENCE:C-1" in relabeled.issues
+
+    # A recorded bounded query lets a genuinely observed violation through the
+    # scope gate. The scope and the substantive finding still belong to Root.
+    coverage["payload"]["queries"] = [{"truncated": False}]
+    verified = _verify(proposal, evidence=evidence, observed_violation_evidence={"C-1": "ev-src"})
+    assert verified.verified, verified.issues
 
 
 def test_decision_tool_accepts_evidence_id_spelling_from_runtime_trace():
@@ -772,4 +779,25 @@ def test_decision_tool_accepts_evidence_id_spelling_from_runtime_trace():
     assert result["ok"], result
     assert client.post_decision.call_args.args[0]["decision"]["criteria"][0]["references"] == [
         {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+    ]
+
+def test_first_decision_projects_nested_references_without_inventing_ids():
+    # T38-24 sent criterion and applicability citations in its first call.
+    client = _fake_client()
+    args = _submit_args()
+    del args["references"]
+    result = json.loads(_submit_tool(client).invoke(args))
+    assert result["ok"], result
+    decision = client.post_decision.call_args.args[0]["decision"]
+    assert decision["references"] == decision["criteria"][0]["references"]
+    assert decision["criteria"][0]["outcome"] == "NOT_DETERMINED"
+
+
+def test_reference_projection_preserves_explicit_rule_level_citations():
+    client = _fake_client()
+    args = _submit_args(references=[{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}])
+    result = json.loads(_submit_tool(client).invoke(args))
+    assert result["ok"], result
+    assert client.post_decision.call_args.args[0]["decision"]["references"] == [
+        {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-src"},
     ]
