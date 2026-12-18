@@ -357,7 +357,7 @@ def test_the_rule_outcome_can_be_insufficient_evidence_but_never_unknown() -> No
 # --- submit_rule_decision end to end against a fake API -------------------------------------------------------
 
 
-def _fake_client(*, with_source: bool = True) -> MagicMock:
+def _fake_client(*, with_source: bool = True, criterion_count: int = 2) -> MagicMock:
     evidence = [{"evidenceId": "ev-cov", **_coverage()}]
     if with_source:
         evidence.append({"evidenceId": "ev-src", **_source()})
@@ -389,6 +389,10 @@ def _fake_client(*, with_source: bool = True) -> MagicMock:
             }
         ],
     }
+    # Pin the criterion count for each scenario so valid selected proposals
+    # exercise the intended behavior without relying on incomplete findings.
+    rule = client.rule_set.return_value["assessmentRules"][0]
+    rule["criteria"] = rule["criteria"][:criterion_count]
     client.post_decision.return_value = {"decisionRevision": 1}
     return client
 
@@ -419,7 +423,7 @@ def test_an_honest_abstention_is_submitted_with_its_gap_in_the_server_shape() ->
 
 
 def test_selected_decision_binds_direct_legal_ids_without_replacing_evidence() -> None:
-    client = _fake_client()
+    client = _fake_client(criterion_count=1)
     client.context.return_value["auditRequest"] = {
         "requestId": "audit", "scopeMode": "SELECTED_RULES", "status": "RUNNING", "selectedRuleIds": ["ER-1"],
     }
@@ -430,6 +434,19 @@ def test_selected_decision_binds_direct_legal_ids_without_replacing_evidence() -
     decision = client.post_decision.call_args.args[0]["decision"]
     assert decision["legalContextRefs"] == [{"legalContextId": "LR-1"}]
     assert decision["criteria"][0]["references"] == [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}]
+
+
+def test_selected_decision_rejects_missing_pinned_criterion_before_api_write() -> None:
+    client = _fake_client()
+    client.context.return_value["auditRequest"] = {
+        "requestId": "audit", "scopeMode": "SELECTED_RULES", "status": "RUNNING", "selectedRuleIds": ["ER-1"],
+    }
+
+    result = json.loads(_submit_tool(client).func(**_submit_args()))
+
+    assert result["code"] == "PINNED_DECISION_SHAPE_INVALID"
+    assert result["missingCriterionIds"] == ["C-2"]
+    client.post_decision.assert_not_called()
 
 
 def test_a_decided_criterion_never_carries_a_gap_key() -> None:
@@ -616,7 +633,7 @@ def test_the_semantic_judge_is_told_how_to_review_an_abstention() -> None:
     (["NOT_MET", "NOT_DETERMINED"], "NON_COMPLIANT"),
 ])
 def test_selected_submission_derives_omitted_compliance_from_authored_findings(outcomes, expected):
-    client = _fake_client()
+    client = _fake_client(criterion_count=len(outcomes))
     client.context.return_value["auditRequest"] = {
         "requestId": "audit", "scopeMode": "SELECTED_RULES", "status": "RUNNING", "selectedRuleIds": ["ER-1"],
     }
@@ -641,7 +658,7 @@ def test_selected_submission_derives_omitted_compliance_from_authored_findings(o
 
 
 def test_a_non_compliant_decision_must_carry_impact_and_exposure() -> None:
-    client = _fake_client()
+    client = _fake_client(criterion_count=1)
     client.context.return_value["auditRequest"] = {
         "requestId": "audit", "scopeMode": "SELECTED_RULES", "status": "RUNNING", "selectedRuleIds": ["ER-1"],
     }
