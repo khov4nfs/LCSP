@@ -4,7 +4,14 @@ import { CqrsModule } from "@nestjs/cqrs";
 import { ConfigService } from "@nestjs/config";
 
 import { RbacModule } from "../../platform/rbac/rbac.module.js";
+import { AssessmentModule } from "../assessment/assessment.module.js";
 import { GitHubIntegrationModule } from "../github-integration/github-integration.module.js";
+import { ApproveChangeEventHandler } from "./application/commands/approve-change-event/approve-change-event.handler.js";
+import { DismissChangeEventHandler } from "./application/commands/dismiss-change-event/dismiss-change-event.handler.js";
+import { ChangeEventExecutorService } from "./application/services/change-event-executor.service.js";
+import { ChangeEventPlannerService } from "./application/services/change-event-planner.service.js";
+import { MonitorBudgetGuardService } from "./application/services/monitor-budget-guard.service.js";
+import { ReassessmentCostEstimatorService } from "./application/services/reassessment-cost-estimator.service.js";
 import { CreateComplianceMonitorHandler } from "./application/commands/create-compliance-monitor/create-compliance-monitor.handler.js";
 import { PauseComplianceMonitorHandler } from "./application/commands/pause-compliance-monitor/pause-compliance-monitor.handler.js";
 import { ResumeComplianceMonitorHandler } from "./application/commands/resume-compliance-monitor/resume-compliance-monitor.handler.js";
@@ -27,7 +34,7 @@ import { ComplianceMonitorController } from "./presentation/http/compliance-moni
  * background branch-head poll (`MonitorPollRunner`) only starts when `complianceMonitoring.enabled` is true.
  */
 @Module({
-  imports: [CqrsModule, RbacModule, GitHubIntegrationModule],
+  imports: [CqrsModule, RbacModule, GitHubIntegrationModule, AssessmentModule],
   controllers: [ComplianceMonitorController],
   providers: [
     CreateComplianceMonitorHandler,
@@ -37,8 +44,14 @@ import { ComplianceMonitorController } from "./presentation/http/compliance-moni
     GetComplianceMonitorHandler,
     ListComplianceMonitorsHandler,
     ListChangeEventsHandler,
+    ApproveChangeEventHandler,
+    DismissChangeEventHandler,
     FreshnessProjectorService,
     RepositoryHeadObserverService,
+    ReassessmentCostEstimatorService,
+    MonitorBudgetGuardService,
+    ChangeEventExecutorService,
+    ChangeEventPlannerService,
     MonitorPollRunner,
     {
       provide: COMPLIANCE_MONITORING_OPTIONS,

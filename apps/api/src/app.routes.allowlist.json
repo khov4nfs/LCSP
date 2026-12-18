@@ -239,6 +239,8 @@
   "POST /billing/orders",
   "POST /billing/sepay/webhook",
   "POST /compliance-monitors",
+  "POST /compliance-monitors/:monitorId/events/:eventId/approve",
+  "POST /compliance-monitors/:monitorId/events/:eventId/dismiss",
   "POST /compliance-monitors/:monitorId/pause",
   "POST /compliance-monitors/:monitorId/resume",
   "POST /github/repository-connections",

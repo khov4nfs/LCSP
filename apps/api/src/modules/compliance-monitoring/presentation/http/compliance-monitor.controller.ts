@@ -3,10 +3,12 @@ import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   COMPLIANCE_MONITORING_ACTIONS,
   COMPLIANCE_MONITORING_ERROR_CODES,
+  approveChangeEventRequestSchema,
   complianceChangeEventListQuerySchema,
   complianceMonitorListQuerySchema,
   createComplianceMonitorRequestSchema,
   updateComplianceMonitorRequestSchema,
+  type ApproveChangeEventInput,
   type ComplianceChangeEventListQuery,
   type ComplianceMonitorListQuery,
   type CreateComplianceMonitorInput,
@@ -34,6 +36,8 @@ import { RequireActions } from "../../../../platform/rbac/decorators/require-act
 import { RequireRoles } from "../../../../platform/rbac/decorators/require-roles.decorator.js";
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
+import { ApproveChangeEventCommand } from "../../application/commands/approve-change-event/approve-change-event.command.js";
+import { DismissChangeEventCommand } from "../../application/commands/dismiss-change-event/dismiss-change-event.command.js";
 import { CreateComplianceMonitorCommand } from "../../application/commands/create-compliance-monitor/create-compliance-monitor.command.js";
 import { PauseComplianceMonitorCommand } from "../../application/commands/pause-compliance-monitor/pause-compliance-monitor.command.js";
 import { ResumeComplianceMonitorCommand } from "../../application/commands/resume-compliance-monitor/resume-compliance-monitor.command.js";
@@ -226,6 +230,63 @@ export class ComplianceMonitorController {
           req.rbacContext.userId,
           monitorId,
           query,
+          req.correlationId || randomUUID(),
+        ),
+      ),
+    );
+  }
+
+  /**
+   * Business purpose: Let the owner approve a change a monitor found, which starts the reassessment it proposes.
+   * Business rules: Owner-scoped; only an event awaiting approval (or a notified one the owner chooses to run) can be
+   * approved; approving twice returns the same reassessment; acknowledgements come from the body only.
+   * Execution flow: 1. Validate ids and body. 2. Dispatch the approve command. 3. Wrap in the envelope.
+   * Failure cases: EVENT_NOT_FOUND (404); EVENT_NOT_APPROVABLE (409); preview and confirm problems (access lost,
+   * unacknowledged rules, payment required) keep their own status and code.
+   * Side effects: Starts a reassessment and records it on the monitor; bills only through the normal reassessment run.
+   */
+  @Post(":monitorId/events/:eventId/approve")
+  @HttpCode(HttpStatus.OK)
+  async approveEvent(
+    @Param("monitorId", monitorIdPipe) monitorId: string,
+    @Param("eventId", monitorIdPipe) eventId: string,
+    @Body(pipe(approveChangeEventRequestSchema))
+    body: ApproveChangeEventInput,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.commandBus.execute(
+        new ApproveChangeEventCommand(
+          req.rbacContext.userId,
+          monitorId,
+          eventId,
+          body,
+          req.correlationId || randomUUID(),
+        ),
+      ),
+    );
+  }
+
+  /**
+   * Business purpose: Let the owner dismiss a change a monitor found so it stops asking for a decision.
+   * Business rules: Owner-scoped; idempotent; an event already executing, completed, failed or superseded cannot be dismissed.
+   * Execution flow: 1. Validate ids. 2. Dispatch the dismiss command. 3. Wrap in the envelope.
+   * Failure cases: EVENT_NOT_FOUND (404); EVENT_NOT_APPROVABLE (409).
+   * Side effects: Updates one event and the monitor's freshness; nothing is billed.
+   */
+  @Post(":monitorId/events/:eventId/dismiss")
+  @HttpCode(HttpStatus.OK)
+  async dismissEvent(
+    @Param("monitorId", monitorIdPipe) monitorId: string,
+    @Param("eventId", monitorIdPipe) eventId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.commandBus.execute(
+        new DismissChangeEventCommand(
+          req.rbacContext.userId,
+          monitorId,
+          eventId,
           req.correlationId || randomUUID(),
         ),
       ),

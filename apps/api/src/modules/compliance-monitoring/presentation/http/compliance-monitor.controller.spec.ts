@@ -32,6 +32,8 @@ import {
 } from "../../../../platform/rbac/decorators/rbac-metadata.js";
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
+import { ApproveChangeEventCommand } from "../../application/commands/approve-change-event/approve-change-event.command.js";
+import { DismissChangeEventCommand } from "../../application/commands/dismiss-change-event/dismiss-change-event.command.js";
 import { CreateComplianceMonitorCommand } from "../../application/commands/create-compliance-monitor/create-compliance-monitor.command.js";
 import { PauseComplianceMonitorCommand } from "../../application/commands/pause-compliance-monitor/pause-compliance-monitor.command.js";
 import { UpdateComplianceMonitorCommand } from "../../application/commands/update-compliance-monitor/update-compliance-monitor.command.js";
@@ -197,6 +199,76 @@ describe("ComplianceMonitorController", () => {
     expect(commandExecute.mock.calls[0][0]).toBeInstanceOf(
       PauseComplianceMonitorCommand,
     );
+  });
+
+  it("approves an event for the session owner with customer-supplied acknowledgements only", async () => {
+    const eventId = "33333333-3333-4333-8333-333333333333";
+    commandExecute.mockResolvedValue({ eventId, reassessmentId: "r-1" });
+
+    const res = await supertest(app.getHttpServer())
+      .post(`/compliance-monitors/${MONITOR}/events/${eventId}/approve`)
+      .send({ acknowledgedReviewRuleIds: ["rule-1"] })
+      .expect(HttpStatus.OK);
+
+    expect(res.body).toEqual({
+      ok: true,
+      data: { eventId, reassessmentId: "r-1" },
+    });
+    const command = commandExecute.mock.calls[0][0] as ApproveChangeEventCommand;
+    expect(command).toBeInstanceOf(ApproveChangeEventCommand);
+    expect(command.ownerId).toBe("session-owner");
+    expect(command.monitorId).toBe(MONITOR);
+    expect(command.eventId).toBe(eventId);
+    expect(command.body).toEqual({
+      acknowledgedUnmappedRuleIds: [],
+      acknowledgedReviewRuleIds: ["rule-1"],
+    });
+    expect(command.correlationId).toBe("test-corr-id");
+  });
+
+  it("rejects an owner in the approval body and answers a not-approvable event with 409", async () => {
+    const eventId = "33333333-3333-4333-8333-333333333333";
+    await supertest(app.getHttpServer())
+      .post(`/compliance-monitors/${MONITOR}/events/${eventId}/approve`)
+      .send({ ownerId: "attacker" })
+      .expect(HttpStatus.UNPROCESSABLE_ENTITY);
+    expect(commandExecute).not.toHaveBeenCalled();
+
+    commandExecute.mockRejectedValue(
+      monitoringProblem(
+        COMPLIANCE_MONITORING_ERROR_CODES.EVENT_NOT_APPROVABLE,
+        "test-corr-id",
+      ),
+    );
+    const res = await supertest(app.getHttpServer())
+      .post(`/compliance-monitors/${MONITOR}/events/${eventId}/approve`)
+      .send({})
+      .expect(HttpStatus.CONFLICT);
+    const body = res.body as { ok: boolean; problem: { code: string; status: number } };
+    expect(body.ok).toBe(false);
+    expect(body.problem).toMatchObject({
+      code: COMPLIANCE_MONITORING_ERROR_CODES.EVENT_NOT_APPROVABLE,
+      status: 409,
+    });
+  });
+
+  it("dismisses an event through the command bus and rejects malformed ids", async () => {
+    const eventId = "33333333-3333-4333-8333-333333333333";
+    commandExecute.mockResolvedValue({ id: eventId, state: "DISMISSED" });
+    const res = await supertest(app.getHttpServer())
+      .post(`/compliance-monitors/${MONITOR}/events/${eventId}/dismiss`)
+      .expect(HttpStatus.OK);
+    expect(res.body).toEqual({
+      ok: true,
+      data: { id: eventId, state: "DISMISSED" },
+    });
+    const command = commandExecute.mock.calls[0][0] as DismissChangeEventCommand;
+    expect(command).toBeInstanceOf(DismissChangeEventCommand);
+    expect(command.ownerId).toBe("session-owner");
+
+    await supertest(app.getHttpServer())
+      .post(`/compliance-monitors/${MONITOR}/events/nope/dismiss`)
+      .expect(HttpStatus.UNPROCESSABLE_ENTITY);
   });
 
   it("rejects a malformed monitor id before dispatching", async () => {
