@@ -267,7 +267,7 @@ describe("OpenHumanRequestsBatchHandler", () => {
       status: 409,
     });
     expect(f.requests).toHaveLength(1);
-    f.requests[0]!.status = HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED;
+    f.requests[0].status = HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED;
     await expect(f.handler.execute(second, true)).resolves.toMatchObject({
       requests: [expect.anything()],
     });
@@ -431,7 +431,7 @@ describe("OpenHumanRequestsBatchHandler", () => {
       ),
       true,
     );
-    f.requests[0]!.status = HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED;
+    f.requests[0].status = HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED;
     await f.handler.execute(
       new OpenHumanRequestsBatchCommand(
         f.assessmentId,
