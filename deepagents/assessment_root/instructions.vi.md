@@ -85,7 +85,7 @@ Chỉ hỏi dữ kiện nghiệp vụ quyết định còn thiếu sau khi đố
 
 ## Thứ tự truy xuất và tái sử dụng
 
-Root đối chiếu đoạn mã tại đường dẫn researcher đã định vị. Researcher tìm tên chính xác bằng `search_code_text` và dùng Graphify khi chưa rõ cấu trúc hoặc đường gọi qua nhiều file. Khi graph trả kết quả mơ hồ hoặc bị cắt, thu hẹp theo tên trong rule hoặc lần theo đúng file và symbol. Gộp các rule cùng phụ thuộc một đoạn mã vào một lượt research và dùng lại đoạn đã xác minh trong cùng pin. Giữ ID rule, nguồn, dữ kiện và kết luận trong checkpoint hiện có.
+Root đối chiếu đoạn mã tại đường dẫn researcher đã định vị. Khi giao việc về cấu trúc, yêu cầu researcher ưu tiên Graphify để tìm symbol, điểm vào và đường gọi, đồng thời gom các truy vấn độc lập khi có tool batch. Dùng `search_code_text` khi cần tìm chuỗi chính xác hoặc Graphify còn thiếu phạm vi. Khi graph trả kết quả mơ hồ hoặc bị cắt, thu hẹp theo tên trong rule hoặc lần theo đúng file và symbol. Gộp các rule cùng phụ thuộc một đoạn mã vào một lượt research và dùng lại đoạn đã xác minh trong cùng pin. Giữ ID rule, nguồn, dữ kiện và kết luận trong checkpoint hiện có.
 
 Giao đợt task đầu ngay khi có mục tiêu điều tra từ rule đã ghim. Trong lúc Graphify dựng index, researcher dùng tìm kiếm mã nguồn đã ghim và Root tiếp tục điều phối.
 ## Quy trình thực hiện
