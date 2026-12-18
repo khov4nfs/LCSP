@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "items": [],
+  "excludedItems": [
+    {
+      "legalRuleId": "src-35f8e905d9eddcf499b885df0e26a7d9377cdcceb641496430a082162141e344",
+      "source": {
+        "provisionLocator": "art-1::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-395-33-2026-qd-ttg",
+            "locator": "art-1::cl-1",
+            "normalizedContentSha256": "928a763ef510c08c271b175e384c388c2d05d1f98da8ba5a2059a7048c92e002"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản ban hành Danh mục kèm theo Quyết định, chỉ xác định phạm vi văn bản, không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-4314a2d4006299a8cf7df11b266ac899d65652f9c61b448b9f593ff8ea136954",
+      "source": {
+        "provisionLocator": "art-3::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-395-33-2026-qd-ttg",
+            "locator": "art-3::cl-2",
+            "normalizedContentSha256": "b992bc1174d691d360a6cef377fcedfd2a4bd5f6f5a838a9711c25c44d9d6fbc"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định trách nhiệm thi hành của các Bộ, cơ quan ngang bộ và UBND, không tạo nghĩa vụ có thể kiểm tra trong repository."
+    },
+    {
+      "legalRuleId": "src-8ef73d92690a3da83c60d73802c5a05eb20484628b8170945dcaa5cebbe3f381",
+      "source": {
+        "provisionLocator": "art-4::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-395-33-2026-qd-ttg",
+            "locator": "art-4::cl-2",
+            "normalizedContentSha256": "481201437b2ba210e37c463dad7b2389ad38e7918a306ef7c72836f197c5ba12"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Cho phép hệ thống tiếp tục hoạt động trong thời hạn chuyển tiếp, ngoại trừ trường hợp cơ quan nhà nước yêu cầu tạm dừng theo Điều 35 Luật AI; là quyền và thẩm quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-c87b461f7cc1334a51f12350908a6195b829cd0ea727b072903c6537be2dde67",
+      "source": {
+        "provisionLocator": "art-4::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-395-33-2026-qd-ttg",
+            "locator": "art-4::cl-1::pt-a",
+            "normalizedContentSha256": "1be922c67d163d4c0097fd9d4a8124c073bb182ddaf0dfe1688cb721e2db36bc"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Mốc thời hạn chuyển tiếp 01/09/2027 cho lĩnh vực y tế, giáo dục, tài chính; là điều kiện thời điểm cho nghĩa vụ ở luật khác, không phải nghĩa vụ độc lập kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-c9f25cbb9dd732c03c5082b4eb7b37b45a5e797d7f969ee4c69f8dbc6ca2fcf8",
+      "source": {
+        "provisionLocator": "art-2::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-395-33-2026-qd-ttg",
+            "locator": "art-2::cl-2",
+            "normalizedContentSha256": "c08c149748addb04459daf75b2d9b963f51e196f56da80a964212ba3bec057f5"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Tiêu chí xác định hệ thống rủi ro cao (không thuộc diện loại trừ theo Nghị định 142/2026/NĐ-CP), là định nghĩa phân loại, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-d7ab38c7bed92a4f35afe0e9aa053b78e4cf136dffd86474c2d7636fa0ea25f1",
+      "source": {
+        "provisionLocator": "art-4::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-395-33-2026-qd-ttg",
+            "locator": "art-4::cl-1::pt-b",
+            "normalizedContentSha256": "69ea2eec6c2e75e4d1f3ab1ffcb05cd6af23fabbb12e31b05f2b609f0c24f1a7"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Mốc thời hạn chuyển tiếp 01/03/2027 cho các lĩnh vực còn lại; là điều kiện thời điểm cho nghĩa vụ ở luật khác, không phải nghĩa vụ độc lập kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-dfd9267293382f1ae93d6d40cb7c5bccfa7151ec9016d0c1040546b19c0c11b8",
+      "source": {
+        "provisionLocator": "art-3::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-395-33-2026-qd-ttg",
+            "locator": "art-3::cl-1",
+            "normalizedContentSha256": "4985a67fbf0ba233b92c234ebf78da4c69cc62eb15c6d92fbffdd9b50e81cc6c"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản hiệu lực thi hành từ ngày 15/8/2026, không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-f6609969f1b53ba0a3409c6a6784b1498c23ae0a81c32c5818b3e9c50c42d3c7",
+      "source": {
+        "provisionLocator": "art-2::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-395-33-2026-qd-ttg",
+            "locator": "art-2::cl-1",
+            "normalizedContentSha256": "db8c4f0e25d7bf358b54301febfa2c1a465e33cf39470a50e8052599e82da36a"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Tiêu chí xác định hệ thống rủi ro cao theo khả năng gây thiệt hại đáng kể (Điều 9 Luật AI, khoản 1 Điều 8 Nghị định 142/2026/NĐ-CP), là định nghĩa phân loại, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-6503afcfae675e60a11e151abbe4fadc656dc22ef6cf74ffba738e93488cf6ef",
+      "source": {
+        "provisionLocator": "art-4::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-395-33-2026-qd-ttg",
+            "locator": "art-4::cl-3",
+            "normalizedContentSha256": "9c858dea832d56624d47d114adf0b6b9688bf2e56858c44902ba78f9da091dba"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản chuyển tiếp ấn định hạn hoàn thành nghĩa vụ tuân thủ (trước ngày 01/3/2027) cho hệ thống đưa vào hoạt động trong 06 tháng đầu; không đặt nghĩa vụ kỹ thuật mới."
+    },
+    {
+      "legalRuleId": "src-c20fe50ab35bfe9a8f347424973e7e7dfb36f0412703586c93098754ab1ec62b",
+      "source": {
+        "provisionLocator": "art-1::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-395-33-2026-qd-ttg",
+            "locator": "art-1::cl-2",
+            "normalizedContentSha256": "6f3d49d65f73ac812435885f06fb8b1ccb977455dc0bc4bd9c81ef932d97b4a8"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Cùng hiện vật và hành vi quan sát với rule «Thiết kế giám sát, can thiệp của con người» tại art-14::cl-1::pt-d (Luật 134/2025/QH15); hành vi này được đánh giá qua rule đó. Công cụ theo dõi kết quả AI và điểm dừng, ghi đè, từ chối của con người (hàng đợi duyệt, nút tạm dừng) trong luồng AI rủi ro cao"
+    }
+  ]
+}

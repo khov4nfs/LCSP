@@ -888,6 +888,10 @@ def _restates_legal_text(question: str, legal_texts: tuple[str, ...]) -> bool:
     )
 
 
+# This exact prefix is authored in the reviewed catalog, never in a tool argument.
+CATALOG_EVIDENCE_GUIDANCE_PREFIX = "Phân định chứng cứ và HITL: "
+
+
 def evaluate_hitl_necessity(
     *,
     question: str,
@@ -905,6 +909,7 @@ def evaluate_hitl_necessity(
     assessment_rule_id: str = "",
     authoritative_anchors: tuple[str, ...] = (),
     skip_duplicate_check: bool = False,
+    require_material_impact: bool = False,
 ) -> HITLNecessityResult:
     """Business purpose: Determine whether a proposed human request is truly necessary
     before interrupting execution (Task 01).
@@ -914,6 +919,7 @@ def evaluate_hitl_necessity(
       (2) repository observability (including structural source/symbol evidence),
       (3) materiality to an anchored criterion or applicability condition, and
       (4) material & unresolved external facts.
+    - Reviewed catalog rules require an investigated, single-anchor question with contrasting outcomes.
     - Root owns applicability, compliance, and risk judgments. A decisive, answerable
       missing intended-use fact can qualify. Deployment, reported incidents and issued records
       are outside the source assessment, except a bounded effective log-retention
@@ -1013,23 +1019,33 @@ def evaluate_hitl_necessity(
             and bool(_LICENSE_FACT_QUESTION.search(normalized_question))
             and not _LICENSE_JUDGMENT_QUESTION.search(normalized_question)
         )
-    if effective_retention or auditability or ai_security or licensing:
+    scoped_exception = effective_retention or auditability or ai_security or licensing
+    if require_material_impact or scoped_exception:
+        # The catalog opts into structured impacts without widening the existing
+        # deployment scope exception or granting authority to the answer.
+        expected_outcomes = ("ESTABLISHED", "REFUTED") if condition_ref else ("MET", "NOT_MET")
+        first, second = expected_outcomes
+        anchor_count = len(anchors) + bool(condition_ref)
         consequences = {}
         for impact in decision_impact:
             outcome, _, consequence = impact.partition(":")
             if consequence.strip():
                 consequences[outcome.strip().upper()] = consequence.strip().casefold()
         if (
-            not external_fact_question
+            (scoped_exception and not external_fact_question)
+            or (require_material_impact and (anchor_count != 1 or not authoritative_anchors))
             or not any(attempt.strip() for attempt in resolution_attempts)
-            or not {"MET", "NOT_MET"} <= consequences.keys()
-            or consequences["MET"] == consequences["NOT_MET"]
+            or not set(expected_outcomes) <= consequences.keys()
+            or consequences[first] == consequences[second]
         ):
             return HITLNecessityResult(
                 allow_hitl=False,
                 disposition="CONTINUE_ASSESSMENT",
                 code="NON_MATERIAL_HUMAN_REQUEST",
-                reason="After investigating the pinned source, ask for one missing external fact anchored to the matching criterion and give distinct MET and NOT_MET consequences under the pinned rule.",
+                reason=(
+                    "After investigating the pinned source, ask for one missing external fact anchored "
+                    f"to the pinned rule and give distinct {first}: and {second}: consequences."
+                ),
             )
 
     # Classify the requested action, not incidental words in the agent-authored fact label.

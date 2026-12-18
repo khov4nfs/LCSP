@@ -1148,3 +1148,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Repository evidence did not establish component-specific provenance or terms, and the generic question gate admitted unanchored legal or incomplete-impact questions.
 - **Resolution & Invariant**: Require a source investigation, identified component, one relevant criterion, and distinct decision consequences before asking for factual license evidence. Root interprets the verified terms against distribution.
 - **Verification**: Targeted cases cover a checkpoint permission question, missing impact, unspecified inventory, a legal judgment and a bulk request.
+
+### [2026-12-19] [ASSESSMENT/V2-EVIDENCE] Bind material HITL to the pinned catalog
+- **Context / Symptom**: Repository observations, missing legal bases and unverified operating facts were conflated across assessments, with inconsistent HITL eligibility.
+- **Root Cause**: Most V2 rules provided source search hints but no shared way to distinguish evidence boundaries or state both possible decision effects.
+- **Resolution & Invariant**: Keep each rule and its parent legal source pinned. Separate repository evidence, legal basis and effective external facts. The reviewed rule opts into one validated anchor and two distinct decision consequences. Single and batch tools apply the same gate before persistence.
+- **Verification**: Verified all 194 rule IDs across 17 dry-run schemas, unchanged legal parents and excluded rows, and 324 focused runtime tests.

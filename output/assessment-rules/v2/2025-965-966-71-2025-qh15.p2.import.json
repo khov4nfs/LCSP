@@ -1,0 +1,1162 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "items": [],
+  "excludedItems": [
+    {
+      "legalRuleId": "src-b7109f77e1274684864513205d4925ede704b4bfb56c1418765f2a62b32ef531",
+      "source": {
+        "provisionLocator": "art-38::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-38::cl-3",
+            "normalizedContentSha256": "41479c8f944374584e62b29fedfdeeb624b1b8c49a0e7fb04980d162cd2e914b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 38 khoản 3 chỉ liệt kê hoạt động sản xuất thiết bị, máy móc, công cụ cho công nghiệp bán dẫn thuộc phạm vi công nghiệp bán dẫn; không đặt nghĩa vụ hay điều cấm."
+    },
+    {
+      "legalRuleId": "src-b93209660a43fcc3c281fd8dcb3dc15aa8c2905543b8707c53d2f9175b750c72",
+      "source": {
+        "provisionLocator": "art-30::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-30::cl-1::pt-d",
+            "normalizedContentSha256": "f5ac989c4568f6c6913bae8577368d8692666cc89ee86a9de0715b56ad2b81e8"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Mục tiêu thúc đẩy chuyển đổi số là nội dung chính sách của Nhà nước (thuộc danh mục nội dung quản lý), không phải nghĩa vụ có thể kiểm tra trong repository."
+    },
+    {
+      "legalRuleId": "src-b9964df11d2c8c03eb89585548c5a3400d235d2b87addaf0badcfd0c4445adfa",
+      "source": {
+        "provisionLocator": "art-28::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-28::cl-5",
+            "normalizedContentSha256": "a3e521c46b3821f622b3bbc50ad3e2ad5131c0a5b6b5ea397d5763b6cbb4a082"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chế độ ưu tiên hải quan cho doanh nghiệp thực hiện dự án trọng điểm là quyền lợi ưu đãi do cơ quan hải quan áp dụng, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ba726bbab5897e575bf68dee94d46bde4186b56d83f28e60c9d594d1c5e4cc9d",
+      "source": {
+        "provisionLocator": "art-20::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-20::cl-2::pt-a",
+            "normalizedContentSha256": "2f669b61eb83f93c396cdb1f532e5597d542c23abceb20c8dfb2930ee4c1d35a"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định ưu đãi dành cho nhân tài công nghệ số (tham chiếu khoản 2, 3 Điều 19); là quyền lợi, không phải nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-bc8d2da429285b36aeed8127e682317865b6ddf9f7cff44d3628233fd330b2fa",
+      "source": {
+        "provisionLocator": "art-3::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-3::cl-2",
+            "normalizedContentSha256": "7a0975fdc0166cda26f30e35ae3632aaac73e4ddd6c20557330557f0a467cb78"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa công nghiệp công nghệ số; chỉ làm rõ khái niệm, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c08d3972fd2b6dd15a69fd6d6483b14a150a7e632433c59a1d2c95bbb09e571c",
+      "source": {
+        "provisionLocator": "art-17::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-17::cl-1",
+            "normalizedContentSha256": "febc719f71a0cf048238d381f8644a7e16a820559b3f73f0cb851eec12a5ceb7"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm ưu tiên đầu tư thành lập cơ sở nghiên cứu của Bộ, cơ quan ngang Bộ, chính quyền địa phương; nghĩa vụ của cơ quan nhà nước, không kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-c0b22a9832ec603b798e52215deaa20929b92ae86cc783d2c2c94ba812a41019",
+      "source": {
+        "provisionLocator": "art-29::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-29::cl-3",
+            "normalizedContentSha256": "507d6fba4b32f9f999ab7c9896fb490ff87b7cc502322fcd06a8bbbd54cef15f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền của Hội đồng nhân dân cấp tỉnh quy định tiêu chí và mức hỗ trợ từ ngân sách địa phương; thẩm quyền của cơ quan nhà nước, kèm tiêu đề Mục 7 không phải nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c118b0cd0b4e870984b5e988742efc6b4d0427ee59676eb5e953b08c23021e2b",
+      "source": {
+        "provisionLocator": "art-18::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-1::pt-c",
+            "normalizedContentSha256": "a456526c256c13a38eee0bddae9cdf2ac5a20af4fd4d412ceb2c6982f987cd97"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chính sách học bổng, miễn giảm học phí cho người học công nghệ số là trách nhiệm của Nhà nước về giáo dục, tài chính, ngoài phạm vi repository."
+    },
+    {
+      "legalRuleId": "src-c173ebd0529fa7716befad121e04e84614ea7cdce320607bb7974c76c9a29542",
+      "source": {
+        "provisionLocator": "art-20::cl-2::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-20::cl-2::pt-đ",
+            "normalizedContentSha256": "62499ae4d7a1b05b506367789f89f45449b452b81bfeea900bc43bef65df4de1"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quyền được hỗ trợ tài chính, cơ sở vật chất cho nghiên cứu phát triển của nhân tài công nghệ số; là quyền lợi tùy chọn, không phải nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c53ada5a35e54e38dcb7af1c52f994be92eb83352515d7654e3ba0fa79284f11",
+      "source": {
+        "provisionLocator": "art-28::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-28::cl-3",
+            "normalizedContentSha256": "59a75ee6d54f2fe59a94383eb006cca578cdde809da7387a840c3a6c64cbee1e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định ưu đãi thuế, đất đai cho dự án trọng điểm, chip bán dẫn, trung tâm dữ liệu AI có quy mô lớn; là ưu đãi theo luật khác, không đặt nghĩa vụ kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-c5ffe2d651465bf4915ca5fcd494b9f297097ed290ba1f84b0f0797a9a6ed60f",
+      "source": {
+        "provisionLocator": "art-29::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-29::cl-2::pt-b",
+            "normalizedContentSha256": "bc4b3ac562a149e4cfbb1529514c6c893ebd83e6aa4a42d8c357ed3fd42ccf29"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Mục tiêu chính sách thu hút nhân lực chất lượng cao thuộc nội dung hỗ trợ của Nhà nước (khoản 2 Điều 29); không phải nghĩa vụ của dự án."
+    },
+    {
+      "legalRuleId": "src-c6ad8b05593bbb6c8559fe8379b3d65403cd93a7cdd723a30b9245c4542560f0",
+      "source": {
+        "provisionLocator": "art-35::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-35::cl-2::pt-b",
+            "normalizedContentSha256": "dbde444a1430ee4f184512d0010b15fb8b73e3be4b1257e6142a335cdb920a1d"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nội dung quản lý nhà nước về xây dựng, duy trì, chia sẻ cơ sở dữ liệu công nghiệp công nghệ số; nhiệm vụ của cơ quan quản lý, không kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-c6f18e4401a4dabe7abd659421662daf45d48c6819ec2c44d9d3360712aaf260",
+      "source": {
+        "provisionLocator": "art-29::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-29::cl-2::pt-c",
+            "normalizedContentSha256": "4a53cc91176ba4b7d7b133105535955dc8dcf235ba5d951e80f627e554ce232d"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nghiên cứu phát triển và sản xuất thử nghiệm là một nội dung được Nhà nước hỗ trợ (điểm trong danh mục hỗ trợ); không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-c7b652692b3bb6733e6341f5aa779d0f83d91b2cb529596b01dc006e493f0321",
+      "source": {
+        "provisionLocator": "art-11::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-11::cl-1::pt-c",
+            "normalizedContentSha256": "38b8807e156fa85d33761032a93f19bdd3ec803fb5c16326b88322a63aa4b1cb"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Liệt kê nguồn vốn (vay, tài trợ, Quỹ phát triển khoa học và công nghệ của doanh nghiệp) cho phát triển công nghiệp công nghệ số; chỉ mô tả nguồn tài chính, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c810ff4bb24136bd1a67726ab32f5d1bd892cf9688ee13d2995d756864fc87db",
+      "source": {
+        "provisionLocator": "art-5::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-2::pt-b",
+            "normalizedContentSha256": "994c5884ac1ed4e5e5e5af39bd68b14aebf6e956ff811f8bf37f43414115a6c3"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Phân công Bộ Khoa học và Công nghệ quản lý nhà nước về công nghiệp công nghệ số; trách nhiệm của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-c9c74e600954172abbe772507bf5f0c3c8c30dc4fb27d7b872afd86909520a73",
+      "source": {
+        "provisionLocator": "art-39::cl-4::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-39::cl-4::pt-b",
+            "normalizedContentSha256": "b643d89288febcf515ad53100ceec633aef6e64fbcaae1222c15768cef2d0697"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền của Bộ trưởng Bộ Khoa học và Công nghệ ban hành tiêu chí đối với thiết bị đã qua sử dụng nhập khẩu cho dự án chip bán dẫn; không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-cc7c559d5c386ac49b6eb46b55dd3226eda2ee670c1746b294b9b953fc2b0cc8",
+      "source": {
+        "provisionLocator": "art-31::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-31::cl-2",
+            "normalizedContentSha256": "2aa9657fd20097b418a16db84ce6d08fd97b0c437ef9550afd389d3cdc94d361"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Cho phép áp dụng chỉ định thầu hoặc lựa chọn nhà thầu đặc biệt cho gói thầu công nghệ số sử dụng ngân sách nhà nước; là quyền lựa chọn của bên mời thầu, thuộc pháp luật đấu thầu."
+    },
+    {
+      "legalRuleId": "src-cdc817282a4280ef618d68e947c58c0382e326079225d6737e3ce89988d493d2",
+      "source": {
+        "provisionLocator": "art-10",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-10",
+            "normalizedContentSha256": "a9dafdf3b63dc67d935aa9ff6893ba539202fc2d5811e57d241820ab907de760"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ chung tuân thủ pháp luật về an toàn thông tin mạng, an ninh mạng, dữ liệu, dữ liệu cá nhân; nội dung cụ thể nằm ở các luật được dẫn chiếu, không có trong căn cứ này nên cần đánh giá theo các luật đó."
+    },
+    {
+      "legalRuleId": "src-ce3c5ea295c13301f80bab375eedc15fa124b19c35e502702740bd7e4dd152c2",
+      "source": {
+        "provisionLocator": "art-34::cl-2::pt-e",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-2::pt-e",
+            "normalizedContentSha256": "30e9e3d4fd3414b768563dcabbb791ac663a5100979e2b7bd010c6a590071342"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thông tin về dự án đầu tư, mua sắm công nghệ số của cơ quan nhà nước (điểm e) là nội dung dữ liệu của Hệ thống thông tin quốc gia do cơ quan nhà nước quản lý."
+    },
+    {
+      "legalRuleId": "src-cee6ed143ed629c9026c88c5cbac12e816c3de853b486a348a100be52f31845f",
+      "source": {
+        "provisionLocator": "art-19::cl-4::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-19::cl-4::pt-b",
+            "normalizedContentSha256": "6e35742760de12110a7e308c7204c19cb86e1f14c909735a792a229002f08767"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chính sách ưu tiên tiếp nhận công chức, viên chức quay lại làm việc; thuộc trách nhiệm của cơ quan nhà nước về nhân sự, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-cf4f3874ed1b9c495d3c270a809cd8dd07578403ba3a71b96a21c6f6c4a7f733",
+      "source": {
+        "provisionLocator": "art-38::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-38::cl-1",
+            "normalizedContentSha256": "5f7167b3ef41f1fbd7c780ae3dac39a20565f4a8d619e60e0373ec02e33faaad"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 38 khoản 1 chỉ liệt kê hoạt động nghiên cứu và phát triển về bán dẫn thuộc phạm vi công nghiệp bán dẫn; không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-cf6a7c2d1514416868499b931b57d3e1467e224e14b3f9c8ad2cff081222c19a",
+      "source": {
+        "provisionLocator": "art-5::cl-1::pt-e",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-1::pt-e",
+            "normalizedContentSha256": "5bbbb0b1cea2ccb92e31f7ad60666063d98f10eb50cbca97e0a866f3bb86682b"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền cấp, đình chỉ, thu hồi giấy phép, giấy chứng nhận là nội dung quản lý nhà nước của cơ quan có thẩm quyền."
+    },
+    {
+      "legalRuleId": "src-cfdedc0516f612a78ca49af51a899d763a06cddf360e4bce92d631131de2900f",
+      "source": {
+        "provisionLocator": "art-22::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-1::pt-b",
+            "normalizedContentSha256": "218688ad27e8f13a61993a2ccbae32dd6a2528dd8cd1037f497d07884edd054b"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Tiêu chí về sự phù hợp với quy hoạch khi thành lập khu công nghệ số tập trung; điều kiện thủ tục đối với cơ quan nhà nước và chủ đầu tư hạ tầng, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-d0be3ce1e6485685b4c14b096b62d71038abed6aa149b72aebf62da112d6fe48",
+      "source": {
+        "provisionLocator": "art-3::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-3::cl-3",
+            "normalizedContentSha256": "d56f7807e2d5d7c45ef84690dcfec108c036eece1cea40af54c81fe5561fdc26"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa thiết bị công nghệ số; chỉ làm rõ khái niệm, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-d0e1bdc1e3bb9004a02ca406e6e8db0732a215a754e7ba8583f38f592175732e",
+      "source": {
+        "provisionLocator": "art-6::cl-6",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-6::cl-6",
+            "normalizedContentSha256": "faf38a125e8f923a7cf89f8a4a8c1cf5d23f09653dc9421f6d26cdbe57f55472"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chính sách chủ động hợp tác, liên doanh trong hệ sinh thái bán dẫn; định hướng phát triển của Nhà nước và doanh nghiệp, không kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-d0f5a86973b253c7b0f102a1f9f25c4b58d5759f7002c41fa7736581f88d80de",
+      "source": {
+        "provisionLocator": "art-34::cl-2::pt-i",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-2::pt-i",
+            "normalizedContentSha256": "8b034c2ba20be237262ea6bf29b58609409dc8263344c2f7ba3547d1fb881b3f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chính sách, văn bản quy phạm pháp luật liên quan được công bố trong Hệ thống thông tin quốc gia; nội dung dữ liệu do cơ quan nhà nước quản lý."
+    },
+    {
+      "legalRuleId": "src-d1ca36fa06caab094c0c522e24f9de03097b88453f732687bfc4a98c41986f0a",
+      "source": {
+        "provisionLocator": "art-35::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-35::cl-2::pt-c",
+            "normalizedContentSha256": "fccf2e6f80b36a1d3250bd5623afeeddbdfc486d16a661f2f4be9e5f120da5d4"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền của Bộ Khoa học và Công nghệ quyết định giá sản phẩm, dịch vụ gia tăng từ cơ sở dữ liệu quốc gia; thẩm quyền cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-d277b54b016bff8e11840d1a2acca487e2869f8c02655cbaf813e6511e1d041c",
+      "source": {
+        "provisionLocator": "art-13::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-13::cl-4",
+            "normalizedContentSha256": "6e5b90246ac79f8536503fe8b0891532076ecdf63b0df2694afafa4bdafdabe5"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Giao Chính phủ quy định chi tiết Điều 13; thẩm quyền ban hành văn bản của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-d5438adf751381226c1947f52d6176180b9e3573bdc94cf68682071ca5d18855",
+      "source": {
+        "provisionLocator": "art-24::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-24::cl-5",
+            "normalizedContentSha256": "2ee9bfcb7ff17a50863c91cc5bf267b3ed42db62bb48f2fe0acc9964f5ee6298"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Ưu đãi theo pháp luật về nhà ở, kinh doanh bất động sản cho dự án nhà ở trong khu công nghệ số tập trung; là ưu đãi cho chủ đầu tư, không phải nghĩa vụ phần mềm."
+    },
+    {
+      "legalRuleId": "src-d59070f0b36c69e3a8e63c661f5f4e0adaa11f93097725271795903db6f53460",
+      "source": {
+        "provisionLocator": "art-12::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-12::cl-1",
+            "normalizedContentSha256": "b20bdc6961c03a723f145e4a32b8924e1448178d3584b09712344a4931b1758c"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Cấm lợi dụng hoạt động công nghiệp công nghệ số xâm phạm lợi ích quốc gia, quyền con người, sức khỏe, tính mạng; vi phạm xác định theo mục đích và hậu quả, mã nguồn hoặc cấu hình không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-d5bf4bb4f37b7fbf9e0be8227f2f17e5fb1721597e8cbf1b36920ec2a0092e79",
+      "source": {
+        "provisionLocator": "art-22::cl-1::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-1::pt-đ",
+            "normalizedContentSha256": "f5aab37b9520e5f5c9a20c4510c8a38e609dae67eff5cfe411aac68f409e1931"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều kiện khác phù hợp thực tiễn trong danh mục tiêu chí thành lập khu công nghệ số tập trung; điều khoản mở, không đặt nghĩa vụ cụ thể."
+    },
+    {
+      "legalRuleId": "src-d6545193cdcce3948432b69b628fc8ed66fa4b8aaac884c798fca6735529ee0a",
+      "source": {
+        "provisionLocator": "art-19::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-19::cl-1",
+            "normalizedContentSha256": "5a195f8cdbbdb33bd718196488a60ae5dc15efdb3a03e6db389b8b955fcceb54"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa nhân lực công nghiệp công nghệ số chất lượng cao theo tiêu chí của Chính phủ; chỉ xác định đối tượng hưởng chính sách."
+    },
+    {
+      "legalRuleId": "src-d868564f75135711969e1524c8b9f9288643c06c7c5533a905c7e73fdd3e5c60",
+      "source": {
+        "provisionLocator": "art-40::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-40::cl-4",
+            "normalizedContentSha256": "b255efa572fba9be9d7af81c71fbe268527358a1c38b34911a1d248a8444af61"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Thủ tục xuất nhập khẩu tại chỗ của doanh nghiệp chế xuất bán dẫn và thuế thu nhập thương nhân nước ngoài theo pháp luật hải quan, thuế; không liên quan đến repository."
+    },
+    {
+      "legalRuleId": "src-d90a467d4e7c60b4977e30b2fa67595f8ab243bcb58f7ae856ed524dc8f5f07c",
+      "source": {
+        "provisionLocator": "art-4::cl-6",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-4::cl-6",
+            "normalizedContentSha256": "11552fe4854b6d9ea01b79241735104c1dede701c19b1ca80352ced7080fe0f0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng phát triển dữ liệu số thành tài nguyên sản xuất; là nguyên tắc chính sách chung của Nhà nước, không đặt nghĩa vụ kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-da83120908f9c0ec5f01c40319b3666713539ae03e26690fd00b1006389f1a21",
+      "source": {
+        "provisionLocator": "art-20::cl-2::pt-e",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-20::cl-2::pt-e",
+            "normalizedContentSha256": "7d9798a80f6282223d2f54f59f8e7deafbb1a404589f8ff062620921cf9e7f6a"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quyền được tôn vinh, khen thưởng của nhân tài công nghệ số; là quyền lợi, không phải nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-df9b1ca5871ca866258b868f3c0f744f32d8eaf97eddec4c73643eff3b6e8b0f",
+      "source": {
+        "provisionLocator": "art-18::cl-5::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-5::pt-a",
+            "normalizedContentSha256": "2a3415d8850a21aa82fd3d8c804c2ae0f138d8fc8b96b2949ef8e3511428acd9"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Phân công Bộ Giáo dục và Đào tạo, Bộ Khoa học và Công nghệ thực hiện chính sách đào tạo từ nguồn tài chính nhà nước; trách nhiệm cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-dfb55dcde6c86da870acd00aa2b4c75cd95611c80dbea63357839e5f033c0596",
+      "source": {
+        "provisionLocator": "art-3::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-3::cl-5",
+            "normalizedContentSha256": "5055400a41e83b534fbb7dd17bca999dc60fc76346959f91a36480ec979a2b2e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa doanh nghiệp công nghệ số; chỉ xác định đối tượng áp dụng, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-e17af3d0c45689fee35ff69be06fa3a7b5c79d63a5144974a56d60bfc02f94a7",
+      "source": {
+        "provisionLocator": "art-47::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-47::cl-2::pt-a",
+            "normalizedContentSha256": "0fb9fcb5a0abcc77b8d1a8afcbd864a41c03d069f066e02315dc40fa627e2f28"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa tài sản ảo trên môi trường điện tử và các loại trừ khỏi khái niệm; chỉ làm rõ khái niệm, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-e1bd2b1e3fdc50b68deadfb5e658ab9578c2c504adb1464713901cdc6aff268b",
+      "source": {
+        "provisionLocator": "art-34::cl-2::pt-g",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-2::pt-g",
+            "normalizedContentSha256": "66322fc469fbb4c91410cd3ca7101f5aa2c5bae54a0ced5da1611587592747d6"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Kết quả nghiên cứu phát triển, quyền sở hữu trí tuệ (trừ bí mật nhà nước, bí mật kinh doanh) là nội dung dữ liệu của Hệ thống thông tin quốc gia do cơ quan nhà nước quản lý."
+    },
+    {
+      "legalRuleId": "src-e2dcd1a61486dd255fd15d870ee042fd4d245c6efd467b14a3cc782571b659cf",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-37::cl-2::pt-d",
+            "normalizedContentSha256": "8530f755c7126ba4648b244333a3963c2663459dd8d72229a5aeffd0ed33e570"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chương trình, đề án, dự án trọng điểm là nội dung cơ bản của chiến lược do cơ quan nhà nước xây dựng."
+    },
+    {
+      "legalRuleId": "src-e2eaae745a7996e16d56a30559061064162d38cf3e2f3d9e2ba3b24fa4074f39",
+      "source": {
+        "provisionLocator": "art-48::cl-1::pt-e",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-48::cl-1::pt-e",
+            "normalizedContentSha256": "88ee67f4569ec71f073aa63d31259fd752b51265b9bf02c7ab6700fef8b757f3"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nội dung quản lý khác trong danh mục quản lý nhà nước về tài sản số; thẩm quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-e49925af0d24f0f391879359a5ae10bee7584ed5e6406bdf1e06c34ad0d3e30b",
+      "source": {
+        "provisionLocator": "art-7::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-7::cl-3",
+            "normalizedContentSha256": "74a081752d18a1ad0b303fc420e0bf247302518c4a831b4b6bfc09daf271d198"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Bộ, cơ quan ngang Bộ quản lý nhà nước về chất lượng sản phẩm, dịch vụ công nghệ số; trách nhiệm của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-e525d5f27ff4082f420732d197de929cc76961d7ad896c7dcccb873240c67bcb",
+      "source": {
+        "provisionLocator": "art-33::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-33::cl-2",
+            "normalizedContentSha256": "d9c356a33c9d56d42bf1693acfc3db45cc2e6ea652220d8cfca724c3617808be"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Cơ chế hỗ trợ của Nhà nước cho sản phẩm, dịch vụ thân thiện môi trường từ nguồn tài chính phát triển công nghiệp công nghệ số; chính sách hỗ trợ, kèm tiêu đề Mục 9."
+    },
+    {
+      "legalRuleId": "src-e5e925b5b2f187a6a2c542bf580668a9c2111d307a7cb34ac4a3ef3c5ce8b004",
+      "source": {
+        "provisionLocator": "art-14::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-14::cl-1::pt-b",
+            "normalizedContentSha256": "98b6b62181265b82acd3e8702742c2bbf1c5fbc0263f016c6a9d541e8f908176"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Tiêu chí thị trường thế giới có nhu cầu và tiềm năng xuất khẩu để xác định sản phẩm công nghệ số trọng điểm; là tiêu chí xác định đối tượng, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-e62e12aefcc6607e6b83ba7ce196373b60333b64f9f73ba5845e8870488ade11",
+      "source": {
+        "provisionLocator": "art-21::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-21::cl-4",
+            "normalizedContentSha256": "79eef97f9cc90453112734ae45c6d2f123351590bfe09f50c3027c184b00aa04"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quyền nhập khẩu thiết bị đã qua sử dụng cho đào tạo, nghiên cứu theo tiêu chí của Bộ trưởng; là quyền của tổ chức, doanh nghiệp, không liên quan repository."
+    },
+    {
+      "legalRuleId": "src-e838e6c284e3e3a031029f359f62735608aa959bf756721038938f6bd295f7eb",
+      "source": {
+        "provisionLocator": "art-22::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-1::pt-d",
+            "normalizedContentSha256": "0da2f8d7771091a9e3681238eef3ba00604690c681ff6337c7f8a21fc7936ca6"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện về phương án thành lập, mở rộng khu công nghệ số tập trung (quốc phòng, an ninh, môi trường, di sản); yêu cầu hồ sơ thành lập khu, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-e937b9e66b3934e9d7ecde2c9bacbf61183c67d40b300fc3bd35d8ecebe8f88a",
+      "source": {
+        "provisionLocator": "art-9::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-9::cl-1",
+            "normalizedContentSha256": "a8d5d3ef4d4038e4460fca976fd7bd83d49e075d3304fea0b2178182865ecae1"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa Chương trình phát triển công nghiệp công nghệ số do Bộ Khoa học và Công nghệ xây dựng; chỉ mô tả văn bản chính sách của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-e944fb37f3116c7f3dc60860ce1cdd470f25580983831f69d159daec3781a302",
+      "source": {
+        "provisionLocator": "art-14::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-14::cl-1::pt-c",
+            "normalizedContentSha256": "5a1132e4c5f0713a2102ae468a09bc31fc4824305f4d10069f3e3db50f3a0ab1"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Tiêu chí tác động đột phá để xác định sản phẩm công nghệ số trọng điểm; là tiêu chí xác định đối tượng hưởng chính sách, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-e9a20387474c75295e858fab4aab2b2a76bb55ebde3260803ddcc41a6cd31d5a",
+      "source": {
+        "provisionLocator": "art-36::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-36::cl-1",
+            "normalizedContentSha256": "99e9174b4c787cd1970e3ae0468ccc26f33a3bf54c6563e5cb8164a0fc9e15b4"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng phát triển công nghiệp bán dẫn tập trung vào chip bán dẫn đột phá; chính sách chung của Nhà nước, không đặt nghĩa vụ kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-eb179c38fdf2c63c41f6e77804d7df5777e748b1ed2f7ed1dd51e86a3b153f9d",
+      "source": {
+        "provisionLocator": "art-48::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-48::cl-1::pt-a",
+            "normalizedContentSha256": "d01f303ddf1f4fb5547d06b3ebfda8bdc1ababcc52a263b2d80b0a3188298e7c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Việc tạo lập, phát hành, lưu trữ, chuyển giao, xác lập quyền sở hữu tài sản số là nội dung quản lý nhà nước (khoản 1 Điều 48); thẩm quyền của cơ quan quản lý."
+    },
+    {
+      "legalRuleId": "src-ece9073043429e2cca50b603eec1d6fc1f4c79d8c75f7392be1f9f61e0b284ab",
+      "source": {
+        "provisionLocator": "art-8",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-8",
+            "normalizedContentSha256": "056b09c2ea34eeec3394ca80b22f7076f750e5c2a7cd106bb768b0ca8a0550c8"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Cho phép tổ chức, doanh nghiệp thử nghiệm có kiểm soát sản phẩm, dịch vụ ứng dụng công nghệ số; là quyền tùy chọn, thủ tục nằm ở pháp luật khác."
+    },
+    {
+      "legalRuleId": "src-ed41e16f7a81230ed1e386ef1a39866d10830510f35b2360ed73d5aac9d05742",
+      "source": {
+        "provisionLocator": "art-4::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-4::cl-3",
+            "normalizedContentSha256": "fea832f1608cc67547d924830ddceecdba36db6d5c6ea94ac55be82c99fbb56d"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Định hướng Nhà nước xây dựng cơ chế thử nghiệm có kiểm soát và loại trừ trách nhiệm; trách nhiệm của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-ed7135cfb33575ad9c6bd9a8851087b4742e68cdba9f0af4263b0603d2a16926",
+      "source": {
+        "provisionLocator": "art-6::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-6::cl-2",
+            "normalizedContentSha256": "6b612309a501c1fca65da67aaf55eb903de2dc8ecce20d102021fce25d7db49f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Định hướng phát triển mạng lưới đại diện công nghiệp công nghệ số ở nước ngoài; chính sách của Nhà nước, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-edc38a49c65bee70d43a1c30e6b1e08339b294375b81077016ac194e50028852",
+      "source": {
+        "provisionLocator": "art-15",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-15",
+            "normalizedContentSha256": "36ca765d74e2b464faa42ae36bb7a07c11ff1fb9421984b787be6ed942937eaa"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 15 chỉ dẫn chiếu Danh mục và thủ tục chấp thuận chuyển giao sản phẩm hạn chế sang pháp luật về chuyển giao công nghệ; không đặt nghĩa vụ trực tiếp, kèm tiêu đề Mục 2."
+    },
+    {
+      "legalRuleId": "src-ee2a34ef85c66b31e6b084f46cfa28077290c88976b6482e2788e3adfb9b7730",
+      "source": {
+        "provisionLocator": "art-4::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-4::cl-5",
+            "normalizedContentSha256": "34c28bec6b69cf4f4fa9edec54196ca5c98995c9e654ca4a6e408fdeeb2b33b3"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Cơ chế đặt hàng, ưu tiên đầu tư, mua sắm bằng ngân sách nhà nước; chính sách và thẩm quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-ee97e7bf2a048e398bf9434af1f26a8aac4b3ffaebd6bcd3c6344b5d9c2d4381",
+      "source": {
+        "provisionLocator": "art-21::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-21::cl-2::pt-a",
+            "normalizedContentSha256": "774f2199e1223f962f00ef2e417ef1d48515890f4e3325bcfbb8a0bdedd9d103"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Cơ sở nghiên cứu, thiết kế, sản xuất thử nghiệm là hạ tầng do Nhà nước đầu tư theo khoản 2 Điều 21; không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-ef6b91ba54363a60303e9fad9f7a7faded8936494119229b85fe298158bd8858",
+      "source": {
+        "provisionLocator": "art-34::cl-2::pt-h",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-2::pt-h",
+            "normalizedContentSha256": "ddbd1b114fd846b83457ed8b12fc4cf09e1fb7eb58bd9e9e191acb8e1928df21"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thông tin nguồn nhân lực, dự báo việc làm là nội dung dữ liệu của Hệ thống thông tin quốc gia do cơ quan nhà nước quản lý."
+    },
+    {
+      "legalRuleId": "src-f1f706465eb1df9699a4bbfb5eacd28468aac5308d700a10678cd2c410cd9e11",
+      "source": {
+        "provisionLocator": "art-29::cl-2::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-29::cl-2::pt-đ",
+            "normalizedContentSha256": "655bbf4543c8b6559c686a304bc27886dbefe24eb87a768b2d910faa893df93b"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Hỗ trợ mua công nghệ và đổi mới công nghệ là một nội dung ưu đãi của Nhà nước; không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-f22a86a2c6b5cb6eb9043299fe80463736a7294ab71a903457585e90b1bd831b",
+      "source": {
+        "provisionLocator": "art-5::cl-1::pt-g",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-1::pt-g",
+            "normalizedContentSha256": "7ab53e68d388db152eb2b2ba4ed933c83a9b488a6c0d1886203f0c4eadce1545"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Hợp tác quốc tế về công nghiệp công nghệ số là nội dung quản lý nhà nước của cơ quan có thẩm quyền."
+    },
+    {
+      "legalRuleId": "src-f2631c71d08da495c5cab2520ef63a9f929e55cd16ded9e9806225754e385285",
+      "source": {
+        "provisionLocator": "art-39::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-39::cl-5",
+            "normalizedContentSha256": "e02cfeba12b65e28415f95ed18b0415696a00647e386aafe2370f4324753c043"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Doanh nghiệp tự chứng minh đáp ứng tiêu chí nhập khẩu thiết bị đã qua sử dụng để hưởng ưu đãi và chịu trách nhiệm về thông tin cung cấp; thủ tục hành chính với cơ quan nhà nước, không thể chứng minh bằng repository."
+    },
+    {
+      "legalRuleId": "src-f3d5f7c17ac51f452cf7f93860f4211d4af61444600b7241dd06a1ec01a55a60",
+      "source": {
+        "provisionLocator": "art-7::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-7::cl-1",
+            "normalizedContentSha256": "5c29392514b0f9eb2f580d23726396c01b0156603e5872d66a3b7f071c866393"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền của Bộ trưởng Bộ Khoa học và Công nghệ ban hành quy chuẩn kỹ thuật, quy định áp dụng tiêu chuẩn; thẩm quyền cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-f52a8fd574ec5dc299483598b3474a32cf79cf199cfce16a66fe2cf4adf389f2",
+      "source": {
+        "provisionLocator": "art-40::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-40::cl-5",
+            "normalizedContentSha256": "5cc528fa35083f15aef5b1cd2664b6bbf6ec673962ab7681f448b9858b985201"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Ưu đãi thuế thu nhập doanh nghiệp cho dự án sản xuất thiết bị điện tử và việc doanh nghiệp tự chứng minh tiêu chí với cơ quan thuế; ngoài repository."
+    },
+    {
+      "legalRuleId": "src-f6676aecb1144184cdb90428368952f2b08816fb4019fe6a6b13786ba086c49c",
+      "source": {
+        "provisionLocator": "art-47::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-47::cl-1::pt-c",
+            "normalizedContentSha256": "f666a84ba398b754b075407f6b1a67180f8c2aff022a17ab2ea314031c154a01"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Mục Tiêu chí khác trong danh sách tiêu chí tài sản số; điều khoản mở, không đặt nghĩa vụ cụ thể."
+    },
+    {
+      "legalRuleId": "src-f955e63009227e4da8d55cb05d6ccc88dba3d6067b1dcf8de0f5c87f0116988b",
+      "source": {
+        "provisionLocator": "art-18::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-2::pt-b",
+            "normalizedContentSha256": "b929079615c6edf4941fa264fd782c71d4ec96b0f55382051934af8c4cf0d5e3"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Hỗ trợ hợp tác giữa doanh nghiệp với viện nghiên cứu, cơ sở giáo dục đào tạo nhân lực; chính sách của Nhà nước, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-f9975a0430405ba1dcf2c2029a5571c3bb744f3944bd3379068a2bc89a23b468",
+      "source": {
+        "provisionLocator": "art-21::cl-2::pt-e",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-21::cl-2::pt-e",
+            "normalizedContentSha256": "f82f7e66dfd4b77480ecd5de28a65642fb9e306b2b5c3d1d7943e8d8a4322819"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Hạ tầng công nghiệp công nghệ số thiết yếu, dùng chung do Nhà nước đầu tư theo khoản 2 Điều 21; không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-fa440c153619c03822af6f581ebf3f35e72d3e55cb3b67cb1467554c4cebe388",
+      "source": {
+        "provisionLocator": "art-22::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-2::pt-a",
+            "normalizedContentSha256": "f4a53d92449ac9f6cc802829ca6e22c95de95d483f35c9bb57e5f3939263d98f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Hình thức đầu tư sử dụng ngân sách nhà nước theo pháp luật đầu tư công cho khu công nghệ số; thuộc quản lý đầu tư công, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-fa44aa710c8cc3cf94b2684bcc54b724217aa4f82264290907826703515cd748",
+      "source": {
+        "provisionLocator": "art-21::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-21::cl-2::pt-d",
+            "normalizedContentSha256": "f4bf2e2bb99aa2207d1ce64c74a3a20424c2cb5c245d7ff2fa71e6913a64bdbb"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trung tâm dữ liệu là hạ tầng do Nhà nước đầu tư theo khoản 2 Điều 21; không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-fa5c86691085ea19c8b00dfb06ef2913d4ab3aa86a8a6aecd913e161643fc3d7",
+      "source": {
+        "provisionLocator": "art-5::cl-1::pt-h",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-1::pt-h",
+            "normalizedContentSha256": "7908735ee1b4a06993fb1f0f7308b445e946dd17c4fe17ccd65a79b77fdebee8"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thanh tra, kiểm tra, giải quyết khiếu nại, tố cáo, xử lý vi phạm là nội dung quản lý nhà nước; thẩm quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-fb388c1d858ee3f613934803f8851841ee8a2fd7d85b6eb3292d4f87a3673dba",
+      "source": {
+        "provisionLocator": "art-39::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-39::cl-3",
+            "normalizedContentSha256": "0702e97bb1b5cc64c11c20dc4435cace304bfe836a2d9f6ffae5c2de5973100a"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định dự án chip bán dẫn được nhập khẩu thiết bị đã qua sử dụng nếu đáp ứng tiêu chí của Bộ trưởng; là quyền ưu đãi, không liên quan repository."
+    },
+    {
+      "legalRuleId": "src-fba5d4989124c088759929e30c7d8d0d8ada141525ef0bca55dc41a7223cf082",
+      "source": {
+        "provisionLocator": "art-18::cl-5::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-5::pt-b",
+            "normalizedContentSha256": "4a92b5eaff1caf91c2c9ad0f8d173678d28caee92de2367a475bca15d9157748"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Hội đồng nhân dân cấp tỉnh bố trí ngân sách và quy định tiêu chí, mức hỗ trợ; thẩm quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-fba736a107966b53f6422d370a9f7f7f2b45edc50b83446b40e1e3c5fc85d188",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-37::cl-2::pt-c",
+            "normalizedContentSha256": "fd337af35bf460577cbd21d776d0a1c08e8c2929457fd7db1cd3a46654a60c3b"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Giải pháp thực hiện là nội dung cơ bản của chiến lược do cơ quan nhà nước xây dựng."
+    },
+    {
+      "legalRuleId": "src-fc448a875ae585a509b6c2b59d0e73e8f246a9554749b83a13d0f688c8acc97f",
+      "source": {
+        "provisionLocator": "art-48::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-48::cl-1::pt-d",
+            "normalizedContentSha256": "7f6c3e61acecd069bbdddffc57b7697be38f6bb74ee462d7e8b699ef809c9a5e"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thanh tra, kiểm tra, xử lý vi phạm về tài sản số là nội dung quản lý nhà nước; thẩm quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-fd0a6f1de642c34fa821d68f2a345fccc12dc26254585ef751c9b26a25bb7763",
+      "source": {
+        "provisionLocator": "art-23::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-23::cl-2",
+            "normalizedContentSha256": "7134b17ebd0e46189d242cb2c54da47e4477c4995c609ce6b3c364f05f6c9bd7"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Ủy ban nhân dân cấp tỉnh quyết định công nhận khu công nghệ số tập trung; thẩm quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-fd623161c63a69e6d03e5610dbc4d289b754a92c4caa1f9603c8e65cf9a102a7",
+      "source": {
+        "provisionLocator": "art-12::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-12::cl-4",
+            "normalizedContentSha256": "f5ad94543e18491730034031f86fb555f25b7765fe29308aa7338eb94f4ec360"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Cấm giả mạo, gian dối để hưởng ưu đãi hoặc loại trừ trách nhiệm trong thử nghiệm có kiểm soát; hành vi liên quan hồ sơ, thủ tục với cơ quan nhà nước, không chứng minh được bằng mã nguồn hoặc cấu hình."
+    },
+    {
+      "legalRuleId": "src-fdbc72439ae0b2e4a72a0d47897dd19a394b19d69123709124022bc647dfeb14",
+      "source": {
+        "provisionLocator": "art-20::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-20::cl-1",
+            "normalizedContentSha256": "125dc34af787e55657b6785ed43ee97270f7f6232e0ab98e91fcbd47b2cbc1e2"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa nhân tài công nghệ số; chỉ xác định đối tượng hưởng chính sách, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-ff18b38fd58349e84036735228998b23f827087176640479870786bc8368adcf",
+      "source": {
+        "provisionLocator": "art-5::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-1::pt-a",
+            "normalizedContentSha256": "405ce4c04532afb991bca9a01b62fe91ba905d31df65549155ac55115a4a75d4"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nội dung quản lý nhà nước về xây dựng văn bản, chiến lược, tiêu chuẩn, quy chuẩn kỹ thuật; thẩm quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-ffdbd93514670125dbd545de924dd651c9a0388db717d89496497133fffc06cd",
+      "source": {
+        "provisionLocator": "art-48::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-48::cl-2",
+            "normalizedContentSha256": "0d2770101c770411a4f28c66816a456c5c30736bfc5f6adbca378d61f25062bf"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Giao Chính phủ quy định thẩm quyền, nội dung quản lý và phân loại tài sản số; thẩm quyền của cơ quan nhà nước."
+    }
+  ]
+}

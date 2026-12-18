@@ -1,0 +1,1749 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "items": [
+    {
+      "legalRuleId": "src-06b21bddbc839a130090611cde219b93918dcb7d6b44c6edce1cd23cfcd9bf87",
+      "source": {
+        "provisionLocator": "art-3::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-2::pt-c",
+            "normalizedContentSha256": "e5ba580f96fd4a5b1d76f18b50a4b8296e1def9db086cfbceead2c9eb3afaaa4"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-06b21bddbc839a130090611cde219b93918dcb7d6b44c6edce1cd23cfcd9bf87:ai-use-disclosure",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Thông báo sử dụng AI và thông tin về hệ thống",
+          "proposition": "Tổ chức, cá nhân phải xây dựng thông báo phù hợp về việc có sử dụng AI và cung cấp thông tin ở mức hợp lý về mục tiêu, phạm vi, dữ liệu, cách thức hoạt động tổng quát và giới hạn của hệ thống.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Xây dựng thông báo về việc dùng AI; cung cấp thông tin hợp lý về mục tiêu, phạm vi, dữ liệu, cách hoạt động tổng quát và giới hạn của hệ thống",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-2::pt-c",
+                  "contentSha256": "sha256:1ebd49f638bfed955c5bef3aceb6c16d2c7938dfe564071bb25683328e46d7b9"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Thông báo phù hợp; thông tin ở mức hợp lý"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-2::pt-c",
+              "contentSha256": "sha256:1ebd49f638bfed955c5bef3aceb6c16d2c7938dfe564071bb25683328e46d7b9"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        },
+        {
+          "legalRequirementId": "src-06b21bddbc839a130090611cde219b93918dcb7d6b44c6edce1cd23cfcd9bf87:no-misleading-capability",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Không gây hiểu nhầm về năng lực hệ thống",
+          "proposition": "Tổ chức, cá nhân phải bảo đảm thông tin về hệ thống AI không gây hiểu nhầm về năng lực của hệ thống.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Bảo đảm không gây hiểu nhầm về năng lực của hệ thống AI",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-2::pt-c",
+                  "contentSha256": "sha256:1ebd49f638bfed955c5bef3aceb6c16d2c7938dfe564071bb25683328e46d7b9"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": true,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-2::pt-c",
+              "contentSha256": "sha256:1ebd49f638bfed955c5bef3aceb6c16d2c7938dfe564071bb25683328e46d7b9"
+            }
+          ],
+          "coverage": {
+            "state": "NON_ASSESSABLE",
+            "nonAssessableReason": "Yêu cầu không gây hiểu nhầm về năng lực chỉ kiểm chứng được bằng đọc và đánh giá nội dung mô tả, tài liệu giới thiệu; không có cấu hình hay hành vi kỹ thuật cụ thể, tìm từ khóa không đủ kết luận."
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-06b21bddbc839a130090611cde219b93918dcb7d6b44c6edce1cd23cfcd9bf87:check-disclosure",
+          "evidenceBindings": [
+            {
+              "criterionId": "ai-use-notice",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-06b21bddbc839a130090611cde219b93918dcb7d6b44c6edce1cd23cfcd9bf87:ai-use-disclosure"
+          ],
+          "concept": "Kiểm tra thông báo và thông tin về hệ thống AI",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-06b21bddbc839a130090611cde219b93918dcb7d6b44c6edce1cd23cfcd9bf87:ai-use-disclosure",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Giao diện, thông điệp hệ thống hoặc tài liệu trong repo cho thấy người dùng được thông báo khi có sử dụng AI, kèm thông tin về mục tiêu, phạm vi, dữ liệu, cách hoạt động tổng quát và giới hạn."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-2::pt-c",
+              "contentSha256": "sha256:1ebd49f638bfed955c5bef3aceb6c16d2c7938dfe564071bb25683328e46d7b9"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "ai-use-notice",
+              "legalRequirementIds": [
+                "src-06b21bddbc839a130090611cde219b93918dcb7d6b44c6edce1cd23cfcd9bf87:ai-use-disclosure"
+              ],
+              "investigationFocus": "Theo các giao diện/đầu ra có sử dụng AI và tài liệu mô tả hệ thống"
+            }
+          ],
+          "mainGroup": "USER_FACING_TRANSPARENCY",
+          "investigationGoals": [
+            "Xác định các giao diện và đầu ra có sử dụng AI (chatbot, nội dung sinh tự động, gợi ý) và thông báo cho người dùng biết đang dùng AI (nhãn, biểu ngữ, thông điệp hệ thống); đầu ra: danh sách điểm tương tác AI kèm có hoặc không có thông báo AI và vị trí khóa nội dung thông báo.",
+            "Xác định thông tin mô tả hệ thống AI cho người dùng: mục tiêu, phạm vi, dữ liệu sử dụng, cách hoạt động tổng quát và giới hạn (trang giới thiệu, model card, tài liệu thiết kế trong repo); đầu ra: danh sách tệp/thành phần chứa từng mục thông tin này và mục chưa thấy.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "ai_disclosure",
+            "ai_generated",
+            "model_card",
+            "ai_notice",
+            "chatbot_disclaimer",
+            "system_limitations",
+            "transparency",
+            "thông báo sử dụng AI"
+          ],
+          "commonApis": [
+            "GET /api/ai/info",
+            "renderAiBadge",
+            "AIDisclosure",
+            "systemPrompt"
+          ],
+          "commonLibraries": [],
+          "patterns": [
+            "ai_generated",
+            "powered_by_ai",
+            "model_card",
+            "disclaimer",
+            "limitations"
+          ],
+          "negativeEvidence": [
+            "Giao diện hiển thị đầu ra AI như do con người viết (ẩn nhãn AI, persona giả người thật) trong mã.",
+            "Thông điệp mô tả giới hạn của hệ thống bị ẩn hoặc tắt bằng cờ cấu hình."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-190c3f98fd824ba92c56a3d4d96f4d46482213f09a10e9627d8b53bce322b3c2",
+      "source": {
+        "provisionLocator": "art-3::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-1::pt-d",
+            "normalizedContentSha256": "27bdaffd33d588dd0f718de2939dac0da7dd3de6a67fc5a7eb4f9ba80a41f951"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-190c3f98fd824ba92c56a3d4d96f4d46482213f09a10e9627d8b53bce322b3c2:feedback-fault-remediation",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Tiếp nhận phản ánh, phát hiện lỗi và khắc phục",
+          "proposition": "Tổ chức, cá nhân phải xây dựng cơ chế tiếp nhận phản ánh, phát hiện lỗi và khắc phục đối với hệ thống AI.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Xây dựng cơ chế tiếp nhận phản ánh, phát hiện lỗi và khắc phục",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-1::pt-d",
+                  "contentSha256": "sha256:31b4a93d017e6ba75731baa768e8b4e5cf0fae8d17559514d7777f7f9d145d5c"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-d",
+              "contentSha256": "sha256:31b4a93d017e6ba75731baa768e8b4e5cf0fae8d17559514d7777f7f9d145d5c"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        },
+        {
+          "legalRequirementId": "src-190c3f98fd824ba92c56a3d4d96f4d46482213f09a10e9627d8b53bce322b3c2:contingency-plan",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Kế hoạch dự phòng khi hệ thống sai lệch hoặc bị lạm dụng",
+          "proposition": "Tổ chức, cá nhân phải có kế hoạch dự phòng trong trường hợp hệ thống hoạt động sai lệch hoặc bị lạm dụng.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Có kế hoạch dự phòng khi hệ thống hoạt động sai lệch hoặc bị lạm dụng",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-1::pt-d",
+                  "contentSha256": "sha256:31b4a93d017e6ba75731baa768e8b4e5cf0fae8d17559514d7777f7f9d145d5c"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": true,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-d",
+              "contentSha256": "sha256:31b4a93d017e6ba75731baa768e8b4e5cf0fae8d17559514d7777f7f9d145d5c"
+            }
+          ],
+          "coverage": {
+            "state": "NON_ASSESSABLE",
+            "nonAssessableReason": "Đối tượng yêu cầu là kế hoạch dự phòng, tức văn bản kế hoạch; phần kỹ thuật (chuyển sang xử lý thủ công, giới hạn lạm dụng) đã nằm ở các quy tắc can thiệp của con người và biện pháp phòng ngừa."
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-190c3f98fd824ba92c56a3d4d96f4d46482213f09a10e9627d8b53bce322b3c2:check-fault-handling",
+          "evidenceBindings": [
+            {
+              "criterionId": "fault-intake-detection-remediation",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-190c3f98fd824ba92c56a3d4d96f4d46482213f09a10e9627d8b53bce322b3c2:feedback-fault-remediation"
+          ],
+          "concept": "Kiểm tra cơ chế tiếp nhận, phát hiện lỗi và khắc phục",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-190c3f98fd824ba92c56a3d4d96f4d46482213f09a10e9627d8b53bce322b3c2:feedback-fault-remediation",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình giám sát/ghi log lỗi hoặc tài liệu vận hành cho thấy có đường tiếp nhận phản ánh, phát hiện lỗi và quy trình khắc phục cho hệ thống AI."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-d",
+              "contentSha256": "sha256:31b4a93d017e6ba75731baa768e8b4e5cf0fae8d17559514d7777f7f9d145d5c"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "fault-intake-detection-remediation",
+              "legalRequirementIds": [
+                "src-190c3f98fd824ba92c56a3d4d96f4d46482213f09a10e9627d8b53bce322b3c2:feedback-fault-remediation"
+              ],
+              "investigationFocus": "Theo chức năng tiếp nhận phản ánh, giám sát lỗi, quy trình sửa lỗi trong repo"
+            }
+          ],
+          "mainGroup": "INCIDENT_AND_BREACH_RESPONSE",
+          "investigationGoals": [
+            "Xác định cơ chế tiếp nhận phản ánh của người dùng (nút báo lỗi, biểu mẫu phản hồi, điểm vào), phát hiện lỗi hoặc sai lệch của hệ thống AI (giám sát, log lỗi, cảnh báo) và quy trình khắc phục (ticket, rollback, bản vá); đầu ra: danh sách vị trí mã/cấu hình/tài liệu trong repo kèm luồng từ phản ánh tới xử lý.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "feedback_endpoint",
+            "error_monitoring",
+            "bug_report",
+            "alerting",
+            "rollback",
+            "model_drift",
+            "issue_tracking",
+            "phản ánh lỗi"
+          ],
+          "commonApis": [
+            "POST /feedback",
+            "reportIssue",
+            "Sentry.captureException",
+            "createTicket"
+          ],
+          "commonLibraries": [
+            "sentry",
+            "prometheus",
+            "opentelemetry"
+          ],
+          "patterns": [
+            "feedback_id",
+            "thumbs_down",
+            "error_rate",
+            "alert_rule",
+            "ISSUE_TEMPLATE"
+          ],
+          "negativeEvidence": [
+            "Lỗi của hệ thống AI bị nuốt (catch rỗng), hoặc phản hồi người dùng được thu nhưng không lưu hay chuyển cho bước xử lý nào.",
+            "Log lỗi hoặc cảnh báo bị tắt trong cấu hình triển khai thật."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-3fc609f62376523d9dde7dee2e8bac47997eae985a1506c520f8aef5a82b21c1",
+      "source": {
+        "provisionLocator": "art-3::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-3::pt-b",
+            "normalizedContentSha256": "a9156f2a9cce1677ec1b9ac8322f65cdf18cb1d6d4082d64d850b00bd479eff4"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-3fc609f62376523d9dde7dee2e8bac47997eae985a1506c520f8aef5a82b21c1:accessible-interface",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Ưu tiên thiết kế giao diện dễ tiếp cận, dễ sử dụng",
+          "proposition": "Tổ chức, cá nhân phải bảo đảm ưu tiên thiết kế giao diện dễ tiếp cận, dễ sử dụng cho hệ thống AI.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Ưu tiên thiết kế giao diện dễ tiếp cận, dễ sử dụng",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-3::pt-b",
+                  "contentSha256": "sha256:9d69cccbcc1698bbd7e4cdaee468c5a6b4b7f3695cf3c2535bb75335c59c0663"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-3::pt-b",
+              "contentSha256": "sha256:9d69cccbcc1698bbd7e4cdaee468c5a6b4b7f3695cf3c2535bb75335c59c0663"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-3fc609f62376523d9dde7dee2e8bac47997eae985a1506c520f8aef5a82b21c1:check-accessible-ui",
+          "evidenceBindings": [
+            {
+              "criterionId": "accessible-interface-evidence",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-3fc609f62376523d9dde7dee2e8bac47997eae985a1506c520f8aef5a82b21c1:accessible-interface"
+          ],
+          "concept": "Kiểm tra giao diện dễ tiếp cận",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-3fc609f62376523d9dde7dee2e8bac47997eae985a1506c520f8aef5a82b21c1:accessible-interface",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã giao diện, test khả năng tiếp cận hoặc tài liệu thiết kế trong repo cho thấy giao diện được thiết kế dễ tiếp cận, dễ sử dụng (ví dụ nhãn truy cập, hỗ trợ bàn phím, ngôn ngữ đơn giản). Việc thu hẹp khoảng cách số giữa vùng miền cần bằng chứng bên ngoài repo."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-3::pt-b",
+              "contentSha256": "sha256:9d69cccbcc1698bbd7e4cdaee468c5a6b4b7f3695cf3c2535bb75335c59c0663"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "accessible-interface-evidence",
+              "legalRequirementIds": [
+                "src-3fc609f62376523d9dde7dee2e8bac47997eae985a1506c520f8aef5a82b21c1:accessible-interface"
+              ],
+              "investigationFocus": "Theo các giao diện người dùng của hệ thống AI"
+            }
+          ],
+          "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
+          "investigationGoals": [
+            "Xác định mức hỗ trợ khả năng tiếp cận và dễ sử dụng trong giao diện người dùng của hệ thống AI: nhãn truy cập (aria), hỗ trợ bàn phím, độ tương phản, văn bản thay thế, ngôn ngữ đơn giản, test a11y; đầu ra: danh sách thành phần/tệp kèm kỹ thuật được dùng và công cụ kiểm tra a11y được cấu hình trong repo.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "accessibility",
+            "a11y",
+            "aria-label",
+            "alt_text",
+            "keyboard_navigation",
+            "screen_reader",
+            "axe",
+            "wcag"
+          ],
+          "commonApis": [
+            "aria-label",
+            "role=",
+            "tabIndex",
+            "axe.run",
+            "toHaveNoViolations"
+          ],
+          "commonLibraries": [
+            "axe-core",
+            "jest-axe",
+            "eslint-plugin-jsx-a11y",
+            "pa11y"
+          ],
+          "patterns": [
+            "aria-label",
+            "alt=",
+            "tabIndex",
+            "jsx-a11y",
+            "prefers-reduced-motion"
+          ],
+          "negativeEvidence": [
+            "Thành phần tương tác dùng div/span có onClick nhưng không có role hoặc hỗ trợ bàn phím; ảnh không có văn bản thay thế.",
+            "Quy tắc lint hoặc test a11y bị tắt (eslint-disable jsx-a11y)."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-745f88b64d74b00eaf79a13e55c939e1933d219bc38d406aae31ba560bfb28da",
+      "source": {
+        "provisionLocator": "art-3::cl-3::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-3::pt-d",
+            "normalizedContentSha256": "640676b5c1b42bc3a08fb0e8fb5ccce6c34a8dcc1df303817219b643a11f08ca"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-745f88b64d74b00eaf79a13e55c939e1933d219bc38d406aae31ba560bfb28da:no-discriminatory-content",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Không tạo nội dung kỳ thị, phân biệt đối xử",
+          "proposition": "Tổ chức, cá nhân thiết kế hệ thống AI không được tạo ra nội dung kỳ thị, phân biệt đối xử hoặc ảnh hưởng đến lợi ích cộng đồng.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "PROHIBITION",
+              "action": "Không để hệ thống AI tạo ra nội dung kỳ thị, phân biệt đối xử hoặc ảnh hưởng đến lợi ích cộng đồng",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-3::pt-d",
+                  "contentSha256": "sha256:2e399fedb17fc735f50e2537ded5bd52a545123567c3dca81c7bc0a91eaf0264"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-3::pt-d",
+              "contentSha256": "sha256:2e399fedb17fc735f50e2537ded5bd52a545123567c3dca81c7bc0a91eaf0264"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-745f88b64d74b00eaf79a13e55c939e1933d219bc38d406aae31ba560bfb28da:check-content-safeguards",
+          "evidenceBindings": [
+            {
+              "criterionId": "content-safeguards",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-745f88b64d74b00eaf79a13e55c939e1933d219bc38d406aae31ba560bfb28da:no-discriminatory-content"
+          ],
+          "concept": "Kiểm tra chặn nội dung kỳ thị, phân biệt đối xử",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-745f88b64d74b00eaf79a13e55c939e1933d219bc38d406aae31ba560bfb28da:no-discriminatory-content",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình guardrail/bộ lọc đầu ra hoặc test (ví dụ kiểm thử nội dung kỳ thị, phân biệt đối xử) cho thấy hệ thống được kiểm soát để không tạo ra loại nội dung này trên các đường đầu ra thuộc phạm vi."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-3::pt-d",
+              "contentSha256": "sha256:2e399fedb17fc735f50e2537ded5bd52a545123567c3dca81c7bc0a91eaf0264"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "content-safeguards",
+              "legalRequirementIds": [
+                "src-745f88b64d74b00eaf79a13e55c939e1933d219bc38d406aae31ba560bfb28da:no-discriminatory-content"
+              ],
+              "investigationFocus": "Theo các đường tạo nội dung đầu ra của hệ thống AI"
+            }
+          ],
+          "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
+          "investigationGoals": [
+            "Xác định các đường tạo nội dung đầu ra của hệ thống AI, bộ lọc/guardrail đầu ra chặn nội dung kỳ thị, phân biệt đối xử hoặc ảnh hưởng lợi ích cộng đồng, và test kiểm tra tương ứng; đầu ra: danh sách đường đầu ra kèm bộ lọc áp dụng, danh mục/ngưỡng cấu hình và đường đầu ra bỏ qua bộ lọc.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "output_filter",
+            "toxicity",
+            "hate_speech",
+            "content_moderation",
+            "bias_test",
+            "guardrails",
+            "safety_classifier",
+            "nội dung kỳ thị"
+          ],
+          "commonApis": [
+            "openai.moderations.create",
+            "moderateOutput",
+            "toxicity_score",
+            "analyzeComment"
+          ],
+          "commonLibraries": [
+            "detoxify",
+            "guardrails-ai",
+            "llm-guard"
+          ],
+          "patterns": [
+            "toxicity_threshold",
+            "blocked_categories",
+            "hate",
+            "discrimination",
+            "skip_moderation"
+          ],
+          "negativeEvidence": [
+            "Có đường trả đầu ra AI trực tiếp cho người dùng bỏ qua bước lọc đầu ra (cờ skip_moderation).",
+            "Ngưỡng độc hại đặt rất cao hoặc danh mục kỳ thị bị loại khỏi cấu hình lọc."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-76b5b2dff75baf6161f4f2331739a7cbc3463d76b6335a624b73b3be43e45651",
+      "source": {
+        "provisionLocator": "art-3::cl-1::pt-e",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-1::pt-e",
+            "normalizedContentSha256": "65cc0d968f0ab6cc82489b490edaff65df543b5d112f9270b5628585d2c2cf5b"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-76b5b2dff75baf6161f4f2331739a7cbc3463d76b6335a624b73b3be43e45651:threat-controls",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Biện pháp phòng ngừa, phát hiện, ngăn chặn và ứng phó mối đe dọa",
+          "proposition": "Tổ chức, cá nhân phải áp dụng biện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn công đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống AI.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Áp dụng biện pháp bảo vệ để phòng ngừa, phát hiện, ngăn chặn, ứng phó các hành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu/mô hình, tấn công đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu, lạm dụng hệ thống AI",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-1::pt-e",
+                  "contentSha256": "sha256:045e1d65c55c21e28300a6a8d8a4e32f8c2f67b2f9a1fa9e3e7e15b39f0ccafb"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Biện pháp bảo vệ phù hợp"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": true,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-e",
+              "contentSha256": "sha256:045e1d65c55c21e28300a6a8d8a4e32f8c2f67b2f9a1fa9e3e7e15b39f0ccafb"
+            }
+          ],
+          "coverage": {
+            "state": "NON_ASSESSABLE",
+            "nonAssessableReason": "Yêu cầu áp dụng biện pháp bảo vệ phù hợp trước một danh sách rất rộng các mối đe dọa, không chỉ ra artifact cụ thể; phần cụ thể về bí mật, toàn vẹn, sẵn sàng đã có quy tắc riêng."
+          }
+        },
+        {
+          "legalRequirementId": "src-76b5b2dff75baf6161f4f2331739a7cbc3463d76b6335a624b73b3be43e45651:cia-protection",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Bảo đảm bí mật, toàn vẹn, sẵn sàng",
+          "proposition": "Tổ chức, cá nhân phải bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và hạ tầng liên quan.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Bảo đảm tính bí mật, toàn vẹn, sẵn sàng của dữ liệu, mô hình, thuật toán và hạ tầng liên quan",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-1::pt-e",
+                  "contentSha256": "sha256:045e1d65c55c21e28300a6a8d8a4e32f8c2f67b2f9a1fa9e3e7e15b39f0ccafb"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-e",
+              "contentSha256": "sha256:045e1d65c55c21e28300a6a8d8a4e32f8c2f67b2f9a1fa9e3e7e15b39f0ccafb"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-76b5b2dff75baf6161f4f2331739a7cbc3463d76b6335a624b73b3be43e45651:check-cia",
+          "evidenceBindings": [
+            {
+              "criterionId": "cia-evidence",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-76b5b2dff75baf6161f4f2331739a7cbc3463d76b6335a624b73b3be43e45651:cia-protection"
+          ],
+          "concept": "Kiểm tra bí mật, toàn vẹn, sẵn sàng",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-76b5b2dff75baf6161f4f2331739a7cbc3463d76b6335a624b73b3be43e45651:cia-protection",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hạ tầng hoặc test cho thấy biện pháp bảo vệ bí mật (mã hóa, phân quyền), toàn vẹn (kiểm tra hash/chữ ký, kiểm soát thay đổi) và sẵn sàng (sao lưu, phục hồi) đối với dữ liệu, mô hình, thuật toán."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-e",
+              "contentSha256": "sha256:045e1d65c55c21e28300a6a8d8a4e32f8c2f67b2f9a1fa9e3e7e15b39f0ccafb"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "cia-evidence",
+              "legalRequirementIds": [
+                "src-76b5b2dff75baf6161f4f2331739a7cbc3463d76b6335a624b73b3be43e45651:cia-protection"
+              ],
+              "investigationFocus": "Theo dữ liệu, mô hình, thuật toán và hạ tầng liên quan"
+            }
+          ],
+          "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
+          "investigationGoals": [
+            "Xác định biện pháp bảo vệ tính bí mật (mã hóa khi lưu và khi truyền, phân quyền, quản lý khóa) và toàn vẹn (hash/checksum, kiểm soát thay đổi, bảo vệ nhánh) đối với dữ liệu, mô hình, thuật toán; đầu ra: danh sách vị trí mã/cấu hình kèm thuật toán, chế độ và phạm vi tài nguyên được bảo vệ.",
+            "Xác định biện pháp bảo đảm tính sẵn sàng của dữ liệu, mô hình và hạ tầng (sao lưu, phục hồi, nhân bản, health check, autoscaling); đầu ra: danh sách cấu hình kèm tần suất sao lưu, thời gian lưu giữ bản sao lưu và bước phục hồi được cấu hình.",
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "encryption_at_rest",
+            "tls",
+            "checksum",
+            "backup",
+            "restore",
+            "rbac",
+            "integrity_check",
+            "high_availability"
+          ],
+          "commonApis": [
+            "crypto.createCipheriv",
+            "kms.encrypt",
+            "hashlib.sha256",
+            "pg_dump"
+          ],
+          "commonLibraries": [
+            "cryptography",
+            "boto3"
+          ],
+          "patterns": [
+            "encrypted_at_rest",
+            "sha256",
+            "backup_retention_days",
+            "kms_key_id",
+            "branch_protection"
+          ],
+          "negativeEvidence": [
+            "Dữ liệu hoặc mô hình được lưu/truyền không mã hóa (http://, tắt kiểm tra TLS, verify=False).",
+            "Bản sao lưu lưu không mã hóa hoặc ở chế độ truy cập công khai (public-read)."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-8003b7f9ef153c1351b7bb7c0b19bb15fab1893ce1848d378c1ad78c168b3276",
+      "source": {
+        "provisionLocator": "art-3::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-2::pt-b",
+            "normalizedContentSha256": "734fa171fb40df3874dea6702d553ddb849b2b447b541a05e0f83df2189364c0"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-8003b7f9ef153c1351b7bb7c0b19bb15fab1893ce1848d378c1ad78c168b3276:bias-mitigation-measures",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Nhận diện và giảm thiểu thiên lệch dữ liệu, mô hình, vận hành",
+          "proposition": "Tổ chức, cá nhân phải sử dụng biện pháp nhận diện và giảm thiểu thiên lệch dữ liệu, thiên lệch mô hình và thiên lệch vận hành.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Sử dụng biện pháp nhận diện và giảm thiểu thiên lệch dữ liệu, mô hình và vận hành",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-2::pt-b",
+                  "contentSha256": "sha256:17d8101a5edcabe08b81a3f4e76206a372951ff666cf3f969cfc089494420ec2"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-2::pt-b",
+              "contentSha256": "sha256:17d8101a5edcabe08b81a3f4e76206a372951ff666cf3f969cfc089494420ec2"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        },
+        {
+          "legalRequirementId": "src-8003b7f9ef153c1351b7bb7c0b19bb15fab1893ce1848d378c1ad78c168b3276:vulnerable-group-impact",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Xem xét tác động đến nhóm dễ bị tổn thương",
+          "proposition": "Tổ chức, cá nhân phải bảo đảm xem xét đầy đủ tác động đến nhóm dễ bị tổn thương, gồm trẻ em, người cao tuổi, người khuyết tật và nhóm yếu thế.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Bảo đảm xem xét đầy đủ tác động đến nhóm dễ bị tổn thương gồm trẻ em, người cao tuổi, người khuyết tật, nhóm yếu thế",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-2::pt-b",
+                  "contentSha256": "sha256:17d8101a5edcabe08b81a3f4e76206a372951ff666cf3f969cfc089494420ec2"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": true,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-2::pt-b",
+              "contentSha256": "sha256:17d8101a5edcabe08b81a3f4e76206a372951ff666cf3f969cfc089494420ec2"
+            }
+          ],
+          "coverage": {
+            "state": "NON_ASSESSABLE",
+            "nonAssessableReason": "Yêu cầu xem xét tác động đến nhóm dễ bị tổn thương là hoạt động đánh giá, chứng minh bằng tài liệu đánh giá tác động; một tài liệu trong repository không chứng minh việc xem xét đã thực hiện."
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-8003b7f9ef153c1351b7bb7c0b19bb15fab1893ce1848d378c1ad78c168b3276:check-bias-measures",
+          "evidenceBindings": [
+            {
+              "criterionId": "bias-measures-evidence",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-8003b7f9ef153c1351b7bb7c0b19bb15fab1893ce1848d378c1ad78c168b3276:bias-mitigation-measures"
+          ],
+          "concept": "Kiểm tra biện pháp thiên lệch",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-8003b7f9ef153c1351b7bb7c0b19bb15fab1893ce1848d378c1ad78c168b3276:bias-mitigation-measures",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, test hoặc tài liệu cho thấy có biện pháp nhận diện và giảm thiểu cả ba loại thiên lệch (dữ liệu, mô hình, vận hành)."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-2::pt-b",
+              "contentSha256": "sha256:17d8101a5edcabe08b81a3f4e76206a372951ff666cf3f969cfc089494420ec2"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "bias-measures-evidence",
+              "legalRequirementIds": [
+                "src-8003b7f9ef153c1351b7bb7c0b19bb15fab1893ce1848d378c1ad78c168b3276:bias-mitigation-measures"
+              ],
+              "investigationFocus": "Theo dữ liệu, mô hình và quy trình vận hành của hệ thống AI"
+            }
+          ],
+          "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
+          "investigationGoals": [
+            "Xác định biện pháp nhận diện và giảm thiểu thiên lệch ở ba tầng: dữ liệu (kiểm tra cân bằng, tính đại diện), mô hình (chỉ số công bằng theo nhóm, tái cân bằng), vận hành (giám sát độ lệch đầu ra); đầu ra: danh sách vị trí mã/test/cấu hình theo từng tầng kèm chỉ số và ngưỡng được cấu hình, và tầng chưa thấy biện pháp.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "fairness",
+            "bias_detection",
+            "bias_mitigation",
+            "demographic_parity",
+            "disparate_impact",
+            "data_balance",
+            "fairness_metrics",
+            "thiên lệch"
+          ],
+          "commonApis": [
+            "MetricFrame",
+            "BinaryLabelDatasetMetric",
+            "Reweighing",
+            "ExponentiatedGradient"
+          ],
+          "commonLibraries": [
+            "fairlearn",
+            "aif360",
+            "evidently"
+          ],
+          "patterns": [
+            "demographic_parity",
+            "equalized_odds",
+            "disparate_impact",
+            "protected_attribute",
+            "fairness_threshold"
+          ],
+          "negativeEvidence": [
+            "Thuộc tính nhạy cảm (giới tính, tuổi, dân tộc) được dùng trực tiếp làm đặc trưng quyết định mà không có kiểm tra công bằng trong mã.",
+            "Test hoặc chỉ số công bằng bị đánh dấu bỏ qua (skip) trong CI."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed",
+      "source": {
+        "provisionLocator": "art-3::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-1::pt-b",
+            "normalizedContentSha256": "c8ab4b4683a0a0bf05f10262529e1ed4c50f41cf5936e13f6c7b1a0368cbdced"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:quality-criteria",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Thiết lập tiêu chí chất lượng dữ liệu, mô hình, đầu ra",
+          "proposition": "Tổ chức, cá nhân phải thiết lập tiêu chí chất lượng cho dữ liệu, mô hình và kết quả đầu ra của hệ thống AI.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Thiết lập tiêu chí chất lượng dữ liệu, mô hình, kết quả đầu ra",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-1::pt-b",
+                  "contentSha256": "sha256:5a4a28cd23b8c4f069644a3ed9c579b271da8929cff809a5aa8bf7139b5585cf"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-b",
+              "contentSha256": "sha256:5a4a28cd23b8c4f069644a3ed9c579b271da8929cff809a5aa8bf7139b5585cf"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        },
+        {
+          "legalRequirementId": "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:pre-deployment-verification",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Cơ chế kiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai",
+          "proposition": "Tổ chức, cá nhân phải xây dựng cơ chế kiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai hệ thống AI.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Xây dựng cơ chế kiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-1::pt-b",
+                  "contentSha256": "sha256:5a4a28cd23b8c4f069644a3ed9c579b271da8929cff809a5aa8bf7139b5585cf"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Trước khi triển khai"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-b",
+              "contentSha256": "sha256:5a4a28cd23b8c4f069644a3ed9c579b271da8929cff809a5aa8bf7139b5585cf"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:check-quality-criteria",
+          "evidenceBindings": [
+            {
+              "criterionId": "quality-criteria-evidence",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:quality-criteria"
+          ],
+          "concept": "Kiểm tra tiêu chí chất lượng",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:quality-criteria",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Tài liệu, cấu hình hoặc test trong repo nêu tiêu chí/ngưỡng chất lượng cho dữ liệu, mô hình và kết quả đầu ra."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-b",
+              "contentSha256": "sha256:5a4a28cd23b8c4f069644a3ed9c579b271da8929cff809a5aa8bf7139b5585cf"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "quality-criteria-evidence",
+              "legalRequirementIds": [
+                "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:quality-criteria"
+              ],
+              "investigationFocus": "Theo tài liệu/cấu hình tiêu chí cho dữ liệu, mô hình và đầu ra"
+            }
+          ],
+          "mainGroup": "AI_RISK_MANAGEMENT_ASSURANCE",
+          "investigationGoals": [
+            "Xác định tiêu chí và ngưỡng chất lượng cho dữ liệu (kiểm tra schema, tỷ lệ thiếu/lỗi), mô hình (độ chính xác, F1, độ trễ) và kết quả đầu ra (kiểm tra định dạng, đánh giá) trong tài liệu, cấu hình hoặc test; đầu ra: danh sách vị trí kèm tên chỉ số và giá trị ngưỡng thực tế cho từng nhóm dữ liệu, mô hình, đầu ra.",
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "data_quality",
+            "quality_threshold",
+            "evaluation_metrics",
+            "accuracy",
+            "f1_score",
+            "great_expectations",
+            "model_evaluation",
+            "tiêu chí chất lượng"
+          ],
+          "commonApis": [
+            "expect_column_values_to_not_be_null",
+            "evaluate(",
+            "classification_report",
+            "validate_schema"
+          ],
+          "commonLibraries": [
+            "great-expectations",
+            "pandera",
+            "scikit-learn",
+            "deepchecks"
+          ],
+          "patterns": [
+            "min_accuracy",
+            "quality_threshold",
+            "expectation_suite",
+            "f1_score",
+            "eval_config"
+          ],
+          "negativeEvidence": [
+            "Ngưỡng chất lượng được định nghĩa nhưng test/CI không dùng để chặn (thiếu assert hoặc ngưỡng bằng 0).",
+            "Bộ đánh giá chất lượng bị comment hoặc đánh dấu skip."
+          ]
+        },
+        {
+          "assessmentRuleId": "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:check-pre-deployment-tests",
+          "evidenceBindings": [
+            {
+              "criterionId": "pre-deployment-test-gate",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:pre-deployment-verification"
+          ],
+          "concept": "Kiểm tra cơ chế kiểm thử trước khi triển khai",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:pre-deployment-verification",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Bộ test, cấu hình CI hoặc tài liệu cho thấy có kiểm thử/xác nhận/kiểm định nội bộ được thực hiện trước khi triển khai hệ thống AI."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-b",
+              "contentSha256": "sha256:5a4a28cd23b8c4f069644a3ed9c579b271da8929cff809a5aa8bf7139b5585cf"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "pre-deployment-test-gate",
+              "legalRequirementIds": [
+                "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:pre-deployment-verification"
+              ],
+              "investigationFocus": "Theo bộ test, quy trình CI/CD và bước xác nhận trước phát hành"
+            }
+          ],
+          "mainGroup": "AI_RISK_MANAGEMENT_ASSURANCE",
+          "investigationGoals": [
+            "Xác định bộ test, quy trình CI/CD và bước xác nhận trước phát hành có chạy kiểm thử hoặc kiểm định nội bộ hệ thống AI trước khi triển khai (cổng chất lượng, đánh giá mô hình, phê duyệt); đầu ra: danh sách workflow/job kèm điều kiện chặn phát hành, bước có thể bỏ qua và phạm vi test (dữ liệu, mô hình, đầu ra).",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "ci_pipeline",
+            "quality_gate",
+            "pre_deploy",
+            "model_evaluation",
+            "regression_test",
+            "release_approval",
+            "eval_suite",
+            "kiểm thử trước triển khai"
+          ],
+          "commonApis": [
+            "pytest",
+            "npm test",
+            "needs: [test]",
+            "environment: production",
+            "mlflow.evaluate"
+          ],
+          "commonLibraries": [
+            "pytest",
+            "mlflow",
+            "promptfoo",
+            "deepeval"
+          ],
+          "patterns": [
+            ".github/workflows",
+            "needs:",
+            "required_reviewers",
+            "continue-on-error",
+            "eval_threshold"
+          ],
+          "negativeEvidence": [
+            "Job triển khai chạy không phụ thuộc job test (không có needs), hoặc test được đặt continue-on-error/skip.",
+            "Cho phép đẩy thẳng lên nhánh phát hành bỏ qua các bước kiểm tra."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-cc156a4757efb27a27348c5e8434dd8b45360af1759f423739352709ddce09df",
+      "source": {
+        "provisionLocator": "art-3::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-1::pt-c",
+            "normalizedContentSha256": "714b4e1e93328ba9895a070860d619469eea59306c1b05f0aa8872555e630d47"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-cc156a4757efb27a27348c5e8434dd8b45360af1759f423739352709ddce09df:oversight-mechanism",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Cơ chế giám sát và can thiệp của con người",
+          "proposition": "Tổ chức, cá nhân phải xây dựng cơ chế giám sát và can thiệp của con người phù hợp với mức độ ảnh hưởng của hệ thống AI.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Xây dựng cơ chế giám sát và can thiệp của con người",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-1::pt-c",
+                  "contentSha256": "sha256:e0bfc902dd481b89b823a530a51ac71468c13e6ca70722b788e6824250fcbaa1"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Phù hợp với mức độ ảnh hưởng của hệ thống"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": true,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-c",
+              "contentSha256": "sha256:e0bfc902dd481b89b823a530a51ac71468c13e6ca70722b788e6824250fcbaa1"
+            }
+          ],
+          "coverage": {
+            "state": "NON_ASSESSABLE",
+            "nonAssessableReason": "Cùng hiện vật và hành vi quan sát với rule «Kiểm tra khả năng can thiệp trên mọi quyết định và hành vi» tại art-3::cl-1::pt-c (TT 05/2026/TT-BKHCN); hành vi này được đánh giá qua rule đó."
+          }
+        },
+        {
+          "legalRequirementId": "src-cc156a4757efb27a27348c5e8434dd8b45360af1759f423739352709ddce09df:retain-intervention",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Duy trì khả năng can thiệp của con người đối với mọi quyết định và hành vi",
+          "proposition": "Tổ chức, cá nhân phải bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống AI.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân",
+              "modality": "DUTY",
+              "action": "Bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống AI",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-159-05-2026-tt-bkhcn",
+                  "locator": "art-3::cl-1::pt-c",
+                  "contentSha256": "sha256:e0bfc902dd481b89b823a530a51ac71468c13e6ca70722b788e6824250fcbaa1"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công (phạm vi áp dụng theo Điều 1 khoản 2 Thông tư)"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-c",
+              "contentSha256": "sha256:e0bfc902dd481b89b823a530a51ac71468c13e6ca70722b788e6824250fcbaa1"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-cc156a4757efb27a27348c5e8434dd8b45360af1759f423739352709ddce09df:check-intervention",
+          "evidenceBindings": [
+            {
+              "criterionId": "intervention-capability",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-cc156a4757efb27a27348c5e8434dd8b45360af1759f423739352709ddce09df:retain-intervention"
+          ],
+          "concept": "Kiểm tra khả năng can thiệp trên mọi quyết định và hành vi",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-cc156a4757efb27a27348c5e8434dd8b45360af1759f423739352709ddce09df:retain-intervention",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn hoặc test cho thấy con người có thể dừng, ghi đè hoặc hủy kết quả/hành vi tự động trên các luồng thuộc phạm vi, không có luồng tự động không thể can thiệp."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-159-05-2026-tt-bkhcn",
+              "locator": "art-3::cl-1::pt-c",
+              "contentSha256": "sha256:e0bfc902dd481b89b823a530a51ac71468c13e6ca70722b788e6824250fcbaa1"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "intervention-capability",
+              "legalRequirementIds": [
+                "src-cc156a4757efb27a27348c5e8434dd8b45360af1759f423739352709ddce09df:retain-intervention"
+              ],
+              "investigationFocus": "Theo tất cả các quyết định và hành vi tự động của hệ thống AI"
+            }
+          ],
+          "mainGroup": "HUMAN_OVERSIGHT_INTERVENTION",
+          "investigationGoals": [
+            "Xác định khả năng con người dừng, ghi đè hoặc hủy kết quả/hành vi tự động trên mọi luồng quyết định và hành vi của hệ thống AI (nút dừng, API override, kill switch), đồng thời tìm luồng tự động không có điểm can thiệp; đầu ra: danh sách luồng tự động kèm cơ chế dừng/ghi đè tương ứng và luồng chưa thấy điểm can thiệp.",
+            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "override",
+            "stop_button",
+            "kill_switch",
+            "manual_override",
+            "cancel_action",
+            "human_override",
+            "pause_automation",
+            "can thiệp của con người"
+          ],
+          "commonApis": [
+            "POST /decisions/{id}/override",
+            "cancelAutomatedAction",
+            "pauseAgent",
+            "interrupt()"
+          ],
+          "commonLibraries": [
+            "langgraph",
+            "celery"
+          ],
+          "patterns": [
+            "override",
+            "kill_switch",
+            "auto_execute",
+            "cancelled_by",
+            "pause"
+          ],
+          "negativeEvidence": [
+            "Hành vi tự động thực thi không hoàn tác hay hủy được (auto_execute=true, không có bước xác nhận hoặc API hủy).",
+            "API override/dừng yêu cầu quyền mà không vai trò nào có, hoặc bị vô hiệu hóa bằng cờ."
+          ]
+        }
+      ]
+    }
+  ],
+  "excludedItems": [
+    {
+      "legalRuleId": "src-08a42e248f42162fa7200d814d7e3d06fd3952908e4ef5d52023049eafd75cbc",
+      "source": {
+        "provisionLocator": "art-1::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-1::cl-2",
+            "normalizedContentSha256": "9cefe9e2bbf2d8f6e3efd487d6ab4215a852416d3313916997c0f3e8df6b1663"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 1 khoản 2: quy định phạm vi và đối tượng áp dụng của Thông tư, dùng làm điều kiện áp dụng cho các nghĩa vụ khác, không tự đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-0d152d1495cd3fc8be03c08feaaf6a688cab8398135e6cfc85a99c77a4b630c6",
+      "source": {
+        "provisionLocator": "art-1::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-1::cl-3",
+            "normalizedContentSha256": "b1142b70ba0a4bb2ca677894d3a7a552ed168c31190532642d87e5af7c832e0c"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 1 khoản 3: chỉ khuyến khích tổ chức, cá nhân áp dụng Thông tư, không tạo nghĩa vụ bắt buộc."
+    },
+    {
+      "legalRuleId": "src-2217a844701aa79ab02108b546a1948c7dcf329b292e13032435d7e3811cd2d0",
+      "source": {
+        "provisionLocator": "art-2::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-2::cl-3",
+            "normalizedContentSha256": "bf1a806574edc9341c6d74b9c63f6cac9953b121104968a8721efd4137a6533d"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 2 khoản 3: định nghĩa 'đầu độc mô hình', chỉ cung cấp ngữ cảnh cho nghĩa vụ bảo đảm an ninh."
+    },
+    {
+      "legalRuleId": "src-75f33fe7c5353899e39a1ccddab95bdfd1d956a5dfc7f7911ec5f8f83f876a39",
+      "source": {
+        "provisionLocator": "art-2::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-2::cl-2",
+            "normalizedContentSha256": "71ef892d34788ef3a83813a5e7132d221a57061d1758020a90818e42c728e241"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 2 khoản 2: định nghĩa 'đầu độc dữ liệu', chỉ cung cấp ngữ cảnh cho nghĩa vụ bảo đảm an ninh."
+    },
+    {
+      "legalRuleId": "src-d43bc535489572aa36fb27246f6f992cce2e243e16b62e23874ec48aa3d5da4a",
+      "source": {
+        "provisionLocator": "art-2::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-2::cl-1",
+            "normalizedContentSha256": "5fc9dc7fe02508361229ac4927e54d3d6f0680791643229c993c323f779fedb8"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 2 khoản 1: định nghĩa 'đạo đức trí tuệ nhân tạo', không đặt nghĩa vụ riêng."
+    },
+    {
+      "legalRuleId": "src-3ff767f8acc2d8b5c80a7f7428a659d5a36acb61f1ee8d7776326580f76fe2fd",
+      "source": {
+        "provisionLocator": "art-3::cl-4::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-4::pt-a",
+            "normalizedContentSha256": "ec6eb1432e6b373779854232472f77d1a6f8c4d9bcdc8831ec420ba529d1b3bb"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 3 khoản 4 điểm a: 'khuyến khích' đổi mới, thử nghiệm, nghiên cứu mở; là định hướng khuyến khích, không phải nghĩa vụ bắt buộc."
+    },
+    {
+      "legalRuleId": "src-7af2dd1802e066e6ef2c408b08a3dc80aa26e74159e7812da0fe99410cb9a9ec",
+      "source": {
+        "provisionLocator": "art-4",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-4",
+            "normalizedContentSha256": "04b5abe863bd46adec08e2dee46b61470a3aaa597ba483e5cdebc829d0f19fa0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 4: điều khoản hiệu lực thi hành (từ 10/3/2026), không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-c1480a672ccf44b929c6a2ae4ffeb17240b9892889fceaf9d36bf786e31da754",
+      "source": {
+        "provisionLocator": "art-1::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-1::cl-1",
+            "normalizedContentSha256": "655435ba513a55003c13aa4cb0cb7eba0a6906973105221221fb6297cd23f5c4"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 1 khoản 1: câu ban hành Khung đạo đức, không đặt nghĩa vụ cụ thể."
+    },
+    {
+      "legalRuleId": "src-c55b2e572886fd728368310ee5fe590198b6b27e2a938778ec342052b9d23f50",
+      "source": {
+        "provisionLocator": "art-5::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-5::cl-3",
+            "normalizedContentSha256": "40610449161d05e06a656d7f1e55a255cd091f231ea16dcb96453d74b1a56caa"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều 5 khoản 3: đề nghị phản ánh khó khăn, vướng mắc về Bộ KH&CN; phần đi kèm chỉ là tiêu đề Phụ lục I, không phải nghĩa vụ của dự án."
+    },
+    {
+      "legalRuleId": "src-a416791d69b0f901495771d1defb70b2adb39c518dce9382528a0d7724dc4e67",
+      "source": {
+        "provisionLocator": "art-5::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-5::cl-1",
+            "normalizedContentSha256": "f2659338184a9066ccf665e7f6b5112af68746e8b92290df9858e02c36c3eae6"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều 5 khoản 1: việc rà soát, cập nhật định kỳ Khung đạo đức 03 năm/lần là công việc của cơ quan quản lý nhà nước, không phải nghĩa vụ của dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-a70d27ce325eb537f73efe779f30e436cccfb2f6f78f37e4baf5344233a10847",
+      "source": {
+        "provisionLocator": "art-5::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-5::cl-2",
+            "normalizedContentSha256": "6b6a425cd8ae5b385e3efbec9e70368e08cc8df1a56fa2d21fdb3ded3196bd6f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều 5 khoản 2: nhiệm vụ, quyền hạn của Bộ KH&CN (tổ chức triển khai, ban hành hướng dẫn, vận hành nền tảng tự đánh giá), không áp dụng cho dự án."
+    },
+    {
+      "legalRuleId": "src-2cd2cda3de383792f835b3d7acd5b6f72a936443cc95d40c7a19bb3be8fa9ce4",
+      "source": {
+        "provisionLocator": "art-3::cl-4::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-4::pt-c",
+            "normalizedContentSha256": "8e5d446aa83c67ee3c1df37371cf9bb4798551543e990c72b05d1a15651ea748"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Điều 3 khoản 4 điểm c: đào tạo nhân sự về nhận thức, rủi ro đạo đức và hợp tác học hỏi tiêu chuẩn quốc tế là hoạt động tổ chức ngoài repository, mã nguồn/cấu hình/test không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-93576935c33e374c19d26d78b46adcd81fa308efabeab17f244c165601d47b6c",
+      "source": {
+        "provisionLocator": "art-3::cl-4::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-4::pt-d",
+            "normalizedContentSha256": "80ce49c158b50d7a7f714c4ac92f157a47ad26e0b3cb692c0fa1e941d946c488"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Điều 3 khoản 4 điểm d: tăng cường hợp tác quốc tế, tham gia sáng kiến, bộ quy tắc là hoạt động tổ chức ngoài repository."
+    },
+    {
+      "legalRuleId": "src-4c6d03f17e0d437b93fc7524bdeca94aa5f467dccc227c2020069dab0168490b",
+      "source": {
+        "provisionLocator": "art-3::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-1::pt-a",
+            "normalizedContentSha256": "6714f78d8a578051bbb155823c1e258175754fc17ab00aff39e90ec60b517c95"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Yêu cầu phòng ngừa theo các kịch bản gây hại đã xác định mà nguồn không liệt kê, nên không gọi tên được artifact cụ thể; guardrail nội dung đã có quy tắc riêng về bộ lọc đầu ra."
+    },
+    {
+      "legalRuleId": "src-54a5d7864ed3a718a01fca587f47acefe094864c8f05c608e6800e1b24538b5a",
+      "source": {
+        "provisionLocator": "art-3::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-3::pt-a",
+            "normalizedContentSha256": "266e0866c4abaf48f61df5db6b55e521765e3a50b793ce456ca343a05d85d486"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Đối tượng kiểm chứng là phương án xử lý, khắc phục tác động tiêu cực lập trước khi triển khai, tức tài liệu kế hoạch; repository không chứng minh phương án đã được lập và thực hiện."
+    },
+    {
+      "legalRuleId": "src-6708c9cafaf60d119e6552262a3188168e0fc53183ab7739721bfce8ccad5c9b",
+      "source": {
+        "provisionLocator": "art-3::cl-4::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-4::pt-b",
+            "normalizedContentSha256": "13cb99a42d5c47c5f3f8a5ac045d788e854d5e5c46b37bd107c756409d9fd728"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Phân định trách nhiệm các chủ thể trong vòng đời hệ thống là phân công tổ chức (RACI, CODEOWNERS, tài liệu vận hành); một tệp trong repository không chứng minh việc phân định thực tế."
+    },
+    {
+      "legalRuleId": "src-a216faa78f17926374d2f13b0770adce45775b826f7ef84f262f05a87209d397",
+      "source": {
+        "provisionLocator": "art-3::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-2::pt-d",
+            "normalizedContentSha256": "58ba3a1552cb8c65f444393e501e8d53f210431e8f7237ec3bf9a0bcd9669112"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Phân định chủ thể chịu trách nhiệm giải trình là phân công tổ chức, bằng chứng chủ yếu là tài liệu quản trị; repository không chứng minh việc phân định thực tế."
+    },
+    {
+      "legalRuleId": "src-ac26c949f3938c643483cee4774b4c51d11f15338bf967f2a6f101608660089f",
+      "source": {
+        "provisionLocator": "art-3::cl-3::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-3::pt-c",
+            "normalizedContentSha256": "58ae4350fa5daa267ec6cfbd727fca393545900cb7888d896b8770853d3f039e"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Yêu cầu xem xét mức tiêu thụ năng lượng và tác động môi trường là hoạt động đánh giá, bằng chứng là báo cáo hoặc tài liệu thiết kế; không có hành vi kỹ thuật cụ thể quan sát được trong mã."
+    },
+    {
+      "legalRuleId": "src-e7296390e65f712bcc5e4feb5a2f059fbdb7ec477ee00d125c115d6f5fee57d2",
+      "source": {
+        "provisionLocator": "art-3::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-159-05-2026-tt-bkhcn",
+            "locator": "art-3::cl-2::pt-a",
+            "normalizedContentSha256": "612b8e8511ab794dc62ef7a84a25a7c6b1b32fece581ee5dba9746842dd2592c"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Yêu cầu áp dụng biện pháp rà soát tác động tới quyền con người là hoạt động rà soát, bằng chứng là tài liệu hoặc checklist; repository không chứng minh việc rà soát đã diễn ra."
+    }
+  ]
+}

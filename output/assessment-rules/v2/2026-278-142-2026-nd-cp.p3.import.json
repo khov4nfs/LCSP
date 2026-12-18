@@ -1,0 +1,2974 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "items": [
+    {
+      "legalRuleId": "src-a936fcd245e0598ac1d544f387d90b78fce32ba8d6b0a4ffe04a44872624353b",
+      "source": {
+        "provisionLocator": "art-17::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-17::cl-1",
+            "normalizedContentSha256": "9a35cfdac9e98d0cd1de2cdfce0062b7d6c65d4370be3ef518ea22ef4546a346"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-a936fcd245e0598ac1d544f387d90b78fce32ba8d6b0a4ffe04a44872624353b:machine-readable-marking",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
+          "proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+          "operativePropositions": [
+            {
+              "actor": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+              "modality": "DUTY",
+              "action": "Áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-278-142-2026-nd-cp",
+                  "locator": "art-17::cl-1",
+                  "contentSha256": "sha256:96986bcda29787811765046a0a3c279290375939d8426e23b15ccbdd2f07ce32"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Nội dung đầu ra của hệ thống là âm thanh, hình ảnh hoặc video"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [
+            "Nội dung đầu ra là văn bản không bắt buộc đánh dấu ở định dạng máy đọc, trừ trường hợp pháp luật có quy định khác"
+          ],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-17::cl-1",
+              "contentSha256": "sha256:96986bcda29787811765046a0a3c279290375939d8426e23b15ccbdd2f07ce32"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-a936fcd245e0598ac1d544f387d90b78fce32ba8d6b0a4ffe04a44872624353b:check-machine-readable-marking",
+          "evidenceBindings": [
+            {
+              "criterionId": "output-marked",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-a936fcd245e0598ac1d544f387d90b78fce32ba8d6b0a4ffe04a44872624353b:machine-readable-marking"
+          ],
+          "concept": "Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-a936fcd245e0598ac1d544f387d90b78fce32ba8d6b0a4ffe04a44872624353b:machine-readable-marking",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc test cho thấy mọi đường xuất nội dung âm thanh, hình ảnh hoặc video do hệ thống AI tạo ra đều gắn dấu hiệu nhận biết ở định dạng máy đọc (ví dụ ghi vào dữ liệu nội dung hoặc siêu dữ liệu tệp) trước khi nội dung được trả cho người dùng."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-17::cl-1",
+              "contentSha256": "sha256:96986bcda29787811765046a0a3c279290375939d8426e23b15ccbdd2f07ce32"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "output-marked",
+              "legalRequirementIds": [
+                "src-a936fcd245e0598ac1d544f387d90b78fce32ba8d6b0a4ffe04a44872624353b:machine-readable-marking"
+              ],
+              "investigationFocus": "Theo các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video"
+            }
+          ],
+          "mainGroup": "USER_FACING_TRANSPARENCY",
+          "investigationGoals": [
+            "Xác định các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video của hệ thống AI và kiểm tra từng đường có gắn dấu hiệu định dạng máy đọc (watermark, C2PA manifest, metadata) trước khi trả cho người dùng; đầu ra: danh sách đường xuất kèm loại nội dung, kỹ thuật đánh dấu, đường không đánh dấu; ghi riêng đường xuất văn bản (nguồn không bắt buộc đánh dấu máy đọc).",
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "watermark",
+            "c2pa",
+            "content_provenance",
+            "synthetic_media",
+            "ai_generated",
+            "exif",
+            "metadata",
+            "đánh dấu"
+          ],
+          "commonApis": [
+            "embedWatermark",
+            "c2pa.sign",
+            "addMetadata",
+            "ffmpeg -metadata"
+          ],
+          "commonLibraries": [
+            "c2pa-python",
+            "c2pa-node",
+            "piexif",
+            "mutagen",
+            "invisible-watermark"
+          ],
+          "patterns": [
+            "ai_generated",
+            "c2pa_manifest",
+            "DigitalSourceType",
+            "trainedAlgorithmicMedia",
+            "watermark_enabled"
+          ],
+          "negativeEvidence": [
+            "Đường xuất ảnh/âm thanh/video của AI trả tệp trực tiếp mà không qua bước đánh dấu, hoặc cờ watermark_enabled = false / bước đánh dấu bị bỏ qua theo điều kiện."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-a9c9bc68f374939916613aadb1bf503f47830bfa331c57c6b6810f25ecc00aba",
+      "source": {
+        "provisionLocator": "art-17::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-17::cl-3",
+            "normalizedContentSha256": "6eed25728affaca1f3053f4b2dd29ff83114a2303a7d6978f6d0d763a9ffb90a"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-a9c9bc68f374939916613aadb1bf503f47830bfa331c57c6b6810f25ecc00aba:marker-content",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Nội dung dấu hiệu nhận biết ở định dạng máy đọc",
+          "proposition": "Dấu hiệu nhận biết ở định dạng máy đọc phải thể hiện thông tin xác nhận nội dung được tạo ra hoặc chỉnh sửa bằng hệ thống AI.",
+          "operativePropositions": [
+            {
+              "actor": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+              "modality": "DUTY",
+              "action": "Bảo đảm dấu hiệu nhận biết ở định dạng máy đọc thể hiện thông tin xác nhận nội dung được tạo ra hoặc chỉnh sửa bằng hệ thống trí tuệ nhân tạo",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-278-142-2026-nd-cp",
+                  "locator": "art-17::cl-3",
+                  "contentSha256": "sha256:14f5164b21cdadf1d06df8671743d5d7fdc3489a92d8083d7bde1fc0e85fe86f"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Nhà cung cấp áp dụng dấu hiệu nhận biết ở định dạng máy đọc cho nội dung đầu ra của hệ thống AI"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Việc tích hợp thêm thông tin về nhà cung cấp, hệ thống hoặc thời điểm tạo, chỉnh sửa nội dung là tùy chọn khi giải pháp kỹ thuật cho phép, không phải điều kiện bắt buộc"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-17::cl-3",
+              "contentSha256": "sha256:14f5164b21cdadf1d06df8671743d5d7fdc3489a92d8083d7bde1fc0e85fe86f"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-a9c9bc68f374939916613aadb1bf503f47830bfa331c57c6b6810f25ecc00aba:check-marker-content",
+          "evidenceBindings": [
+            {
+              "criterionId": "marker-states-ai-origin",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-a9c9bc68f374939916613aadb1bf503f47830bfa331c57c6b6810f25ecc00aba:marker-content"
+          ],
+          "concept": "Nội dung xác nhận AI trong dấu hiệu máy đọc",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-a9c9bc68f374939916613aadb1bf503f47830bfa331c57c6b6810f25ecc00aba:marker-content",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc test cho thấy dấu hiệu máy đọc được ghi kèm nội dung đầu ra chứa thông tin xác nhận nội dung do AI tạo ra hoặc chỉnh sửa (ví dụ trường hoặc giá trị chuẩn hóa), không chỉ là một định danh không có ý nghĩa xác nhận."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-17::cl-3",
+              "contentSha256": "sha256:14f5164b21cdadf1d06df8671743d5d7fdc3489a92d8083d7bde1fc0e85fe86f"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "marker-states-ai-origin",
+              "legalRequirementIds": [
+                "src-a9c9bc68f374939916613aadb1bf503f47830bfa331c57c6b6810f25ecc00aba:marker-content"
+              ],
+              "investigationFocus": "Theo định dạng dấu hiệu được ghi vào nội dung hoặc siêu dữ liệu đầu ra"
+            }
+          ],
+          "mainGroup": "USER_FACING_TRANSPARENCY",
+          "investigationGoals": [
+            "Xác định định dạng dấu hiệu máy đọc được ghi vào nội dung hoặc siêu dữ liệu đầu ra và các trường/giá trị cụ thể (cờ AI-generated, digitalSourceType, thông tin nhà cung cấp, hệ thống, thời điểm tạo); đầu ra: danh sách vị trí mã kèm tên trường và giá trị chuẩn hóa thực tế, ghi riêng các trường tùy chọn (nhà cung cấp, thời điểm) nếu có.",
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "ai_generated",
+            "digital_source_type",
+            "provenance",
+            "c2pa",
+            "watermark",
+            "generator",
+            "metadata",
+            "xác nhận"
+          ],
+          "commonApis": [
+            "c2pa.Builder",
+            "setMetadata",
+            "embedProvenance"
+          ],
+          "commonLibraries": [
+            "c2pa-python",
+            "c2pa-node",
+            "piexif"
+          ],
+          "patterns": [
+            "ai_generated",
+            "digitalSourceType",
+            "trainedAlgorithmicMedia",
+            "generator_name",
+            "c2pa.actions"
+          ],
+          "negativeEvidence": [
+            "Dấu hiệu chỉ là mã/ID ngẫu nhiên hoặc tên tệp không mang ý nghĩa xác nhận nội dung do AI tạo ra (ví dụ marker = uuid không chuẩn hóa), hoặc trường cờ AI luôn để false."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08",
+      "source": {
+        "provisionLocator": "art-18::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-18::cl-1",
+            "normalizedContentSha256": "7d9623c3ac81b29dd3973bb95691709c37e475d975b59a70f9422b99d3fa3a28"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08:notify-ai-content",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Thông báo rõ ràng khi đưa nội dung AI có khả năng gây nhầm lẫn ra công cộng",
+          "proposition": "Bên triển khai phải thông báo rõ ràng khi cung cấp ra công cộng nội dung do AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực của sự kiện, nhân vật hoặc nguồn gốc nội dung theo khoản 3 Điều 11 Luật Trí tuệ nhân tạo.",
+          "operativePropositions": [
+            {
+              "actor": "Bên triển khai hệ thống trí tuệ nhân tạo",
+              "modality": "DUTY",
+              "action": "Thông báo rõ ràng khi cung cấp ra công cộng nội dung do hệ thống AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-278-142-2026-nd-cp",
+                  "locator": "art-18::cl-1",
+                  "contentSha256": "sha256:8f90e4845b6cbaf90f61450256cda3a741fb4001df3f3126185e557a774f5b31"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Bên triển khai cung cấp nội dung ra công cộng",
+            "Nội dung do hệ thống AI tạo ra hoặc chỉnh sửa",
+            "Nội dung có khả năng gây nhầm lẫn về tính xác thực của sự kiện, nhân vật hoặc nguồn gốc"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0,
+              1,
+              2
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-18::cl-1",
+              "contentSha256": "sha256:8f90e4845b6cbaf90f61450256cda3a741fb4001df3f3126185e557a774f5b31"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08:check-ai-content-notice",
+          "evidenceBindings": [
+            {
+              "criterionId": "notice-shown",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08:notify-ai-content"
+          ],
+          "concept": "Thông báo nội dung do AI tạo ra khi đưa ra công cộng",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08:notify-ai-content",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            },
+            {
+              "legalRequirementId": "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08:notify-ai-content",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 1
+            },
+            {
+              "legalRequirementId": "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08:notify-ai-content",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 2
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn giao diện, cấu hình hoặc test cho thấy nội dung do AI tạo ra hoặc chỉnh sửa được kèm thông báo rõ ràng, dễ nhận thấy, trên các kênh công khai có khả năng gây nhầm lẫn về tính xác thực hoặc nguồn gốc."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-18::cl-1",
+              "contentSha256": "sha256:8f90e4845b6cbaf90f61450256cda3a741fb4001df3f3126185e557a774f5b31"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "notice-shown",
+              "legalRequirementIds": [
+                "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08:notify-ai-content"
+              ],
+              "investigationFocus": "Theo các giao diện và kênh phát hành nội dung do hệ thống AI tạo ra hoặc chỉnh sửa cho công chúng"
+            }
+          ],
+          "mainGroup": "USER_FACING_TRANSPARENCY",
+          "investigationGoals": [
+            "Xác định các giao diện và kênh công khai hiển thị nội dung do AI tạo hoặc chỉnh sửa (web, ứng dụng, API trả nội dung) và kiểm tra có thông báo rõ ràng, dễ nhận thấy đi kèm khi nội dung có thể gây nhầm lẫn về tính xác thực của sự kiện, nhân vật hoặc nguồn gốc; đầu ra: danh sách component/template/điểm vào kèm khóa nội dung thông báo và điều kiện hiển thị.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "ai_generated",
+            "ai_disclosure",
+            "ai_label",
+            "disclosure_banner",
+            "synthetic_content",
+            "deepfake",
+            "thông báo"
+          ],
+          "commonApis": [
+            "AiDisclosureBadge",
+            "showAiNotice",
+            "renderAiLabel"
+          ],
+          "commonLibraries": [],
+          "patterns": [
+            "isAiGenerated",
+            "ai_generated",
+            "disclosure_text",
+            "ai_notice",
+            "aria-label"
+          ],
+          "negativeEvidence": [
+            "Nội dung AI hiển thị cho công chúng qua thành phần giao diện hoặc API không có thông báo/nhãn, hoặc thông báo bị ẩn mặc định (display: none, tooltip khó thấy)."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-b99141bfbd6ca7cf9cf79149d9b0adc6475e21390fa392ed754a0f0a6c215ed7",
+      "source": {
+        "provisionLocator": "art-35::cl-4::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-35::cl-4::pt-a",
+            "normalizedContentSha256": "00b90f816f3359a3303f5ca1123c6e1a123aadca8fda033db7c2e71a33888ede"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-b99141bfbd6ca7cf9cf79149d9b0adc6475e21390fa392ed754a0f0a6c215ed7:data-access-control",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Cơ chế quản lý truy cập dữ liệu",
+          "proposition": "Cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu khi cung cấp dữ liệu phải thiết lập cơ chế quản lý truy cập phù hợp với loại dữ liệu và phạm vi khai thác.",
+          "operativePropositions": [
+            {
+              "actor": "Cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI",
+              "modality": "DUTY",
+              "action": "Thiết lập cơ chế quản lý truy cập phù hợp với loại dữ liệu và phạm vi khai thác",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-278-142-2026-nd-cp",
+                  "locator": "art-35::cl-4::pt-a",
+                  "contentSha256": "sha256:f08103164ce62fb13c7548437f0d2f58543413b1abb5192254e5ea761e32b2e7"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-35::cl-4::pt-a",
+              "contentSha256": "sha256:f08103164ce62fb13c7548437f0d2f58543413b1abb5192254e5ea761e32b2e7"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-b99141bfbd6ca7cf9cf79149d9b0adc6475e21390fa392ed754a0f0a6c215ed7:check-data-access-control",
+          "evidenceBindings": [
+            {
+              "criterionId": "access-scoped",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-b99141bfbd6ca7cf9cf79149d9b0adc6475e21390fa392ed754a0f0a6c215ed7:data-access-control"
+          ],
+          "concept": "Quản lý truy cập theo loại dữ liệu và phạm vi khai thác",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-b99141bfbd6ca7cf9cf79149d9b0adc6475e21390fa392ed754a0f0a6c215ed7:data-access-control",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn hoặc cấu hình cho thấy truy cập dữ liệu yêu cầu xác thực và phân quyền theo loại dữ liệu và phạm vi khai thác, và yêu cầu vượt phạm vi bị từ chối."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-35::cl-4::pt-a",
+              "contentSha256": "sha256:f08103164ce62fb13c7548437f0d2f58543413b1abb5192254e5ea761e32b2e7"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "access-scoped",
+              "legalRequirementIds": [
+                "src-b99141bfbd6ca7cf9cf79149d9b0adc6475e21390fa392ed754a0f0a6c215ed7:data-access-control"
+              ],
+              "investigationFocus": "Theo các đường truy cập và khai thác dữ liệu do cơ sở dữ liệu cung cấp"
+            }
+          ],
+          "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
+          "investigationGoals": [
+            "Xác định các đường truy cập và khai thác dữ liệu do cơ sở dữ liệu cung cấp (API, điểm vào tải/xuất, truy vấn) và kiểm tra có xác thực, phân quyền theo loại dữ liệu và phạm vi khai thác, cùng xử lý từ chối khi vượt phạm vi; đầu ra: danh sách điểm vào kèm cơ chế xác thực, vai trò/scope cấu hình và hành vi khi vượt phạm vi (mã lỗi 401/403).",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "access_control",
+            "rbac",
+            "authorization",
+            "scope",
+            "api_key",
+            "data_classification",
+            "permission",
+            "phân quyền"
+          ],
+          "commonApis": [
+            "authorize",
+            "hasScope",
+            "requireRole",
+            "GET /datasets/{id}"
+          ],
+          "commonLibraries": [
+            "casbin",
+            "passport",
+            "authlib"
+          ],
+          "patterns": [
+            "allowed_scopes",
+            "role_required",
+            "data_classification",
+            "403 Forbidden",
+            "RequireScope"
+          ],
+          "negativeEvidence": [
+            "Endpoint cung cấp dữ liệu không yêu cầu xác thực hoặc phân quyền, hoặc mọi người dùng đã xác thực đều đọc được mọi loại dữ liệu mà không phân theo phạm vi."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-d89b870ed493a04678e704aff934440388522579972d3a6b9d22f7545aad66f6",
+      "source": {
+        "provisionLocator": "art-35::cl-4::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-35::cl-4::pt-b",
+            "normalizedContentSha256": "dda963fc16dcd6c673d72f3de8bb4abe516811d8971aa5a7b5f00a04014e5849"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-d89b870ed493a04678e704aff934440388522579972d3a6b9d22f7545aad66f6:data-access-logging",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Ghi nhận và theo dõi truy cập, khai thác dữ liệu",
+          "proposition": "Cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu khi cung cấp dữ liệu phải ghi nhận và theo dõi hoạt động truy cập, khai thác dữ liệu theo quy định của pháp luật.",
+          "operativePropositions": [
+            {
+              "actor": "Cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI",
+              "modality": "DUTY",
+              "action": "Ghi nhận và theo dõi hoạt động truy cập, khai thác dữ liệu theo quy định của pháp luật",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-278-142-2026-nd-cp",
+                  "locator": "art-35::cl-4::pt-b",
+                  "contentSha256": "sha256:e7b6f13e82ce70d7e906e33117970306c5de870ce2f1da610bcb498f36fe2832"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-35::cl-4::pt-b",
+              "contentSha256": "sha256:e7b6f13e82ce70d7e906e33117970306c5de870ce2f1da610bcb498f36fe2832"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-d89b870ed493a04678e704aff934440388522579972d3a6b9d22f7545aad66f6:check-data-access-logging",
+          "evidenceBindings": [
+            {
+              "criterionId": "access-logged",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-d89b870ed493a04678e704aff934440388522579972d3a6b9d22f7545aad66f6:data-access-logging"
+          ],
+          "concept": "Nhật ký truy cập, khai thác dữ liệu",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-d89b870ed493a04678e704aff934440388522579972d3a6b9d22f7545aad66f6:data-access-logging",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn hoặc cấu hình cho thấy mỗi lần truy cập, khai thác dữ liệu được ghi nhận (ai, khi nào, dữ liệu nào) và nhật ký có thể được tra cứu hoặc giám sát."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-35::cl-4::pt-b",
+              "contentSha256": "sha256:e7b6f13e82ce70d7e906e33117970306c5de870ce2f1da610bcb498f36fe2832"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "access-logged",
+              "legalRequirementIds": [
+                "src-d89b870ed493a04678e704aff934440388522579972d3a6b9d22f7545aad66f6:data-access-logging"
+              ],
+              "investigationFocus": "Theo các đường truy cập và khai thác dữ liệu do cơ sở dữ liệu cung cấp"
+            }
+          ],
+          "mainGroup": "AUDIT_TRACEABILITY_ACCOUNTABILITY",
+          "investigationGoals": [
+            "Xác định nơi hệ thống ghi nhận mỗi lần truy cập, khai thác dữ liệu (ai, khi nào, dữ liệu nào) và cách nhật ký được tra cứu hoặc giám sát (bảng/log, dashboard, cảnh báo); đầu ra: danh sách vị trí mã/cấu hình ghi nhật ký truy cập kèm các trường được ghi và cấu hình lưu giữ.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "access_log",
+            "audit_log",
+            "data_access_log",
+            "audit_trail",
+            "user_id",
+            "query_log",
+            "giám sát truy cập"
+          ],
+          "commonApis": [
+            "logAccess",
+            "writeAuditLog",
+            "GET /audit-logs"
+          ],
+          "commonLibraries": [
+            "winston",
+            "pino",
+            "morgan",
+            "opentelemetry"
+          ],
+          "patterns": [
+            "accessed_at",
+            "user_id",
+            "dataset_id",
+            "audit_trail",
+            "X-Request-Id"
+          ],
+          "negativeEvidence": [
+            "Các endpoint cung cấp dữ liệu không ghi nhận người truy cập hay dữ liệu được truy cập, hoặc nhật ký truy cập bị tắt/chỉ ghi mức debug và bị ghi đè."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-a880c7c9ceafe91ebfb7e177063d51bf3ccc93459b0ea023dcbd4da7e950438a",
+      "source": {
+        "provisionLocator": "art-35::cl-4::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-35::cl-4::pt-d",
+            "normalizedContentSha256": "65f1bf3c85559826c1ddafeeb93df4031593ff87be4ffe3249477bc0784fd80f"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-a880c7c9ceafe91ebfb7e177063d51bf3ccc93459b0ea023dcbd4da7e950438a:data-safety-measures",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Biện pháp bảo đảm an toàn dữ liệu và an ninh mạng khi cung cấp dữ liệu",
+          "proposition": "Cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu khi cung cấp dữ liệu phải áp dụng biện pháp kỹ thuật và quản lý bảo đảm an toàn dữ liệu, an ninh mạng và tuân thủ pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân và pháp luật liên quan.",
+          "operativePropositions": [
+            {
+              "actor": "Cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI",
+              "modality": "DUTY",
+              "action": "Áp dụng biện pháp kỹ thuật và biện pháp quản lý bảo đảm an toàn dữ liệu, an ninh mạng và tuân thủ pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân và pháp luật có liên quan",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-278-142-2026-nd-cp",
+                  "locator": "art-35::cl-4::pt-d",
+                  "contentSha256": "sha256:0d75785d1ed95451ac3d26305d35eb87dc936b2cbabf8d84faffaf0b57e5eed5"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-35::cl-4::pt-d",
+              "contentSha256": "sha256:0d75785d1ed95451ac3d26305d35eb87dc936b2cbabf8d84faffaf0b57e5eed5"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-a880c7c9ceafe91ebfb7e177063d51bf3ccc93459b0ea023dcbd4da7e950438a:check-data-safety-measures",
+          "evidenceBindings": [
+            {
+              "criterionId": "data-safety-controls",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-a880c7c9ceafe91ebfb7e177063d51bf3ccc93459b0ea023dcbd4da7e950438a:data-safety-measures"
+          ],
+          "concept": "Biện pháp kỹ thuật bảo đảm an toàn dữ liệu khi cung cấp dữ liệu",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-a880c7c9ceafe91ebfb7e177063d51bf3ccc93459b0ea023dcbd4da7e950438a:data-safety-measures",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc tài liệu cho thấy các biện pháp kỹ thuật bảo vệ dữ liệu khi cung cấp (mã hóa khi truyền, xác thực, giới hạn xuất dữ liệu, che hoặc ẩn danh dữ liệu cá nhân khi cần). Việc tuân thủ chi tiết pháp luật về dữ liệu và dữ liệu cá nhân cần đối chiếu với điều khoản chuyên ngành."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-278-142-2026-nd-cp",
+              "locator": "art-35::cl-4::pt-d",
+              "contentSha256": "sha256:0d75785d1ed95451ac3d26305d35eb87dc936b2cbabf8d84faffaf0b57e5eed5"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "data-safety-controls",
+              "legalRequirementIds": [
+                "src-a880c7c9ceafe91ebfb7e177063d51bf3ccc93459b0ea023dcbd4da7e950438a:data-safety-measures"
+              ],
+              "investigationFocus": "Theo các đường cung cấp dữ liệu ra ngoài cơ sở dữ liệu"
+            }
+          ],
+          "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
+          "investigationGoals": [
+            "Xác định các đường cung cấp dữ liệu ra ngoài cơ sở dữ liệu (API, xuất tệp, replication, bucket) và biện pháp kỹ thuật bảo vệ dữ liệu trên từng đường (mã hóa khi truyền, xác thực, giới hạn xuất, che hoặc ẩn danh dữ liệu cá nhân); đầu ra: danh sách đường cung cấp kèm biện pháp (TLS, auth, masking) và đường thiếu biện pháp.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "encryption",
+            "tls",
+            "data_masking",
+            "anonymize",
+            "pii",
+            "export_limit",
+            "access_control",
+            "ẩn danh"
+          ],
+          "commonApis": [
+            "maskPII",
+            "anonymize",
+            "crypto.createCipheriv",
+            "https.createServer"
+          ],
+          "commonLibraries": [
+            "helmet",
+            "cryptography",
+            "presidio-anonymizer"
+          ],
+          "patterns": [
+            "ssl_mode=require",
+            "mask_pii",
+            "max_export_rows",
+            "https_only",
+            "encrypted_at_rest"
+          ],
+          "negativeEvidence": [
+            "Dữ liệu (đặc biệt dữ liệu cá nhân) được xuất qua kênh không mã hóa (http, ssl_mode=disable, verify=False) hoặc không có giới hạn/che dữ liệu trên đường cung cấp ra ngoài."
+          ]
+        }
+      ]
+    }
+  ],
+  "excludedItems": [
+    {
+      "legalRuleId": "src-9d2e89c81dc6c27417abf2ad9a7aedfb3e7f0d13522c5427e4c35c68e9080d8c",
+      "source": {
+        "provisionLocator": "art-13::cl-6::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-13::cl-6::pt-a",
+            "normalizedContentSha256": "eeea4388eb0e62d3fd9a873afd8043f75b9fdbf5066e61dcd88c8675db831e7c"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nội dung phải công khai trên Cổng thông tin điện tử một cửa về AI sau khi đánh giá sự phù hợp (Điều 13 khoản 6 điểm a); việc công khai với cơ quan nhà nước cần bằng chứng ngoài repository."
+    },
+    {
+      "legalRuleId": "src-9d82b907aa837b3bbf2239a0983b41ca954f582426a822904f37aeb12a4ba083",
+      "source": {
+        "provisionLocator": "art-28::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-28::cl-2::pt-b",
+            "normalizedContentSha256": "e0341fce3dd10db30e6b4f52719eef0547484fcf784a649b3d84b65f6a70877f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ của Bộ Công an về hạ tầng hoặc an ninh AI (Điều 28 khoản 2 điểm b), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-9ed6e4f1c30da4bc3534cec2bd5a44e8dd0e582a1ac93d77a584b0e226dda838",
+      "source": {
+        "provisionLocator": "art-22::cl-4::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-22::cl-4::pt-a",
+            "normalizedContentSha256": "bc79644e445e2aedd333d7cba57e64b01cfe2d6902a0a5316c29981d71bf5237"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định phân loại cấp độ thử nghiệm có kiểm soát (Điều 22 khoản 4 điểm a), là tiêu chí phân loại để cơ quan nhà nước xác định cấp độ, không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-9f4d1b9af95f281788add0ec456725f6a72aa6f4efd80bf26e024c2b0090f5db",
+      "source": {
+        "provisionLocator": "art-25::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-25::cl-1::pt-b",
+            "normalizedContentSha256": "0167bf0fd96493dfe7911c2445bc05ca3756b5346f55bc747a2d508cdfa0208d"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền, thời hạn hoặc nội dung giấy xác nhận của cơ quan nhà nước trong thử nghiệm có kiểm soát hoặc xử lý sự cố (Điều 25 khoản 1 điểm b), là việc của cơ quan, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-9fec9cf686f9a8d2e0d69ec74f94e326c51395a585aa3239fcf8825fa3faf0df",
+      "source": {
+        "provisionLocator": "art-32::cl-5::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-32::cl-5::pt-c",
+            "normalizedContentSha256": "dbfb4113607d5346843ae59304aa894bc0c059e4cec957325b9021f7bf4de96a"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của bộ, cơ quan ngang bộ hoặc Ủy ban nhân dân cấp tỉnh (Điều 32 khoản 5 điểm c), là nghĩa vụ của cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-a069181044849755e831a47a86aa271053196aeab1833f68e6a1aab33f96d5f9",
+      "source": {
+        "provisionLocator": "art-39::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-39::cl-2::pt-b",
+            "normalizedContentSha256": "33d5bbf02ba007fe11c0bf03eec0fff70c25448aba2ee22b5c9f4c0ff4e8f4df"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Ưu đãi hoặc hồ sơ công nhận cụm liên kết AI (Điều 39 khoản 2 điểm b), là chính sách ưu tiên và thủ tục nộp hồ sơ với cơ quan nhà nước, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-a136fa404a21aae2acc773105bec1c52dc70687d2e2be537617fdebeeb4722c5",
+      "source": {
+        "provisionLocator": "art-21::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-21::cl-3",
+            "normalizedContentSha256": "be0d7600ca92bfd93875efb91515c0124ccaef6d487c893b4326dcc79e2188bc"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định loại trừ hoạt động nghiên cứu, thử nghiệm nội bộ khỏi phạm vi cơ chế thử nghiệm có kiểm soát (Điều 21 khoản 3), xác định phạm vi áp dụng, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-a21e1e273850bbcf40843b8570ffdd66981db09d05d95a53652050a0d43f2ce6",
+      "source": {
+        "provisionLocator": "art-10::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-10::cl-3",
+            "normalizedContentSha256": "9052535467d088da6dd7cc5af64d6f0974655705eb62c29e0091795432c31e07"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định giá trị chứng cứ của kết quả công cụ phân loại rủi ro tự động trong hồ sơ (Điều 10 khoản 3), là quy định về tài liệu hợp lệ cho cơ quan xem xét, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-a2fd1b0c9a18f957ca33fc9ce38c7d7d3474a889a39190d2ffbb8510b9d24ed3",
+      "source": {
+        "provisionLocator": "art-13::cl-5",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-13::cl-5",
+            "normalizedContentSha256": "5ae6608e531bd6c56915ca74ff2a09dc6058588e35f44fea21b98da23adbfe90"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Cơ quan nhà nước thừa nhận kết quả đánh giá sự phù hợp của tổ chức nước ngoài và nhà cung cấp được quyền sử dụng kết quả đó (Điều 13 khoản 5), là thẩm quyền và quyền lựa chọn, không phải nghĩa vụ độc lập."
+    },
+    {
+      "legalRuleId": "src-a38a149e9ae2d59e7663ab5b3cad49f618d156f49e164dfebd4a611158f714c0",
+      "source": {
+        "provisionLocator": "art-13::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-13::cl-1::pt-b",
+            "normalizedContentSha256": "d8854cf655eac15d49ddd35c3202f14e92460bf04417d009083a74bfb5bc1203"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp thay đổi kích hoạt đánh giá lại sự phù hợp (Điều 13 khoản 1 điểm b); nghĩa vụ đánh giá lại nằm ở khoản 1 Điều 13 được xử lý ở bản ghi cha riêng, không tách thành nghĩa vụ độc lập."
+    },
+    {
+      "legalRuleId": "src-a3bac862073841561058b7b89792d2a7002cc62a14e159cce8b28e3b261ab008",
+      "source": {
+        "provisionLocator": "art-13::cl-6::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-13::cl-6::pt-d",
+            "normalizedContentSha256": "09cd563cabf6d6b33dcffac74ab25721ecef7cee3af83115f89d1ee2dadcfe1f"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nội dung phải công khai trên Cổng thông tin điện tử một cửa về AI sau khi đánh giá sự phù hợp (Điều 13 khoản 6 điểm d); việc công khai với cơ quan nhà nước cần bằng chứng ngoài repository."
+    },
+    {
+      "legalRuleId": "src-a44a014bf9fec569c691407edc3002f1ad93a48190c3ff5bbab6b6bf0150ede2",
+      "source": {
+        "provisionLocator": "art-8::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-8::cl-1::pt-b",
+            "normalizedContentSha256": "035b06c7882f1e5f54b3b23c3bf4ee3ab334f4e95464e08714ce69954b064489"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Tiêu chí để xây dựng Danh mục hệ thống AI có rủi ro cao (Điều 8 khoản 1 điểm b), là tiêu chí cho cơ quan nhà nước xác định danh mục, không đặt nghĩa vụ trực tiếp cho dự án."
+    },
+    {
+      "legalRuleId": "src-a4b0e7f69eb572c05870724efc902c7288974cc89b26708803467edd6212d86b",
+      "source": {
+        "provisionLocator": "art-6::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-6::cl-3::pt-b",
+            "normalizedContentSha256": "f554b8c81c47dd165d70f622f8853ea9f4a122b8e768e86d22e4fe7e80017758"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa hệ thống AI rủi ro trung bình (Điều 6 khoản 3 điểm b), là quy định phân loại, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-a5500645af35ced602534d9c2a317487408d1b7622e3c8b22bf5c6c0cbee3f5a",
+      "source": {
+        "provisionLocator": "art-43::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-43::cl-4",
+            "normalizedContentSha256": "8e6d37bd1503d2dad2cadd5b531da0234abd5fe464a59ecdeb075659d1458e4b"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của bộ, cơ quan ngang bộ hoặc Ủy ban nhân dân cấp tỉnh (Điều 43 khoản 4), là nghĩa vụ của cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-a579770fd17395b2ae122de0114035a996677d8d7a6d3c964d68cae001351ec8",
+      "source": {
+        "provisionLocator": "art-3::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-3::cl-4",
+            "normalizedContentSha256": "86bc9ce94bb2b71ae75e448cff1dafb1ff245341a28f1ffc1f2c877e2ac28878"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản giải thích từ ngữ (Điều 3 khoản 4), chỉ định nghĩa khái niệm, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-a58f53a854fb9962669b96c7e68826aea59765f6df237ad3beb168169f28b296",
+      "source": {
+        "provisionLocator": "art-11::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-11::cl-4",
+            "normalizedContentSha256": "51a18b67cff98fe5d5240c0bdc06fbeec993ac73e4c5458d091d033a32b1ecaa"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định miễn rà soát, phân loại lại với nâng cấp, sửa lỗi, cập nhật dữ liệu định kỳ (Điều 11 khoản 4), là ngoại lệ không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-a67d17423982e7e77907ca47b494da875b1d56c849c51520864b7c3807afaa88",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-37::cl-2::pt-b",
+            "normalizedContentSha256": "05211b4cde9fdc35f7c9470a170c040d72ea3afdf54069942876ab583bbb3e8f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chính sách thúc đẩy, khuyến khích phát triển hệ sinh thái, công nghệ hoặc đầu tư AI (Điều 37 khoản 2 điểm b), là định hướng chính sách của nhà nước, không đặt nghĩa vụ kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-a738416478850ac51223052c819dbd7e8f65efd7f90583bfc58ab1f45a61e6cb",
+      "source": {
+        "provisionLocator": "art-8::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-8::cl-1::pt-a",
+            "normalizedContentSha256": "9d51ab388382479684a7631e981ea4c0db209ca5c67564ddeea4517454131b81"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Tiêu chí để xây dựng Danh mục hệ thống AI có rủi ro cao (Điều 8 khoản 1 điểm a), là tiêu chí cho cơ quan nhà nước xác định danh mục, không đặt nghĩa vụ trực tiếp cho dự án."
+    },
+    {
+      "legalRuleId": "src-a86603139a7b1c5173b76af4a185a5d626c27d54afb3e5063dc1ecdf35d039e1",
+      "source": {
+        "provisionLocator": "art-19::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-19::cl-1::pt-a",
+            "normalizedContentSha256": "919c1650fe48ad8163253a31e8dfd028cb781fe7f024b71fc3ec6ccfdbf07212"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa các hậu quả cấu thành sự cố nghiêm trọng (Điều 19 khoản 1 điểm a), là khái niệm làm ngữ cảnh cho nghĩa vụ báo cáo và khắc phục sự cố, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-a8adf2451ff9aac2b5511a12e5050f873f134dc5b2414b5b5bfdea549be4ee40",
+      "source": {
+        "provisionLocator": "art-41::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-41::cl-3::pt-b",
+            "normalizedContentSha256": "fb0570c3e286ca29e675d803ded941341a899c81686d1aec09569758c4bfac4c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 41 khoản 3 điểm b), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-a9fff21be195fce0b80b48c5d12b45352f84c2963deef190b2d7241c1df43b6c",
+      "source": {
+        "provisionLocator": "art-40::cl-3::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-3::pt-c",
+            "normalizedContentSha256": "3daae3cac52e82340a33d8b272d63b9df5f5c6f8bdba455210da19ecb6dec978"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện, hồ sơ, thanh toán hoặc nguyên tắc sử dụng Phiếu hỗ trợ phát triển AI (Điều 40 khoản 3 điểm c), là thủ tục hành chính và tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-aa05317900bf874011e290f06641d5ca460f2504b8c8d2bf72d0359f2779da3e",
+      "source": {
+        "provisionLocator": "art-8::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-8::cl-1::pt-c",
+            "normalizedContentSha256": "7612912d9b44bb35621923d1876848d2b14c6746c14ea13d9386850f375fd82e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Tiêu chí để xây dựng Danh mục hệ thống AI có rủi ro cao (Điều 8 khoản 1 điểm c), là tiêu chí cho cơ quan nhà nước xác định danh mục, không đặt nghĩa vụ trực tiếp cho dự án."
+    },
+    {
+      "legalRuleId": "src-ab6b502860c259df415fae40e664db92c44f097303c498aec0537ed6a972c540",
+      "source": {
+        "provisionLocator": "art-31::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-31::cl-1::pt-d",
+            "normalizedContentSha256": "0695d2de4bff7bb5074f82bc8bd83095fcd092a413e34fba0440d61f77e8491f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 31 khoản 1 điểm d), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ab8db8410e5f918ff9d140e1da8b4fe5daa2cca88f83230f72ee29719f0c5284",
+      "source": {
+        "provisionLocator": "art-19::cl-6",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-19::cl-6",
+            "normalizedContentSha256": "91593ac8d6c339d51a2b5818791ecafb8c6c1e91af26cde631f5803db05b58fe"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền, thời hạn hoặc nội dung giấy xác nhận của cơ quan nhà nước trong thử nghiệm có kiểm soát hoặc xử lý sự cố (Điều 19 khoản 6), là việc của cơ quan, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-abd3691b5c7196c56eda1fd3d727c89adf27e72768842152c5152fd616eb3a76",
+      "source": {
+        "provisionLocator": "art-11::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-11::cl-1::pt-c",
+            "normalizedContentSha256": "7846ec438d62b005a9177e223d17eae3a98dd2e3eed12f56aafdaef094dc2cce"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Việc rà soát, phân loại lại khi có quyết định sửa Danh mục của Thủ tướng (Điều 11 khoản 1 điểm c) là quy trình tổ chức kích hoạt bởi sự kiện pháp lý bên ngoài; repository không chứng minh được thời điểm và việc thực hiện rà soát."
+    },
+    {
+      "legalRuleId": "src-ac43ab4f2c8ebc62a1b4cc9e256078e79f26449c5dad2b392ed7c4eff9efc325",
+      "source": {
+        "provisionLocator": "art-32::cl-6::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-32::cl-6::pt-b",
+            "normalizedContentSha256": "e3c7c2a66a9a16874c7383b613821275ecb2066a8522f5c971c91040a154e5fb"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định nguồn ngân sách hoặc kinh phí thực hiện (Điều 32 khoản 6 điểm b), là việc bố trí tài chính của nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ac4fc64cfd8a31ea282d63bf7567c7ed45caf552a45b21e9d6ee01cd3d25ef9e",
+      "source": {
+        "provisionLocator": "art-11::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-11::cl-2",
+            "normalizedContentSha256": "46feb7e9ae41050469ff16237ae59603468b7ab40c3d5ccfa8be5b7914609028"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Việc bên triển khai phối hợp với nhà cung cấp phân loại lại khi sửa đổi, tích hợp hệ thống (Điều 11 khoản 2) là hoạt động phối hợp giữa hai bên, không có bằng chứng kiểm chứng được trong repository."
+    },
+    {
+      "legalRuleId": "src-aed14b76138d855450fc47506aa0e766d8e03c4acf30091cb4e0dd324a451bf5",
+      "source": {
+        "provisionLocator": "art-40::cl-5::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-5::pt-b",
+            "normalizedContentSha256": "f6529671671e92dc4a05ee3be32717fcd70d046ac1fb06abca616872b5c3ce37"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện, hồ sơ, thanh toán hoặc nguyên tắc sử dụng Phiếu hỗ trợ phát triển AI (Điều 40 khoản 5 điểm b), là thủ tục hành chính và tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-af0dbb0d0bb441f758e9980b1ce55ecd4a76e3eadff9c97fed813ac73bb573b0",
+      "source": {
+        "provisionLocator": "art-29::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-29::cl-4",
+            "normalizedContentSha256": "9c698abf7a6816b932185e558b1480544cc4596cc73f9e0eeb17b1ccfff59a0b"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ của Bộ Công an về hạ tầng hoặc an ninh AI (Điều 29 khoản 4), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-afba6ec0f4b5992c7e61f29d3b5d0da1f0463c817956db3b20792d2ba977fe72",
+      "source": {
+        "provisionLocator": "art-29::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-29::cl-2::pt-d",
+            "normalizedContentSha256": "ff8452f9475e10835de6135753ab6a0b2ca11b3fb094eab24486b8e9003586b5"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Nguyên tắc kết nối, chia sẻ nguồn lực hạ tầng hiện có để hạn chế đầu tư trùng lặp (Điều 29 khoản 2 điểm d), là nguyên tắc định hướng không có tiêu chí kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-afc3011c422efe5afe2f6a34180cecda6110d9ba9c90c46450cc4a5fc1a95c1c",
+      "source": {
+        "provisionLocator": "art-7::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-7::cl-2::pt-d",
+            "normalizedContentSha256": "6210b8976b2b9bfc3f5c8c9c19688deefb3675c9537b1f095691de88aa3e0459"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 7 khoản 2 điểm d), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-b00c9b113e1e20005d10c281bb08ad9c255a36ba2fb66a0541e145fb9c655421",
+      "source": {
+        "provisionLocator": "art-46::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-46::cl-1",
+            "normalizedContentSha256": "a5a7cd386de4cda05e39d1bdfae4ec80cc6ae78b73343a946c0d91ead9276797"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản chuyển tiếp cho phép dùng kênh thay thế khi Cổng thông tin một cửa chưa vận hành (Điều 46 khoản 1), là quy định chuyển tiếp về phương thức nộp, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-b151fdf0df8f847fa7f7fb3bdd10c20aff2e49c0271ac9e81d3aebc3179bc7f0",
+      "source": {
+        "provisionLocator": "art-20::cl-7::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-20::cl-7::pt-c",
+            "normalizedContentSha256": "ddfffb39a3abeaaacec07fae49b51a28fb9dc6325d5cd8afa157c9fd0ef190c0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa trường hợp hệ thống AI của cơ quan nhà nước liên quan đến quyền con người, công bằng xã hội (Điều 20 khoản 7 điểm c), là tiêu chí xác định phạm vi đánh giá tác động, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-b168cc23005d86feab62c1923bfa345aa1682cb171e2e729e436d768378126a7",
+      "source": {
+        "provisionLocator": "art-39::cl-5::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-39::cl-5::pt-d",
+            "normalizedContentSha256": "10a9126a92209d1d89e56db73fb713d5b4cc8bcb0f7054a50093261d5346989a"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Ưu đãi hoặc hồ sơ công nhận cụm liên kết AI (Điều 39 khoản 5 điểm d), là chính sách ưu tiên và thủ tục nộp hồ sơ với cơ quan nhà nước, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-b1974a4c0b0edca6bda2e5981205dd33ccdd214fb54a9d9a036929cebb6a55cf",
+      "source": {
+        "provisionLocator": "art-9::cl-3::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-9::cl-3::pt-c",
+            "normalizedContentSha256": "54e43c48a41c7f26670eaa14bfbb6b29f80075471e079d738b90b5b0a87cbd7e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp không phân loại là rủi ro trung bình (Điều 9 khoản 3 điểm c), là điều kiện loại trừ trong phân loại, không đặt nghĩa vụ độc lập."
+    },
+    {
+      "legalRuleId": "src-b3aebb9b1616509f858be919eb2e0569bee5381a513e0db319aa1b295a3dba94",
+      "source": {
+        "provisionLocator": "art-16::cl-6",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-16::cl-6",
+            "normalizedContentSha256": "90075891bd217134d6dec59b5deb01d8d9598f02cfe401fd5a1ca67ab3e50058"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Thỏa thuận giữa nhà cung cấp và bên cung cấp mô hình về phối hợp thông tin kỹ thuật (Điều 16 khoản 6) là quan hệ hợp đồng ngoài repository."
+    },
+    {
+      "legalRuleId": "src-b3c2e11651e289021fa455e66e1405584c81c47aa972cc8c302cc3c65f014c8f",
+      "source": {
+        "provisionLocator": "art-16::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-16::cl-3",
+            "normalizedContentSha256": "e88bdadc24acd576d774344f119466581ad3187530969dafc3f8dbcc71788095"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ giải trình khi có yêu cầu bằng văn bản của cơ quan nhà nước (Điều 16 khoản 3) phát sinh theo từng yêu cầu cụ thể, là hoạt động ngoài repository."
+    },
+    {
+      "legalRuleId": "src-b4f61fb1e422f7b14fb9a8f155d25b5b39c1db7df9f3015d49682cdf6459b936",
+      "source": {
+        "provisionLocator": "art-12::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-12::cl-3",
+            "normalizedContentSha256": "c0dae3307e669997f4e5893a9503a7bbc255ec76147c4d19b400e760722a554e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giới hạn phạm vi thông tin nhà cung cấp phải cung cấp khi dùng nền tảng bên thứ ba (Điều 12 khoản 3), là quy định giảm nhẹ không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-b51616c031ae41bc3a34914bdb38af911dc510bc75eefcd86ba75dc90fca5155",
+      "source": {
+        "provisionLocator": "art-26::cl-5::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-26::cl-5::pt-a",
+            "normalizedContentSha256": "789fdee2cf259539283abac0c52abeb874f111b22ed1d085cb05e148d3e2a5d6"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định hỗ trợ tài chính hoặc thanh toán chi phí cho thử nghiệm có kiểm soát (Điều 26 khoản 5 điểm a), là thủ tục tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-b5221ab576b1eb188baa1b85305420eaca80523f16c41987cbccd4353b53f0c7",
+      "source": {
+        "provisionLocator": "art-40::cl-4::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-4::pt-b",
+            "normalizedContentSha256": "f3a440a906f23e7711c7c460e9fc87843d9bd33b8b4b5d7cbd908fcfecc6f7e5"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện, hồ sơ, thanh toán hoặc nguyên tắc sử dụng Phiếu hỗ trợ phát triển AI (Điều 40 khoản 4 điểm b), là thủ tục hành chính và tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-b5568d5187ea57ba0ecd2353033da04ee8b58b2391926d8ff465fcc2b2bbef0a",
+      "source": {
+        "provisionLocator": "art-14::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-14::cl-2",
+            "normalizedContentSha256": "2d510a248780f51e4f86408ffb4a0e8a4973b841a43171310deb1e551d28d31d"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nội dung thông báo kết quả phân loại gửi qua Cổng (Điều 14 khoản 2) là việc nộp cho cơ quan nhà nước; nội dung hồ sơ phân loại được đánh giá ở các điều khoản của Điều 12."
+    },
+    {
+      "legalRuleId": "src-b5aac384a8eeb985b18345db8058a594f7ac2f14b6e7d5b648da8c5ba0805503",
+      "source": {
+        "provisionLocator": "art-32::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-32::cl-1::pt-c",
+            "normalizedContentSha256": "25079b3b418e4a2ac0ce637f403f9170d7e7307a66b025b4deaaa2bc3a61f0db"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Liệt kê loại dữ liệu trong cơ sở dữ liệu phục vụ AI (Điều 32 khoản 1 điểm c), là quy định về nội dung cơ sở dữ liệu, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-b62f8af0c64a7065d9f89ed4162e38d1e452f4e650bc3e23aaf5a6d09b4dd783",
+      "source": {
+        "provisionLocator": "art-42::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-42::cl-1",
+            "normalizedContentSha256": "10dc7c31643c4a00d77d9382ba5716751408f4e497a690bc50650324ae1c9877"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ của Bộ Công an về hạ tầng hoặc an ninh AI (Điều 42 khoản 1), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-b77d536a2aa8440ae5b39a83916e29b7a020f3426c7a55ec72503777049112bc",
+      "source": {
+        "provisionLocator": "art-34::cl-5",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-34::cl-5",
+            "normalizedContentSha256": "b497f1924e88d98e4a424b835403004438b9f0dcb5c1fd6cbced56c7b0102caa"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Việc sử dụng hỗ trợ đúng mục đích và phối hợp cung cấp thông tin hiệu quả hỗ trợ cho cơ quan (Điều 34 khoản 5) là nghĩa vụ hành chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-b82a710fbb690b781df09cfb9285e5a9ae46d0beb882d2233271c09f5f57bac5",
+      "source": {
+        "provisionLocator": "art-32::cl-5::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-32::cl-5::pt-b",
+            "normalizedContentSha256": "92a2153a98f59d517f465d8e19b2a2b5c20896c2a5c6e66efc066f72917593ae"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của bộ, cơ quan ngang bộ hoặc Ủy ban nhân dân cấp tỉnh (Điều 32 khoản 5 điểm b), là nghĩa vụ của cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-b83321bb36551f8e4bcf2d972d6562cc229eee7c7050a3c550c8d2e834a68501",
+      "source": {
+        "provisionLocator": "art-41::cl-10",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-41::cl-10",
+            "normalizedContentSha256": "751bbb9cbdfe4fab5f096b6dcc7e3f24a1ccf26804ddd3c03c57e07515966883"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 41 khoản 10), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-b8c2a6e0a42903fd0002e228522a9e0bd4462eb73377cc995d4f25abce7d473e",
+      "source": {
+        "provisionLocator": "art-21::cl-7::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-21::cl-7::pt-b",
+            "normalizedContentSha256": "09d92d5ab7738a96b5a896b823b5b4016e7d1f8c229d535112b6ea305f0344f9"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Cơ chế hỗ trợ cho người tham gia thử nghiệm theo quyết định của cơ quan nhà nước (Điều 21 khoản 7 điểm b), là quyền được xem xét, không phải nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-b9f05ad9886bdb712865290cd94c9508207df501ba0b7f5c99bb12735ea442ff",
+      "source": {
+        "provisionLocator": "art-45",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-45",
+            "normalizedContentSha256": "96d5ec4604318f470ca2bfc07f327a10853bdbaa202e16900878e7765596da0e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản hiệu lực thi hành từ ngày 01/5/2026 (Điều 45), không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-b9fad7e21b0a313491d029af657af126f09801dce64d4695f6b8db14a74014f9",
+      "source": {
+        "provisionLocator": "art-29::cl-5",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-29::cl-5",
+            "normalizedContentSha256": "ffb5b3e48a50cd4ea427c6d7b294d0b60fc3e2d8e3b149e24178003b50c3c552"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chính sách thúc đẩy, khuyến khích phát triển hệ sinh thái, công nghệ hoặc đầu tư AI (Điều 29 khoản 5), là định hướng chính sách của nhà nước, không đặt nghĩa vụ kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-ba2578896d8b98722a951b36cbb374a0b44ec06dedbd7304607f61bd894bc6be",
+      "source": {
+        "provisionLocator": "art-26::cl-5::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-26::cl-5::pt-b",
+            "normalizedContentSha256": "01e855ce0239ef4cd061e649bee0cf134047ced1646613fef63ef022cb5f952f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định hỗ trợ tài chính hoặc thanh toán chi phí cho thử nghiệm có kiểm soát (Điều 26 khoản 5 điểm b), là thủ tục tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-ba3049f689a992507d88181f14a2fb973ea65c17d8549a5e5806169c2c51f963",
+      "source": {
+        "provisionLocator": "art-21::cl-7::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-21::cl-7::pt-a",
+            "normalizedContentSha256": "68ffb0570f1fb6b94cbc5dfb62b323b4b5b5eba306dd3ae00100d164414955fa"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Cơ chế hỗ trợ cho người tham gia thử nghiệm theo quyết định của cơ quan nhà nước (Điều 21 khoản 7 điểm a), là quyền được xem xét, không phải nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-ba321993e34cd7ccb27ceda9d673c41ad9aa01756863ee6983018e500c3cf722",
+      "source": {
+        "provisionLocator": "art-4::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-4::cl-3::pt-a",
+            "normalizedContentSha256": "dfd37b6558b388f9218ebbf63f88b6d7590eac51f6ebf30a1dd301971c4da5d6"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 4 khoản 3 điểm a), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ba8f86bc1d2bdbcf1cb2bb8234e8b36a9945f42bd933926dbf7d99d93142ac6e",
+      "source": {
+        "provisionLocator": "art-12::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-12::cl-4",
+            "normalizedContentSha256": "4401b50b031fdbfa1c4507e2f6fccad3b1d87619af3fecd4c7e9d26be0a8bd8b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định không bắt buộc tiết lộ mã nguồn, tham số mô hình, bí mật khi lập hồ sơ phân loại (Điều 12 khoản 4), là quy định miễn trừ, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-baacb0594613e7c266da70076c5c3367e094ac482c43e858f4702df76fc4154d",
+      "source": {
+        "provisionLocator": "art-40::cl-4::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-4::pt-a",
+            "normalizedContentSha256": "d2acc4cb4e71cdbdfc482836b13ba0fcac837437b5efc371d76d1ff4ff9977b1"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện, hồ sơ, thanh toán hoặc nguyên tắc sử dụng Phiếu hỗ trợ phát triển AI (Điều 40 khoản 4 điểm a), là thủ tục hành chính và tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-bc40e98032f0aa91818477f5c72ad9c4f057d0472caf019653a42416b431cc4a",
+      "source": {
+        "provisionLocator": "art-26::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-26::cl-3::pt-b",
+            "normalizedContentSha256": "6c2f4870efec3f8654fec6554a96dc347900cb53e09ea02a054e821bfcdab838"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định hỗ trợ tài chính hoặc thanh toán chi phí cho thử nghiệm có kiểm soát (Điều 26 khoản 3 điểm b), là thủ tục tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-bcc7a1ddcee7850799ee671868d744b72cbe4da4cbe75aee8e906865738b6e09",
+      "source": {
+        "provisionLocator": "art-40::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-2::pt-b",
+            "normalizedContentSha256": "dccdd939ac3f63e6c4c0fb030f2e0bebaea59bf4193078dc2e802f2c308e6071"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Xác định đối tượng được xem xét cấp Phiếu hỗ trợ (Điều 40 khoản 2 điểm b), là quy định điều kiện hưởng chính sách, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-bcfff0a2802c7b00a3630bfa80b399589124908979464c3dfd8605c5cd1c6b83",
+      "source": {
+        "provisionLocator": "art-25::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-25::cl-2::pt-b",
+            "normalizedContentSha256": "9a4096a4003d0a19913d90dc63d51fd75152c3edd1190af4f7a42e14743ca0db"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Báo cáo định kỳ 03 tháng một lần qua Cổng thông tin điện tử một cửa về AI (Điều 25 khoản 2 điểm b) là nghĩa vụ nộp báo cáo cho cơ quan nhà nước, repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-bd4df8bfe571710481f37a73f0f1d40e65b4fc3726ced7466c310db9c1dfed2d",
+      "source": {
+        "provisionLocator": "art-1::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-1::cl-3",
+            "normalizedContentSha256": "a13916600f411cce759446e7253d47d426db53944d7150f89f68b8fe0c1f2ccc"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định hoạt động AI liên quan bí mật nhà nước còn phải theo pháp luật khác (Điều 1 khoản 3), là điều khoản dẫn chiếu phạm vi, không đặt nghĩa vụ cụ thể."
+    },
+    {
+      "legalRuleId": "src-bdb82340c03b63b2f30621d53d0377da2055b7cd7edee810fb6de0a2edce0c51",
+      "source": {
+        "provisionLocator": "art-39::cl-5::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-39::cl-5::pt-a",
+            "normalizedContentSha256": "18be66314f09d9678217f4b5465b414643928db2d92b819f5e89f141c3e2d5af"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Ưu đãi hoặc hồ sơ công nhận cụm liên kết AI (Điều 39 khoản 5 điểm a), là chính sách ưu tiên và thủ tục nộp hồ sơ với cơ quan nhà nước, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-be928d03b5bf1dbcf3b76a26048e6707fa5dc87fcbb50146cfee30c09b7f12af",
+      "source": {
+        "provisionLocator": "art-1::cl-1::pt-m",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-1::cl-1::pt-m",
+            "normalizedContentSha256": "56a28f9c9e933e4024ce1c5768b3fe3ac62e69cd8e86a7fe7ffa89646ae9ccd9"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Liệt kê nội dung Luật AI mà Nghị định quy định chi tiết (Điều 1 khoản 1 điểm m), là điều khoản phạm vi điều chỉnh, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-bff6083c738e7e0c4499913b47535975ed001e4705ceaffdbb122552f96fb3d1",
+      "source": {
+        "provisionLocator": "art-39::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-39::cl-1::pt-a",
+            "normalizedContentSha256": "0ad8e34c78cbda02ddefa32e8745e4ee09048998982f1eebdd5ad87153f4d48f"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Tiêu chí công nhận cụm liên kết AI do Bộ Khoa học và Công nghệ xem xét (Điều 39 khoản 1 điểm a), là điều kiện được công nhận, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-c0fdbecc3f8a2ef06db3676c2fe343a6fbca3b45a44cdb7aed24cc6ed893feb3",
+      "source": {
+        "provisionLocator": "art-40::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-2::pt-c",
+            "normalizedContentSha256": "ea6043ab08571db7f4bc843c8e8c90bf3adec6a22112308574b6351eb690ab9d"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Xác định đối tượng được xem xét cấp Phiếu hỗ trợ (Điều 40 khoản 2 điểm c), là quy định điều kiện hưởng chính sách, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c23482f89718211a50e9d4b684f47a10c3e2100b1284ee86c97a6e2145a040a2",
+      "source": {
+        "provisionLocator": "art-1::cl-1::pt-e",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-1::cl-1::pt-e",
+            "normalizedContentSha256": "ae9a2ac06be08179becf065d240efbc8e64ac66107013f9fbf007ba0309aff08"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Liệt kê nội dung Luật AI mà Nghị định quy định chi tiết (Điều 1 khoản 1 điểm e), là điều khoản phạm vi điều chỉnh, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c269602c2194da4e7b2af5d75fd0e8268d44e265f54efe371adaceaa48935d9d",
+      "source": {
+        "provisionLocator": "art-16::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-16::cl-1",
+            "normalizedContentSha256": "b5e3e34189364f055f38c593a7d14df0fb9a167043866a84257c2090be51407e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Nguyên tắc chung về minh bạch, thông báo, đánh dấu và gắn nhãn dẫn tới Điều 11 Luật AI (Điều 16 khoản 1); nghĩa vụ cụ thể được quy định ở Điều 17 và Điều 18, tránh ghi trùng."
+    },
+    {
+      "legalRuleId": "src-c271c3051557abfffbbaf3a492923c3384510ed3629dffbadfbab5558b0b011d",
+      "source": {
+        "provisionLocator": "art-18::cl-5::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-18::cl-5::pt-a",
+            "normalizedContentSha256": "00406a7ecd5c0414bbaa8bd65a023987239b9d323b6c703a5fded8d34cce8a4d"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quyền lựa chọn hình thức hiển thị nhãn, trong đó có hiển thị trực tiếp trên nội dung (Điều 18 khoản 5 điểm a), là quyền tùy chọn, không phải nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c2754f6c27aa3834f571275cc45b8cb04601848eb44309cc654eedfd506b893f",
+      "source": {
+        "provisionLocator": "art-27::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-27::cl-1",
+            "normalizedContentSha256": "fff86222f4dd20c1c2c745a6b57301ea45f31d7f6575948e82ffa345db91421e"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền, thời hạn hoặc nội dung giấy xác nhận của cơ quan nhà nước trong thử nghiệm có kiểm soát hoặc xử lý sự cố (Điều 27 khoản 1), là việc của cơ quan, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-c277f67b489339569f2b073d777ddbc1ee5af9a51e73a5ffd86b35f422ebc255",
+      "source": {
+        "provisionLocator": "art-4::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-4::cl-1::pt-a",
+            "normalizedContentSha256": "a5872845e8a76813b35d109166c1962319e7aef2cb1d37cc6fc65a5a243d9d12"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 4 khoản 1 điểm a), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-c2f221952a62adbcbfbac2e4725800f21125a8c59b6677d008e2d9b4366cc564",
+      "source": {
+        "provisionLocator": "art-44::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-44::cl-3",
+            "normalizedContentSha256": "7a34618ade7b15f269004f85c7fd750acf117e3178072a6cb9aae2ee39cb0535"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của bộ, cơ quan ngang bộ hoặc Ủy ban nhân dân cấp tỉnh (Điều 44 khoản 3), là nghĩa vụ của cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-c31b948a93a081476c6e6eb0e6e307e96dafc7075859c4f1bfe303255f46bb76",
+      "source": {
+        "provisionLocator": "art-29::cl-3::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-29::cl-3::pt-c",
+            "normalizedContentSha256": "edef761fa315858401cd4e4ca3f3fe787f7d33443e60ff10fa2fb6c0c5b23cd6"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ của Bộ Công an về hạ tầng hoặc an ninh AI (Điều 29 khoản 3 điểm c), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-c39606fdcbb0789eeebb5886eb916117f0be8a71b6d8d43b8cb790288c39d705",
+      "source": {
+        "provisionLocator": "art-40::cl-8::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-8::pt-a",
+            "normalizedContentSha256": "285a74eb72249ff8361c53178c6e5842fcbc23be434119c8e5173aca38d23edf"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện, hồ sơ, thanh toán hoặc nguyên tắc sử dụng Phiếu hỗ trợ phát triển AI (Điều 40 khoản 8 điểm a), là thủ tục hành chính và tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-c58fdc5a970cdd39393b8cff9e65f89474887ab8c1f1f7e8b4b655a3d01d0837",
+      "source": {
+        "provisionLocator": "art-23::cl-5::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-23::cl-5::pt-b",
+            "normalizedContentSha256": "0aed40bc934a21a7c21f9d44c0b67aa8fc2571a9533ae102f5a4dfa166df2095"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền, thời hạn hoặc nội dung giấy xác nhận của cơ quan nhà nước trong thử nghiệm có kiểm soát hoặc xử lý sự cố (Điều 23 khoản 5 điểm b), là việc của cơ quan, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-c654607afdb19845aeb2d8120dcb63012edd011d77262595b46f925306311a6c",
+      "source": {
+        "provisionLocator": "art-24::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-24::cl-3::pt-a",
+            "normalizedContentSha256": "843cffa8d0b2a4b5d82d40a1b29f068edef34becb9c42d1031ef6f1f09bc60e4"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Hồ sơ đăng ký tham gia thử nghiệm có kiểm soát nộp cho cơ quan nhà nước (Điều 24 khoản 3 điểm a), là thủ tục hành chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-c7269952c39295e2b50058552fbc40b9d8f3fbbf68c0d5177430bb96ca63a947",
+      "source": {
+        "provisionLocator": "art-1::cl-1::pt-n",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-1::cl-1::pt-n",
+            "normalizedContentSha256": "fa852d54de762ff92f9cfa80d661607c2eeffc41c580543876f67eb610abc4ba"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Liệt kê nội dung Luật AI mà Nghị định quy định chi tiết (Điều 1 khoản 1 điểm n), là điều khoản phạm vi điều chỉnh, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c72e3e7a079f6c1c1a01e940b55441f90c0f96773968057616ff87858698b980",
+      "source": {
+        "provisionLocator": "art-27::cl-6::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-27::cl-6::pt-b",
+            "normalizedContentSha256": "4d310e3c7a5630207dc14d39d20084a6d2d7609a3bf16a6abf2490c2461d2d76"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Điều kiện duy trì biện pháp quản lý rủi ro đã được chấp thuận để được gia hạn vận hành chuyển tiếp (Điều 27 khoản 6 điểm b) do cơ quan cấp xem xét theo đề nghị, không có bằng chứng kiểm chứng được trong repository."
+    },
+    {
+      "legalRuleId": "src-c7bb7db6ede30546921eda20516fff3842bdcc799012a6226e3c9ccc04086142",
+      "source": {
+        "provisionLocator": "art-40::cl-6::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-6::pt-b",
+            "normalizedContentSha256": "5a0f62dc362713ad28e6047496f3b6745b2f7a2f4019bcfb4b1420aff8009594"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện, hồ sơ, thanh toán hoặc nguyên tắc sử dụng Phiếu hỗ trợ phát triển AI (Điều 40 khoản 6 điểm b), là thủ tục hành chính và tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-c7d0b33e49cb6acd5bcf89e9cbc66d75cd93fd69c0f590355d206e4c694b3bf7",
+      "source": {
+        "provisionLocator": "art-40::cl-9::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-9::pt-c",
+            "normalizedContentSha256": "22aea349c4ba6981cb409820737f5a80f374b1dfa528ea5bb3d506044b7c165b"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 40 khoản 9 điểm c), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-c8df03b7f72d00331bfe886bd022c2dfb56815e4e4e7e9822f4c674e60649fcd",
+      "source": {
+        "provisionLocator": "art-30::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-30::cl-1::pt-c",
+            "normalizedContentSha256": "5a385005da8ed4da1dc76df0e14b926f0c97e3eaa27af57750870d0d6a8a1714"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Nguyên tắc kết nối, chia sẻ hạ tầng không làm thay đổi chế độ sở hữu và quyền quản lý (Điều 30 khoản 1 điểm c), là nguyên tắc không có hành vi kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-c8ffbef616087ce4826eb2a45288a5608c2a6fe9496895657179777e228d1f7b",
+      "source": {
+        "provisionLocator": "art-27::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-27::cl-2::pt-a",
+            "normalizedContentSha256": "50ffb5bdfc68e551b5ff284442d8defce4fd220e09af132b9bdcb62af23fcdca"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giấy xác nhận hoàn thành thử nghiệm là căn cứ để cơ quan nhà nước xem xét công nhận kết quả hoặc miễn giảm nghĩa vụ (Điều 27 khoản 2 điểm a), là thẩm quyền của cơ quan, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c901d9e9900260e15cc6bf9ea321485a4aa9a3947d57d551a14f42a931b5d69b",
+      "source": {
+        "provisionLocator": "art-27::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-27::cl-2::pt-b",
+            "normalizedContentSha256": "003aa0993b7278bb28125d1f4562a4f3b40158cce1d5419a0ee9f72ede14e1b3"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giấy xác nhận hoàn thành thử nghiệm là căn cứ để cơ quan nhà nước xem xét công nhận kết quả hoặc miễn giảm nghĩa vụ (Điều 27 khoản 2 điểm b), là thẩm quyền của cơ quan, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c98aa0e1086dd0082016598e2aae9fa718aa4c812ffe7458881d204bb12cf0ab",
+      "source": {
+        "provisionLocator": "art-14::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-14::cl-3::pt-a",
+            "normalizedContentSha256": "9733de0e7601a3bcfc95d3146ae7e0b97778cf81fee5551c2a3fffbe053f3fb3"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Hình thức thông báo kết quả phân loại rủi ro lên Cổng thông tin điện tử một cửa về AI (Điều 14 khoản 3 điểm a) là thủ tục nộp cho cơ quan nhà nước, repository không chứng minh được việc đã thông báo."
+    },
+    {
+      "legalRuleId": "src-c993538ba2028c0adb8b3581620461a0636af2fd363a7301bca032085d15e4f2",
+      "source": {
+        "provisionLocator": "art-41::cl-12",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-41::cl-12",
+            "normalizedContentSha256": "110ed401213926147958e375b45e7527c0a2d95077393413af6917df2e92200c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 41 khoản 12), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ca9b89ca8a004276e9c0432aec68c19e76cd70db982ac34eb62ce406add7aab8",
+      "source": {
+        "provisionLocator": "art-31::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-31::cl-1::pt-c",
+            "normalizedContentSha256": "f2389345f982dfc14b6b9bc4f23aaf1cf59377473698009663bbeff71e6e38ff"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 31 khoản 1 điểm c), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-cb51ea33e211b4b69fdf944c4e2674552b3eb4acfc5d8823197a6a6c84e03c6c",
+      "source": {
+        "provisionLocator": "art-26::cl-4::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-26::cl-4::pt-a",
+            "normalizedContentSha256": "4d1199c768b2de8f65288ba8b67f9b7aa24bd0320c1e704348753c9c71906200"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định hỗ trợ tài chính hoặc thanh toán chi phí cho thử nghiệm có kiểm soát (Điều 26 khoản 4 điểm a), là thủ tục tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-cbbc8c6b87cefb53366c613e300ceb3b06e0c9589cb76a78de92e6ad030fdda3",
+      "source": {
+        "provisionLocator": "art-23::cl-8",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-23::cl-8",
+            "normalizedContentSha256": "089e756cb18846a1ca914b3e27796b1ca75a53a84f7c361b95376320efcd8ca8"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định hiệu lực của giấy xác nhận chỉ trong phạm vi thử nghiệm (Điều 23 khoản 8), là quy định về giá trị pháp lý của văn bản hành chính, không có hành vi cụ thể để kiểm tra."
+    },
+    {
+      "legalRuleId": "src-cc206fb628a7e3365f104673d0bc0ec37bc4ef6f2538aac47ed3652559d2cb4f",
+      "source": {
+        "provisionLocator": "art-23::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-23::cl-3::pt-a",
+            "normalizedContentSha256": "7976554a6602e70edb7b2a1e863426c70b7433a08fcbe21aee43178fe1f0f0c8"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền, thời hạn hoặc nội dung giấy xác nhận của cơ quan nhà nước trong thử nghiệm có kiểm soát hoặc xử lý sự cố (Điều 23 khoản 3 điểm a), là việc của cơ quan, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-cc962ceb1f0ac920326efa4e5ace96324f7986fc27f4c1ad82027ec1f1a6499e",
+      "source": {
+        "provisionLocator": "art-43::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-43::cl-1",
+            "normalizedContentSha256": "95637c4752739112454aaec4cef10dbc0c0326cb0ade5d0f4be97fedbcb52b94"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của bộ, cơ quan ngang bộ hoặc Ủy ban nhân dân cấp tỉnh (Điều 43 khoản 1), là nghĩa vụ của cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ccafe393245fe717457073e54f0a0f226cc0b004204f92c8f606e71b05e18bf4",
+      "source": {
+        "provisionLocator": "art-32::cl-5::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-32::cl-5::pt-a",
+            "normalizedContentSha256": "45bb6ec7fa9c9b9a8d23864828f505e10eefd08ca30784834a89b0b36985b5f3"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của bộ, cơ quan ngang bộ hoặc Ủy ban nhân dân cấp tỉnh (Điều 32 khoản 5 điểm a), là nghĩa vụ của cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ccf52e1a7746049f60390fe579defa39bdedab011b2ebf8ccb1f6704bf06f735",
+      "source": {
+        "provisionLocator": "art-1::cl-1::pt-h",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-1::cl-1::pt-h",
+            "normalizedContentSha256": "ac8bf8093b91c7600dfd52df2ba98852f5ad66d53452e339f58e0993544fa2c0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Liệt kê nội dung Luật AI mà Nghị định quy định chi tiết (Điều 1 khoản 1 điểm h), là điều khoản phạm vi điều chỉnh, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-cd23a4643d1a96dfa7c9612d94ef02995bfdeb6b15e002382019ab98788f6863",
+      "source": {
+        "provisionLocator": "art-39::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-39::cl-2::pt-d",
+            "normalizedContentSha256": "eaeab47d832e03e2c6d137da17ce3dcb98d310e1ca9965b816c569bed9f8eb28"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Ưu đãi hoặc hồ sơ công nhận cụm liên kết AI (Điều 39 khoản 2 điểm d), là chính sách ưu tiên và thủ tục nộp hồ sơ với cơ quan nhà nước, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-cd6425ded347ce8f027433e2dd42e2cc54d09421320403f7b6e07ac3ed0a9c23",
+      "source": {
+        "provisionLocator": "art-33::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-33::cl-2::pt-b",
+            "normalizedContentSha256": "df0265737754ac678b10342e64a322966f8d11317f44fbcd396ab70fe40cad4f"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Hình thức hỗ trợ phi tài chính ưu tiên tiếp cận dịch vụ kỹ thuật (Điều 33 khoản 2 điểm b), là chính sách hỗ trợ, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-cda893afb2d415e6413098ff25a24f2bef09c8eb83dfdeeda396687e6505c5b4",
+      "source": {
+        "provisionLocator": "art-9::cl-3::pt-đ",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-9::cl-3::pt-đ",
+            "normalizedContentSha256": "901a1d7f06b3067a96617f16fdf2e38bf1f61936f92b7708bac6281de0ec4180"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp không phân loại là rủi ro trung bình (Điều 9 khoản 3 điểm đ), là điều kiện loại trừ trong phân loại, không đặt nghĩa vụ độc lập."
+    },
+    {
+      "legalRuleId": "src-cec35b7dddddf66c352f23a5692b163a1970354350c7988767966be07f79e172",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-đ",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-37::cl-2::pt-đ",
+            "normalizedContentSha256": "c2583eaa8dd08101b9b1239c1375a0e5986218fa5de13b8a687eec82b18eea0e"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chính sách thúc đẩy, khuyến khích phát triển hệ sinh thái, công nghệ hoặc đầu tư AI (Điều 37 khoản 2 điểm đ), là định hướng chính sách của nhà nước, không đặt nghĩa vụ kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-ced772e13329eedfa5ef33bd783d2c0302f6c6fe6ec22e30c98299612c43e900",
+      "source": {
+        "provisionLocator": "art-14::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-14::cl-3::pt-b",
+            "normalizedContentSha256": "75a15cae0454c97c280617593246a380be6b43718be157908efe303ca8e7b53d"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Hình thức thông báo kết quả phân loại rủi ro lên Cổng thông tin điện tử một cửa về AI (Điều 14 khoản 3 điểm b) là thủ tục nộp cho cơ quan nhà nước, repository không chứng minh được việc đã thông báo."
+    },
+    {
+      "legalRuleId": "src-cfd96ba5069f68f11a5d576e8ef32333affa5c2a558eb183af6e8fbffa15a7e6",
+      "source": {
+        "provisionLocator": "art-34::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-34::cl-3",
+            "normalizedContentSha256": "b390d12e831fc8fe2a1842d538d8197ea2eb7b0abe5398024d4e48683e1a2592"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 34 khoản 3), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-d0bb71942cac581e732e91ecbbc648c2dcedf8d76df8ce8b81dc57893d5cb3b2",
+      "source": {
+        "provisionLocator": "art-38::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-38::cl-3",
+            "normalizedContentSha256": "8908c12b1c1ed0f88d4d1c7b4d9556a59599cfbf7051328f7c9c940a9e51f7e4"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chính sách thúc đẩy, khuyến khích phát triển hệ sinh thái, công nghệ hoặc đầu tư AI (Điều 38 khoản 3), là định hướng chính sách của nhà nước, không đặt nghĩa vụ kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-d17a4859dc669753bf1af35d78ba9a3a28cd6900f61f9a26d6e98608bbe24769",
+      "source": {
+        "provisionLocator": "art-18::cl-4::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-18::cl-4::pt-c",
+            "normalizedContentSha256": "861a9bba36b535afd788afc17b8395f38d6b259f6c80d83b7c7d2a4ca648dc4e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp bên triển khai không phải gắn nhãn khi nội dung chỉ dùng nội bộ (Điều 18 khoản 4 điểm c), là ngoại lệ của nghĩa vụ gắn nhãn ở khoản khác, không đặt nghĩa vụ độc lập."
+    },
+    {
+      "legalRuleId": "src-d1a77e8a67b6ba6b5f585b00d01f318ce4d2a6b08c843c2f3362472117a5577b",
+      "source": {
+        "provisionLocator": "art-22::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-22::cl-1::pt-c",
+            "normalizedContentSha256": "951eb80c9bc789cce68d3788235ef2ad31222bec63ab2c9799812c88b4e1e433"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định phân loại cấp độ thử nghiệm có kiểm soát (Điều 22 khoản 1 điểm c), là tiêu chí phân loại để cơ quan nhà nước xác định cấp độ, không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-d26d2d9f92d51393a913f22151185697de00afa97386fbf925e64b7a9b333b87",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-37::cl-2::pt-a",
+            "normalizedContentSha256": "28cc37573de46fb9b84017f9847e49aaea8cea34324745ebd926986b43ec583e"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chính sách thúc đẩy, khuyến khích phát triển hệ sinh thái, công nghệ hoặc đầu tư AI (Điều 37 khoản 2 điểm a), là định hướng chính sách của nhà nước, không đặt nghĩa vụ kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-d27114cdff42a3532d0c33e01fd9ecc3b143355a6fde42b10dfc40fda9c74bf1",
+      "source": {
+        "provisionLocator": "art-18::cl-7",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-18::cl-7",
+            "normalizedContentSha256": "bc5321b0388b174463cdf87d89f0a511d2a21dbcba21773ea644103271019bdf"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Bộ Khoa học và Công nghệ công bố hướng dẫn kỹ thuật tham chiếu về thông báo, gắn nhãn (Điều 18 khoản 7), là thẩm quyền của cơ quan và không tạo nghĩa vụ mới."
+    },
+    {
+      "legalRuleId": "src-d28885a0f1c950201c64e3109afbf0978f04d901b22aa50b9857d821b7cb1427",
+      "source": {
+        "provisionLocator": "art-25::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-25::cl-1::pt-a",
+            "normalizedContentSha256": "582734bec3daaa883b7312738fe5d7b0cb38c9194b68e2eddeaa014cfb03a857"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền, thời hạn hoặc nội dung giấy xác nhận của cơ quan nhà nước trong thử nghiệm có kiểm soát hoặc xử lý sự cố (Điều 25 khoản 1 điểm a), là việc của cơ quan, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-d302573564d6399e78a1c30173d076c25778f624ded2aefe5218eff379ccc4c8",
+      "source": {
+        "provisionLocator": "art-40::cl-9::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-9::pt-a",
+            "normalizedContentSha256": "c43a4cb360f5a1611330108d7c7b501833aa0ac47b66c8c9565d8481e196570c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 40 khoản 9 điểm a), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-d46e196a7113645c2b261a1b8422a54142a42ff7e9af36a93097816462f6e4c2",
+      "source": {
+        "provisionLocator": "art-26::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-26::cl-2::pt-b",
+            "normalizedContentSha256": "0e0f06984e6dd22cecbb7ad994130d87793a8df796c968a2a6a9088125618172"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định hỗ trợ tài chính hoặc thanh toán chi phí cho thử nghiệm có kiểm soát (Điều 26 khoản 2 điểm b), là thủ tục tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-d4cc3c340f94b1c3081704ba1efcb57b27f71957699f39595edffdc10e7aa151",
+      "source": {
+        "provisionLocator": "art-3::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-3::cl-3",
+            "normalizedContentSha256": "e6f82e78cb85bd2ecb1680975c9228fca4c7841ceb9803686f54ab1b4693822e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản giải thích từ ngữ (Điều 3 khoản 3), chỉ định nghĩa khái niệm, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-d638b10afcb857db0452829b5ac74127ba46303ba7516ccf3b13f0cd0034d810",
+      "source": {
+        "provisionLocator": "art-40::cl-9::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-9::pt-d",
+            "normalizedContentSha256": "0f58e8b6475e75aa70ca89dfe78a576740737ab46050ea76e3126fd6d6f52820"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 40 khoản 9 điểm d), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-d6df57ecb56acb60452361c34f7b73cff53f9e2841176cacc04b719163c118e9",
+      "source": {
+        "provisionLocator": "art-39::cl-5::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-39::cl-5::pt-c",
+            "normalizedContentSha256": "f4ab2eaca654b7b7e115db8c27bdacf68cb5b3e180bf1f03061cf0a6beb1703c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Ưu đãi hoặc hồ sơ công nhận cụm liên kết AI (Điều 39 khoản 5 điểm c), là chính sách ưu tiên và thủ tục nộp hồ sơ với cơ quan nhà nước, ngoài repository."
+    },
+    {
+      "legalRuleId": "src-d70c559182c855b3c12e3e0096b54cb019a536428050601a378f6a86904dd857",
+      "source": {
+        "provisionLocator": "art-23::cl-7::pt-e",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-23::cl-7::pt-e",
+            "normalizedContentSha256": "b0a480bd2a01219ffd99dbe4e70d6a677434aa0c30d0d72d6ebe0bc855a59432"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền, thời hạn hoặc nội dung giấy xác nhận của cơ quan nhà nước trong thử nghiệm có kiểm soát hoặc xử lý sự cố (Điều 23 khoản 7 điểm e), là việc của cơ quan, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-d77e67a8a7ff349d1da866eeb0c8265eb14242fc8d677ae932493908c88aca31",
+      "source": {
+        "provisionLocator": "art-24::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-24::cl-1::pt-d",
+            "normalizedContentSha256": "1b6d6567bdf3f4af81eebfbe957dd1446df44a71d3cdf3747fd57e88166a7fb9"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Việc áp dụng bảo hiểm trách nhiệm dân sự hoặc biện pháp bảo đảm tài chính tương đương (Điều 24 khoản 1 điểm d) là biện pháp tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-d7a0478d047e0da7f4e830e1b3b3f8450ce958107175eddbfdd6f656006d758a",
+      "source": {
+        "provisionLocator": "art-19::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-19::cl-1::pt-b",
+            "normalizedContentSha256": "d130d2fe6742f57e7fa3c1052dfab76c8ef3a3dcdc7a7cbb070d4b7d4de780e1"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa các hậu quả cấu thành sự cố nghiêm trọng (Điều 19 khoản 1 điểm b), là khái niệm làm ngữ cảnh cho nghĩa vụ báo cáo và khắc phục sự cố, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-d82053fba42e9297a324530e0e73af0544fdf20e8974f5bee94b75284b145e5c",
+      "source": {
+        "provisionLocator": "art-23::cl-7::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-23::cl-7::pt-a",
+            "normalizedContentSha256": "fd1d2e7a73c354c83eb63b0e181403e90c73a6d70029f3d8c24d1accf2fe992d"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền, thời hạn hoặc nội dung giấy xác nhận của cơ quan nhà nước trong thử nghiệm có kiểm soát hoặc xử lý sự cố (Điều 23 khoản 7 điểm a), là việc của cơ quan, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-d87987184d1b3056eeaf68bb6c8749dcaa6593befa540b10cfc4e61697f2e504",
+      "source": {
+        "provisionLocator": "art-26::cl-3::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-26::cl-3::pt-c",
+            "normalizedContentSha256": "3f3c1f6e11e0b9560fb5b9ef4c7448a04c9d9894df791b9de4ce7eb9c3ff5400"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định hỗ trợ tài chính hoặc thanh toán chi phí cho thử nghiệm có kiểm soát (Điều 26 khoản 3 điểm c), là thủ tục tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-dab646e69670a45a23006e785cf64c31e5b70720ae9f3baa2ab2b2787148c425",
+      "source": {
+        "provisionLocator": "art-24::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-24::cl-2::pt-d",
+            "normalizedContentSha256": "504f51167d7b94dcbf199ea1799f18c0f7b201929a723e0fe63aead55aec01d9"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Hồ sơ đăng ký tham gia thử nghiệm có kiểm soát nộp cho cơ quan nhà nước (Điều 24 khoản 2 điểm d), là thủ tục hành chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-db067243d5c8ad3d998b057d5d0d35ad1d3777a0e629d4ae597f452319f42fae",
+      "source": {
+        "provisionLocator": "art-1::cl-1::pt-o",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-1::cl-1::pt-o",
+            "normalizedContentSha256": "af62c9639233b69b58d7e4c9a2bbe440e1926fa897f346388c28a039481b0bee"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Liệt kê nội dung Luật AI mà Nghị định quy định chi tiết (Điều 1 khoản 1 điểm o), là điều khoản phạm vi điều chỉnh, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-db9ae216c740f27adfa71589cef54ac199492a46d2999ce4ff3713e085b7bb2e",
+      "source": {
+        "provisionLocator": "art-40::cl-6::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-6::pt-c",
+            "normalizedContentSha256": "114924c123542b80fdec12866c7f7f7758a35163e31280e84770a194873af245"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện, hồ sơ, thanh toán hoặc nguyên tắc sử dụng Phiếu hỗ trợ phát triển AI (Điều 40 khoản 6 điểm c), là thủ tục hành chính và tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-dd3a85a4bec487afbce272c7422e65323fe7414d540b4f0c4cfb7e5e7193bd18",
+      "source": {
+        "provisionLocator": "art-41::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-41::cl-2::pt-b",
+            "normalizedContentSha256": "4e88c6d983be0c231d7b573c8fcc9df5f8de33b5dbd76027e7617b3bee42ad75"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 41 khoản 2 điểm b), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-dd594b9076861ffe5d9b21b12af1aa5430471bd92d6d81a9c30a1697bc438523",
+      "source": {
+        "provisionLocator": "art-44::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-44::cl-2",
+            "normalizedContentSha256": "41c1cff885dcbb4270dcee58ba437f5f0913d669701459c91d1b562f1332c8ab"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của bộ, cơ quan ngang bộ hoặc Ủy ban nhân dân cấp tỉnh (Điều 44 khoản 2), là nghĩa vụ của cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ddb7c4ee7771e25fda7f84abad1d45eb5a989d58210e6e4051636c8cecaafdc5",
+      "source": {
+        "provisionLocator": "art-38::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-38::cl-4",
+            "normalizedContentSha256": "bb2217efcff8bbe4f73c85720b36b53e58d8e6b5d4e78233e7d696d35c64d786"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chính sách thúc đẩy, khuyến khích phát triển hệ sinh thái, công nghệ hoặc đầu tư AI (Điều 38 khoản 4), là định hướng chính sách của nhà nước, không đặt nghĩa vụ kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-ddba729d206ed675e462aa58be40b5369f852b386e71fd664559038b59cf1b71",
+      "source": {
+        "provisionLocator": "art-20::cl-9",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-20::cl-9",
+            "normalizedContentSha256": "d3c62153c503d95c8ab1bce720ae38071d0681f1f84e7b7e1a335dcf5707407e"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định nguồn ngân sách hoặc kinh phí thực hiện (Điều 20 khoản 9), là việc bố trí tài chính của nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ddfcf4db51836e833a042fd42c365fd13b2e9eee10310f4612fbad4b78d5141c",
+      "source": {
+        "provisionLocator": "art-37::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-37::cl-1",
+            "normalizedContentSha256": "13a4bb711c56069acc216d355fe623b8171b7d8ebb219bae1e7c8a95c9dfb796"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nhiệm vụ, quyền hạn hoặc trách nhiệm của Bộ Khoa học và Công nghệ (Điều 37 khoản 1), là thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-de0284493ae8d2f1cb474727d59a702208749893fc7c278ece19ba92f9eeefbf",
+      "source": {
+        "provisionLocator": "art-28::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-28::cl-1",
+            "normalizedContentSha256": "847f5040ad0b5a1455fa8f51a5da528092345f7c758e255a23a3b54e7cdd3b00"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Mô hình tổ chức hạ tầng AI quốc gia kết hợp hạ tầng nhà nước và tư nhân (Điều 28 khoản 1), là quy định cơ cấu, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-de5f9ccd2b86153958196c06e85c3d82242de32658cddcf1a47e8019e12b6460",
+      "source": {
+        "provisionLocator": "art-13::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-13::cl-1::pt-a",
+            "normalizedContentSha256": "119aae6e950b7d8cbab58a1d320eba3b06a9413689d66f9f074ce084776624cf"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp thay đổi kích hoạt đánh giá lại sự phù hợp (Điều 13 khoản 1 điểm a); nghĩa vụ đánh giá lại nằm ở khoản 1 Điều 13 được xử lý ở bản ghi cha riêng, không tách thành nghĩa vụ độc lập."
+    },
+    {
+      "legalRuleId": "src-df0c0e65315df719a7b83c75d7c42a654817b51df0426768fa8d9e3654afdc02",
+      "source": {
+        "provisionLocator": "art-40::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-3::pt-b",
+            "normalizedContentSha256": "6c51de92ee710dcf1cef1829d112863c5a09e1fa1f57e2a780c02727c94aa237"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện, hồ sơ, thanh toán hoặc nguyên tắc sử dụng Phiếu hỗ trợ phát triển AI (Điều 40 khoản 3 điểm b), là thủ tục hành chính và tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-df2a965aac2563154565284e826fad615d8a4dd7510a68059a1d16fd6e2f9cc5",
+      "source": {
+        "provisionLocator": "art-40::cl-5::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-40::cl-5::pt-d",
+            "normalizedContentSha256": "1bc6d333e83f1c2d12274e8b5cd135599310ecc39d6f9ed8b7e8178df0254ffb"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện, hồ sơ, thanh toán hoặc nguyên tắc sử dụng Phiếu hỗ trợ phát triển AI (Điều 40 khoản 5 điểm d), là thủ tục hành chính và tài chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-b6665efd469754730a45b94f81b7546f22f9ff8449c6da790e8e47f9d7b9d769",
+      "source": {
+        "provisionLocator": "art-15::cl-2::pt-đ",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-15::cl-2::pt-đ",
+            "normalizedContentSha256": "c59f9c53bc63592acfa6cd3b624a957439d7e17f1e9d6776682585616e939439"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ chỉ chứng minh được bằng hồ sơ, tài liệu, quy trình của tổ chức hoặc hành vi ngoài hệ thống; mã nguồn, cấu hình và test trong repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-aecb51319f9b364944a573bfd26ccbd792b8f5545930d534d62a822e40012d4c",
+      "source": {
+        "provisionLocator": "art-20::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-20::cl-1::pt-b",
+            "normalizedContentSha256": "ec670f399075f36c534b95547adf1d5d8c61621b0680a982732dd9e784ea9b1a"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nghĩa vụ thuộc cơ quan nhà nước, tổ chức công hoặc chủ quản hệ thống thông tin quan trọng về an ninh quốc gia; ngoài phạm vi đánh giá repository của doanh nghiệp."
+    },
+    {
+      "legalRuleId": "src-c16abc385ea698911c78922fbf8345c4ee923e660de80086204d341f29370f5b",
+      "source": {
+        "provisionLocator": "art-20::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-20::cl-4",
+            "normalizedContentSha256": "8eac79aa3dd48642fb1dcf1451e259c57b6dae28051842a247868c9200d13ff9"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ chỉ chứng minh được bằng hồ sơ, tài liệu, quy trình của tổ chức hoặc hành vi ngoài hệ thống; mã nguồn, cấu hình và test trong repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-c89b0e5c1498d4f64494b6460f89142360992f5aa9a708dbb7738adebe0889b1",
+      "source": {
+        "provisionLocator": "art-13::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-13::cl-2::pt-b",
+            "normalizedContentSha256": "83c01597db212be42486a7f84a2562952b20d81e8bad5597474864a68528d5df"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ chỉ chứng minh được bằng hồ sơ, tài liệu, quy trình của tổ chức hoặc hành vi ngoài hệ thống; mã nguồn, cấu hình và test trong repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-caeab9a232eab02068171414f1f59aee3433edf3cb86749099c1b4478c94fc76",
+      "source": {
+        "provisionLocator": "art-6::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-6::cl-1",
+            "normalizedContentSha256": "9e15a41fee7c952be9af34aef182f8f0835b90d4f8f2f4b33e75b6781cf0f19f"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ chỉ chứng minh được bằng hồ sơ, tài liệu, quy trình của tổ chức hoặc hành vi ngoài hệ thống; mã nguồn, cấu hình và test trong repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-c2c5b89cec145bcdf45b3e237ab49980b76934eed3dcf1485b8e5e43bec29186",
+      "source": {
+        "provisionLocator": "art-5::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-5::cl-2",
+            "normalizedContentSha256": "cccf6556bf49efccff000d9d8f71810cdb09a62f000fe767c1e4fe2cb5a5205b"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ chỉ chứng minh được bằng hồ sơ, tài liệu, quy trình của tổ chức hoặc hành vi ngoài hệ thống; mã nguồn, cấu hình và test trong repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-c853209d042275890242430b6a539a4d303322ae890aa7cc0dc3c5bb2024c121",
+      "source": {
+        "provisionLocator": "art-12::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-12::cl-2::pt-b",
+            "normalizedContentSha256": "3ff7c45c69d63b2040a37d1ed771cdfbc444ea83f7bf20a6cc3c9c813e6560f5"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ chỉ chứng minh được bằng hồ sơ, tài liệu, quy trình của tổ chức hoặc hành vi ngoài hệ thống; mã nguồn, cấu hình và test trong repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-c1d60e22bc2f49928b022acf1d808dcd3b9f283eb41c652127291e0200b6aa12",
+      "source": {
+        "provisionLocator": "art-9::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-9::cl-2",
+            "normalizedContentSha256": "56d4da1539573533f8b028b242187077e54f8c4c7102efaf731762a958b5a750"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Quy định bên triển khai áp dụng khoản 1 Điều 9 để phân loại lại theo khoản 2 Điều 10 Luật AI; tiêu chí phân loại nằm ở các điều khoản được viện dẫn, không có trong citation đã pin của khoản này."
+    },
+    {
+      "legalRuleId": "src-c9029b6fd0c52940113341b367b7e1a5a8194b6811c48a581ec6ff88f01abab9",
+      "source": {
+        "provisionLocator": "art-16::cl-5",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-16::cl-5",
+            "normalizedContentSha256": "84a01eef59e95793f50beafaf3b586ed6516209cb5743cf840990223af36390e"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Yêu cầu việc cung cấp thông tin minh bạch, giải trình phải tuân thủ pháp luật về bảo vệ dữ liệu cá nhân và pháp luật về dữ liệu; giới hạn cụ thể nằm ở các luật đó, không có tiêu chí kỹ thuật độc lập trong khoản này."
+    },
+    {
+      "legalRuleId": "src-af709a40510f98759f090a78a49831caafc32c3781994f4a5915e3289170818c",
+      "source": {
+        "provisionLocator": "art-17::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-17::cl-2::pt-a",
+            "normalizedContentSha256": "bc1498432bee74d01a27521d4cd7381a6d4b06ca6f28767e5936ea053256bef6"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Cùng hiện vật và hành vi quan sát với rule «Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra» tại art-17::cl-1 (NĐ 142/2026/NĐ-CP); hành vi này được đánh giá qua rule đó. Dấu hiệu máy đọc nhúng vào nội dung đầu ra (watermark, manifest) và đọc lại được trên mọi đường xuất"
+    },
+    {
+      "legalRuleId": "src-de138a11575f94db627666f532efa3b84e7b30861db8db013b4b9ea5d2bf385e",
+      "source": {
+        "provisionLocator": "art-17::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-17::cl-2::pt-b",
+            "normalizedContentSha256": "9f539fab9ce14c3243afed9adcb15c51507d2c6b0ec84c673dce22da45e03984"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Cùng hiện vật và hành vi quan sát với rule «Đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra» tại art-17::cl-1 (NĐ 142/2026/NĐ-CP); hành vi này được đánh giá qua rule đó. Dấu hiệu máy đọc ghi vào siêu dữ liệu tệp (EXIF, XMP, C2PA) của nội dung đầu ra và đọc lại được"
+    },
+    {
+      "legalRuleId": "src-b15ee0c352e2f4bf83063313601f053af5135ffbca16b76c3a23cfa0fa26d939",
+      "source": {
+        "provisionLocator": "art-17::cl-5::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-17::cl-5::pt-b",
+            "normalizedContentSha256": "6ed9c4d36667cff9734b39f35cf7fbd0e0254d8e5f260297c1d55f182a92bceb"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Chỉ áp dụng cho nhà cung cấp hệ thống mã nguồn mở hoặc miễn phí, và verifiable thing là việc công bố công khai công cụ, cấu hình, tài liệu kỹ thuật, tức hiện vật tài liệu phát hành chứ không phải hành vi đánh dấu."
+    },
+    {
+      "legalRuleId": "src-ace4672a4c232b41f59523f7c36248a2b73007a1d4ff4b0d68182049abece688",
+      "source": {
+        "provisionLocator": "art-18::cl-6",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-18::cl-6",
+            "normalizedContentSha256": "5bb3a5c1babfb0b7851b31c0313fcbde10262bcebb7840863d65ecf822f177b7"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Cùng hiện vật và hành vi quan sát với rule «Thông báo nội dung do AI tạo ra khi đưa ra công cộng» tại art-18::cl-1 (NĐ 142/2026/NĐ-CP); hành vi này được đánh giá qua rule đó."
+    },
+    {
+      "legalRuleId": "src-ab698fa71fb38cdc27c869ae5ea4fe20e8f3c6dcdc16a75baf9cf1fa2af2341b",
+      "source": {
+        "provisionLocator": "art-15::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-15::cl-4",
+            "normalizedContentSha256": "30cac630a18bbeb71a65d24acf691af2a733be3699fd25941963cd49b861eec7"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Điều khoản chung 'tổ chức quản lý rủi ro khi triển khai' không nêu hành vi kỹ thuật riêng; nội dung cụ thể (giám sát, giới hạn sử dụng, can thiệp con người, hạn chế rủi ro) đã nằm ở các rule điểm cùng điều; bằng chứng là tài liệu."
+    },
+    {
+      "legalRuleId": "src-b5bee89be56dc1a2361c3ae319f913392a77b228374fe84025e4f0b65c7a7a4c",
+      "source": {
+        "provisionLocator": "art-15::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-15::cl-2::pt-c",
+            "normalizedContentSha256": "6650bc878105646b58df886400d7d5fb23f0ac0ae47754c911ad4033887a5313"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Cùng hiện vật và hành vi quan sát với rule «Giám sát và can thiệp của con người» tại art-15::cl-5::pt-c (NĐ 142/2026/NĐ-CP); hành vi này được đánh giá qua rule đó. Giao diện theo dõi kết quả AI và bước duyệt thủ công/công tắc dừng để con người can thiệp trước khi kết quả có hiệu lực"
+    },
+    {
+      "legalRuleId": "src-a0e15185cd9df7b29393bf1b26432d35194dc849539aa8bc94bfaeb8edf18d91",
+      "source": {
+        "provisionLocator": "art-25::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-25::cl-3::pt-a",
+            "normalizedContentSha256": "4b45ae279a6e596e1e794132e3cdc4909a4e396263b95fcd265729705dcf25b9"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Chỉ áp dụng cho chủ thể tham gia thử nghiệm có kiểm soát (tự nguyện); bằng chứng chính là tài liệu ứng phó sự cố/runbook, còn cơ chế dừng ngay trùng với công tắc hạn chế rủi ro thường trực."
+    },
+    {
+      "legalRuleId": "src-da4997bb3a6325ba3d1edf0544017703ee8776e76b26c632de9b3a0b6caa0cbb",
+      "source": {
+        "provisionLocator": "art-21::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-21::cl-2::pt-c",
+            "normalizedContentSha256": "7399cf0b2f78f3a3c3957f2c70bb8e8c987ac67cf6c24ed8e6195174fda4f53b"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Chỉ áp dụng cho chủ thể tham gia cơ chế thử nghiệm có kiểm soát (tự nguyện, do cơ quan nhà nước cấp phép); dự án thông thường không thuộc đối tượng, và nội dung minh bạch chủ yếu là thông tin/tài liệu."
+    },
+    {
+      "legalRuleId": "src-bdb9679fa03c546379ca5e02730aa3415f3bd305bbb17cbc04f42db2ca935a99",
+      "source": {
+        "provisionLocator": "art-36::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-36::cl-1",
+            "normalizedContentSha256": "4da93b3777c21f81aaedd9e5d3d5f05c2a8bca3b7336bb77b61dfccb4a0046c1"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Yêu cầu mở 'biện pháp kỹ thuật và quản lý phù hợp, tương xứng rủi ro, theo tiêu chuẩn quốc gia' không chỉ ra hiện vật cụ thể; các biện pháp cụ thể (kiểm soát truy cập, mã hóa, nhật ký) thuộc các rule riêng."
+    },
+    {
+      "legalRuleId": "src-b23d834822b292bf42c73835a42cabb691fe75e2367fce818f6012522d944749",
+      "source": {
+        "provisionLocator": "art-30::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-30::cl-3::pt-b",
+            "normalizedContentSha256": "33fbc4d06a802ffa1f655414d90cd033f25b602cf22ba42fa4dedb238620ae38"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Chỉ áp dụng cho đơn vị vận hành hạ tầng AI tham gia kết nối, chia sẻ trong mạng lưới hạ tầng AI quốc gia; dự án thông thường không thuộc đối tượng, và bí mật nhà nước cần đối chiếu luật khác."
+    },
+    {
+      "legalRuleId": "src-d3c941c82772325934788a4c0b1719b7398430e2a3a3e92c6f6bb0d74e6fc917",
+      "source": {
+        "provisionLocator": "art-30::cl-3::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-278-142-2026-nd-cp",
+            "locator": "art-30::cl-3::pt-c",
+            "normalizedContentSha256": "f403ee495cd5f0c7cfabf19a8726d8db7479028b2817c4575faf5b04dcf94b75"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Chỉ áp dụng cho đơn vị vận hành hạ tầng AI tham gia mạng lưới hạ tầng AI quốc gia; dự án thông thường không thuộc đối tượng, và kiểm soát truy cập nói chung đã có rule riêng."
+    }
+  ]
+}

@@ -4285,3 +4285,29 @@ def test_selected_decision_reports_exact_mandatory_condition_anchors(logic, mate
     } for index in required or [0])
     assert _pinned_decision_shape_errors(decision, authority) == {}
     assert decision["criteria"][0]["outcome"] == "NOT_DETERMINED"
+
+
+@pytest.mark.parametrize("tool_name", ["open_human_request", "open_human_requests_batch"])
+def test_reviewed_pinned_rule_blocks_one_sided_hitl_before_persistence(tmp_path, tool_name):
+    from assessment_root.fact_resolution import CATALOG_EVIDENCE_GUIDANCE_PREFIX
+
+    client = FakeClient()
+    client.rule_set_override = _source_rule_set(SOURCE_A)
+    client.rule_set_override["assessmentRules"][0]["investigationGoals"] = [
+        CATALOG_EVIDENCE_GUIDANCE_PREFIX + "Review the evidence and use two contrasting outcomes."
+    ]
+    tool = _tools(_run(tmp_path, client))[tool_name]
+    request = {
+        "assessment_rule_id": "ER-1",
+        "question": "Which teams use the report, and for what work?",
+        "unresolved_fact": "The report audience in the intended workflow.",
+        "decision_impact": ["ESTABLISHED: named audience uses the report."],
+        "resolution_attempts": ["Checked the pinned repository documentation."],
+        "condition_ref": {"legal_requirement_id": "LR-A", "kind": "APPLICABILITY_CONDITION", "index": 1},
+    }
+    args = {"requests": [request]} if tool_name.endswith("_batch") else request
+    result = json.loads(tool.invoke(args))
+
+    assert result["code"] == "NON_MATERIAL_HUMAN_REQUEST"
+    assert "REFUTED:" in result["hint"]
+    assert not any(kind == "human" for kind, _ in client.calls)

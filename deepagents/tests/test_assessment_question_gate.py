@@ -222,3 +222,27 @@ def test_license_hitl_requires_one_identified_component_and_material_outcomes(qu
         criterion_ids=["third-party-license-compatibility"],
     )
     assert result.allow_hitl is allowed
+
+
+@pytest.mark.parametrize(
+    ("condition", "criteria", "impact", "expected"),
+    [
+        (None, ["custom"], ["MET: accepted fact supports the criterion", "NOT_MET: accepted fact contradicts the criterion"], True),
+        (None, ["custom"], ["MET: accepted fact supports the criterion"], False),
+        (None, ["custom", "other"], ["MET: supported", "NOT_MET: contradicted"], False),
+        ({"kind": "APPLICABILITY_CONDITION"}, None, ["ESTABLISHED: service is offered to the named audience", "REFUTED: service excludes that audience"], True),
+        ({"kind": "APPLICABILITY_CONDITION"}, None, ["MET: yes", "NOT_MET: no"], False),
+    ],
+)
+def test_reviewed_catalog_hitl_requires_one_anchor_and_counterfactuals(condition, criteria, impact, expected):
+    outcome = evaluate_hitl_necessity(
+        question="Which teams use the report, and for what work?",
+        unresolved_fact="The report audience in the intended workflow.",
+        resolution_attempts=["Checked the pinned documentation and call sites."],
+        authoritative_anchors=("Intended audience of the assessed workflow",),
+        criterion_ids=criteria,
+        condition_ref=condition,
+        decision_impact=impact,
+        require_material_impact=True,
+    )
+    assert outcome.allow_hitl is expected

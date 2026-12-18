@@ -1,0 +1,2252 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "items": [
+    {
+      "legalRuleId": "src-cc7baecd72dbd7722bf25dbed24dcb7e0b3beccf61a5055326ca0e14cdb3a4fa",
+      "source": {
+        "provisionLocator": "art-29::cl-6",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-29::cl-6",
+            "normalizedContentSha256": "35eec9f01be7b084de476e3681774b9a528bbe5555bfc233eb583a5382d1ca9a"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-cc7baecd72dbd7722bf25dbed24dcb7e0b3beccf61a5055326ca0e14cdb3a4fa:privacy-policy",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Công khai chính sách bảo mật",
+          "proposition": "Nhà cung cấp dịch vụ mạng xã hội, truyền thông trực tuyến phải công khai chính sách bảo mật và giải thích rõ cách thu thập, sử dụng, chia sẻ dữ liệu cá nhân.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân cung cấp dịch vụ mạng xã hội, dịch vụ truyền thông trực tuyến",
+              "modality": "DUTY",
+              "action": "Công khai chính sách bảo mật và giải thích rõ cách thức thu thập, sử dụng và chia sẻ dữ liệu cá nhân",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-29::cl-6",
+                  "contentSha256": "sha256:c10abba3d02bc33afef2fcb1c2eb9c45d3d6ffb4c027c06330460e33f16ad6cd"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Dự án là dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": true,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-29::cl-6",
+              "contentSha256": "sha256:c10abba3d02bc33afef2fcb1c2eb9c45d3d6ffb4c027c06330460e33f16ad6cd"
+            }
+          ],
+          "coverage": {
+            "state": "NON_ASSESSABLE",
+            "nonAssessableReason": "Đối tượng kiểm chứng chính là việc công khai và nội dung của chính sách bảo mật (văn bản); một trang hoặc liên kết trong mã không chứng minh nội dung đúng với luồng dữ liệu thực tế. Chỉ áp dụng cho nền tảng mạng xã hội."
+          }
+        },
+        {
+          "legalRequirementId": "src-cc7baecd72dbd7722bf25dbed24dcb7e0b3beccf61a5055326ca0e14cdb3a4fa:user-data-controls",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Cơ chế truy cập, chỉnh sửa, xóa dữ liệu và thiết lập quyền riêng tư",
+          "proposition": "Nhà cung cấp phải cung cấp cho người dùng cơ chế truy cập, chỉnh sửa, xóa dữ liệu cá nhân và thiết lập quyền riêng tư cho dữ liệu cá nhân.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân cung cấp dịch vụ mạng xã hội, dịch vụ truyền thông trực tuyến",
+              "modality": "DUTY",
+              "action": "Cung cấp cho người dùng cơ chế truy cập, chỉnh sửa, xóa dữ liệu và thiết lập quyền riêng tư cho dữ liệu cá nhân",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-29::cl-6",
+                  "contentSha256": "sha256:c10abba3d02bc33afef2fcb1c2eb9c45d3d6ffb4c027c06330460e33f16ad6cd"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Dự án là dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-29::cl-6",
+              "contentSha256": "sha256:c10abba3d02bc33afef2fcb1c2eb9c45d3d6ffb4c027c06330460e33f16ad6cd"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        },
+        {
+          "legalRequirementId": "src-cc7baecd72dbd7722bf25dbed24dcb7e0b3beccf61a5055326ca0e14cdb3a4fa:violation-handling-process",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Quy trình xử lý vi phạm bảo vệ dữ liệu cá nhân",
+          "proposition": "Nhà cung cấp phải xây dựng quy trình xử lý vi phạm về bảo vệ dữ liệu cá nhân nhanh chóng và hiệu quả.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân cung cấp dịch vụ mạng xã hội, dịch vụ truyền thông trực tuyến",
+              "modality": "DUTY",
+              "action": "Xây dựng quy trình xử lý vi phạm về bảo vệ dữ liệu cá nhân nhanh chóng và hiệu quả",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-29::cl-6",
+                  "contentSha256": "sha256:c10abba3d02bc33afef2fcb1c2eb9c45d3d6ffb4c027c06330460e33f16ad6cd"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Dự án là dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": true,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-29::cl-6",
+              "contentSha256": "sha256:c10abba3d02bc33afef2fcb1c2eb9c45d3d6ffb4c027c06330460e33f16ad6cd"
+            }
+          ],
+          "coverage": {
+            "state": "NON_ASSESSABLE",
+            "nonAssessableReason": "Đối tượng kiểm chứng chính là việc công khai và nội dung của chính sách bảo mật (văn bản); một trang hoặc liên kết trong mã không chứng minh nội dung đúng với luồng dữ liệu thực tế. Chỉ áp dụng cho nền tảng mạng xã hội."
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-cc7baecd72dbd7722bf25dbed24dcb7e0b3beccf61a5055326ca0e14cdb3a4fa:check-user-data-controls",
+          "evidenceBindings": [
+            {
+              "criterionId": "access-edit-delete",
+              "kind": "REQUIRED"
+            },
+            {
+              "criterionId": "privacy-settings",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-cc7baecd72dbd7722bf25dbed24dcb7e0b3beccf61a5055326ca0e14cdb3a4fa:user-data-controls"
+          ],
+          "concept": "Cơ chế truy cập, chỉnh sửa, xóa dữ liệu và thiết lập quyền riêng tư cho người dùng",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-cc7baecd72dbd7722bf25dbed24dcb7e0b3beccf61a5055326ca0e14cdb3a4fa:user-data-controls",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, API hoặc test cho thấy người dùng có thể xem, chỉnh sửa và xóa dữ liệu cá nhân của mình.",
+            "Mã nguồn, cấu hình hoặc test cho thấy người dùng thiết lập được quyền riêng tư cho dữ liệu cá nhân và thiết lập được áp dụng khi chia sẻ hoặc hiển thị dữ liệu."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-29::cl-6",
+              "contentSha256": "sha256:c10abba3d02bc33afef2fcb1c2eb9c45d3d6ffb4c027c06330460e33f16ad6cd"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "access-edit-delete",
+              "legalRequirementIds": [
+                "src-cc7baecd72dbd7722bf25dbed24dcb7e0b3beccf61a5055326ca0e14cdb3a4fa:user-data-controls"
+              ],
+              "investigationFocus": "Theo các chức năng và API cho phép người dùng thao tác trên dữ liệu cá nhân của chính họ"
+            },
+            {
+              "criterionId": "privacy-settings",
+              "legalRequirementIds": [
+                "src-cc7baecd72dbd7722bf25dbed24dcb7e0b3beccf61a5055326ca0e14cdb3a4fa:user-data-controls"
+              ],
+              "investigationFocus": "Theo các thiết lập quyền riêng tư người dùng có thể thay đổi và tác động thực tế của thiết lập"
+            }
+          ],
+          "mainGroup": "DATA_SUBJECT_RIGHTS",
+          "investigationGoals": [
+            "Xác định các chức năng và API cho phép người dùng xem, chỉnh sửa và xóa dữ liệu cá nhân của chính họ (hồ sơ, xuất dữ liệu, xóa tài khoản) cùng việc kiểm tra quyền sở hữu; đầu ra: danh sách điểm vào, màn hình kèm hành vi xóa thực tế (xóa cứng hay xóa mềm).",
+            "Xác định các thiết lập quyền riêng tư người dùng thay đổi được (chế độ hồ sơ, đối tượng xem) và nơi thiết lập được áp dụng khi hiển thị hoặc chia sẻ dữ liệu; đầu ra: danh sách trường thiết lập, giá trị mặc định và vị trí mã áp dụng.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "privacy_settings",
+            "profile_visibility",
+            "delete_account",
+            "export_data",
+            "update_profile",
+            "delete_user",
+            "quyền riêng tư"
+          ],
+          "commonApis": [
+            "GET /users/me",
+            "PATCH /users/me",
+            "DELETE /users/me",
+            "PUT /users/me/privacy-settings",
+            "deleteUser",
+            "exportUserData"
+          ],
+          "commonLibraries": [],
+          "patterns": [
+            "profile_visibility",
+            "is_public",
+            "visibility",
+            "deleted_at",
+            "privacy_settings"
+          ],
+          "negativeEvidence": [
+            "Mặc định mọi dữ liệu hồ sơ ở chế độ công khai, hoặc thiết lập quyền riêng tư được lưu nhưng không được kiểm tra khi trả dữ liệu cho người khác.",
+            "Endpoint chỉnh sửa/xóa chỉ dành cho quản trị viên, người dùng không có đường tự thao tác trên dữ liệu của mình."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-d2d408b225216091ffa9cc5c237be8441afc4c2970984815f46c6b0ae5ac4be5",
+      "source": {
+        "provisionLocator": "art-32::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-32::cl-2",
+            "normalizedContentSha256": "2a0db8d83b68271739ee9792e7bddae64819d6bcc1542251d9aa0d2a405fdae5"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-d2d408b225216091ffa9cc5c237be8441afc4c2970984815f46c6b0ae5ac4be5:recording-notice",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Thông báo cho chủ thể dữ liệu về việc ghi âm, ghi hình",
+          "proposition": "Khi ghi âm, ghi hình nơi công cộng hoặc hoạt động công cộng không cần sự đồng ý, phải thông báo hoặc dùng hình thức thông tin khác để chủ thể dữ liệu biết mình đang bị ghi âm, ghi hình.",
+          "operativePropositions": [
+            {
+              "actor": "Cơ quan, tổ chức, cá nhân ghi âm, ghi hình",
+              "modality": "DUTY",
+              "action": "Thông báo hoặc bằng hình thức thông tin khác để chủ thể dữ liệu cá nhân biết đang bị ghi âm, ghi hình",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-32::cl-2",
+                  "contentSha256": "sha256:7334c1f60c840c7d04def765446d0d4919a79a08a8129528c03fa084682d179e"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Ghi âm, ghi hình tại nơi công cộng, hoạt động công cộng không cần sự đồng ý của chủ thể dữ liệu cá nhân theo khoản 1 Điều 32"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [
+            "Trường hợp pháp luật có quy định khác"
+          ],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-32::cl-2",
+              "contentSha256": "sha256:7334c1f60c840c7d04def765446d0d4919a79a08a8129528c03fa084682d179e"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-d2d408b225216091ffa9cc5c237be8441afc4c2970984815f46c6b0ae5ac4be5:check-recording-notice",
+          "evidenceBindings": [
+            {
+              "criterionId": "recording-notice",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-d2d408b225216091ffa9cc5c237be8441afc4c2970984815f46c6b0ae5ac4be5:recording-notice"
+          ],
+          "concept": "Thông báo cho chủ thể dữ liệu về việc đang bị ghi âm, ghi hình",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-d2d408b225216091ffa9cc5c237be8441afc4c2970984815f46c6b0ae5ac4be5:recording-notice",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            },
+            {
+              "legalRequirementId": "src-d2d408b225216091ffa9cc5c237be8441afc4c2970984815f46c6b0ae5ac4be5:recording-notice",
+              "field": "EXCEPTION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, giao diện, cấu hình hoặc tài liệu cho thấy hệ thống thông báo hoặc hiển thị thông tin để chủ thể dữ liệu biết đang bị ghi âm, ghi hình trên các chức năng ghi âm, ghi hình thuộc phạm vi."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-32::cl-2",
+              "contentSha256": "sha256:7334c1f60c840c7d04def765446d0d4919a79a08a8129528c03fa084682d179e"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "recording-notice",
+              "legalRequirementIds": [
+                "src-d2d408b225216091ffa9cc5c237be8441afc4c2970984815f46c6b0ae5ac4be5:recording-notice"
+              ],
+              "investigationFocus": "Theo các luồng hoặc tính năng ghi âm, ghi hình tại nơi công cộng và cách chủ thể dữ liệu được thông tin"
+            }
+          ],
+          "mainGroup": "CONSENT_AND_NOTICE",
+          "investigationGoals": [
+            "Xác định các chức năng ghi âm, ghi hình tại nơi công cộng (camera, microphone, luồng video) trong repo và cách hệ thống hiển thị thông báo, biểu tượng hoặc âm báo để chủ thể biết đang bị ghi; đầu ra: danh sách vị trí mã/giao diện ghi kèm thành phần thông báo tương ứng và các luồng ghi không có thông báo, kể cả nhánh theo quy định pháp luật khác nếu được cấu hình.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "recording_indicator",
+            "recording_notice",
+            "camera",
+            "audio_recording",
+            "cctv",
+            "video_capture",
+            "thông báo ghi hình"
+          ],
+          "commonApis": [
+            "navigator.mediaDevices.getUserMedia",
+            "MediaRecorder",
+            "startRecording",
+            "showRecordingBanner"
+          ],
+          "commonLibraries": [
+            "ffmpeg",
+            "opencv"
+          ],
+          "patterns": [
+            "is_recording",
+            "recording_indicator",
+            "recording_notice",
+            "notify_recording",
+            "REC"
+          ],
+          "negativeEvidence": [
+            "Chức năng ghi âm/ghi hình bắt đầu mà không có chỉ báo hay thông báo nào gắn với luồng ghi trong mã giao diện hoặc cấu hình.",
+            "Cấu hình cho phép ghi ẩn (hide_indicator, silent mode) trên các luồng ghi thuộc phạm vi."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-d38ee5e01b5428c1bf61e85600fe20717d213a8b19cb3cff336bf5d71741953a",
+      "source": {
+        "provisionLocator": "art-16::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-16::cl-5",
+            "normalizedContentSha256": "72aafa763d74125066c34db77646804d5194b4837ca1ab75fc306ee26f471779"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-d38ee5e01b5428c1bf61e85600fe20717d213a8b19cb3cff336bf5d71741953a:disclosed-data-control",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Kiểm soát, giám sát việc công khai dữ liệu cá nhân",
+          "proposition": "Bên công khai dữ liệu cá nhân phải kiểm soát, giám sát chặt chẽ việc công khai để đúng mục đích, phạm vi, quy định pháp luật và ngăn chặn xử lý trái phép đối với dữ liệu đã công khai.",
+          "operativePropositions": [
+            {
+              "actor": "Cơ quan, tổ chức, cá nhân công khai dữ liệu cá nhân",
+              "modality": "DUTY",
+              "action": "Kiểm soát, giám sát chặt chẽ việc công khai dữ liệu cá nhân để đúng mục đích, phạm vi và quy định; ngăn chặn truy cập, sử dụng, tiết lộ, sao chép, sửa đổi, xóa, hủy hoặc xử lý trái phép dữ liệu đã công khai",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-16::cl-5",
+                  "contentSha256": "sha256:77998af30b6d0984757860f0456f1ede54005afe2688e83c6950793b2d2f16b3"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Dự án công khai dữ liệu cá nhân"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Ngăn chặn xử lý trái phép trong khả năng, điều kiện của mình"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-16::cl-5",
+              "contentSha256": "sha256:77998af30b6d0984757860f0456f1ede54005afe2688e83c6950793b2d2f16b3"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-d38ee5e01b5428c1bf61e85600fe20717d213a8b19cb3cff336bf5d71741953a:check-disclosed-data-protection",
+          "evidenceBindings": [
+            {
+              "criterionId": "disclosed-data-protection",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-d38ee5e01b5428c1bf61e85600fe20717d213a8b19cb3cff336bf5d71741953a:disclosed-data-control"
+          ],
+          "concept": "Ngăn chặn xử lý trái phép đối với dữ liệu cá nhân đã công khai",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-d38ee5e01b5428c1bf61e85600fe20717d213a8b19cb3cff336bf5d71741953a:disclosed-data-control",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc test cho thấy biện pháp hạn chế truy cập, sao chép hàng loạt hoặc sửa, xóa trái phép đối với dữ liệu cá nhân đã công khai (ví dụ giới hạn tần suất, kiểm soát quyền, nhật ký truy cập)."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-16::cl-5",
+              "contentSha256": "sha256:77998af30b6d0984757860f0456f1ede54005afe2688e83c6950793b2d2f16b3"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "disclosed-data-protection",
+              "legalRequirementIds": [
+                "src-d38ee5e01b5428c1bf61e85600fe20717d213a8b19cb3cff336bf5d71741953a:disclosed-data-control"
+              ],
+              "investigationFocus": "Theo các đường truy cập dữ liệu đã công khai (API, trang công khai, xuất dữ liệu)"
+            }
+          ],
+          "mainGroup": "DATA_SHARING_AND_TRANSFER",
+          "investigationGoals": [
+            "Xác định biện pháp hạn chế truy cập, thu thập hàng loạt và sửa/xóa trái phép đối với dữ liệu cá nhân đã công khai tại các đường truy cập (API, trang công khai, xuất dữ liệu): giới hạn tần suất, cỡ trang tối đa, kiểm soát quyền, nhật ký truy cập; đầu ra: danh sách biện pháp kèm giá trị cấu hình thực tế và đường truy cập chưa có biện pháp.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "rate_limit",
+            "scraping",
+            "anti_scraping",
+            "pagination",
+            "max_page_size",
+            "access_log",
+            "bulk_export",
+            "ngăn chặn truy cập trái phép"
+          ],
+          "commonApis": [
+            "rateLimit",
+            "ThrottlerGuard",
+            "@Throttle",
+            "verifyCaptcha"
+          ],
+          "commonLibraries": [
+            "express-rate-limit",
+            "slowapi",
+            "@nestjs/throttler",
+            "helmet"
+          ],
+          "patterns": [
+            "max_page_size",
+            "requests_per_minute",
+            "X-RateLimit-Limit",
+            "robots.txt",
+            "limit="
+          ],
+          "negativeEvidence": [
+            "Endpoint công khai hoặc xuất dữ liệu cho phép tải hàng loạt không giới hạn tần suất hay kích thước trang.",
+            "Endpoint sửa hoặc xóa dữ liệu đã công khai không kiểm tra quyền của chủ sở hữu."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-d4b8a490bbd8d02f67d6def8a4df0d00caad6d2efeb263cbc6a7d8d7edfe622a",
+      "source": {
+        "provisionLocator": "art-9::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-9::cl-3",
+            "normalizedContentSha256": "808864fe47fd78cd2e68a30b703292717578cbd1fbb24d1c83a81d3573d0a192"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-d4b8a490bbd8d02f67d6def8a4df0d00caad6d2efeb263cbc6a7d8d7edfe622a:consent-form",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Sự đồng ý được thể hiện rõ ràng, cụ thể và kiểm chứng được",
+          "proposition": "Sự đồng ý của chủ thể dữ liệu phải được thể hiện bằng phương thức rõ ràng, cụ thể, có thể in, sao chép bằng văn bản, kể cả dạng điện tử hoặc định dạng kiểm chứng được.",
+          "operativePropositions": [
+            {
+              "actor": "Bên thu nhận sự đồng ý của chủ thể dữ liệu cá nhân",
+              "modality": "DUTY",
+              "action": "Thu nhận sự đồng ý bằng phương thức rõ ràng, cụ thể, có thể in, sao chép bằng văn bản, gồm dạng điện tử hoặc định dạng kiểm chứng được",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-9::cl-3",
+                  "contentSha256": "sha256:02d02774bba1d33b36b65b3a20b2391e7f6b4c2c3b636d4670102bba596283d2"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu cá nhân"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-9::cl-3",
+              "contentSha256": "sha256:02d02774bba1d33b36b65b3a20b2391e7f6b4c2c3b636d4670102bba596283d2"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-d4b8a490bbd8d02f67d6def8a4df0d00caad6d2efeb263cbc6a7d8d7edfe622a:check-consent-capture",
+          "evidenceBindings": [
+            {
+              "criterionId": "explicit-specific-consent",
+              "kind": "REQUIRED"
+            },
+            {
+              "criterionId": "verifiable-consent-record",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-d4b8a490bbd8d02f67d6def8a4df0d00caad6d2efeb263cbc6a7d8d7edfe622a:consent-form"
+          ],
+          "concept": "Thu nhận và lưu bản ghi sự đồng ý rõ ràng, cụ thể, kiểm chứng được",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-d4b8a490bbd8d02f67d6def8a4df0d00caad6d2efeb263cbc6a7d8d7edfe622a:consent-form",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, giao diện hoặc test cho thấy sự đồng ý được thu bằng thao tác chủ động, nêu rõ mục đích hoặc phạm vi cụ thể, không dùng ô chọn sẵn hoặc đồng ý gộp mơ hồ.",
+            "Mã nguồn hoặc lược đồ dữ liệu cho thấy bản ghi đồng ý (thời điểm, nội dung, phiên bản, chủ thể) được lưu ở dạng điện tử kiểm chứng và truy xuất, in hoặc sao chép được."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-9::cl-3",
+              "contentSha256": "sha256:02d02774bba1d33b36b65b3a20b2391e7f6b4c2c3b636d4670102bba596283d2"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "explicit-specific-consent",
+              "legalRequirementIds": [
+                "src-d4b8a490bbd8d02f67d6def8a4df0d00caad6d2efeb263cbc6a7d8d7edfe622a:consent-form"
+              ],
+              "investigationFocus": "Theo các luồng thu thập sự đồng ý của chủ thể dữ liệu"
+            },
+            {
+              "criterionId": "verifiable-consent-record",
+              "legalRequirementIds": [
+                "src-d4b8a490bbd8d02f67d6def8a4df0d00caad6d2efeb263cbc6a7d8d7edfe622a:consent-form"
+              ],
+              "investigationFocus": "Theo nơi lưu trữ và khả năng truy xuất, in hoặc sao chép bản ghi đồng ý"
+            }
+          ],
+          "mainGroup": "CONSENT_AND_NOTICE",
+          "investigationGoals": [
+            "Xác định các luồng thu thập sự đồng ý (biểu mẫu, hộp thoại, API) và cách thể hiện: thao tác chủ động, mục đích/phạm vi cụ thể, trạng thái mặc định của ô đồng ý; đầu ra: danh sách vị trí mã giao diện/API kèm giá trị mặc định thực tế và mục đích gắn với từng lựa chọn.",
+            "Xác định nơi lưu bản ghi đồng ý (bảng/lược đồ gồm thời điểm, nội dung, phiên bản, chủ thể) và khả năng truy xuất, in hoặc xuất bản sao; đầu ra: danh sách lược đồ/điểm vào kèm trường được lưu và định dạng xuất.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "consent",
+            "consent_record",
+            "consent_log",
+            "opt_in",
+            "consent_version",
+            "consent_timestamp",
+            "checkbox",
+            "sự đồng ý"
+          ],
+          "commonApis": [
+            "POST /consents",
+            "GET /consents/{userId}",
+            "recordConsent",
+            "exportConsentHistory"
+          ],
+          "commonLibraries": [],
+          "patterns": [
+            "consent_given",
+            "consent_at",
+            "consent_version",
+            "purpose_id",
+            "defaultChecked"
+          ],
+          "negativeEvidence": [
+            "Ô đồng ý được chọn sẵn (checked/defaultChecked=true) hoặc đồng ý gộp nhiều mục đích vào một lựa chọn trong mã giao diện.",
+            "Bản ghi đồng ý chỉ là cờ boolean, không có thời điểm, phiên bản hay nội dung."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-f0a5f14ded696b842e1f1101bb6b6b27eaa1a26a26bdf2132c87781435d76ec7",
+      "source": {
+        "provisionLocator": "art-9::cl-4::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-9::cl-4::pt-c",
+            "normalizedContentSha256": "72a5f2ef4c6df73a1843f335a9a6b34dd632b6e599d1face2484630720f104ed"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-f0a5f14ded696b842e1f1101bb6b6b27eaa1a26a26bdf2132c87781435d76ec7:consent-validity",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Sự đồng ý có hiệu lực cho đến khi được thay đổi",
+          "proposition": "Sự đồng ý của chủ thể dữ liệu phải có hiệu lực cho đến khi chủ thể thay đổi sự đồng ý đó hoặc theo quy định của pháp luật.",
+          "operativePropositions": [
+            {
+              "actor": "Bên thu nhận sự đồng ý của chủ thể dữ liệu cá nhân",
+              "modality": "DUTY",
+              "action": "Bảo đảm sự đồng ý có hiệu lực cho đến khi chủ thể dữ liệu cá nhân thay đổi hoặc theo quy định của pháp luật",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-9::cl-4::pt-c",
+                  "contentSha256": "sha256:5c7686aaef6b9a6ad9f6252a5d2f36a382a71cb3a2c5e60b9fd1737d6ad91e01"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu cá nhân"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Hiệu lực cho đến khi chủ thể dữ liệu thay đổi sự đồng ý hoặc theo quy định của pháp luật"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-9::cl-4::pt-c",
+              "contentSha256": "sha256:5c7686aaef6b9a6ad9f6252a5d2f36a382a71cb3a2c5e60b9fd1737d6ad91e01"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-f0a5f14ded696b842e1f1101bb6b6b27eaa1a26a26bdf2132c87781435d76ec7:check-consent-validity",
+          "evidenceBindings": [
+            {
+              "criterionId": "consent-persistence",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-f0a5f14ded696b842e1f1101bb6b6b27eaa1a26a26bdf2132c87781435d76ec7:consent-validity"
+          ],
+          "concept": "Duy trì hiệu lực sự đồng ý cho đến khi chủ thể thay đổi",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-f0a5f14ded696b842e1f1101bb6b6b27eaa1a26a26bdf2132c87781435d76ec7:consent-validity",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, lược đồ dữ liệu hoặc test cho thấy bản ghi đồng ý còn hiệu lực cho đến khi chủ thể thay đổi hoặc rút lại, không bị tự động hết hạn hoặc ghi đè nếu không có căn cứ pháp luật."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-9::cl-4::pt-c",
+              "contentSha256": "sha256:5c7686aaef6b9a6ad9f6252a5d2f36a382a71cb3a2c5e60b9fd1737d6ad91e01"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "consent-persistence",
+              "legalRequirementIds": [
+                "src-f0a5f14ded696b842e1f1101bb6b6b27eaa1a26a26bdf2132c87781435d76ec7:consent-validity"
+              ],
+              "investigationFocus": "Theo mô hình lưu trữ và vòng đời bản ghi đồng ý, và các tác vụ có thể tự động vô hiệu hóa hoặc ghi đè đồng ý"
+            }
+          ],
+          "mainGroup": "CONSENT_AND_NOTICE",
+          "investigationGoals": [
+            "Xác định mô hình lưu trữ và vòng đời bản ghi đồng ý, cùng mọi tác vụ (lịch chạy, hết hạn, di chuyển dữ liệu, ghi đè khi đăng nhập) có thể tự động làm hết hạn, vô hiệu hóa hoặc ghi đè đồng ý; đầu ra: danh sách trường/tác vụ kèm giá trị hết hạn (expires_at, TTL) được cấu hình và điều kiện thay đổi trạng thái đồng ý.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "consent_expiry",
+            "expires_at",
+            "consent_withdrawn",
+            "consent_status",
+            "consent_ttl",
+            "revoke_consent",
+            "consent_update",
+            "hiệu lực đồng ý"
+          ],
+          "commonApis": [
+            "updateConsent",
+            "withdrawConsent",
+            "POST /consents/{id}/withdraw",
+            "expireConsents"
+          ],
+          "commonLibraries": [
+            "node-cron",
+            "celery"
+          ],
+          "patterns": [
+            "expires_at",
+            "consent_ttl",
+            "withdrawn_at",
+            "consent_status",
+            "UPDATE consents SET"
+          ],
+          "negativeEvidence": [
+            "Tác vụ định kỳ hoặc TTL tự động đặt đồng ý về hết hạn, false hoặc xóa bản ghi mà không do chủ thể thay đổi.",
+            "Luồng đăng nhập hoặc cập nhật hồ sơ ghi đè trạng thái đồng ý về giá trị mặc định."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-de85b6a0f93790c8d5f17ac60ea22fbc12c5780c748bbc442cd716be6b60e3ee",
+      "source": {
+        "provisionLocator": "art-31::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-31::cl-3::pt-a",
+            "normalizedContentSha256": "2ae8f60390517816c4b25c751765674ab29d60e19a95a96401662485b16810cc"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-de85b6a0f93790c8d5f17ac60ea22fbc12c5780c748bbc442cd716be6b60e3ee:no-location-tracking",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Không theo dõi định vị khi chưa có căn cứ",
+          "proposition": "Không áp dụng theo dõi định vị qua thẻ nhận dạng tần số vô tuyến và các công nghệ khác, trừ khi có sự đồng ý của chủ thể dữ liệu, yêu cầu của cơ quan có thẩm quyền hoặc pháp luật có quy định khác.",
+          "operativePropositions": [
+            {
+              "actor": "Bên xử lý dữ liệu vị trí cá nhân",
+              "modality": "PROHIBITION",
+              "action": "Áp dụng theo dõi định vị qua thẻ nhận dạng tần số vô tuyến và các công nghệ khác đối với dữ liệu vị trí cá nhân",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-31::cl-3::pt-a",
+                  "contentSha256": "sha256:580908e3fcced82e7c161bd3a829e35b07740eb440141f30e2c91045c3a3c665"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Dự án xử lý dữ liệu vị trí cá nhân thông qua công nghệ định vị"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [
+            "Có sự đồng ý của chủ thể dữ liệu cá nhân",
+            "Có yêu cầu của cơ quan có thẩm quyền theo quy định của pháp luật",
+            "Pháp luật có quy định khác"
+          ],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-31::cl-3::pt-a",
+              "contentSha256": "sha256:580908e3fcced82e7c161bd3a829e35b07740eb440141f30e2c91045c3a3c665"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-de85b6a0f93790c8d5f17ac60ea22fbc12c5780c748bbc442cd716be6b60e3ee:check-location-tracking-consent",
+          "evidenceBindings": [
+            {
+              "criterionId": "location-tracking-basis",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-de85b6a0f93790c8d5f17ac60ea22fbc12c5780c748bbc442cd716be6b60e3ee:no-location-tracking"
+          ],
+          "concept": "Theo dõi định vị chỉ khi có đồng ý hoặc căn cứ pháp luật",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-de85b6a0f93790c8d5f17ac60ea22fbc12c5780c748bbc442cd716be6b60e3ee:no-location-tracking",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            },
+            {
+              "legalRequirementId": "src-de85b6a0f93790c8d5f17ac60ea22fbc12c5780c748bbc442cd716be6b60e3ee:no-location-tracking",
+              "field": "EXCEPTION",
+              "index": 1
+            },
+            {
+              "legalRequirementId": "src-de85b6a0f93790c8d5f17ac60ea22fbc12c5780c748bbc442cd716be6b60e3ee:no-location-tracking",
+              "field": "EXCEPTION",
+              "index": 2
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc test cho thấy việc thu thập hoặc theo dõi dữ liệu vị trí chỉ chạy sau khi chủ thể đồng ý (hoặc có căn cứ pháp luật được ghi nhận) và có thể tắt khi chưa đồng ý."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-31::cl-3::pt-a",
+              "contentSha256": "sha256:580908e3fcced82e7c161bd3a829e35b07740eb440141f30e2c91045c3a3c665"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "location-tracking-basis",
+              "legalRequirementIds": [
+                "src-de85b6a0f93790c8d5f17ac60ea22fbc12c5780c748bbc442cd716be6b60e3ee:no-location-tracking"
+              ],
+              "investigationFocus": "Theo các đường xử lý thu thập, lưu trữ hoặc theo dõi dữ liệu vị trí của cá nhân"
+            }
+          ],
+          "mainGroup": "CONSENT_AND_NOTICE",
+          "investigationGoals": [
+            "Xác định các đường thu thập, lưu trữ, theo dõi dữ liệu vị trí (GPS, geolocation, thẻ RFID/BLE beacon, định vị theo IP) và điều kiện kích hoạt: có kiểm tra đồng ý trước khi chạy, cách tắt khi chưa đồng ý, và nhánh dựa trên căn cứ khác (yêu cầu của cơ quan có thẩm quyền) nếu được mã hóa; đầu ra: danh sách vị trí mã kèm điều kiện kích hoạt thực tế.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "geolocation",
+            "location_tracking",
+            "gps",
+            "location_consent",
+            "rfid",
+            "background_location",
+            "beacon",
+            "dữ liệu vị trí"
+          ],
+          "commonApis": [
+            "navigator.geolocation.watchPosition",
+            "requestPermissionsAsync",
+            "CLLocationManager.requestWhenInUseAuthorization"
+          ],
+          "commonLibraries": [
+            "expo-location",
+            "react-native-geolocation-service"
+          ],
+          "patterns": [
+            "location_consent",
+            "tracking_enabled",
+            "latitude",
+            "watchPosition",
+            "ACCESS_BACKGROUND_LOCATION"
+          ],
+          "negativeEvidence": [
+            "Theo dõi vị trí khởi chạy khi ứng dụng mở hoặc chạy nền mà không kiểm tra cờ đồng ý.",
+            "Theo dõi vị trí tiếp tục chạy sau khi đồng ý bị rút lại, hoặc không có công tắc tắt trong mã."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-e13b27a9a980c693ca727ccc9d030efcf3499f27eb70802801ce8f76d660ebe4",
+      "source": {
+        "provisionLocator": "art-29::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-29::cl-5",
+            "normalizedContentSha256": "848fbe464fc21354ba7380c21384b6e41bb2ffab8326c90368d898d30d92ffbf"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-e13b27a9a980c693ca727ccc9d030efcf3499f27eb70802801ce8f76d660ebe4:no-eavesdropping",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Không nghe lén, ghi âm cuộc gọi, đọc tin nhắn khi chưa có đồng ý",
+          "proposition": "Nhà cung cấp dịch vụ mạng xã hội, truyền thông trực tuyến không được nghe lén, nghe trộm, ghi âm cuộc gọi và đọc tin nhắn văn bản khi không có sự đồng ý của chủ thể dữ liệu, trừ khi pháp luật có quy định khác.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân cung cấp dịch vụ mạng xã hội, dịch vụ truyền thông trực tuyến",
+              "modality": "PROHIBITION",
+              "action": "Nghe lén, nghe trộm, ghi âm cuộc gọi hoặc đọc tin nhắn văn bản của người dùng khi không có sự đồng ý của chủ thể dữ liệu cá nhân",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-29::cl-5",
+                  "contentSha256": "sha256:aa90f3b2d6027150779d5521b2e43c619c43f923ba936f086de4fefd6652581d"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Dự án là dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Khi không có sự đồng ý của chủ thể dữ liệu cá nhân"
+          ],
+          "exceptions": [
+            "Pháp luật có quy định khác"
+          ],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-29::cl-5",
+              "contentSha256": "sha256:aa90f3b2d6027150779d5521b2e43c619c43f923ba936f086de4fefd6652581d"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-e13b27a9a980c693ca727ccc9d030efcf3499f27eb70802801ce8f76d660ebe4:check-no-eavesdropping",
+          "evidenceBindings": [
+            {
+              "criterionId": "no-call-recording-message-reading",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-e13b27a9a980c693ca727ccc9d030efcf3499f27eb70802801ce8f76d660ebe4:no-eavesdropping"
+          ],
+          "concept": "Không ghi âm cuộc gọi hoặc đọc tin nhắn khi chưa có đồng ý",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-e13b27a9a980c693ca727ccc9d030efcf3499f27eb70802801ce8f76d660ebe4:no-eavesdropping",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc test cho thấy hệ thống không ghi âm cuộc gọi hoặc truy cập nội dung tin nhắn của người dùng, hoặc chỉ làm khi có sự đồng ý đã được ghi nhận của chủ thể dữ liệu."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-29::cl-5",
+              "contentSha256": "sha256:aa90f3b2d6027150779d5521b2e43c619c43f923ba936f086de4fefd6652581d"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "no-call-recording-message-reading",
+              "legalRequirementIds": [
+                "src-e13b27a9a980c693ca727ccc9d030efcf3499f27eb70802801ce8f76d660ebe4:no-eavesdropping"
+              ],
+              "investigationFocus": "Theo các chức năng ghi âm, lưu trữ nội dung cuộc gọi hoặc truy cập nội dung tin nhắn, kể cả đường truy cập của quản trị viên"
+            }
+          ],
+          "mainGroup": "CONSENT_AND_NOTICE",
+          "investigationGoals": [
+            "Xác định các chức năng ghi âm cuộc gọi, lưu nội dung cuộc gọi và truy cập nội dung tin nhắn văn bản (kể cả đường truy cập của quản trị viên, công cụ kiểm duyệt, hỗ trợ) cùng điều kiện đồng ý được ghi nhận trước khi chạy; đầu ra: danh sách vị trí mã/điểm vào kèm điều kiện kiểm tra đồng ý và vai trò được phép truy cập.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "call_recording",
+            "message_content",
+            "admin_access",
+            "read_messages",
+            "consent_check",
+            "eavesdrop",
+            "wiretap",
+            "đọc tin nhắn"
+          ],
+          "commonApis": [
+            "GET /admin/messages",
+            "startCallRecording",
+            "getMessageContent",
+            "MediaRecorder"
+          ],
+          "commonLibraries": [
+            "twilio"
+          ],
+          "patterns": [
+            "record_call",
+            "recording_enabled",
+            "message.body",
+            "admin_read_messages",
+            "recording_consent"
+          ],
+          "negativeEvidence": [
+            "Ghi âm cuộc gọi hoặc đọc nội dung tin nhắn được bật mặc định (recording=true) mà không kiểm tra đồng ý.",
+            "Endpoint quản trị đọc nội dung tin nhắn người dùng không có điều kiện đồng ý và không ghi nhật ký truy cập."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-e74e8d1f8ddab1041df0279c36d50edff643d1dd23771446248ee8ac22c08393",
+      "source": {
+        "provisionLocator": "art-29::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-29::cl-3",
+            "normalizedContentSha256": "90423b75cab5b842db78dfdbe0e5c128cd787e9f7e7e950d0941ebd27ea3ac87"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-e74e8d1f8ddab1041df0279c36d50edff643d1dd23771446248ee8ac22c08393:cookie-opt-out",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Cho phép người dùng từ chối cookies",
+          "proposition": "Nhà cung cấp dịch vụ mạng xã hội, truyền thông trực tuyến phải cung cấp lựa chọn cho phép người dùng từ chối thu thập và chia sẻ tệp dữ liệu (cookies).",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân cung cấp dịch vụ mạng xã hội, dịch vụ truyền thông trực tuyến",
+              "modality": "DUTY",
+              "action": "Cung cấp lựa chọn cho phép người dùng từ chối thu thập và chia sẻ cookies",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-29::cl-3",
+                  "contentSha256": "sha256:17ecbe29a25f5a370c545a51f275d3722cbc2b0c079c4ad64e9163f95efc6605"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Dự án là dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-29::cl-3",
+              "contentSha256": "sha256:17ecbe29a25f5a370c545a51f275d3722cbc2b0c079c4ad64e9163f95efc6605"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-e74e8d1f8ddab1041df0279c36d50edff643d1dd23771446248ee8ac22c08393:check-cookie-opt-out",
+          "evidenceBindings": [
+            {
+              "criterionId": "cookie-opt-out",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-e74e8d1f8ddab1041df0279c36d50edff643d1dd23771446248ee8ac22c08393:cookie-opt-out"
+          ],
+          "concept": "Lựa chọn từ chối thu thập và chia sẻ cookies",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-e74e8d1f8ddab1041df0279c36d50edff643d1dd23771446248ee8ac22c08393:cookie-opt-out",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, giao diện hoặc test cho thấy người dùng có lựa chọn từ chối cookies và khi từ chối thì cookies không thiết yếu không được đặt hoặc chia sẻ."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-29::cl-3",
+              "contentSha256": "sha256:17ecbe29a25f5a370c545a51f275d3722cbc2b0c079c4ad64e9163f95efc6605"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "cookie-opt-out",
+              "legalRequirementIds": [
+                "src-e74e8d1f8ddab1041df0279c36d50edff643d1dd23771446248ee8ac22c08393:cookie-opt-out"
+              ],
+              "investigationFocus": "Theo các cookie và công cụ theo dõi được đặt hoặc chia sẻ cho bên khác khi người dùng truy cập"
+            }
+          ],
+          "mainGroup": "CONSENT_AND_NOTICE",
+          "investigationGoals": [
+            "Xác định các cookie và công cụ theo dõi được đặt hoặc chia sẻ cho bên khác khi người dùng truy cập (analytics, pixel, SDK quảng cáo) và cơ chế cho phép từ chối; đầu ra: danh sách cookie/tracker kèm điều kiện nạp và việc chúng có bị chặn khi người dùng từ chối hay không.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "cookie_consent",
+            "opt_out",
+            "tracking_cookies",
+            "analytics",
+            "third_party_cookies",
+            "cookie_banner",
+            "do_not_track",
+            "từ chối cookie"
+          ],
+          "commonApis": [
+            "document.cookie",
+            "gtag('consent', 'update'",
+            "setCookie",
+            "Set-Cookie"
+          ],
+          "commonLibraries": [
+            "js-cookie",
+            "vanilla-cookieconsent",
+            "react-cookie-consent"
+          ],
+          "patterns": [
+            "cookie_preferences",
+            "consent.analytics",
+            "_ga",
+            "fbq(",
+            "SameSite"
+          ],
+          "negativeEvidence": [
+            "Cookie phân tích/quảng cáo được đặt hoặc script bên thứ ba được nạp bất kể lựa chọn từ chối của người dùng.",
+            "Banner cookie chỉ có nút chấp nhận, không có lựa chọn từ chối."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552",
+      "source": {
+        "provisionLocator": "art-13::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-13::cl-3",
+            "normalizedContentSha256": "cfbe4f42a27cffbb7558d87ad9103cf6391a20c70a2367178ae82ae52c5d4f37"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:edit-accuracy",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Bảo đảm tính chính xác khi chỉnh sửa dữ liệu cá nhân",
+          "proposition": "Việc chỉnh sửa dữ liệu cá nhân phải bảo đảm tính chính xác.",
+          "operativePropositions": [
+            {
+              "actor": "Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân",
+              "modality": "DUTY",
+              "action": "Bảo đảm tính chính xác của dữ liệu cá nhân khi chỉnh sửa",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-13::cl-3",
+                  "contentSha256": "sha256:d92715eb7ab51a80857ef17fb986f9784d12d106a1087d4aae65be24df747412"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Dự án là bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu cá nhân thực hiện chỉnh sửa dữ liệu cá nhân"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-13::cl-3",
+              "contentSha256": "sha256:d92715eb7ab51a80857ef17fb986f9784d12d106a1087d4aae65be24df747412"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        },
+        {
+          "legalRequirementId": "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:edit-refusal-notice",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Thông báo khi không thể chỉnh sửa vì lý do chính đáng",
+          "proposition": "Khi không thể chỉnh sửa dữ liệu cá nhân vì lý do chính đáng, phải thông báo để bên yêu cầu biết.",
+          "operativePropositions": [
+            {
+              "actor": "Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân",
+              "modality": "DUTY",
+              "action": "Thông báo cho cơ quan, tổ chức, cá nhân yêu cầu biết khi không thể chỉnh sửa dữ liệu cá nhân vì lý do chính đáng",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-971-972-91-2025-qh15",
+                  "locator": "art-13::cl-3",
+                  "contentSha256": "sha256:d92715eb7ab51a80857ef17fb986f9784d12d106a1087d4aae65be24df747412"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Dự án là bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu cá nhân thực hiện chỉnh sửa dữ liệu cá nhân"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Chỉ khi không thể chỉnh sửa dữ liệu cá nhân vì lý do chính đáng"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-13::cl-3",
+              "contentSha256": "sha256:d92715eb7ab51a80857ef17fb986f9784d12d106a1087d4aae65be24df747412"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:check-edit-accuracy",
+          "evidenceBindings": [
+            {
+              "criterionId": "edit-accuracy",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:edit-accuracy"
+          ],
+          "concept": "Chỉnh sửa dữ liệu cá nhân bảo đảm chính xác",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:edit-accuracy",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn hoặc test cho thấy chỉnh sửa dữ liệu cá nhân được kiểm tra, ghi nhận chính xác và áp dụng nhất quán cho các nơi lưu trữ dữ liệu đó."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-13::cl-3",
+              "contentSha256": "sha256:d92715eb7ab51a80857ef17fb986f9784d12d106a1087d4aae65be24df747412"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "edit-accuracy",
+              "legalRequirementIds": [
+                "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:edit-accuracy"
+              ],
+              "investigationFocus": "Theo các chức năng và API chỉnh sửa dữ liệu cá nhân, gồm kiểm tra dữ liệu đầu vào và đồng bộ bản sao dữ liệu"
+            }
+          ],
+          "mainGroup": "DATA_SUBJECT_RIGHTS",
+          "investigationGoals": [
+            "Xác định các chức năng và API chỉnh sửa dữ liệu cá nhân, việc kiểm tra dữ liệu đầu vào (schema, định dạng) và việc đồng bộ thay đổi tới mọi nơi lưu bản sao (cache, search index, bản sao đọc, kho phân tích); đầu ra: danh sách điểm vào, tác vụ kèm quy tắc kiểm tra và các nơi lưu bản sao có hoặc không được cập nhật.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "update_profile",
+            "input_validation",
+            "data_sync",
+            "rectification",
+            "cache_invalidation",
+            "schema_validation",
+            "data_accuracy",
+            "chỉnh sửa dữ liệu"
+          ],
+          "commonApis": [
+            "PATCH /users/{id}",
+            "updateUser",
+            "invalidateCache",
+            "reindexUser"
+          ],
+          "commonLibraries": [
+            "zod",
+            "joi",
+            "pydantic",
+            "class-validator"
+          ],
+          "patterns": [
+            "updated_at",
+            "validate(",
+            "cache.invalidate",
+            "reindex",
+            "@IsEmail"
+          ],
+          "negativeEvidence": [
+            "Endpoint chỉnh sửa ghi dữ liệu mà không kiểm tra đầu vào, hoặc chỉ cập nhật một nơi lưu trong khi bản sao khác giữ giá trị cũ.",
+            "Tác vụ đồng bộ ghi đè dữ liệu đã chỉnh sửa bằng giá trị cũ từ nguồn khác."
+          ]
+        },
+        {
+          "assessmentRuleId": "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:check-edit-refusal-notice",
+          "evidenceBindings": [
+            {
+              "criterionId": "edit-refusal-notice",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:edit-refusal-notice"
+          ],
+          "concept": "Thông báo cho bên yêu cầu khi không thể chỉnh sửa",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:edit-refusal-notice",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, mẫu thông báo hoặc test cho thấy khi yêu cầu chỉnh sửa không thực hiện được vì lý do chính đáng, hệ thống thông báo kết quả và lý do cho bên yêu cầu."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-971-972-91-2025-qh15",
+              "locator": "art-13::cl-3",
+              "contentSha256": "sha256:d92715eb7ab51a80857ef17fb986f9784d12d106a1087d4aae65be24df747412"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "edit-refusal-notice",
+              "legalRequirementIds": [
+                "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:edit-refusal-notice"
+              ],
+              "investigationFocus": "Theo các đường xử lý yêu cầu chỉnh sửa bị từ chối hoặc không thực hiện được"
+            }
+          ],
+          "mainGroup": "DATA_SUBJECT_RIGHTS",
+          "investigationGoals": [
+            "Xác định các đường xử lý yêu cầu chỉnh sửa dữ liệu bị từ chối hoặc không thực hiện được (lỗi, trường bị khóa, xung đột) và cách hệ thống thông báo kết quả cùng lý do cho bên yêu cầu (phản hồi API, thư, thông báo, giao diện); đầu ra: danh sách vị trí mã/mẫu thông báo kèm mã lý do từ chối và nội dung thông báo.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "rectification_request",
+            "rejection_reason",
+            "notify_requester",
+            "edit_denied",
+            "error_message",
+            "request_status",
+            "notification_template",
+            "từ chối chỉnh sửa"
+          ],
+          "commonApis": [
+            "POST /data-subject-requests/{id}/reject",
+            "sendRejectionNotice",
+            "notifyRequester",
+            "renderEmailTemplate"
+          ],
+          "commonLibraries": [
+            "nodemailer",
+            "@sendgrid/mail"
+          ],
+          "patterns": [
+            "rejection_reason",
+            "status=REJECTED",
+            "denied_reason",
+            "reject_reason",
+            "email_template"
+          ],
+          "negativeEvidence": [
+            "Luồng từ chối chỉnh sửa chỉ trả mã lỗi chung hoặc im lặng bỏ qua, không gửi kết quả hay lý do cho bên yêu cầu.",
+            "Yêu cầu được đặt trạng thái từ chối nhưng không có lời gọi hàm gửi thông báo nào đi kèm."
+          ]
+        }
+      ]
+    }
+  ],
+  "excludedItems": [
+    {
+      "legalRuleId": "src-c6150b7badec6868d57e0d66968c0a8785fe1d9e78606c50fca9c97064758970",
+      "source": {
+        "provisionLocator": "art-32::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-32::cl-1::pt-b",
+            "normalizedContentSha256": "ca9355568178da01408c534580e8ea2371c62230db874e90e74cd9fdcf0bc7e6"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp được ghi âm, ghi hình nơi công cộng không cần đồng ý (hoạt động công cộng); là căn cứ cho phép, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-c7117160948aa70ee3933b1af2313601d641a984bee0fa4f85e0927a26d95536",
+      "source": {
+        "provisionLocator": "art-26::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-26::cl-1::pt-b",
+            "normalizedContentSha256": "4be59b77f58b0cd7fcf6f868426df2e378478075906116a161f520adbf48e436"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Dẫn chiếu chung 'áp dụng đầy đủ quy định về bảo vệ dữ liệu cá nhân' đối với thông tin sức khỏe, bảo hiểm; không có nghĩa vụ cụ thể, được đánh giá qua các điều khoản chuyên biệt."
+    },
+    {
+      "legalRuleId": "src-c9b98d64e361827521f685e664dd15261820232eed0b43bace0a266c05797cf1",
+      "source": {
+        "provisionLocator": "art-4::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-4::cl-3::pt-a",
+            "normalizedContentSha256": "8c300f7ddc676c0fab055f3462d9fedbde67022bdaa0cd123e3d7d3d4e56d5be"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nguyên tắc thực hiện quyền, nghĩa vụ của chủ thể dữ liệu cá nhân; ràng buộc cá nhân người dùng, không phải nghĩa vụ của dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ca4884d64228a24fb1d432853b6e98064c5136a607c984cb82c9002de60527c1",
+      "source": {
+        "provisionLocator": "art-32::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-32::cl-1::pt-a",
+            "normalizedContentSha256": "66553319d085b077200ddd6efbc60558d721836d1991d2aaf1c1ada7e6c9db8b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp được ghi âm, ghi hình nơi công cộng không cần đồng ý (quốc phòng, an ninh, trật tự); là căn cứ cho phép gắn với mục đích nhà nước, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-cd79642b382f9251fb9b3787c5f7c56bde961325e84ea0c38d60524eb3b7b06e",
+      "source": {
+        "provisionLocator": "art-4::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-4::cl-2::pt-b",
+            "normalizedContentSha256": "3c6157a865e1ca9c20d36a0f086292791ef6ea6d4052a8d4bb19605ca9fc6218"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nghĩa vụ của chủ thể dữ liệu cá nhân phải tôn trọng, bảo vệ dữ liệu người khác; không phải nghĩa vụ của dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-cd9099180f8ae0af4a7ca5576321b70039c940e190c514c5780ff5d672d74820",
+      "source": {
+        "provisionLocator": "art-23::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-23::cl-5",
+            "normalizedContentSha256": "83d48f33bb0a1647e2102d13bced7f2a105d4252e030f0615726352b29f861b6"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giao Chính phủ quy định nội dung thông báo vi phạm; là thẩm quyền ban hành văn bản, không đặt nghĩa vụ trực tiếp. Tiêu đề Mục 2 chỉ là phân nhóm."
+    },
+    {
+      "legalRuleId": "src-ce1aafcababed169d44f9ea5f9a4ba96c9ccc7049f80146265590b9542b29bb1",
+      "source": {
+        "provisionLocator": "art-3::cl-6",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-3::cl-6",
+            "normalizedContentSha256": "ed2d0e1b68ebb6df1aded7dffc54709e16870b969898bbc8774d9a665261510c"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Nguyên tắc chung gắn bảo vệ dữ liệu cá nhân với lợi ích quốc gia, phát triển kinh tế - xã hội; chính sách chung, không có hành vi cụ thể để kiểm tra."
+    },
+    {
+      "legalRuleId": "src-ce76b7214fd0a3b6bf7510d8acd2b343639af2f451891de5fc34275a6e2ef594",
+      "source": {
+        "provisionLocator": "art-2::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-2::cl-2",
+            "normalizedContentSha256": "6fc00d3610ba0bef5576aab00f614ecf2f20f311616bb5e4b707056b55e039d9"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa dữ liệu cá nhân cơ bản theo danh mục do Chính phủ ban hành; chỉ làm ngữ cảnh."
+    },
+    {
+      "legalRuleId": "src-ce8956a64942d3c3fbd9139fa3e86ff75682ac538fde55367c95f661bef1675d",
+      "source": {
+        "provisionLocator": "art-4::cl-1::pt-e",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-4::cl-1::pt-e",
+            "normalizedContentSha256": "a28b75bdd7e67401fe574e582499597b985638333acfd05f6d65caac9bdafacc"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quyền của chủ thể dữ liệu yêu cầu cơ quan có thẩm quyền hoặc bên xử lý áp dụng biện pháp bảo vệ; là quyền, nghĩa vụ đối ứng nằm ở các điều khác."
+    },
+    {
+      "legalRuleId": "src-cff5ebf5f0c1878858a0792d829236fc32987cabd7437da1bb5db4f2cc9fde05",
+      "source": {
+        "provisionLocator": "art-31::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-31::cl-1",
+            "normalizedContentSha256": "175672253988eece861854ec0daf43bc743d530315d8983cf2ca8178e63e6719"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa dữ liệu vị trí cá nhân; chỉ làm ngữ cảnh cho khoản 3 Điều 31."
+    },
+    {
+      "legalRuleId": "src-d0589e2032be38c8b22be43bfb225d9ff2388c28748e6d69125af9549de99a52",
+      "source": {
+        "provisionLocator": "art-24::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-24::cl-1",
+            "normalizedContentSha256": "deaf4578c59428346b72f600fa50b0e486392708f53f239b349e48ac9433ff18"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Dẫn chiếu chung việc bảo vệ dữ liệu của trẻ em, người mất hoặc hạn chế năng lực hành vi theo Luật này; không có nghĩa vụ cụ thể, chi tiết nằm ở khoản khác của Điều 24."
+    },
+    {
+      "legalRuleId": "src-d629ec8ce0bb0ae3bdf234fa63b4068fefc68f2ceb386e179a4311c6d24b317b",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-37::cl-2::pt-d",
+            "normalizedContentSha256": "00ddce28cbdd5d1329372d061cdc2e47a42fdbb4a3c899bc295d401fbbc6296c"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Trách nhiệm bồi thường thiệt hại của bên xử lý trước bên kiểm soát; là trách nhiệm pháp lý, repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-d9abf4cd54e057fb45f4f02261b9bb5dab61dda999b9238994b7219c19cccfdf",
+      "source": {
+        "provisionLocator": "art-26::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-26::cl-3",
+            "normalizedContentSha256": "49718f0d40840d4bca651f771e0d34c9fb624a080a7c3c8e03cc19e58dbcb15d"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Dẫn chiếu chung nhà phát triển ứng dụng y tế, bảo hiểm 'tuân thủ đầy đủ quy định về bảo vệ dữ liệu cá nhân'; không có nghĩa vụ cụ thể, được đánh giá qua các điều khoản chuyên biệt."
+    },
+    {
+      "legalRuleId": "src-d9cd002fba6b91cf9229120fe83aca61d8b30d4c056ba479a1da45caa694da87",
+      "source": {
+        "provisionLocator": "art-4::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-4::cl-1::pt-d",
+            "normalizedContentSha256": "1d7a772cd7ed5f1a06b2a79b492ce1914501571b5068e24396d268fea2c9bd75"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quyền yêu cầu cung cấp, xóa, hạn chế xử lý, phản đối xử lý của chủ thể dữ liệu; là quyền, nghĩa vụ đối ứng của bên xử lý nằm ở các điều khác."
+    },
+    {
+      "legalRuleId": "src-d9d4c86fffb2390a8efac283e717a7e1a3eb22a98ba229430a1edf5207ac5f86",
+      "source": {
+        "provisionLocator": "art-17::cl-1::pt-e",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-17::cl-1::pt-e",
+            "normalizedContentSha256": "f2e231bf0ce7d56da5f7433c87f2b245151e8967c68d973cd9c9b628d7a0523c"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp được chuyển giao dữ liệu cá nhân theo khoản 1 Điều 19 (không cần đồng ý); là căn cứ cho phép, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-db14a3eb38de61502f63d580c65e07dcae461f51b837f3d7c4e8141f379a1035",
+      "source": {
+        "provisionLocator": "art-34::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-34::cl-3",
+            "normalizedContentSha256": "78d6c292fdb7b45018bd5e8e11a0b982eae10436fbb7076dde6293694be483e0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định việc ban hành tiêu chuẩn, quy chuẩn kỹ thuật theo pháp luật về tiêu chuẩn, quy chuẩn; thẩm quyền cơ quan nhà nước, không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-db5ce763d6954590f95022103bc94b3ec1c8b55a5b27e3e14f2ce0b66beff91a",
+      "source": {
+        "provisionLocator": "art-17::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-17::cl-1::pt-b",
+            "normalizedContentSha256": "899da37c63d69a4fb3491239dc561dd65241142b195529de58c25c1bc305eade"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp được chia sẻ dữ liệu giữa các bộ phận trong cùng tổ chức; là căn cứ cho phép chuyển giao, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-db60a858a28be2ddbd01c664313ac125e7c7ca7b6860fc8d55b2185da3e6b7f5",
+      "source": {
+        "provisionLocator": "art-16::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-16::cl-2::pt-d",
+            "normalizedContentSha256": "da6c0b378533aed708b01c9c7e96847a472fe91114fccffc1b7ae0c8d7671ef0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp được công khai dữ liệu cá nhân (thực hiện nghĩa vụ theo hợp đồng); là căn cứ cho phép, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-dca292545f35a4ffdfe1cbe0194bc6b1e40d63dad9f3e40192200010e5cf9eea",
+      "source": {
+        "provisionLocator": "art-20::cl-6::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-20::cl-6::pt-d",
+            "normalizedContentSha256": "57b2b58553bbf99d5d99eafd9628a3f7e9be38e8a7f9f0be3338a770465613bb"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp khác do Chính phủ quy định được miễn đánh giá tác động chuyển dữ liệu xuyên biên giới; là điều khoản miễn trừ chờ văn bản hướng dẫn."
+    },
+    {
+      "legalRuleId": "src-dce8829985bd83c2d84586b9c4ccb86e5e96b000343811f20a62d412f9f2203b",
+      "source": {
+        "provisionLocator": "art-30::cl-6",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-30::cl-6",
+            "normalizedContentSha256": "229cdedc525df9ecbdcb85d2ca41a546403b7351fa445caeb7f7cb78ef003620"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giao Chính phủ quy định chi tiết Điều 30; là thẩm quyền ban hành văn bản, không đặt nghĩa vụ trực tiếp."
+    },
+    {
+      "legalRuleId": "src-ddade543911e5f6fe4694c152d4cdf9f361d004da4286b90d2a2f05fc15ccdd7",
+      "source": {
+        "provisionLocator": "art-20::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-20::cl-1::pt-b",
+            "normalizedContentSha256": "7d863150b320dc2caa8e226c2e7bcc933b381da0a4e4cc1b55ed9c630586b6b0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Xác định trường hợp được coi là chuyển dữ liệu xuyên biên giới (chuyển cho tổ chức, cá nhân nước ngoài); là định nghĩa phạm vi, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-e099fceaaf4d85ebfca6a44e5981aa66ef75ce03240737df3367d5d1cca12915",
+      "source": {
+        "provisionLocator": "art-20::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-20::cl-5",
+            "normalizedContentSha256": "26a312e25ccc22436fe0babb67b6f87a802f079afcc5ee71a69c2dfdd74fe398"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Thẩm quyền của cơ quan chuyên trách quyết định yêu cầu ngừng chuyển dữ liệu xuyên biên giới; là quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-e3afc378d2ccfaf86067348f89d9d87e23d3ee51195251feb9b5dc1fa7b6ef30",
+      "source": {
+        "provisionLocator": "art-9::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-9::cl-5",
+            "normalizedContentSha256": "729acf04453d6a3fa3ee7f4380dd582240a7a3af37876fc3fdf64bcec6b05bc1"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giao Chính phủ quy định chi tiết khoản 3 Điều 9; là thẩm quyền ban hành văn bản, không đặt nghĩa vụ trực tiếp."
+    },
+    {
+      "legalRuleId": "src-e50a178703555cf124578eb2b8ef9da34ccebe5bdd8ac51098fd82739eedd431",
+      "source": {
+        "provisionLocator": "art-27::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-27::cl-3",
+            "normalizedContentSha256": "be5e56d9030225ff30cbd0cd18f1318e89fee8760d178b37934a599769a002cb"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giao Chính phủ quy định chi tiết Điều 27; là thẩm quyền ban hành văn bản, không đặt nghĩa vụ trực tiếp."
+    },
+    {
+      "legalRuleId": "src-e577acd92ad431b6af85d50b3a8f58e8b8d138f707d3dfc2de8585f597823af3",
+      "source": {
+        "provisionLocator": "art-32::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-32::cl-1::pt-c",
+            "normalizedContentSha256": "11d54abf2e7588b85117f5aa45cd10c3fb161a2faca3aff1f57949f2e834b947"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp ghi âm, ghi hình nơi công cộng không cần đồng ý theo quy định pháp luật khác; là căn cứ cho phép mở, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-e827bee17ac5b22e7d788f8a27beedaf8a1f10b1edf403dd18cc568dc559c1df",
+      "source": {
+        "provisionLocator": "art-2::cl-8",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-2::cl-8",
+            "normalizedContentSha256": "29a7ab0a0489cb625fd6e4b94546e4d63e1e70f9922c67c8727356e4b83cc391"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa bên xử lý dữ liệu cá nhân; chỉ làm ngữ cảnh xác định vai trò pháp lý."
+    },
+    {
+      "legalRuleId": "src-e896b3d3a90634575c18b2dcbdfee56f408693ca17bc73655599a724de610365",
+      "source": {
+        "provisionLocator": "art-10::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-10::cl-4",
+            "normalizedContentSha256": "5ba6ae51c5851c7866f666b03ba0ddd57baac7eb2ecacb4eb5a33473f6c221bb"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định rút lại đồng ý, hạn chế xử lý không có hiệu lực hồi tố; là giới hạn phạm vi quyền, không đặt nghĩa vụ riêng."
+    },
+    {
+      "legalRuleId": "src-e8d0cdc5e143ab03c27bf0135069056a90f4e73231db28fe134bb398fbd5899b",
+      "source": {
+        "provisionLocator": "art-17::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-17::cl-1::pt-d",
+            "normalizedContentSha256": "00157956c6915d5ecdc9d2b45a66aa28db0a6af2af1f3c69deefcb4551ac978d"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp được chuyển giao dữ liệu cho bên xử lý, bên thứ ba theo quy định; là căn cứ cho phép chuyển giao, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-e92ae7a3590b9ed9af4283c437c8c066c03d1e32dd2d68c24966a1b47e4e6e83",
+      "source": {
+        "provisionLocator": "art-7::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-7::cl-1",
+            "normalizedContentSha256": "1d952b17238ed1ff31d6a00b011efd711cafe6898ce4b43b4beedf440a2b564b"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Cấm xử lý dữ liệu cá nhân nhằm chống Nhà nước hoặc xâm hại quốc phòng, an ninh, trật tự, quyền lợi hợp pháp; phụ thuộc mục đích, ý đồ xử lý mà mã nguồn, cấu hình không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-eae4e8e3e25e1b4163ddc807378aa7d6fded967b2abcbbe3bab36d700fff7f83",
+      "source": {
+        "provisionLocator": "art-4::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-4::cl-3::pt-b",
+            "normalizedContentSha256": "aeb387dab263b386181f89853ce3460b9ba2cc276f21daca8bb4a2d8273c4a41"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nguyên tắc chủ thể dữ liệu không được cản trở bên kiểm soát thực hiện nghĩa vụ; ràng buộc cá nhân người dùng, không phải nghĩa vụ của dự án."
+    },
+    {
+      "legalRuleId": "src-eb1797d978cf4f3533c7ebb69453d2d1a2903ac7cd05701ee3cf8490d18b6090",
+      "source": {
+        "provisionLocator": "art-8::cl-7",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-8::cl-7",
+            "normalizedContentSha256": "c0f77c05f4d8c1882ad4d384dd6fd5e98f59babe48b28bfb8c06f66bf1699c96"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giao Chính phủ quy định phương pháp tính khoản thu từ hành vi vi phạm; liên quan xử phạt, không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-ebfa56db2766ccd0ad9501034ad1690f0963c1ebe6e26220730039c34ab1126e",
+      "source": {
+        "provisionLocator": "art-2::cl-9",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-2::cl-9",
+            "normalizedContentSha256": "7f0a35200fea5abab7c0091947174df4c8728fb7a80dc4d854ada81e95a93f42"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa bên kiểm soát và xử lý dữ liệu cá nhân; chỉ làm ngữ cảnh xác định vai trò pháp lý."
+    },
+    {
+      "legalRuleId": "src-ec7a4ed2f2fb37400d58a68efd615845da83e3e8188d3007ceba0cf5019d54c9",
+      "source": {
+        "provisionLocator": "art-2::cl-11",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-2::cl-11",
+            "normalizedContentSha256": "cf50c0a7befdc3cc4e5b7f4494908f8f89bc7883fb47b697b1e1df184aae741f"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa khử nhận dạng dữ liệu cá nhân; chỉ làm ngữ cảnh."
+    },
+    {
+      "legalRuleId": "src-ee617f8631ac33dded928db8a4f9fec3ca5f65f3cefb5847b1e5b4210e0bc2db",
+      "source": {
+        "provisionLocator": "art-27::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-27::cl-1::pt-a",
+            "normalizedContentSha256": "f850be7a206cb10caeeb39c8557723839e337cbdd8fdd2b7aee5d09905a57983"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Dẫn chiếu chung 'thực hiện đầy đủ quy định về dữ liệu nhạy cảm, tiêu chuẩn an toàn, bảo mật tài chính, ngân hàng'; không có nghĩa vụ cụ thể, nội dung nằm ở pháp luật chuyên ngành."
+    },
+    {
+      "legalRuleId": "src-eefe01559320ec36392c31e82331fe9e7e3322c436d617efdb0f0ba214ffaccd",
+      "source": {
+        "provisionLocator": "art-37::cl-1::pt-k",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-37::cl-1::pt-k",
+            "normalizedContentSha256": "a4b017847dfd8573b67d8333229688957670b88042f61c3fdd2f8be73303920b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản mở 'thực hiện các trách nhiệm khác theo Luật này và pháp luật liên quan'; không có nghĩa vụ cụ thể."
+    },
+    {
+      "legalRuleId": "src-f26fba5a3ea3bde91267ae65aae1ff0b8ffac4377333ce03451143ed89eeb1a6",
+      "source": {
+        "provisionLocator": "art-38::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-38::cl-4",
+            "normalizedContentSha256": "09906eaa41a0c22f2e24961d993ae7b33f933342f9ba721ca9ab3d06d2024ea5"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giao Chính phủ quy định chi tiết khoản 2 và khoản 3 Điều 38; là thẩm quyền ban hành văn bản, không đặt nghĩa vụ trực tiếp."
+    },
+    {
+      "legalRuleId": "src-f2c7d9e6b85f609dbf37e8bd5fbd55b9693a34fd34faf9ab1ca8c0778660f0b7",
+      "source": {
+        "provisionLocator": "art-35",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-35",
+            "normalizedContentSha256": "93e9e5bba7639916aacc29067ae9ce2235b1137fdbcf734f25d0cafdc1e7079f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Tiêu đề và quy định việc kiểm tra hoạt động bảo vệ dữ liệu cá nhân của cơ quan nhà nước; là thẩm quyền kiểm tra, không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-f2ff05554f83a04d13dd788ff53a64d8ded5869615d3cfa2e9eb3accc988d723",
+      "source": {
+        "provisionLocator": "art-8::cl-6",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-8::cl-6",
+            "normalizedContentSha256": "9681b0982999ba9dca103794f55ec7bb139f1dc5c21a04a6884e85401f316f5b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định mức phạt tiền tối đa đối với tổ chức và cá nhân; là chế tài, không đặt nghĩa vụ kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-f44883605914b5867ea4694086f4a6ab176b8d4558ad7eaf461d33cdc40b5d48",
+      "source": {
+        "provisionLocator": "art-22::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-22::cl-2::pt-c",
+            "normalizedContentSha256": "9e41502e085288c275685f7368e30cfd651e0be20ae7e8aa4eb80368aed18cd1"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ cập nhật ngay hồ sơ đánh giá tác động đã đăng ký khi phát sinh hoặc thay đổi ngành nghề, dịch vụ kinh doanh; thay đổi kinh doanh và việc cập nhật hồ sơ đã nộp cơ quan nhà nước nằm ngoài repository."
+    },
+    {
+      "legalRuleId": "src-f469f622838adf9565815246beb943f4fcdbeccc8b267764dc93788fafb6099d",
+      "source": {
+        "provisionLocator": "art-37::cl-1::pt-g",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-37::cl-1::pt-g",
+            "normalizedContentSha256": "65d0672b9488c04823d96887e01ce351c75aa860b33e766331667ebee54a079b"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Trách nhiệm bồi thường thiệt hại của bên kiểm soát trước chủ thể dữ liệu; là trách nhiệm pháp lý, repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-f600f2081f31a0ebd65ec26cdfa160290deefae9ba4f0b467702527a8b596e0a",
+      "source": {
+        "provisionLocator": "art-19::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-19::cl-1::pt-b",
+            "normalizedContentSha256": "aa7f344e4155f3d49b8d9868b48ee6383f6fe4dca45dfb6c7c0687b708bedbec"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Trường hợp xử lý dữ liệu không cần đồng ý để giải quyết khẩn cấp, an ninh quốc gia, phòng chống tội phạm; là căn cứ cho phép gắn với mục đích nhà nước, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-f831d5857ced699b2b09084e52152745e5044e519d166fd7dadc6ee654b3b50e",
+      "source": {
+        "provisionLocator": "art-5::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-5::cl-1",
+            "normalizedContentSha256": "8c3d2395904537708e61171f59b8c56d8fdb7c1b3d0d154e2561ead6e54997cf"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định phạm vi áp dụng Luật đối với hoạt động bảo vệ dữ liệu cá nhân trên lãnh thổ Việt Nam; không đặt nghĩa vụ cụ thể."
+    },
+    {
+      "legalRuleId": "src-fbd866ca2d152d134031d452f302b637f01b5a0e48b85565986cbaf08f74759c",
+      "source": {
+        "provisionLocator": "art-20::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-20::cl-3",
+            "normalizedContentSha256": "36843410076442480219a3f0560efee01f841c017e206e7b66392c65c30d9786"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định tần suất thực hiện đánh giá tác động chuyển dữ liệu xuyên biên giới (01 lần, cập nhật theo Điều 22); nghĩa vụ lập hồ sơ đã được ghi ở khoản 2 Điều 20, mục này chỉ là quy tắc thời điểm, tránh trùng lặp."
+    },
+    {
+      "legalRuleId": "src-fe1dfafdc9c31c8cc7acbe71484fe541449d2ac20483a3cc20e5afde5e2560f0",
+      "source": {
+        "provisionLocator": "art-2::cl-7",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-2::cl-7",
+            "normalizedContentSha256": "8d7b4ef701f5414221a1ad0a557645ed19faba7c309166e5a82e146948a68add"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa bên kiểm soát dữ liệu cá nhân; chỉ làm ngữ cảnh xác định vai trò pháp lý."
+    },
+    {
+      "legalRuleId": "src-e599ec416fa28064e0d9290ef68fb4ba76ba2139beb9870c4e8b7cfa83796227",
+      "source": {
+        "provisionLocator": "art-21::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-21::cl-1",
+            "normalizedContentSha256": "1ed3cceac5151fddf886f8d979f65e0cbd5ec7705edb9d41656db01ff898d0d3"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ chỉ chứng minh được bằng hồ sơ, tài liệu, quy trình của tổ chức hoặc hành vi ngoài hệ thống; mã nguồn, cấu hình và test trong repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-f80377fe0446543db8172e15d73f86e59eb1ab22d1e07bfa823931b5fc493843",
+      "source": {
+        "provisionLocator": "art-21::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-21::cl-3",
+            "normalizedContentSha256": "3e2e2615ed471daa6ab1567788d4c8671264ddc1a2bc7671a8caa2f1f9d3a04a"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ chỉ chứng minh được bằng hồ sơ, tài liệu, quy trình của tổ chức hoặc hành vi ngoài hệ thống; mã nguồn, cấu hình và test trong repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-f58b3a1d36f6737c21603ce5983011c1fa4d2e8c9ec4dd4b94f7517425642dc7",
+      "source": {
+        "provisionLocator": "art-20::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-20::cl-2",
+            "normalizedContentSha256": "2171a9a8ffe5599ab6fab6a023c72c8c017fe4204c11200e908154552e6db7e3"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới là hồ sơ pháp lý nộp cho cơ quan chuyên trách; repository không chứng minh được việc lập hồ sơ, chỉ có tài liệu."
+    },
+    {
+      "legalRuleId": "src-e3c94b5ef7d3f342a54437e53ce06f251fb32c497f5d1e60fc130ad649f302bd",
+      "source": {
+        "provisionLocator": "art-14::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-14::cl-1::pt-c",
+            "normalizedContentSha256": "a1d7fb96328aee5af2760e87fa456838adafd7d07b24c345da5b511987075f86"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Trường hợp phải xóa, hủy dữ liệu khi hết thời hạn lưu trữ 'theo quy định của pháp luật'; thời hạn cụ thể do luật chuyên ngành quy định và không có trong căn cứ đã pin nên không xác định được ngưỡng kiểm tra được."
+    },
+    {
+      "legalRuleId": "src-eafb15065c534192f8e714643e9b46dfe0e0a2b6b451808daeeb5885640a1a84",
+      "source": {
+        "provisionLocator": "art-7::cl-6",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-7::cl-6",
+            "normalizedContentSha256": "2db40a38d7fdd4859e7952bb180a53d2b709c4db136f0d8246494b9d9df72d6e"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Hành vi mua, bán dữ liệu là giao dịch thương mại diễn ra ngoài hệ thống; repository chỉ có thể cho thấy không có tích hợp xuất dữ liệu, không chứng minh được việc không bán hay có đối giá."
+    },
+    {
+      "legalRuleId": "src-f3dbbb8608955f426570dadbbb4df9a0833bfe9b9b387c6e6242469799962d07",
+      "source": {
+        "provisionLocator": "art-27::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-971-972-91-2025-qh15",
+            "locator": "art-27::cl-1::pt-d",
+            "normalizedContentSha256": "28fb1da908866f1cb1055dad37b0cfbda0c0769e7d0f48b5f9316b108ff7e0ca"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Thông báo cho chủ thể khi xảy ra sự cố lộ, mất dữ liệu tài chính là hành động tổ chức khi có sự cố, dựa trên quy trình ứng phó; repository chỉ có mẫu thư hoặc tài liệu. Áp dụng hẹp cho lĩnh vực tài chính, ngân hàng."
+    }
+  ]
+}
