@@ -61,17 +61,20 @@ def _oracle(case, first_file, is_resume, confirmed_fact_ids):
                       lambda _, c=criterion, a=start, b=end: {"path": c.path, "start_line": a, "end_line": b}))
     steps.append(("record_search_coverage",
                   lambda _: {"inspected_entry_points": ["src/app.py:1-12"], "known_gaps": []}))
-    for rule in case.rule_definitions:
+    for index, rule in enumerate(case.rule_definitions):
         failing = rule.rule_id in FAILING
 
-        def decide(messages, rule=rule, failing=failing):
+        def decide(messages, rule=rule, failing=failing, index=index):
             refs = _evidence(messages)
+            # The ordered fixture cites one source span for each criterion.
+            source_refs = _evidence([msg for msg in messages if getattr(msg, "name", None) == "cite_repository_source"])
             return {
                 "assessment_rule_id": rule.rule_id, "applicability": "APPLICABLE",
                 "rationale": "Verified in pinned repository source.",
                 "legal_context_ids": [rule.legal_requirement_id], "references": refs,
                 "criteria": [{"criterion_id": "C-1", "outcome": "NOT_MET" if failing else "MET",
-                              "rationale": "Observed.", "references": refs}],
+                              "rationale": "Observed.", "references": refs,
+                              **({"observed_violation_evidence_id": source_refs[index]["id"]} if failing else {})}],
                 "compliance": "NON_COMPLIANT" if failing else "COMPLIANT",
             }
 
