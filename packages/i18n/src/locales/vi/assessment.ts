@@ -284,6 +284,12 @@ export const viAssessment: AssessmentMessages = {
         MANUAL_CODE_REASSESSMENT: "Mã nguồn mới, cùng phiên bản pháp lý",
         MANUAL_LEGAL_REASSESSMENT: "Cùng mã nguồn, phiên bản pháp lý mới",
         MANUAL_CODE_AND_LEGAL_REASSESSMENT: "Mã nguồn mới và phiên bản pháp lý mới",
+        MONITORED_CODE_REASSESSMENT:
+          "Giám sát phát hiện mã nguồn mới, cùng phiên bản pháp lý",
+        MONITORED_LEGAL_REASSESSMENT:
+          "Giám sát phát hiện phiên bản pháp lý mới, cùng mã nguồn",
+        MONITORED_CODE_AND_LEGAL_REASSESSMENT:
+          "Giám sát phát hiện mã nguồn mới và phiên bản pháp lý mới",
       },
     },
     result: {

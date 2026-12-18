@@ -472,6 +472,7 @@ model Assessment {
   reassessmentsAsBase    AssessmentReassessment[]  @relation("ReassessmentBase")
   reassessmentAsTarget   AssessmentReassessment?   @relation("ReassessmentTarget")
   reassessmentPlans      ReassessmentPlan[]
+  complianceMonitors     ComplianceMonitor[]
 
   @@unique([id, ownerId])
   @@index([ownerId])
@@ -2662,6 +2663,9 @@ enum ReassessmentTriggerType {
   MANUAL_CODE_REASSESSMENT
   MANUAL_LEGAL_REASSESSMENT
   MANUAL_CODE_AND_LEGAL_REASSESSMENT
+  MONITORED_CODE_REASSESSMENT
+  MONITORED_LEGAL_REASSESSMENT
+  MONITORED_CODE_AND_LEGAL_REASSESSMENT
 }
 
 enum ReassessmentExecutionMode {
@@ -3875,4 +3879,179 @@ model CodeImpactAnalysis {
   completedAt        DateTime?                @db.Timestamptz(3)
 
   @@unique([ownerId, repositoryKey, baseCommit, targetCommit, changeSetDigest], map: "CodeImpactAnalysis_range_key")
+}
+
+enum ComplianceExecutionPolicy {
+  NOTIFY_ONLY
+  REQUIRE_APPROVAL
+  AUTO_REASSESS
+}
+
+enum ComplianceFreshnessStatus {
+  CURRENT
+  CODE_OUTDATED
+  LAW_OUTDATED
+  CONTEXT_EXPIRED
+  REVIEW_REQUIRED
+  REASSESSMENT_RUNNING
+  MONITORING_UNAVAILABLE
+}
+
+enum ComplianceChangeEventKind {
+  REPOSITORY_VERSION_CHANGED
+  LEGAL_RULE_SET_ACTIVATED
+  LEGAL_EFFECT_BECAME_APPLICABLE
+  BUSINESS_FACT_EXPIRED
+  COMPLIANCE_REASSESSMENT_REQUESTED
+}
+
+enum ComplianceChangeEventState {
+  COALESCING
+  READY
+  PLANNED
+  AWAITING_APPROVAL
+  EXECUTING
+  COMPLETED
+  DISMISSED
+  SUPERSEDED
+  FAILED
+}
+
+enum ComplianceMonitorPauseReason {
+  USER
+  REPOSITORY_ACCESS_LOST
+  BRANCH_DELETED
+  BUDGET_EXHAUSTED
+  CIRCUIT_OPEN
+  BASELINE_INELIGIBLE
+}
+
+enum ComplianceMonitorRepositoryState {
+  ACTIVE
+  PAUSED
+  ACCESS_LOST
+  BRANCH_DELETED
+}
+
+enum ComplianceMonitorRunStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum GithubWebhookDeliveryOutcome {
+  ACCEPTED
+  DUPLICATE
+  IGNORED
+}
+
+/// Continuous-compliance subscription on one finished baseline assessment. It only observes (branch heads, new legal
+/// versions) and proposes reassessments; it never changes the baseline, its decisions or its report. `CURRENT` means
+/// "no material change observed within the monitored scope", never "compliant".
+model ComplianceMonitor {
+  id                      String                        @id @default(uuid()) @db.Uuid
+  ownerId                 String
+  baselineAssessmentId    String
+  executionPolicy         ComplianceExecutionPolicy     @default(NOTIFY_ONLY)
+  enabled                 Boolean                       @default(true)
+  monitorGitChanges       Boolean                       @default(true)
+  monitorLegalChanges     Boolean                       @default(true)
+  /// zod `budgetPolicySchema`: monthly credit cap and per-monitor concurrency; required for AUTO_REASSESS.
+  budgetPolicy            Json?
+  /// zod `legalScopePolicySchema`.
+  legalScopePolicy        Json
+  /// Set server-side from an explicit customer opt-in; never client-supplied.
+  autoReassessConsentedAt DateTime?                     @db.Timestamptz(3)
+  pausedReason            ComplianceMonitorPauseReason?
+  freshnessStatus         ComplianceFreshnessStatus     @default(CURRENT)
+  freshnessReasons        Json                          @default("[]")
+  freshnessEvaluatedAt    DateTime                      @default(now()) @db.Timestamptz(3)
+  nextLegalCheckAt        DateTime                      @default(now()) @db.Timestamptz(3)
+  consecutiveFailures     Int                           @default(0)
+  createdAt               DateTime                      @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime                      @updatedAt @db.Timestamptz(3)
+  baselineAssessment      Assessment                    @relation(fields: [baselineAssessmentId, ownerId], references: [id, ownerId], onDelete: Cascade, onUpdate: Restrict)
+  repositories            ComplianceMonitorRepository[]
+  events                  ComplianceChangeEvent[]
+  runs                    ComplianceMonitorRun[]
+
+  @@unique([ownerId, baselineAssessmentId])
+  // Lets children prove they belong to the monitor's owner (composite FK).
+  @@unique([id, ownerId])
+  @@index([ownerId, updatedAt(sort: Desc), id])
+  @@index([enabled, nextLegalCheckAt])
+}
+
+/// One monitored repository of a monitor, taken from the baseline's pinned repositories. The branch is explicit (the
+/// baseline snapshot's branch or the caller's choice), never the repository default branch.
+model ComplianceMonitorRepository {
+  monitorId          String                           @db.Uuid
+  repositoryKey      String
+  connectionId       String
+  repositoryFullName String
+  branch             String
+  baselineCommit     String
+  lastObservedCommit String?
+  lastObservedAt     DateTime?                        @db.Timestamptz(3)
+  state              ComplianceMonitorRepositoryState @default(ACTIVE)
+  nextCheckAt        DateTime                         @default(now()) @db.Timestamptz(3)
+  monitor            ComplianceMonitor                @relation(fields: [monitorId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([monitorId, repositoryKey])
+  @@index([state, nextCheckAt])
+}
+
+/// One observed change (or burst of changes) awaiting a plan, approval or outcome. A monitor has at most one open event
+/// per kind (partial unique index in the migration) and each observation has a stable dedupe key.
+model ComplianceChangeEvent {
+  id             String                     @id @default(uuid()) @db.Uuid
+  monitorId      String                     @db.Uuid
+  ownerId        String
+  kind           ComplianceChangeEventKind
+  state          ComplianceChangeEventState
+  dedupeKey      String
+  /// Commit pairs, rule-set pair or document references.
+  payload        Json
+  /// Advisory plan summary (candidates, never a guarantee).
+  planSummary    Json?
+  reassessmentId String?                    @db.Uuid
+  settleAt       DateTime?                  @db.Timestamptz(3)
+  createdAt      DateTime                   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime                   @updatedAt @db.Timestamptz(3)
+  monitor        ComplianceMonitor          @relation(fields: [monitorId, ownerId], references: [id, ownerId], onDelete: Cascade, onUpdate: Restrict)
+  runs           ComplianceMonitorRun[]
+
+  @@unique([monitorId, dedupeKey])
+  @@index([monitorId, state])
+  @@index([ownerId, createdAt(sort: Desc), id])
+  @@index([state, settleAt])
+}
+
+/// A reassessment a monitor started; the ledger behind the monthly budget and per-monitor concurrency.
+model ComplianceMonitorRun {
+  id               String                     @id @default(uuid()) @db.Uuid
+  monitorId        String                     @db.Uuid
+  changeEventId    String                     @db.Uuid
+  reassessmentId   String?                    @db.Uuid
+  estimatedCredits Int
+  status           ComplianceMonitorRunStatus @default(RUNNING)
+  startedAt        DateTime                   @default(now()) @db.Timestamptz(3)
+  completedAt      DateTime?                  @db.Timestamptz(3)
+  monitor          ComplianceMonitor          @relation(fields: [monitorId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  changeEvent      ComplianceChangeEvent      @relation(fields: [changeEventId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([monitorId, status])
+  @@index([monitorId, startedAt])
+}
+
+/// Single-use GitHub delivery ids (replay protection for the hint-only webhook ingress).
+model GithubWebhookDelivery {
+  deliveryId   String                       @id
+  connectionId String?
+  event        String
+  receivedAt   DateTime                     @default(now()) @db.Timestamptz(3)
+  outcome      GithubWebhookDeliveryOutcome
+
+  @@index([receivedAt])
 }

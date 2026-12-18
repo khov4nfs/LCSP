@@ -2,6 +2,7 @@ export * from "./audit/index.ts";
 export * from "./billing/index.ts";
 export * from "./assessment/index.ts";
 export * from "./auth/index.ts";
+export * from "./compliance-monitoring/index.ts";
 export * from "./evidence/index.ts";
 export * from "./github-integration/index.ts";
 export * from "./legal-discovery/index.ts";

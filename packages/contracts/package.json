@@ -24,6 +24,7 @@
     "./github-integration/statuses": "./src/github-integration/statuses.ts",
     "./github-integration/types": "./src/github-integration/types.ts",
     "./github-integration/events": "./src/github-integration/events.ts",
+    "./compliance-monitoring": "./src/compliance-monitoring/index.ts",
     "./compliance-rule-set": "./src/compliance-rule-set/index.ts",
     "./legal-discovery": "./src/legal-discovery/index.ts",
     "./legal-source": "./src/legal-source/index.ts",

@@ -17,11 +17,42 @@ import {
 import {
   CODE_RULE_VERDICTS,
   REASSESSMENT_RULE_ACTIONS,
+  REASSESSMENT_TRIGGER_TYPES,
   SHADOW_OUTCOMES,
   type CodeRuleVerdict,
   type ReassessmentRuleAction,
+  type ReassessmentTriggerType,
   type ShadowOutcome,
 } from "@lcsp/contracts/assessment-domain";
+import {
+  COMPLIANCE_CHANGE_EVENT_KINDS,
+  COMPLIANCE_CHANGE_EVENT_STATES,
+  COMPLIANCE_EXECUTION_POLICIES,
+  COMPLIANCE_FRESHNESS_STATUSES,
+  COMPLIANCE_MONITOR_PAUSE_REASONS,
+  COMPLIANCE_MONITOR_REPOSITORY_STATES,
+  COMPLIANCE_MONITOR_RUN_STATUSES,
+  GITHUB_WEBHOOK_DELIVERY_OUTCOMES,
+  type ComplianceChangeEventKind,
+  type ComplianceChangeEventState,
+  type ComplianceExecutionPolicy,
+  type ComplianceFreshnessStatus,
+  type ComplianceMonitorPauseReason,
+  type ComplianceMonitorRepositoryState,
+  type ComplianceMonitorRunStatus,
+  type GithubWebhookDeliveryOutcome,
+} from "@lcsp/contracts/compliance-monitoring";
+import {
+  ComplianceChangeEventKind as PrismaComplianceChangeEventKind,
+  ComplianceChangeEventState as PrismaComplianceChangeEventState,
+  ComplianceExecutionPolicy as PrismaComplianceExecutionPolicy,
+  ComplianceFreshnessStatus as PrismaComplianceFreshnessStatus,
+  ComplianceMonitorPauseReason as PrismaComplianceMonitorPauseReason,
+  ComplianceMonitorRepositoryState as PrismaComplianceMonitorRepositoryState,
+  ComplianceMonitorRunStatus as PrismaComplianceMonitorRunStatus,
+  GithubWebhookDeliveryOutcome as PrismaGithubWebhookDeliveryOutcome,
+  ReassessmentTriggerType as PrismaReassessmentTriggerType,
+} from "@prisma/client";
 import {
   CodeRuleVerdict as PrismaCodeRuleVerdict,
   ReassessmentRuleAction as PrismaReassessmentRuleAction,
@@ -1501,3 +1532,178 @@ export function fromPrismaShadowOutcome(
     "Unsupported Prisma shadow outcome",
   );
 }
+
+/**
+ * Builds the two-way mapper of a Prisma enum that mirrors a contract value set one-to-one (same SCREAMING_SNAKE_CASE
+ * values). Fails at module load when the two sets differ, so a value added to only one side cannot ship silently.
+ */
+function mirroredEnumMappers<C extends string, P extends string>(
+  label: string,
+  contractValues: Readonly<Record<string, C>>,
+  prismaValues: Readonly<Record<string, P>>,
+): {
+  toPrisma: (value: C) => P;
+  fromPrisma: (value: P) => C;
+} {
+  const contractSet = new Set<string>(Object.values(contractValues));
+  const prismaSet = new Set<string>(Object.values(prismaValues));
+  for (const value of contractSet) {
+    if (!prismaSet.has(value)) {
+      throw new Error(`${label}: Prisma enum lacks ${value}`);
+    }
+  }
+  for (const value of prismaSet) {
+    if (!contractSet.has(value)) {
+      throw new Error(`${label}: contract value set lacks ${value}`);
+    }
+  }
+  return {
+    toPrisma: (value) =>
+      mapEnumValue(
+        Object.fromEntries(prismaSet.entries()) as Record<string, P>,
+        value,
+        `Unsupported ${label}`,
+      ),
+    fromPrisma: (value) =>
+      mapEnumValue(
+        Object.fromEntries(contractSet.entries()) as Record<string, C>,
+        value,
+        `Unsupported Prisma ${label}`,
+      ),
+  };
+}
+
+const COMPLIANCE_EXECUTION_POLICY_MAPPERS = mirroredEnumMappers<
+  ComplianceExecutionPolicy,
+  PrismaComplianceExecutionPolicy
+>(
+  "compliance execution policy",
+  COMPLIANCE_EXECUTION_POLICIES,
+  PrismaComplianceExecutionPolicy,
+);
+/** Maps a monitor execution policy from `@lcsp/contracts/compliance-monitoring` to Prisma. */
+export const toPrismaComplianceExecutionPolicy =
+  COMPLIANCE_EXECUTION_POLICY_MAPPERS.toPrisma;
+/** Maps a monitor execution policy from Prisma to `@lcsp/contracts/compliance-monitoring`. */
+export const fromPrismaComplianceExecutionPolicy =
+  COMPLIANCE_EXECUTION_POLICY_MAPPERS.fromPrisma;
+
+const COMPLIANCE_FRESHNESS_STATUS_MAPPERS = mirroredEnumMappers<
+  ComplianceFreshnessStatus,
+  PrismaComplianceFreshnessStatus
+>(
+  "compliance freshness status",
+  COMPLIANCE_FRESHNESS_STATUSES,
+  PrismaComplianceFreshnessStatus,
+);
+/** Maps a monitor freshness status from `@lcsp/contracts/compliance-monitoring` to Prisma. */
+export const toPrismaComplianceFreshnessStatus =
+  COMPLIANCE_FRESHNESS_STATUS_MAPPERS.toPrisma;
+/** Maps a monitor freshness status from Prisma to `@lcsp/contracts/compliance-monitoring`. */
+export const fromPrismaComplianceFreshnessStatus =
+  COMPLIANCE_FRESHNESS_STATUS_MAPPERS.fromPrisma;
+
+const COMPLIANCE_CHANGE_EVENT_KIND_MAPPERS = mirroredEnumMappers<
+  ComplianceChangeEventKind,
+  PrismaComplianceChangeEventKind
+>(
+  "compliance change event kind",
+  COMPLIANCE_CHANGE_EVENT_KINDS,
+  PrismaComplianceChangeEventKind,
+);
+/** Maps a change event kind from `@lcsp/contracts/compliance-monitoring` to Prisma. */
+export const toPrismaComplianceChangeEventKind =
+  COMPLIANCE_CHANGE_EVENT_KIND_MAPPERS.toPrisma;
+/** Maps a change event kind from Prisma to `@lcsp/contracts/compliance-monitoring`. */
+export const fromPrismaComplianceChangeEventKind =
+  COMPLIANCE_CHANGE_EVENT_KIND_MAPPERS.fromPrisma;
+
+const COMPLIANCE_CHANGE_EVENT_STATE_MAPPERS = mirroredEnumMappers<
+  ComplianceChangeEventState,
+  PrismaComplianceChangeEventState
+>(
+  "compliance change event state",
+  COMPLIANCE_CHANGE_EVENT_STATES,
+  PrismaComplianceChangeEventState,
+);
+/** Maps a change event state from `@lcsp/contracts/compliance-monitoring` to Prisma. */
+export const toPrismaComplianceChangeEventState =
+  COMPLIANCE_CHANGE_EVENT_STATE_MAPPERS.toPrisma;
+/** Maps a change event state from Prisma to `@lcsp/contracts/compliance-monitoring`. */
+export const fromPrismaComplianceChangeEventState =
+  COMPLIANCE_CHANGE_EVENT_STATE_MAPPERS.fromPrisma;
+
+const COMPLIANCE_MONITOR_PAUSE_REASON_MAPPERS = mirroredEnumMappers<
+  ComplianceMonitorPauseReason,
+  PrismaComplianceMonitorPauseReason
+>(
+  "compliance monitor pause reason",
+  COMPLIANCE_MONITOR_PAUSE_REASONS,
+  PrismaComplianceMonitorPauseReason,
+);
+/** Maps a monitor pause reason from `@lcsp/contracts/compliance-monitoring` to Prisma. */
+export const toPrismaComplianceMonitorPauseReason =
+  COMPLIANCE_MONITOR_PAUSE_REASON_MAPPERS.toPrisma;
+/** Maps a monitor pause reason from Prisma to `@lcsp/contracts/compliance-monitoring`. */
+export const fromPrismaComplianceMonitorPauseReason =
+  COMPLIANCE_MONITOR_PAUSE_REASON_MAPPERS.fromPrisma;
+
+const COMPLIANCE_MONITOR_REPOSITORY_STATE_MAPPERS = mirroredEnumMappers<
+  ComplianceMonitorRepositoryState,
+  PrismaComplianceMonitorRepositoryState
+>(
+  "compliance monitor repository state",
+  COMPLIANCE_MONITOR_REPOSITORY_STATES,
+  PrismaComplianceMonitorRepositoryState,
+);
+/** Maps a monitored repository state from `@lcsp/contracts/compliance-monitoring` to Prisma. */
+export const toPrismaComplianceMonitorRepositoryState =
+  COMPLIANCE_MONITOR_REPOSITORY_STATE_MAPPERS.toPrisma;
+/** Maps a monitored repository state from Prisma to `@lcsp/contracts/compliance-monitoring`. */
+export const fromPrismaComplianceMonitorRepositoryState =
+  COMPLIANCE_MONITOR_REPOSITORY_STATE_MAPPERS.fromPrisma;
+
+const COMPLIANCE_MONITOR_RUN_STATUS_MAPPERS = mirroredEnumMappers<
+  ComplianceMonitorRunStatus,
+  PrismaComplianceMonitorRunStatus
+>(
+  "compliance monitor run status",
+  COMPLIANCE_MONITOR_RUN_STATUSES,
+  PrismaComplianceMonitorRunStatus,
+);
+/** Maps a monitor run status from `@lcsp/contracts/compliance-monitoring` to Prisma. */
+export const toPrismaComplianceMonitorRunStatus =
+  COMPLIANCE_MONITOR_RUN_STATUS_MAPPERS.toPrisma;
+/** Maps a monitor run status from Prisma to `@lcsp/contracts/compliance-monitoring`. */
+export const fromPrismaComplianceMonitorRunStatus =
+  COMPLIANCE_MONITOR_RUN_STATUS_MAPPERS.fromPrisma;
+
+const GITHUB_WEBHOOK_DELIVERY_OUTCOME_MAPPERS = mirroredEnumMappers<
+  GithubWebhookDeliveryOutcome,
+  PrismaGithubWebhookDeliveryOutcome
+>(
+  "github webhook delivery outcome",
+  GITHUB_WEBHOOK_DELIVERY_OUTCOMES,
+  PrismaGithubWebhookDeliveryOutcome,
+);
+/** Maps a webhook delivery outcome from `@lcsp/contracts/compliance-monitoring` to Prisma. */
+export const toPrismaGithubWebhookDeliveryOutcome =
+  GITHUB_WEBHOOK_DELIVERY_OUTCOME_MAPPERS.toPrisma;
+/** Maps a webhook delivery outcome from Prisma to `@lcsp/contracts/compliance-monitoring`. */
+export const fromPrismaGithubWebhookDeliveryOutcome =
+  GITHUB_WEBHOOK_DELIVERY_OUTCOME_MAPPERS.fromPrisma;
+
+const REASSESSMENT_TRIGGER_TYPE_MAPPERS = mirroredEnumMappers<
+  ReassessmentTriggerType,
+  PrismaReassessmentTriggerType
+>(
+  "reassessment trigger type",
+  REASSESSMENT_TRIGGER_TYPES,
+  PrismaReassessmentTriggerType,
+);
+/** Maps a reassessment trigger (manual or monitored) from `@lcsp/contracts/assessment-domain` to Prisma. */
+export const toPrismaReassessmentTriggerType =
+  REASSESSMENT_TRIGGER_TYPE_MAPPERS.toPrisma;
+/** Maps a reassessment trigger (manual or monitored) from Prisma to `@lcsp/contracts/assessment-domain`. */
+export const fromPrismaReassessmentTriggerType =
+  REASSESSMENT_TRIGGER_TYPE_MAPPERS.fromPrisma;
