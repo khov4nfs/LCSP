@@ -850,15 +850,16 @@ export class AssessmentRuleAuditService {
         });
       }
       if (body.forceFresh) {
-        // Root reads coverage to decide whether to investigate. Reopen the rule
-        // atomically with dispatch while retaining its decision ID and revision.
+        // PostgreSQL only allows RESOLVED -> INVALIDATED. Root's existing
+        // investigation flow advances INVALIDATED -> INVESTIGATING before
+        // accepting a replacement; retain the previous decision and revision.
         await tx.assessmentDecisionCoverage.updateMany({
           where: {
             assessmentId,
             assessmentRuleId: chosen[0].assessmentRuleId,
             resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
           },
-          data: { resolutionState: DECISION_RESOLUTION_STATES.PENDING },
+          data: { resolutionState: DECISION_RESOLUTION_STATES.INVALIDATED },
         });
       }
       const reusable = new Map(

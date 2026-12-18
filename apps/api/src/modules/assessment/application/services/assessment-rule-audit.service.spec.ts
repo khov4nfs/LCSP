@@ -851,7 +851,7 @@ it.each([false, true])(
           assessmentRuleId: "Rule-3",
           resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
         },
-        data: { resolutionState: DECISION_RESOLUTION_STATES.PENDING },
+        data: { resolutionState: DECISION_RESOLUTION_STATES.INVALIDATED },
       });
     }
     expect(f.enqueued).toHaveBeenCalledTimes(1);
