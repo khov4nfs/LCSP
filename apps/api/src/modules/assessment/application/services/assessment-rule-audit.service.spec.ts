@@ -22,7 +22,7 @@ import {
   ruleAuditExportSchema,
   type SubmitRuleAudit,
 } from "@lcsp/contracts/assessment-domain";
-import { BILLING_ERROR_CODES } from "@lcsp/contracts/billing";
+import { ADMISSION_STATES, BILLING_ERROR_CODES } from "@lcsp/contracts/billing";
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import type { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import type { AssessmentCaseSupport } from "../../infrastructure/persistence/assessment-case-support.service.js";
@@ -143,6 +143,16 @@ function submitFixture(manifests?: LegalDependencyManifestService) {
         role: "CUSTOMER",
         accessStatus: "ACTIVE",
       }),
+    },
+    assessmentRuntimeTurn: {
+      findFirst: jest
+        .fn<(input: unknown) => Promise<unknown>>()
+        .mockResolvedValue(null),
+    },
+    billableInvocationAdmission: {
+      findFirst: jest
+        .fn<(input: unknown) => Promise<unknown>>()
+        .mockResolvedValue(null),
     },
     billingWallet: {
       findUnique: jest.fn<() => Promise<unknown>>().mockResolvedValue({
@@ -970,13 +980,48 @@ it("retries a failed frozen request once without clearing its execution checkpoi
     repositorySnapshotId: SNAPSHOT,
     repositoryCommit: COMMIT,
   });
+  const checkpointId = randomUUID();
   f.tx.assessmentRuntime.findUniqueOrThrow.mockResolvedValue({
     leaseToken: null,
     executionState: AGENT_EXECUTION_STATES.FAILED,
     currentAuditRequestId: REQUEST,
-    checkpointId: randomUUID(),
+    checkpointId,
+    currentExecutionId: REQUEST,
   });
 
+  const admission = f.tx.billableInvocationAdmission.findFirst;
+  admission.mockResolvedValueOnce({ id: randomUUID() });
+  await expect(
+    f.service.retry(ASSESSMENT, OWNER, randomUUID(), REQUEST, key),
+  ).rejects.toMatchObject({ status: 409 });
+  expect(admission).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        assessmentId: ASSESSMENT,
+        runId: REQUEST,
+        OR: expect.arrayContaining([
+          {
+            state: {
+              in: expect.arrayContaining([ADMISSION_STATES.OUTCOME_UNKNOWN]),
+            },
+          },
+        ]),
+      }),
+    }),
+  );
+  expect(f.tx.assessmentRuleAuditRequest.update).not.toHaveBeenCalled();
+  expect(f.enqueued).not.toHaveBeenCalled();
+
+  // Once finance clears the invocation, a missing turn binding still blocks dispatch.
+  const reconciled = { id: randomUUID() };
+  admission.mockResolvedValueOnce(null).mockResolvedValueOnce(reconciled);
+  await expect(
+    f.service.retry(ASSESSMENT, OWNER, randomUUID(), REQUEST, key),
+  ).rejects.toMatchObject({ status: 409 });
+  expect(f.enqueued).not.toHaveBeenCalled();
+
+  admission.mockResolvedValueOnce(null).mockResolvedValueOnce(reconciled);
+  f.tx.assessmentRuntimeTurn.findFirst.mockResolvedValueOnce({ id: REQUEST });
   await f.service.retry(ASSESSMENT, OWNER, randomUUID(), REQUEST, key);
 
   expect(f.tx.assessmentRuleAuditRequest.update).toHaveBeenCalledTimes(1);
