@@ -1,9 +1,55 @@
 """Value-only detectors used by the native model PII middleware."""
+import json
 import re
 
-from langchain.agents.middleware.pii import PIIMatch
+from langchain.agents.middleware.pii import PIIMatch, detect_email
 
 from middleware.redaction import GENERIC_ASSIGNMENT_PATTERN
+
+# Match complete JSON escape tokens, including escaped backslashes, so detection
+# can read the decoded text while returning offsets into the original envelope.
+_JSON_ESCAPE = re.compile(r'\\(?:["\\/bfnrt]|u[0-9A-Fa-f]{4})')
+
+
+def detect_emails_preserving_json(text: str) -> list[PIIMatch]:
+    """Business purpose: Redact email addresses without corrupting source evidence envelopes.
+
+    Business rules:
+    - Use the native email detector on plain text and logical JSON characters.
+    - A redaction targeting an encoded character must replace the entire JSON escape.
+    Execution flow:
+    1. Identify valid JSON with escapes and map decoded character positions to serialized offsets.
+    2. Detect addresses on the decoded view and return spans against the original text.
+    Failure cases:
+    - Non-JSON text uses the native detector without JSON interpretation.
+    Side effects:
+    - Pure span detection, with no change to evidence or checkpoint metadata.
+    """
+    if "\\" not in text or not text.lstrip().startswith(("{", "[", '"')):
+        return detect_email(text)
+    try:
+        json.loads(text)
+    except ValueError:
+        return detect_email(text)
+
+    # A serialized newline before a decorator looks like an email local part.
+    # Decode complete escapes for detection and map matches back without splitting an escape.
+    parts: list[str] = []
+    offsets: list[int] = []
+    cursor = 0
+    for escape in _JSON_ESCAPE.finditer(text):
+        parts.extend((text[cursor : escape.start()], json.loads(f'"{escape.group()}"')))
+        offsets.extend(range(cursor, escape.start() + 1))
+        cursor = escape.end()
+    parts.append(text[cursor:])
+    offsets.extend(range(cursor, len(text) + 1))
+
+    matches = detect_email("".join(parts))
+    for match in matches:
+        match["start"], match["end"] = offsets[match["start"]], offsets[match["end"]]
+        match["value"] = text[match["start"] : match["end"]]
+    return matches
+
 
 # Require a country prefix in unlabelled prose; local numbers need an explicit phone field.
 _INTERNATIONAL_PHONE = re.compile(r"(?<![\w])\+[1-9](?:[ ()-]*[0-9]){7,14}(?![ ()-]*[0-9])")
