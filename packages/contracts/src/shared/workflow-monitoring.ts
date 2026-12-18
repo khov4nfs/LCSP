@@ -39,6 +39,12 @@ export const WORKFLOW_FAILURE_REASONS = {
   taskCancelled: "TASK_CANCELLED",
   unexpectedError: "UNEXPECTED_ERROR",
 } as const;
+// Delegation metadata is restricted to the two native researcher names.
+export const WORKFLOW_DELEGATE_KINDS = {
+  repository: "repository-researcher",
+  tree: "tree-researcher",
+} as const;
+
 export const workflowNodeSchema = z.strictObject({
   id: z.uuid(),
   rootId: z.uuid(),
@@ -57,6 +63,8 @@ export const workflowNodeSchema = z.strictObject({
   graphMs: z.number().int().nonnegative().optional(),
   evidenceMs: z.number().int().nonnegative().optional(),
   failureReason: z.enum(WORKFLOW_FAILURE_REASONS).optional(),
+  // Older snapshots omit the native delegate identity.
+  delegateKind: z.enum(WORKFLOW_DELEGATE_KINDS).optional(),
   events: z
     .array(
       z.strictObject({ kind: z.enum(WORKFLOW_EVENTS), at: z.iso.datetime() }),

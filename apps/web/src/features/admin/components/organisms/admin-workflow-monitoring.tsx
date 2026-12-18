@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  WORKFLOW_DELEGATE_KINDS,
   WORKFLOW_ROLES,
   WORKFLOW_STATUSES,
   type WorkflowNode,
@@ -71,6 +72,19 @@ export function AdminWorkflowMonitoring({
     (node) => node.role === WORKFLOW_ROLES.researchAgent,
   );
   const selected = nodes?.find((node) => node.id === selectedId);
+  // Resolve relationships from the observed IDs and allow inspection without panning the canvas.
+  const selectedParent = nodes?.find((node) => node.id === selected?.parentId);
+  const selectedChildren = selected
+    ? (childrenByParent.get(selected.id) ?? [])
+    : [];
+  const nodeLabel = (node: WorkflowNode) =>
+    label(
+      node.delegateKind === WORKFLOW_DELEGATE_KINDS.tree
+        ? "treeResearcher"
+        : node.role === WORKFLOW_ROLES.assessmentAgent
+          ? "rootAgent"
+          : node.role,
+    );
   return (
     <section aria-labelledby="workflow-monitoring-title" className="min-w-0">
       {/* Keep status and content in the same card slots as other admin panels. */}
@@ -240,8 +254,44 @@ export function AdminWorkflowMonitoring({
                   {selected ? (
                     <>
                       <p className="text-sm font-medium">
-                        {label(selected.role)} · {label(selected.status)}
+                        {nodeLabel(selected)} · {label(selected.status)}
                       </p>
+                      {selectedParent && (
+                        <div className="space-y-1 text-sm">
+                          <p className="text-muted-foreground">
+                            {label("parentAgent")}
+                          </p>
+                          <button
+                            type="button"
+                            className="text-left text-primary underline"
+                            onClick={() => setSelectedId(selectedParent.id)}
+                          >
+                            {nodeLabel(selectedParent)}
+                          </button>
+                        </div>
+                      )}
+                      {selectedChildren.length > 0 && (
+                        <div className="space-y-1 text-sm">
+                          <p className="text-muted-foreground">
+                            {label("directDelegates")} (
+                            {selectedChildren.length})
+                          </p>
+                          <ul className="max-h-48 space-y-1 overflow-y-auto">
+                            {selectedChildren.map((child, index) => (
+                              <li key={child.id}>
+                                <button
+                                  type="button"
+                                  className="text-left text-primary underline"
+                                  onClick={() => setSelectedId(child.id)}
+                                >
+                                  {nodeLabel(child)} #{index + 1} ·{" "}
+                                  {label(child.status)}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                       <dl className="grid grid-cols-2 gap-2 text-xs">
                         <dt className="text-muted-foreground">
                           {label("startedAt")}

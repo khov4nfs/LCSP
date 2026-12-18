@@ -40,6 +40,13 @@ test("renders the Admin workflow, retained log and host history at both viewport
   await expect(page.getByRole("button", { name: /fit view/i })).toBeVisible();
   await expect(page.locator("[data-packet-phase]")).toHaveCount(0);
   await page.getByRole("button", { name: "Fit view" }).click();
+  // Navigate the observed Root → Tree Researcher → child relationship.
+  await page.getByRole("button", { name: /Assessment Root #.*Running/ }).click();
+  const details = page.getByRole("complementary").filter({ hasText: "Execution details" });
+  await expect(details.getByText(/Direct delegates/)).toBeVisible();
+  await details.getByRole("button", { name: /Tree Researcher/ }).click();
+  await expect(details.getByText("Parent agent", { exact: true })).toBeVisible();
+  await expect(details.getByRole("button", { name: /General-purpose Agent/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath("workflow-desktop.png") });
   await page.getByRole("tab", { name: "Live Logs" }).click();
   await expect(page.getByText("Request", { exact: true })).toBeVisible();

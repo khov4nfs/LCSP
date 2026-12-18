@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import {
   WORKFLOW_CHANNELS,
   WORKFLOW_PHASES,
+  WORKFLOW_DELEGATE_KINDS,
+  WORKFLOW_ROLES,
   WORKFLOW_STATUSES,
   type WorkflowNode,
   type WorkflowObservation,
@@ -55,7 +57,10 @@ function placeNodes(
       let lane = previous.get(node.id);
       if (lane === undefined && node.parentId) {
         const parentLane = lanes.get(node.parentId);
-        if (parentLane !== undefined && !occupied.has(`${parentLane}:${depth}`)) {
+        if (
+          parentLane !== undefined &&
+          !occupied.has(`${parentLane}:${depth}`)
+        ) {
           lane = parentLane;
           reserved.add(lane);
         }
@@ -343,8 +348,14 @@ export function WorkflowGraphCanvas({
                     className={`h-16 min-w-0 flex-1 rounded-md border bg-card px-2 text-left text-sm ${status}`}
                   >
                     <span className="block font-semibold">
-                      {workflowLabel(node.role)} #
-                      {layout.lanes.get(node.id)! + 1}
+                      {workflowLabel(
+                        node.delegateKind === WORKFLOW_DELEGATE_KINDS.tree
+                          ? "treeResearcher"
+                          : node.role === WORKFLOW_ROLES.assessmentAgent
+                            ? "rootAgent"
+                            : node.role,
+                      )}{" "}
+                      #{layout.lanes.get(node.id)! + 1}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {workflowLabel(node.status)}
