@@ -2458,7 +2458,7 @@ def _pinned_decision_shape_errors(
     1. Compare submitted identities with the pinned criteria and applicability elements.
     2. Report missing findings when the decision claims applicability.
     Failure cases:
-    - Unknown or missing identities require Root to revise the proposal.
+    - Reject criteria absent from the pinned rule and applicable proposals without cited scope findings before the API write.
     Side effects:
     - Read-only comparison; API validation still governs acceptance.
     """
