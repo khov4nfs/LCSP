@@ -34,22 +34,31 @@ const render = (compliance: string, riskBasis?: object) =>
 describe("finding risk summary", () => {
   beforeEach(() => setAppLocale("vi"));
 
-  it("shows the rubric level with both dimensions of a violation", () => {
+  it("shows the rubric level with both dimensions separated onto dedicated header and rationale lines", () => {
     const html = render(RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT, {
       impact: dimension("HIGH", "Biometric data is exposed"),
       exposure: dimension("MEDIUM", "Reachable from the default API"),
     });
-    assert.match(html, /Rủi ro của phát hiện: Cao/);
-    assert.match(html, /Tác động: Cao/);
-    assert.match(html, /Khả năng xảy ra: Trung bình/);
-    assert.match(html, /Reachable from the default API/);
+    assert.match(html, /Mức độ rủi ro/);
+    assert.match(html, /Cao/);
+    assert.doesNotMatch(html, /Rủi ro của phát hiện/);
+
+    // Impact and exposure headers must be separated from their rationale paragraph on the line below.
+    assert.match(
+      html,
+      /data-slot="finding-risk-dimension"[^>]*data-dimension="impact"[\s\S]*Tác động[\s\S]*Cao[\s\S]*<\/div>[\s\S]*<p[^>]*>Biometric data is exposed<\/p>/,
+    );
+    assert.match(
+      html,
+      /data-slot="finding-risk-dimension"[^>]*data-dimension="exposure"[\s\S]*Khả năng xảy ra[\s\S]*Trung bình[\s\S]*<\/div>[\s\S]*<p[^>]*>Reachable from the default API<\/p>/,
+    );
   });
 
   it("labels a violation recorded without a basis as not assessed", () => {
-    assert.match(
-      render(RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT),
-      /Rủi ro của phát hiện: Chưa đánh giá/,
-    );
+    const html = render(RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT);
+    assert.match(html, /Mức độ rủi ro/);
+    assert.match(html, /Chưa đánh giá/);
+    assert.doesNotMatch(html, /Rủi ro của phát hiện/);
   });
 
   it("shows nothing for a compliant decision", () => {

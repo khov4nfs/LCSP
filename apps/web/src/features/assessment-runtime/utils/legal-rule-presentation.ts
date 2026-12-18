@@ -17,6 +17,10 @@ import type {
   LegalRulePresentationModel,
 } from "../types/legal-rule-output.types";
 import { copy } from "./conversation-copy";
+import {
+  formatFindingNarrative,
+  stripApplicabilityAssumptionPrefix,
+} from "./finding-narrative";
 import { selectedAnswerLabel } from "./structured-answer-mode";
 
 /**
@@ -318,11 +322,11 @@ export function buildLegalRulePresentationModel(params: {
   const concept =
     catalogRule?.concept ?? turn.concept ?? copy("decision.missingRuleTitle");
 
-  // Applicability information
+  // Applicability information: strip internal "Assumption:" markers before customer presentation.
   const basisFindings = (decision.applicabilityBasis ?? []).map((basis) => ({
     kind: basis.kind,
     finding: basis.finding,
-    rationale: basis.rationale,
+    rationale: stripApplicabilityAssumptionPrefix(basis.rationale),
     referencesCount: basis.references.length,
   }));
 
@@ -333,20 +337,12 @@ export function buildLegalRulePresentationModel(params: {
 
   const targetActivity =
     basisFindings.length > 0
-      ? basisFindings.map((b) => b.rationale).join("; ")
+      ? stripApplicabilityAssumptionPrefix(
+          basisFindings.map((b) => b.rationale).join("; "),
+        )
       : (catalogRule?.summary ?? copy("decision.applicabilityExplanation"));
 
-  // Obligation information
-  const criteria = decision.criteria.map((criterion) => ({
-    criterionId: criterion.criterionId,
-    outcome: criterion.outcome,
-    rationale: criterion.rationale,
-    referencesCount: criterion.references.length,
-    // Keep the recorded gap so an undetermined criterion shows what was missing and what was checked.
-    ...(criterion.gap ? { gap: criterion.gap } : {}),
-  }));
-
-  // Evidence mapping
+  // Evidence mapping (resolved before formatting narratives so E1/E2 labels match evidence cards).
   const evidenceList: LegalRuleEvidenceItem[] = [];
   const criterionToEvidenceMap = new Map<string, string>();
   const criterionById = new Map(
@@ -442,6 +438,41 @@ export function buildLegalRulePresentationModel(params: {
       (e) => e.path === null && (e.queries?.length ?? 0) === 0,
     );
 
+  const narrativeContext = { evidenceList, provenance };
+
+  // Rationale: Format evidence roles after evidenceList is indexed so E1/E2 references inside criterion rationales resolve consistently.
+  for (const item of evidenceList) {
+    item.role = formatFindingNarrative(item.role, narrativeContext);
+  }
+
+  // Obligation information: resolve raw UUIDs and internal jargon into customer-readable prose.
+  const criteria = decision.criteria.map((criterion) => ({
+    criterionId: criterion.criterionId,
+    outcome: criterion.outcome,
+    rationale: formatFindingNarrative(criterion.rationale, narrativeContext),
+    referencesCount: criterion.references.length,
+    // Keep the recorded gap so an undetermined criterion shows what was missing and what was checked.
+    ...(criterion.gap
+      ? {
+          gap: {
+            ...criterion.gap,
+            missingInformation: formatFindingNarrative(
+              criterion.gap.missingInformation,
+              narrativeContext,
+            ),
+            attempts: criterion.gap.attempts.map((attempt) =>
+              formatFindingNarrative(attempt, narrativeContext),
+            ),
+          },
+        }
+      : {}),
+  }));
+
+  const formattedDecisionRationale = formatFindingNarrative(
+    decision.rationale,
+    narrativeContext,
+  );
+
   // 5-step Structured Synthesis
   const step1Obligation =
     primaryRequirement?.title ??
@@ -458,8 +489,8 @@ export function buildLegalRulePresentationModel(params: {
           )
           .join(", ")
       : copy("decision.evidenceGapNotice");
-  const step4Fulfillment = decision.rationale;
-  const step5Conclusion = `${copy(`decision.outcomes.${outcome}`)} — ${decision.rationale}`;
+  const step4Fulfillment = formattedDecisionRationale;
+  const step5Conclusion = `${copy(`decision.outcomes.${outcome}`)} — ${formattedDecisionRationale}`;
 
   const citations: LegalRuleCitationItem[] = [];
   const seenCitationKeys = new Set<string>();
@@ -545,7 +576,7 @@ export function buildLegalRulePresentationModel(params: {
     },
     compliance: {
       outcome,
-      rationale: decision.rationale,
+      rationale: formattedDecisionRationale,
       isUnfavourable,
     },
     evidenceList,

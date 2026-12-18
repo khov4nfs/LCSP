@@ -80,13 +80,11 @@ export function EvidenceInspector({
   evidenceList,
   hasEvidenceGap,
   sourceContext,
-  onNavigateToObligation,
   className,
 }: {
   evidenceList: LegalRuleEvidenceItem[];
   hasEvidenceGap: boolean;
   sourceContext?: EvidenceSourceContext | null;
-  onNavigateToObligation?: (criterionId?: string | null) => void;
   className?: string;
 }) {
   return (
@@ -99,7 +97,6 @@ export function EvidenceInspector({
         evidenceList={evidenceList}
         hasEvidenceGap={hasEvidenceGap}
         sourceContext={sourceContext}
-        onNavigateToObligation={onNavigateToObligation}
       />
     </div>
   );

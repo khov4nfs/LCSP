@@ -97,7 +97,6 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
   const [activeSection, setActiveSection] = useState<ActiveDetailSection>(null);
 
   const applicabilityRef = useRef<HTMLDivElement>(null);
-  const obligationRef = useRef<HTMLDivElement>(null);
   const evidenceRef = useRef<HTMLDivElement>(null);
   const conclusionRef = useRef<HTMLDivElement>(null);
   const rawRuleRef = useRef<HTMLDivElement>(null);
@@ -127,20 +126,6 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
   const toggleSection = (section: ActiveDetailSection) => {
     setActiveSection((curr) => (curr === section ? null : section));
-  };
-
-  const handleNavigateToObligation = (criterionId?: string | null) => {
-    setActiveSection("applicability");
-    if (criterionId) {
-      setTimeout(() => {
-        const el = document.getElementById(`criterion-${criterionId}`);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-          el.classList.add("ring-2", "ring-primary");
-          setTimeout(() => el.classList.remove("ring-2", "ring-primary"), 2000);
-        }
-      }, 100);
-    }
   };
 
   /**
@@ -466,7 +451,6 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
               sourceContext={resolveLiveEvidenceSourceContext(
                 repositorySetupQuery.data,
               )}
-              onNavigateToObligation={handleNavigateToObligation}
             />
           </section>
         </div>
@@ -590,10 +574,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
             {/* Criteria Breakdown (Không hiển thị ID kỹ thuật) */}
             {model.obligation.criteria.length > 0 && (
-              <div
-                ref={obligationRef}
-                className="pt-2 border-t border-border/40"
-              >
+              <div className="pt-2 border-t border-border/40">
                 <span className="font-semibold text-foreground block mb-2">
                   {copy("decision.criteria")} (
                   {model.obligation.criteria.length}):

@@ -60,10 +60,22 @@ function viewer() {
   );
 }
 
-test("en: no raw message key, tool name or generic artifact label; search evidence is summarised", () => {
+test("en: no raw message key, tool name or generic artifact label; source path links directly without separate buttons", () => {
   act(() => setAppLocale("en"));
-  const text = viewer().textContent ?? "";
-  assert.match(text, /View original file/);
+  const view = viewer();
+  const text = view.textContent ?? "";
+  const pathLink = view.querySelector<HTMLAnchorElement>(
+    'a[href="https://github.com/acme/video/blob/' +
+      SOURCE_CONTEXT.commitSha +
+      '/apps/web/components/video/video-create-form.tsx#L13-L57"]',
+  );
+  assert.ok(pathLink, "source path itself is clickable and points to the file");
+  assert.match(
+    pathLink.textContent ?? "",
+    /apps\/web\/components\/video\/video-create-form\.tsx/,
+  );
+  assert.doesNotMatch(text, /View original file/);
+  assert.doesNotMatch(text, /Jump to obligation/);
   assert.doesNotMatch(text, /pages\.assessmentConversation/);
   assert.doesNotMatch(text, /grep/);
   assert.doesNotMatch(text, /Technical Evidence/);
@@ -99,11 +111,17 @@ test("the role line shows the criterion text, not its identifier", () => {
   assert.doesNotMatch(text, /no-prohibited-functionality/);
 });
 
-test("vi: copy is localized", () => {
+test("vi: copy is localized and removes View original file and Jump to obligation buttons", () => {
   act(() => setAppLocale("vi"));
   try {
-    const text = viewer().textContent ?? "";
-    assert.match(text, /Xem tệp gốc/);
+    const view = viewer();
+    const text = view.textContent ?? "";
+    assert.doesNotMatch(text, /Xem tệp gốc/);
+    assert.doesNotMatch(text, /Chuyển tới nghĩa vụ/);
+    assert.ok(
+      view.querySelector('a[href*="/apps/web/components/video/video-create-form.tsx"]'),
+      "file path remains clickable in Vietnamese locale",
+    );
     assert.match(text, /Toàn bộ kho mã/);
     assert.match(text, /Kết quả: 2/);
     assert.match(text, /Truy vấn không có kết quả: 2/);
@@ -300,6 +318,8 @@ test("document evidence uses original page locator and links only to its pinned 
   assert.match(view.textContent ?? "", /Original repository document/);
   assert.match(view.textContent ?? "", /pdf-page:2/);
   assert.equal(view.querySelector("a")?.getAttribute("href"), "https://github.com/acme/video/blob/" + SOURCE_CONTEXT.commitSha + "/docs/policy.pdf");
+  assert.match(view.querySelector("a")?.textContent ?? "", /docs\/policy\.pdf/);
+  assert.doesNotMatch(view.textContent ?? "", /View original file/);
   const wrong = render(<EvidenceRelationshipViewer evidenceList={[evidence]} hasEvidenceGap={false} sourceContext={{ ...SOURCE_CONTEXT, snapshotId: "wrong" }} />);
   assert.equal(wrong.querySelector("a"), null);
 });

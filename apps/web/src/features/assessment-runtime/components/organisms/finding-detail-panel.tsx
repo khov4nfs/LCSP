@@ -32,6 +32,10 @@ import type { DecisionTurn } from "../../types/conversation.types";
 import type { LegalRuleCitationItem } from "../../types/legal-rule-output.types";
 import { copy } from "../../utils/conversation-copy";
 import { buildLegalRulePresentationModel, formatHumanReadableLocator } from "../../utils/legal-rule-presentation";
+import {
+  formatFindingNarrative,
+  stripApplicabilityAssumptionPrefix,
+} from "../../utils/finding-narrative";
 import { CriterionGapNotice } from "../molecules/criterion-gap-notice";
 import { EvidenceLinkCard } from "../molecules/evidence-link-card";
 import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
@@ -235,7 +239,15 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
         ) : null}
       </div>
 
-      <FindingRiskSummary decision={turn.record.decision} />
+      <FindingRiskSummary
+        decision={turn.record.decision}
+        formatRationale={(text) =>
+          formatFindingNarrative(text, {
+            evidenceList: model.evidenceList,
+            provenance: provenanceQuery.data,
+          })
+        }
+      />
 
       <ol className="relative flex flex-col gap-4">
         <span
@@ -312,10 +324,14 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
             ) : null}
             {step.key === "why" ? (
               <p className="mt-1 text-sm text-muted-foreground">
-                {revealHiddenText(model.applicability.targetActivity ||
-                  model.applicability.basisFindings
-                    .map((basis) => basis.rationale)
-                    .join("; "))}
+                {revealHiddenText(
+                  stripApplicabilityAssumptionPrefix(
+                    model.applicability.targetActivity ||
+                      model.applicability.basisFindings
+                        .map((basis) => basis.rationale)
+                        .join("; "),
+                  ),
+                )}
               </p>
             ) : null}
             {step.key === "evidence" ? (

@@ -29,7 +29,6 @@ import { SourceExcerpt } from "./source-excerpt";
 type EvidenceRelationshipViewerProps = {
   evidenceList: LegalRuleEvidenceItem[];
   hasEvidenceGap: boolean;
-  onNavigateToObligation?: (criterionId?: string | null) => void;
   /** The item the customer opened; it is scrolled to and outlined. */
   focusedEvidenceId?: string | null;
   sourceContext?: {
@@ -50,7 +49,6 @@ type EvidenceRelationshipViewerProps = {
 export function EvidenceRelationshipViewer({
   evidenceList,
   hasEvidenceGap,
-  onNavigateToObligation,
   focusedEvidenceId,
   sourceContext,
 }: EvidenceRelationshipViewerProps) {
@@ -143,10 +141,23 @@ export function EvidenceRelationshipViewer({
                     </Badge>
                   ) : null}
 
+                  {/* Rationale: Make the repository file path itself the direct link to the pinned source file rather than repeating a separate "View original file" button below. */}
                   {item.path ? (
-                    <span className="font-mono text-xs font-semibold text-foreground break-all">
-                      {item.path}
-                    </span>
+                    sourceLink ? (
+                      <a
+                        href={sourceLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-xs font-mono text-xs font-semibold text-primary underline decoration-primary/40 underline-offset-2 break-all hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span>{item.path}</span>
+                        <ArrowUpRightIcon className="size-3 shrink-0" aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <span className="font-mono text-xs font-semibold text-foreground break-all">
+                        {item.path}
+                      </span>
+                    )
                   ) : item.type ===
                       ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ||
                     item.exchange ? null : (
@@ -168,19 +179,8 @@ export function EvidenceRelationshipViewer({
                 </div>
 
                 {/* Actions & Copy */}
-                <div className="flex items-center gap-1.5">
-                  {sourceLink ? (
-                    <a
-                      href={sourceLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                    >
-                      <span>{copy("decision.viewOriginalFile")}</span>
-                      <ArrowUpRightIcon className="size-3" aria-hidden="true" />
-                    </a>
-                  ) : null}
-                  {item.path && (
+                {item.path ? (
+                  <div className="flex items-center gap-1.5">
                     <Button
                       type="button"
                       variant="ghost"
@@ -195,21 +195,8 @@ export function EvidenceRelationshipViewer({
                       )}
                       <span className="sr-only">{copy("decision.copyPath")}</span>
                     </Button>
-                  )}
-
-                  {item.supportedCriterionId && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onNavigateToObligation?.(item.supportedCriterionId)}
-                      className="h-7 text-xs gap-1 font-medium"
-                    >
-                      <span>{copy("decision.jumpToObligation")}</span>
-                      <ArrowUpRightIcon className="size-3" aria-hidden="true" />
-                    </Button>
-                  )}
-                </div>
+                  </div>
+                ) : null}
               </div>
 
               {/* Role in Compliance Assessment */}
