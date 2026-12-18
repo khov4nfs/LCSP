@@ -17,6 +17,7 @@ import {
   toPrismaComplianceMonitorRepositoryState,
 } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import { ChangeEventPlannerService } from "../../application/services/change-event-planner.service.js";
 import {
   RepositoryHeadObserverService,
   type ClaimedRepository,
@@ -32,6 +33,8 @@ export interface MonitorPollSummary {
   observed: number;
   failed: number;
   promoted: number;
+  /** READY events handed to the change-event planner (planning outcomes are recorded on the events). */
+  planned: number;
 }
 
 @Injectable()
@@ -45,6 +48,7 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
     private readonly observer: RepositoryHeadObserverService,
     @Inject(COMPLIANCE_MONITORING_OPTIONS)
     private readonly options: ComplianceMonitoringOptions,
+    private readonly planner: ChangeEventPlannerService,
   ) {}
 
   /**
@@ -95,21 +99,25 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Business purpose: Run one poll cycle: look at every repository that is due, and let changes that stayed quiet for
-   * the settle window become ready for planning.
+   * Business purpose: Run one poll cycle: look at every repository that is due, let changes that stayed quiet for
+   * the settle window become ready for planning, and plan the ready changes.
    * Business rules:
    * - Only one cycle runs at a time in this process; a tick that finds the previous cycle running does nothing.
-   * - The runner only observes and promotes events; it never starts a reassessment.
-   * - One failing repository never stops the others.
+   * - Observing and promoting never start a reassessment. Planning hands each READY event to the change-event planner,
+   *   which applies the monitor's execution policy: it only starts a reassessment for an opted-in AUTO_REASSESS monitor
+   *   within its budget.
+   * - One failing repository or event never stops the others.
    * Execution flow:
    * 1. Promote change events whose settle window elapsed.
    * 2. Claim a batch of due repositories under a lease.
    * 3. Observe each claimed repository in turn.
+   * 4. Plan a batch of READY events of enabled monitors.
    * Failure cases:
    * - Errors are logged; the cycle returns null when it could not run and the lease keeps failed repositories from
    *   being retried before their next check time.
    * Side effects:
-   * - Updates events, leases repository rows and, through the observer, monitors and their events.
+   * - Updates events, leases repository rows and, through the observer and planner, monitors, their events and (under
+   *   AUTO_REASSESS policy only) reassessments.
    */
   async runOnce(now: Date = new Date()): Promise<MonitorPollSummary | null> {
     if (this.running) return null;
@@ -131,7 +139,8 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
           );
         }
       }
-      return { claimed: claims.length, observed, failed, promoted };
+      const planned = await this.planReadyEvents(now);
+      return { claimed: claims.length, observed, failed, promoted, planned };
     } catch (error: unknown) {
       this.logger.error("Compliance monitor poll cycle failed", error);
       return null;
@@ -228,5 +237,44 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
       RETURNING e."id" AS "id"
     `;
     return rows.length;
+  }
+
+  /**
+   * Business purpose: Turn settled changes into plans the owner can act on (or, for an opted-in monitor, into a
+   * reassessment within budget), without letting one bad event block the others.
+   * Business rules:
+   * - Only READY events of enabled, unpaused monitors are planned, oldest first, up to the batch size.
+   * - Planning one event never throws into the cycle: failures are logged and that event is left for the planner's own
+   *   recorded outcome or the next cycle.
+   * Execution flow:
+   * 1. Read the READY events of eligible monitors.
+   * 2. Plan each in turn.
+   * Failure cases:
+   * - Database errors reading the events propagate to the cycle; planning errors are logged per event.
+   * Side effects:
+   * - Whatever the planner does: summaries, event states, monitor pauses and automatic reassessments.
+   */
+  async planReadyEvents(now: Date): Promise<number> {
+    const ready = await this.prisma.complianceChangeEvent.findMany({
+      where: {
+        state: toPrismaComplianceChangeEventState(
+          COMPLIANCE_CHANGE_EVENT_STATES.READY,
+        ),
+        monitor: { enabled: true, pausedReason: null },
+      },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      take: this.options.batchSize,
+      select: { id: true },
+    });
+    let planned = 0;
+    for (const event of ready) {
+      try {
+        await this.planner.plan(event.id, now);
+        planned += 1;
+      } catch (error: unknown) {
+        this.logger.error(`Planning failed for change event ${event.id}`, error);
+      }
+    }
+    return planned;
   }
 }

@@ -304,7 +304,7 @@ function citing(ruleId: string, path: string): DecisionTechnicalManifest {
 const preview = (
   service: ReassessmentPlanService,
   body: ReassessmentPreviewRequest = request(),
-  extra: { persist?: boolean } = {},
+  extra: { persist?: boolean; monitored?: boolean } = {},
 ) =>
   service.preview({
     baseAssessmentId: BASE_ID,
@@ -550,6 +550,30 @@ describe("ReassessmentPlanService.preview", () => {
     );
     expect(response.plan.purpose).toBe(
       RULE_SET_ADMISSION_PURPOSES.CODE_REASSESSMENT,
+    );
+  });
+
+  it("records the MONITORED trigger only when monitoring proposed the plan", async () => {
+    const branchRequest = request({
+      repositories: [
+        {
+          baseRepositorySnapshotId: "snap-1",
+          selector: {
+            type: REASSESSMENT_SELECTOR_TYPES.BRANCH,
+            branch: "develop",
+          },
+        },
+      ],
+    });
+    const monitored = await preview(harness().service, branchRequest, {
+      monitored: true,
+    });
+    expect(monitored.plan.triggerType).toBe(
+      REASSESSMENT_TRIGGER_TYPES.MONITORED_CODE_REASSESSMENT,
+    );
+    const manual = await preview(harness().service, branchRequest);
+    expect(manual.plan.triggerType).toBe(
+      REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_REASSESSMENT,
     );
   });
 

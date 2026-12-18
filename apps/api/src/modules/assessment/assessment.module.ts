@@ -275,5 +275,7 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
       useExisting: PrismaAssessmentBillingRetention,
     },
   ],
+  // Continuous monitoring proposes and starts reassessments through the same preview and confirm services.
+  exports: [ReassessmentPlanService, ReassessmentConfirmService],
 })
 export class AssessmentModule {}

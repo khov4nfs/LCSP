@@ -9,7 +9,7 @@ import {
   type ComplianceMonitorPauseReason,
   type ComplianceMonitorRepositoryState,
 } from "@lcsp/contracts/compliance-monitoring";
-import { HttpException, Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 
 import {
@@ -40,6 +40,7 @@ import {
   HEAD_FAILURE_KINDS,
 } from "../../domain/observation-policy.js";
 import { repositoryChangePayloadSchema } from "../../schemas/repository-change-payload.schema.js";
+import { problemCodeOf } from "../shared/problem-code.js";
 import { FreshnessProjectorService } from "./freshness-projector.service.js";
 
 /** A repository row leased by the poll runner, with what the observer needs from its monitor. */
@@ -95,28 +96,6 @@ const HANDLED_EVENT_STATES: readonly ComplianceChangeEventState[] = [
   COMPLIANCE_CHANGE_EVENT_STATES.DISMISSED,
   COMPLIANCE_CHANGE_EVENT_STATES.FAILED,
 ];
-
-/**
- * Business purpose: Read the stable problem code out of a refusal raised by the revision resolver, so the observer
- * reacts to the reason (lost access, missing branch) instead of a message.
- * Business rules:
- * - Only problem envelopes carry a code; any other error (network, bug) has none and is treated as transient.
- * Execution flow:
- * 1. Accept only HTTP exceptions whose body holds a `problem.code` string.
- * Failure cases:
- * - Returns undefined for anything else; never throws.
- * Side effects:
- * - Pure; no persistence.
- */
-function problemCodeOf(error: unknown): string | undefined {
-  if (!(error instanceof HttpException)) return undefined;
-  const body: unknown = error.getResponse();
-  if (typeof body !== "object" || body === null || !("problem" in body)) {
-    return undefined;
-  }
-  const problem = (body as { problem?: { code?: unknown } }).problem;
-  return typeof problem?.code === "string" ? problem.code : undefined;
-}
 
 /** The repository row as re-read under the monitor lock, with the monitor's failure counter. */
 type LockedRepository = Prisma.ComplianceMonitorRepositoryGetPayload<object> & {

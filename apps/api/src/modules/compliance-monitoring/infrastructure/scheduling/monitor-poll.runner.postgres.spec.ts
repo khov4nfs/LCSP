@@ -22,6 +22,7 @@ import { problemException } from "../../../../platform/http/filters/error.factor
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { CreateComplianceMonitorCommand } from "../../application/commands/create-compliance-monitor/create-compliance-monitor.command.js";
 import { CreateComplianceMonitorHandler } from "../../application/commands/create-compliance-monitor/create-compliance-monitor.handler.js";
+import type { ChangeEventPlannerService } from "../../application/services/change-event-planner.service.js";
 import { FreshnessProjectorService } from "../../application/services/freshness-projector.service.js";
 import {
   OBSERVATION_OUTCOMES,
@@ -47,6 +48,7 @@ const OPTIONS: ComplianceMonitoringOptions = {
   pollIntervalMs: POLL_MS,
   settleMs: 10 * 60 * 1000,
   batchSize: 20,
+  failureThreshold: 5,
 };
 
 (disposable ? describe : describe.skip)(
@@ -56,8 +58,17 @@ const OPTIONS: ComplianceMonitoringOptions = {
     const observer = {
       observe: jest.fn(),
     } as unknown as RepositoryHeadObserverService;
+    // Planning is covered by the planner specs; these tests only exercise claiming and promotion.
+    const planner = {
+      plan: jest.fn(),
+    } as unknown as ChangeEventPlannerService;
     const runner = (options: Partial<ComplianceMonitoringOptions> = {}) =>
-      new MonitorPollRunner(prisma, observer, { ...OPTIONS, ...options });
+      new MonitorPollRunner(
+        prisma,
+        observer,
+        { ...OPTIONS, ...options },
+        planner,
+      );
 
     beforeAll(async () => {
       // Park monitors left by other specs so only the rows created here can be due.

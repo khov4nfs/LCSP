@@ -40,6 +40,7 @@ const OPTIONS: ComplianceMonitoringOptions = {
   pollIntervalMs: POLL_MS,
   settleMs: SETTLE_MS,
   batchSize: 20,
+  failureThreshold: 5,
 };
 
 const claim = (

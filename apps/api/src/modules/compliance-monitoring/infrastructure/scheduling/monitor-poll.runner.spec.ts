@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { Logger } from "@nestjs/common";
 
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import type { ChangeEventPlannerService } from "../../application/services/change-event-planner.service.js";
 import type {
   ClaimedRepository,
   RepositoryHeadObserverService,
@@ -40,10 +41,15 @@ function build(
   const transaction = jest.fn<() => Promise<ClaimedRepository[]>>();
   transaction.mockResolvedValue(claims);
   // The claim runs inside a short transaction whose result is the claimed rows.
+  const findReady = jest.fn<() => Promise<Array<{ id: string }>>>();
+  findReady.mockResolvedValue([]);
   const prisma = {
     $queryRaw: queryRaw,
     $transaction: transaction,
+    complianceChangeEvent: { findMany: findReady },
   } as unknown as PrismaService;
+  const plan = jest.fn<(eventId: string, now?: Date) => Promise<unknown>>();
+  plan.mockResolvedValue({ outcome: "NOTIFIED" });
   const observe =
     jest.fn<(claim: ClaimedRepository, now?: Date) => Promise<string>>();
   observe.mockResolvedValue("OK");
@@ -55,10 +61,12 @@ function build(
       pollIntervalMs: 900_000,
       settleMs: 600_000,
       batchSize: 20,
+      failureThreshold: 5,
       ...options,
     },
+    { plan } as unknown as ChangeEventPlannerService,
   );
-  return { runner, observe, prisma, queryRaw };
+  return { runner, observe, prisma, queryRaw, plan, findReady };
 }
 
 describe("MonitorPollRunner", () => {
@@ -97,6 +105,7 @@ describe("MonitorPollRunner", () => {
       observed: 2,
       failed: 0,
       promoted: 0,
+      planned: 0,
     });
     expect(
       observe.mock.calls.map(([repository]) => repository.repositoryKey),
@@ -115,6 +124,7 @@ describe("MonitorPollRunner", () => {
       observed: 1,
       failed: 1,
       promoted: 0,
+      planned: 0,
     });
     expect(observe).toHaveBeenCalledTimes(2);
   });
@@ -142,14 +152,50 @@ describe("MonitorPollRunner", () => {
     await expect(runner.runOnce(NOW)).resolves.toMatchObject({ claimed: 1 });
   });
 
-  it("promotes settled events through a single statement and starts no reassessment", async () => {
-    const { runner, queryRaw, prisma } = build([]);
+  it("promotes settled events through a single statement", async () => {
+    const { runner, queryRaw } = build([]);
     queryRaw.mockResolvedValueOnce([{ id: "e1" }, { id: "e2" }]);
 
     const summary = await runner.runOnce(NOW);
 
     expect(summary?.promoted).toBe(2);
-    // The runner's only collaborators are the database and the observer: there is no reassessment service to call.
-    expect(Object.keys(prisma).sort()).toEqual(["$queryRaw", "$transaction"]);
+  });
+
+  it("hands READY events of enabled monitors to the planner and never starts a reassessment itself", async () => {
+    const { runner, plan, findReady, prisma } = build([]);
+    findReady.mockResolvedValueOnce([{ id: "e1" }, { id: "e2" }]);
+
+    const summary = await runner.runOnce(NOW);
+
+    expect(summary?.planned).toBe(2);
+    expect(plan.mock.calls).toEqual([
+      ["e1", NOW],
+      ["e2", NOW],
+    ]);
+    const query = findReady.mock.calls[0] as unknown as [
+      { where: Record<string, unknown>; take: number },
+    ];
+    expect(query[0].where).toMatchObject({
+      state: "READY",
+      monitor: { enabled: true, pausedReason: null },
+    });
+    expect(query[0].take).toBe(20);
+    // The runner itself only reads events; every state change and spend decision belongs to the planner.
+    expect(Object.keys(prisma).sort()).toEqual([
+      "$queryRaw",
+      "$transaction",
+      "complianceChangeEvent",
+    ]);
+  });
+
+  it("keeps planning the other events when one plan fails", async () => {
+    const { runner, plan, findReady } = build([]);
+    findReady.mockResolvedValueOnce([{ id: "e1" }, { id: "e2" }]);
+    plan.mockRejectedValueOnce(new Error("provider down"));
+
+    const summary = await runner.runOnce(NOW);
+
+    expect(summary?.planned).toBe(1);
+    expect(plan).toHaveBeenCalledTimes(2);
   });
 });

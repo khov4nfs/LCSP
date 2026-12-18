@@ -156,6 +156,7 @@ export class ReassessmentPlanService {
    *   Narrowed verdicts are always recorded; they change execution only when the pinned mode is ENFORCED.
    * - `persist: false` returns an advisory plan without storing it, so monitoring can show a summary without leaving
    *   confirmable plans behind.
+   * - `monitored: true` marks a plan proposed by continuous monitoring: the stored trigger is MONITORED_* instead of MANUAL_*.
    * Execution flow:
    * 1. Load the owner's base assessment, its repository pins and previously selected rules.
    * 2. Resolve each repository to an exact target commit; gather code changes when code impact applies (outside any
@@ -180,6 +181,8 @@ export class ReassessmentPlanService {
     now?: Date;
     /** False returns an advisory plan without storing it (it can then never be confirmed). Default true. */
     persist?: boolean;
+    /** True when continuous monitoring proposes the plan: the trigger is recorded as MONITORED_*. Default false. */
+    monitored?: boolean;
   }): Promise<ReassessmentPreviewResponse> {
     const now = input.now ?? new Date();
     const base = await this.prisma.$transaction((tx) =>
@@ -336,7 +339,11 @@ export class ReassessmentPlanService {
           : 0;
 
       const contextCandidates = await this.contextCandidatesInTx(tx, input);
-      const triggerType = deriveTrigger(codeChanged, legalChanged);
+      const triggerType = deriveTrigger(
+        codeChanged,
+        legalChanged,
+        input.monitored === true,
+      );
       const payload: ReassessmentPlanPayload =
         reassessmentPlanPayloadSchema.parse({
           baseAssessmentId: base.id,
@@ -708,8 +715,10 @@ function codeImpactRequests(
  * Business purpose: Name why this reassessment exists so lineage and reports distinguish code, legal and combined changes.
  * Business rules:
  * - Code change and legal change are independent; neither changed means a plain manual rerun.
+ * - A plan proposed by continuous monitoring records the MONITORED trigger of the same change, so history shows the
+ *   system proposed it; every other plan keeps its MANUAL trigger.
  * Execution flow:
- * 1. Combine the code-changed and legal-changed flags into one trigger value.
+ * 1. Combine the code-changed and legal-changed flags (and whether monitoring proposed the plan) into one trigger value.
  * Failure cases:
  * - None; every combination maps to a trigger.
  * Side effects:
@@ -718,12 +727,23 @@ function codeImpactRequests(
 function deriveTrigger(
   codeChanged: boolean,
   legalChanged: boolean,
+  monitored = false,
 ): ReassessmentTriggerType {
   if (codeChanged && legalChanged) {
-    return REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_AND_LEGAL_REASSESSMENT;
+    return monitored
+      ? REASSESSMENT_TRIGGER_TYPES.MONITORED_CODE_AND_LEGAL_REASSESSMENT
+      : REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_AND_LEGAL_REASSESSMENT;
   }
-  if (codeChanged) return REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_REASSESSMENT;
-  if (legalChanged) return REASSESSMENT_TRIGGER_TYPES.MANUAL_LEGAL_REASSESSMENT;
+  if (codeChanged) {
+    return monitored
+      ? REASSESSMENT_TRIGGER_TYPES.MONITORED_CODE_REASSESSMENT
+      : REASSESSMENT_TRIGGER_TYPES.MANUAL_CODE_REASSESSMENT;
+  }
+  if (legalChanged) {
+    return monitored
+      ? REASSESSMENT_TRIGGER_TYPES.MONITORED_LEGAL_REASSESSMENT
+      : REASSESSMENT_TRIGGER_TYPES.MANUAL_LEGAL_REASSESSMENT;
+  }
   return REASSESSMENT_TRIGGER_TYPES.MANUAL_RERUN;
 }
 
