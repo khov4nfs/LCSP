@@ -4093,6 +4093,24 @@ def test_a_rejected_applicability_basis_comes_back_with_a_targeted_repair_hint()
     assert "applicability_basis" in hint and "only the rules named in failures" in hint
 
 
+def test_combined_decision_rejections_explain_each_required_repair() -> None:
+    from assessment_root.tools import _failure
+
+    error = AssessmentApiError(
+        422, "ASSESSMENT_DECISION_VALIDATION_FAILED",
+        {"failures": ",".join((
+            "APPLICABILITY_BASIS_REQUIRED:ER-1",
+            "UNKNOWN_APPLICABILITY_ELEMENT:rule-req-1:OPERATIVE_SCOPE:0",
+            "CRITERIA_INCOMPLETE:development-traceability",
+            "UNKNOWN_CRITERION:audit-logging",
+            "SUFFICIENCY_PROVENANCE", "SUFFICIENCY_COMPLETENESS",
+        ))},
+    )
+    hint = _failure(error)["hint"]
+    for term in ("applicability_basis", "legalRequirementId", "criterionId", "accepted evidence", "each pinned criterion"):
+        assert term in hint
+
+
 def test_a_rejected_decision_is_repaired_by_resending_only_the_changed_fields(tmp_path) -> None:
     client = _ClearsLocalVerificationClient()
     client.reject_decision = AssessmentApiError(

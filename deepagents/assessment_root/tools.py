@@ -1506,6 +1506,24 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
             "kind needs FREE_TEXT with no choices. A BOOLEAN control always takes exactly two choices whose "
             "values are the strings \"true\" and \"false\"; the label carries the wording."
         )
+    # A single rejection can name several independent defects. Preserve each
+    # correction so Root can rebuild the proposal from pinned authority in one pass.
+    codes = {failure.split(":", 1)[0] for failure in failures}
+    if codes & {"UNKNOWN_APPLICABILITY_ELEMENT", "APPLICABILITY_BASIS_REQUIRED"}:
+        hint += (
+            " Read get_assessment_rule, then follow decisionContextPointer with get_assessment_rule_detail when present. Copy each legalRequirementId, kind and index "
+            "from applicabilityElements. Remove entries absent from that list; never use draft aliases."
+        )
+    if codes & {"UNKNOWN_CRITERION", "CRITERIA_INCOMPLETE", "SUFFICIENCY_COMPLETENESS"}:
+        hint += (
+            " Use the exact criterionId from /decisionContext for each pinned criterion, omit unknown criteria, "
+            "and attach criterion-specific references or a concrete unresolved gap as appropriate."
+        )
+    if "SUFFICIENCY_PROVENANCE" in codes:
+        hint += (
+            " Use only accepted evidence or fact IDs returned for this case and current repository snapshot. "
+            "Replace report-local references by recording and citing the underlying source."
+        )
     # An abstention's own named gap is reported as the MATERIALITY criterion; it is never the reason for a rejection.
     if "SUFFICIENCY_MATERIALITY" in failures and len(failures) > 1 and not error.retryable:
         hint += " SUFFICIENCY_MATERIALITY only restates the gap you named; fix the other failures listed."
