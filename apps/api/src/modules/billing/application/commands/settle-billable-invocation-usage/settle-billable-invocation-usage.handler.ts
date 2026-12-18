@@ -44,6 +44,7 @@ import {
   toPrismaCreditLedgerSource,
   toPrismaOutboxAggregateType,
 } from "../../../../../infrastructure/prisma/prisma-enum-mappers.js";
+import { walletHasSpendableBalance } from "../../../../../platform/billing/spendable-balance.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
 import { ModelPricingIncompleteRatesError } from "../../../domain/billing.errors.js";
 import { ModelPricingCalculatorService } from "../../shared/model-pricing-calculator.service.js";
@@ -314,7 +315,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
    * 7. Resolve pinned tariff rates; if missing or unresolvable, route to BILLING_INTEGRITY_REVIEW.
    * 8. Calculate pinned pricing and operational warnings; an Admin preview returns without writes, while confirmation must match the reviewed token.
    * 9. Persist ModelUsageReceipt, mark admission SETTLED, release slot, and emit AuditEvent. Administrator receipts always retain verified tokens and never charge a wallet; missing cost is recorded as null.
-   * 10. Return the pinned payment-required decision from the locked post-debit balance; OFF/SHADOW remain false.
+   * 10. Return the pinned payment-required decision from the locked post-debit balance for the wallet accounting version; OFF/SHADOW remain false.
    * 11. Commit transaction and return execution result.
    *
    * Failure cases:
@@ -1158,14 +1159,27 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           // Invariants: Single atomic transaction committing 5 records; wallet.version strictly increments.
           const newBalanceMicrocredits =
             lockedWallet.balanceMicrocredits - calculatedMicrocredits;
-          // Why: The last paid invocation can empty the wallet without a later admission to return 402.
-          // How: Decide depletion from the signed post-debit balance while the wallet row is locked.
-          // Invariant: OFF/SHADOW/platform outcomes never request a customer payment checkpoint.
-          paymentRequired = newBalanceMicrocredits <= 0n;
+          const debitCredits = calculatedMicrocredits / 1_000_000n;
+          // The wallet is locked. Rebuild the signed legacy balance from its ledger
+          // because the cached available projection clamps debt and older settlements
+          // may have overwritten it with the shadow microcredit balance.
+          const legacyLedger =
+            lockedWallet.accountingUnitVersion === 1
+              ? await tx.creditLedgerEntry.aggregate({
+                  where: { walletId: lockedWallet.id },
+                  _sum: { deltaCredits: true },
+                })
+              : null;
+          const authoritativeWholeBalance = legacyLedger
+            ? (legacyLedger._sum.deltaCredits ?? 0n) - debitCredits
+            : newBalanceMicrocredits / 1_000_000n;
           const newAvailableCredits =
-            newBalanceMicrocredits > 0n
-              ? newBalanceMicrocredits / 1_000_000n
-              : 0n;
+            authoritativeWholeBalance > 0n ? authoritativeWholeBalance : 0n;
+          paymentRequired = !walletHasSpendableBalance({
+            accountingUnitVersion: lockedWallet.accountingUnitVersion,
+            availableCredits: newAvailableCredits,
+            balanceMicrocredits: newBalanceMicrocredits,
+          });
 
           await tx.billingWallet.update({
             where: { id: lockedWallet.id },
@@ -1185,7 +1199,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
               ledgerSource: toPrismaCreditLedgerSource(
                 CREDIT_LEDGER_SOURCES.MODEL_USAGE_DEBIT,
               ),
-              deltaCredits: -(calculatedMicrocredits / 1_000_000n),
+              deltaCredits: -debitCredits,
               deltaMicrocredits: -calculatedMicrocredits,
               accountingUnitVersion: lockedWallet.accountingUnitVersion ?? 2,
               admissionId: admission.id,

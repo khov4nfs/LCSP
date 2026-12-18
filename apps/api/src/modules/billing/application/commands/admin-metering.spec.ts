@@ -670,3 +670,57 @@ it("keeps prior billing-integrity review held when another timeout arrives", asy
   expect(result.slotReleased).toBe(false);
   expect(result.state).toBe(ADMISSION_STATES.BILLING_INTEGRITY_REVIEW);
 });
+
+it.each([
+  { version: 1, availableAfter: 2123n, paymentRequired: false },
+  { version: 2, availableAfter: 0n, paymentRequired: true },
+])(
+  "settles the T38-24 split-ledger balance using accounting v$version",
+  async ({ version, availableAfter, paymentRequired }) => {
+    const { handler, admission, tx, payload, calculator } =
+      settlementFixture(true);
+    Object.assign(admission, {
+      fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.CUSTOMER_WALLET,
+      walletId: "wallet",
+      debitMode: MODEL_USAGE_DEBIT_MODES.ON,
+    });
+    tx.$queryRaw.mockResolvedValueOnce([
+      {
+        id: "wallet",
+        availableCredits: 3141n,
+        balanceMicrocredits: 353_207_750n,
+        accountingUnitVersion: version,
+        version: 12,
+      } as unknown as { id: string; state: string },
+    ]);
+    Object.assign(tx.creditLedgerEntry, {
+      aggregate: resolved({ _sum: { deltaCredits: 3141n } }),
+    });
+    calculator.calculateCharge.mockReturnValue({
+      chargeMicrocredits: 1_018_400_670n,
+    });
+
+    const result = await handler.execute(
+      new SettleBillableInvocationUsageCommand(payload),
+    );
+
+    expect(result).toMatchObject({ settled: true, paymentRequired });
+    expect(tx.billingWallet.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          availableCredits: availableAfter,
+          balanceMicrocredits: -665_192_920n,
+        }),
+      }),
+    );
+    expect(tx.creditLedgerEntry.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          deltaCredits: -1018n,
+          deltaMicrocredits: -1_018_400_670n,
+          accountingUnitVersion: version,
+        }),
+      }),
+    );
+  },
+);
