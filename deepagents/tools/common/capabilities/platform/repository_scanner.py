@@ -913,27 +913,28 @@ class RepositoryScanner:
             and (filename in AI_ENV_CONFIG_FILENAMES or suffix in {".yml", ".yaml"})
         )
         rel_parts_lower = [part.lower() for part in Path(rel_path).parts]
-        is_prompt_file = (
+        is_agent_config_file = (
             suffix == ".prompt"
-            or filename in {"system_prompt.txt", "agents.yaml", "agents.yml"}
+            or filename in {"agents.yaml", "agents.yml"}
+            or (filename.startswith("system_") and filename.endswith(".txt"))
             or ("prompts" in rel_parts_lower[:-1] and suffix in {".md", ".txt", ".yaml", ".yml"})
         )
-        if not is_source and not is_env_config and not is_prompt_file:
+        if not is_source and not is_env_config and not is_agent_config_file:
             return
         # Exclude test/example/benchmark paths from core AI signal emission to avoid inflating
         # AI inventories on ML libraries (e.g. DeepFace, InsightFace).
         if any(part in TEST_OR_EXAMPLE_SEGMENTS for part in rel_parts_lower[:-1]):
             return
-        if is_prompt_file:
+        if is_agent_config_file:
             self.frameworks.append({
-                "name": "AI Prompt / Agent Config",
-                "category": "AI_PROMPT_CONFIG",
+                "name": "AI Agent Config",
+                "category": "AI_AGENT_CONFIG",
                 "path": rel_path,
                 "line": 1,
                 "evidenceExcerpt": rel_path,
             })
             self.candidate_facts.append({
-                "statement": f"Prompt or agent configuration file detected at {rel_path} (AI_PROMPT_CONFIG).",
+                "statement": f"Agent configuration file detected at {rel_path} (AI_AGENT_CONFIG).",
                 "kind": "FACT",
                 "authority": "EVIDENCE_CITED",
                 "evidence": {
@@ -1757,7 +1758,7 @@ def build_ai_inventory(profile: Mapping[str, Any]) -> dict[str, Any]:
         "AI_REST_ENDPOINT",
         "LOCAL_MODEL_WEIGHT",
         "AI_ENV_CONFIG",
-        "AI_PROMPT_CONFIG",
+        "AI_AGENT_CONFIG",
     }
     tier2_filenames = {"package.json", "requirements.txt", "pyproject.toml", "setup.py", "cargo.toml", "go.mod"}
     tier2_categories = {"LOCAL_MODEL_WEIGHT", "AI_ENV_CONFIG"}
