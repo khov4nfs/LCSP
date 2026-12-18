@@ -1,5 +1,8 @@
 "submit_final_report": "Nộp authored findings trên frozen accepted decisions/evidence/pins/provenance. Không thêm fact/controls/compliance chưa xác minh hoặc rule chưa làm. API xác thực immutable report và completion; rejected phải sửa đúng gap, prose không hoàn tất. Agent tự lập luận risk_basis Impact/Exposure; API tính severity, không hỏi duyệt.",
   "retrieve_shared_heuristics": "Tìm tối đa bounded generic investigation tips trong native learning Store. NON_AUTHORITATIVE_HEURISTIC không là evidence/law/accepted facts/decision provenance/authenticated negative search coverage. Store vắng trả cảnh báo và rỗng, retrieval failures propagate; không ghi assessment state.",
+  "read_source_ranges_batch": "Đọc tối đa bốn đoạn mã đã pin để điều tra. Root phải dùng công cụ trích nguồn để xác minh chứng cứ.",
+  "search_code_graph_batch": "Tìm tối đa bốn truy vấn graph độc lập. Xác minh đầu mối tĩnh bằng mã nguồn đã pin.",
+  "trace_call_paths_batch": "Truy vết tối đa bốn đích file:symbol. Xác minh khả năng đi tới và tác động trong mã nguồn đã pin.",
   "search_code_graph": "Dùng Graphify tìm symbol, source path và quan hệ tĩnh tiềm năng theo từ khóa. Không coi gợi ý là bộ lọc regex chính xác; kiểm lại source gốc và phản chứng. Graph miss không chứng minh source vắng mặt.",
   "trace_call_path": "Trace callers inbound và callees outbound bằng file:symbol chính xác trên Graphify đã pin. Kiểm các nhánh review, validation, risk decision và caller-to-effect trong source thật. Graph edge không chứng minh runtime reachability.",
   "search_code_text": "Tìm chuỗi trực tiếp trong source đã pin bằng native search; đọc đúng file và dòng, lưu truncation/gaps.",

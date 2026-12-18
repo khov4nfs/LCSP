@@ -70,6 +70,9 @@ def test_dispatch_runtime_groups_support_capabilities() -> None:
         "trace_call_path",
         "search_code_text",
         "get_repository_architecture",
+        "read_source_ranges_batch",
+        "search_code_graph_batch",
+        "trace_call_paths_batch",
     }
     assert subject_repository_tools.SUBJECT_REPOSITORY_ROOT == "/workspace/repository"
     # The per-rule submit/cite tools are gone: the Assessment Root's governed tools live in

@@ -1,4 +1,7 @@
-"search_code_graph": "Find Graphify static candidates using literal symbol/path hints; verify pinned original source.",
+"read_source_ranges_batch": "Read up to four exact pinned repository source windows as candidate text. Root must cite through the governed verification tool.",
+  "search_code_graph_batch": "Search up to four independent graph queries. Each result is a static lead; verify pinned source.",
+  "trace_call_paths_batch": "Trace up to four exact file:symbol targets. Verify reachability and effects in pinned source.",
+  "search_code_graph": "Find Graphify static candidates using literal symbol/path hints; verify pinned original source.",
   "search_code_text": "Search literal text with native pinned-source search; read exact lines and record truncation.",
   "search_legal_source": "Business purpose: Find pinned provisions that can define or limit the legal terms relevant to an investigation.\n\nBusiness rules:\n- Search results remain legal-source evidence; a textual match does not decide applicability or compliance.\nExecution flow:\n1. Send the requested words to the assessment-scoped legal-source search API.\n2. Return its matches and truncation metadata.\nFailure cases:\n- Invalid queries or unavailable pinned sources retain the API’s problem feedback.\nSide effects:\n- Read-only search; creates no legal requirements, evidence acceptance or customer facts.",
   "start_rule_investigation": "Mark that you are now investigating this AssessmentRule.",

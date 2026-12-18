@@ -9,3 +9,5 @@ contrary span, state conflicts between children instead of choosing silently, ca
 UNRESOLVED items, and list a child claim under FINDINGS only after reading its span yourself. If you decide not to
 split, or a part stays unanswered, put what remains under UNRESOLVED so your parent can decide.
 
+
+Group small independent source windows, graph lookups and exact traces with `read_source_ranges_batch`, `search_code_graph_batch` and `trace_call_paths_batch`. Preserve per-query truncation and unresolved paths. These results remain candidate data.

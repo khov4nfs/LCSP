@@ -5,9 +5,9 @@ import json
 from typing import Literal
 
 from langchain.tools import tool
-from pydantic import ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from tools.common.capabilities.platform.graphify_index import current_graphify_index
+from tools.common.capabilities.platform.graphify_index import cached_investigation_read, current_graphify_index
 from tools.common.capabilities.platform.graphify_retrieval import query_graphify, trace_graphify
 from tools.common.capabilities.platform.repository_sandbox import current_repository_backend
 from tools.common.runtime_envelope import RuntimeInjectedInput
@@ -33,18 +33,32 @@ def _query(question: str, *, limit: int) -> str:
     receipt, backend = current_graphify_index(), current_repository_backend()
     if receipt is None or backend is None:
         return _UNAVAILABLE
-    try:
-        result = query_graphify(backend, receipt, question)
-    except (ValueError, RuntimeError):
-        return _UNAVAILABLE
-    if result.status == "UNAVAILABLE":
-        return _UNAVAILABLE
-    bound = min(_MAX_OUTPUT_CHARS, limit * 1200)
-    output = result.text[:bound]
-    truncated = result.truncated or len(result.text) > bound
-    return f"{_CAVEAT}\nGraphify status: {result.status}\n{output}" + (
-        "\n[truncated; narrow the query]" if truncated else ""
-    )
+    # The dispatch fixes the pin and graph version; include all query options.
+    def read():
+        """Business purpose: Return a bounded candidate search result.
+
+        Business rules:
+        - The active graph identifies the snapshot.
+        Execution flow: 1. Query the graph and mark truncated output.
+        Failure cases:
+        - Retrieval errors return a coverage warning.
+        Side effects:
+        - Read-only retrieval.
+        """
+        try:
+            result = query_graphify(backend, receipt, question)
+        except (ValueError, RuntimeError):
+            return _UNAVAILABLE
+        if result.status == "UNAVAILABLE":
+            return _UNAVAILABLE
+        bound = min(_MAX_OUTPUT_CHARS, limit * 1200)
+        output = result.text[:bound]
+        truncated = result.truncated or len(result.text) > bound
+        return f"{_CAVEAT}\nGraphify status: {result.status}\n{output}" + (
+            "\n[truncated; narrow the query]" if truncated else ""
+        )
+
+    return cached_investigation_read(("graph-query-v1", question, limit), read, unavailable=_UNAVAILABLE)
 
 
 class SearchCodeGraphRequest(RuntimeInjectedInput):
@@ -122,20 +136,33 @@ def trace_call_path(
     path, sep, symbol = function_name.partition(":")
     if not sep or not symbol:
         return "Resolve exact repository-relative file:symbol with search_code_graph and read_file first."
-    try:
-        result = trace_graphify(backend, receipt, path.lstrip("/"), symbol, depth=depth, limit=20)
-    except (ValueError, RuntimeError):
-        result = None
-    if result is None:
-        return _UNAVAILABLE
-    if direction == "inbound":
-        result = {k: v for k, v in result.items() if k != "callees"}
-    elif direction == "outbound":
-        result = {k: v for k, v in result.items() if k != "callers"}
-    output = json.dumps(result, ensure_ascii=False)
-    return _CAVEAT + "\nGraphify trace: " + output[:_MAX_OUTPUT_CHARS] + (
-        "\n[truncated; narrow the trace]" if result["truncated"] or len(output) > _MAX_OUTPUT_CHARS else ""
-    )
+    def read():
+        """Business purpose: Return a bounded candidate call trace.
+
+        Business rules:
+        - Requested direction filters static paths only.
+        Execution flow: 1. Resolve the coordinate, filter paths and bound the result.
+        Failure cases:
+        - An unresolved trace returns a coverage warning.
+        Side effects:
+        - Read-only retrieval.
+        """
+        try:
+            result = trace_graphify(backend, receipt, path.lstrip("/"), symbol, depth=depth, limit=20)
+        except (ValueError, RuntimeError):
+            result = None
+        if result is None:
+            return _UNAVAILABLE
+        if direction == "inbound":
+            result = {k: v for k, v in result.items() if k != "callees"}
+        elif direction == "outbound":
+            result = {k: v for k, v in result.items() if k != "callers"}
+        output = json.dumps(result, ensure_ascii=False)
+        return _CAVEAT + "\nGraphify trace: " + output[:_MAX_OUTPUT_CHARS] + (
+            "\n[truncated; narrow the trace]" if result["truncated"] or len(output) > _MAX_OUTPUT_CHARS else ""
+        )
+
+    return cached_investigation_read(("graph-trace-v1", path, symbol, direction, depth), read, unavailable=_UNAVAILABLE)
 
 
 class SearchCodeTextRequest(RuntimeInjectedInput):
@@ -204,12 +231,111 @@ def get_repository_architecture(aspects: list[str] | None = None) -> str:
     return _query("repository architecture " + " ".join(aspects or ["entry points packages modules routes"]), limit=20)
 
 
+class SourceRange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    path: str = Field(min_length=1, max_length=1000)
+    start_line: int = Field(ge=1)
+    end_line: int = Field(ge=1)
+
+
+@tool
+def read_source_ranges_batch(ranges: list[SourceRange] = Field(min_length=1, max_length=4)) -> str:
+    """Business purpose: Read up to four pinned source windows for an investigation.
+
+    Business rules:
+    - Only explicit repository paths and ranges of up to 100 lines qualify; scratch and binary files do not.
+    Execution flow:
+    1. Validate coordinates and read each bounded window through the scoped backend and shared cache.
+    Failure cases:
+    - Invalid or unavailable ranges are marked individually; clipped text is explicitly labeled.
+    Side effects:
+    - Returns candidate text only; does not accept or cite evidence.
+    """
+    backend = current_repository_backend()
+    rows = []
+    for item in ranges:
+        path = item.path.removeprefix("/")
+        count = item.end_line - item.start_line + 1
+        if (backend is None or not 1 <= count <= 100 or "\\" in path
+                or any(part in {"", ".", "..", ".lcsp", ".git"} for part in path.split("/"))
+                or any(ord(char) < 32 for char in path)):
+            rows.append(f"{item.path}: {_UNAVAILABLE}")
+            continue
+
+        def read():
+            """Business purpose: Read candidate text for one pinned source window.
+
+            Business rules:
+            - Only UTF-8 source text is returned.
+            Execution flow: 1. Read the exact window and mark any clipping.
+            Failure cases:
+            - Missing or binary content returns a coverage warning.
+            Side effects:
+            - Read-only retrieval.
+            """
+            result = backend.read("/" + path, offset=item.start_line - 1, limit=count)
+            data = result.file_data or {}
+            content = data.get("content")
+            if result.error or data.get("encoding", "utf-8") != "utf-8" or not isinstance(content, str):
+                return _UNAVAILABLE
+            return content[:2500] + ("\n[truncated; narrow the range]" if len(content) > 2500 else "")
+
+        excerpt = cached_investigation_read(
+            ("source-range-v1", path, item.start_line, item.end_line), read, unavailable=_UNAVAILABLE,
+        )
+        rows.append(f"{path}:{item.start_line}-{item.end_line} (requested)\n{excerpt}")
+    return "\n\n".join(rows)
+
+
+@tool
+def search_code_graph_batch(queries: list[SearchCodeGraphRequest] = Field(min_length=1, max_length=4)) -> str:
+    """Business purpose: Search up to four independent candidate graph queries in one tool call.
+
+    Business rules:
+    - Every query uses the active index and keeps its individual truncation marker.
+    Execution flow:
+    1. Run the existing guarded graph search with the shared cache and return results in input order.
+    Failure cases:
+    - Unavailable queries retain their coverage warning.
+    Side effects:
+    - Read-only candidate retrieval.
+    """
+    return "\n\n".join(
+        f"{i}. " + search_code_graph.invoke(query.model_dump())[:2800]
+        + "\n[batch window ends here; use single search for more]"
+        for i, query in enumerate(queries, 1)
+    )
+
+
+@tool
+def trace_call_paths_batch(targets: list[TraceCallPathRequest] = Field(min_length=1, max_length=4)) -> str:
+    """Business purpose: Trace up to four source-qualified symbols in one tool call.
+
+    Business rules:
+    - Returned static paths are candidate leads and preserve input order.
+    Execution flow:
+    1. Run the existing scoped trace for each target through the shared cache.
+    Failure cases:
+    - Unresolved targets retain their coverage warning.
+    Side effects:
+    - Read-only candidate retrieval.
+    """
+    return "\n\n".join(
+        f"{i}. " + trace_call_path.invoke(target.model_dump())[:2800]
+        + "\n[batch window ends here; use single trace for more]"
+        for i, target in enumerate(targets, 1)
+    )
+
+
 # Stable public tool names are independent of the retrieval engine.
 GRAPHIFY_GRAPH_TOOLS = [
     search_code_graph,
     trace_call_path,
     search_code_text,
     get_repository_architecture,
+    read_source_ranges_batch,
+    search_code_graph_batch,
+    trace_call_paths_batch,
 ]
 GRAPHIFY_GRAPH_GUIDANCE = (
     "Use Graphify for candidate source locations and static relationships, then "

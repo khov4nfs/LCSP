@@ -49,14 +49,18 @@ ROOT_INSTRUCTIONS = (Path(__file__).with_name("instructions.md")).read_text(enco
 ROOT_INSTRUCTIONS_VI = (Path(__file__).with_name("instructions.vi.md")).read_text(encoding="utf-8")
 ASSESSMENT_ROOT_ROLE = "assessment-root"
 ASSESSMENT_ARTIFACT_ROOT = "/.lcsp/agent"
+# Batch reads require published descriptions before being exposed on old runtime bundles.
+_RESEARCH_BATCH_TOOLS = {"read_source_ranges_batch", "search_code_graph_batch", "trace_call_paths_batch"}
 # Graph tools search; governed Root tools mint accepted source references.
-_GRAPH_TOOL_NAMES = {"search_code_graph", "trace_call_path", "search_code_text", "get_repository_architecture"}
+_GRAPH_TOOL_NAMES = {
+    "search_code_graph", "trace_call_path", "search_code_text", "get_repository_architecture",
+} | _RESEARCH_BATCH_TOOLS
 # Repository reads that touch no governed Root state.
 _PARALLEL_READ_TOOLS = _GRAPH_TOOL_NAMES | {"ls", "read_file", "glob", "grep"}
 # Researcher-only navigation is separate from Root's exact-source verification.
-_RESEARCHER_SEARCH_TOOLS = _GRAPH_TOOL_NAMES | {"ls", "glob", "grep"}
+_RESEARCHER_SEARCH_TOOLS = (_GRAPH_TOOL_NAMES - {"read_source_ranges_batch"}) | {"ls", "glob", "grep"}
 _ROOT_RECONCILIATION_TOOLS = {
-    "read_file", "cite_repository_source", "cite_repository_document", "accept_case_fact",
+    "read_file", "read_source_ranges_batch", "cite_repository_source", "cite_repository_document", "accept_case_fact",
     "record_search_coverage", "submit_rule_decision", "open_human_request", "open_human_requests_batch",
     "report_human_fact_unresolvable",
 }
@@ -572,7 +576,7 @@ def _graph_tools(locale: str = "en") -> list[Any]:
     Select approved read-only repository graph tools with decision-authority caveats.
 
     Business rules:
-    - Only the existing four graph tools may be exposed; descriptions do not change capability.
+    - Only the allowlisted read-only graph and source tools may be exposed; descriptions do not change capability.
 
     Execution flow:
     1. Select known tools and create copies with appended retrieval limitations.
@@ -653,6 +657,11 @@ def create_assessment_root_agent(
     # without this field retain their exact approved role prompt.
     assessment_summary_system = json.loads(bundle.instruction("framework.injected-policy")).get("assessment_summary_system")
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
+    approved_tool_names = json.loads(bundle.instruction("assessment-tools.descriptions"))
+    tools = [
+        tool for tool in tools
+        if tool.name not in _RESEARCH_BATCH_TOOLS or tool.name in approved_tool_names
+    ]
     # Metering controls admission and strict evidence validation. Keep the extra
     # semantic model call opt-in so one Root turn can decide multiple rules directly.
     semantic_judge = None
@@ -706,7 +715,10 @@ def create_assessment_root_agent(
         **({"repository_researcher": researcher_prompt} if delegation_enabled else {}),
     }
     # The Root manifest must match its registered tools after researcher-only routing.
-    registered_root_tools = root_tools if require_delegated_research else [*root_tools, *tools]
+    # Root may reconcile exact ranges after a delegated report; broader graph search stays with researchers.
+    registered_root_tools = [*root_tools, *(
+        tool for tool in tools if not require_delegated_research or tool.name == "read_source_ranges_batch"
+    )]
     manifest_tools = [
         *registered_root_tools,
         *(
