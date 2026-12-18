@@ -1,0 +1,42 @@
+{
+  "id": "removed-dependency-old-graph-only",
+  "description": "The purge function stops using the store. The call exists only in the old graph; a new-graph-only analysis would miss the store.",
+  "notes": "New graph alone: the store is not affected.",
+  "changedFiles": [
+    {
+      "path": "src/retention/purge.ts",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          2,
+          3
+        ]
+      ],
+      "oldRanges": [
+        [
+          2,
+          4
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "status": "RESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/jobs/retention-job.ts"
+      },
+      {
+        "path": "src/main.ts"
+      },
+      {
+        "path": "src/retention/purge.ts"
+      },
+      {
+        "path": "src/store.ts"
+      }
+    ],
+    "unresolvedFiles": [],
+    "truncated": false
+  }
+}

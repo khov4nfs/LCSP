@@ -4,6 +4,7 @@ Usage (from deepagents/):
   uv run python -m evals.cli manifest --cases evals/fixtures/benchmark/cases.json --output evals/reports/manifest.json
   uv run python -m evals.cli run --cases evals/fixtures/benchmark/cases.json --mode OFFLINE_FIXTURE --trials 5 --k 1 3 5 --output-dir evals/reports
   uv run python -m evals.cli score --trials evals/reports/<run_id>/trials.jsonl --manifest evals/reports/<run_id>/manifest.json --output-dir evals/reports/<run_id>
+  uv run python -m evals.cli reassessment-impact --fixtures evals/fixtures/reassessment
   uv run python -m evals.cli legal-score --manifest evals/reports/<run_id>/manifest.json --trials evals/reports/<run_id>/trials.jsonl --output evals/reports/<run_id>/legal-reasoning.json
 """
 
@@ -289,7 +290,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_compare.add_argument("--k", type=int, nargs="+", default=[1, 3, 5])
     p_compare.add_argument("--locale", choices=["en", "vi"], default="vi")
 
+    # Offline gold evaluation of the graph impact analysis used by incremental reassessment (no model, no network).
+    p_impact = sub.add_parser(
+        "reassessment-impact",
+        help="Evaluate graph impact analysis on gold old/new graph pairs; exits nonzero when a gold impact is missed",
+    )
+    p_impact.add_argument(
+        "--fixtures",
+        type=Path,
+        default=eval_root / "fixtures" / "reassessment",
+        help="Directory of case folders (case.json, old/graph.json, new/graph.json)",
+    )
+
     args = parser.parse_args(argv)
+
+    if args.command == "reassessment-impact":
+        from evals.reassessment.git_incremental_eval import run_reassessment_impact_eval
+
+        report = run_reassessment_impact_eval(args.fixtures)
+        print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+        return 0 if report["gatePassed"] and report["impactDetectionRecall"] == 1.0 else 1
 
     if args.command == "comparative-p12":
         from evals.comparative_benchmark import run_comparative_benchmark

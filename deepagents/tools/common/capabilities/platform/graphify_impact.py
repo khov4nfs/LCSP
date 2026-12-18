@@ -23,7 +23,7 @@ the module widens the result instead of narrowing it. Re-verify them against a r
   target node's file; if a graph carries none the module relies on call edges plus file-level membership.
 
 Soundness (decision D2): this module can only WIDEN the impacted set. Anything it cannot prove (missing graph, a changed
-code file without nodes, an indirect-call target, an unresolved dispatch marker, a truncated walk) yields UNRESOLVED.
+code file without nodes, a changed file in a language the graph does not cover, an indirect-call target, an unresolved dispatch marker, a truncated walk) yields UNRESOLVED.
 """
 from __future__ import annotations
 
@@ -43,6 +43,9 @@ INDIRECT_RELATION = "indirect_call"
 CODE_EXTENSIONS = frozenset({
     ".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".java", ".go", ".rs", ".rb", ".php", ".c", ".h", ".cc",
     ".cpp", ".hpp", ".cs", ".kt", ".kts", ".swift", ".scala", ".lua", ".zig", ".ex", ".exs", ".ps1",
+})
+INERT_EXTENSIONS = frozenset({
+    ".md", ".mdx", ".txt", ".rst", ".adoc", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp", ".pdf",
 })
 ADDED_STATUSES = frozenset({"ADDED", "COPIED"})
 REMOVED_STATUSES = frozenset({"REMOVED", "DELETED"})
@@ -267,6 +270,22 @@ def _is_code(path: str | None) -> bool:
     return bool(path) and PurePosixPath(path).suffix.lower() in CODE_EXTENSIONS
 
 
+def _is_inert(path: str | None) -> bool:
+    """Business purpose: Recognise changed files that are documentation or media and cannot change program behaviour.
+
+    Business rules:
+    - Only prose documents and images are inert; any other file that is not a covered source language (SQL, shell,
+      COBOL, templates, data files, extensionless files) may be executed or read by code and is never ignored.
+    Execution flow:
+    1. Compare the lower-cased suffix against the inert suffixes.
+    Failure cases:
+    - Missing paths are not inert.
+    Side effects:
+    - Pure computation over supplied values; no I/O, persistence or audit.
+    """
+    return bool(path) and PurePosixPath(path).suffix.lower() in INERT_EXTENSIONS
+
+
 def _touches(span: tuple[int, int], ranges: Sequence[tuple[int, int]]) -> bool:
     """Business purpose: Decide whether a code change falls inside a callable.
 
@@ -352,7 +371,8 @@ def map_changed_files_to_nodes(old_graph: dict[str, Any] | None, new_graph: dict
     - Added files are read from the new graph, removed files from the old graph, modified and renamed files from both.
     - A hunk selects the callables whose line span overlaps it (new-side hunks in the new graph, old-side hunks in the
       old graph); no hunks, or modified files lacking old-side hunks, select the whole file. File-level nodes always count.
-    - Non-code files are not graph candidates. A changed code file with no node, a changed indirect-call target, an
+    - Documentation and media files (``INERT_EXTENSIONS``) are not graph candidates. Any other changed file outside the
+      covered source languages cannot be followed by the graph and is reported unresolved. A changed code file with no node, a changed indirect-call target, an
       unresolved dispatch marker or an unusable graph can never be proven and is reported unresolved.
     Execution flow:
     1. Index both graphs once; note which of them is unusable.
@@ -373,6 +393,12 @@ def map_changed_files_to_nodes(old_graph: dict[str, Any] | None, new_graph: dict
     for changed in files:
         old_path = changed.old_path or changed.path
         if not (_is_code(changed.path) or _is_code(old_path)):
+            if _is_inert(changed.path) and _is_inert(old_path):
+                continue
+            # A behavioural file in a language the graph does not cover (for example COBOL, SQL or shell) can affect any
+            # code and cannot be followed: widen instead of narrowing.
+            unresolved[(changed.repository_key, changed.path)].append(
+                "changed file is in a language the graph does not cover")
             continue
         key = changed.repository_key
         status = changed.status.upper()

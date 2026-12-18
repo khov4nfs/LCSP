@@ -45,6 +45,10 @@
         "affectedFiles": [
           {
             "repositoryKey": "app",
+            "path": "src/main.ts"
+          },
+          {
+            "repositoryKey": "app",
             "path": "src/plugins/loader.ts"
           }
         ],

@@ -120,6 +120,27 @@ def test_non_code_files_are_not_graph_candidates(old_graph, new_graph):
     assert result["affectedFiles"] == [] and result["unresolvedFiles"] == []
 
 
+@pytest.mark.parametrize("path", ["legacy/report.cob", "db/migrate.sql", "scripts/deploy.sh", "views/page.vue", "Makefile"])
+def test_changed_file_in_an_uncovered_language_is_unresolved(old_graph, new_graph, path):
+    result = analyze_impact(old_graph, new_graph, [modified(path)])
+    assert result["status"] == UNRESOLVED
+    assert [entry["path"] for entry in result["unresolvedFiles"]] == [path]
+    assert "language" in result["unresolvedFiles"][0]["reason"]
+
+
+def test_renaming_documentation_to_uncovered_language_is_unresolved(old_graph, new_graph):
+    renamed = ChangedFile(path="scripts/run.sh", status="RENAMED", old_path="docs/run.md")
+    result = analyze_impact(old_graph, new_graph, [renamed])
+    assert result["status"] == UNRESOLVED
+
+
+@pytest.mark.parametrize("path", ["docs/guide.mdx", "assets/logo.png", "docs/spec.pdf", "NOTES.txt"])
+def test_documentation_and_media_stay_outside_the_graph(old_graph, new_graph, path):
+    result = analyze_impact(old_graph, new_graph, [modified(path)])
+    assert result["status"] == RESOLVED
+    assert result["unresolvedFiles"] == []
+
+
 def test_indirect_call_target_is_unresolved(old_graph, new_graph):
     result = analyze_impact(old_graph, new_graph, [modified("app/plugin.py", (3, 1))])
     assert result["status"] == UNRESOLVED

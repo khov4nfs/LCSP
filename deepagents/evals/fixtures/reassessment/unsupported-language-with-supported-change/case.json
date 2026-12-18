@@ -1,0 +1,61 @@
+{
+  "id": "unsupported-language-with-supported-change",
+  "description": "A COBOL program and a retention source file change together; the unsupported file makes the analysis unresolved while the supported change is still expanded.",
+  "changedFiles": [
+    {
+      "path": "src/retention/purge.ts",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          2,
+          3
+        ]
+      ],
+      "oldRanges": [
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "path": "src/legacy/report.cob",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          4,
+          1
+        ]
+      ],
+      "oldRanges": [
+        [
+          4,
+          1
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "status": "UNRESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/jobs/retention-job.ts"
+      },
+      {
+        "path": "src/main.ts"
+      },
+      {
+        "path": "src/retention/purge.ts"
+      },
+      {
+        "path": "src/store.ts"
+      }
+    ],
+    "unresolvedFiles": [
+      {
+        "path": "src/legacy/report.cob"
+      }
+    ],
+    "truncated": false
+  }
+}

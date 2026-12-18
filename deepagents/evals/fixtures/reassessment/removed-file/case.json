@@ -1,0 +1,28 @@
+{
+  "id": "removed-file",
+  "description": "The audit middleware file is deleted. Its old callers, importers and callees are affected through the old graph.",
+  "changedFiles": [
+    {
+      "path": "src/middleware/audit-logging.ts",
+      "status": "REMOVED",
+      "ranges": [],
+      "oldRanges": []
+    }
+  ],
+  "expected": {
+    "status": "RESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/logger.ts"
+      },
+      {
+        "path": "src/middleware/audit-logging.ts"
+      },
+      {
+        "path": "src/routes/admin.ts"
+      }
+    ],
+    "unresolvedFiles": [],
+    "truncated": false
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "callee-changed",
+  "description": "deleteMany of the store changes: its callers (purge, the job, main) and the importer purge are affected.",
+  "changedFiles": [
+    {
+      "path": "src/store.ts",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          6,
+          1
+        ]
+      ],
+      "oldRanges": [
+        [
+          6,
+          1
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "status": "RESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/jobs/retention-job.ts"
+      },
+      {
+        "path": "src/main.ts"
+      },
+      {
+        "path": "src/retention/purge.ts"
+      },
+      {
+        "path": "src/store.ts"
+      }
+    ],
+    "unresolvedFiles": [],
+    "truncated": false
+  }
+}
