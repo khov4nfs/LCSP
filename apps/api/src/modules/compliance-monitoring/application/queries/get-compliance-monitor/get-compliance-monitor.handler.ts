@@ -21,9 +21,13 @@ export class GetComplianceMonitorHandler implements IQueryHandler<GetComplianceM
    * Business rules:
    * - Owner-only: another owner's monitor is indistinguishable from a missing one (404).
    * - Freshness `CURRENT` means no material change observed in the monitored scope, never a compliance verdict.
-   * Execution flow: 1. Read the monitor by id and owner. 2. Return it in the contract shape.
-   * Failure cases: MONITOR_NOT_FOUND (404).
-   * Side effects: Read-only; nothing is written and no provider is contacted.
+   * Execution flow:
+   * 1. Read the monitor by id and owner.
+   * 2. Return it in the contract shape.
+   * Failure cases:
+   * - MONITOR_NOT_FOUND (404) for a missing or foreign monitor.
+   * Side effects:
+   * - Read-only; nothing is written and no provider is contacted.
    */
   async execute(query: GetComplianceMonitorQuery): Promise<ComplianceMonitor> {
     const row = await this.prisma.complianceMonitor.findFirst({

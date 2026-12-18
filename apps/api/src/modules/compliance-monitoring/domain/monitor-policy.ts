@@ -120,8 +120,7 @@ export function selectMonitoredRepositories(
   selection: readonly ComplianceMonitorRepositorySelection[] | undefined,
 ): RepositorySelectionResult {
   const chosen: readonly ComplianceMonitorRepositorySelection[] =
-    selection ??
-    baseline.map((pin) => ({ repositoryKey: pin.repositoryKey }));
+    selection ?? baseline.map((pin) => ({ repositoryKey: pin.repositoryKey }));
   const byKey = new Map(baseline.map((pin) => [pin.repositoryKey, pin]));
   const seen = new Set<string>();
   const repositories: MonitoredRepositoryPlan[] = [];

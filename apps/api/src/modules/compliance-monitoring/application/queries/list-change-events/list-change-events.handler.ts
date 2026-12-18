@@ -26,10 +26,14 @@ export class ListChangeEventsHandler implements IQueryHandler<ListChangeEventsQu
    * 1. Confirm the monitor belongs to the caller.
    * 2. Read one owner-scoped page of events and the total.
    * 3. Map to the contract shape.
-   * Failure cases: MONITOR_NOT_FOUND (404).
-   * Side effects: Read-only; nothing is written.
+   * Failure cases:
+   * - MONITOR_NOT_FOUND (404) for a missing or foreign monitor.
+   * Side effects:
+   * - Read-only; nothing is written.
    */
-  async execute(query: ListChangeEventsQuery): Promise<ComplianceChangeEventList> {
+  async execute(
+    query: ListChangeEventsQuery,
+  ): Promise<ComplianceChangeEventList> {
     const { ownerId, monitorId, filter, correlationId } = query;
     const monitor = await this.prisma.complianceMonitor.findFirst({
       where: { id: monitorId, ownerId },

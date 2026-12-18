@@ -64,12 +64,11 @@ describe("compliance monitoring contract", () => {
   });
 
   it("rejects a zero monthly credit cap and unknown policy keys", () => {
+    expect(budgetPolicySchema.safeParse({ monthlyCreditCap: 0 }).success).toBe(
+      false,
+    );
     expect(
-      budgetPolicySchema.safeParse({ monthlyCreditCap: 0 }).success,
-    ).toBe(false);
-    expect(
-      budgetPolicySchema.safeParse({ monthlyCreditCap: 100, extra: 1 })
-        .success,
+      budgetPolicySchema.safeParse({ monthlyCreditCap: 100, extra: 1 }).success,
     ).toBe(false);
     expect(
       budgetPolicySchema.safeParse({

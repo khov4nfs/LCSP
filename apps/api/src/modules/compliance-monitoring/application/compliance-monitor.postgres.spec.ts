@@ -121,7 +121,10 @@ async function problemOf(
       // Another tenant can neither attach to the assessment nor read the monitor.
       await expect(
         problemOf(create(intruder, fixture.baseId)),
-      ).resolves.toEqual({ status: 404, code: ASSESSMENT_ERROR_CODES.notFound });
+      ).resolves.toEqual({
+        status: 404,
+        code: ASSESSMENT_ERROR_CODES.notFound,
+      });
       await expect(
         problemOf(
           new GetComplianceMonitorHandler(prisma).execute(
@@ -185,7 +188,10 @@ async function problemOf(
     it("updates with optimistic concurrency and pauses and resumes idempotently", async () => {
       const fixture = await incrementalReassessmentPostgresFixture(prisma);
       const monitor = await create(fixture.ownerId, fixture.baseId);
-      const update = (input: { updatedAt: string; monitorGitChanges: boolean }) =>
+      const update = (input: {
+        updatedAt: string;
+        monitorGitChanges: boolean;
+      }) =>
         new UpdateComplianceMonitorHandler(prisma).execute(
           new UpdateComplianceMonitorCommand(
             fixture.ownerId,

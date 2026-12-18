@@ -16,8 +16,7 @@ export const COMPLIANCE_MONITORING_PROBLEM_STATUS = {
     HttpStatus.CONFLICT,
   [COMPLIANCE_MONITORING_ERROR_CODES.MONITOR_STALE]: HttpStatus.CONFLICT,
   [COMPLIANCE_MONITORING_ERROR_CODES.MONITOR_PAUSED]: HttpStatus.CONFLICT,
-  [COMPLIANCE_MONITORING_ERROR_CODES.EVENT_NOT_APPROVABLE]:
-    HttpStatus.CONFLICT,
+  [COMPLIANCE_MONITORING_ERROR_CODES.EVENT_NOT_APPROVABLE]: HttpStatus.CONFLICT,
   [COMPLIANCE_MONITORING_ERROR_CODES.WEBHOOK_REPLAY]: HttpStatus.CONFLICT,
   [COMPLIANCE_MONITORING_ERROR_CODES.REPOSITORY_NOT_IN_BASELINE]:
     HttpStatus.UNPROCESSABLE_ENTITY,
@@ -37,10 +36,15 @@ export const COMPLIANCE_MONITORING_PROBLEM_STATUS = {
 
 /**
  * Business purpose: Build the single problem exception every monitoring failure is reported through.
- * Business rules: The HTTP status is fixed per code so clients can rely on code and status together.
- * Execution flow: 1. Look up the status of the code. 2. Build the shared problem exception.
- * Failure cases: None; this only constructs the exception the caller throws.
- * Side effects: None.
+ * Business rules:
+ * - The HTTP status is fixed per code so clients can rely on code and status together.
+ * Execution flow:
+ * 1. Look up the status of the code.
+ * 2. Build the shared problem exception.
+ * Failure cases:
+ * - None; this only constructs the exception the caller throws.
+ * Side effects:
+ * - None; nothing is thrown, logged or written here.
  */
 export function monitoringProblem(
   code: ComplianceMonitoringErrorCode,

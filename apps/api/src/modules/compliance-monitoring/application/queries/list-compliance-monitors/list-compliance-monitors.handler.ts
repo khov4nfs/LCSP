@@ -17,11 +17,18 @@ export class ListComplianceMonitorsHandler implements IQueryHandler<ListComplian
    * Business rules:
    * - The owner predicate is always part of the query, so another owner's monitors are never returned or counted.
    * - Newest changes first, with a stable tie-break, bounded by the validated page size.
-   * Execution flow: 1. Build the owner-scoped filter. 2. Read one page and the total in one transaction. 3. Map to the contract.
-   * Failure cases: None for an empty result; a database failure aborts the read.
-   * Side effects: Read-only; nothing is written.
+   * Execution flow:
+   * 1. Build the owner-scoped filter.
+   * 2. Read one page and the total in one transaction.
+   * 3. Map to the contract.
+   * Failure cases:
+   * - None for an empty result; a database failure aborts the read.
+   * Side effects:
+   * - Read-only; nothing is written.
    */
-  async execute(query: ListComplianceMonitorsQuery): Promise<ComplianceMonitorList> {
+  async execute(
+    query: ListComplianceMonitorsQuery,
+  ): Promise<ComplianceMonitorList> {
     const { ownerId, filter } = query;
     const where = {
       ownerId,

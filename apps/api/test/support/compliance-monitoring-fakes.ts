@@ -32,11 +32,16 @@ export function fakeMonitoringPrisma(baselines: FakeBaseline[]) {
   let clock = Date.parse("2026-12-18T00:00:00.000Z");
   const tick = () => new Date((clock += 1000));
 
-  const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
+  const matches = (
+    row: Record<string, unknown>,
+    where: Record<string, unknown>,
+  ) =>
     Object.entries(where).every(([key, expected]) => {
       const actual = row[key];
       if (expected instanceof Date) {
-        return actual instanceof Date && actual.getTime() === expected.getTime();
+        return (
+          actual instanceof Date && actual.getTime() === expected.getTime()
+        );
       }
       if (expected && typeof expected === "object" && "in" in expected) {
         return (expected.in as unknown[]).includes(actual);
@@ -69,7 +74,8 @@ export function fakeMonitoringPrisma(baselines: FakeBaseline[]) {
         createdAt: now,
         updatedAt: now,
         ...rest,
-        budgetPolicy: rest.budgetPolicy === Prisma.DbNull ? null : rest.budgetPolicy,
+        budgetPolicy:
+          rest.budgetPolicy === Prisma.DbNull ? null : rest.budgetPolicy,
         autoReassessConsentedAt: rest.autoReassessConsentedAt ?? null,
         repositories: repositories.create.map((repository) => ({
           lastObservedCommit: null,

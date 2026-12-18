@@ -153,16 +153,15 @@ describe("selectMonitoredRepositories", () => {
   });
 
   it("never falls back to a default branch when the baseline has no branch", () => {
-    expect(
-      selectMonitoredRepositories([pin("a", null)], undefined),
-    ).toEqual({
+    expect(selectMonitoredRepositories([pin("a", null)], undefined)).toEqual({
       ok: false,
       code: COMPLIANCE_MONITORING_ERROR_CODES.BRANCH_REQUIRED,
     });
     expect(
-      selectMonitoredRepositories([pin("a", null)], [
-        { repositoryKey: "a", branch: "main" },
-      ]).ok,
+      selectMonitoredRepositories(
+        [pin("a", null)],
+        [{ repositoryKey: "a", branch: "main" }],
+      ).ok,
     ).toBe(true);
   });
 });

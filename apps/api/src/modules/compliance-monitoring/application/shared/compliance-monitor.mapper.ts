@@ -32,10 +32,16 @@ const freshnessReasonsSchema = z.array(z.string());
 /**
  * Business purpose: Present a stored monitor to its owner in the public contract shape, so the API never leaks
  * persistence enums or the owner identity.
- * Business rules: Only the contract fields are exposed; freshness `CURRENT` is reported as stored, never upgraded.
- * Execution flow: 1. Translate stored enums to contract values. 2. Parse the stored JSON policies. 3. Validate the result.
- * Failure cases: A stored row that violates the contract throws (a data integrity defect, never a customer error).
- * Side effects: None; pure translation.
+ * Business rules:
+ * - Only the contract fields are exposed; freshness `CURRENT` is reported as stored, never upgraded.
+ * Execution flow:
+ * 1. Translate stored enums to contract values.
+ * 2. Parse the stored JSON policies.
+ * 3. Validate the result.
+ * Failure cases:
+ * - A stored row that violates the contract throws (a data integrity defect, never a customer error).
+ * Side effects:
+ * - None; pure translation.
  */
 export function toComplianceMonitorView(row: MonitorRow): ComplianceMonitor {
   return complianceMonitorSchema.parse({
@@ -76,10 +82,16 @@ export function toComplianceMonitorView(row: MonitorRow): ComplianceMonitor {
 
 /**
  * Business purpose: Present one change event to the owner of its monitor in the public contract shape.
- * Business rules: Only contract fields are exposed (no owner identity); payload and summary are advisory JSON objects.
- * Execution flow: 1. Translate stored enums. 2. Normalise JSON columns to objects. 3. Validate the result.
- * Failure cases: A stored row that violates the contract throws (a data integrity defect).
- * Side effects: None; pure translation.
+ * Business rules:
+ * - Only contract fields are exposed (no owner identity); payload and summary are advisory JSON objects.
+ * Execution flow:
+ * 1. Translate stored enums.
+ * 2. Pass the JSON columns through as objects.
+ * 3. Validate the result.
+ * Failure cases:
+ * - A stored row that violates the contract throws (a data integrity defect).
+ * Side effects:
+ * - None; pure translation.
  */
 export function toChangeEventView(
   row: Prisma.ComplianceChangeEventGetPayload<object>,

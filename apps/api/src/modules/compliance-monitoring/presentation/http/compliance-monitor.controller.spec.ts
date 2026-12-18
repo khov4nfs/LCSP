@@ -91,11 +91,13 @@ describe("ComplianceMonitorController", () => {
     ).toContain(RbacGuard);
     expect(
       Reflect.getMetadata(RBAC_METADATA_KEY, ComplianceMonitorController) as
-        | RbacMetadata
-        | undefined,
+        RbacMetadata | undefined,
     ).toMatchObject({ type: "roles", roles: [AUTH_USER_ROLES.customer] });
     expect(
-      Reflect.getMetadata(RBAC_ACTIONS_METADATA_KEY, ComplianceMonitorController),
+      Reflect.getMetadata(
+        RBAC_ACTIONS_METADATA_KEY,
+        ComplianceMonitorController,
+      ),
     ).toEqual([COMPLIANCE_MONITORING_ACTIONS.manage]);
   });
 
@@ -188,7 +190,10 @@ describe("ComplianceMonitorController", () => {
     const res = await supertest(app.getHttpServer())
       .post(`/compliance-monitors/${MONITOR}/pause`)
       .expect(HttpStatus.OK);
-    expect(res.body).toEqual({ ok: true, data: { id: MONITOR, enabled: false } });
+    expect(res.body).toEqual({
+      ok: true,
+      data: { id: MONITOR, enabled: false },
+    });
     expect(commandExecute.mock.calls[0][0]).toBeInstanceOf(
       PauseComplianceMonitorCommand,
     );
@@ -202,7 +207,12 @@ describe("ComplianceMonitorController", () => {
   });
 
   it("lists monitors and events for the session owner with validated paging", async () => {
-    queryExecute.mockResolvedValue({ items: [], total: 0, limit: 10, offset: 0 });
+    queryExecute.mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 10,
+      offset: 0,
+    });
 
     await supertest(app.getHttpServer())
       .get(`/compliance-monitors?baselineAssessmentId=${BASELINE}&limit=10`)

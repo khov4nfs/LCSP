@@ -462,7 +462,9 @@ describe("reads", () => {
     const getHandler = new GetComplianceMonitorHandler(prisma);
     await expect(
       failure(
-        getHandler.execute(new GetComplianceMonitorQuery(OWNER, theirs.id, CID)),
+        getHandler.execute(
+          new GetComplianceMonitorQuery(OWNER, theirs.id, CID),
+        ),
       ),
     ).resolves.toMatchObject({
       status: 404,

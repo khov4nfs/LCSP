@@ -89,7 +89,8 @@ export const updateComplianceMonitorRequestSchema = z
   .refine(
     (value) =>
       Object.keys(value).some(
-        (key) => key !== "updatedAt" && value[key as keyof typeof value] !== undefined,
+        (key) =>
+          key !== "updatedAt" && value[key as keyof typeof value] !== undefined,
       ),
     { message: "At least one field to change is required." },
   );

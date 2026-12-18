@@ -10,7 +10,10 @@ import { HttpStatus } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import { Prisma } from "@prisma/client";
 
-import { toPrismaComplianceExecutionPolicy, toPrismaComplianceFreshnessStatus } from "../../../../../infrastructure/prisma/prisma-enum-mappers.js";
+import {
+  toPrismaComplianceExecutionPolicy,
+  toPrismaComplianceFreshnessStatus,
+} from "../../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
 import { isReassessmentBaseEligibleInTx } from "../../../../assessment/application/services/reassessment-plan.service.js";
@@ -128,10 +131,7 @@ export class CreateComplianceMonitorHandler implements ICommandHandler<CreateCom
             correlationId,
           );
         }
-        const selection = selectMonitoredRepositories(
-          pins,
-          input.repositories,
-        );
+        const selection = selectMonitoredRepositories(pins, input.repositories);
         if (!selection.ok) {
           throw monitoringProblem(selection.code, correlationId);
         }
