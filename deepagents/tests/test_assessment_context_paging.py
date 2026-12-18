@@ -1158,7 +1158,8 @@ def test_large_grouped_rule_points_directly_to_exact_decision_fields(tmp_path):
     assert decision["detail"]["kind"] == "VALUE"
     fields = decision["detail"]["value"]
     assert grouped["detail"] == decision["detail"]
-    assert fields["criteria"] == [{k: v for k, v in rule["criteria"][0].items() if k != "investigationFocus"}]
+    assert fields["criteria"] == rule["criteria"]
+    assert fields["investigationGoals"] == rule["investigationGoals"]
     for name in ("applicabilityElements", "contextRelations"):
         exact = json.loads(read.invoke({**args, "pointer": f"/{name}"}))
         assert fields[name] == exact["detail"]["value"]

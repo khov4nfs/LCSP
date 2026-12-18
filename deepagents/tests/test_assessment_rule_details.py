@@ -695,3 +695,19 @@ def test_a_mid_sized_rule_is_returned_whole_instead_of_paged(tmp_path):
 
     assert 4096 < len(raw.encode("utf-8")) <= 16_384
     assert json.loads(raw) == client.expected_payload()
+
+
+def test_decision_context_preserves_pinned_verdict_guidance():
+    from assessment_root.tools import _rule_decision_context
+
+    criterion = {"criterionId": "development-traceability", "investigationFocus": "Compare both phases."}
+    goals = ["Review development.", "Review operation.", "One established deficit is decisive."]
+    context = _rule_decision_context({
+        "assessmentRule": {"criteria": [criterion], "investigationGoals": goals},
+        "applicabilityElements": [],
+        "legalRequirements": [],
+        "contextRelations": [],
+    })
+
+    assert context["criteria"] == [criterion]
+    assert context["investigationGoals"] == goals
