@@ -442,3 +442,128 @@ def test_eval_retrieval_recall_precision_supports_equivalent_file_groups_and_sup
     assert metrics["repo_recall"] == 1.0
     assert metrics["repo_precision"] == round(2 / 3, 4)
 
+
+def test_execute_trial_zero_copy_activates_local_static_graphify_index(monkeypatch, tmp_path: Path) -> None:
+    import copy
+    from tools.common.capabilities.platform.graphify_index import current_graphify_index
+    import tools.common.graphify_graph.code as graph_code
+
+    dataset_path = Path(__file__).resolve().parents[1] / "evals" / "fixtures" / "langsmith" / "t40_dify_langsmith_dataset.json"
+    spec = runner.load_langsmith_dataset_spec(dataset_path, case_ids=["DIFY-06"])
+    ex = spec.examples[0]
+    inputs = copy.deepcopy(ex["inputs"])
+    meta = copy.deepcopy(ex.get("metadata") or {})
+
+    repo_dir = tmp_path / "repo"
+    (repo_dir / "api" / "core" / "helper").mkdir(parents=True)
+    (repo_dir / "README.md").write_text("# Demo Repo\n", encoding="utf-8")
+    (repo_dir / "package.json").write_text('{"name": "demo"}\n', encoding="utf-8")
+    (repo_dir / "api" / "core" / "helper" / "encrypter.py").write_text(
+        "def helper_encode(val):\n    return val\n\n"
+        "def encrypt_secret(val):\n    return helper_encode(val)\n",
+        encoding="utf-8",
+    )
+    inputs["repo_pin"]["fixture_dir"] = "repo"
+
+    orig_query = graph_code.query_graphify
+    orig_trace = graph_code.trace_graphify
+    observed: dict[str, Any] = {}
+
+    def _fake_run_assessment_root(client, assessment_id, *, backend_factory, **_kwargs):  # noqa: ANN001, ANN003
+        _backend, activation = backend_factory({}, {})
+        assert activation is not None
+        with activation:
+            observed["receipt_present"] = current_graphify_index() is not None
+            observed["arch"] = graph_code.get_repository_architecture.invoke({"aspects": ["entry_points", "packages"]})
+            observed["search"] = graph_code.search_code_graph.invoke({"name_pattern": "encrypt_secret", "limit": 10})
+            observed["trace"] = graph_code.trace_call_path.invoke(
+                {"function_name": "api/core/helper/encrypter.py:encrypt_secret", "direction": "both"}
+            )
+        client.lifecycle_state = "COMPLETE"
+        return {"lifecycleState": "COMPLETE"}
+
+    import assessment_root.runner as ar_runner
+
+    monkeypatch.setattr(ar_runner, "run_assessment_root", _fake_run_assessment_root)
+    monkeypatch.setattr(runner, "DEEPAGENTS_ROOT", tmp_path)
+
+    case = runner._build_neutral_runtime_case(inputs, metadata=meta)
+    runner._execute_trial_zero_copy(case=case, mode="SCRIPTED", delegation_enabled=False)
+
+    assert observed["receipt_present"] is True
+    assert "Graphify status: CANDIDATES" in observed["arch"]
+    assert "NODE " in observed["arch"]
+    assert "encrypter.py" in observed["search"]
+    assert "Graphify trace:" in observed["trace"]
+    assert "helper_encode" in observed["trace"]
+    assert current_graphify_index() is None
+    assert graph_code.query_graphify is orig_query
+    assert graph_code.trace_graphify is orig_trace
+
+
+def test_build_resilient_live_model_raises_zero_retry_floor(monkeypatch) -> None:
+    import model_policy
+    from model_policy import ResolvedModelConfig
+
+    captured_configs: list[ResolvedModelConfig] = []
+    fake_route = ResolvedModelConfig(
+        role="assessment-root",
+        route_id="route-1",
+        provider="apx",
+        protocol="anthropic",
+        model="claude-sonnet-4-6",
+        options={"max_output_tokens": 16000, "max_retries": 0},
+        fallback_route_ids=(),
+        managed_transport={"api_key": "k"},
+    )
+
+    monkeypatch.setattr(model_policy, "resolve_role", lambda _role: fake_route)
+
+    def _fake_build_model(cfg: ResolvedModelConfig):
+        captured_configs.append(cfg)
+        return {"built": True, "max_retries": cfg.options.get("max_retries")}
+
+    monkeypatch.setattr(model_policy, "build_model", _fake_build_model)
+
+    built = runner._build_resilient_live_model("assessment-root")
+    assert len(captured_configs) == 1
+    assert captured_configs[0].options["max_retries"] >= 4
+    assert captured_configs[0].options["max_output_tokens"] == 16000
+    assert captured_configs[0].managed_transport == {"api_key": "k"}
+    assert built["max_retries"] >= 4
+
+
+def test_t40_dataset_rubric_alignment_and_existing_paths() -> None:
+    import json
+
+    fixtures_dir = Path(__file__).resolve().parents[1] / "evals" / "fixtures" / "langsmith"
+    deepagents_root = Path(__file__).resolve().parents[1]
+    for ds_path in sorted(fixtures_dir.glob("*_langsmith_dataset.json")):
+        raw = json.loads(ds_path.read_text(encoding="utf-8"))
+        for ex in raw["examples"]:
+            cid = ex["inputs"]["case_id"]
+            repo_rel = ex["inputs"]["repo_pin"]["fixture_dir"]
+            repo_dir = deepagents_root / repo_rel
+            if not repo_dir.is_dir():
+                continue
+            rc = ex["outputs"]["retrieval_context_checks"]
+            all_paths = list(rc.get("expected_relevant_files") or []) + list(rc.get("acceptable_supporting_files") or [])
+            for grp in rc.get("expected_file_groups") or []:
+                all_paths.extend(grp)
+            for rel in all_paths:
+                assert (repo_dir / rel).is_file(), f"{ds_path.name} {cid} references missing file: {rel}"
+
+    dataset_path = fixtures_dir / "t40_dify_langsmith_dataset.json"
+    raw = json.loads(dataset_path.read_text(encoding="utf-8"))
+    by_id = {ex["inputs"]["case_id"]: ex for ex in raw["examples"]}
+
+    dify09_sup = set(by_id["DIFY-09"]["outputs"]["retrieval_context_checks"]["acceptable_supporting_files"])
+    assert ".github/workflows/main-ci.yml" in dify09_sup
+    dify14_sup = set(by_id["DIFY-14"]["outputs"]["retrieval_context_checks"]["acceptable_supporting_files"])
+    assert "api/core/workflow/workflow_entry.py" in dify14_sup
+    dify20_rc = by_id["DIFY-20"]["outputs"]["retrieval_context_checks"]
+    dify20_sup = set(dify20_rc["acceptable_supporting_files"])
+    assert "api/extensions/ext_storage.py" in dify20_sup
+    assert "api/commands/retention.py" in dify20_sup
+    assert len(dify20_rc["expected_file_groups"]) >= 2
+

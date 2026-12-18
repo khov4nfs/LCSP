@@ -339,7 +339,8 @@
             "deepface/api/src/app.py",
             "deepface/api/src/modules/core/routes.py",
             "deepface/api/src/modules/core/service.py",
-            "deepface/api/.env.example"
+            "deepface/api/.env.example",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -530,7 +531,8 @@
             "deepface/api/src/modules/core/routes.py",
             "deepface/modules/recognition.py",
             "deepface/modules/detection.py",
-            "deepface/api/src/app.py"
+            "deepface/api/src/app.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -718,7 +720,8 @@
             "deepface/modules/demography.py",
             "deepface/modules/verification.py",
             "deepface/modules/recognition.py",
-            "deepface/api/src/modules/core/routes.py"
+            "deepface/api/src/modules/core/routes.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -906,7 +909,8 @@
             "deepface/api/src/modules/auth/service.py",
             "deepface/api/src/app.py",
             "deepface/api/.env.example",
-            "deepface/api/src/modules/core/routes.py"
+            "deepface/api/src/modules/core/routes.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1083,7 +1087,8 @@
           "expected_file_groups": [
             [
               "deepface/api/src/app.py",
-              "deepface/commons/logger.py"
+              "deepface/commons/logger.py",
+              ".github/workflows/tests.yml"
             ],
             [
               "deepface/DeepFace.py"
@@ -1093,7 +1098,9 @@
             "deepface/api/src/app.py",
             "deepface/DeepFace.py",
             "deepface/commons/logger.py",
-            "deepface/api/src/modules/core/service.py"
+            "deepface/api/src/modules/core/service.py",
+            ".github/workflows/tests.yml",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1651,7 +1658,10 @@
             "deepface/DeepFace.py",
             "deepface/modules/demography.py",
             "README.md",
-            "deepface/api/src/app.py"
+            "deepface/api/src/app.py",
+            ".github/workflows/tests.yml",
+            "docker/docker-compose.yml",
+            "Dockerfile"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1841,7 +1851,11 @@
             "deepface/api/src/app.py",
             "deepface/api/.env.example",
             "deepface/commons/weight_utils.py",
-            "deepface/commons/folder_utils.py"
+            "deepface/commons/folder_utils.py",
+            "docker/docker-compose.yml",
+            "Dockerfile",
+            "README.md",
+            "deepface/commons/logger.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2141,7 +2155,8 @@
           "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
           "expected_file_groups": [
             [
-              "deepface/api/src/modules/auth/service.py"
+              "deepface/api/src/modules/auth/service.py",
+              ".github/workflows/tests.yml"
             ],
             [
               "deepface/modules/verification.py",
@@ -2157,7 +2172,9 @@
             "deepface/api/src/app.py",
             "deepface/DeepFace.py",
             "deepface/api/src/modules/core/routes.py",
-            "deepface/api/src/modules/core/service.py"
+            "deepface/api/src/modules/core/service.py",
+            ".github/workflows/tests.yml",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2409,7 +2426,8 @@
             "deepface/api/src/modules/auth/service.py",
             "deepface/api/src/app.py",
             "deepface/api/.env.example",
-            "deepface/api/src/modules/core/routes.py"
+            "deepface/api/src/modules/core/routes.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {

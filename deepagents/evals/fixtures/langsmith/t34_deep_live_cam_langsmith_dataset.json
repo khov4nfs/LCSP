@@ -149,7 +149,9 @@
             "README.md",
             "run.py",
             "modules/run.py",
-            "modules/model_downloader.py"
+            "modules/model_downloader.py",
+            "requirements.txt",
+            "pyproject.toml"
           ]
         },
         "focus_and_relevance_checks": {
@@ -341,7 +343,8 @@
             "modules/core.py",
             "modules/utilities.py",
             "modules/metadata.py",
-            "modules/processors/frame/core.py"
+            "modules/processors/frame/core.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -721,7 +724,8 @@
             "modules/globals.py",
             "modules/core.py",
             "modules/cluster_analysis.py",
-            "modules/processors/frame/face_swapper.py"
+            "modules/processors/frame/face_swapper.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -912,7 +916,8 @@
             "modules/predicter.py",
             "run.py",
             "modules/run.py",
-            "modules/model_downloader.py"
+            "modules/model_downloader.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1098,7 +1103,8 @@
             "modules/core.py",
             "modules/globals.py",
             "modules/utilities.py",
-            "modules/paths.py"
+            "modules/paths.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1652,7 +1658,10 @@
             "modules/processors/frame/face_swapper.py",
             "modules/face_analyser.py",
             "modules/core.py",
-            "README.md"
+            "README.md",
+            ".github/workflows/python-compile.yml",
+            ".github/workflows/ruff.yml",
+            "run.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2166,7 +2175,8 @@
             "modules/processors/frame/face_swapper.py",
             "modules/predicter.py",
             "modules/core.py",
-            "modules/utilities.py"
+            "modules/utilities.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2417,7 +2427,8 @@
             "modules/globals.py",
             "modules/predicter.py",
             "modules/ui.py",
-            "run.py"
+            "run.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {

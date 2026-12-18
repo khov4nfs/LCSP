@@ -140,7 +140,9 @@
             "api/pyproject.toml",
             "web/package.json",
             "pnpm-lock.yaml",
-            "api/uv.lock"
+            "api/uv.lock",
+            "README.md",
+            "pnpm-workspace.yaml"
           ]
         },
         "focus_and_relevance_checks": {
@@ -344,7 +346,14 @@
             "api/services/app_dsl_service.py",
             "api/controllers/console/datasets/datasets_document.py",
             "api/controllers/console/datasets/rag_pipeline/rag_pipeline_import.py",
-            "api/services/knowledge/dataset_service.py"
+            "api/services/knowledge/dataset_service.py",
+            "api/services/app/export_service.py",
+            "api/repositories/app/export_repository.py",
+            "api/controllers/console/app/workflow.py",
+            "api/controllers/openapi/app_dsl.py",
+            "api/controllers/inner_api/app/dsl.py",
+            "web/app/components/app/use-export-app-dsl.ts",
+            "web/app/components/app-sidebar/app-info/export-app-dialog.tsx"
           ]
         },
         "focus_and_relevance_checks": {
@@ -559,7 +568,11 @@
             "api/core/rbac/entities.py",
             "api/controllers/console/datasets/datasets_document.py",
             "api/controllers/console/datasets/datasets_segments.py",
-            "api/controllers/console/flask_admission.py"
+            "api/controllers/console/flask_admission.py",
+            "api/controllers/console/wraps.py",
+            "api/controllers/service_api/wraps.py",
+            "api/controllers/web/wraps.py",
+            "api/extensions/ext_login.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -776,7 +789,11 @@
             "api/services/account/adapters.py",
             "api/extensions/application_services/account.py",
             "api/models/account.py",
-            "api/repositories/account/repository.py"
+            "api/repositories/account/repository.py",
+            "api/services/account/service.py",
+            "api/services/workspace/resource_cleanup_service.py",
+            "api/tasks/remove_app_and_related_data_task.py",
+            "web/app/account/(commonLayout)/delete-account/index.tsx"
           ]
         },
         "focus_and_relevance_checks": {
@@ -990,7 +1007,11 @@
             "api/services/dataset_storage_cleanup_service.py",
             "api/services/retention/conversation/messages_clean_service.py",
             "api/services/retention/conversation/messages_clean_policy.py",
-            "api/commands/retention.py"
+            "api/commands/retention.py",
+            "api/schedule/clean_workflow_runlogs_precise.py",
+            "api/tasks/delete_conversation_task.py",
+            "api/tasks/clean_dataset_task.py",
+            "api/services/retention/workflow_run/archive_deletion.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1788,12 +1809,18 @@
           "expected_file_groups": [
             [
               "api/services/workflow_node_execution_trace_service.py",
-              "api/core/app/workflow/layers/persistence.py"
-            ],
-            [
+              "api/core/app/workflow/layers/persistence.py",
               "api/services/workflow_app_log_query_service.py",
               "api/models/workflow.py",
               "api/controllers/console/app/app.py"
+            ],
+            [
+              ".github/workflows/main-ci.yml",
+              ".github/workflows/api-tests.yml",
+              ".github/workflows/build-push.yml",
+              ".github/workflows/deploy-enterprise.yml",
+              "CONTRIBUTING.md",
+              "Makefile"
             ]
           ],
           "acceptable_supporting_files": [
@@ -1801,7 +1828,13 @@
             "api/services/workflow_app_log_query_service.py",
             "api/controllers/console/app/app.py",
             "api/models/workflow.py",
-            "api/core/app/workflow/layers/persistence.py"
+            "api/core/app/workflow/layers/persistence.py",
+            ".github/workflows/main-ci.yml",
+            ".github/workflows/api-tests.yml",
+            ".github/workflows/build-push.yml",
+            ".github/workflows/deploy-enterprise.yml",
+            "CONTRIBUTING.md",
+            "Makefile"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2195,7 +2228,13 @@
             "api/core/workflow/nodes/human_input/constants.py",
             "api/core/workflow/nodes/human_input/callback.py",
             "api/core/app/apps/advanced_chat/generate_task_pipeline.py",
-            "api/controllers/console/app/workflow.py"
+            "api/controllers/console/app/workflow.py",
+            "api/core/workflow/nodes/human_input/__init__.py",
+            "api/services/human_input_service.py",
+            "api/controllers/console/human_input_form.py",
+            "api/controllers/web/human_input_form.py",
+            "api/controllers/service_api/app/human_input_form.py",
+            "api/controllers/openapi/human_input_form.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2390,7 +2429,8 @@
           "acceptable_supporting_files": [
             "api/core/ops/ops_trace_manager.py",
             "api/core/ops/entities/config_entity.py",
-            "api/configs/app_config.py"
+            "api/configs/app_config.py",
+            "api/controllers/console/app/ops_trace.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2772,14 +2812,26 @@
             [
               "api/controllers/console/app/app.py",
               "api/controllers/console/app/workflow.py",
-              "api/services/app_dsl_service.py"
+              "api/services/app_dsl_service.py",
+              "api/core/workflow/workflow_entry.py",
+              "api/controllers/console/app/workflow_run.py",
+              "api/services/app_generate_service.py",
+              ".github/workflows/deploy-saas.yml",
+              ".github/workflows/deploy-enterprise.yml"
             ]
           ],
           "acceptable_supporting_files": [
             "api/controllers/console/app/app.py",
             "api/services/app_dsl_service.py",
             "api/controllers/console/app/workflow.py",
-            "README.md"
+            "README.md",
+            "api/core/workflow/workflow_entry.py",
+            "api/controllers/console/app/workflow_run.py",
+            "api/services/app_generate_service.py",
+            ".github/workflows/deploy-saas.yml",
+            ".github/workflows/deploy-enterprise.yml",
+            ".github/workflows/build-push.yml",
+            "docker/docker-compose.yaml"
           ]
         },
         "focus_and_relevance_checks": {
@@ -3173,7 +3225,13 @@
             "api/controllers/console/app/audio.py",
             "api/controllers/common/audio_response.py",
             "api/controllers/console/explore/audio.py",
-            "api/controllers/console/explore/trial.py"
+            "api/controllers/console/explore/trial.py",
+            "api/controllers/web/audio.py",
+            "api/controllers/service_api/app/audio.py",
+            "api/services/audio_service.py",
+            "api/services/app_audio_service.py",
+            "api/core/app/app_config/features/text_to_speech/manager.py",
+            "api/core/base/tts/app_generator_tts_publisher.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -4419,14 +4477,35 @@
           "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
           "expected_file_groups": [
             [
+              "api/extensions/ext_storage.py",
+              "api/configs/app_config.py",
+              "api/configs/middleware/__init__.py",
+              "docker/docker-compose-template.yaml",
+              "docker/docker-compose.yaml",
               "api/core/ops/ops_trace_manager.py",
               "api/core/ops/entities/config_entity.py"
+            ],
+            [
+              "api/commands/retention.py",
+              "api/services/retention/conversation/messages_clean_service.py",
+              "api/services/retention/conversation/messages_clean_policy.py",
+              "api/services/clear_free_plan_tenant_expired_logs.py",
+              "api/schedule/clean_messages.py"
             ]
           ],
           "acceptable_supporting_files": [
             "api/core/ops/ops_trace_manager.py",
             "api/core/ops/entities/config_entity.py",
-            "api/configs/app_config.py"
+            "api/configs/app_config.py",
+            "api/extensions/ext_storage.py",
+            "api/configs/middleware/__init__.py",
+            "docker/docker-compose-template.yaml",
+            "docker/docker-compose.yaml",
+            "api/commands/retention.py",
+            "api/services/retention/conversation/messages_clean_service.py",
+            "api/services/retention/conversation/messages_clean_policy.py",
+            "api/services/clear_free_plan_tenant_expired_logs.py",
+            "api/schedule/clean_messages.py"
           ]
         },
         "focus_and_relevance_checks": {

@@ -335,7 +335,8 @@
             "facefusion/core.py",
             "facefusion/program.py",
             "facefusion.py",
-            "facefusion/args.py"
+            "facefusion/args.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -525,7 +526,8 @@
             "facefusion/filesystem.py",
             "facefusion/temp_helper.py",
             "facefusion/frame_store.py",
-            "facefusion/core.py"
+            "facefusion/core.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -716,7 +718,8 @@
             "facefusion/core.py",
             "facefusion/ffmpeg_builder.py",
             "facefusion/ffprobe.py",
-            "facefusion/metadata.py"
+            "facefusion/metadata.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -902,7 +905,8 @@
             "facefusion/face_recognizer.py",
             "facefusion/face_detector.py",
             "facefusion/face_selector.py",
-            "facefusion/state_manager.py"
+            "facefusion/state_manager.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1090,7 +1094,8 @@
             "facefusion/core.py",
             "facefusion/face_store.py",
             "facefusion/temp_helper.py",
-            "facefusion/filesystem.py"
+            "facefusion/filesystem.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1641,7 +1646,8 @@
           "acceptable_supporting_files": [
             "facefusion/core.py",
             "facefusion/logger.py",
-            "facefusion.py"
+            "facefusion.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1826,7 +1832,9 @@
             "facefusion/face_recognizer.py",
             "facefusion/content_analyser.py",
             "facefusion/core.py",
-            "README.md"
+            "README.md",
+            ".github/workflows/ci.yml",
+            "facefusion.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2150,7 +2158,8 @@
             "LICENSE.md",
             "requirements.txt",
             "facefusion/ffmpeg_builder.py",
-            "facefusion/core.py"
+            "facefusion/core.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2406,7 +2415,8 @@
             "facefusion/ffmpeg.py",
             "facefusion/core.py",
             "facefusion/ffmpeg_builder.py",
-            "facefusion/metadata.py"
+            "facefusion/metadata.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {

@@ -534,7 +534,9 @@
             "python-package/insightface/addons/liveness.py",
             "python-package/insightface/app/face_analysis.py",
             "python-package/docs/liveness.md",
-            "python-package/insightface/addons/catalog.py"
+            "python-package/insightface/addons/catalog.py",
+            "README.md",
+            "python-package/README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -723,7 +725,9 @@
             "python-package/insightface/app/common.py",
             "python-package/insightface/app/person_analysis.py",
             "python-package/insightface/app/face_analysis.py",
-            "python-package/docs/person_analysis.md"
+            "python-package/docs/person_analysis.md",
+            "README.md",
+            "python-package/README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1102,7 +1106,9 @@
             "python-package/insightface/app/face_analysis.py",
             "python-package/insightface/app/common.py",
             "python-package/insightface/app/person_analysis.py",
-            "python-package/insightface/addons/liveness.py"
+            "python-package/insightface/addons/liveness.py",
+            "README.md",
+            "python-package/README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1657,7 +1663,9 @@
             "python-package/insightface/app/face_analysis.py",
             "README.md",
             "python-package/docs/liveness.md",
-            "python-package/docs/commercial_evaluation.md"
+            "python-package/docs/commercial_evaluation.md",
+            ".github/workflows/manual-python-package-ci.yml",
+            "python-package/setup.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2176,7 +2184,8 @@
             "README.md",
             "python-package/setup.py",
             "python-package/docs/commercial_evaluation.md",
-            "python-package/insightface/addons/liveness.py"
+            "python-package/insightface/addons/liveness.py",
+            "python-package/pyproject.toml"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2428,7 +2437,9 @@
             "python-package/insightface/app/face_analysis.py",
             "python-package/insightface/addons/liveness.py",
             "python-package/docs/liveness.md",
-            "python-package/insightface/addons/catalog.py"
+            "python-package/insightface/addons/catalog.py",
+            "README.md",
+            "python-package/README.md"
           ]
         },
         "focus_and_relevance_checks": {

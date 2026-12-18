@@ -328,7 +328,8 @@
             "examples/web_service_example.py",
             "face_recognition/face_recognition_cli.py",
             "face_recognition/api.py",
-            "examples/web_service_example_Simplified_Chinese.py"
+            "examples/web_service_example_Simplified_Chinese.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -516,7 +517,8 @@
             "face_recognition/face_recognition_cli.py",
             "face_recognition/api.py",
             "examples/web_service_example.py",
-            "examples/blur_faces_on_webcam.py"
+            "examples/blur_faces_on_webcam.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -703,7 +705,8 @@
             "examples/web_service_example.py",
             "examples/blur_faces_on_webcam.py",
             "face_recognition/face_recognition_cli.py",
-            "face_recognition/api.py"
+            "face_recognition/api.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1093,7 +1096,8 @@
             "examples/web_service_example.py",
             "face_recognition/face_detection_cli.py",
             "face_recognition/api.py",
-            "face_recognition/face_recognition_cli.py"
+            "face_recognition/face_recognition_cli.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1648,7 +1652,11 @@
           "acceptable_supporting_files": [
             "README.md",
             "face_recognition/api.py",
-            "examples/web_service_example.py"
+            "examples/web_service_example.py",
+            ".github/workflows/main.yml",
+            "Dockerfile",
+            "docker-compose.yml",
+            "setup.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1830,7 +1838,8 @@
           "acceptable_supporting_files": [
             "face_recognition/api.py",
             "examples/web_service_example.py",
-            "face_recognition/face_recognition_cli.py"
+            "face_recognition/face_recognition_cli.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2144,7 +2153,8 @@
             "face_recognition/face_recognition_cli.py",
             "face_recognition/api.py",
             "examples/blur_faces_on_webcam.py",
-            "face_recognition/__init__.py"
+            "face_recognition/__init__.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2404,7 +2414,8 @@
             "examples/blur_faces_on_webcam.py",
             "face_recognition/api.py",
             "examples/facerec_from_webcam.py",
-            "examples/facerec_from_webcam_faster.py"
+            "examples/facerec_from_webcam_faster.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {

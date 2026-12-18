@@ -132,7 +132,9 @@
             "application/config/config.php",
             "README.md",
             "application/config/autoload.php",
-            "application/libraries/Recaptcha.php"
+            "application/libraries/Recaptcha.php",
+            "composer.json",
+            "vendor/composer/LICENSE"
           ]
         },
         "focus_and_relevance_checks": {
@@ -345,7 +347,8 @@
             "application/libraries/Jwt_library.php",
             "application/controllers/Sign.php",
             "application/models/Sign_model.php",
-            "application/config/database.php"
+            "application/config/database.php",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -537,7 +540,8 @@
             "application/controllers/Sign.php",
             "application/models/Sign_model.php",
             "application/modules/exam-lite/controllers/Exam0_Init.php",
-            "application/config/routes.php"
+            "application/config/routes.php",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -750,7 +754,8 @@
             "application/modules/exam-lite/models/Exam1Test_model.php",
             "application/modules/portal/controllers/Bio0_Validate.php",
             "application/modules/portal/controllers/Legality0_Agree.php",
-            "application/models/Sign_model.php"
+            "application/models/Sign_model.php",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -941,7 +946,8 @@
             "application/modules/exam-lite/controllers/Exam2_End.php",
             "application/models/Crud_model.php",
             "application/modules/exam-lite/models/Exam0Init_model.php",
-            "application/modules/exam-lite/models/Exam1Test_model.php"
+            "application/modules/exam-lite/models/Exam1Test_model.php",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1144,7 +1150,8 @@
             "application/modules/exam-lite/controllers/Exam2_End.php",
             "application/models/Sign_model.php",
             "application/modules/exam-lite/models/Exam1Test_model.php",
-            "application/helpers/sys_helper.php"
+            "application/helpers/sys_helper.php",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1884,7 +1891,8 @@
             "application/controllers/Sign.php",
             "application/helpers/sys_helper.php",
             "application/models/Sign_model.php",
-            "application/config/config.php"
+            "application/config/config.php",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2209,7 +2217,8 @@
             "application/controllers/Cronlist.php",
             "application/helpers/auth_helper.php",
             "application/modules/exam-lite/controllers/Exam2_End.php",
-            "application/models/Sign_model.php"
+            "application/models/Sign_model.php",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {

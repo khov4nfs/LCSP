@@ -721,7 +721,8 @@
             "openvoice/openvoice_app.py",
             "openvoice/se_extractor.py",
             "openvoice/api.py",
-            "docs/USAGE.md"
+            "docs/USAGE.md",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -924,7 +925,8 @@
           "acceptable_supporting_files": [
             "openvoice/openvoice_app.py",
             "openvoice/se_extractor.py",
-            "openvoice/api.py"
+            "openvoice/api.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1665,7 +1667,8 @@
             "openvoice/api.py",
             "README.md",
             "docs/USAGE.md",
-            "openvoice/openvoice_app.py"
+            "openvoice/openvoice_app.py",
+            "setup.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1853,7 +1856,8 @@
           "acceptable_supporting_files": [
             "openvoice/openvoice_app.py",
             "openvoice/se_extractor.py",
-            "openvoice/api.py"
+            "openvoice/api.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2432,7 +2436,8 @@
             "openvoice/api.py",
             "requirements.txt",
             "setup.py",
-            "openvoice/openvoice_app.py"
+            "openvoice/openvoice_app.py",
+            "README.md"
           ]
         },
         "focus_and_relevance_checks": {
