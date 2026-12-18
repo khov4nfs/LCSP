@@ -1,26 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
-  FileCodeIcon,
-  FileTextIcon,
-  SearchIcon,
   AlertCircleIcon,
   ArrowUpRightIcon,
-  CopyIcon,
-  CheckIcon,
-  MessageSquareIcon,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ASSESSMENT_EVIDENCE_TYPES, formatRepositoryDocumentSafeLocator } from "@lcsp/contracts/assessment-domain";
 import { cn } from "@/lib/utils";
-import {
-  buildRepositorySourceLink,
-  type CredentialProvider,
-} from "@lcsp/contracts/github-integration";
 import type { LegalRuleEvidenceItem } from "../../types/legal-rule-output.types";
 import { copy } from "../../utils/conversation-copy";
+import {
+  buildEvidenceSourceLink,
+  resolveSourceContextForEvidence,
+  type LiveEvidenceSourceContext,
+} from "../../utils/repository-source-context";
 import { summarizeSearchEvidence } from "../../utils/search-evidence-presentation";
 import { HumanAnswerExchange } from "./human-answer-exchange";
 import { SearchEvidenceSummaryView } from "./search-evidence-summary";
@@ -29,45 +22,32 @@ import { SourceExcerpt } from "./source-excerpt";
 type EvidenceRelationshipViewerProps = {
   evidenceList: LegalRuleEvidenceItem[];
   hasEvidenceGap: boolean;
-  onNavigateToObligation?: (criterionId?: string | null) => void;
   /** The item the customer opened; it is scrolled to and outlined. */
   focusedEvidenceId?: string | null;
-  sourceContext?: {
-    provider: CredentialProvider;
-    canonicalRepositoryUrl: string;
-    commitSha: string;
-    snapshotId?: string;
-  } | null;
+  sourceContext?: LiveEvidenceSourceContext | null;
+  sourceContextsByKey?: ReadonlyMap<string, LiveEvidenceSourceContext> | null;
 };
 
 /**
  * Business purpose: Display persisted evidence and optional external source citations tied to a pinned repository snapshot.
- * Business rules: External links are generated only for repository-source evidence with validated provider URL, full commit SHA, safe relative path, and valid line range; internal evidence remains visible if provenance is incomplete.
- * Execution flow: 1. Render the evidence and excerpts. 2. Derive a provider-specific link from trusted snapshot context. 3. Offer the link only when the shared builder validates it.
+ * Business rules: External links are generated only for repository-source/document evidence with validated provider URL, full commit SHA, safe relative path, and valid line range; internal evidence remains visible if provenance is incomplete.
+ * Execution flow: 1. Render the evidence path link (without cluttered metadata badges or copy buttons) and excerpts. 2. Derive a provider-specific link from matching single-repo or multi-repo snapshot context. 3. Offer the link only when the shared builder validates it.
  * Failure cases: Unsafe paths or missing provenance omit the external link without hiding or changing evidence.
  * Side effects: Reads evidence props and opens a provider URL only after the customer follows the link; no evidence is modified.
  */
 export function EvidenceRelationshipViewer({
   evidenceList,
   hasEvidenceGap,
-  onNavigateToObligation,
   focusedEvidenceId,
   sourceContext,
+  sourceContextsByKey,
 }: EvidenceRelationshipViewerProps) {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
   useEffect(() => {
     if (!focusedEvidenceId) return;
     document
       .getElementById(`evidence-${focusedEvidenceId}`)
       ?.scrollIntoView?.({ block: "nearest" });
   }, [focusedEvidenceId]);
-
-  const handleCopy = (text: string, id: string) => {
-    void navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
 
   if (hasEvidenceGap || evidenceList.length === 0) {
     return (
@@ -97,15 +77,12 @@ export function EvidenceRelationshipViewer({
           const locationLabel = document ? formatRepositoryDocumentSafeLocator(document) : item.path
             ? `${item.path}${item.startLine ? `:${item.startLine}-${item.endLine}` : ""}`
             : item.evidenceId;
-          const sourceLink =
-            (isSource || (isDocument && document && sourceContext?.snapshotId === document.snapshotId && sourceContext.commitSha === item.repositoryCommit)) && item.path && sourceContext
-              ? buildRepositorySourceLink({
-                  ...sourceContext,
-                  path: item.path,
-                  startLine: item.startLine,
-                  endLine: item.endLine,
-                })
-              : null;
+          const itemSourceContext = resolveSourceContextForEvidence({
+            repositoryKey: item.repositoryKey,
+            primarySourceContext: sourceContext,
+            sourceContextsByKey,
+          });
+          const sourceLink = buildEvidenceSourceLink(item, itemSourceContext);
 
           return (
             <li
@@ -117,99 +94,53 @@ export function EvidenceRelationshipViewer({
                 item.evidenceId === focusedEvidenceId && "border-primary ring-2 ring-ring/40",
               )}
             >
-              {/* Evidence Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="flex items-center gap-1 font-mono text-xs">
-                    {isDocument ? (
-                      <FileTextIcon className="size-3 text-indigo-500" aria-hidden="true" />
-                    ) : isSource ? (
-                      <FileCodeIcon className="size-3 text-indigo-500" aria-hidden="true" />
-                    ) : item.exchange ? (
-                      <MessageSquareIcon className="size-3 text-emerald-600" aria-hidden="true" />
-                    ) : (
-                      <SearchIcon className="size-3 text-sky-500" aria-hidden="true" />
-                    )}
-                    <span>{copy(isDocument ? "provenance.evidenceTypes.REPOSITORY_DOCUMENT" : isSource ? "decision.evidenceTypeRepo" : item.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ? "decision.evidenceTypeInspection" : item.type === ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER ? "provenance.evidenceTypes.HUMAN_ANSWER" : "decision.evidence")}</span>
-                  </Badge>
-
-                  {item.repositoryKey ? (
-                    <Badge
-                      variant="secondary"
-                      className="font-mono text-xs"
-                      data-slot="evidence-repository"
-                    >
-                      {item.repositoryKey}
-                    </Badge>
-                  ) : null}
-
-                  {item.path ? (
-                    <span className="font-mono text-xs font-semibold text-foreground break-all">
-                      {item.path}
-                    </span>
-                  ) : item.type ===
-                      ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ||
-                    item.exchange ? null : (
-                    <span className="text-xs font-medium text-foreground">
-                      {copy("decision.evidenceArtifact")}
-                    </span>
-                  )}
-
-                  {document ? (
-                    <Badge variant="secondary" className="font-mono text-xs" data-slot="document-locator">
-                      {locationLabel.slice(document.path.length + 1)}
-                    </Badge>
-                  ) : null}
-                  {item.startLine && item.endLine && (
-                    <Badge variant="secondary" className="font-mono text-xs">
-                      {copy("decision.evidenceLocation")}: {item.startLine}–{item.endLine}
-                    </Badge>
-                  )}
-                </div>
-
-                {/* Actions & Copy */}
-                <div className="flex items-center gap-1.5">
-                  {sourceLink ? (
+              {/* Evidence Header: keep source cards focused on the clickable file path without metadata badges or copy chrome. */}
+              <div className="flex flex-wrap items-center gap-2">
+                {item.path ? (
+                  sourceLink ? (
                     <a
                       href={sourceLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                      className="inline-flex items-center gap-1 rounded-xs font-mono text-xs font-semibold text-primary underline decoration-primary/40 underline-offset-2 break-all hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span>{copy("decision.viewOriginalFile")}</span>
-                      <ArrowUpRightIcon className="size-3" aria-hidden="true" />
+                      <span>{item.path}</span>
+                      <ArrowUpRightIcon className="size-3 shrink-0" aria-hidden="true" />
                     </a>
-                  ) : null}
-                  {item.path && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleCopy(locationLabel, item.evidenceId)}
-                      className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      {copiedId === item.evidenceId ? (
-                        <CheckIcon className="size-3.5 text-emerald-600" aria-hidden="true" />
-                      ) : (
-                        <CopyIcon className="size-3.5" aria-hidden="true" />
-                      )}
-                      <span className="sr-only">{copy("decision.copyPath")}</span>
-                    </Button>
-                  )}
+                  ) : (
+                    <span className="font-mono text-xs font-semibold text-foreground break-all">
+                      {item.path}
+                    </span>
+                  )
+                ) : item.type ===
+                    ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ? (
+                  <span className="text-xs font-medium text-foreground">
+                    {copy("decision.evidenceTypeInspection")}
+                  </span>
+                ) : item.exchange ? (
+                  <span className="text-xs font-medium text-foreground">
+                    {copy("provenance.evidenceTypes.HUMAN_ANSWER")}
+                  </span>
+                ) : (
+                  <span className="text-xs font-medium text-foreground">
+                    {copy("decision.evidenceArtifact")}
+                  </span>
+                )}
 
-                  {item.supportedCriterionId && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onNavigateToObligation?.(item.supportedCriterionId)}
-                      className="h-7 text-xs gap-1 font-medium"
-                    >
-                      <span>{copy("decision.jumpToObligation")}</span>
-                      <ArrowUpRightIcon className="size-3" aria-hidden="true" />
-                    </Button>
-                  )}
-                </div>
+                {isDocument ? (
+                  <span className="text-xs text-muted-foreground">
+                    {copy("provenance.evidenceTypes.REPOSITORY_DOCUMENT")}
+                  </span>
+                ) : null}
+
+                {document ? (
+                  <span
+                    className="font-mono text-xs text-muted-foreground"
+                    data-slot="document-locator"
+                  >
+                    {locationLabel.slice(document.path.length + 1)}
+                  </span>
+                ) : null}
               </div>
 
               {/* Role in Compliance Assessment */}

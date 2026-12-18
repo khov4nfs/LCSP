@@ -50,6 +50,11 @@ import {
   formatReportVersionLabel,
 } from "../../utils/conversation-copy";
 import { formatHumanReadableLocator } from "../../utils/legal-rule-presentation";
+import type { FindingNarrativeContext } from "../../utils/finding-narrative";
+import {
+  resolveSourceContextsByKey,
+  type LiveEvidenceSourceContext,
+} from "../../utils/repository-source-context";
 import {
   resolveReportRuleContext,
   type CatalogRuleEntry,
@@ -61,6 +66,7 @@ import {
 import { ReassessmentHistoryList } from "@/features/assessment-reassessment/components/molecules/reassessment-history-list";
 import { ReassessmentOriginBanner } from "@/features/assessment-reassessment/components/molecules/reassessment-origin-banner";
 import { CriterionGapNotice } from "../molecules/criterion-gap-notice";
+import { FindingNarrativeText } from "../molecules/finding-narrative-text";
 import { ReportRepositorySet } from "../molecules/report-repository-set";
 import {
   ReportRiskSection,
@@ -776,13 +782,48 @@ function V2Report({
 // Why: Customer-facing Web V3/V4 reports previously displayed raw UUIDs, git commits, schema version enums, rule/requirement/criterion codes, and raw relation enum constants alongside business text.
 // How: Map internal identifiers to obligation titles, repository full names, localized scope/visibility/limitation labels, and readable legal citations while preserving technical provenance on dedicated audit views.
 // Invariant: Accepted verdicts, repository attribution, and snapshot-verified evidence links remain unchanged.
+function reportDetailNarrativeContext(
+  evidence: AssessmentReportV3Presentation["obligationDetails"][number]["evidence"],
+  sourceContext: ReportSourceContext | null,
+  sourceContextsByKey?: ReadonlyMap<string, LiveEvidenceSourceContext> | null,
+): FindingNarrativeContext {
+  return {
+    evidenceList: evidence.map((item) => {
+      const locator = item.safeLocator ?? "";
+      const match = /^(.+):([1-9]\d*)-([1-9]\d*)$/u.exec(locator);
+      const repoKey =
+        (item as { repositoryKey?: string | null }).repositoryKey ?? null;
+      return {
+        evidenceId: item.evidenceId,
+        type: item.type,
+        repositoryKey: repoKey,
+        path: item.documentProvenance?.path ?? match?.[1] ?? (locator || null),
+        startLine: match ? Number(match[2]) : null,
+        endLine: match ? Number(match[3]) : null,
+        excerpt: null,
+        role: "",
+        supportedCriterionId: null,
+        queries: null,
+        scopes: null,
+        ...(item.documentProvenance
+          ? { documentProvenance: item.documentProvenance }
+          : {}),
+      };
+    }),
+    sourceContext,
+    sourceContextsByKey,
+  };
+}
+
 function V3Report({
   model,
   sourceContext,
+  sourceContextsByKey,
   catalogRules = [],
 }: {
   model: AssessmentReportV3Presentation | AssessmentReportV4Presentation;
   sourceContext: ReportSourceContext | null;
+  sourceContextsByKey?: ReadonlyMap<string, LiveEvidenceSourceContext> | null;
   catalogRules?: ReadonlyArray<CatalogRuleEntry>;
 }) {
   const catalogRuleById = new Map(
@@ -1303,7 +1344,13 @@ function V3Report({
         <h2 id="report-section-details" className="text-lg font-semibold">
           {copy("sections.obligationDetails")}
         </h2>
-        {model.obligationDetails.map((detail) => (
+        {model.obligationDetails.map((detail) => {
+          const detailNarrativeContext = reportDetailNarrativeContext(
+            detail.evidence,
+            sourceContext,
+            sourceContextsByKey,
+          );
+          return (
           <article
             key={detail.assessmentRuleId}
             id={`finding-${nvCodeByRuleId.get(detail.assessmentRuleId) ?? "NV-01"}`}
@@ -1362,9 +1409,16 @@ function V3Report({
                     criterion.gap ? (
                       <li key={criterion.criterionId} className="space-y-1">
                         <p className="text-sm">
-                          {revealHiddenText(criterion.statement)} · {revealHiddenText(criterion.rationale)}
+                          {revealHiddenText(criterion.statement)} ·{" "}
+                          <FindingNarrativeText
+                            text={criterion.rationale}
+                            context={detailNarrativeContext}
+                          />
                         </p>
-                        <CriterionGapNotice gap={criterion.gap} />
+                        <CriterionGapNotice
+                          gap={criterion.gap}
+                          narrativeContext={detailNarrativeContext}
+                        />
                       </li>
                     ) : null,
                   )}
@@ -1397,7 +1451,11 @@ function V3Report({
                             finding.reviewedBasis.impact.level,
                           ))}
                         </strong>{revealHiddenText(" ")}
-                        — {revealHiddenText(finding.reviewedBasis.impact.rationale)}
+                        —{" "}
+                        <FindingNarrativeText
+                          text={finding.reviewedBasis.impact.rationale}
+                          context={detailNarrativeContext}
+                        />
                       </p>
                       <p>
                         <strong>
@@ -1407,7 +1465,11 @@ function V3Report({
                             finding.reviewedBasis.exposure.level,
                           ))}
                         </strong>{revealHiddenText(" ")}
-                        — {revealHiddenText(finding.reviewedBasis.exposure.rationale)}
+                        —{" "}
+                        <FindingNarrativeText
+                          text={finding.reviewedBasis.exposure.rationale}
+                          context={detailNarrativeContext}
+                        />
                       </p>
                       <p className="text-xs text-muted-foreground">
                         <strong>{copy("risk.legalBasis")}:</strong>{revealHiddenText(" ")}
@@ -1511,7 +1573,8 @@ function V3Report({
               </div>
             ) : null}
           </article>
-        ))}
+          );
+        })}
       </section>
       <section
         id="report-action-plan"
@@ -1731,6 +1794,7 @@ export function AssessmentReportView({
           model.header.repositorySnapshotId,
           model.header.repositoryCommit,
         );
+  const sourceContextsByKey = resolveSourceContextsByKey(repositorySetup.data);
   // Why: The workspace Report tab embeds the report directly without duplicating the standalone full-page scroll wrapper or back button.
   // How: Branch container classes and heading level via `embedded`, matching AssessmentProvenanceView.
   // Invariant: Action buttons (including PDF/JSON downloads) remain identical in standalone and embedded modes.
@@ -1776,6 +1840,7 @@ export function AssessmentReportView({
         <V3Report
           model={model}
           sourceContext={sourceContext}
+          sourceContextsByKey={sourceContextsByKey}
           catalogRules={ruleAuditCatalog.data?.rules}
         />
       ) : (

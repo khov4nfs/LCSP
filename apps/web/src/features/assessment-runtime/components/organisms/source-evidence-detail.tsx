@@ -21,7 +21,10 @@ import { buildLegalRulePresentationModel } from "../../utils/legal-rule-presenta
 import { EvidenceReferenceRow } from "../molecules/evidence-reference-row";
 import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
 import { LegalExcerptQuote } from "../molecules/legal-excerpt-quote";
-import { resolveLiveEvidenceSourceContext } from "./legal-rule-output";
+import {
+  resolveLiveEvidenceSourceContext,
+  resolveSourceContextsByKey,
+} from "../../utils/repository-source-context";
 
 const SOURCE = "pages.assessmentWorkspace.source.";
 const t = (key: string) => resolveAppMessage(`${SOURCE}${key}` as MessageKey);
@@ -195,6 +198,9 @@ export function SourceEvidenceDetail({
             focusedEvidenceId={focusedEvidenceId}
             hasEvidenceGap={model.hasEvidenceGap}
             sourceContext={resolveLiveEvidenceSourceContext(
+              repositorySetupQuery.data,
+            )}
+            sourceContextsByKey={resolveSourceContextsByKey(
               repositorySetupQuery.data,
             )}
           />

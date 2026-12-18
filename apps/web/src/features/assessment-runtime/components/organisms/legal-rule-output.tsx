@@ -15,7 +15,6 @@ import { useActiveLegalLibraryQuery } from "@/lib/api/legal-source-queries";
 import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
 import { cn } from "@/lib/utils";
 import { RULE_DECISION_COMPLIANCE_OUTCOMES } from "@lcsp/contracts/assessment";
-import type { AssessmentRepositorySetup } from "@lcsp/contracts/assessment-domain";
 import {
   AlertTriangleIcon,
   BookOpenIcon,
@@ -33,10 +32,16 @@ import { useRef, useState } from "react";
 import type { DecisionTurn } from "../../types/conversation.types";
 import { CRITERION_OUTCOME_BADGE_VARIANTS } from "../../config/finding-outcome.config";
 import { copy } from "../../utils/conversation-copy";
+import type { FindingNarrativeContext } from "../../utils/finding-narrative";
 import { buildLegalRulePresentationModel } from "../../utils/legal-rule-presentation";
+import {
+  resolveLiveEvidenceSourceContext,
+  resolveSourceContextsByKey,
+} from "../../utils/repository-source-context";
 import { ComplianceReasoningSummary } from "../molecules/compliance-reasoning-summary";
 import { CriterionGapNotice } from "../molecules/criterion-gap-notice";
 import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
+import { FindingNarrativeText } from "../molecules/finding-narrative-text";
 import { RawLegalRuleViewer } from "../molecules/raw-legal-rule-viewer";
 
 type LegalRuleOutputProps = {
@@ -46,35 +51,7 @@ type LegalRuleOutputProps = {
 type ActiveDetailSection =
   "evidence" | "rawRule" | "synthesis" | "applicability" | null;
 
-/**
- * Business purpose: Bind live evidence links to the exact active repository snapshot shown by the assessment setup API.
- * Business rules: Connection and snapshot must agree on provider, repository, connection ID, assessment, and pinned commit; incomplete provenance does not produce a link.
- * Execution flow: 1. Read the setup connection and snapshot. 2. Compare their association and identity fields. 3. Return the canonical source context only on an exact match.
- * Failure cases: Missing or contradictory setup metadata returns null while preserving the internal evidence view.
- * Side effects: Pure projection of fetched setup data; no assessment or evidence records are changed.
- */
-export function resolveLiveEvidenceSourceContext(
-  setup: AssessmentRepositorySetup | undefined,
-) {
-  const connection = setup?.connection;
-  const snapshot = setup?.snapshot;
-  if (
-    !connection?.canonicalRepositoryUrl ||
-    !snapshot ||
-    snapshot.assessmentId !== setup?.assessmentId ||
-    snapshot.connectionId !== connection.connectionId ||
-    snapshot.provider !== connection.provider ||
-    snapshot.repositoryFullName !== connection.repositoryFullName
-  ) {
-    return null;
-  }
-  return {
-    provider: connection.provider,
-    canonicalRepositoryUrl: connection.canonicalRepositoryUrl,
-    commitSha: snapshot.commitSha,
-    snapshotId: snapshot.id,
-  };
-}
+export { resolveLiveEvidenceSourceContext };
 
 /**
  * Business purpose: Present a recorded compliance decision with its legal basis and evidence.
@@ -97,7 +74,6 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
   const [activeSection, setActiveSection] = useState<ActiveDetailSection>(null);
 
   const applicabilityRef = useRef<HTMLDivElement>(null);
-  const obligationRef = useRef<HTMLDivElement>(null);
   const evidenceRef = useRef<HTMLDivElement>(null);
   const conclusionRef = useRef<HTMLDivElement>(null);
   const rawRuleRef = useRef<HTMLDivElement>(null);
@@ -120,6 +96,19 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
     model.compliance.outcome ===
     RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE;
 
+  const primarySourceContext = resolveLiveEvidenceSourceContext(
+    repositorySetupQuery.data,
+  );
+  const sourceContextsByKey = resolveSourceContextsByKey(
+    repositorySetupQuery.data,
+  );
+  const narrativeContext: FindingNarrativeContext = {
+    evidenceList: model.evidenceList,
+    provenance: provenanceQuery.data,
+    sourceContext: primarySourceContext,
+    sourceContextsByKey,
+  };
+
   // What the auditor could not establish, shown beside the verdict so the customer needs no toggle to see why.
   const undeterminedGaps = model.obligation.criteria.flatMap((criterion) =>
     criterion.gap ? [criterion.gap] : [],
@@ -127,20 +116,6 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
   const toggleSection = (section: ActiveDetailSection) => {
     setActiveSection((curr) => (curr === section ? null : section));
-  };
-
-  const handleNavigateToObligation = (criterionId?: string | null) => {
-    setActiveSection("applicability");
-    if (criterionId) {
-      setTimeout(() => {
-        const el = document.getElementById(`criterion-${criterionId}`);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-          el.classList.add("ring-2", "ring-primary");
-          setTimeout(() => el.classList.remove("ring-2", "ring-primary"), 2000);
-        }
-      }, 100);
-    }
   };
 
   /**
@@ -281,7 +256,10 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
             )}
             <div className="flex-1 space-y-1">
               <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap">
-                {revealHiddenText(model.compliance.rationale)}
+                <FindingNarrativeText
+                  text={model.compliance.rationale}
+                  context={narrativeContext}
+                />
               </p>
               {isInsufficientEvidence && undeterminedGaps.length > 0 ? (
                 <ul
@@ -293,7 +271,10 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                       <span className="font-medium">
                         {copy("decision.gap.missingInformation")}:
                       </span>{revealHiddenText(" ")}
-                      {revealHiddenText(gap.missingInformation)}
+                      <FindingNarrativeText
+                        text={gap.missingInformation}
+                        context={narrativeContext}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -463,10 +444,8 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
             <EvidenceRelationshipViewer
               evidenceList={model.evidenceList}
               hasEvidenceGap={model.hasEvidenceGap}
-              sourceContext={resolveLiveEvidenceSourceContext(
-                repositorySetupQuery.data,
-              )}
-              onNavigateToObligation={handleNavigateToObligation}
+              sourceContext={primarySourceContext}
+              sourceContextsByKey={sourceContextsByKey}
             />
           </section>
         </div>
@@ -590,10 +569,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
             {/* Criteria Breakdown (Không hiển thị ID kỹ thuật) */}
             {model.obligation.criteria.length > 0 && (
-              <div
-                ref={obligationRef}
-                className="pt-2 border-t border-border/40"
-              >
+              <div className="pt-2 border-t border-border/40">
                 <span className="font-semibold text-foreground block mb-2">
                   {copy("decision.criteria")} (
                   {model.obligation.criteria.length}):
@@ -608,8 +584,14 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-medium text-foreground">
-                            {revealHiddenText(criterion.rationale ||
-                              copy("decision.criterionTitle"))}
+                            {criterion.rationale ? (
+                              <FindingNarrativeText
+                                text={criterion.rationale}
+                                context={narrativeContext}
+                              />
+                            ) : (
+                              copy("decision.criterionTitle")
+                            )}
                           </span>
                           <Badge
                             variant={
@@ -623,7 +605,10 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                           </Badge>
                         </div>
                         {criterion.gap ? (
-                          <CriterionGapNotice gap={criterion.gap} />
+                          <CriterionGapNotice
+                            gap={criterion.gap}
+                            narrativeContext={narrativeContext}
+                          />
                         ) : null}
                       </li>
                     );

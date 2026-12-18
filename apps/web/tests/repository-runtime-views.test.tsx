@@ -179,7 +179,7 @@ test("the opening message lists every repository of a set and keeps the single-r
   assert.ok((single.textContent ?? "").includes("acme/web at aaaaaaa"));
 });
 
-test("a repository badge precedes the evidence path when the evidence is bound to a repository", () => {
+test("evidence relationship viewer omits repository badges so the source path remains clean", () => {
   setAppLocale("en");
   const item = (evidenceId: string, repositoryKey: string | null) => ({
     evidenceId,
@@ -203,8 +203,7 @@ test("a repository badge precedes the evidence path when the evidence is bound t
   const badges = [
     ...view.querySelectorAll("[data-slot='evidence-repository']"),
   ];
-  assert.equal(badges.length, 1);
-  assert.equal(badges[0]?.textContent, "billing-api");
+  assert.equal(badges.length, 0);
 });
 
 test("the tracking list shows each repository's own freshness and is hidden for a single repository", () => {

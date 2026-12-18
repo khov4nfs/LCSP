@@ -32,14 +32,22 @@ import type { DecisionTurn } from "../../types/conversation.types";
 import type { LegalRuleCitationItem } from "../../types/legal-rule-output.types";
 import { copy } from "../../utils/conversation-copy";
 import { buildLegalRulePresentationModel, formatHumanReadableLocator } from "../../utils/legal-rule-presentation";
+import {
+  stripApplicabilityAssumptionPrefix,
+  type FindingNarrativeContext,
+} from "../../utils/finding-narrative";
+import {
+  resolveLiveEvidenceSourceContext,
+  resolveSourceContextsByKey,
+} from "../../utils/repository-source-context";
 import { CriterionGapNotice } from "../molecules/criterion-gap-notice";
 import { EvidenceLinkCard } from "../molecules/evidence-link-card";
 import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
+import { FindingNarrativeText } from "../molecules/finding-narrative-text";
 import { FindingRiskSummary } from "../molecules/finding-risk-summary";
 import { LegalExcerptQuote } from "../molecules/legal-excerpt-quote";
 import { OriginalLegalExcerpt } from "../molecules/original-legal-excerpt";
 import { CITATION_VIEW_STATES } from "../molecules/raw-legal-rule-viewer";
-import { resolveLiveEvidenceSourceContext } from "./legal-rule-output";
 
 const FINDINGS = "pages.assessmentWorkspace.findings.";
 const t = (key: string) => resolveAppMessage(`${FINDINGS}${key}` as MessageKey);
@@ -98,6 +106,23 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
   const primaryCitation = model.citations[0];
   const pinnedCitation = pinnedFindingCitation(primaryCitation);
   const additionalCitations = model.citations.slice(1);
+
+  const primarySourceContext = resolveLiveEvidenceSourceContext(
+    repositorySetupQuery.data,
+  );
+  const sourceContextsByKey = resolveSourceContextsByKey(
+    repositorySetupQuery.data,
+  );
+  const narrativeContext: FindingNarrativeContext = {
+    evidenceList: model.evidenceList,
+    provenance: provenanceQuery.data,
+    sourceContext: primarySourceContext,
+    sourceContextsByKey,
+  };
+  const openEvidenceItem = (evidenceId: string) => {
+    setShowEvidence(true);
+    setFocusedEvidenceId(evidenceId);
+  };
 
   // An excluded rule has no compliance grade, so applicability takes precedence over the fallback.
   const applicability = turn.record.decision.applicability;
@@ -216,7 +241,11 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
           {copy(verdictKey)}
         </p>
         <p className="mt-0.5 text-xs whitespace-pre-wrap text-muted-foreground">
-          {revealHiddenText(model.compliance.rationale)}
+          <FindingNarrativeText
+            text={model.compliance.rationale}
+            context={narrativeContext}
+            onSelectEvidence={openEvidenceItem}
+          />
         </p>
         {undeterminedCriteria.length > 0 ? (
           <ul
@@ -225,9 +254,19 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
           >
             {undeterminedCriteria.map((criterion) => (
               <li key={criterion.criterionId} className="space-y-1">
-                <p className="text-xs text-foreground">{revealHiddenText(criterion.rationale)}</p>
+                <p className="text-xs text-foreground">
+                  <FindingNarrativeText
+                    text={criterion.rationale}
+                    context={narrativeContext}
+                    onSelectEvidence={openEvidenceItem}
+                  />
+                </p>
                 {criterion.gap ? (
-                  <CriterionGapNotice gap={criterion.gap} />
+                  <CriterionGapNotice
+                    gap={criterion.gap}
+                    narrativeContext={narrativeContext}
+                    onSelectEvidence={openEvidenceItem}
+                  />
                 ) : null}
               </li>
             ))}
@@ -235,7 +274,11 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
         ) : null}
       </div>
 
-      <FindingRiskSummary decision={turn.record.decision} />
+      <FindingRiskSummary
+        decision={turn.record.decision}
+        narrativeContext={narrativeContext}
+        onSelectEvidence={openEvidenceItem}
+      />
 
       <ol className="relative flex flex-col gap-4">
         <span
@@ -312,10 +355,16 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
             ) : null}
             {step.key === "why" ? (
               <p className="mt-1 text-sm text-muted-foreground">
-                {revealHiddenText(model.applicability.targetActivity ||
-                  model.applicability.basisFindings
-                    .map((basis) => basis.rationale)
-                    .join("; "))}
+                <FindingNarrativeText
+                  text={stripApplicabilityAssumptionPrefix(
+                    model.applicability.targetActivity ||
+                      model.applicability.basisFindings
+                        .map((basis) => basis.rationale)
+                        .join("; "),
+                  )}
+                  context={narrativeContext}
+                  onSelectEvidence={openEvidenceItem}
+                />
               </p>
             ) : null}
             {step.key === "evidence" ? (
@@ -383,9 +432,8 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
             evidenceList={model.evidenceList}
             focusedEvidenceId={focusedEvidenceId}
             hasEvidenceGap={model.hasEvidenceGap}
-            sourceContext={resolveLiveEvidenceSourceContext(
-              repositorySetupQuery.data,
-            )}
+            sourceContext={primarySourceContext}
+            sourceContextsByKey={sourceContextsByKey}
           />
         </section>
       ) : null}

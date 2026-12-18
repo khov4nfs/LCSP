@@ -1069,7 +1069,8 @@ export const viPages = {
       askAboutRulePrompt: "Giải thích thêm về {concept} ({locator}).",
       verdict: {
         compliant: "Đáp ứng quy định này",
-        nonCompliant: "Quy định này cần được khắc phục",
+        // Concise customer-facing non-compliant verdict label.
+        nonCompliant: "Cần được khắc phục",
         undetermined: "Cần thêm thông tin để đánh giá quy định này",
         insufficientEvidence: "Chưa thể xác định từ chứng cứ hiện có",
         // A rule outside the scope still has a conclusive applicability verdict.
@@ -1366,7 +1367,8 @@ export const viPages = {
         automaticExplanation:
           "Rủi ro được ước tính tự động từ bằng chứng đã chấp nhận theo khung tiêu chí kỹ thuật LCSP; không phải phân loại pháp lý hay chứng nhận độc lập.",
         highestKnown: "Rủi ro cao nhất đã xác định",
-        findingLevel: "Rủi ro của phát hiện",
+        // Unified risk severity label matching the risk register column.
+        findingLevel: "Mức độ rủi ro",
         impact: "Tác động",
         exposure: "Khả năng xảy ra",
         levels: {

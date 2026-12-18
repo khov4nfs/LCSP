@@ -1,16 +1,12 @@
 import { AlertCircleIcon, FileCode2Icon } from "lucide-react";
-import type { CredentialProvider } from "@lcsp/contracts/github-integration";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import type { LegalRuleEvidenceItem } from "../../types/legal-rule-output.types";
+import type { LiveEvidenceSourceContext } from "../../utils/repository-source-context";
 import { EvidenceRelationshipViewer } from "./evidence-relationship-viewer";
 
-export interface EvidenceSourceContext {
-  provider: CredentialProvider;
-  canonicalRepositoryUrl: string;
-  commitSha: string;
-}
+export type EvidenceSourceContext = LiveEvidenceSourceContext;
 
 /**
  * Business purpose: Render a compact evidence summary card or distinct missing-evidence callout for a finding.
@@ -80,13 +76,13 @@ export function EvidenceInspector({
   evidenceList,
   hasEvidenceGap,
   sourceContext,
-  onNavigateToObligation,
+  sourceContextsByKey,
   className,
 }: {
   evidenceList: LegalRuleEvidenceItem[];
   hasEvidenceGap: boolean;
   sourceContext?: EvidenceSourceContext | null;
-  onNavigateToObligation?: (criterionId?: string | null) => void;
+  sourceContextsByKey?: ReadonlyMap<string, EvidenceSourceContext> | null;
   className?: string;
 }) {
   return (
@@ -99,7 +95,7 @@ export function EvidenceInspector({
         evidenceList={evidenceList}
         hasEvidenceGap={hasEvidenceGap}
         sourceContext={sourceContext}
-        onNavigateToObligation={onNavigateToObligation}
+        sourceContextsByKey={sourceContextsByKey}
       />
     </div>
   );
