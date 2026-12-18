@@ -2497,7 +2497,7 @@ def _rule_decision_context(payload: dict[str, Any]) -> dict[str, Any]:
     - Full provisions and source provenance remain available through the original detail paths.
 
     Execution flow:
-    1. Copy criterion findings inputs, applicability elements, requirement logic, related context and the legal gate.
+    1. Copy pinned criteria and verdict guidance, applicability elements, requirement logic, related context and the legal gate.
     2. Leave reply sizing and pagination to the existing detail reader.
 
     Failure cases:
@@ -2507,13 +2507,11 @@ def _rule_decision_context(payload: dict[str, Any]) -> dict[str, Any]:
     - Pure projection. No evidence, applicability finding or verdict is created.
     """
     rule = payload["assessmentRule"]
-    # Research guidance was already supplied before delegation; keep the exact
-    # criterion statements and legal bindings here for the decision.
+    # Delegation briefs intentionally omit some guidance to fit their budget.
+    # Root needs the full pinned conditions when it reconciles the evidence.
     return {
-        "criteria": [
-            {key: value for key, value in criterion.items() if key != "investigationFocus"}
-            for criterion in rule.get("criteria", [])
-        ],
+        "criteria": [dict(criterion) for criterion in rule.get("criteria", [])],
+        **({"investigationGoals": rule["investigationGoals"]} if "investigationGoals" in rule else {}),
         "applicabilityElements": payload["applicabilityElements"],
         "requirements": [
             {key: requirement[key] for key in (
