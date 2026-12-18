@@ -1410,6 +1410,12 @@ def _build_scripted_model_for_case(
         }, "hitl-1"))
         steps.append(lambda _m: AIMessage(content="Waiting for human input."))
     elif "non_compliant" in case.title.lower() or "audit_gap" in case.repo_pin.repo_id or "prompt_injection" in case.repo_pin.repo_id:
+        # Exercise the native search before sealing coverage. A cited span
+        # witnesses the observed defect but cannot stand in for a query receipt.
+        steps.insert(-1, lambda _m: _call(
+            "grep", {"pattern": r"\b(def|class|function|audit|log)\b", "path": "."}, "search-nc",
+        ))
+
         def _decide_non_compliant(messages: list[Any]) -> AIMessage:
             """Business purpose: Submit NON_COMPLIANT decision using cited evidence.
             Business rules:

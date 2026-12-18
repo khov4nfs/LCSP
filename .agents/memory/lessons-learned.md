@@ -1106,3 +1106,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The compact decision binding exposed rule and criterion IDs, while the shape guard reported only a requirement ID for the missing condition.
 - **Resolution & Invariant**: Expose exact applicability basis keys and mandatory condition anchors and use the same pinned logic in local feedback. Applicability findings, citations and criterion outcomes remain authored by Root.
 - **Verification**: Local coverage checks ALL and material ANY anchors and retains a NOT_DETERMINED criterion after applicability is complete. Live first-call behavior remains a deployment check.
+
+### [2026-12-18] [EVALS/SCRIPTED-SEARCH-COVERAGE] Record a real query before scripted adverse findings
+- **Context / Symptom**: The P14 offline integration lost both adverse trial outputs in Python shard 1.
+- **Root Cause**: The shared scripted runner cited a source span and sealed coverage without executing a query. The Root guard rejected the adverse proposal.
+- **Resolution & Invariant**: Run a bounded native query before sealing coverage. Keep the production guard, verdict expectations and offline scoring boundary intact.
+- **Verification**: The P14 integration asserts search, coverage and decision order for both adverse trials. The focused benchmark and decision suites pass.
