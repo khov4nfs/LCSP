@@ -20,6 +20,25 @@ def archive():
     return output.getvalue()
 
 
+def test_hydrates_large_repository_without_default_member_limit():
+    # Exceed both the failed Dify snapshot and the proposed 25,000-member cap
+    # while using small files to isolate count from the byte and expansion limits.
+    member_count = 25_001
+    output = io.BytesIO()
+    with tarfile.open(fileobj=output, mode="w:gz") as handle:
+        for index in range(member_count):
+            entry = tarfile.TarInfo(f"source_{index}.py")
+            entry.size = 1
+            handle.addfile(entry, io.BytesIO(b"x"))
+
+    content, coverage = sandbox._sanitize_archive(output.getvalue(), snapshot_id="dify")
+
+    assert coverage["includedFiles"] == member_count
+    assert coverage["coverageLimited"] is False
+    with tarfile.open(fileobj=io.BytesIO(content), mode="r:gz") as handle:
+        assert len(handle.getmembers()) == member_count
+
+
 def test_sanitized_view_keeps_omitted_file_provenance(monkeypatch):
     monkeypatch.setattr(sandbox, "RepositoryWorkspace", lambda root: RepositoryWorkspace(root, max_file_size_bytes=3))
     content, coverage = sandbox._sanitize_archive(archive(), snapshot_id="snapshot")

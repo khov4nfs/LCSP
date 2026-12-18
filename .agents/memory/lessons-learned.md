@@ -1112,3 +1112,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The shared scripted runner cited a source span and sealed coverage without executing a query. The Root guard rejected the adverse proposal.
 - **Resolution & Invariant**: Run a bounded native query before sealing coverage. Keep the production guard, verdict expectations and offline scoring boundary intact.
 - **Verification**: The P14 integration asserts search, coverage and decision order for both adverse trials. The focused benchmark and decision suites pass.
+
+### [2026-12-18] [REPOSITORY/ARCHIVE-MEMBER-COUNT] Allow large pinned source trees
+- **Context / Symptom**: Fogewise rejected the Dify assessment before model startup with `archive exceeds the maximum member count`.
+- **Root Cause**: The shared extractor applied a default 20,000-entry ceiling to files and directories. The pinned archive has 23,906 entries.
+- **Resolution & Invariant**: Apply an entry ceiling only when a caller configures one. Keep path validation, explicit caps, byte budgets, compression checks, and pinned ZIP path verification.
+- **Verification**: A 25,001-entry TAR failed with the ceiling and passed after removing the default. The focused hydration, archive, and link suite passed 93 tests.
