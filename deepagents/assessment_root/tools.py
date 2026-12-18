@@ -2437,6 +2437,44 @@ def _rule_detail_view(
     return _rule_detail_fragment(serialized, pointer, offset, max_chars, byte_limit, "JSON_FRAGMENT")
 
 
+def _pinned_decision_shape_errors(
+    decision: dict[str, Any], authority: dict[str, Any],
+) -> dict[str, list[Any]]:
+    """Business purpose: Catch decisions addressed to the wrong pinned legal anchors before submission.
+
+    Business rules:
+    - The pinned rule determines criterion and applicability identities; Root determines findings.
+    - An applicable proposal must establish each operative scope with a cited reference.
+    Execution flow:
+    1. Compare submitted identities with the pinned criteria and applicability elements.
+    2. Report missing findings when the decision claims applicability.
+    Failure cases:
+    - Unknown or missing identities require Root to revise the proposal.
+    Side effects:
+    - Read-only comparison; API validation still governs acceptance.
+    """
+    expected = {row["criterionId"] for row in authority["assessmentRule"].get("criteria", [])}
+    submitted = {row["criterionId"] for row in decision["criteria"]}
+    fields = ("legalRequirementId", "kind", "index")
+    elements = {tuple(row[key] for key in fields) for row in authority["applicabilityElements"]}
+    basis = decision.get("applicabilityBasis", [])
+    addressed = {tuple(row[key] for key in fields) for row in basis}
+    established = {
+        tuple(row[key] for key in fields) for row in basis
+        if row["finding"] == "ESTABLISHED" and row["references"]
+    }
+    applicable = decision["applicability"] == "APPLICABLE"
+    errors = {
+        "unknownCriterionIds": sorted(submitted - expected),
+        "missingCriterionIds": sorted(expected - submitted) if applicable else [],
+        "unknownApplicabilityElements": sorted(addressed - elements),
+        "missingOperativeScopes": sorted(
+            element for element in elements - established if element[1] == "OPERATIVE_SCOPE"
+        ) if applicable else [],
+    }
+    return {key: values for key, values in errors.items() if values}
+
+
 def _rule_decision_context(payload: dict[str, Any]) -> dict[str, Any]:
     """Business purpose: Reconcile one researcher report against the pinned rule in a bounded read.
 
@@ -3759,6 +3797,15 @@ def build_root_tools(
                     decision["legalContextRefs"] = [
                         {"legalContextId": requirement_id} for requirement_id in dict.fromkeys(legal_ids)
                     ]
+                if selected_audit and (errors := _pinned_decision_shape_errors(decision, authority)):
+                    # Return canonical anchors before the write. Guessing a replacement
+                    # would silently attach Root's finding to a different legal proposition.
+                    return {
+                        "ok": False, "code": "PINNED_DECISION_SHAPE_INVALID", **errors,
+                        "hint": "Read the pinned decision context. Copy exact IDs and establish operative scope "
+                                "using evidence of the regulated actor and activity; evaluate control implementation "
+                                "separately in each criterion.",
+                    }
             # The pinned rule read includes legal requirements, connectors,
             # applicability elements and exceptions, not the investigator's summary.
             rule_context = (
