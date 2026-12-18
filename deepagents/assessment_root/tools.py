@@ -939,6 +939,15 @@ class CriterionDecisionArgs(_Args):
     outcome: Literal["MET", "NOT_MET", "NOT_DETERMINED"]
     rationale: str = Field(min_length=1)
     references: list[DecisionReference] = Field(min_length=1)
+    # Root-only basis marker. The API decision wire shape still contains the original references.
+    observed_violation_evidence_id: str | None = Field(
+        default=None,
+        description=(
+            "For NOT_MET with only span-scoped coverage: exact criterion evidence ID that directly demonstrates "
+            "a decisive failure on an applicable path. Explain the failure and alternatives in rationale. "
+            "Omit for missing evidence or unverified alternatives; use NOT_DETERMINED if unresolved."
+        ),
+    )
     gap: CriterionGapArgs | None = Field(
         default=None,
         description="Required exactly when outcome is NOT_DETERMINED; forbidden for MET and NOT_MET.",
@@ -3324,6 +3333,7 @@ def build_root_tools(
             return {"ok": True, "coverageComplete": True, "coverages": coverages,
                     "evidenceIds": [item["evidenceId"] for item in coverages],
                     "scopeNote": "Only the cited source spans were verified. Do not infer broader absence or complete inventory.",
+                    "canEstablishBroaderAbsence": False,
                     **({"ignoredFields": ignored_caveats,
                         "ignoredNote": "Caveats cannot ride on a span-scoped record; they were not recorded. Put them in the rule rationale."}
                        if ignored_caveats else {})}
@@ -3831,7 +3841,8 @@ def build_root_tools(
             # authority and proposal. Corrections to criterion or basis references,
             # rationale, legal links, or authority must reach verification.
             proposal_sig = hashlib.sha256(json.dumps(
-                [decision, run.rule_criterion_details.get(args.assessment_rule_id),
+                [decision, [criterion.observed_violation_evidence_id for criterion in args.criteria],
+                 run.rule_criterion_details.get(args.assessment_rule_id),
                  sorted((eid, ev.get("state"), ev.get("contentSha256")) for eid, ev in ev_map.items()),
                  sorted((fid, fact.get("state")) for fid, fact in fact_map.items())],
                 sort_keys=True, ensure_ascii=False,
@@ -3852,6 +3863,10 @@ def build_root_tools(
                 pinned_commit=run.pins.get("repositoryCommit"),
                 pinned_repositories={key: pin["commit"] for key, pin in run.repositories.items()} if run.multi else None,
                 require_authoritative_evidence=strict_decision_context,
+                observed_violation_evidence_by_criterion={
+                    criterion.criterion_id: criterion.observed_violation_evidence_id
+                    for criterion in args.criteria if criterion.observed_violation_evidence_id is not None
+                },
                 semantic_judge=semantic_judge,
             )
             if not verification.verified:
