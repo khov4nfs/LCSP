@@ -26,7 +26,7 @@ from langgraph.errors import GraphRecursionError
 from langgraph.types import Command, interrupt
 from pydantic import Field
 
-from assessment_root.researcher import RESEARCHER_NAME
+from assessment_root.researcher import RESEARCHER_NAME, TREE_RESEARCHER_NAME
 from orchestration.workflow_monitor import record_queue_wait
 from tools.common.capabilities.platform.logging import get_logger
 
@@ -83,10 +83,10 @@ def focused_followup_rule(description: str, selected_rule_ids: list[str] | tuple
 
 
 class ResearchTaskSchema(TaskToolSchema):
-    # One registered subagent: expose it as a single-value enum so the model cannot guess another name.
+    # Expose the two read-only delegates without changing the native tool arguments.
     subagent_type: str = Field(
         default=RESEARCHER_NAME,
-        json_schema_extra={"enum": [RESEARCHER_NAME]},
+        json_schema_extra={"enum": [RESEARCHER_NAME, TREE_RESEARCHER_NAME]},
     )
 
 
@@ -174,7 +174,7 @@ class DelegationMiddleware(AgentMiddleware):
         Business rules:
         - Nothing caps how many researchers run or how deep they nest; the agent calling ``task`` decides.
         - Identity comes from the runtime, never from model arguments; a stale ``quota`` is dropped.
-        - Every delegation runs the repository researcher, the only subagent; a guessed type name is corrected.
+        - Explicit tree delegation selects the coordinator; unsupported names fall back to the repository researcher.
         Execution flow:
         1. Attach bounded same-audit candidate reports and bind the child's lineage under the caller.
         2. Restore the caller's lineage when the call ends, including on error or interrupt.
@@ -189,9 +189,16 @@ class DelegationMiddleware(AgentMiddleware):
         description = args.get("description")
         if isinstance(description, str):
             args["description"] = self._reuse_research_context(request, description)
-        # The only registered subagent is the researcher; a model-guessed name such as
-        # "researcher" would be rejected and waste a whole model turn.
-        args["subagent_type"] = RESEARCHER_NAME
+        # Preserve explicit coordination and normalize unsupported names for old checkpoints.
+        if args.get("subagent_type") == TREE_RESEARCHER_NAME:
+            if isinstance(description, str):
+                args["description"] += (
+                    "\n\nFor independent source questions, delegate distinct bounded checks "
+                    "to repository-researcher in one parallel task turn, then verify and merge "
+                    "the reports. Investigate a single source surface directly."
+                )
+        else:
+            args["subagent_type"] = RESEARCHER_NAME
         token = _current.set(Allocation(str(uuid.uuid4()), _current.get() or self.root))
         try:
             yield request.override(tool_call={**call, "args": args}), None

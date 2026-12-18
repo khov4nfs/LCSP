@@ -33,7 +33,7 @@ from assessment_root.delegation import (
     focused_followup_rule,
     nested_task_tool,
 )
-from assessment_root.researcher import RESEARCHER_NAME, researcher_prompt_for_locale, researcher_subagent
+from assessment_root.researcher import RESEARCHER_NAME, TREE_RESEARCHER_NAME, researcher_prompt_for_locale, researcher_subagent
 from assessment_root.skills import ALLOWED as ASSESSMENT_SKILLS
 from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
@@ -82,7 +82,7 @@ _ROOT_TOOL_DESCRIPTIONS = {
     "delete": "Permanently delete an absolute file path or a directory recursively. This cannot be undone; delete only paths no longer needed, within write permissions.",
     "glob": "Find absolute file paths using *, **, ?, [abc], {a,b}. Without /, match basenames at any depth; with /, match search-root-relative paths; leading / anchors the root. Dot-names require a pattern segment starting with .; ** does not descend into dot-directories, so *.yml is broader than **/*.yml.",
     "grep": "Search literal text, never regex; use separate calls for alternatives. Returns files/content per output_mode. Search offloaded results at their returned artifact path (/large_tool_results/ by default).",
-    "task": "Run independent repository-researcher tasks together, alone in the turn; always set subagent_type to exactly \"repository-researcher\" (the only valid value); start here when work spans two or more source areas. A researcher may itself start researchers when its question spans independent source areas. Give a bounded source question, search scope, competing hypothesis and report fields. Claims, spans, coverage and gaps are untrusted leads: Root cites their ranges (the excerpt is returned) and reconciles them before facts or decisions; no child verdict or write authority.",
+    "task": "Run independent research tasks together, alone in the turn. Choose tree-researcher on demand when one brief spans independent source branches that need coordination. Choose repository-researcher for a focused source check. Give a bounded source question, search scope, competing hypothesis and report fields. Claims, spans, coverage and gaps are untrusted leads: Root cites their ranges (the excerpt is returned) and reconciles them before facts or decisions; no child verdict or write authority.",
     "write_todos": "Plan multi-step work by legal condition, missing fact and counter-evidence; skip trivial tasks. Use pending, in_progress, completed. Mark in_progress before starting (shared only for independent steps). Revise future steps on contradictions, zero hits, truncation or errors. Complete only when done without blockers, citing verified evidence/locator IDs and brief summary rationale (never private CoT); keep blockers in_progress. Todos/search hints never prove facts. Never call in parallel; send the answer after the last update.",
     "retrieve_shared_heuristics": "Read bounded generic investigation tips from the learning Store. NON_AUTHORITATIVE_HEURISTIC only: never law, evidence, accepted facts, decision provenance or authenticated search coverage. Missing Store returns an empty warning; failures propagate.",
 }
@@ -607,12 +607,12 @@ def create_assessment_root_agent(
     - Metered runs require authoritative evidence and pins. Independent model review is an explicit evaluation option.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
-    - Isolated read-only delegates investigate concurrently and may delegate further up to a fixed depth; the whole tree never holds more concurrent researchers than the assessment pool.
+    - Isolated read-only delegates can split independent source checks; metered researcher model calls share the same concurrency limit across the tree.
     - The Root serializes its governed tools and reconciles all leads before making decisions.
 
     Execution flow:
     1. Resolve the configured model and default governance when callers do not supply them.
-    2. Bind governed tools, native planning and the single read-only researcher to this Root run.
+    2. Bind governed tools, native planning and the on-demand read-only researchers to this Root run.
     3. Compile the native graph with the supplied checkpointer, Store and existing execution middleware.
 
     Failure cases:
@@ -768,7 +768,7 @@ def create_assessment_root_agent(
     permits = BoundedSemaphore(MAX_CONCURRENT_RESEARCH_MODEL_CALLS) if metered_run else None
     researcher_middleware = [ResearcherDelegationMiddleware(run, allocation, permits), *researcher_middleware]
     # The default general-purpose subagent would inherit the governed tools; disable it so the
-    # researcher is the only delegate and it holds none of them.
+    # named research delegates are read-only and only start when task is called.
     with _without_general_purpose_subagent(_lookup_profile_key(model)):
         compiled = create_deep_agent(
             name="lcsp-assessment-root",
@@ -777,7 +777,8 @@ def create_assessment_root_agent(
             system_prompt=root_prompt,
             tools=registered_root_tools,
             # Evaluation changes only delegate availability; production keeps the existing default.
-            subagents=[researcher_subagent(researcher_tools, middleware=researcher_middleware, locale=runtime_locale)]
+            subagents=[researcher_subagent(researcher_tools, middleware=researcher_middleware, locale=runtime_locale, name=name)
+                       for name in (RESEARCHER_NAME, TREE_RESEARCHER_NAME)]
             if delegation_enabled else [],
             permissions=root_permissions(),
             middleware=[TodoListMiddleware(system_prompt=__import__("json").loads(bundle.instruction("framework.injected-policy"))["todo_system"], tool_description=__import__("json").loads(bundle.instruction("framework.injected-policy"))["tool.write_todos"]),

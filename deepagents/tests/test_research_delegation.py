@@ -57,7 +57,7 @@ class TreeModel(RootScriptedModel):
         question = next(m.content for m in messages if isinstance(m, HumanMessage))
         results = [m for m in messages if isinstance(m, ToolMessage)]
         self.seen[question] = {"results": [str(m.content) for m in results]}
-        calls = self.plan.get(question, [])
+        calls = self.plan.get(question.split("\n\n", 1)[0], [])
         reply = (AIMessage(content="", tool_calls=calls) if calls and not results
                  else AIMessage(content=f"report:{question}"))
         return ChatResult(generations=[ChatGeneration(message=reply)])
@@ -299,9 +299,11 @@ def test_runtime_scratch_reads_are_not_repository_coverage():
 
 def test_nested_tasks_are_reported_under_the_researcher_that_spawned_them(tmp_path, monkeypatch):
     client = FakeClient()
+    task = _task("lead", "t-lead")
+    task["args"]["subagent_type"] = "tree-researcher"
     model = TreeModel(
-        responses=[AIMessage(content="", tool_calls=[_task("lead", "t-lead")]), *complete_root_messages()],
-        plan={"lead": [_task("leaf", "t-leaf")]},
+        responses=[AIMessage(content="", tool_calls=[task]), *complete_root_messages()],
+        plan={"lead": [_task("leaf", "t-leaf"), _task("config", "t-config")]},
     )
 
     result = run_assessment_root(
@@ -312,8 +314,10 @@ def test_nested_tasks_are_reported_under_the_researcher_that_spawned_them(tmp_pa
     assert result["state"] == "SUCCEEDED"
     started = {event["taskId"]: event for kind, event in client.calls
                if kind == "activity" and event["labelKey"] == "assessment.activity.taskStarted"}
+    assert any("delegate distinct bounded checks" in brief for brief in model.seen if brief.startswith("lead"))
     assert started["t-lead"]["parentExecutionId"] == EXECUTION
     assert started["t-leaf"]["parentExecutionId"] == started["t-lead"]["executionId"]
+    assert started["t-config"]["parentExecutionId"] == started["t-lead"]["executionId"]
 
 
 def test_followup_researcher_receives_prior_same_audit_report(tmp_path):

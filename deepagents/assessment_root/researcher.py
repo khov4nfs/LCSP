@@ -17,6 +17,7 @@ from orchestration.context import resolve_response_language
 from deepagents.middleware.filesystem import FilesystemPermission
 
 RESEARCHER_NAME = "repository-researcher"
+TREE_RESEARCHER_NAME = "tree-researcher"
 
 RESEARCHER_PROMPT = (Path(__file__).with_name("researcher.en.md")).read_text(encoding="utf-8")
 RESEARCHER_PROMPT_VI = (Path(__file__).with_name("researcher.vi.md")).read_text(encoding="utf-8")
@@ -64,12 +65,12 @@ def read_only_permissions() -> list[FilesystemPermission]:
     ]
 
 
-def researcher_subagent(graph_tools: list[Any], *, middleware: Sequence[Any] = (), locale: str = "en") -> dict[str, Any]:
+def researcher_subagent(graph_tools: list[Any], *, middleware: Sequence[Any] = (), locale: str = "en", name: str = RESEARCHER_NAME) -> dict[str, Any]:
     """Business purpose: Configure the Root's existing read-only native research delegate with its model-governance policy.
 
     Business rules:
     - Explicit research tools prevent inheritance of governed Assessment tools; filesystem writes and domain decisions remain unavailable.
-    - The only delegation tool passed in runs this same read-only researcher.
+    - Both named delegates share the same read-only authority and billing role.
     - Supplied middleware governs delegated inference without making research findings authoritative facts or decisions.
     - Like the Root, the researcher reads pinned rule and requirement IDs in their short form.
 
@@ -90,8 +91,10 @@ def researcher_subagent(graph_tools: list[Any], *, middleware: Sequence[Any] = (
         item for item in middleware if not isinstance(item, AgentRoleMiddleware)
     )]
     return {
-        "name": RESEARCHER_NAME,
+        "name": name,
         "description": (
+            "On-demand coordinator for independent repository branches; delegate in parallel and merge verified source spans."
+            if name == TREE_RESEARCHER_NAME else
             ("Điều tra kỹ thuật repository ở chế độ chỉ đọc; truy vết đường xử lý, "
              "phản chứng và giới hạn tìm kiếm; không sửa mã nguồn hay quyết định pháp lý."
              if resolve_response_language(locale) == "vi" else
