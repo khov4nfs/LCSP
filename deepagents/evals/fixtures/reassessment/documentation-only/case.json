@@ -1,0 +1,28 @@
+{
+  "id": "documentation-only",
+  "description": "A README changes; documents are not graph candidates and nothing is affected.",
+  "changedFiles": [
+    {
+      "path": "README.md",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          1,
+          1
+        ]
+      ],
+      "oldRanges": [
+        [
+          1,
+          1
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "status": "RESOLVED",
+    "affectedFiles": [],
+    "unresolvedFiles": [],
+    "truncated": false
+  }
+}

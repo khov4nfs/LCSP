@@ -1,0 +1,210 @@
+{
+  "directed": true,
+  "multigraph": false,
+  "graph": {},
+  "nodes": [
+    {
+      "file_type": "code",
+      "id": "src_main_ts__main_ts",
+      "label": "main.ts",
+      "source_file": "src/main.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_main_ts__bootstrap",
+      "label": "bootstrap()",
+      "source_file": "src/main.ts",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "src_jobs_retention_job_ts__retention_job_ts",
+      "label": "retention-job.ts",
+      "source_file": "src/jobs/retention-job.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_jobs_retention_job_ts__runretentionjob",
+      "label": "runRetentionJob()",
+      "source_file": "src/jobs/retention-job.ts",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "src_retention_purge_ts__purge_ts",
+      "label": "purge.ts",
+      "source_file": "src/retention/purge.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_retention_purge_ts__purgeexpired",
+      "label": "purgeExpired()",
+      "source_file": "src/retention/purge.ts",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "src_store_ts__store_ts",
+      "label": "store.ts",
+      "source_file": "src/store.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_store_ts__save",
+      "label": "save()",
+      "source_file": "src/store.ts",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "src_store_ts__deletemany",
+      "label": "deleteMany()",
+      "source_file": "src/store.ts",
+      "source_location": "L5"
+    },
+    {
+      "file_type": "code",
+      "id": "src_logger_ts__logger_ts",
+      "label": "logger.ts",
+      "source_file": "src/logger.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_logger_ts__info",
+      "label": "info()",
+      "source_file": "src/logger.ts",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "src_middleware_audit_logging_ts__audit_logging_ts",
+      "label": "audit-logging.ts",
+      "source_file": "src/middleware/audit-logging.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_middleware_audit_logging_ts__auditlogging",
+      "label": "auditLogging()",
+      "source_file": "src/middleware/audit-logging.ts",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "src_routes_admin_ts__admin_ts",
+      "label": "admin.ts",
+      "source_file": "src/routes/admin.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_routes_admin_ts__adminroute",
+      "label": "adminRoute()",
+      "source_file": "src/routes/admin.ts",
+      "source_location": "L2"
+    },
+    {
+      "file_type": "code",
+      "id": "src_consent_consent_service_ts__consent_service_ts",
+      "label": "consent.service.ts",
+      "source_file": "src/consent/consent.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_consent_consent_service_ts__recordconsent",
+      "label": "recordConsent()",
+      "source_file": "src/consent/consent.service.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_billing_invoice_ts__invoice_ts",
+      "label": "invoice.ts",
+      "source_file": "src/billing/invoice.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_billing_invoice_ts__createinvoice",
+      "label": "createInvoice()",
+      "source_file": "src/billing/invoice.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_plugins_loader_ts__loader_ts",
+      "label": "loader.ts",
+      "source_file": "src/plugins/loader.ts",
+      "source_location": "L1"
+    },
+    {
+      "file_type": "code",
+      "id": "src_plugins_loader_ts__loadplugin",
+      "label": "loadPlugin()",
+      "source_file": "src/plugins/loader.ts",
+      "source_location": "L1"
+    }
+  ],
+  "links": [
+    {
+      "source": "src_main_ts__bootstrap",
+      "target": "src_jobs_retention_job_ts__runretentionjob",
+      "relation": "calls",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "src_jobs_retention_job_ts__runretentionjob",
+      "target": "src_retention_purge_ts__purgeexpired",
+      "relation": "calls",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "src_routes_admin_ts__adminroute",
+      "target": "src_middleware_audit_logging_ts__auditlogging",
+      "relation": "calls",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "src_middleware_audit_logging_ts__auditlogging",
+      "target": "src_logger_ts__info",
+      "relation": "calls",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "src_main_ts__bootstrap",
+      "target": "src_plugins_loader_ts__loadplugin",
+      "relation": "indirect_call",
+      "confidence": "INFERRED"
+    },
+    {
+      "source": "src_main_ts__main_ts",
+      "target": "src_jobs_retention_job_ts__retention_job_ts",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "src_jobs_retention_job_ts__retention_job_ts",
+      "target": "src_retention_purge_ts__purge_ts",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "src_routes_admin_ts__admin_ts",
+      "target": "src_middleware_audit_logging_ts__audit_logging_ts",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED"
+    },
+    {
+      "source": "src_middleware_audit_logging_ts__audit_logging_ts",
+      "target": "src_logger_ts__logger_ts",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED"
+    }
+  ]
+}

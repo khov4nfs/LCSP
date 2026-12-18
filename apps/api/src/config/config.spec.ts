@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { CODE_REUSE_MODES } from "@lcsp/contracts/assessment-domain";
 import { MODEL_USAGE_DEBIT_MODES } from "@lcsp/contracts/billing";
 import { config, createConfigValidationSchema } from "./config.js";
 
@@ -348,6 +349,45 @@ describe("configValidationSchema", () => {
     }
   });
 
+  it("keeps compliance monitoring runners off by default and reads their tuning", () => {
+    const previous = process.env;
+    try {
+      process.env = { ...VALID_ENV };
+      // Keep the complete monitoring defaults in sync with the validated runtime configuration.
+      expect(config().complianceMonitoring).toEqual({
+        legalSweepIntervalMs: 3_600_000,
+        webhookRateLimit: 60,
+        enabled: false,
+        pollIntervalMs: 900_000,
+        settleMs: 600_000,
+        batchSize: 20,
+        failureThreshold: 5,
+      });
+      process.env = {
+        ...VALID_ENV,
+        COMPLIANCE_MONITORING_ENABLED: "true",
+        COMPLIANCE_MONITORING_POLL_INTERVAL_MS: "60000",
+        COMPLIANCE_MONITORING_SETTLE_MS: "120000",
+        COMPLIANCE_MONITORING_BATCH_SIZE: "5",
+        COMPLIANCE_MONITORING_FAILURE_THRESHOLD: "3",
+        COMPLIANCE_MONITORING_LEGAL_SWEEP_INTERVAL_MS: "7200000",
+        COMPLIANCE_MONITORING_WEBHOOK_RATE_LIMIT: "120",
+      };
+      // Explicit values must reach the same runtime fields instead of silently using defaults.
+      expect(config().complianceMonitoring).toEqual({
+        legalSweepIntervalMs: 7_200_000,
+        webhookRateLimit: 120,
+        enabled: true,
+        pollIntervalMs: 60_000,
+        settleMs: 120_000,
+        batchSize: 5,
+        failureThreshold: 3,
+      });
+    } finally {
+      process.env = previous;
+    }
+  });
+
   it("rejects a legal discovery interval below one minute", () => {
     const result = validate({
       ...VALID_ENV,
@@ -533,6 +573,16 @@ describe("config()", () => {
         sePayQrUrlTemplate:
           "https://payments.test/qr?amount={amountVnd}&content={paymentCode}",
       },
+      complianceMonitoring: {
+        // The whole-config contract includes the legal sweep and webhook limits.
+        legalSweepIntervalMs: 3_600_000,
+        webhookRateLimit: 60,
+        enabled: false,
+        pollIntervalMs: 900_000,
+        settleMs: 600_000,
+        batchSize: 20,
+        failureThreshold: 5,
+      },
       legalDiscovery: {
         enabled: false,
         vbplBackfillEnabled: false,
@@ -552,6 +602,10 @@ describe("config()", () => {
       },
       modelUsageDebit: {
         mode: MODEL_USAGE_DEBIT_MODES.OFF,
+      },
+      reassessment: {
+        codeReuseMode: CODE_REUSE_MODES.SHADOW,
+        codeImpactMaxContentFiles: 40,
       },
       providerAvailability: {
         bitbucketRestEnabled: false,
@@ -649,6 +703,48 @@ describe("config()", () => {
 
       process.env.MODEL_USAGE_DEBIT = "ENABLED";
       expect(() => config()).toThrow("MODEL_USAGE_DEBIT");
+    });
+  });
+
+  describe("LCSP_CODE_REUSE_MODE configuration", () => {
+    it("defaults to SHADOW with a bounded content cap", () => {
+      const unset = validate({ ...VALID_ENV });
+      expect(unset.error).toBeUndefined();
+      expect(
+        (unset.value as Record<string, unknown>).LCSP_CODE_REUSE_MODE,
+      ).toBe(CODE_REUSE_MODES.SHADOW);
+      delete process.env.LCSP_CODE_REUSE_MODE;
+      delete process.env.LCSP_CODE_IMPACT_MAX_CONTENT_FILES;
+      expect(config().reassessment).toEqual({
+        codeReuseMode: CODE_REUSE_MODES.SHADOW,
+        codeImpactMaxContentFiles: 40,
+      });
+    });
+
+    it.each(Object.values(CODE_REUSE_MODES))(
+      "accepts %s in the schema and config()",
+      (mode) => {
+        expect(
+          validate({ ...VALID_ENV, LCSP_CODE_REUSE_MODE: mode }).error,
+        ).toBeUndefined();
+        process.env.LCSP_CODE_REUSE_MODE = ` ${mode} `;
+        expect(config().reassessment.codeReuseMode).toBe(mode);
+      },
+    );
+
+    it("rejects an unknown mode and an out-of-range content cap", () => {
+      expect(
+        validate({ ...VALID_ENV, LCSP_CODE_REUSE_MODE: "ON" }).error?.message,
+      ).toContain("LCSP_CODE_REUSE_MODE");
+      expect(
+        validate({ ...VALID_ENV, LCSP_CODE_IMPACT_MAX_CONTENT_FILES: "9999" })
+          .error?.message,
+      ).toContain("LCSP_CODE_IMPACT_MAX_CONTENT_FILES");
+      process.env.LCSP_CODE_REUSE_MODE = "ON";
+      expect(() => config()).toThrow("LCSP_CODE_REUSE_MODE");
+      process.env.LCSP_CODE_REUSE_MODE = CODE_REUSE_MODES.OFF;
+      process.env.LCSP_CODE_IMPACT_MAX_CONTENT_FILES = "9999";
+      expect(config().reassessment.codeImpactMaxContentFiles).toBe(500);
     });
   });
 

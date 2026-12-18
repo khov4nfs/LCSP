@@ -1,0 +1,32 @@
+{
+  "id": "unsupported-language-file",
+  "description": "A COBOL program changes. The graph has no parser for it, so the file cannot be mapped and the analysis is unresolved.",
+  "changedFiles": [
+    {
+      "path": "src/legacy/report.cob",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          4,
+          1
+        ]
+      ],
+      "oldRanges": [
+        [
+          4,
+          1
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "status": "UNRESOLVED",
+    "affectedFiles": [],
+    "unresolvedFiles": [
+      {
+        "path": "src/legacy/report.cob"
+      }
+    ],
+    "truncated": false
+  }
+}

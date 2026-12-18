@@ -43,6 +43,7 @@ def test_dispatch_runtime_groups_support_capabilities() -> None:
         "env.py",
         "file_lock.py",
         "graph_runtime.py",
+        "graphify_impact.py",
         "graphify_index.py",
         "graphify_retrieval.py",
         "graphify_runtime.py",

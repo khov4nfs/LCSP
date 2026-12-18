@@ -3,11 +3,19 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  CODE_REUSE_MODES,
+  type CodeReuseMode,
+} from "@lcsp/contracts/assessment-domain";
+import {
   MODEL_USAGE_DEBIT_MODES,
   type ModelUsageDebitMode,
 } from "@lcsp/contracts/billing";
 
 import { NODE_ENVS, type AppConfig, type NodeEnv } from "./config.types.js";
+
+/** Files whose old/new content a single reassessment plan may read to prove a cosmetic-only edit. */
+const DEFAULT_CODE_IMPACT_CONTENT_FILES = 40;
+const MAX_CODE_IMPACT_CONTENT_FILES = 500;
 
 export const CONFIG_WORKSPACE_ROOT = findWorkspaceRoot(
   dirname(fileURLToPath(import.meta.url)),
@@ -309,6 +317,39 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
       .integer()
       .min(60_000)
       .default(86_400_000),
+    // Why: Continuous compliance monitoring polls customers' repositories, so the background runners are opt-in.
+    // How: A master switch (default off) gates only the runners; the subscription API is always available.
+    // Invariants: poll 15 min, settle (debounce) 10 min, 20 repositories per claim batch; intervals are floors of one second.
+    COMPLIANCE_MONITORING_ENABLED: Joi.boolean().default(false),
+    COMPLIANCE_MONITORING_POLL_INTERVAL_MS: Joi.number()
+      .integer()
+      .min(1000)
+      .default(900_000),
+    COMPLIANCE_MONITORING_SETTLE_MS: Joi.number()
+      .integer()
+      .min(0)
+      .default(600_000),
+    COMPLIANCE_MONITORING_BATCH_SIZE: Joi.number()
+      .integer()
+      .min(1)
+      .max(200)
+      .default(20),
+    // Consecutive failed monitor operations (provider polls, rejected reassessment starts) that open the circuit breaker.
+    // Bound signature-verification work for the hint endpoint.
+    COMPLIANCE_MONITORING_LEGAL_SWEEP_INTERVAL_MS: Joi.number()
+      .integer()
+      .min(1000)
+      .default(3_600_000),
+    COMPLIANCE_MONITORING_WEBHOOK_RATE_LIMIT: Joi.number()
+      .integer()
+      .min(1)
+      .max(1000)
+      .default(60),
+    COMPLIANCE_MONITORING_FAILURE_THRESHOLD: Joi.number()
+      .integer()
+      .min(1)
+      .max(100)
+      .default(5),
     LCSP_ARTIFACT_STORAGE_PATH: Joi.string().trim().allow("").default(""),
     LCSP_SNAPSHOT_ARCHIVE_CACHE_DIR: Joi.string().trim().allow("").default(""),
     // Local debit trials require ON; the object validator below also checks the
@@ -325,6 +366,22 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
       .messages({
         "any.only": '"MODEL_USAGE_DEBIT" must be OFF, SHADOW or ON',
       }),
+    // Why: code-impact reuse is rolled out OFF -> SHADOW -> ENFORCED (D8); SHADOW records verdicts without reuse.
+    // How: one of the three modes, default SHADOW; the content cap bounds provider file reads per reassessment plan.
+    // Invariants: an unknown mode fails boot instead of silently enabling reuse.
+    LCSP_CODE_REUSE_MODE: Joi.string()
+      .trim()
+      .empty("")
+      .valid(...Object.values(CODE_REUSE_MODES))
+      .default(CODE_REUSE_MODES.SHADOW)
+      .messages({
+        "any.only": '"LCSP_CODE_REUSE_MODE" must be OFF, SHADOW or ENFORCED',
+      }),
+    LCSP_CODE_IMPACT_MAX_CONTENT_FILES: Joi.number()
+      .integer()
+      .min(0)
+      .max(MAX_CODE_IMPACT_CONTENT_FILES)
+      .default(DEFAULT_CODE_IMPACT_CONTENT_FILES),
   })
     .unknown(true)
     .custom((env: Record<string, unknown>, helpers) => {
@@ -592,6 +649,29 @@ function parseModelUsageDebitMode(
 }
 
 /**
+ * Business purpose: Resolve how far code-impact analysis may influence reassessment reuse (D8 rollout).
+ * Business rules:
+ * - Default SHADOW: verdicts are computed and recorded but never let a changed-code decision be reused.
+ * - Only OFF, SHADOW and ENFORCED are accepted; anything else is a configuration error.
+ * Execution flow: 1. Trim the value. 2. Default when empty. 3. Return the canonical mode or reject.
+ * Failure cases:
+ * - Throws for an unknown mode so a typo cannot silently change reuse behaviour.
+ * Side effects:
+ * - Reads process configuration only.
+ */
+function parseCodeReuseMode(value: string | undefined): CodeReuseMode {
+  const trimmed = value?.trim() ?? "";
+  if (trimmed.length === 0) return CODE_REUSE_MODES.SHADOW;
+  const mode = Object.values(CODE_REUSE_MODES).find(
+    (candidate) => candidate === trimmed,
+  );
+  if (!mode) {
+    throw new Error('"LCSP_CODE_REUSE_MODE" must be OFF, SHADOW or ENFORCED');
+  }
+  return mode;
+}
+
+/**
  * Business purpose:
  * Builds the typed application configuration object from validated process environment variables.
  *
@@ -814,8 +894,44 @@ export function config(): AppConfig {
         },
       },
     },
+    complianceMonitoring: {
+      // Each instance applies a sliding window independently.
+      // Activation signals bring the next check forward; periodic checks cover missed messages.
+      legalSweepIntervalMs: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_LEGAL_SWEEP_INTERVAL_MS,
+        3_600_000,
+      ),
+      webhookRateLimit: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_WEBHOOK_RATE_LIMIT,
+        60,
+      ),
+      enabled: parseBoolean(env.COMPLIANCE_MONITORING_ENABLED, false),
+      pollIntervalMs: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_POLL_INTERVAL_MS,
+        900_000,
+      ),
+      settleMs: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_SETTLE_MS,
+        600_000,
+      ),
+      batchSize: parsePositiveInteger(env.COMPLIANCE_MONITORING_BATCH_SIZE, 20),
+      failureThreshold: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_FAILURE_THRESHOLD,
+        5,
+      ),
+    },
     modelUsageDebit: {
       mode: parseModelUsageDebitMode(env.MODEL_USAGE_DEBIT),
+    },
+    reassessment: {
+      codeReuseMode: parseCodeReuseMode(env.LCSP_CODE_REUSE_MODE),
+      codeImpactMaxContentFiles: Math.min(
+        parsePositiveInteger(
+          env.LCSP_CODE_IMPACT_MAX_CONTENT_FILES,
+          DEFAULT_CODE_IMPACT_CONTENT_FILES,
+        ),
+        MAX_CODE_IMPACT_CONTENT_FILES,
+      ),
     },
     mfa: {
       secretEncryptionKey: env.MFA_SECRET_ENCRYPTION_KEY?.trim() ?? "",

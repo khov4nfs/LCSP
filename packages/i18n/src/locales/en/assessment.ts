@@ -286,6 +286,12 @@ export const enAssessment: AssessmentMessages = {
         MANUAL_CODE_REASSESSMENT: "New code, same legal version",
         MANUAL_LEGAL_REASSESSMENT: "Same code, new legal version",
         MANUAL_CODE_AND_LEGAL_REASSESSMENT: "New code and new legal version",
+        MONITORED_CODE_REASSESSMENT:
+          "Monitoring detected new code, same legal version",
+        MONITORED_LEGAL_REASSESSMENT:
+          "Monitoring detected a new legal version, same code",
+        MONITORED_CODE_AND_LEGAL_REASSESSMENT:
+          "Monitoring detected new code and a new legal version",
       },
     },
     result: {

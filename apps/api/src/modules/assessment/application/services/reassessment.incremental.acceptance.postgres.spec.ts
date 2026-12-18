@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { HttpStatus } from "@nestjs/common";
 import { ruleDecisionSchema } from "@lcsp/contracts/assessment";
 import {
+  CODE_REUSE_MODES,
   LEGAL_CHANGE_TYPES,
   LEGAL_DEPENDENCY_COMPLETENESS,
   DECISION_REUSE_FAILURE_CODES,
@@ -229,12 +230,15 @@ const incomingAmendment = {
       {} as never,
       resolver as never,
     );
+    // Code never changes in this scenario, so code impact is consulted only for its rollout mode.
+    const codeImpact = { reuseMode: () => CODE_REUSE_MODES.SHADOW };
     const planner = new ReassessmentPlanService(
       prisma,
       admission as never,
       revisions as never,
       impact,
       reuse,
+      codeImpact as never,
     );
     const confirmer = new ReassessmentConfirmService(
       prisma,

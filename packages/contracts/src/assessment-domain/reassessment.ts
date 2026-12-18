@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { codeImpactSchema } from "./code-impact.ts";
 import { ASSESSMENT_FACT_KINDS } from "./constants.ts";
 import { legalImpactSchema } from "./reassessment-legal-impact.ts";
 import { RULE_AUDIT_SCOPE_MODES, ruleIdentitySchema } from "./rule-audits.ts";
@@ -62,6 +63,11 @@ export const REASSESSMENT_TRIGGER_TYPES = {
   MANUAL_CODE_REASSESSMENT: "MANUAL_CODE_REASSESSMENT",
   MANUAL_LEGAL_REASSESSMENT: "MANUAL_LEGAL_REASSESSMENT",
   MANUAL_CODE_AND_LEGAL_REASSESSMENT: "MANUAL_CODE_AND_LEGAL_REASSESSMENT",
+  /** Started by continuous monitoring (proposed by the system, approved by policy or by the customer). */
+  MONITORED_CODE_REASSESSMENT: "MONITORED_CODE_REASSESSMENT",
+  MONITORED_LEGAL_REASSESSMENT: "MONITORED_LEGAL_REASSESSMENT",
+  MONITORED_CODE_AND_LEGAL_REASSESSMENT:
+    "MONITORED_CODE_AND_LEGAL_REASSESSMENT",
 } as const;
 export type ReassessmentTriggerType =
   (typeof REASSESSMENT_TRIGGER_TYPES)[keyof typeof REASSESSMENT_TRIGGER_TYPES];
@@ -127,6 +133,7 @@ export const REASSESSMENT_ERROR_CODES = {
   // Review exclusions require acknowledgement, and changed legal projections require a fresh preview.
   REVIEW_RULES_NOT_ACKNOWLEDGED: "REASSESSMENT_REVIEW_RULES_NOT_ACKNOWLEDGED",
   LEGAL_PROJECTION_CHANGED: "REASSESSMENT_LEGAL_PROJECTION_CHANGED",
+  CODE_PROJECTION_CHANGED: "REASSESSMENT_CODE_PROJECTION_CHANGED",
   IDEMPOTENCY_CONFLICT: "REASSESSMENT_IDEMPOTENCY_CONFLICT",
 } as const;
 export type ReassessmentErrorCode =
@@ -314,6 +321,8 @@ export const reassessmentPlanPayloadSchema = z
     versionChangedRuleCount: z.number().int().nonnegative(),
     // Omission on historical FULL plans preserves their original signed payload.
     legalImpact: legalImpactSchema.optional(),
+    // Part of the digested payload, so a changed code projection invalidates the confirmed plan.
+    codeImpact: codeImpactSchema.optional(),
     /** Earlier answers to re-confirm (CONFIRM_PREVIOUS only); empty when business facts are collected again. */
     contextCandidates: z
       .array(reassessmentContextCandidateSchema)

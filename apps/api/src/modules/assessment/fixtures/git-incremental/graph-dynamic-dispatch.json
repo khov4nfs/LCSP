@@ -1,0 +1,213 @@
+{
+  "id": "graph-dynamic-dispatch",
+  "row": "Graph: dynamic dispatch",
+  "description": "A plugin loader that other code reaches only through dynamic dispatch (an indirect call) changes. The graph cannot show its callers, so the analysis is unresolved and every rule is unknown and goes back to Root.",
+  "notes": "The plugin loader could replace the audit middleware at run time, so the logging rule is truly impacted; the other two are flagged only because nothing can be proven (conservative fallback).",
+  "repositories": [
+    {
+      "key": "app",
+      "base": {
+        "files": {
+          "src/consent/consent.service.ts": "export function recordConsent(userId: string, purpose: string) {\n  if (!userId) {\n    throw new Error(\"user required\");\n  }\n  return store.save({ userId, purpose, grantedAt: Date.now() });\n}\n\nexport const CONSENT_VERSION = 3;",
+          "src/middleware/audit-logging.ts": "import { logger } from \"../logger\";\nexport function auditLogging(req: Request, next: Handler) {\n  logger.info(\"request\", { path: req.path });\n  return next(req);\n}",
+          "src/retention/purge.ts": "import { store } from \"../store\";\nexport function purgeExpired(records: Rec[]) {\n  const now = Date.now();\n  return store.deleteMany(records.filter((r) => r.expiresAt <= now).map((r) => r.id));\n}",
+          "src/store.ts": "export const store = {\n  save(row: Row) {\n    return db.insert(row);\n  },\n  deleteMany(ids: string[]) {\n    return db.remove(ids);\n  },\n};",
+          "src/logger.ts": "export const logger = {\n  info(message: string, meta: object) {\n    console.log(message, meta);\n  },\n};",
+          "src/jobs/retention-job.ts": "import { purgeExpired } from \"../retention/purge\";\nexport function runRetentionJob(records: Rec[]) {\n  return purgeExpired(records);\n}",
+          "src/main.ts": "import { runRetentionJob } from \"./jobs/retention-job\";\nexport function bootstrap() {\n  return runRetentionJob([]);\n}",
+          "src/billing/invoice.ts": "export function createInvoice(total: number) {\n  return { total, currency: \"EUR\" };\n}",
+          "src/routes/admin.ts": "import { auditLogging } from \"../middleware/audit-logging\";\nexport function adminRoute(req: Request) {\n  return auditLogging(req, handleAdmin);\n}",
+          "src/plugins/loader.ts": "export function loadPlugin(name: string) {\n  return registry[name]?.() ?? defaultPlugin();\n}",
+          "src/legacy/report.cob": "IDENTIFICATION DIVISION.\nPROGRAM-ID. REPORT.\nPROCEDURE DIVISION.\n    DISPLAY 'REPORT V1'.\n    STOP RUN.",
+          "README.md": "# App\n",
+          "package.json": "{\"name\":\"app\",\"dependencies\":{\"express\":\"4.19.0\"}}"
+        }
+      },
+      "target": {
+        "files": {
+          "src/consent/consent.service.ts": "export function recordConsent(userId: string, purpose: string) {\n  if (!userId) {\n    throw new Error(\"user required\");\n  }\n  return store.save({ userId, purpose, grantedAt: Date.now() });\n}\n\nexport const CONSENT_VERSION = 3;",
+          "src/middleware/audit-logging.ts": "import { logger } from \"../logger\";\nexport function auditLogging(req: Request, next: Handler) {\n  logger.info(\"request\", { path: req.path });\n  return next(req);\n}",
+          "src/retention/purge.ts": "import { store } from \"../store\";\nexport function purgeExpired(records: Rec[]) {\n  const now = Date.now();\n  return store.deleteMany(records.filter((r) => r.expiresAt <= now).map((r) => r.id));\n}",
+          "src/store.ts": "export const store = {\n  save(row: Row) {\n    return db.insert(row);\n  },\n  deleteMany(ids: string[]) {\n    return db.remove(ids);\n  },\n};",
+          "src/logger.ts": "export const logger = {\n  info(message: string, meta: object) {\n    console.log(message, meta);\n  },\n};",
+          "src/jobs/retention-job.ts": "import { purgeExpired } from \"../retention/purge\";\nexport function runRetentionJob(records: Rec[]) {\n  return purgeExpired(records);\n}",
+          "src/main.ts": "import { runRetentionJob } from \"./jobs/retention-job\";\nexport function bootstrap() {\n  return runRetentionJob([]);\n}",
+          "src/billing/invoice.ts": "export function createInvoice(total: number) {\n  return { total, currency: \"EUR\" };\n}",
+          "src/routes/admin.ts": "import { auditLogging } from \"../middleware/audit-logging\";\nexport function adminRoute(req: Request) {\n  return auditLogging(req, handleAdmin);\n}",
+          "src/plugins/loader.ts": "export function loadPlugin(name: string) {\n  return registry[name]?.(name) ?? fallbackPlugin();\n}",
+          "src/legacy/report.cob": "IDENTIFICATION DIVISION.\nPROGRAM-ID. REPORT.\nPROCEDURE DIVISION.\n    DISPLAY 'REPORT V1'.\n    STOP RUN.",
+          "README.md": "# App\n",
+          "package.json": "{\"name\":\"app\",\"dependencies\":{\"express\":\"4.19.0\"}}"
+        }
+      },
+      "graph": {
+        "status": "UNRESOLVED",
+        "affectedFiles": [
+          {
+            "repositoryKey": "app",
+            "path": "src/main.ts"
+          },
+          {
+            "repositoryKey": "app",
+            "path": "src/plugins/loader.ts"
+          }
+        ],
+        "unresolvedFiles": [
+          {
+            "repositoryKey": "app",
+            "path": "src/plugins/loader.ts"
+          }
+        ]
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "ruleId": "R-CONSENT",
+      "evidence": [
+        {
+          "type": "REPOSITORY_SOURCE",
+          "repositoryKey": "app",
+          "path": "src/consent/consent.service.ts",
+          "startLine": 1,
+          "endLine": 6
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src/consent"
+            }
+          ],
+          "queries": [
+            {
+              "query": "consent",
+              "matches": [
+                "src/consent/consent.service.ts"
+              ]
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    },
+    {
+      "ruleId": "R-LOGGING",
+      "evidence": [
+        {
+          "type": "REPOSITORY_SOURCE",
+          "repositoryKey": "app",
+          "path": "src/middleware/audit-logging.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src/middleware"
+            }
+          ],
+          "queries": [
+            {
+              "query": "logger",
+              "matches": [
+                "src/middleware/audit-logging.ts"
+              ]
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    },
+    {
+      "ruleId": "R-RETENTION",
+      "evidence": [
+        {
+          "type": "REPOSITORY_SOURCE",
+          "repositoryKey": "app",
+          "path": "src/retention/purge.ts",
+          "startLine": 1,
+          "endLine": 4
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src/retention"
+            }
+          ],
+          "queries": [
+            {
+              "query": "purge",
+              "matches": [
+                "src/retention/purge.ts"
+              ]
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    }
+  ],
+  "expected": {
+    "changeSets": {
+      "app": {
+        "complete": true,
+        "incompleteReasons": []
+      }
+    },
+    "fileClasses": {
+      "app": {
+        "src/plugins/loader.ts": "SOURCE"
+      }
+    },
+    "newCapabilitySignals": [],
+    "perRule": {
+      "R-CONSENT": {
+        "verdict": "UNKNOWN",
+        "reasons": [
+          "CODE_IMPACT_UNKNOWN"
+        ],
+        "action": "REINVESTIGATE",
+        "rebindRequired": false,
+        "reuse": false,
+        "truthImpacted": false
+      },
+      "R-LOGGING": {
+        "verdict": "UNKNOWN",
+        "reasons": [
+          "CODE_IMPACT_UNKNOWN"
+        ],
+        "action": "REINVESTIGATE",
+        "rebindRequired": false,
+        "reuse": false,
+        "truthImpacted": true
+      },
+      "R-RETENTION": {
+        "verdict": "UNKNOWN",
+        "reasons": [
+          "CODE_IMPACT_UNKNOWN"
+        ],
+        "action": "REINVESTIGATE",
+        "rebindRequired": false,
+        "reuse": false,
+        "truthImpacted": false
+      }
+    },
+    "mustNotReuse": [
+      "R-CONSENT",
+      "R-LOGGING",
+      "R-RETENTION"
+    ]
+  }
+}

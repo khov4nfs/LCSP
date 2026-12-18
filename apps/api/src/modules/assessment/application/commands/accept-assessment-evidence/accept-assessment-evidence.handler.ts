@@ -14,11 +14,7 @@ import {
 } from "@lcsp/contracts/github-integration";
 import { HttpStatus } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import {
-  canonicalJson,
-  deterministicUuid,
-  sha256Hex,
-} from "../../../domain/domain-ids.js";
+import { canonicalJson, sha256Hex } from "../../../domain/domain-ids.js";
 import { resolvePinnedRepository } from "../../../domain/repository-set-pin.js";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 
@@ -34,6 +30,10 @@ import {
   AcceptAssessmentEvidenceCommand,
   type AcceptAssessmentEvidenceResult,
 } from "./accept-assessment-evidence.command.js";
+import {
+  assessmentEvidenceId,
+  sourceEvidenceRecord,
+} from "./evidence-identity.js";
 
 @CommandHandler(AcceptAssessmentEvidenceCommand)
 export class AcceptAssessmentEvidenceHandler implements ICommandHandler<AcceptAssessmentEvidenceCommand> {
@@ -140,13 +140,7 @@ export class AcceptAssessmentEvidenceHandler implements ICommandHandler<AcceptAs
       let payload: Prisma.InputJsonObject;
       let identity: string;
       if (request.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE) {
-        contentSha256 = request.excerptSha256;
-        payload = {
-          path: request.path,
-          startLine: request.startLine,
-          endLine: request.endLine,
-        };
-        identity = `${request.type}|${request.path}|${request.startLine}|${request.endLine}|${contentSha256}`;
+        ({ contentSha256, payload, identity } = sourceEvidenceRecord(request));
       } else if (
         request.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT
       ) {
@@ -198,13 +192,13 @@ export class AcceptAssessmentEvidenceHandler implements ICommandHandler<AcceptAs
         payload = stored;
         identity = `${request.type}|${contentSha256}`;
       }
-      // One-repository assessments keep the original identity so replays of existing evidence stay
-      // idempotent; with several repositories the key keeps equal excerpts of different repositories apart.
-      const evidenceId = deterministicUuid(
-        pins.repositories.length > 1
-          ? `${input.assessmentId}|${repository.repositoryKey}|${repository.repositoryCommit}|${identity}`
-          : `${input.assessmentId}|${repository.repositoryCommit}|${identity}`,
-      );
+      const evidenceId = assessmentEvidenceId({
+        assessmentId: input.assessmentId,
+        repositoryKey: repository.repositoryKey,
+        repositoryCommit: repository.repositoryCommit,
+        identity,
+        repositoryCount: pins.repositories.length,
+      });
       const existing = await tx.assessmentEvidence.findUnique({
         where: { evidenceId },
       });

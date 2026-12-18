@@ -18,6 +18,20 @@ const LARGE_COMPLIANCE_RULE_SET_ENDPOINTS = new Set([
  */
 export function httpBodyParser(): RequestHandler {
   return (req, res, next) => {
+    // Signature checks require the original GitHub JSON bytes. Large payloads are covered by periodic polling.
+    if (
+      req.method === "POST" &&
+      /^\/integrations\/github\/webhooks\/[^/]+\/?$/i.test(req.path)
+    ) {
+      (
+        raw({
+          type: "application/json",
+          limit: "1mb",
+          inflate: false,
+        }) as RequestHandler
+      )(req, res, next);
+      return;
+    }
     if (req.path === "/billing/sepay/webhook") {
       (raw({ type: "application/json", limit: "256kb" }) as RequestHandler)(
         req,
@@ -60,6 +74,14 @@ export function httpBodyParser(): RequestHandler {
           limit: ASSESSMENT_REPORT_V3_LIMITS.INGRESS_JSON_BODY_LIMIT_BYTES,
         }) as RequestHandler
       )(req, res, next);
+      return;
+    }
+    // A graph impact result lists every affected file of a repository, which outgrows the default ceiling.
+    if (
+      req.method === "POST" &&
+      /^\/internal\/code-impact-analyses\/[\da-f-]{36}\/result$/i.test(req.path)
+    ) {
+      (json({ limit: "16mb" }) as RequestHandler)(req, res, next);
       return;
     }
     if (req.path.match(/^\/internal\/scan-jobs\/[^/]+\/callback$/)) {

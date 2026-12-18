@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sys
 from collections import defaultdict, deque
+from collections.abc import Iterable, Mapping
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -52,6 +53,44 @@ def _symbol(value: object) -> str:
     if not isinstance(value, str):
         return ""
     return value.strip().removesuffix("()").lstrip(".")
+
+
+def bounded_walk(
+    starts: Iterable[str], adjacency: Mapping[str, set[str]], *, depth: int, limit: int, max_visited: int = MAX_VISITED,
+) -> tuple[set[str], bool]:
+    """Business purpose: Traverse call edges breadth-first from one or more start nodes within fixed bounds.
+
+    Business rules:
+    - Depth, visited-node and result limits constrain traversal; a bound that hides unseen neighbors reports truncation.
+    - Start nodes are never part of the returned reachable set.
+    Execution flow:
+    1. Seed the frontier with every start node at hop zero.
+    2. Expand neighbors in sorted order, stopping at the depth, result or visited-node bound.
+    3. Return the reached nodes and whether any bound hid further neighbors.
+    Failure cases:
+    - Reached bounds return the partial set with truncated True; they never raise.
+    Side effects:
+    - Pure traversal over the supplied adjacency; mutates only local state.
+    """
+    seeds = sorted(set(starts))
+    seen = set(seeds)
+    queue = deque((node_id, 0) for node_id in seeds)
+    found: set[str] = set()
+    truncated = False
+    while queue:
+        node_id, hop = queue.popleft()
+        if hop >= depth:
+            truncated |= bool(adjacency.get(node_id, set()) - seen)
+            continue
+        for neighbor in sorted(adjacency.get(node_id, set())):
+            if neighbor in seen:
+                continue
+            if len(seen) >= max_visited or len(found) >= limit:
+                return found, True
+            seen.add(neighbor)
+            found.add(neighbor)
+            queue.append((neighbor, hop + 1))
+    return found, truncated
 
 
 def trace_static_calls_many(
@@ -123,31 +162,15 @@ def trace_static_calls_many(
         Business rules:
         - Depth, visited-node and result limits constrain traversal; candidates are not accepted evidence.
         Execution flow:
-        1. Start at the resolved symbol and traverse unseen neighbors.
+        1. Traverse unseen neighbors from the resolved symbol with the shared bounded walk.
         2. Collect qualified labels and report whether coverage was truncated.
         Failure cases:
         - Reached traversal limits return partial results with the truncation flag.
         Side effects:
         - Mutates only local traversal state.
         """
-        seen = {start}
-        queue = deque([(start, 0)])
-        found: set[str] = set()
-        truncated = False
-        while queue:
-            node_id, hop = queue.popleft()
-            if hop >= depth:
-                truncated |= bool(adjacency.get(node_id, set()) - seen)
-                continue
-            for neighbor in sorted(adjacency.get(node_id, set())):
-                if neighbor in seen:
-                    continue
-                if len(seen) >= MAX_VISITED or len(found) >= limit:
-                    return sorted(found), True
-                seen.add(neighbor)
-                found.add(labels[neighbor])
-                queue.append((neighbor, hop + 1))
-        return sorted(found), truncated
+        reached, truncated = bounded_walk([start], adjacency, depth=depth, limit=limit)
+        return sorted({labels[node_id] for node_id in reached}), truncated
 
     results = []
     for coordinate in coordinates:

@@ -13,6 +13,7 @@ import { problemException } from "../../../../platform/http/filters/error.factor
 import {
   REPOSITORY_PROVIDER_REGISTRY,
   type GitHubResolvedCommit,
+  type RepositoryProviderAdapter,
   type RepositoryProviderRegistry,
 } from "../ports/github-repository-provider.port.js";
 import {
@@ -99,6 +100,46 @@ export class RepositoryRevisionResolver {
     revision: string;
   }): Promise<GitHubResolvedCommit> {
     const { connection } = input;
+    return this.withConnectionLease(input, (provider, lease) =>
+      provider.resolveCommit(
+        lease,
+        connection.repositoryFullName,
+        input.revision,
+        connection.repositoryId,
+      ),
+    );
+  }
+
+  /**
+   * Business purpose: Run one read-only provider operation through a connection's bound credential for any caller that
+   * must follow the same credential rules as revision resolution (for example repository change detection).
+   * Business rules:
+   * - Only CLI/REST credential connections with a bound provider credential may be used; retired GitHub App and
+   *   malformed connections fail closed.
+   * - The connection's current credential lease is the only authority; it is always released.
+   * - Authoritative invalid-credential evidence marks that exact credential version invalid.
+   * Execution flow:
+   * 1. Verify the authentication mode and credential binding.
+   * 2. Lease the credential, run the operation against the registered provider, release the lease.
+   * Failure cases:
+   * - Throws RevisionResolutionFailure with the stable reason code and status; an operation that wants to report a
+   *   provider-side answer without failing must return it instead of throwing.
+   * Side effects:
+   * - Calls the provider and may mark a credential version invalid.
+   */
+  async withConnectionLease<T>(
+    input: {
+      connection: ResolvableConnection;
+      actorId: string;
+      assessmentId: string | null;
+      correlationId: string;
+    },
+    action: (
+      provider: RepositoryProviderAdapter,
+      lease: CredentialLease,
+    ) => Promise<T>,
+  ): Promise<T> {
+    const { connection } = input;
     switch (connection.authenticationMode) {
       case REPOSITORY_AUTHENTICATION_MODES.githubApp:
         throw new RevisionResolutionFailure(
@@ -115,7 +156,7 @@ export class RepositoryRevisionResolver {
         ) {
           throw this.connectionNotFound();
         }
-        return this.resolveWithLease(input);
+        return this.runWithLease(input, action);
       default:
         throw this.connectionNotFound();
     }
@@ -198,25 +239,30 @@ export class RepositoryRevisionResolver {
   }
 
   /**
-   * Business purpose: Ask the provider for the commit behind a revision using the connection's current credential lease.
+   * Business purpose: Run a provider operation using the connection's current credential lease.
    * Business rules:
    * - The lease is the only credential authority and is always released.
    * - Authoritative invalid-credential evidence marks that exact credential version invalid.
    * Execution flow:
    * 1. Resolve the provider adapter and lease the credential.
-   * 2. Resolve the commit, translating any failure to a categorised refusal, then release the lease.
+   * 2. Run the operation, translating any failure to a categorised refusal, then release the lease.
    * Failure cases:
    * - Throws RevisionResolutionFailure carrying the provider failure category and its HTTP status.
    * Side effects:
    * - Calls the provider and may mark a credential version invalid.
    */
-  private async resolveWithLease(input: {
-    connection: ResolvableConnection;
-    actorId: string;
-    assessmentId: string;
-    correlationId: string;
-    revision: string;
-  }): Promise<GitHubResolvedCommit> {
+  private async runWithLease<T>(
+    input: {
+      connection: ResolvableConnection;
+      actorId: string;
+      assessmentId: string | null;
+      correlationId: string;
+    },
+    action: (
+      provider: RepositoryProviderAdapter,
+      lease: CredentialLease,
+    ) => Promise<T>,
+  ): Promise<T> {
     const { connection } = input;
     let lease: CredentialLease | undefined;
     try {
@@ -232,12 +278,7 @@ export class RepositoryRevisionResolver {
         connection.id,
         connection.repositoryFullName,
       );
-      return await provider.resolveCommit(
-        lease,
-        connection.repositoryFullName,
-        input.revision,
-        connection.repositoryId,
-      );
+      return await action(provider, lease);
     } catch (error: unknown) {
       const category = providerFailureCategory(error);
       if (

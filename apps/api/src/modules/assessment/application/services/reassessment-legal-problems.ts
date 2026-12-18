@@ -24,3 +24,23 @@ export function reassessmentLegalProjectionChanged(correlationId: string) {
     },
   );
 }
+
+/**
+ * Business purpose: Tell the customer to request a new preview when the code change sets a plan relied on are no longer
+ * the stored, immutable comparisons.
+ * Business rules:
+ * - Same recovery as a changed legal projection: preview again; HTTP 409 with the code-projection problem code.
+ * Execution flow:
+ * 1. Build the HTTP conflict for the request correlation ID.
+ * Failure cases:
+ * - Callers throw this conflict before creating a reassessment from a stale code projection.
+ * Side effects:
+ * - Pure error construction.
+ */
+export function reassessmentCodeProjectionChanged(correlationId: string) {
+  return problemException(
+    REASSESSMENT_ERROR_CODES.CODE_PROJECTION_CHANGED,
+    correlationId,
+    { status: HttpStatus.CONFLICT },
+  );
+}

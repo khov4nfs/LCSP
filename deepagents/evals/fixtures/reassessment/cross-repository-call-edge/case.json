@@ -1,0 +1,38 @@
+{
+  "id": "cross-repository-call-edge",
+  "description": "The worker repository changes a job that calls the consent service of the app repository; the multi-repository graph reaches the app file. The app purge file is unreachable.",
+  "changedFiles": [
+    {
+      "path": "src/jobs/export.ts",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          2,
+          3
+        ]
+      ],
+      "oldRanges": [
+        [
+          2,
+          3
+        ]
+      ],
+      "repositoryKey": "worker"
+    }
+  ],
+  "expected": {
+    "status": "RESOLVED",
+    "affectedFiles": [
+      {
+        "repositoryKey": "app",
+        "path": "src/consent/consent.service.ts"
+      },
+      {
+        "repositoryKey": "worker",
+        "path": "src/jobs/export.ts"
+      }
+    ],
+    "unresolvedFiles": [],
+    "truncated": false
+  }
+}

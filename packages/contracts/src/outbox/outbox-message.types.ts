@@ -56,6 +56,10 @@ export const OUTBOX_AGGREGATE_TYPES = {
   // How: Canonical SCREAMING_SNAKE_CASE value aligned 1:1 with Prisma OutboxAggregateType.NOTIFICATION.
   // Invariants: Mapped exhaustively in apps/api prisma-enum-mappers.ts.
   notification: "NOTIFICATION",
+  // Why: Lets continuous compliance monitoring enqueue owner e-mails transactionally with the state change.
+  // How: Canonical SCREAMING_SNAKE_CASE value aligned 1:1 with Prisma OutboxAggregateType.COMPLIANCE_MONITOR.
+  // Invariants: Mapped exhaustively in apps/api prisma-enum-mappers.ts.
+  complianceMonitor: "COMPLIANCE_MONITOR",
 } as const;
 
 export type OutboxStatus =

@@ -1,0 +1,238 @@
+{
+  "id": "docs-only-change",
+  "row": "Docs-only change",
+  "description": "The README, a new changelog and the privacy-policy PDF change. The rule citing the PDF is re-investigated. The source rules are carried to the target commit. A rule citing another, unchanged document is CLEAN but still cannot be reused across a code change because documents cannot be re-bound.",
+  "notes": "The brief says rules not citing the doc are reused; the code also requires re-bindable (source) evidence, so R-TERMS stays CLEAN with reuse false (EVIDENCE_REBIND_FAILED). Conservative, not a soundness issue.",
+  "repositories": [
+    {
+      "key": "app",
+      "base": {
+        "files": {
+          "src/consent/consent.service.ts": "export function recordConsent(userId: string, purpose: string) {\n  if (!userId) {\n    throw new Error(\"user required\");\n  }\n  return store.save({ userId, purpose, grantedAt: Date.now() });\n}\n\nexport const CONSENT_VERSION = 3;",
+          "src/middleware/audit-logging.ts": "import { logger } from \"../logger\";\nexport function auditLogging(req: Request, next: Handler) {\n  logger.info(\"request\", { path: req.path });\n  return next(req);\n}",
+          "src/retention/purge.ts": "export function purgeExpired(records: Rec[]) {\n  const now = Date.now();\n  return records.filter((r) => r.expiresAt > now);\n}\nexport const RETENTION_DAYS = 30;",
+          "docs/privacy-policy.pdf": "%PDF privacy policy v1",
+          "legal/terms.pdf": "%PDF terms v1",
+          "README.md": "# App\n",
+          "config/feature-flags.json": "{\"consentBanner\":true}",
+          "package.json": "{\"name\":\"app\",\"dependencies\":{\"express\":\"4.19.0\"}}"
+        }
+      },
+      "target": {
+        "files": {
+          "src/consent/consent.service.ts": "export function recordConsent(userId: string, purpose: string) {\n  if (!userId) {\n    throw new Error(\"user required\");\n  }\n  return store.save({ userId, purpose, grantedAt: Date.now() });\n}\n\nexport const CONSENT_VERSION = 3;",
+          "src/middleware/audit-logging.ts": "import { logger } from \"../logger\";\nexport function auditLogging(req: Request, next: Handler) {\n  logger.info(\"request\", { path: req.path });\n  return next(req);\n}",
+          "src/retention/purge.ts": "export function purgeExpired(records: Rec[]) {\n  const now = Date.now();\n  return records.filter((r) => r.expiresAt > now);\n}\nexport const RETENTION_DAYS = 30;",
+          "docs/privacy-policy.pdf": "%PDF privacy policy v2",
+          "legal/terms.pdf": "%PDF terms v1",
+          "README.md": "# App\nSee docs.\n",
+          "config/feature-flags.json": "{\"consentBanner\":true}",
+          "package.json": "{\"name\":\"app\",\"dependencies\":{\"express\":\"4.19.0\"}}",
+          "docs/CHANGELOG.md": "# Changelog\n"
+        }
+      },
+      "compare": {
+        "binaryFiles": [
+          "docs/privacy-policy.pdf"
+        ]
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "ruleId": "R-CONSENT",
+      "evidence": [
+        {
+          "type": "REPOSITORY_SOURCE",
+          "repositoryKey": "app",
+          "path": "src/consent/consent.service.ts",
+          "startLine": 1,
+          "endLine": 6
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src/consent"
+            }
+          ],
+          "queries": [
+            {
+              "query": "consent",
+              "matches": [
+                "src/consent/consent.service.ts"
+              ]
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    },
+    {
+      "ruleId": "R-LOGGING",
+      "evidence": [
+        {
+          "type": "REPOSITORY_SOURCE",
+          "repositoryKey": "app",
+          "path": "src/middleware/audit-logging.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src/middleware"
+            }
+          ],
+          "queries": [
+            {
+              "query": "logger",
+              "matches": [
+                "src/middleware/audit-logging.ts"
+              ]
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    },
+    {
+      "ruleId": "R-PRIVACY",
+      "evidence": [
+        {
+          "type": "REPOSITORY_DOCUMENT",
+          "repositoryKey": "app",
+          "path": "docs/privacy-policy.pdf"
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "docs"
+            }
+          ],
+          "queries": [
+            {
+              "query": "privacy",
+              "matches": []
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    },
+    {
+      "ruleId": "R-TERMS",
+      "evidence": [
+        {
+          "type": "REPOSITORY_DOCUMENT",
+          "repositoryKey": "app",
+          "path": "legal/terms.pdf"
+        }
+      ],
+      "coverage": [
+        {
+          "repositoryKey": "app",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "legal"
+            }
+          ],
+          "queries": [
+            {
+              "query": "terms",
+              "matches": []
+            }
+          ]
+        }
+      ],
+      "factIds": []
+    }
+  ],
+  "expected": {
+    "changeSets": {
+      "app": {
+        "complete": true,
+        "incompleteReasons": []
+      }
+    },
+    "fileClasses": {
+      "app": {
+        "README.md": "NON_EXECUTABLE",
+        "docs/CHANGELOG.md": "NON_EXECUTABLE",
+        "docs/privacy-policy.pdf": "NON_EXECUTABLE"
+      }
+    },
+    "newCapabilitySignals": [],
+    "perRule": {
+      "R-CONSENT": {
+        "verdict": "CLEAN",
+        "reasons": [],
+        "action": "REVALIDATE",
+        "rebindRequired": false,
+        "reuse": true,
+        "truthImpacted": false,
+        "rebinding": [
+          {
+            "repositoryKey": "app",
+            "path": "src/consent/consent.service.ts",
+            "startLine": 1,
+            "endLine": 6
+          }
+        ]
+      },
+      "R-LOGGING": {
+        "verdict": "CLEAN",
+        "reasons": [],
+        "action": "REVALIDATE",
+        "rebindRequired": false,
+        "reuse": true,
+        "truthImpacted": false,
+        "rebinding": [
+          {
+            "repositoryKey": "app",
+            "path": "src/middleware/audit-logging.ts",
+            "startLine": 1,
+            "endLine": 5
+          }
+        ]
+      },
+      "R-PRIVACY": {
+        "verdict": "IMPACTED",
+        "reasons": [
+          "CODE_EVIDENCE_TOUCHED",
+          "CODE_COVERAGE_SCOPE_CHANGED"
+        ],
+        "action": "REINVESTIGATE",
+        "rebindRequired": false,
+        "reuse": false,
+        "truthImpacted": true
+      },
+      "R-TERMS": {
+        "verdict": "CLEAN",
+        "reasons": [],
+        "action": "REVALIDATE",
+        "rebindRequired": false,
+        "reuse": false,
+        "truthImpacted": false,
+        "failureCodes": [
+          "EVIDENCE_REBIND_FAILED"
+        ]
+      }
+    },
+    "mustNotReuse": [
+      "R-PRIVACY"
+    ]
+  }
+}

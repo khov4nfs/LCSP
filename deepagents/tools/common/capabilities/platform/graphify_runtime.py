@@ -119,10 +119,39 @@ def graphify_extract_command(identity: GraphifyIndexIdentity) -> str:
     - None here; running the returned command creates graph artifacts in sandbox runtime storage.
     """
     root = "/workspace/repositories" if identity.multi else "/workspace/repository"
+    return graphify_extract_paths_command(root, identity.output_dir)
+
+
+_SANDBOX_PATH = re.compile(r"/workspace/(?:repository|repositories|runtime)(?:/[A-Za-z0-9._-]+)*")
+
+
+def graphify_extract_paths_command(source_root: str, output_dir: str) -> str:
+    """Business purpose: Construct an offline graph extraction for a source tree and output directory named explicitly
+    by the caller, for jobs (such as the old/new impact analysis) that extract more than one graph in one sandbox and so
+    cannot use the single hydrated-layout identity.
+
+    Business rules:
+    - Both paths must be absolute sandbox paths under the repository or runtime roots, with plain components only; no
+      traversal, no shell metacharacters, and the output never inside the source tree.
+    - The same offline flags as the layout-bound extraction apply: code only, raw nodes and edges, no clustering, no
+      semantic LLM extraction, two workers, no time limit.
+    Execution flow:
+    1. Validate both paths.
+    2. Construct the pinned CLI invocation inside the clean offline environment.
+    Failure cases:
+    - An invalid or overlapping path raises ValueError without building a command.
+    Side effects:
+    - None here; running the returned command writes graph artifacts under ``output_dir``.
+    """
+    for value in (source_root, output_dir):
+        if not isinstance(value, str) or not _SANDBOX_PATH.fullmatch(value) or "/../" in f"{value}/" or "/./" in f"{value}/":
+            raise ValueError("Invalid Graphify path")
+    if output_dir == source_root or output_dir.startswith(f"{source_root}/"):
+        raise ValueError("Graphify output must lie outside the source tree")
     # Publish the raw node and edge extract without waiting for community analysis.
     # Keep exact source locations. Extracted edges remain investigation candidates.
     return _offline_command([
-        "extract", root, "--out", identity.output_dir, "--code-only", "--no-dedup", "--no-cluster",
+        "extract", source_root, "--out", output_dir, "--code-only", "--no-dedup", "--no-cluster",
         "--max-workers", "2",
     ])
 

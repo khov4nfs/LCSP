@@ -2,6 +2,7 @@ import { AUDIT_RESOURCE_TYPES } from "@lcsp/contracts/audit";
 import type { AuthErrorCode } from "@lcsp/contracts/auth";
 import { AUTH_ERROR_CODES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { BILLING_ACTIONS } from "@lcsp/contracts/billing";
+import { COMPLIANCE_MONITORING_ACTIONS } from "@lcsp/contracts/compliance-monitoring";
 import {
   RBAC_DECISIONS,
   RBAC_REASON_CODES,
@@ -154,9 +155,7 @@ export class RbacGuard implements CanActivate {
       const sessionPermissions = sessionMetadata?.permissions;
       const permissions: readonly string[] = Array.isArray(sessionPermissions)
         ? (sessionPermissions as string[])
-        : user.role === AUTH_USER_ROLES.admin
-          ? Object.values(BILLING_ACTIONS)
-          : [];
+        : defaultPermissionsForRole(user.role);
 
       request.rbacContext = {
         userId: session.userId,
@@ -198,9 +197,7 @@ export class RbacGuard implements CanActivate {
     const sessionPermissions = sessionMetadata?.permissions;
     const permissions: readonly string[] = Array.isArray(sessionPermissions)
       ? (sessionPermissions as string[])
-      : user.role === AUTH_USER_ROLES.admin
-        ? Object.values(BILLING_ACTIONS)
-        : [];
+      : defaultPermissionsForRole(user.role);
 
     // Enforce action-level permissions if declared via @RequireActions decorator
     const requiredActions = this.reflector.getAllAndOverride<
@@ -369,6 +366,19 @@ export class RbacGuard implements CanActivate {
       }
     }
   }
+}
+
+/**
+ * Default action permissions of a role when the session carries none.
+ * Admins hold the billing actions; customers hold only the tenant-scoped continuous-monitoring action
+ * (the handlers still restrict every monitor to its owner).
+ */
+function defaultPermissionsForRole(role: string): readonly string[] {
+  if (role === AUTH_USER_ROLES.admin) return Object.values(BILLING_ACTIONS);
+  if (role === AUTH_USER_ROLES.customer) {
+    return Object.values(COMPLIANCE_MONITORING_ACTIONS);
+  }
+  return [];
 }
 
 function readStringAttribute(value: unknown): string | undefined {

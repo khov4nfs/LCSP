@@ -1,0 +1,41 @@
+{
+  "id": "caller-changed",
+  "description": "The retention job (caller of purge) changes: callees down to the store and the caller main are affected.",
+  "changedFiles": [
+    {
+      "path": "src/jobs/retention-job.ts",
+      "status": "MODIFIED",
+      "ranges": [
+        [
+          2,
+          3
+        ]
+      ],
+      "oldRanges": [
+        [
+          2,
+          3
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "status": "RESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/jobs/retention-job.ts"
+      },
+      {
+        "path": "src/main.ts"
+      },
+      {
+        "path": "src/retention/purge.ts"
+      },
+      {
+        "path": "src/store.ts"
+      }
+    ],
+    "unresolvedFiles": [],
+    "truncated": false
+  }
+}

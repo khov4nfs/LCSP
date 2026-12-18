@@ -1,0 +1,33 @@
+{
+  "id": "bypass-uncited-route",
+  "description": "A new route file calls the audit middleware. No decision cites the route; the middleware and the logger behind it are reached from it.",
+  "changedFiles": [
+    {
+      "path": "src/routes/legacy-bypass.ts",
+      "status": "ADDED",
+      "ranges": [
+        [
+          1,
+          4
+        ]
+      ],
+      "oldRanges": []
+    }
+  ],
+  "expected": {
+    "status": "RESOLVED",
+    "affectedFiles": [
+      {
+        "path": "src/logger.ts"
+      },
+      {
+        "path": "src/middleware/audit-logging.ts"
+      },
+      {
+        "path": "src/routes/legacy-bypass.ts"
+      }
+    ],
+    "unresolvedFiles": [],
+    "truncated": false
+  }
+}

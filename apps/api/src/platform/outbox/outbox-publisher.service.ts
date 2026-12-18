@@ -17,6 +17,7 @@ import {
   OUTBOX_AUDIT_EVENT_TYPES,
   OUTBOX_STATUSES,
 } from "@lcsp/contracts/outbox";
+import { COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/compliance-monitoring";
 import { LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/legal-discovery";
 import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
@@ -41,6 +42,10 @@ import {
   LEGAL_DISCOVERY_EMAIL_DELIVERER,
   type LegalDiscoveryEmailDeliverer,
 } from "./legal-discovery-email-deliverer.port.js";
+import {
+  COMPLIANCE_CHANGE_EMAIL_DELIVERER,
+  type ComplianceChangeEmailDeliverer,
+} from "./compliance-change-email-deliverer.port.js";
 import {
   NOTIFICATION_OUTBOX_DELIVERER,
   type NotificationOutboxDeliverer,
@@ -74,6 +79,9 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
     @Optional()
     @Inject(LEGAL_DISCOVERY_EMAIL_DELIVERER)
     private readonly legalDiscoveryDeliverer?: LegalDiscoveryEmailDeliverer,
+    @Optional()
+    @Inject(COMPLIANCE_CHANGE_EMAIL_DELIVERER)
+    private readonly complianceChangeDeliverer?: ComplianceChangeEmailDeliverer,
   ) {}
 
   /**
@@ -183,6 +191,15 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
       if (this.legalDiscoveryDeliverer) {
         await this.deliverLegalDiscoveryEmailBatch(
           this.legalDiscoveryDeliverer,
+          batchSize,
+          maxAttempts,
+          failures,
+        );
+      }
+
+      if (this.complianceChangeDeliverer) {
+        await this.deliverComplianceChangeEmailBatch(
+          this.complianceChangeDeliverer,
           batchSize,
           maxAttempts,
           failures,
@@ -489,6 +506,80 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
       const now = new Date();
       try {
         await deliverer.deliverLegalDiscoveryEmail(message, readClient);
+      } catch (error) {
+        await this.outboxRepository.inTransaction(async (tx) => {
+          await this.recordDeliveryFailure({
+            error,
+            message,
+            maxAttempts,
+            now,
+            failures,
+            tx,
+          });
+        });
+        continue;
+      }
+
+      await this.outboxRepository.inTransaction(async (tx) => {
+        await this.outboxRepository.markPublished(
+          tx,
+          message.id,
+          now,
+          false,
+          true,
+        );
+      });
+    }
+  }
+
+  /**
+   * Business purpose: Deliver due continuous-monitoring owner e-mail rows outside DB transactions so slow SMTP I/O never rolls back a finalize and re-sends mail.
+   *
+   * Business rules:
+   * - One row mails one owner (change detected or monitoring paused), so rows are delivered individually with no coalescing; a failure retries only that row.
+   * - Rows are leased in a short claim transaction, mailed outside any transaction, then finalized in a separate short transaction.
+   *
+   * Execution flow:
+   * 1. Claim due `changeEmail` rows with the configured notification lease.
+   * 2. For each row, deliver through the compliance-monitoring deliverer with the read client.
+   * 3. On success mark the row published and clear its lease; on a delivery error record bounded retry/DLQ for that row and continue with the next.
+   *
+   * Failure cases:
+   * - SMTP errors run `recordDeliveryFailure` with the pre-claim attempt count; a finalize failure leaves the short lease to recover rather than recording a false SMTP failure.
+   *
+   * Side effects:
+   * - Leases and finalizes `OutboxMessage` rows and dispatches outbound SMTP email through the deliverer.
+   */
+  private async deliverComplianceChangeEmailBatch(
+    deliverer: ComplianceChangeEmailDeliverer,
+    batchSize: number,
+    maxAttempts: number,
+    failures: Array<{
+      message: OutboxMessageEntity;
+      attempts: number;
+      maxAttempts: number;
+      reason: string;
+      nextAttemptAt: Date | null;
+    }>,
+  ): Promise<void> {
+    const claimLeaseMs = this.configService.get<number>(
+      "outbox.notificationClaimLeaseMs",
+      120_000,
+    );
+    const claimed = await this.outboxRepository.claimPendingBatchByEventType(
+      COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES.changeEmail,
+      batchSize,
+      claimLeaseMs,
+    );
+    if (claimed.length === 0) {
+      return;
+    }
+
+    const readClient = this.outboxRepository.getReadClient();
+    for (const message of claimed) {
+      const now = new Date();
+      try {
+        await deliverer.deliverComplianceChangeEmail(message, readClient);
       } catch (error) {
         await this.outboxRepository.inTransaction(async (tx) => {
           await this.recordDeliveryFailure({
