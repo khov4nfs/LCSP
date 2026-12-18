@@ -155,3 +155,27 @@ def test_retention_harness_does_not_authorize_bulk_document_requests():
         criterion_ids=["system-log-effective-retention"],
     )
     assert result.code == "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"
+
+
+@pytest.mark.parametrize(
+    ("criterion", "question", "impacts", "allowed"),
+    [
+        ("operation-auditability", "In the live deployment, where can an authorized reviewer query the application logs for a specific inference request?", ["MET: request records can be retrieved", "NOT_MET: no request records can be retrieved"], True),
+        ("development-traceability", "Which external CI artifact links the test result to the source commit?", ["MET: the result can be traced", "NOT_MET: the result cannot be traced"], True),
+        ("development-traceability", "Which external CI artifact links the test result to the source commit?", ["MET: the result can be traced"], False),
+        ("operation-auditability", "Trong vận hành thực tế, người có quyền tra cứu nhật ký cho một yêu cầu suy luận ở đâu?", ["MET: có thể tra cứu bản ghi", "NOT_MET: không thể tra cứu bản ghi"], True),
+        ("operation-auditability", "Please upload all application logs and complete documents for the live deployment.", ["MET: can retrieve records", "NOT_MET: cannot retrieve records"], False),
+        ("development-traceability", "Does tests.yml run pytest?", ["MET: linked result", "NOT_MET: no linked result"], False),
+        ("development-traceability", "In the live deployment, where can an authorized reviewer query the application logs for a specific inference request?", ["MET: request records can be retrieved", "NOT_MET: no request records can be retrieved"], False),
+    ],
+)
+def test_auditability_hitl_is_bounded_to_material_evidence_for_its_phase(criterion, question, impacts, allowed):
+    result = evaluate_hitl_necessity(
+        question=question,
+        unresolved_fact=question,
+        decision_impact=impacts,
+        resolution_attempts=["Inspected the pinned workflow, benchmark, and API logging configuration."],
+        assessment_rule_id="src-test:check-auditability",
+        criterion_ids=[criterion],
+    )
+    assert result.allow_hitl is allowed

@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "items": [
+    {
+      "legalRuleId": "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30",
+      "source": {
+        "provisionLocator": "art-4::cl-2",
+        "citations": [
+          {
+            "documentId": "2026-40-134-2025-qh15",
+            "locator": "art-4::cl-2",
+            "normalizedContentSha256": "9bc499b0e820d660dc1e4b65c288f637eaaacccf81f794fe16ec2f50c8118e89"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:human-control",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Duy trì kiểm soát và khả năng can thiệp của con người",
+          "proposition": "Hoạt động AI phải bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống AI; AI không thay thế thẩm quyền và trách nhiệm của con người.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân tham gia hoạt động trí tuệ nhân tạo",
+              "modality": "DUTY",
+              "action": "Bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với quyết định và hành vi của hệ thống AI",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-40-134-2025-qh15",
+                  "locator": "art-4::cl-2",
+                  "contentSha256": "sha256:71a4620cf14c7f1653b3e9ec36fb224b50033f4102aa64dad7f79773bc07bc1f"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-40-134-2025-qh15",
+              "locator": "art-4::cl-2",
+              "contentSha256": "sha256:71a4620cf14c7f1653b3e9ec36fb224b50033f4102aa64dad7f79773bc07bc1f"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        },
+        {
+          "legalRequirementId": "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:system-security",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "An toàn hệ thống, an ninh dữ liệu và bảo mật thông tin",
+          "proposition": "Hoạt động AI phải bảo đảm an toàn hệ thống, an ninh dữ liệu và bảo mật thông tin.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân tham gia hoạt động trí tuệ nhân tạo",
+              "modality": "DUTY",
+              "action": "Bảo đảm an toàn hệ thống, an ninh dữ liệu và bảo mật thông tin",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-40-134-2025-qh15",
+                  "locator": "art-4::cl-2",
+                  "contentSha256": "sha256:71a4620cf14c7f1653b3e9ec36fb224b50033f4102aa64dad7f79773bc07bc1f"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-40-134-2025-qh15",
+              "locator": "art-4::cl-2",
+              "contentSha256": "sha256:71a4620cf14c7f1653b3e9ec36fb224b50033f4102aa64dad7f79773bc07bc1f"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        },
+        {
+          "legalRequirementId": "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:auditability",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Khả năng kiểm tra và giám sát phát triển, vận hành",
+          "proposition": "Hoạt động AI phải bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân tham gia hoạt động trí tuệ nhân tạo",
+              "modality": "DUTY",
+              "action": "Bảo đảm khả năng kiểm tra và giám sát quá trình phát triển và vận hành hệ thống AI",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-40-134-2025-qh15",
+                  "locator": "art-4::cl-2",
+                  "contentSha256": "sha256:71a4620cf14c7f1653b3e9ec36fb224b50033f4102aa64dad7f79773bc07bc1f"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Tổ chức, cá nhân nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-40-134-2025-qh15",
+              "locator": "art-4::cl-2",
+              "contentSha256": "sha256:71a4620cf14c7f1653b3e9ec36fb224b50033f4102aa64dad7f79773bc07bc1f"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:check-human-control",
+          "evidenceBindings": [
+            {
+              "criterionId": "human-override",
+              "kind": "REQUIRED"
+            },
+            {
+              "criterionId": "human-final-authority",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:human-control"
+          ],
+          "concept": "Cơ chế kiểm soát và can thiệp của con người",
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc test cho thấy con người có thể dừng, ghi đè hoặc từ chối quyết định, hành vi của hệ thống AI trước hoặc sau khi có hiệu lực trên các luồng thuộc phạm vi.",
+            "Mã nguồn hoặc tài liệu cho thấy các quyết định, hành vi quan trọng của hệ thống AI không được thực thi hoàn toàn tự động mà không có điểm kiểm soát của con người."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-40-134-2025-qh15",
+              "locator": "art-4::cl-2",
+              "contentSha256": "sha256:71a4620cf14c7f1653b3e9ec36fb224b50033f4102aa64dad7f79773bc07bc1f"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "human-override",
+              "legalRequirementIds": [
+                "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:human-control"
+              ],
+              "investigationFocus": "Theo các đường xử lý mà hệ thống AI tạo ra quyết định hoặc hành vi ảnh hưởng đến người dùng hoặc bên thứ ba"
+            },
+            {
+              "criterionId": "human-final-authority",
+              "legalRequirementIds": [
+                "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:human-control"
+              ],
+              "investigationFocus": "Theo các luồng mà kết quả AI được áp dụng mà không có người xem xét"
+            }
+          ],
+          "mainGroup": "HUMAN_OVERSIGHT_INTERVENTION",
+          "investigationGoals": [
+            "Xác định các đường xử lý nơi hệ thống AI tạo quyết định hoặc hành vi ảnh hưởng đến người dùng hoặc bên thứ ba và điểm để con người dừng, ghi đè hoặc từ chối trước hay sau khi có hiệu lực; đầu ra: danh sách vị trí mã/cấu hình/test của các điểm can thiệp theo từng luồng.",
+            "Xác định các luồng áp dụng kết quả AI hoàn toàn tự động, không có người xem xét; đầu ra: danh sách luồng tự động hoàn toàn kèm vị trí mã và việc có hay không có điểm kiểm soát của con người."
+          ],
+          "keywords": [
+            "human_override",
+            "human_in_the_loop",
+            "manual_approval",
+            "auto_apply",
+            "kill_switch",
+            "review_queue",
+            "decision_log",
+            "kiểm soát của con người"
+          ],
+          "commonApis": [
+            "overrideDecision",
+            "rejectResult",
+            "pauseAutomation",
+            "POST /decisions/{id}/override",
+            "approveDecision"
+          ],
+          "commonLibraries": [
+            "langgraph"
+          ],
+          "patterns": [
+            "human_override",
+            "auto_apply",
+            "requires_review",
+            "manual_approval",
+            "is_automated",
+            "review_status"
+          ],
+          "negativeEvidence": [
+            "Quyết định hoặc hành động của AI được thực thi trực tiếp (auto_apply, auto_execute) không có điểm dừng hay ghi đè của con người",
+            "Không có nhánh mã nào cho phép hủy hoặc đảo ngược kết quả AI sau khi đã áp dụng cho người dùng"
+          ]
+        },
+        {
+          "assessmentRuleId": "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:check-security-baseline",
+          "evidenceBindings": [
+            {
+              "criterionId": "access-and-data-protection",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:system-security"
+          ],
+          "concept": "Biện pháp an toàn hệ thống và an ninh dữ liệu",
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc tài liệu cho thấy có kiểm soát truy cập, bảo vệ dữ liệu khi lưu trữ và truyền, quản lý bí mật/thông tin xác thực cho hệ thống AI và dữ liệu mà hệ thống xử lý."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-40-134-2025-qh15",
+              "locator": "art-4::cl-2",
+              "contentSha256": "sha256:71a4620cf14c7f1653b3e9ec36fb224b50033f4102aa64dad7f79773bc07bc1f"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "access-and-data-protection",
+              "legalRequirementIds": [
+                "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:system-security"
+              ],
+              "investigationFocus": "Theo các đường xử lý dữ liệu và quản trị hệ thống AI"
+            }
+          ],
+          "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
+          "investigationGoals": [
+            "Xác định cơ chế kiểm soát truy cập (xác thực, phân quyền, vai trò quản trị) cho các đường xử lý dữ liệu và các điểm quản trị hệ thống AI; đầu ra: danh sách vị trí mã/cấu hình xác thực, phân quyền và điểm vào quản trị kèm trạng thái được bảo vệ hay không.",
+            "Xác định biện pháp bảo vệ dữ liệu khi lưu trữ và truyền (mã hóa, TLS) và cách quản lý bí mật, khóa API của hệ thống AI; đầu ra: danh sách vị trí cấu hình mã hóa, TLS, nơi lưu secret, kèm các bí mật ghi cứng trong mã nếu có."
+          ],
+          "keywords": [
+            "authentication",
+            "authorization",
+            "access_control",
+            "rbac",
+            "encrypt",
+            "tls",
+            "secret_management",
+            "api_key",
+            "an toàn hệ thống"
+          ],
+          "commonApis": [
+            "crypto.createCipheriv",
+            "bcrypt.hash",
+            "jwt.verify",
+            "helmet()",
+            "process.env",
+            "Fernet.encrypt"
+          ],
+          "commonLibraries": [
+            "bcrypt",
+            "jsonwebtoken",
+            "helmet",
+            "cryptography",
+            "passport"
+          ],
+          "patterns": [
+            "Authorization: Bearer",
+            "ssl_mode=require",
+            "ENCRYPTION_KEY",
+            "role_required",
+            "@PreAuthorize",
+            "https://"
+          ],
+          "negativeEvidence": [
+            "Khóa API, mật khẩu hoặc token được ghi cứng trong mã nguồn hay tệp cấu hình",
+            "Endpoint quản trị hoặc suy luận của hệ thống AI mở không yêu cầu xác thực"
+          ]
+        },
+        {
+          "assessmentRuleId": "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:check-auditability",
+          "evidenceBindings": [
+            {
+              "criterionId": "development-traceability",
+              "kind": "REQUIRED"
+            },
+            {
+              "criterionId": "operation-auditability",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:auditability"
+          ],
+          "concept": "Khả năng kiểm tra, giám sát phát triển và vận hành",
+          "requiredEvidence": [
+            "Bằng chứng cho thấy có thể kiểm tra và giám sát quá trình phát triển hệ thống trí tuệ nhân tạo, kèm vị trí và thông tin mà cơ chế thực tế cung cấp.",
+            "Bằng chứng cho thấy có thể kiểm tra và giám sát quá trình vận hành của cùng hệ thống, kèm vị trí và thông tin mà cơ chế thực tế cung cấp."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-40-134-2025-qh15",
+              "locator": "art-4::cl-2",
+              "contentSha256": "sha256:71a4620cf14c7f1653b3e9ec36fb224b50033f4102aa64dad7f79773bc07bc1f"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "development-traceability",
+              "legalRequirementIds": [
+                "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:auditability"
+              ],
+              "investigationFocus": "Kiểm tra workflow thực sự chạy, kết quả kiểm thử hoặc benchmark và cách đối chiếu kết quả với phiên bản nguồn. Xác minh cơ chế tương đương trước khi suy từ một bước pytest bị tắt. Khi kết quả nằm trong CI bên ngoài repo, chỉ hỏi về một artifact hoặc liên kết phiên bản có thể thay đổi kết luận phát triển."
+            },
+            {
+              "criterionId": "operation-auditability",
+              "legalRequirementIds": [
+                "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:auditability"
+              ],
+              "investigationFocus": "Kiểm tra logger, access log, định danh yêu cầu và đường chuyển tiếp trong repo. Phân biệt log ghi ra stdout với bản ghi mà người có quyền thực sự tra cứu được cho yêu cầu suy luận. Chỉ hỏi về đúng luồng bản ghi vận hành còn thiếu khi câu trả lời có thể đổi kết luận vận hành."
+            }
+          ],
+          "mainGroup": "AI_RISK_MANAGEMENT_ASSURANCE",
+          "investigationGoals": [
+            "Kiểm tra workflow thực sự chạy, kết quả kiểm thử hoặc benchmark và cách đối chiếu kết quả với phiên bản nguồn. Xác minh cơ chế tương đương trước khi suy từ một bước pytest bị tắt. Khi kết quả nằm trong CI bên ngoài repo, chỉ hỏi về một artifact hoặc liên kết phiên bản có thể thay đổi kết luận phát triển.",
+            "Kiểm tra logger, access log, định danh yêu cầu và đường chuyển tiếp trong repo. Phân biệt log ghi ra stdout với bản ghi mà người có quyền thực sự tra cứu được cho yêu cầu suy luận. Chỉ hỏi về đúng luồng bản ghi vận hành còn thiếu khi câu trả lời có thể đổi kết luận vận hành.",
+            "Chốt riêng từng giai đoạn. Chỉ hỏi sau khi kiểm tra repo, nêu một dữ kiện khách hàng có thể xác nhận và hai hệ quả MET: và NOT_MET:. Kết quả một giai đoạn không bù cho khoảng trống của giai đoạn kia."
+          ],
+          "keywords": [
+            "audit_log",
+            "inference_log",
+            "trace_id",
+            "model_version",
+            "dataset_version",
+            "experiment_tracking",
+            "ci_pipeline",
+            "nhật ký vận hành"
+          ],
+          "commonApis": [
+            "logger.info",
+            "log_inference",
+            "mlflow.log_param",
+            "mlflow.register_model",
+            "git tag"
+          ],
+          "commonLibraries": [
+            "mlflow",
+            "dvc",
+            "opentelemetry",
+            "wandb"
+          ],
+          "patterns": [
+            "model_version",
+            "request_id",
+            "trace_id",
+            "prompt_hash",
+            "dataset_hash",
+            "audit_log"
+          ],
+          "negativeEvidence": [
+            "Bằng chứng xác lập một giai đoạn không thể được kiểm tra hoặc giám sát dù đã đối chiếu các cơ chế thay thế có căn cứ trong phạm vi.",
+            "Một bước CI bị tắt hoặc một dạng nhật ký không được ghi là đầu mối. Xác minh cơ chế khác có cung cấp khả năng tương đương trước khi dùng đầu mối đó để chốt NOT_MET."
+          ]
+        }
+      ]
+    }
+  ],
+  "excludedItems": []
+}

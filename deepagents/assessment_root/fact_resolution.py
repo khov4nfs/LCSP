@@ -751,6 +751,22 @@ _LOG_RETENTION_QUESTION = re.compile(
 )
 
 
+# An out-of-repository auditability question names the phase and the missing
+# observation surface. A source-code question still belongs to repository research.
+_EXTERNAL_CI_QUESTION = re.compile(
+    r"\b(?:external ci|external build|outside the repository|ngoài (?:repo|kho mã))\b",
+    re.IGNORECASE,
+)
+_CI_RECORD_QUESTION = re.compile(
+    r"\b(?:artifact|test results?|source commit|kết quả kiểm thử|phiên bản nguồn)\b",
+    re.IGNORECASE,
+)
+_OPERATION_RECORD_QUESTION = re.compile(
+    r"\b(?:application logs?|inference logs?|request records?|telemetry|nhật ký|dấu vết yêu cầu)\b",
+    re.IGNORECASE,
+)
+
+
 # shortcut: catches explicit verdict phrasing, extend with reviewed examples when paraphrases escape.
 _AUDIT_JUDGMENT_QUESTION = re.compile(
     r"\b(?:has|is|was) (?:this|the|your) (?:ai )?system (?:been )?"
@@ -871,7 +887,7 @@ def evaluate_hitl_necessity(
     - Root owns applicability, compliance, and risk judgments. A decisive, answerable
       missing intended-use fact can qualify. Deployment, reported incidents and issued records
       are outside the source assessment, except a bounded effective log-retention
-      fact that can change the dedicated deployment criterion.
+      fact or phase-specific auditability record that can change its anchored criterion.
 
     Execution flow:
     1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
@@ -927,15 +943,32 @@ def evaluate_hitl_necessity(
         and set(criterion_ids or ()) == {"system-log-effective-retention"}
         and not condition_ref
     )
+    auditability = assessment_rule_id.endswith(":check-auditability") and not condition_ref
+    anchors = set(criterion_ids or ())
+    deployment_question = bool(_DEPLOYMENT_QUESTION.search(normalized_question))
+    external_fact_question = False
     if effective_retention:
+        external_fact_question = deployment_question and bool(_LOG_RETENTION_QUESTION.search(normalized_question))
+    elif auditability:
+        # The development and operation evidence cannot substitute for one another.
+        external_fact_question = (
+            anchors == {"development-traceability"}
+            and not deployment_question
+            and bool(_EXTERNAL_CI_QUESTION.search(normalized_question))
+            and bool(_CI_RECORD_QUESTION.search(normalized_question))
+        ) or (
+            anchors == {"operation-auditability"}
+            and deployment_question
+            and bool(_OPERATION_RECORD_QUESTION.search(normalized_question))
+        )
+    if effective_retention or auditability:
         consequences = {}
         for impact in decision_impact:
             outcome, _, consequence = impact.partition(":")
             if consequence.strip():
                 consequences[outcome.strip().upper()] = consequence.strip().casefold()
         if (
-            not _LOG_RETENTION_QUESTION.search(normalized_question)
-            or not _DEPLOYMENT_QUESTION.search(normalized_question)
+            not external_fact_question
             or not any(attempt.strip() for attempt in resolution_attempts)
             or not {"MET", "NOT_MET"} <= consequences.keys()
             or consequences["MET"] == consequences["NOT_MET"]
@@ -944,12 +977,12 @@ def evaluate_hitl_necessity(
                 allow_hitl=False,
                 disposition="CONTINUE_ASSESSMENT",
                 code="NON_MATERIAL_HUMAN_REQUEST",
-                reason="Ask for the effective retention of the audited log stream only after investigating and identifying distinct MET and NOT_MET consequences under the pinned legal threshold.",
+                reason="After investigating the pinned source, ask for one missing external fact anchored to the matching criterion and give distinct MET and NOT_MET consequences under the pinned rule.",
             )
 
     # Classify the requested action, not incidental words in the agent-authored fact label.
     if _OUTSIDE_REPOSITORY_QUESTION.search(normalized_question) or (
-        _DEPLOYMENT_QUESTION.search(normalized_question) and not effective_retention
+        deployment_question and not external_fact_question
     ):
         return HITLNecessityResult(
             allow_hitl=False,
@@ -963,7 +996,7 @@ def evaluate_hitl_necessity(
             ),
         )
 
-    if not effective_retention and is_repository_observable_question(question, unresolved_fact, resolution_attempts):
+    if not external_fact_question and is_repository_observable_question(question, unresolved_fact, resolution_attempts):
         return HITLNecessityResult(
             allow_hitl=False,
             disposition="INVESTIGATE_FURTHER",
@@ -1057,7 +1090,7 @@ def evaluate_hitl_necessity(
     )
     if (
         has_complete_coverage
-        and not effective_retention
+        and not external_fact_question
         and category == FACT_CATEGORIES["TECHNICAL"]
         and not any(m in combined.lower() for m in _EXTERNAL_ONLY_MARKERS)
     ):

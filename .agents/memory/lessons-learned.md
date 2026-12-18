@@ -1130,3 +1130,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The rule grouped repository controls, the legal retention period and effective deployment settings. The default source-only HITL gate excludes deployment questions.
 - **Resolution & Invariant**: Keep those three criteria distinct. Root owns the pinned legal threshold. Only the dedicated effective-retention criterion can ask a scoped factual deployment question after investigation with distinct decision consequences.
 - **Verification**: A targeted regression reproduced the scope rejection. The revised gate admits the scoped question and continues to block bulk documents and incomplete or equivalent impacts.
+
+### [2026-12-19] [ASSESSMENT/AUDITABILITY] Keep development and operational evidence distinct
+- **Context / Symptom**: DeepFace T38-24 saved an insufficient-evidence auditability verdict with separate development and operational gaps under one criterion.
+- **Root Cause**: A single criterion bound both lifecycle phases. The default source assessment gate also rejects deployment questions.
+- **Resolution & Invariant**: Use separate required phase criteria. Allow a scoped external evidence question only for the matching phase after repository investigation and with distinct material decision consequences.
+- **Verification**: Targeted regressions reproduced both a blocked operational evidence question and an allowed development question lacking a second material consequence.
