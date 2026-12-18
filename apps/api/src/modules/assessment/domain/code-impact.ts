@@ -25,15 +25,29 @@ export interface RepositoryFilePath {
 }
 
 /**
- * Result of a dependency-graph expansion for one repository (Stage B). Stage A never produces one: the expander returns
- * null, which means behavioural changes cannot be scoped to rules.
+ * Result of a dependency-graph expansion for one repository (Stage B). Null means no graph was asked for
+ * (NOT_REQUESTED); a PENDING result means it was asked for but is not computed yet. Neither can scope a behavioural
+ * change, which then impacts every rule (Stage A policy).
  */
 export interface GraphImpactResult {
-  /** Only RESOLVED may narrow impact; any other status is treated as unresolved. */
+  /** Only RESOLVED may narrow impact; UNRESOLVED makes affected rules UNKNOWN; PENDING behaves like no graph. */
   status: GraphImpactStatus;
   affectedFiles: RepositoryFilePath[];
   unresolvedFiles: RepositoryFilePath[];
-  digest: string;
+  /** Digest of the stored analysis result; null exactly while PENDING. */
+  digest: string | null;
+}
+
+/** One changed repository whose behavioural change a dependency graph may scope. */
+export interface CodeImpactExpansionRequest {
+  repositoryKey: string;
+  baseCommit: string;
+  targetCommit: string;
+  changeSet: RepositoryChangeSet;
+  /** The owner's connection to the repository, used by the graph worker to read both commits. */
+  connectionId: string;
+  repositoryFullName: string;
+  sourcePathPrefix: string | null;
 }
 
 /** A dependency manifest whose old and new text was (or could not be) read for advisory capability signals. */
@@ -69,19 +83,42 @@ export interface CodeImpactAnalysis {
   newCapabilitySignals: string[];
 }
 
-/** Expands behavioural changes through a dependency graph. Stage A binds a null expander (no graph). */
+/**
+ * Expands behavioural changes through a dependency graph. Stage B binds the Graphify-backed expander (cached analysis
+ * or PENDING); the null expander (no graph) remains for tests and tools.
+ */
 export interface CodeImpactExpander {
   expand(input: {
-    repositories: Array<{
-      repositoryKey: string;
-      baseCommit: string;
-      targetCommit: string;
-      changeSet: RepositoryChangeSet;
-    }>;
+    ownerId: string;
+    /** The base assessment of the plan being previewed. */
+    assessmentId: string;
+    correlationId: string;
+    repositories: CodeImpactExpansionRequest[];
   }): Promise<Map<string, GraphImpactResult | null>>;
 }
 
 export const CODE_IMPACT_EXPANDER = Symbol("CODE_IMPACT_EXPANDER");
+
+/**
+ * Business purpose: Tell whether a repository's graph analysis has concluded, so only a finished analysis can change a
+ * verdict and a pending or missing one keeps the conservative Stage A policy.
+ * Business rules:
+ * - RESOLVED and UNRESOLVED are conclusions; no graph, NOT_REQUESTED and PENDING are not.
+ * Execution flow:
+ * 1. Check the status of the graph result.
+ * Failure cases:
+ * - None: a missing graph is simply not concluded.
+ * Side effects:
+ * - Pure function.
+ */
+export function graphConcluded(
+  graph: GraphImpactResult | null | undefined,
+): graph is GraphImpactResult {
+  return (
+    graph?.status === GRAPH_IMPACT_STATUSES.RESOLVED ||
+    graph?.status === GRAPH_IMPACT_STATUSES.UNRESOLVED
+  );
+}
 
 // Classes that change behaviour of every rule no matter where they are, in reporting order.
 const BROAD_CLASS_REASONS: ReadonlyArray<
@@ -401,8 +438,8 @@ function compareText(a: string, b: string): number {
  * 1. Any repository whose change set is incomplete makes the rule UNKNOWN (CODE_CHANGE_SET_INCOMPLETE).
  * 2. Any infrastructure, configuration or dependency change anywhere makes the rule IMPACTED with the matching reasons.
  * 3. A deleted file that the decision cited makes the rule IMPACTED (CODE_EVIDENCE_DELETED).
- * 4. A behavioural (SOURCE) or unclassifiable (UNKNOWN) change in any repository: without a graph the rule is IMPACTED
- *    (CODE_IMPACT_UNSCOPED); with an unresolved graph it is UNKNOWN; with a resolved graph it is IMPACTED
+ * 4. A behavioural (SOURCE) or unclassifiable (UNKNOWN) change in any repository: without a concluded graph (none, or
+ *    still PENDING) the rule is IMPACTED (CODE_IMPACT_UNSCOPED); with an unresolved graph it is UNKNOWN; with a resolved graph it is IMPACTED
  *    (CODE_GRAPH_AFFECTED) when an affected file (or the changed file itself) meets the rule's evidence, matched paths or
  *    coverage scopes, otherwise the next steps decide.
  * 5. A docs/tests/assets change on a cited path is IMPACTED (CODE_EVIDENCE_TOUCHED); inside a coverage scope or on a
@@ -489,8 +526,9 @@ function classifyRule(
         (file) => file.repositoryKey === repository.repositoryKey,
       ),
     );
+    // No graph, or one still being computed: the Stage A policy applies.
     const unscoped = sourceRepositories.filter(
-      (repository) => repository.graph === null,
+      (repository) => !graphConcluded(repository.graph),
     );
     if (unscoped.length > 0) {
       return verdict(
@@ -596,7 +634,8 @@ function classifyRule(
  * Business purpose: Summarise one repository's classified change for the plan, so the customer and later confirm
  * steps see which change set was used and how its files were classified.
  * Business rules:
- * - The histogram lists only classes that occurred; a missing graph is NOT_REQUESTED with no digest.
+ * - The histogram lists only classes that occurred; a missing graph is NOT_REQUESTED and a PENDING one has no digest,
+ *   so the plan shows that a narrowed plan will be available later; a concluded graph pins its result digest.
  * Execution flow:
  * 1. Count files per class and copy the change set digest, completeness and graph identity.
  * Failure cases:

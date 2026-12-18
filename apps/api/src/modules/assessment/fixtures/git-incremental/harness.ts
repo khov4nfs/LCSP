@@ -15,6 +15,7 @@ import {
   CODE_CHANGE_CLASSES,
   CODE_REUSE_MODES,
   CODE_RULE_VERDICTS,
+  GRAPH_IMPACT_STATUSES,
   LEGAL_DEPENDENCY_COMPLETENESS,
   REASSESSMENT_RULE_ACTIONS,
   RULE_LINEAGE_RELATIONSHIPS,
@@ -549,7 +550,11 @@ export function evaluateCase(
           status: repository.graph.status,
           affectedFiles: [],
           unresolvedFiles: [],
-          digest: `sha256:${sha256Hex(`graph:${gold.id}:${repository.key}`)}`,
+          // Production pins no digest while the analysis is PENDING.
+          digest:
+            repository.graph.status === GRAPH_IMPACT_STATUSES.PENDING
+              ? null
+              : `sha256:${sha256Hex(`graph:${gold.id}:${repository.key}`)}`,
         }
       : null;
     inputs.push(classifyRepository(repository, changeSet, graph));

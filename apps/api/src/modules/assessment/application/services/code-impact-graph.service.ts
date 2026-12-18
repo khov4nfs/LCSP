@@ -16,9 +16,9 @@ import {
   type CodeImpactGraphCommand,
   type CodeImpactGraphFailureCode,
   type CodeImpactGraphResultRequest,
-  type CodeImpactSnapshotRef,
   type CodeImpactStoredResult,
   type GraphImpactStatus,
+  type ReassessmentPlanPayload,
   type RepositoryChangeSet,
 } from "@lcsp/contracts/assessment-domain";
 import {
@@ -32,6 +32,7 @@ import {
 import {
   CodeImpactAnalysisStatus as PrismaCodeImpactAnalysisStatus,
   type CodeImpactAnalysis,
+  type Prisma,
 } from "@prisma/client";
 
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
@@ -40,6 +41,7 @@ import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.
 import type { GraphImpactResult } from "../../domain/code-impact.js";
 import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
 import { classifiableFiles } from "./reassessment-code-impact.service.js";
+import { reassessmentCodeProjectionChanged } from "./reassessment-legal-problems.js";
 
 /** Audit actor recorded on the outbox command: the platform asks, not a person. */
 const CODE_IMPACT_GRAPH_ACTOR = {
@@ -77,16 +79,17 @@ const FROM_PRISMA_STATUS: Record<
   [PrismaCodeImpactAnalysisStatus.FAILED]: CODE_IMPACT_ANALYSIS_STATUSES.FAILED,
 };
 
-/** What a caller asks to analyse: one repository's stored change set and the snapshots of both commits. */
+/** What a caller asks to analyse: one repository's stored change set and the owner's connection to read both commits. */
 export interface CodeImpactGraphRequestInput {
   ownerId: string;
+  /** The base assessment the plan is computed for; the outbox command is attributed to it. */
+  assessmentId: string;
   /** The stored change set; its repositoryKey, commits and digest form the cache key. */
   changeSet: RepositoryChangeSet;
   sourcePathPrefix: string | null;
-  /** Snapshot + scan job readable through the worker archive endpoint at the base commit. */
-  base: CodeImpactSnapshotRef;
-  /** Snapshot + scan job readable through the worker archive endpoint at the target commit. */
-  target: CodeImpactSnapshotRef;
+  /** The owner's connection the worker archive endpoint leases to stream the base and target commits. */
+  connectionId: string;
+  repositoryFullName: string;
   correlationId: string;
 }
 
@@ -115,21 +118,19 @@ export class CodeImpactGraphService {
    *   row and one outbox command exist per key, however often or concurrently it is requested.
    * - A RESOLVED or UNRESOLVED row is final and returned from the cache; a REQUESTED row is reported PENDING and not
    *   re-enqueued.
-   * - The base and target snapshot pins must be at the change set's commits; the worker hydrates both through the
-   *   existing archive endpoint, so each pin carries the scan job that endpoint requires.
+   * - The row records the owner's connection to the repository; the worker reads the base and target commits through
+   *   the analysis-scoped archive endpoint, which re-checks that connection (the target commit has no snapshot yet).
    * - An incomplete change set, or one with more files than the Compare cap, cannot be narrowed by a graph: it is
    *   stored UNRESOLVED immediately and no command is sent.
    *
    * Execution flow:
-   * 1. Validate that the pins and the change set describe the same commit range.
-   * 2. Return the cached row when one exists for the key.
-   * 3. In one transaction insert the row if absent (REQUESTED, or UNRESOLVED for an unanalysable change set) and
+   * 1. Return the cached row when one exists for the key.
+   * 2. In one transaction insert the row if absent (REQUESTED, or UNRESOLVED for an unanalysable change set) and
    *    re-read it; when it is REQUESTED, enqueue `command.assessment.code-impact-graph.v1` with the key as idempotency
    *    key.
-   * 4. Return PENDING, or the stored RESOLVED/UNRESOLVED result.
+   * 3. Return PENDING, or the stored RESOLVED/UNRESOLVED result.
    *
    * Failure cases:
-   * - Pins that do not match the change set's commits raise an Error (a caller defect) before anything is written.
    * - Database or outbox failures roll back both the row and the command; the caller may retry.
    *
    * Side effects:
@@ -139,16 +140,6 @@ export class CodeImpactGraphService {
     input: CodeImpactGraphRequestInput,
   ): Promise<CodeImpactGraphLookup> {
     const { changeSet } = input;
-    if (
-      input.base.commitSha.toLowerCase() !==
-        changeSet.baseCommit.toLowerCase() ||
-      input.target.commitSha.toLowerCase() !==
-        changeSet.targetCommit.toLowerCase()
-    ) {
-      throw new Error(
-        "Code impact snapshot pins do not match the change set commits",
-      );
-    }
     const key = {
       ownerId: input.ownerId,
       repositoryKey: changeSet.repositoryKey,
@@ -161,7 +152,7 @@ export class CodeImpactGraphService {
         ownerId_repositoryKey_baseCommit_targetCommit_changeSetDigest: key,
       },
     });
-    if (cached) return toLookup(cached);
+    if (cached) return codeImpactLookup(cached);
 
     const files = commandFiles(changeSet);
     const immediateFailure = !changeSet.complete
@@ -182,6 +173,8 @@ export class CodeImpactGraphService {
             id,
             ...key,
             sourcePathPrefix: input.sourcePathPrefix,
+            connectionId: input.connectionId,
+            repositoryFullName: input.repositoryFullName,
             status:
               TO_PRISMA_STATUS[
                 failed
@@ -215,14 +208,14 @@ export class CodeImpactGraphService {
           repositoryKey: changeSet.repositoryKey,
           changeSetDigest: changeSet.digest,
           sourcePathPrefix: input.sourcePathPrefix,
-          base: input.base,
-          target: input.target,
+          base: { commitSha: changeSet.baseCommit },
+          target: { commitSha: changeSet.targetCommit },
           files,
         };
         await this.outbox.enqueue(
           buildOutboxMessageInput({
-            aggregateType: OUTBOX_AGGREGATE_TYPES.repositorySnapshot,
-            aggregateId: input.target.snapshotId,
+            aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
+            aggregateId: input.assessmentId,
             eventType: CODE_IMPACT_GRAPH_COMMAND,
             correlationId: input.correlationId,
             causationId: row.id,
@@ -235,7 +228,7 @@ export class CodeImpactGraphService {
           tx,
         );
       }
-      return toLookup(row);
+      return codeImpactLookup(row);
     });
   }
 
@@ -313,7 +306,101 @@ export class CodeImpactGraphService {
         { status: HttpStatus.CONFLICT },
       );
     }
-    return toLookup(current);
+    return codeImpactLookup(current);
+  }
+}
+
+/**
+ * Business purpose: Re-read the graph analyses a plan's code verdicts were narrowed with, so a reassessment executes
+ * exactly the graph result the customer confirmed (D5 applied to the Stage B graph).
+ *
+ * Business rules:
+ * - Only repositories pinned with a concluded graph (RESOLVED or UNRESOLVED) are checked; NOT_REQUESTED and PENDING
+ *   repositories used the conservative policy, which no later graph result can make less safe.
+ * - The owner's row is found by its range key (owner, repository, pinned commits, pinned change-set digest); its status
+ *   and result digest must equal what the plan pinned. Rows are write-once, so a difference means the row is missing
+ *   or was altered.
+ * - A plan without code impact needs no check.
+ *
+ * Execution flow:
+ * 1. For each concluded pinned repository, read the owner's row by range key.
+ * 2. Compare the stored status and digest with the plan and collect the repositories that drifted.
+ *
+ * Failure cases:
+ * - Never throws for data problems: drifted repository keys are returned so confirm can reject (409) and seed can
+ *   fall back to Root.
+ *
+ * Side effects:
+ * - Read-only queries of CodeImpactAnalysis.
+ */
+export async function readPinnedCodeImpactAnalyses(
+  db: Pick<Prisma.TransactionClient, "codeImpactAnalysis">,
+  input: { payload: ReassessmentPlanPayload; ownerId: string },
+): Promise<{ intact: boolean; driftedRepositoryKeys: Set<string> }> {
+  const drifted = new Set<string>();
+  const codeImpact = input.payload.codeImpact;
+  if (!codeImpact) return { intact: true, driftedRepositoryKeys: drifted };
+  const repositories = new Map(
+    input.payload.repositories.map((repository) => [
+      repository.repositoryKey,
+      repository,
+    ]),
+  );
+  for (const pinned of codeImpact.repositories) {
+    if (
+      pinned.graphImpactStatus !== GRAPH_IMPACT_STATUSES.RESOLVED &&
+      pinned.graphImpactStatus !== GRAPH_IMPACT_STATUSES.UNRESOLVED
+    ) {
+      continue;
+    }
+    const repository = repositories.get(pinned.repositoryKey);
+    const row = repository
+      ? await db.codeImpactAnalysis.findUnique({
+          where: {
+            ownerId_repositoryKey_baseCommit_targetCommit_changeSetDigest: {
+              ownerId: input.ownerId,
+              repositoryKey: pinned.repositoryKey,
+              baseCommit: repository.previousCommit.toLowerCase(),
+              targetCommit: repository.targetCommit.toLowerCase(),
+              changeSetDigest: pinned.changeSetDigest,
+            },
+          },
+        })
+      : null;
+    const lookup = row ? codeImpactLookup(row) : null;
+    if (
+      !lookup ||
+      lookup.status !== pinned.graphImpactStatus ||
+      (lookup.graph?.digest ?? null) !== pinned.graphImpactDigest
+    ) {
+      drifted.add(pinned.repositoryKey);
+    }
+  }
+  return { intact: drifted.size === 0, driftedRepositoryKeys: drifted };
+}
+
+/**
+ * Business purpose: Refuse to create a reassessment whose code verdicts were narrowed by a graph result that is no
+ * longer the stored one.
+ * Business rules:
+ * - Same comparison as readPinnedCodeImpactAnalyses; any drift rejects the whole confirmation.
+ * Execution flow:
+ * 1. Re-read the pinned analyses and throw on drift.
+ * Failure cases:
+ * - REASSESSMENT_CODE_PROJECTION_CHANGED (409) when a pinned analysis is missing or differs.
+ * Side effects:
+ * - Read-only queries of CodeImpactAnalysis.
+ */
+export async function assertPinnedCodeImpactAnalyses(
+  db: Pick<Prisma.TransactionClient, "codeImpactAnalysis">,
+  input: {
+    payload: ReassessmentPlanPayload;
+    ownerId: string;
+    correlationId: string;
+  },
+): Promise<void> {
+  if (!(await readPinnedCodeImpactAnalyses(db, input)).intact) {
+    throw reassessmentCodeProjectionChanged(input.correlationId);
   }
 }
 
@@ -371,7 +458,7 @@ export function commandFiles(
  * Side effects:
  * - Pure function.
  */
-function analysisNotFound(correlationId: string) {
+export function analysisNotFound(correlationId: string) {
   return problemException(
     CODE_IMPACT_GRAPH_ERROR_CODES.ANALYSIS_NOT_FOUND,
     correlationId,
@@ -462,7 +549,9 @@ function idempotencyKey(key: {
  * Side effects:
  * - Pure function.
  */
-function toLookup(row: CodeImpactAnalysis): CodeImpactGraphLookup {
+export function codeImpactLookup(
+  row: CodeImpactAnalysis,
+): CodeImpactGraphLookup {
   const status = FROM_PRISMA_STATUS[row.status];
   if (status === CODE_IMPACT_ANALYSIS_STATUSES.REQUESTED) {
     return {

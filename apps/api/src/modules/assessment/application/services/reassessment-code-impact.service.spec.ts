@@ -7,6 +7,7 @@ import {
   CODE_REUSE_MODES,
   CODE_RULE_VERDICTS as V,
   COMMIT_RELATIONS,
+  GRAPH_IMPACT_STATUSES,
   REASSESSMENT_ERROR_CODES,
   type DecisionTechnicalManifest,
   type ReassessmentPlanPayload,
@@ -20,7 +21,11 @@ import {
 } from "@lcsp/contracts/github-integration";
 
 import { RevisionResolutionFailure } from "../../../github-integration/application/services/repository-revision-resolver.service.js";
-import { analyzeCodeImpact } from "../../domain/code-impact.js";
+import {
+  analyzeCodeImpact,
+  type CodeImpactExpander,
+  type GraphImpactResult,
+} from "../../domain/code-impact.js";
 import { NullCodeImpactExpander } from "./null-code-impact-expander.js";
 import {
   assertPinnedCodeChangeSets,
@@ -83,6 +88,7 @@ function harness(
     mode?: string;
     connection?: typeof connection | null;
     manifests?: Map<string, DecisionTechnicalManifest>;
+    expander?: CodeImpactExpander;
   } = {},
 ) {
   const files = options.files ?? {};
@@ -112,7 +118,7 @@ function harness(
       options.connection === undefined ? connection : options.connection,
     ),
   );
-  const expander = new NullCodeImpactExpander();
+  const expander = options.expander ?? new NullCodeImpactExpander();
   const expand = jest.spyOn(expander, "expand");
   const loadForDecisions = jest.fn((..._args: unknown[]) => {
     void _args;
@@ -137,6 +143,7 @@ function harness(
   const collect = () =>
     service.collect({
       ownerId: OWNER,
+      baseAssessmentId: "base-1",
       correlationId: "cid",
       repositories: [request],
     });
@@ -318,6 +325,106 @@ describe("ReassessmentCodeImpactService.collect", () => {
     await expect(h.collect()).rejects.toThrow("bug");
   });
 
+  describe("graph requests (Stage B)", () => {
+    const fixedGraph = (graph: GraphImpactResult): CodeImpactExpander => ({
+      expand: (input) =>
+        Promise.resolve(
+          new Map(
+            input.repositories.map((repository) => [
+              repository.repositoryKey,
+              graph,
+            ]),
+          ),
+        ),
+    });
+    const pending: GraphImpactResult = {
+      status: GRAPH_IMPACT_STATUSES.PENDING,
+      affectedFiles: [],
+      unresolvedFiles: [],
+      digest: null,
+    };
+    const resolved: GraphImpactResult = {
+      status: GRAPH_IMPACT_STATUSES.RESOLVED,
+      affectedFiles: [],
+      unresolvedFiles: [],
+      digest: "sha256:graph",
+    };
+    const requested = (h: ReturnType<typeof harness>) =>
+      h.expand.mock.calls[0]?.[0];
+
+    it("asks for the graph of a behavioural change with everything the worker needs", async () => {
+      const h = harness({
+        changeSet: changeSet({ modifiedFiles: ["app.py"] }),
+      });
+      const [repository] = (await h.collect()).repositories;
+      expect(requested(h)).toEqual({
+        ownerId: OWNER,
+        assessmentId: "base-1",
+        correlationId: "cid",
+        repositories: [
+          {
+            repositoryKey: "backend",
+            baseCommit: OLD,
+            targetCommit: NEW,
+            changeSet: repository?.changeSet,
+            connectionId: "conn-1",
+            repositoryFullName: "acme/backend",
+            sourcePathPrefix: null,
+          },
+        ],
+      });
+    });
+
+    it.each([
+      ["docs-only change", changeSet({ modifiedFiles: ["docs/guide.md"] })],
+      [
+        "change that also touches infrastructure",
+        changeSet({ modifiedFiles: ["app.py", "Dockerfile"] }),
+      ],
+      [
+        "incomplete change set",
+        changeSet({
+          modifiedFiles: ["app.py"],
+          complete: false,
+          incompleteReasons: [CHANGE_SET_INCOMPLETE_REASONS.FILE_LIMIT_REACHED],
+        }),
+      ],
+    ])("asks for no graph for a %s", async (_label, set) => {
+      const h = harness({ changeSet: set });
+      await h.collect();
+      expect(requested(h)?.repositories).toEqual([]);
+    });
+
+    it("keeps a PENDING graph conservative: no cosmetic reads while a source change is unscoped", async () => {
+      const h = harness({
+        expander: fixedGraph(pending),
+        changeSet: changeSet({ modifiedFiles: ["src/a.ts", "app.py"] }),
+        files: {
+          [`${OLD}:src/a.ts`]: "const a = 1;\n",
+          [`${NEW}:src/a.ts`]: "const a  =  1;\n",
+        },
+      });
+      const [repository] = (await h.collect()).repositories;
+      expect(repository?.graph).toEqual(pending);
+      expect(h.readTextFile).not.toHaveBeenCalled();
+    });
+
+    it("proves cosmetic edits once a RESOLVED graph can scope the source change", async () => {
+      const h = harness({
+        expander: fixedGraph(resolved),
+        changeSet: changeSet({ modifiedFiles: ["src/a.ts", "app.py"] }),
+        files: {
+          [`${OLD}:src/a.ts`]: "const a = 1;\n",
+          [`${NEW}:src/a.ts`]: "const a  =  1;\n",
+        },
+      });
+      expect(await h.classes()).toEqual({
+        "src/a.ts": C.COSMETIC,
+        "app.py": C.UNKNOWN,
+      });
+    });
+  });
+
   it("keeps a file UNKNOWN when it cannot be read or the connection is not the owner's", async () => {
     const unreadable = harness({
       changeSet: changeSet({ modifiedFiles: ["src/a.ts"] }),
@@ -428,12 +535,18 @@ describe("ReassessmentCodeImpactService.analyzeInTx", () => {
 describe("NullCodeImpactExpander", () => {
   it("returns no graph for any repository (Stage A)", async () => {
     const result = await new NullCodeImpactExpander().expand({
+      ownerId: OWNER,
+      assessmentId: "base-1",
+      correlationId: "cid",
       repositories: [
         {
           repositoryKey: "backend",
           baseCommit: OLD,
           targetCommit: NEW,
           changeSet: changeSet(),
+          connectionId: "conn-1",
+          repositoryFullName: "acme/backend",
+          sourcePathPrefix: null,
         },
       ],
     });

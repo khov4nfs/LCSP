@@ -150,6 +150,10 @@ export class ReassessmentPlanService {
    *   analysed; the change set digests, classifications and per-rule verdicts are pinned in `codeImpact` so the plan
    *   digest covers them. OFF and FULL plans keep the historical payload. Decisions about changed code count in the
    *   reuse estimate only in ENFORCED.
+   * - Graph impact (Stage B): a behavioural change is narrowed only by a concluded Graphify analysis of that exact
+   *   change set; while it is PENDING the plan stays conservative (graphImpactStatus PENDING) and the analysis is
+   *   already enqueued, so a later preview gets the narrowed plan. The graph result digest is part of the impact digest.
+   *   Narrowed verdicts are always recorded; they change execution only when the pinned mode is ENFORCED.
    * - `persist: false` returns an advisory plan without storing it, so monitoring can show a summary without leaving
    *   confirmable plans behind.
    * Execution flow:
@@ -164,8 +168,9 @@ export class ReassessmentPlanService {
    *   repository access or revision problems from the resolver; REASSESSMENT_RULE_SET_NOT_ADMITTED (422).
    * - Failed change detection or file reads never fail the preview; they make the affected rules UNKNOWN.
    * Side effects:
-   * - Calls the repository provider (revisions, comparisons, file reads), may store RepositoryChangeSet rows and inserts
-   *   one ReassessmentPlan unless persist is false; the base assessment is never modified.
+   * - Calls the repository provider (revisions, comparisons, file reads), may store RepositoryChangeSet rows, may store
+   *   one CodeImpactAnalysis row and enqueue its worker command per changed repository, and inserts one
+   *   ReassessmentPlan unless persist is false; the base assessment is never modified.
    */
   async preview(input: {
     baseAssessmentId: string;
@@ -190,6 +195,7 @@ export class ReassessmentPlanService {
       incremental && codeChanged && codeImpactAnalysisEnabled(reuseMode)
         ? await this.codeImpact.collect({
             ownerId: input.ownerId,
+            baseAssessmentId: base.id,
             correlationId: input.correlationId,
             repositories: codeImpactRequests(base.pins, repositories),
           })

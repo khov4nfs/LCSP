@@ -100,9 +100,10 @@ import { AssessmentRuntimePreparation } from "./application/services/assessment-
 import { RuleSetAdmissionService } from "./application/services/rule-set-admission.service.js";
 import { EvidenceRevalidationService } from "./application/services/evidence-revalidation.service.js";
 import { DecisionTechnicalManifestLoader } from "./application/services/decision-technical-manifest.loader.js";
-import { NullCodeImpactExpander } from "./application/services/null-code-impact-expander.js";
+import { GraphCodeImpactExpander } from "./application/services/graph-code-impact-expander.service.js";
 import { ReassessmentCodeImpactService } from "./application/services/reassessment-code-impact.service.js";
 import { CodeImpactGraphService } from "./application/services/code-impact-graph.service.js";
+import { CodeImpactArchiveService } from "./application/services/code-impact-archive.service.js";
 import { CODE_IMPACT_EXPANDER } from "./domain/code-impact.js";
 import { ReassessmentConfirmService } from "./application/services/reassessment-confirm.service.js";
 import { ReassessmentDecisionReuseService } from "./application/services/reassessment-decision-reuse.service.js";
@@ -144,7 +145,7 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentRootCapacityController,
     AdminAssessmentRootCapacityController,
     InternalAgentStreamController,
-    // Worker result hand-off for the Graphify code impact job (Stage B).
+    // Worker archive read and result hand-off for the Graphify code impact job (Stage B).
     InternalCodeImpactController,
     AssessmentRuntimeControlController,
     AdminAssessmentBudgetController,
@@ -183,12 +184,13 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     ReassessmentLegalImpactService,
     ReassessmentDecisionReuseService,
     EvidenceRevalidationService,
-    // Code impact (Stage A): no dependency graph, so behavioural changes stay unscoped.
+    // Code impact: behavioural changes are narrowed by a cached Graphify analysis once it is RESOLVED (Stage B).
     ReassessmentCodeImpactService,
     DecisionTechnicalManifestLoader,
-    { provide: CODE_IMPACT_EXPANDER, useClass: NullCodeImpactExpander },
-    // Graph impact cache + worker command (Stage B); not yet consulted by the plan.
+    { provide: CODE_IMPACT_EXPANDER, useClass: GraphCodeImpactExpander },
+    // Graph impact cache + worker command, and the worker's analysis-scoped commit archive read.
     CodeImpactGraphService,
+    CodeImpactArchiveService,
     ReassessmentLineageService,
     ReassessmentOptionsService,
     AssessmentRuntimePreparation,

@@ -63,6 +63,7 @@ import {
   PREPARATION_RESULTS,
 } from "./assessment-runtime-preparation.service.js";
 import { assertPinnedCodeChangeSets } from "./reassessment-code-impact.service.js";
+import { assertPinnedCodeImpactAnalyses } from "./code-impact-graph.service.js";
 import { ReassessmentDecisionReuseService } from "./reassessment-decision-reuse.service.js";
 import {
   assertReassessmentLineage,
@@ -383,18 +384,19 @@ export class ReassessmentConfirmService {
    * so a partially created reassessment can never exist.
    * Business rules:
    * - The plan is consumed by an atomic open-to-consumed claim; losing that claim means another confirm won.
-   * - A plan with code impact is valid only while every complete change set it pinned is still the stored row.
+   * - A plan with code impact is valid only while every complete change set it pinned is still the stored row, and
+   *   every concluded graph analysis it pinned still has the pinned status and result digest.
    * - The Rule Set is pinned through the shared admission policy for the plan's purpose.
    * - Connections are cloned from the base's active, owner-held connections; snapshots carry the plan's commits.
    * - Repository pins reuse the existing immutable-set rules by activating through the runtime preparation service.
    * Execution flow:
-   * 1. Lock the owner-scoped base and the reviewed legal projection, re-read the pinned code change sets, claim the
-   *    plan and check billing.
+   * 1. Lock the owner-scoped base and the reviewed legal projection, re-read the pinned code change sets and graph
+   *    analyses, claim the plan and check billing.
    * 2. Create the assessment, runtime state, case with Rule Set pin, and PREPARING lifecycle.
    * 3. Clone connections, create snapshots, record lineage, pin map and re-confirmation hints, then pin and activate.
    * 4. Mark lineage READY_FOR_AUDIT with the target repository digest; write audit and outbox events.
    * Failure cases:
-   * - REASSESSMENT_CODE_PROJECTION_CHANGED (409) when a pinned change set is missing or differs.
+   * - REASSESSMENT_CODE_PROJECTION_CHANGED (409) when a pinned change set or graph analysis is missing or differs.
    * - Any rejection rolls back everything including the plan claim; returns null when the plan was already claimed.
    * Side effects:
    * - Inserts rows described above; never updates or deletes base assessment rows.
@@ -424,6 +426,12 @@ export class ReassessmentConfirmService {
     // The code verdicts are only valid for the exact stored comparisons the plan pinned (D5).
     await assertPinnedCodeChangeSets(tx, {
       payload,
+      correlationId: input.correlationId,
+    });
+    // Graph-narrowed verdicts are only valid for the exact stored graph result the plan pinned (Stage B).
+    await assertPinnedCodeImpactAnalyses(tx, {
+      payload,
+      ownerId: input.ownerId,
       correlationId: input.correlationId,
     });
     const claimed = await tx.reassessmentPlan.updateMany({

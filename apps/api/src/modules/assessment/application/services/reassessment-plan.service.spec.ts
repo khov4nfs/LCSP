@@ -857,6 +857,8 @@ describe("ReassessmentPlanService.preview code impact", () => {
     const response = await preview(h.service, changedIncremental());
     expect(h.collect).toHaveBeenCalledWith({
       ownerId: OWNER,
+      // Graph requests are attributed to the base assessment being reassessed.
+      baseAssessmentId: BASE_ID,
       correlationId: "cid",
       repositories: [
         {

@@ -1,7 +1,7 @@
 {
   "id": "graph-pending",
   "row": "Graph cannot resolve",
-  "description": "The graph expansion has not finished (PENDING). A graph that is not RESOLVED never narrows the impact: both rules are UNKNOWN.",
+  "description": "The graph expansion has not finished (PENDING). A pending graph never narrows the impact: the Stage A policy applies (a behavioural change impacts every rule, CODE_IMPACT_UNSCOPED) until a later preview sees the concluded analysis.",
   "repositories": [
     {
       "key": "app",
@@ -115,9 +115,9 @@
     "newCapabilitySignals": [],
     "perRule": {
       "R-CONSENT": {
-        "verdict": "UNKNOWN",
+        "verdict": "IMPACTED",
         "reasons": [
-          "CODE_IMPACT_UNKNOWN"
+          "CODE_IMPACT_UNSCOPED"
         ],
         "action": "REINVESTIGATE",
         "rebindRequired": false,
@@ -125,9 +125,9 @@
         "truthImpacted": false
       },
       "R-RETENTION": {
-        "verdict": "UNKNOWN",
+        "verdict": "IMPACTED",
         "reasons": [
-          "CODE_IMPACT_UNKNOWN"
+          "CODE_IMPACT_UNSCOPED"
         ],
         "action": "REINVESTIGATE",
         "rebindRequired": false,

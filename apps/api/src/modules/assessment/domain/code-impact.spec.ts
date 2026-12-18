@@ -470,6 +470,29 @@ describe("analyzeCodeImpact (D3, Stage A)", () => {
         });
       }
     });
+
+    it("keeps the conservative policy while the graph is PENDING and pins no graph digest", () => {
+      const result = analyze([
+        repository([["src/orders/total.ts", C.SOURCE]], {
+          graph: graph({
+            status: GRAPH_IMPACT_STATUSES.PENDING,
+            // A pending result can never narrow, even if it carried files.
+            affectedFiles: [
+              { repositoryKey: "backend", path: "src/orders/api.ts" },
+            ],
+            digest: null,
+          }),
+        }),
+      ]);
+      expect(verdictsOf(result)).toEqual({
+        A: [V.IMPACTED, [R.CODE_IMPACT_UNSCOPED]],
+        B: [V.IMPACTED, [R.CODE_IMPACT_UNSCOPED]],
+      });
+      expect(result.repositories[0]).toMatchObject({
+        graphImpactStatus: GRAPH_IMPACT_STATUSES.PENDING,
+        graphImpactDigest: null,
+      });
+    });
   });
 
   it("makes a rule without a manifest, or with an incomplete one, UNKNOWN", () => {

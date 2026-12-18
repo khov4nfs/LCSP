@@ -53,6 +53,7 @@ import {
 } from "../commands/accept-assessment-evidence/evidence-identity.js";
 import { EvidenceRevalidationService } from "./evidence-revalidation.service.js";
 import { readPinnedCodeChangeSets } from "./reassessment-code-impact.service.js";
+import { readPinnedCodeImpactAnalyses } from "./code-impact-graph.service.js";
 import {
   canonicalJson,
   deterministicUuid,
@@ -273,6 +274,7 @@ export class ReassessmentDecisionReuseService {
     const code = await this.codeChangeContext(
       payload,
       lineage.targetAssessmentId,
+      input.ownerId,
       input.correlationId,
     );
     for (const entry of impact.rulePlan) {
@@ -347,11 +349,14 @@ export class ReassessmentDecisionReuseService {
    * - The rollout mode is the one pinned in the plan (a plan previewed in SHADOW is never executed as ENFORCED).
    * - Changed paths come only from the stored change sets the plan pinned (D5); a missing, incomplete or mismatching
    *   set leaves its repository unproven, so every rule touching changed code falls back to Root.
+   * - The same applies to a concluded graph analysis the plan pinned: if the owner's stored row no longer has the
+   *   pinned status and digest, the repository is unproven (the graph-narrowed verdict cannot be trusted).
    * - Only identical renames are followed when re-locating evidence.
    * - The target pins (connection, scope, commit) are read only when ENFORCED can actually rebind.
    * Execution flow:
    * 1. Without changed code or code impact, return the plan repositories unchanged.
-   * 2. Re-read the pinned change sets and attach each changed repository's touched paths and renames.
+   * 2. Re-read the pinned change sets and graph analyses and attach each changed repository's touched paths (none for
+   *    a drifted repository) and renames.
    * 3. In ENFORCED, read the target case pins in a short transaction.
    * Failure cases:
    * - Unreadable target pins yield null, which makes every rebinding (and so every changed-code reuse) fail.
@@ -361,6 +366,7 @@ export class ReassessmentDecisionReuseService {
   private async codeChangeContext(
     payload: ReassessmentPlanPayload,
     targetAssessmentId: string,
+    ownerId: string,
     correlationId: string,
   ): Promise<CodeChangeContext> {
     const reuseMode = payload.codeImpact?.reuseMode;
@@ -377,6 +383,11 @@ export class ReassessmentDecisionReuseService {
       return unchanged;
     }
     const { changeSets } = await readPinnedCodeChangeSets(this.prisma, payload);
+    const { driftedRepositoryKeys } = await readPinnedCodeImpactAnalyses(
+      this.prisma,
+      { payload, ownerId },
+    );
+    for (const key of driftedRepositoryKeys) changeSets.delete(key);
     let targetPins: PinnedCase | null = null;
     if (reuseMode === CODE_REUSE_MODES.ENFORCED) {
       try {

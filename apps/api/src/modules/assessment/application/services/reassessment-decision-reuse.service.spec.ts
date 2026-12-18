@@ -171,6 +171,9 @@ describe("ReassessmentDecisionReuseService eligibility", () => {
   });
 });
 
+const GRAPH_DIGEST = `sha256:${"9".repeat(64)}`;
+const GRAPH_DRIFTED = `sha256:${"8".repeat(64)}`;
+
 function seedFixture(
   input: {
     gateReject?: boolean;
@@ -184,6 +187,8 @@ function seedFixture(
       rebindFails?: boolean;
       changeSetMissing?: boolean;
       coverageScope?: string;
+      /** Pin a RESOLVED graph analysis; DRIFTED makes the stored row's digest differ from the pinned one. */
+      graph?: "INTACT" | "DRIFTED";
     };
   } = {},
 ) {
@@ -355,8 +360,15 @@ function seedFixture(
                 changeSetDigest: CHANGE_SET.digest,
                 complete: true,
                 classHistogram: { [CODE_CHANGE_CLASSES.COSMETIC]: 1 },
-                graphImpactStatus: GRAPH_IMPACT_STATUSES.NOT_REQUESTED,
-                graphImpactDigest: null,
+                ...(code.graph
+                  ? {
+                      graphImpactStatus: GRAPH_IMPACT_STATUSES.RESOLVED,
+                      graphImpactDigest: GRAPH_DIGEST,
+                    }
+                  : {
+                      graphImpactStatus: GRAPH_IMPACT_STATUSES.NOT_REQUESTED,
+                      graphImpactDigest: null,
+                    }),
               },
             ],
             newCapabilitySignals: [],
@@ -477,6 +489,25 @@ function seedFixture(
         code?.changeSetMissing
           ? null
           : { digest: CHANGE_SET.digest, complete: true, payload: CHANGE_SET },
+    },
+    codeImpactAnalysis: {
+      findUnique: () => {
+        const stored = code?.graph === "DRIFTED" ? GRAPH_DRIFTED : GRAPH_DIGEST;
+        return {
+          id: randomUUID(),
+          repositoryKey,
+          status: GRAPH_IMPACT_STATUSES.RESOLVED,
+          resultDigest: stored,
+          result: {
+            status: GRAPH_IMPACT_STATUSES.RESOLVED,
+            affectedFiles: [],
+            unresolvedFiles: [],
+            truncated: false,
+            digest: stored,
+            failureCode: null,
+          },
+        };
+      },
     },
     $transaction: async <Result>(
       work: (client: typeof tx) => Promise<Result>,
@@ -744,6 +775,17 @@ describe("ReassessmentDecisionReuseService seeding across a code change", () => 
     expect(fixture.baseChecksum()).toBe(original);
   });
 
+  it("carries a decision when the graph analysis the plan pinned is still the stored one (ENFORCED)", async () => {
+    const fixture = seedFixture({
+      codeReuse: { ...enforced, graph: "INTACT" },
+    });
+    await fixture.service.seed(fixture.seedInput);
+    expect(fixture.revalidate).toHaveBeenCalledTimes(1);
+    expect(fixture.receipts).toEqual([
+      expect.objectContaining({ outcome: DECISION_REUSE_OUTCOMES.ACCEPTED }),
+    ]);
+  });
+
   it("falls through to Root with an EVIDENCE_REBIND_FAILED receipt when the excerpt cannot be proven", async () => {
     const fixture = seedFixture({
       codeReuse: { ...enforced, rebindFails: true },
@@ -780,8 +822,23 @@ describe("ReassessmentDecisionReuseService seeding across a code change", () => 
       FAILURE.CODE_CHANGED,
     ],
     [
+      // Stage B: a RESOLVED graph narrowed the rule to CLEAN; SHADOW records it but execution stays FULL for code.
+      "a graph-narrowed CLEAN verdict under the SHADOW mode pinned in the plan",
+      {
+        ...enforced,
+        mode: CODE_REUSE_MODES.SHADOW,
+        verdict: CODE_RULE_VERDICTS.CLEAN,
+      },
+      FAILURE.CODE_CHANGED,
+    ],
+    [
       "a pinned change set that is no longer stored",
       { ...enforced, changeSetMissing: true },
+      FAILURE.CODE_IMPACT_UNKNOWN,
+    ],
+    [
+      "a pinned graph analysis whose stored digest drifted",
+      { ...enforced, graph: "DRIFTED" as const },
       FAILURE.CODE_IMPACT_UNKNOWN,
     ],
     [

@@ -3,11 +3,13 @@ import { z } from "zod";
 /**
  * API <-> agent-runtime boundary for the Graphify code-impact analysis of one repository commit range.
  *
- * The API enqueues {@link CODE_IMPACT_GRAPH_COMMAND} through the transactional outbox; the Python worker hydrates the
- * BASE and TARGET repository snapshots through the existing worker archive endpoint
- * (`GET /internal/repository-snapshots/:snapshotId/archive?scanJobId=`), extracts one graph per side, runs the
- * candidate-impact analysis and posts {@link codeImpactGraphResultRequestSchema} back to
- * `POST /internal/code-impact-analyses/:analysisId/result`.
+ * The API enqueues {@link CODE_IMPACT_GRAPH_COMMAND} through the transactional outbox; the Python worker downloads the
+ * BASE and TARGET commit archives through the analysis-scoped worker archive endpoint
+ * (`GET /internal/code-impact-analyses/:analysisId/archive/:side?ownerId=`, side in {@link CODE_IMPACT_ARCHIVE_SIDES}),
+ * extracts one graph per side, runs the candidate-impact analysis and posts
+ * {@link codeImpactGraphResultRequestSchema} back to `POST /internal/code-impact-analyses/:analysisId/result`.
+ * The target commit of a reassessment preview has no repository snapshot yet, so the archives are read through the
+ * owner's repository connection recorded on the analysis row instead of a snapshot/scan-job pair.
  */
 export const CODE_IMPACT_GRAPH_COMMAND =
   "command.assessment.code-impact-graph.v1";
@@ -67,10 +69,20 @@ export const CODE_IMPACT_GRAPH_FAILURE_CODES = {
 export type CodeImpactGraphFailureCode =
   (typeof CODE_IMPACT_GRAPH_FAILURE_CODES)[keyof typeof CODE_IMPACT_GRAPH_FAILURE_CODES];
 
+/** Which commit of the analysed range the worker archive endpoint streams. */
+export const CODE_IMPACT_ARCHIVE_SIDES = {
+  BASE: "BASE",
+  TARGET: "TARGET",
+} as const;
+export type CodeImpactArchiveSide =
+  (typeof CODE_IMPACT_ARCHIVE_SIDES)[keyof typeof CODE_IMPACT_ARCHIVE_SIDES];
+
 export const CODE_IMPACT_GRAPH_ERROR_CODES = {
   REQUEST_INVALID: "CODE_IMPACT_GRAPH_REQUEST_INVALID",
   ANALYSIS_NOT_FOUND: "CODE_IMPACT_ANALYSIS_NOT_FOUND",
   ANALYSIS_ALREADY_COMPLETED: "CODE_IMPACT_ANALYSIS_ALREADY_COMPLETED",
+  /** The analysis has no usable ACTIVE connection of its owner to the repository any more. */
+  ARCHIVE_UNAVAILABLE: "CODE_IMPACT_ARCHIVE_UNAVAILABLE",
 } as const;
 export type CodeImpactGraphErrorCode =
   (typeof CODE_IMPACT_GRAPH_ERROR_CODES)[keyof typeof CODE_IMPACT_GRAPH_ERROR_CODES];
@@ -81,15 +93,13 @@ const MAX_RESULT_FILES = 200_000;
 const DIGEST = /^sha256:[0-9a-f]{64}$/u;
 
 /**
- * One side of the commit range. `snapshotId` + `scanJobId` must satisfy the archive endpoint: the scan job references
- * the snapshot, both belong to the same assessment of the owner, and the job is QUEUED, RUNNING or COMPLETED.
+ * One side of the commit range. The worker reads its archive from the analysis-scoped archive endpoint, which resolves
+ * the commit from the stored analysis row; the commit here lets the worker verify the delivered archive.
  */
-export const codeImpactSnapshotRefSchema = z.strictObject({
+export const codeImpactCommitRefSchema = z.strictObject({
   commitSha: z.string().regex(/^[0-9a-fA-F]{40,64}$/u),
-  snapshotId: z.string().min(1).max(200),
-  scanJobId: z.string().min(1).max(200),
 });
-export type CodeImpactSnapshotRef = z.infer<typeof codeImpactSnapshotRefSchema>;
+export type CodeImpactCommitRef = z.infer<typeof codeImpactCommitRefSchema>;
 
 /** `[start, count]` hunk; count 0 is a pure insertion/deletion point. */
 const lineRangeSchema = z.tuple([
@@ -115,8 +125,8 @@ export const codeImpactGraphCommandSchema = z.strictObject({
   repositoryKey: z.string().min(1),
   changeSetDigest: z.string().min(1),
   sourcePathPrefix: z.string().min(1).nullable(),
-  base: codeImpactSnapshotRefSchema,
-  target: codeImpactSnapshotRefSchema,
+  base: codeImpactCommitRefSchema,
+  target: codeImpactCommitRefSchema,
   files: z.array(codeImpactChangedFileSchema).max(CODE_IMPACT_GRAPH_MAX_FILES),
 });
 export type CodeImpactGraphCommand = z.infer<

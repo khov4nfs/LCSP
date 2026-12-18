@@ -36,6 +36,7 @@ import {
   analyzeCodeImpact,
   buildCodeImpactBlock,
   CODE_IMPACT_EXPANDER,
+  graphConcluded,
   type CodeImpactExpander,
   type CodeImpactRepositoryInput,
   type DependencyManifestContent,
@@ -230,8 +231,8 @@ function awaitsContent(
  * Business purpose: Avoid provider reads that cannot change any rule's verdict.
  * Business rules:
  * - Every rule is already decided when a change set is incomplete, when infrastructure, configuration or dependencies
- *   changed, or when a behavioural/unprovable change sits in a repository without a dependency graph (D3 steps 1, 2
- *   and 4); a cosmetic proof could then not make any rule cleaner.
+ *   changed, or when a behavioural/unprovable change sits in a repository without a concluded dependency graph (none,
+ *   or still PENDING) (D3 steps 1, 2 and 4); a cosmetic proof could then not make any rule cleaner.
  * Execution flow:
  * 1. Inspect completeness, broad classes and graph-less behavioural files of every repository.
  * Failure cases:
@@ -258,8 +259,52 @@ function decidedWithoutContent(
           changeClass === CODE_CHANGE_CLASSES.SOURCE ||
           (changeClass === CODE_CHANGE_CLASSES.UNKNOWN &&
             !awaitsContent(file, preliminary));
-        return behavioural && repository.graph === null;
+        return behavioural && !graphConcluded(repository.graph);
       }),
+  );
+}
+
+/**
+ * Business purpose: Ask the graph worker only for the repositories whose analysis can change a verdict, so no worker
+ * run (and no customer source download) is spent on changes that already impact every rule.
+ * Business rules:
+ * - Nothing is requested when any repository's change set is incomplete (every rule is UNKNOWN) or when an
+ *   infrastructure, configuration or dependency change anywhere impacts every rule (D3 steps 1 and 2).
+ * - Otherwise a repository is a candidate when its change set is complete and it changed a behavioural (SOURCE) or not
+ *   yet provable (UNKNOWN) file; docs/tests/assets, cosmetic and identical-rename changes need no graph.
+ * Execution flow:
+ * 1. Reject the whole plan for incomplete or broad changes, then keep the behavioural repositories.
+ * Failure cases:
+ * - None: an empty list means no graph is requested.
+ * Side effects:
+ * - Pure function.
+ */
+function graphCandidates<
+  T extends {
+    changeSet: RepositoryChangeSet;
+    files: ReadonlyArray<{ preliminary: ClassifiedFile }>;
+  },
+>(repositories: readonly T[]): T[] {
+  if (
+    repositories.some(
+      (repository) =>
+        !repository.changeSet.complete ||
+        repository.files.some(
+          ({ preliminary }) =>
+            preliminary.changeClass === CODE_CHANGE_CLASSES.INFRASTRUCTURE ||
+            preliminary.changeClass === CODE_CHANGE_CLASSES.CONFIGURATION ||
+            preliminary.changeClass === CODE_CHANGE_CLASSES.DEPENDENCY,
+        ),
+    )
+  ) {
+    return [];
+  }
+  return repositories.filter((repository) =>
+    repository.files.some(
+      ({ preliminary }) =>
+        preliminary.changeClass === CODE_CHANGE_CLASSES.SOURCE ||
+        preliminary.changeClass === CODE_CHANGE_CLASSES.UNKNOWN,
+    ),
   );
 }
 
@@ -396,9 +441,13 @@ export class ReassessmentCodeImpactService {
    *   per repository, up to the configured number of files per plan; files beyond the cap, unreadable or oversized
    *   files stay UNKNOWN.
    * - No text is read for cosmetic proofs when other changes already decide every rule.
+   * - A dependency graph is asked for only where it can narrow a verdict: a repository with a complete change set and
+   *   a behavioural (or not yet provable) file, and only when no repository is incomplete and no infrastructure,
+   *   configuration or dependency change already impacts every rule. A graph that is still PENDING keeps the
+   *   conservative policy for this preview; the request is enqueued so a later preview gets the narrowed plan.
    * Execution flow:
    * 1. Detect the change set of each repository (sequentially, one provider call path at a time).
-   * 2. Ask the expander for a dependency graph per repository (Stage A: none).
+   * 2. Ask the expander for the dependency graph of each graph candidate (cached result, or PENDING after enqueueing).
    * 3. Classify every file by path and status, then choose the files whose text is needed, up to the cap.
    * 4. Read the chosen texts and classify those files again with their content.
    * Failure cases:
@@ -406,10 +455,13 @@ export class ReassessmentCodeImpactService {
    *   propagate.
    * Side effects:
    * - Provider calls (compare and file reads), may persist RepositoryChangeSet rows through the detector, may mark a
-   *   credential invalid through the lease helper.
+   *   credential invalid through the lease helper, and (through the expander) may insert one CodeImpactAnalysis row
+   *   and one outbox command per graph candidate.
    */
   async collect(input: {
     ownerId: string;
+    /** The base assessment being reassessed; graph requests are attributed to it. */
+    baseAssessmentId: string;
     correlationId: string;
     repositories: readonly CodeImpactRepositoryRequest[];
   }): Promise<CollectedCodeChanges> {
@@ -426,11 +478,17 @@ export class ReassessmentCodeImpactService {
       });
     }
     const graphs = await this.expander.expand({
-      repositories: detected.map(({ changeSet }) => ({
+      ownerId: input.ownerId,
+      assessmentId: input.baseAssessmentId,
+      correlationId: input.correlationId,
+      repositories: graphCandidates(detected).map(({ request, changeSet }) => ({
         repositoryKey: changeSet.repositoryKey,
         baseCommit: changeSet.baseCommit,
         targetCommit: changeSet.targetCommit,
         changeSet,
+        connectionId: request.connectionId,
+        repositoryFullName: request.repositoryFullName,
+        sourcePathPrefix: request.sourcePathPrefix,
       })),
     });
     const repositories: DetectedRepository[] = detected.map((entry) => ({

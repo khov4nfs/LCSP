@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   CODE_IMPACT_ANALYSIS_STATUSES,
+  CODE_IMPACT_ARCHIVE_SIDES,
   CODE_IMPACT_FILE_STATUSES,
   CODE_IMPACT_GRAPH_COMMAND,
   CODE_IMPACT_GRAPH_ERROR_CODES,
@@ -16,11 +17,7 @@ import { isCanonicalOutboxEventName } from "../src/outbox/outbox-message.types.t
 
 const SCREAMING_SNAKE_CASE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u;
 const digest = `sha256:${"b".repeat(64)}`;
-const pin = (c: string) => ({
-  commitSha: c.repeat(40),
-  snapshotId: `snap-${c}`,
-  scanJobId: `scan-${c}`,
-});
+const pin = (c: string) => ({ commitSha: c.repeat(40) });
 
 describe("code impact graph boundary contract", () => {
   it("names a canonical outbox command", () => {
@@ -38,6 +35,7 @@ describe("code impact graph boundary contract", () => {
       CODE_IMPACT_FILE_STATUSES,
       CODE_IMPACT_GRAPH_FAILURE_CODES,
       CODE_IMPACT_GRAPH_ERROR_CODES,
+      CODE_IMPACT_ARCHIVE_SIDES,
     ]) {
       for (const value of Object.values(values)) {
         expect(value).toMatch(SCREAMING_SNAKE_CASE);
@@ -101,6 +99,13 @@ describe("code impact graph boundary contract", () => {
       files: [file],
     };
     expect(codeImpactGraphCommandSchema.safeParse(command).success).toBe(true);
+    // Snapshot pins are gone: the archive endpoint resolves both commits from the analysis row.
+    expect(
+      codeImpactGraphCommandSchema.safeParse({
+        ...command,
+        base: { ...pin("a"), snapshotId: "snap", scanJobId: "scan" },
+      }).success,
+    ).toBe(false);
     expect(
       codeImpactGraphCommandSchema.safeParse({
         ...command,

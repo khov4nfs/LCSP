@@ -1,7 +1,6 @@
 import { jest } from "@jest/globals";
 import {
   COMMIT_RELATIONS,
-  type CodeImpactSnapshotRef,
   type RepositoryChangeSet,
 } from "@lcsp/contracts/assessment-domain";
 import type { OutboxMessageInput } from "@lcsp/contracts/outbox";
@@ -81,6 +80,8 @@ export function codeImpactGraphFakes(): CodeImpactGraphFakes {
             continue;
           rows.set(item.id, {
             sourcePathPrefix: null,
+            connectionId: null,
+            repositoryFullName: null,
             result: null,
             resultDigest: null,
             graphIdentity: null,
@@ -193,13 +194,9 @@ export function codeImpactChangeSet(
   };
 }
 
-export function codeImpactPin(
-  commitSha: string,
-  side: string,
-): CodeImpactSnapshotRef {
-  return {
-    commitSha,
-    snapshotId: `snapshot-${side}`,
-    scanJobId: `scan-${side}`,
-  };
-}
+/** The owner's connection and base assessment a graph request is made under. */
+export const CODE_IMPACT_SOURCE = {
+  assessmentId: "base-assessment-1",
+  connectionId: "conn-1",
+  repositoryFullName: "acme/repo-1",
+} as const;

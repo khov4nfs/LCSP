@@ -136,6 +136,7 @@ function harness(
     seed?: () => Promise<void>;
     auditAlreadyCommitted?: boolean;
     storedChangeSet?: unknown;
+    storedAnalysis?: unknown;
   } = {},
 ) {
   const order: string[] = [];
@@ -222,6 +223,12 @@ function harness(
       findUnique: jest.fn((..._a: unknown[]) => {
         void _a;
         return Promise.resolve(options.storedChangeSet ?? null);
+      }),
+    },
+    codeImpactAnalysis: {
+      findUnique: jest.fn((..._a: unknown[]) => {
+        void _a;
+        return Promise.resolve(options.storedAnalysis ?? null);
       }),
     },
   };
@@ -511,6 +518,91 @@ describe("ReassessmentConfirmService plan validation", () => {
         },
       });
       expect(h.tx.reassessmentPlan.updateMany).not.toHaveBeenCalled();
+    });
+
+    describe("with a graph-narrowed plan (Stage B)", () => {
+      const pinnedGraph = `sha256:${"9".repeat(64)}`;
+      const withGraph = () => {
+        const base = withCode(true);
+        return {
+          ...base,
+          codeImpact: {
+            ...base.codeImpact,
+            repositories: base.codeImpact.repositories.map((repository) => ({
+              ...repository,
+              graphImpactStatus: "RESOLVED",
+              graphImpactDigest: pinnedGraph,
+            })),
+          },
+        };
+      };
+      const analysis = (resultDigest: string) => ({
+        id: "11111111-1111-4111-8111-111111111111",
+        repositoryKey: "backend",
+        status: "RESOLVED",
+        resultDigest,
+        result: {
+          status: "RESOLVED",
+          affectedFiles: [],
+          unresolvedFiles: [],
+          truncated: false,
+          digest: resultDigest,
+          failureCode: null,
+        },
+      });
+      const stored = {
+        digest: "sha256:pinned",
+        complete: true,
+        payload: changeSet,
+      };
+
+      it("rejects with 409 before claiming the plan when the stored graph digest drifted", async () => {
+        const planPayload = withGraph();
+        const h = harness({
+          planPayload,
+          planDigest: digestOf(planPayload),
+          storedChangeSet: stored,
+          storedAnalysis: analysis(`sha256:${"8".repeat(64)}`),
+        });
+        await expect(
+          confirm(h.service, request({ planDigest: digestOf(planPayload) })),
+        ).rejects.toMatchObject({
+          status: 409,
+          response: {
+            problem: {
+              code: REASSESSMENT_ERROR_CODES.CODE_PROJECTION_CHANGED,
+              status: 409,
+            },
+          },
+        });
+        expect(h.tx.codeImpactAnalysis.findUnique).toHaveBeenCalledWith({
+          where: {
+            ownerId_repositoryKey_baseCommit_targetCommit_changeSetDigest: {
+              ownerId: OWNER,
+              repositoryKey: "backend",
+              baseCommit: OLD_SHA,
+              targetCommit: NEW_SHA,
+              changeSetDigest: "sha256:pinned",
+            },
+          },
+        });
+        expect(h.tx.reassessmentPlan.updateMany).not.toHaveBeenCalled();
+      });
+
+      it("proceeds when the stored graph analysis is the pinned one", async () => {
+        const planPayload = withGraph();
+        const h = harness({
+          planPayload,
+          planDigest: digestOf(planPayload),
+          storedChangeSet: stored,
+          storedAnalysis: analysis(pinnedGraph),
+        });
+        await confirm(
+          h.service,
+          request({ planDigest: digestOf(planPayload) }),
+        );
+        expect(h.tx.reassessmentPlan.updateMany).toHaveBeenCalledTimes(1);
+      });
     });
 
     it("proceeds with an unchanged stored change set and never demands one for an incomplete set", async () => {

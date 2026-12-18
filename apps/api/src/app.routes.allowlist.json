@@ -116,6 +116,7 @@
   "GET /internal/assessment-runtime/:assessmentId/legal-source/search",
   "GET /internal/assessment-runtime/:assessmentId/legal-source/text",
   "GET /internal/assessment-runtime/:assessmentId/rule-set",
+  "GET /internal/code-impact-analyses/:analysisId/archive/:side",
   "GET /internal/compliance-rule-set/active",
   "GET /internal/legal-discovery/job-state",
   "GET /internal/legal-discovery/library-documents",

@@ -10,9 +10,8 @@ import {
 
 import {
   BASE_COMMIT,
-  TARGET_COMMIT,
+  CODE_IMPACT_SOURCE,
   codeImpactChangeSet,
-  codeImpactPin,
 } from "../../../../../test/support/code-impact-graph-fakes.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
@@ -37,17 +36,17 @@ const disposable =
     const owners: string[] = [];
     const request = (ownerId: string) => ({
       ownerId,
+      ...CODE_IMPACT_SOURCE,
+      assessmentId: `assessment-${ownerId}`,
       changeSet: codeImpactChangeSet(),
       sourcePathPrefix: null,
-      base: codeImpactPin(BASE_COMMIT, "base"),
-      target: codeImpactPin(TARGET_COMMIT, `target-${ownerId}`),
       correlationId: randomUUID(),
     });
     const outboxFor = (ownerId: string) =>
       prisma.outboxMessage.findMany({
         where: {
           eventType: CODE_IMPACT_GRAPH_COMMAND,
-          aggregateId: `snapshot-target-${ownerId}`,
+          aggregateId: `assessment-${ownerId}`,
         },
       });
 
@@ -56,7 +55,7 @@ const disposable =
         await prisma.outboxMessage.deleteMany({
           where: {
             eventType: CODE_IMPACT_GRAPH_COMMAND,
-            aggregateId: `snapshot-target-${ownerId}`,
+            aggregateId: `assessment-${ownerId}`,
           },
         });
         await prisma.codeImpactAnalysis.deleteMany({ where: { ownerId } });
@@ -85,6 +84,15 @@ const disposable =
       expect(commands[0]?.payload).toMatchObject({
         analysisId: left.analysisId,
         ownerId,
+        base: { commitSha: BASE_COMMIT },
+      });
+      expect(
+        await prisma.codeImpactAnalysis.findUniqueOrThrow({
+          where: { id: left.analysisId },
+        }),
+      ).toMatchObject({
+        connectionId: CODE_IMPACT_SOURCE.connectionId,
+        repositoryFullName: CODE_IMPACT_SOURCE.repositoryFullName,
       });
     });
 

@@ -626,7 +626,7 @@ export class StreamSnapshotArchiveHandler implements IQueryHandler<StreamSnapsho
  * Side effects:
  * - Pure classification with no persistence or external action.
  */
-function archiveFailureReason(error: unknown): string {
+export function archiveFailureReason(error: unknown): string {
   if (error instanceof GitHubArchiveTransportError) return error.code;
   if (error instanceof CredentialResolutionError) return error.code;
   return "repository_archive_unknown_failure";
@@ -655,7 +655,7 @@ function archiveFailureStatus(error: unknown): number | null {
  * Side effects:
  * - Pure error classification.
  */
-function resolveArchiveProviderCategory(
+export function resolveArchiveProviderCategory(
   error: unknown,
 ): GitHubCredentialErrorCode | null {
   if (error instanceof CredentialResolutionError) return error.code;
@@ -673,7 +673,20 @@ function resolveArchiveProviderCategory(
   return null;
 }
 
-function hasValidAuthenticationShape(connection: {
+/**
+ * Business purpose: Allow archive delivery only through a connection whose credential binding matches its provider, so a
+ * retired or half-migrated connection can never lease a credential for source access.
+ * Business rules:
+ * - The authentication mode must be the CLI/REST credential mode of the connection's own provider.
+ * - No GitHub App installation may be attached and a provider credential must be bound.
+ * Execution flow:
+ * 1. Match mode to provider, then check the installation and credential binding.
+ * Failure cases:
+ * - Returns false for any other shape; callers answer "not found".
+ * Side effects:
+ * - Pure validation.
+ */
+export function hasValidAuthenticationShape(connection: {
   authenticationMode: RepositoryAuthenticationMode;
   provider: string;
   installationId: string | null;
@@ -697,8 +710,18 @@ function hasValidAuthenticationShape(connection: {
   );
 }
 
-/** Returns a cache failure type without logging paths, raw source, or error payloads. */
-function cacheFailureReason(error: unknown): string {
+/**
+ * Business purpose: Report why the temporary archive cache failed without exposing paths, source or error payloads.
+ * Business rules:
+ * - Only the error class name is used; non-errors map to a neutral label.
+ * Execution flow:
+ * 1. Return the error name or the neutral label.
+ * Failure cases:
+ * - None: every value maps to a label.
+ * Side effects:
+ * - Pure classification.
+ */
+export function cacheFailureReason(error: unknown): string {
   return error instanceof Error ? error.name : "unknown_cache_failure";
 }
 
@@ -716,7 +739,7 @@ function cacheFailureReason(error: unknown): string {
  * Side effects:
  * - Pure validation with no archive or filesystem mutation.
  */
-function isArchiveRootMetadataSafe(value: string | null): boolean {
+export function isArchiveRootMetadataSafe(value: string | null): boolean {
   return (
     value === null ||
     (value.length > 0 &&
@@ -759,7 +782,7 @@ function containsControlCharacter(value: string): boolean {
  * Side effects:
  * - Pure classification; it does not alter archive bytes or persisted snapshot identity.
  */
-function archiveRootStatus(
+export function archiveRootStatus(
   value: string | null | undefined,
 ): ArchiveRootVerificationStatus {
   if (typeof value === "string") {
@@ -783,7 +806,7 @@ function archiveRootStatus(
  * Side effects:
  * - Pure metadata validation; it performs no database, cache, or provider operations.
  */
-function isPinnedTreeManifestSafe(
+export function isPinnedTreeManifestSafe(
   value: PinnedRepositoryTreeManifest,
   commitSha: string,
 ): boolean {

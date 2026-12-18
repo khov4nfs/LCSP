@@ -10,6 +10,7 @@ import {
   CHANGE_SET_INCOMPLETE_REASONS,
   type CodeImpactGraphResultRequest,
   GRAPH_IMPACT_STATUSES,
+  REASSESSMENT_ERROR_CODES,
   codeImpactGraphCommandSchema,
   codeImpactStoredResultSchema,
 } from "@lcsp/contracts/assessment-domain";
@@ -21,14 +22,16 @@ import type { HttpException } from "@nestjs/common";
 
 import {
   BASE_COMMIT,
+  CODE_IMPACT_SOURCE,
   TARGET_COMMIT,
   codeImpactChangeSet,
   codeImpactGraphFakes,
-  codeImpactPin,
 } from "../../../../../test/support/code-impact-graph-fakes.js";
 import {
   CodeImpactGraphService,
+  assertPinnedCodeImpactAnalyses,
   commandFiles,
+  readPinnedCodeImpactAnalyses,
 } from "./code-impact-graph.service.js";
 
 const OWNER = "owner-1";
@@ -51,10 +54,9 @@ function request(
 ) {
   return {
     ownerId: OWNER,
+    ...CODE_IMPACT_SOURCE,
     changeSet: codeImpactChangeSet(),
     sourcePathPrefix: null,
-    base: codeImpactPin(BASE_COMMIT, "base"),
-    target: codeImpactPin(TARGET_COMMIT, "target"),
     correlationId: "corr-1",
     ...overrides,
   };
@@ -95,6 +97,9 @@ describe("CodeImpactGraphService", () => {
         targetCommit: TARGET_COMMIT,
         changeSetDigest: digest("d"),
         status: CODE_IMPACT_ANALYSIS_STATUSES.REQUESTED,
+        // The archive endpoint later reads both commits through this connection.
+        connectionId: CODE_IMPACT_SOURCE.connectionId,
+        repositoryFullName: CODE_IMPACT_SOURCE.repositoryFullName,
       });
       const [input, tx] = (fakes.enqueue.mock.calls[0] ?? []) as unknown as [
         OutboxMessageInput | undefined,
@@ -104,8 +109,8 @@ describe("CodeImpactGraphService", () => {
       expect(tx).toBe(fakes.prisma);
       expect(input).toMatchObject({
         eventType: CODE_IMPACT_GRAPH_COMMAND,
-        aggregateType: OUTBOX_AGGREGATE_TYPES.repositorySnapshot,
-        aggregateId: "snapshot-target",
+        aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
+        aggregateId: CODE_IMPACT_SOURCE.assessmentId,
         correlationId: "corr-1",
       });
       const payload = Object.fromEntries(
@@ -120,8 +125,9 @@ describe("CodeImpactGraphService", () => {
         repositoryKey: "repo-1",
         changeSetDigest: digest("d"),
         sourcePathPrefix: null,
-        base: codeImpactPin(BASE_COMMIT, "base"),
-        target: codeImpactPin(TARGET_COMMIT, "target"),
+        // Commits only: no snapshot pins (the target commit has no snapshot at preview time).
+        base: { commitSha: BASE_COMMIT },
+        target: { commitSha: TARGET_COMMIT },
       });
       expect(command.files.map((file) => file.path)).toEqual([
         "assets/logo.png",
@@ -233,16 +239,6 @@ describe("CodeImpactGraphService", () => {
       );
       expect(fakes.enqueue).not.toHaveBeenCalled();
     });
-
-    it("rejects pins that are not at the change set's commits before writing", async () => {
-      await expect(
-        service.requestOrGet(
-          request({ target: codeImpactPin("f".repeat(40), "target") }),
-        ),
-      ).rejects.toThrow("do not match");
-      expect(fakes.rows.size).toBe(0);
-      expect(fakes.enqueue).not.toHaveBeenCalled();
-    });
   });
 
   describe("recordResult", () => {
@@ -349,6 +345,101 @@ describe("CodeImpactGraphService", () => {
         code: CODE_IMPACT_GRAPH_ERROR_CODES.ANALYSIS_ALREADY_COMPLETED,
       });
       expect(fakes.rows.get(analysisId)?.resultDigest).toBe(digest("1"));
+    });
+  });
+
+  describe("pinned analysis re-read at confirm", () => {
+    const resolve = async () => {
+      const { analysisId } = await service.requestOrGet(request());
+      await service.recordResult({
+        analysisId,
+        correlationId: "corr-w",
+        body: {
+          ownerId: OWNER,
+          outcome: CODE_IMPACT_GRAPH_OUTCOMES.COMPLETED,
+          graphIdentity: null,
+          result: {
+            status: CODE_IMPACT_GRAPH_RESULT_STATUSES.RESOLVED,
+            affectedFiles: [{ path: "src/a.ts" }],
+            unresolvedFiles: [],
+            truncated: false,
+            digest: digest("e"),
+          },
+        },
+      });
+      return analysisId;
+    };
+    const plan = (
+      graphImpactStatus: string,
+      graphImpactDigest: string | null,
+    ) =>
+      ({
+        repositories: [
+          {
+            repositoryKey: "repo-1",
+            // Plans may carry provider casing; the row key is lower-case.
+            previousCommit: BASE_COMMIT.toUpperCase(),
+            targetCommit: TARGET_COMMIT,
+          },
+        ],
+        codeImpact: {
+          repositories: [
+            {
+              repositoryKey: "repo-1",
+              changeSetDigest: digest("d"),
+              complete: true,
+              classHistogram: {},
+              graphImpactStatus,
+              graphImpactDigest,
+            },
+          ],
+        },
+      }) as never;
+    const confirm = (payload: never, ownerId = OWNER) =>
+      assertPinnedCodeImpactAnalyses(fakes.prisma, {
+        payload,
+        ownerId,
+        correlationId: "corr-c",
+      });
+
+    it("accepts the stored RESOLVED analysis the plan pinned", async () => {
+      await resolve();
+      await expect(
+        confirm(plan(GRAPH_IMPACT_STATUSES.RESOLVED, digest("e"))),
+      ).resolves.toBeUndefined();
+    });
+
+    it("rejects digest drift, a different status, a missing row and another owner's row with 409", async () => {
+      await resolve();
+      for (const attempt of [
+        confirm(plan(GRAPH_IMPACT_STATUSES.RESOLVED, digest("f"))),
+        confirm(plan(GRAPH_IMPACT_STATUSES.UNRESOLVED, digest("e"))),
+        confirm(plan(GRAPH_IMPACT_STATUSES.RESOLVED, digest("e")), "owner-2"),
+      ]) {
+        const error = await attempt.catch((caught: unknown) => caught);
+        expect(problemOf(error)).toMatchObject({
+          http: 409,
+          status: 409,
+          code: REASSESSMENT_ERROR_CODES.CODE_PROJECTION_CHANGED,
+        });
+      }
+      fakes.rows.clear();
+      const missing = await confirm(
+        plan(GRAPH_IMPACT_STATUSES.RESOLVED, digest("e")),
+      ).catch((caught: unknown) => caught);
+      expect(problemOf(missing).status).toBe(409);
+    });
+
+    it("does not check PENDING or NOT_REQUESTED repositories (their verdicts are conservative)", async () => {
+      fakes.delegate.findUnique.mockClear();
+      await confirm(plan(GRAPH_IMPACT_STATUSES.PENDING, null));
+      await confirm(plan(GRAPH_IMPACT_STATUSES.NOT_REQUESTED, null));
+      expect(fakes.delegate.findUnique).not.toHaveBeenCalled();
+      const read = await readPinnedCodeImpactAnalyses(fakes.prisma, {
+        payload: plan(GRAPH_IMPACT_STATUSES.RESOLVED, digest("e")),
+        ownerId: OWNER,
+      });
+      expect([...read.driftedRepositoryKeys]).toEqual(["repo-1"]);
     });
   });
 
