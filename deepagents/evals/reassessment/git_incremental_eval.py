@@ -264,7 +264,7 @@ def enforce_gate(report: Mapping[str, Any]) -> None:
     Failure cases:
     - ImpactEvalFailure listing the failing cases.
     Side effects:
-    - None.
+    - Pure check over the supplied report; reads and writes nothing and only raises on failure.
     """
     if report["gatePassed"] and report["impactDetectionRecall"] == 1.0:
         return
