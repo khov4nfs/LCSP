@@ -1,4 +1,7 @@
-import { ADMISSION_STATES } from "@lcsp/contracts/billing";
+import {
+  ADMISSION_STATES,
+  RECONCILIATION_CASE_STATES,
+} from "@lcsp/contracts/billing";
 import {
   resumedAttemptOrdinal,
   PHYSICAL_SLOT_STATES,
@@ -38,6 +41,20 @@ describe("interrupted invocation recovery", () => {
     ).toBeNull();
     expect(
       resumedAttemptOrdinal([previous], { ...resume, assessmentId: undefined }),
+    ).toBeNull();
+  });
+  it("allocates a new ordinal after explicit no-usage reconciliation on a replacement lease", () => {
+    const reconciled = {
+      ...previous,
+      state: ADMISSION_STATES.CONFIRMED_NO_USAGE,
+      reconciliationState: RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE,
+    };
+    expect(resumedAttemptOrdinal([reconciled], resume)).toBe(5);
+    expect(
+      resumedAttemptOrdinal([reconciled], {
+        ...resume,
+        executionLeaseToken: previous.executionLeaseToken,
+      }),
     ).toBeNull();
   });
   it("does not supersede a live call, completed result or integrity hold", () => {

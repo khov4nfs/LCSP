@@ -1,3 +1,9 @@
+import { ASSESSMENT_RUNTIME_CONTROL_STATES } from "@lcsp/contracts/evidence";
+import {
+  ADMISSION_STATES,
+  RECONCILIATION_CASE_STATES,
+  BILLING_ERROR_CODES,
+} from "@lcsp/contracts/billing";
 import { redactAssessmentPublicValue } from "../../../../platform/text/assessment-public-redaction.js";
 import { z } from "zod";
 import {
@@ -15,6 +21,7 @@ import {
   ASSESSMENT_DECISION_RECORD_STATES,
   ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
+  ASSESSMENT_ROOT_BOUNDARY,
   ASSESSMENT_ROOT_COMMAND_TYPES,
   LEGAL_DEPENDENCY_COMPLETENESS,
   RULE_AUDIT_DISPATCH_STATES,
@@ -961,11 +968,12 @@ export class AssessmentRuleAuditService {
    * Business purpose: Resume one failed frozen audit without selecting more rules or losing its checkpoint.
    * Business rules:
    * - Only the owner can retry the current failed request; replaying its retry key is read-only.
+   * - Reconciliation must finish before retrying an interrupted paid execution, with a bound checkpoint for the retry.
    * Execution flow:
    * 1. Lock and verify the assessment, request, current revision, pins and released lease.
    * 2. Move the request back to QUEUED and enqueue one Root command with a stable retry key.
    * Failure cases:
-   * - A different scope, active worker, stale pins or nonfailed request rejects transactionally.
+   * - A different scope, active worker, stale pins, unresolved billing or missing required checkpoint rejects transactionally.
    * Side effects:
    * - Updates the request retry journal and writes one transactional outbox command.
    */
@@ -1017,6 +1025,102 @@ export class AssessmentRuleAuditService {
           correlationId,
           { status: HttpStatus.CONFLICT },
         );
+      // Billing admissions belong to the failed execution, not to the latest
+      // request in another scope. Keep the audit failed until authoritative
+      // reconciliation clears all unsettled attempts from that execution.
+      if (runtime.currentExecutionId) {
+        const blocking = await tx.billableInvocationAdmission.findFirst({
+          where: {
+            assessmentId,
+            runId: runtime.currentExecutionId,
+            OR: [
+              {
+                state: {
+                  in: [
+                    ADMISSION_STATES.ADMITTED,
+                    ADMISSION_STATES.IN_FLIGHT,
+                    ADMISSION_STATES.OUTCOME_UNKNOWN,
+                    ADMISSION_STATES.DISPATCH_UNKNOWN,
+                    ADMISSION_STATES.USAGE_PENDING,
+                    ADMISSION_STATES.PRICING_PENDING,
+                    ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
+                  ],
+                },
+              },
+              {
+                reconciliationState: {
+                  in: [
+                    RECONCILIATION_CASE_STATES.OPEN,
+                    RECONCILIATION_CASE_STATES.EVIDENCE_PENDING,
+                    RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
+                    RECONCILIATION_CASE_STATES.ESCALATED,
+                  ],
+                },
+              },
+            ],
+          },
+          select: { id: true },
+        });
+        if (blocking) {
+          throw problemException(
+            BILLING_ERROR_CODES.reconciliationCaseInvalidState,
+            correlationId,
+            { status: HttpStatus.CONFLICT },
+          );
+        }
+        // A reconciled invocation can continue only from its existing selected
+        // audit checkpoint. Match the completed turn before queueing so claim
+        // cannot silently fall back to starting a fresh graph.
+        const reconciled = await tx.billableInvocationAdmission.findFirst({
+          where: {
+            assessmentId,
+            runId: runtime.currentExecutionId,
+            reconciliationCaseId: { not: null },
+          },
+          select: { id: true },
+        });
+        if (reconciled) {
+          const turn =
+            runtime.checkpointId &&
+            (await tx.assessmentRuntimeTurn.findFirst({
+              where: {
+                id: runtime.currentExecutionId,
+                assessmentId,
+                threadId: runtime.threadId,
+                boundary: ASSESSMENT_ROOT_BOUNDARY,
+                state: ASSESSMENT_RUNTIME_CONTROL_STATES.completed,
+                AND: [
+                  {
+                    contextJson: {
+                      path: ["auditRequestId"],
+                      equals: requestId,
+                    },
+                  },
+                  {
+                    contextJson: {
+                      path: ["checkpointThreadId"],
+                      equals: requestId,
+                    },
+                  },
+                  {
+                    checkpointJson: {
+                      path: ["checkpointId"],
+                      equals: runtime.checkpointId,
+                    },
+                  },
+                ],
+              },
+              select: { id: true },
+            }));
+          if (!turn) {
+            throw problemException(
+              ASSESSMENT_DOMAIN_ERROR_CODES.CHECKPOINT_INVALID,
+              correlationId,
+              { status: HttpStatus.CONFLICT },
+            );
+          }
+        }
+      }
       // Enforce the same spendable balance guard when retrying a failed selected-rule audit.
       await assertOwnerHasSpendableBillingBalanceInTx(tx, {
         ownerId,
