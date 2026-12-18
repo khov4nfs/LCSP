@@ -70,6 +70,26 @@ def test_multiple_questions_are_rejected_before_any_tool_effect_and_one_shared_q
     assert not agent.get_state(config).next
 
 
+@pytest.mark.parametrize(("tool", "pending", "reason"), [
+    ("open_human_requests_batch", False, "HUMAN_REQUEST_BATCH_DISABLED"),
+    ("open_human_request", True, "PREVIOUS_CUSTOMER_QUESTION_OPEN"),
+])
+def test_new_question_requires_single_tool_and_no_pending_answer(tmp_path, tool, pending, reason):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    client = FakeClient()
+    if pending:
+        client.open_requests = ["prior-request"]
+    middleware = AssessmentCompletionMiddleware(_run(tmp_path, client))
+    question = {"question": "Who owns the operational policy?"}
+    args = {"requests": [question]} if tool.endswith("_batch") else question
+    response = middleware.after_model({"messages": [_call(tool, args, "ask")]}, None)
+
+    assert response is not None
+    assert response["jump_to"] == "model"
+    assert json.loads(response["messages"][0].content)["reason"] == reason
+
+
 def test_runtime_and_localized_sources_require_one_relevant_question_without_forcing_verdicts():
     runtime = production_runtime_bundle().instruction("assessment-root.system")
     for prompt in [runtime, ROOT_INSTRUCTIONS]:

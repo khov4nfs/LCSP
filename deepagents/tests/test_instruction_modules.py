@@ -151,5 +151,5 @@ def test_question_tool_and_schema_guidance_agree_with_single_question_gate():
         row = entries[identity]
         en = json.loads(compose_instruction_asset(ROOT, row, "en", mirror_key="englishCandidatePath"))[key]
         vi = json.loads(compose_instruction_asset(ROOT, row, "vi", mirror_key="vietnameseSourcePath"))[key]
-        assert "one" in en and "model turn" in en
-        assert "một câu hỏi" in vi
+        assert "Legacy checkpoint replay only" in en and "open_human_request" in en
+        assert "checkpoint cũ" in vi and "open_human_request" in vi

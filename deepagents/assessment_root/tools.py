@@ -5104,7 +5104,7 @@ def build_root_tools(
         tool(open_human_request, OpenHumanRequestArgs, "open_human_request",
              "Ask for a material missing fact after investigating sources and accepted facts. Anchor it to a criterion or legal element, using customer-safe wording and no requested legal verdict. The governed request pauses natively; explicit source sharing needs server validation."),
         tool(open_human_requests_batch, OpenHumanRequestsBatchArgs, "open_human_requests_batch",
-             "Ask for multiple material missing facts atomically across rules or criteria after investigating sources and accepted facts. Every request is anchored to a criterion or condition. The governed batch pauses natively until all open dependencies are resolved."),
+             "Legacy checkpoint replay only. Use open_human_request for one new question and reassess after resolution."),
         tool(report_human_fact_unresolvable, ReportUnresolvableHumanFactArgs, "report_human_fact_unresolvable",
              "Report accepted evidence proving a material anchored fact permanently unobtainable. An unknown answer is insufficient. Retain the native human dependency even if the API rejects the claim; never manufacture a fact or verdict."),
         tool(report_existing_human_fact_unresolvable, ReportExistingUnresolvableHumanFactArgs, "report_existing_human_fact_unresolvable",

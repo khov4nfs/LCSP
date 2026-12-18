@@ -268,7 +268,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
 
         Business rules:
         - A model final message cannot substitute for selected-scope or full-report completion.
-        - A new model turn may request at most one customer question, including batch and unresolvable-fact tools.
+        - A new model turn may request one customer question only if no previous request remains open.
         - Reject the whole tool turn when it would ask multiple questions, start more researchers than the assessment pool holds or mix delegated research with other calls.
         - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
         - In production, repository exploration belongs to researchers. Root reconciliation requires a completed task from this audit.
@@ -280,7 +280,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         2. Return tool feedback for a turn that violates the question, delegation or decision batch limits.
         3. Reload canonical status and request another tool-using turn if unfinished.
         Failure cases:
-        - Multiple questions return HUMAN_REQUEST_INVALID; invalid delegation or decision batches return tool feedback without executing any call in the turn.
+        - Batch calls, parallel questions and a still-open request return HUMAN_REQUEST_INVALID; invalid delegation or decision batches return tool feedback without executing any call in the turn.
         - Open human blockers without native interrupt reject completion.
         Side effects:
         - Reads API context and adds a native continuation message; no legal decision is persisted.
@@ -396,18 +396,34 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     "jump_to": "model",
                 }
         question_count = 0
+        batch_requested = False
         for call in response.tool_calls:
             if call["name"] in {"open_human_request", "report_human_fact_unresolvable"}:
                 question_count += 1
             elif call["name"] == "open_human_requests_batch":
+                batch_requested = True
                 requests = call["args"].get("requests")
                 if isinstance(requests, list):
                     question_count += len(requests)
+        # Apply this gate to new model output only. Native replay of an existing
+        # interrupt must still reach its checkpointed tool and durable request IDs.
+        question_rejection = None
         if question_count > 1:
+            question_rejection = "ONE_CUSTOMER_QUESTION_PER_TURN"
+        elif batch_requested:
+            question_rejection = "HUMAN_REQUEST_BATCH_DISABLED"
+        elif question_count and self.run.client.context()["openHumanRequestIds"]:
+            question_rejection = "PREVIOUS_CUSTOMER_QUESTION_OPEN"
+        if question_rejection:
             feedback = json.dumps({
                 "ok": False,
                 "code": "HUMAN_REQUEST_INVALID",
-                "reason": "ONE_CUSTOMER_QUESTION_PER_TURN",
+                "reason": question_rejection,
+                "hint": (
+                    "Review the existing request and wait for resolution before considering a follow-up."
+                    if question_rejection == "PREVIOUS_CUSTOMER_QUESTION_OPEN"
+                    else "Use one open_human_request call. Reassess after the answer before asking again."
+                ),
                 "maxQuestions": 1,
                 "requestedQuestions": question_count,
             })
