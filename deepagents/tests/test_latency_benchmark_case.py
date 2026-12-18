@@ -59,6 +59,8 @@ def _oracle(case, first_file, is_resume, confirmed_fact_ids):
         steps.append(("read_legal_source", lambda _, p=provision: {"document_id": p.document_id, "locator": p.locator}))
         steps.append(("cite_repository_source",
                       lambda _, c=criterion, a=start, b=end: {"path": c.path, "start_line": a, "end_line": b}))
+    # Record an actual bounded query before the fixture submits adverse findings.
+    steps.append(("grep", lambda _: {"pattern": "def ", "path": "src"}))
     steps.append(("record_search_coverage",
                   lambda _: {"inspected_entry_points": ["src/app.py:1-12"], "known_gaps": []}))
     for index, rule in enumerate(case.rule_definitions):

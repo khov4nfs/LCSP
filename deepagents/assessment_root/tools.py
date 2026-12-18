@@ -966,9 +966,9 @@ class CriterionDecisionArgs(_Args):
     observed_violation_evidence_id: str | None = Field(
         default=None,
         description=(
-            "For NOT_MET with only span-scoped coverage: exact criterion evidence ID that directly demonstrates "
-            "a decisive failure on an applicable path. Explain the failure and alternatives in rationale. "
-            "Omit for missing evidence or unverified alternatives; use NOT_DETERMINED if unresolved."
+            "For NOT_MET, the exact criterion evidence ID witnessing a decisive failure. Repository evidence "
+            "does not widen a span receipt: cite recorded query coverage when relying on repository spans. "
+            "Use NOT_DETERMINED with a gap if material alternatives remain unverified."
         ),
     )
     gap: CriterionGapArgs | None = Field(
@@ -3527,14 +3527,14 @@ def build_root_tools(
         """Business purpose: Let a rejected rule decision be repaired by resending only the fields that change, so a validator rejection costs a patch instead of a full rewrite.
 
         Business rules:
-        - The first submission of a rule must carry applicability, the investigator's own rationale and references; the rationale is never generated.
+        - The first submission carries applicability, the investigator's rationale and explicit citations, either at rule level or in its findings.
         - After a rejection the run keeps that rule's last submitted arguments; a field sent again replaces the kept value, an omitted field keeps it, and an explicit empty list clears it.
         - A rule is repaired only from its own kept arguments, and an accepted decision discards them.
         - Authority checks, validation and the stored decision are exactly those of a full submission.
 
         Execution flow:
         1. Merge the supplied fields over the rule's kept rejected arguments, if any.
-        2. Reject the call when applicability, rationale or references are still missing.
+        2. Project omitted rule references from explicit nested citations, then reject missing core fields.
         3. Submit the merged decision, then keep it when rejected and discard it when accepted.
 
         Failure cases:
@@ -3551,12 +3551,27 @@ def build_root_tools(
         }
         merged = {**run.rejected_decision_drafts.get(assessment_rule_id, {}),
                   **{key: value for key, value in supplied.items() if value is not None}}
-        missing = [key for key in ("applicability", "rationale", "references") if not merged.get(key)]
+        # The scope-aware findings already name their supporting sources. Reuse those exact IDs
+        # when the model omits the redundant aggregate list; explicit rule references retain precedence.
+        effective = merged.copy()
+        if "references" not in effective:
+            citations = (
+                ref
+                for field, schema in (
+                    ("criteria", CriterionDecisionArgs),
+                    ("applicability_basis", ApplicabilityBasisArgs),
+                )
+                for finding in effective.get(field, [])
+                for ref in schema.model_validate(finding).references
+            )
+            by_identity = {(ref.type, ref.id): ref.model_dump() for ref in citations}
+            effective["references"] = list(by_identity.values())
+        missing = [key for key in ("applicability", "rationale", "references") if not effective.get(key)]
         if missing:
             return {"ok": False, "code": "DECISION_FIELDS_REQUIRED", "missing": missing,
                     "hint": "No earlier rejected submission of this rule is kept; send the full decision."}
         try:
-            result = _submit_rule_decision_once(assessment_rule_id, **merged)
+            result = _submit_rule_decision_once(assessment_rule_id, **effective)
         except Exception:
             run.rejected_decision_drafts[assessment_rule_id] = merged
             raise
