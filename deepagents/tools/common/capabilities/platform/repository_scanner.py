@@ -907,7 +907,11 @@ class RepositoryScanner:
         - Appends discovered AI signals to self.frameworks and self.candidate_facts.
         """
         is_source = suffix in AI_SOURCE_EXTENSIONS
-        is_env_config = filename in AI_ENV_CONFIG_FILENAMES or suffix in {".yml", ".yaml"}
+        is_ci_workflow = ".github/workflows" in rel_path.lower()
+        is_env_config = (
+            not is_ci_workflow
+            and (filename in AI_ENV_CONFIG_FILENAMES or suffix in {".yml", ".yaml"})
+        )
         rel_parts_lower = [part.lower() for part in Path(rel_path).parts]
         is_prompt_file = (
             suffix == ".prompt"
@@ -952,6 +956,32 @@ class RepositoryScanner:
             if not line:
                 continue
             if is_source:
+                if filename == "setup.py":
+                    # Match quoted dependency declarations in setup.py against PYTHON_AI_FRAMEWORK_CATALOG.
+                    for pkg_key, (fw_name, fw_cat) in PYTHON_AI_FRAMEWORK_CATALOG.items():
+                        if fw_name in seen_signals:
+                            continue
+                        if re.search(rf"['\"]{re.escape(pkg_key)}(?:[<>=!~;\s'\"]|$)", line, re.IGNORECASE):
+                            seen_signals.add(fw_name)
+                            redacted = _redact_secret_text(line)[:200]
+                            self.frameworks.append({
+                                "name": fw_name,
+                                "category": fw_cat,
+                                "path": rel_path,
+                                "line": line_no,
+                                "evidenceExcerpt": redacted,
+                            })
+                            self.candidate_facts.append({
+                                "statement": f"Manifest setup.py declares {fw_name} ({fw_cat}) at {rel_path}:{line_no}.",
+                                "kind": "FACT",
+                                "authority": "EVIDENCE_CITED",
+                                "evidence": {
+                                    "path": rel_path,
+                                    "startLine": line_no,
+                                    "endLine": line_no,
+                                    "excerptSha256": _excerpt_sha256(redacted),
+                                },
+                            })
                 for signal_name, category, pattern in AI_SOURCE_SIGNAL_PATTERNS:
                     if signal_name in seen_signals:
                         continue
