@@ -27,6 +27,7 @@ import { ConfigService } from "@nestjs/config";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
+import { walletHasSpendableBalance } from "../../../../../platform/billing/spendable-balance.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
 import { ModelPricingNoCoverageError } from "../../../domain/billing.errors.js";
 import {
@@ -398,16 +399,8 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             }>
           >`SELECT id, "availableCredits", "balanceMicrocredits", "accountingUnitVersion" FROM "BillingWallet" WHERE "userId" = ${userId} FOR UPDATE;`;
 
-          // Why: The public whole-credit projection may be zero while a cutover wallet still owns positive fractional microcredits.
-          // How: Use the signed microcredit ledger projection only for version 2; version 1 still derives authority from legacy credits.
-          // Invariant: Unknown accounting versions fail closed, and shadow microcredits cannot fund a pre-cutover wallet.
-          const hasSpendableBalance =
-            lockedWallet?.accountingUnitVersion === 2
-              ? lockedWallet.balanceMicrocredits > 0n
-              : lockedWallet?.accountingUnitVersion === 1
-                ? lockedWallet.availableCredits > 0n
-                : false;
-          if (!hasSpendableBalance) {
+          // Use the same version-specific predicate as Continue and settlement.
+          if (!walletHasSpendableBalance(lockedWallet)) {
             throw problemException(
               BILLING_ERROR_CODES.paymentRequired,
               correlationId,
