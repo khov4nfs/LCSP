@@ -49,7 +49,9 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
 
 SCANNER_VERSION = "LCSP_PRE_SCAN_V1"
-DEFAULT_MAX_SCANNED_FILES = 10_000
+# Default None removes the 10,000-file cutoff so large monorepos (e.g. Dify) are scanned
+# completely; callers may still pass an explicit integer cap when bounded execution is required.
+DEFAULT_MAX_SCANNED_FILES: int | None = None
 DEFAULT_MAX_MANIFEST_SIZE_BYTES = 2 * 1024 * 1024  # 2 MB
 DEFAULT_MAX_PATH_DEPTH = 25
 REPOSITORY_PROFILE_PATH = "/workspace/runtime/repository_profile.json"
@@ -163,6 +165,9 @@ EXCLUDED_DIR_NAMES = frozenset({
     ".turbo",
     ".idea",
     ".vscode",
+    "i18n",
+    "locales",
+    "locale",
 })
 
 LANGUAGE_EXTENSIONS: Mapping[str, str] = {
@@ -356,6 +361,7 @@ AI_SOURCE_SIGNAL_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ("Whisper Audio AI Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:whisper|faster_whisper)\b")),
     ("MediaPipe Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+mediapipe\b")),
     ("XGBoost/LightGBM Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:xgboost|lightgbm)\b")),
+    ("ML Model Deserialization", "ML_FRAMEWORK", re.compile(r"\b(?:pickle|joblib)\.load\s*\(")),
 )
 
 AI_ENV_KEY_PATTERN = re.compile(
@@ -376,6 +382,7 @@ NON_SCANNABLE_ASSET_EXTENSIONS = frozenset({
 # Path segments belonging to tests, examples, or benchmarks are separated from core production AI code.
 TEST_OR_EXAMPLE_SEGMENTS = frozenset({
     "tests", "test", "__tests__", "examples", "example", "benchmarks", "benchmark", "fixtures",
+    "demos", "demo", "docs", "doc",
 })
 
 SECRET_PATTERNS = [
@@ -583,7 +590,7 @@ class RepositoryScanner:
         repository_id: str,
         commit_sha: str,
         source_path_prefix: str | None = None,
-        max_scanned_files: int = DEFAULT_MAX_SCANNED_FILES,
+        max_scanned_files: int | None = DEFAULT_MAX_SCANNED_FILES,
         max_manifest_size_bytes: int = DEFAULT_MAX_MANIFEST_SIZE_BYTES,
         max_path_depth: int = DEFAULT_MAX_PATH_DEPTH,
     ) -> None:
@@ -663,7 +670,7 @@ class RepositoryScanner:
                     if Path(filename).suffix.lower() in NON_SCANNABLE_ASSET_EXTENSIONS:
                         continue
 
-                    if self.scanned_file_count >= self.max_scanned_files:
+                    if self.max_scanned_files is not None and self.scanned_file_count >= self.max_scanned_files:
                         self.known_gaps.append({
                             "path": (rel_root / filename).as_posix(),
                             "reason": "FILE_COUNT_LIMIT_REACHED",
@@ -685,7 +692,7 @@ class RepositoryScanner:
                     self.scanned_file_count += 1
                     self._inspect_file(full_path, rel_path)
 
-                if self.scanned_file_count >= self.max_scanned_files:
+                if self.max_scanned_files is not None and self.scanned_file_count >= self.max_scanned_files:
                     break
 
         languages_list = [
@@ -901,12 +908,39 @@ class RepositoryScanner:
         """
         is_source = suffix in AI_SOURCE_EXTENSIONS
         is_env_config = filename in AI_ENV_CONFIG_FILENAMES or suffix in {".yml", ".yaml"}
-        if not is_source and not is_env_config:
+        rel_parts_lower = [part.lower() for part in Path(rel_path).parts]
+        is_prompt_file = (
+            suffix == ".prompt"
+            or filename in {"system_prompt.txt", "agents.yaml", "agents.yml"}
+            or ("prompts" in rel_parts_lower[:-1] and suffix in {".md", ".txt", ".yaml", ".yml"})
+        )
+        if not is_source and not is_env_config and not is_prompt_file:
             return
         # Exclude test/example/benchmark paths from core AI signal emission to avoid inflating
         # AI inventories on ML libraries (e.g. DeepFace, InsightFace).
-        if any(part.lower() in TEST_OR_EXAMPLE_SEGMENTS for part in Path(rel_path).parts[:-1]):
+        if any(part in TEST_OR_EXAMPLE_SEGMENTS for part in rel_parts_lower[:-1]):
             return
+        if is_prompt_file:
+            self.frameworks.append({
+                "name": "AI Prompt / Agent Config",
+                "category": "AI_PROMPT_CONFIG",
+                "path": rel_path,
+                "line": 1,
+                "evidenceExcerpt": rel_path,
+            })
+            self.candidate_facts.append({
+                "statement": f"Prompt or agent configuration file detected at {rel_path} (AI_PROMPT_CONFIG).",
+                "kind": "FACT",
+                "authority": "EVIDENCE_CITED",
+                "evidence": {
+                    "path": rel_path,
+                    "startLine": 1,
+                    "endLine": 1,
+                    "excerptSha256": _excerpt_sha256(rel_path),
+                },
+            })
+            if not is_source and not is_env_config:
+                return
         try:
             text = full_path.read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -1668,6 +1702,74 @@ class RepositoryScanner:
             if object_depth <= 0:
                 break
         return 1
+
+
+def build_ai_inventory(profile: Mapping[str, Any]) -> dict[str, Any]:
+    """Business purpose: Build a prioritized, checkpointable Stage-1 AI inventory from a repository profile.
+
+    Business rules:
+    - Tier 1 contains core AI source code and prompt/agent config files, ranked by signal density.
+    - Tier 2 contains manifests, local ML model weights, and AI environment configurations.
+    - Non-AI frameworks (e.g. React) are excluded from the AI inventory.
+    Execution flow:
+    1. Group AI framework signals by file path and classify each file into Tier 1 or Tier 2.
+    2. Sort each tier by descending signal count then path for deterministic output.
+    3. Return a compact checkpoint dict ready for Stage-2 legal rule matching.
+    Failure cases:
+    - Profiles with no AI signals return empty tier lists with zero counts.
+    Side effects:
+    - Pure projection over an existing profile dictionary.
+    """
+    ai_categories = {
+        "AI_PROVIDER_SDK",
+        "AI_ORCHESTRATION",
+        "ML_FRAMEWORK",
+        "AI_REST_ENDPOINT",
+        "LOCAL_MODEL_WEIGHT",
+        "AI_ENV_CONFIG",
+        "AI_PROMPT_CONFIG",
+    }
+    tier2_filenames = {"package.json", "requirements.txt", "pyproject.toml", "setup.py", "cargo.toml", "go.mod"}
+    tier2_categories = {"LOCAL_MODEL_WEIGHT", "AI_ENV_CONFIG"}
+
+    by_path: dict[str, list[dict[str, Any]]] = {}
+    for fw in profile.get("frameworks", []):
+        if fw.get("category") in ai_categories:
+            by_path.setdefault(fw["path"], []).append(fw)
+
+    tier1: list[dict[str, Any]] = []
+    tier2: list[dict[str, Any]] = []
+    for path, signals in by_path.items():
+        entry = {
+            "path": path,
+            "signalCount": len(signals),
+            "categories": sorted({s["category"] for s in signals}),
+            "signals": [{"name": s["name"], "category": s["category"], "line": s["line"]} for s in signals],
+        }
+        fname = Path(path).name.lower()
+        is_tier2 = fname in tier2_filenames or all(s["category"] in tier2_categories for s in signals)
+        if is_tier2:
+            tier2.append(entry)
+        else:
+            tier1.append(entry)
+
+    tier1.sort(key=lambda item: (-item["signalCount"], item["path"]))
+    tier2.sort(key=lambda item: (-item["signalCount"], item["path"]))
+    gaps = profile.get("knownGaps", [])
+    return {
+        "repositoryId": profile.get("repositoryId"),
+        "commitSha": profile.get("commitSha"),
+        "scannerVersion": profile.get("scannerVersion"),
+        "scannedFileCount": profile.get("scannedFileCount", 0),
+        "hitFileLimit": any(g.get("reason") == "FILE_COUNT_LIMIT_REACHED" for g in gaps),
+        "tier1CoreAiFiles": tier1,
+        "tier2ConfigAndWeights": tier2,
+        "summary": {
+            "tier1Count": len(tier1),
+            "tier2Count": len(tier2),
+            "totalAiFiles": len(tier1) + len(tier2),
+        },
+    }
 
 
 def scan_repository_workspace(

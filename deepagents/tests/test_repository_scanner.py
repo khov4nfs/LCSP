@@ -858,3 +858,31 @@ def test_non_code_assets_do_not_consume_scanned_file_budget(tmp_path):
     assert not any(g["reason"] == "FILE_COUNT_LIMIT_REACHED" for g in profile["knownGaps"])
 
 
+def test_prompt_files_i18n_exclusion_and_build_ai_inventory(tmp_path):
+    from tools.common.capabilities.platform.repository_scanner import build_ai_inventory
+
+    (tmp_path / "web" / "i18n" / "en").mkdir(parents=True)
+    (tmp_path / "web" / "i18n" / "en" / "common.json").write_text('{"hi": "hello"}', encoding="utf-8")
+
+    (tmp_path / "prompts").mkdir()
+    (tmp_path / "prompts" / "system.md").write_text("You are an AI support agent.\n", encoding="utf-8")
+
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "chat.py").write_text(
+        'import openai\nURL = "https://api.openai.com/v1/chat/completions"\n', encoding="utf-8"
+    )
+    (tmp_path / "requirements.txt").write_text("openai\n", encoding="utf-8")
+
+    profile = scan_repository_workspace(tmp_path, "repo-layer2-3", "c" * 40)
+    inventory = build_ai_inventory(profile)
+
+    tier1_paths = [item["path"] for item in inventory["tier1CoreAiFiles"]]
+    tier2_paths = [item["path"] for item in inventory["tier2ConfigAndWeights"]]
+
+    assert "api/chat.py" in tier1_paths
+    assert "prompts/system.md" in tier1_paths
+    assert "requirements.txt" in tier2_paths
+    # i18n directory must be excluded from scannedFileCount
+    assert profile["scannedFileCount"] == 3
+
+
