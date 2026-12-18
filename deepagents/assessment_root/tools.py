@@ -1519,7 +1519,16 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
             " Use the exact criterionId from /decisionContext for each pinned criterion, omit unknown criteria, "
             "and attach criterion-specific references or a concrete unresolved gap as appropriate."
         )
-    if "SUFFICIENCY_PROVENANCE" in codes:
+    # The API sets provenance false on structural validation failures even when
+    # all citations are accepted. Keep the raw codes but distinguish the cause.
+    if "SUFFICIENCY_PROVENANCE" in codes and any(
+        not code.startswith("SUFFICIENCY_") for code in codes
+    ):
+        hint += (
+            " SUFFICIENCY_PROVENANCE can be derived from the failed decision validation above. "
+            "Fix those specific validation errors first; preserve accepted citations unless a reference check names them."
+        )
+    elif "SUFFICIENCY_PROVENANCE" in codes:
         hint += (
             " Use only accepted evidence or fact IDs returned for this case and current repository snapshot. "
             "Replace report-local references by recording and citing the underlying source."
@@ -2464,10 +2473,15 @@ def _pinned_decision_shape_errors(
         if row["finding"] == "ESTABLISHED" and row["references"]
     }
     applicable = decision["applicability"] == "APPLICABLE"
+    # Every connector requires at least one supported condition when a duty
+    # declares conditions. Leave connector-specific validation to the API.
+    conditioned = {row[0] for row in elements if row[1] == "APPLICABILITY_CONDITION"}
+    established_conditions = {row[0] for row in established & elements if row[1] == "APPLICABILITY_CONDITION"}
     errors = {
         "unknownCriterionIds": sorted(submitted - expected),
         "missingCriterionIds": sorted(expected - submitted) if applicable else [],
         "unknownApplicabilityElements": sorted(addressed - elements),
+        "requirementsWithoutEstablishedConditions": sorted(conditioned - established_conditions) if applicable else [],
         "missingOperativeScopes": sorted(
             element for element in elements - established if element[1] == "OPERATIVE_SCOPE"
         ) if applicable else [],
@@ -3803,7 +3817,7 @@ def build_root_tools(
                     return {
                         "ok": False, "code": "PINNED_DECISION_SHAPE_INVALID", **errors,
                         "hint": "Read the pinned decision context. Copy exact IDs and establish operative scope "
-                                "using evidence of the regulated actor and activity; evaluate control implementation "
+                                "and applicable conditions using evidence of the regulated actor and activity; evaluate control implementation "
                                 "separately in each criterion.",
                     }
             # The pinned rule read includes legal requirements, connectors,

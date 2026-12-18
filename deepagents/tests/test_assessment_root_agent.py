@@ -4212,3 +4212,21 @@ def test_selected_proposal_rejects_unknown_anchors_and_incomplete_scope():
     decision["criteria"][0]["criterionId"] = "development-traceability"
     decision["applicabilityBasis"][0]["legalRequirementId"] = "canonical"
     assert _pinned_decision_shape_errors(decision, authority) == {}
+    authority["applicabilityElements"].append(
+        {"legalRequirementId": "canonical", "kind": "APPLICABILITY_CONDITION", "index": 0}
+    )
+    assert _pinned_decision_shape_errors(decision, authority) == {
+        "requirementsWithoutEstablishedConditions": ["canonical"],
+    }
+
+
+def test_structural_rejection_does_not_tell_root_to_replace_accepted_evidence():
+    from assessment_root.tools import _failure
+
+    error = AssessmentApiError(
+        422, "ASSESSMENT_DECISION_VALIDATION_FAILED",
+        {"failures": "APPLICABILITY_BASIS_REQUIRED:ER-1,SUFFICIENCY_PROVENANCE"},
+    )
+    hint = _failure(error)["hint"]
+    assert "derived" in hint
+    assert "Replace report-local references" not in hint
