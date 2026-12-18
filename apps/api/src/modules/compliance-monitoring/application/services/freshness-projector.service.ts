@@ -28,11 +28,11 @@ import {
  */
 export type FreshnessProjectionClient = Pick<
   Prisma.TransactionClient,
-  | "complianceMonitor"
-  | "complianceMonitorRepository"
-  | "complianceChangeEvent"
-  | "complianceMonitorRun"
->;
+  "complianceMonitor"
+> &
+  Pick<Prisma.TransactionClient, "complianceMonitorRepository"> &
+  Pick<Prisma.TransactionClient, "complianceChangeEvent"> &
+  Pick<Prisma.TransactionClient, "complianceMonitorRun">;
 
 export interface FreshnessProjectionResult {
   status: ComplianceFreshnessStatus;

@@ -13,6 +13,8 @@ import {
   type ComplianceMonitorRepositoryState,
 } from "@lcsp/contracts/compliance-monitoring";
 
+import { sameCommit } from "./commit-identity.js";
+
 /** What the monitor knows about the legal side of its baseline. `UNKNOWN` means legal checks could not be evaluated. */
 export const LEGAL_DIVERGENCES = {
   NONE: "NONE",
@@ -74,22 +76,6 @@ const UNAVAILABLE_PAUSE_REASONS: Readonly<
   [COMPLIANCE_MONITOR_PAUSE_REASONS.BASELINE_INELIGIBLE]:
     COMPLIANCE_FRESHNESS_REASONS.BASELINE_INELIGIBLE,
 };
-
-/**
- * Business purpose: Compare an observed commit with the baseline commit so a moved branch head is recognised as a
- * code change.
- * Business rules:
- * - Commit identifiers are compared case-insensitively; a different commit means the code moved.
- * Execution flow:
- * 1. Lower-case both identifiers and compare.
- * Failure cases:
- * - None; two identifiers either match or they do not.
- * Side effects:
- * - Pure; no persistence.
- */
-function sameCommit(left: string, right: string): boolean {
-  return left.toLowerCase() === right.toLowerCase();
-}
 
 /**
  * Business purpose: Tell the owner, in one status, how far the baseline assessment may be behind what the monitor

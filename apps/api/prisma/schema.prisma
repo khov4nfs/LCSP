@@ -3996,6 +3996,8 @@ model ComplianceMonitorRepository {
   lastObservedAt     DateTime?                        @db.Timestamptz(3)
   state              ComplianceMonitorRepositoryState @default(ACTIVE)
   nextCheckAt        DateTime                         @default(now()) @db.Timestamptz(3)
+  /// Consecutive observations in which the branch could not be found; a deleted branch needs two in a row.
+  branchMissCount    Int                              @default(0)
   monitor            ComplianceMonitor                @relation(fields: [monitorId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
   @@id([monitorId, repositoryKey])

@@ -1,0 +1,232 @@
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from "@nestjs/common";
+import {
+  COMPLIANCE_CHANGE_EVENT_KINDS,
+  COMPLIANCE_CHANGE_EVENT_STATES,
+  COMPLIANCE_MONITOR_REPOSITORY_STATES,
+} from "@lcsp/contracts/compliance-monitoring";
+
+import {
+  toPrismaComplianceChangeEventKind,
+  toPrismaComplianceChangeEventState,
+  toPrismaComplianceMonitorRepositoryState,
+} from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
+import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import {
+  RepositoryHeadObserverService,
+  type ClaimedRepository,
+} from "../../application/services/repository-head-observer.service.js";
+import {
+  COMPLIANCE_MONITORING_OPTIONS,
+  MONITOR_POLL_TICK_MS,
+  type ComplianceMonitoringOptions,
+} from "../../config/compliance-monitoring.config.js";
+
+export interface MonitorPollSummary {
+  claimed: number;
+  observed: number;
+  failed: number;
+  promoted: number;
+}
+
+@Injectable()
+export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(MonitorPollRunner.name);
+  private timer: NodeJS.Timeout | null = null;
+  private running = false;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly observer: RepositoryHeadObserverService,
+    @Inject(COMPLIANCE_MONITORING_OPTIONS)
+    private readonly options: ComplianceMonitoringOptions,
+  ) {}
+
+  /**
+   * Business purpose: Start the background poll that keeps monitored branches under observation, only where an
+   * operator switched continuous monitoring on.
+   * Business rules:
+   * - Nothing runs unless `complianceMonitoring.enabled` is true.
+   * - The timer never keeps the process alive.
+   * Execution flow:
+   * 1. Return when monitoring is disabled.
+   * 2. Start an interval that runs one poll cycle per tick.
+   * Failure cases:
+   * - None at startup; cycle failures are logged and never crash the process.
+   * Side effects:
+   * - Registers an unref'd interval timer.
+   */
+  onModuleInit(): void {
+    if (!this.options.enabled) {
+      this.logger.log("Compliance monitor poll is disabled by configuration");
+      return;
+    }
+    const tickMs = Math.min(MONITOR_POLL_TICK_MS, this.options.pollIntervalMs);
+    this.timer = setInterval(() => {
+      void this.runOnce();
+    }, tickMs);
+    this.timer.unref();
+    this.logger.log(
+      `Compliance monitor poll started (tick ${tickMs}ms, interval ${this.options.pollIntervalMs}ms)`,
+    );
+  }
+
+  /**
+   * Business purpose: Stop the background poll on shutdown.
+   * Business rules:
+   * - The timer must not outlive the application.
+   * Execution flow:
+   * 1. Clear the interval if one is active.
+   * Failure cases:
+   * - None; a no-op when never started.
+   * Side effects:
+   * - Clears the interval timer.
+   */
+  onModuleDestroy(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  /**
+   * Business purpose: Run one poll cycle: look at every repository that is due, and let changes that stayed quiet for
+   * the settle window become ready for planning.
+   * Business rules:
+   * - Only one cycle runs at a time in this process; a tick that finds the previous cycle running does nothing.
+   * - The runner only observes and promotes events; it never starts a reassessment.
+   * - One failing repository never stops the others.
+   * Execution flow:
+   * 1. Promote change events whose settle window elapsed.
+   * 2. Claim a batch of due repositories under a lease.
+   * 3. Observe each claimed repository in turn.
+   * Failure cases:
+   * - Errors are logged; the cycle returns null when it could not run and the lease keeps failed repositories from
+   *   being retried before their next check time.
+   * Side effects:
+   * - Updates events, leases repository rows and, through the observer, monitors and their events.
+   */
+  async runOnce(now: Date = new Date()): Promise<MonitorPollSummary | null> {
+    if (this.running) return null;
+    this.running = true;
+    try {
+      const promoted = await this.promoteSettledEvents(now);
+      const claims = await this.claimDue(now);
+      let observed = 0;
+      let failed = 0;
+      for (const claim of claims) {
+        try {
+          await this.observer.observe(claim, now);
+          observed += 1;
+        } catch (error: unknown) {
+          failed += 1;
+          this.logger.error(
+            `Observation failed for monitor ${claim.monitorId} repository ${claim.repositoryKey}`,
+            error,
+          );
+        }
+      }
+      return { claimed: claims.length, observed, failed, promoted };
+    } catch (error: unknown) {
+      this.logger.error("Compliance monitor poll cycle failed", error);
+      return null;
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /**
+   * Business purpose: Hand each due repository to exactly one poller, even when several API instances run, so a
+   * branch is looked up once per interval and never twice at the same time.
+   * Business rules:
+   * - Only ACTIVE repositories whose next check is due, of monitors that are enabled, watching git changes and not
+   *   paused, are claimed; the oldest due rows go first, up to the batch size.
+   * - Locked rows are skipped, not waited for, and the next check moves one poll interval ahead in the same statement
+   *   that claims the row, so a crashed poller's rows come back after one interval.
+   * Execution flow:
+   * 1. Select due rows with `FOR UPDATE SKIP LOCKED` ordered by next check time.
+   * 2. Push their next check forward and return them with the owning monitor's identity.
+   * Failure cases:
+   * - Database errors propagate to the cycle, which logs them.
+   * Side effects:
+   * - Updates `nextCheckAt` of the claimed repository rows in a short committed transaction.
+   */
+  async claimDue(now: Date): Promise<ClaimedRepository[]> {
+    const nowIso = now.toISOString();
+    const active = toPrismaComplianceMonitorRepositoryState(
+      COMPLIANCE_MONITOR_REPOSITORY_STATES.ACTIVE,
+    );
+    return this.prisma.$transaction(
+      (tx) =>
+        tx.$queryRaw<ClaimedRepository[]>`
+        WITH due AS (
+          SELECT r."monitorId", r."repositoryKey"
+          FROM "ComplianceMonitorRepository" r
+          JOIN "ComplianceMonitor" m ON m."id" = r."monitorId"
+          WHERE r."state" = CAST(${active} AS "ComplianceMonitorRepositoryState")
+            AND r."nextCheckAt" <= CAST(${nowIso} AS timestamptz)
+            AND m."enabled" = true
+            AND m."monitorGitChanges" = true
+            AND m."pausedReason" IS NULL
+          ORDER BY r."nextCheckAt" ASC
+          LIMIT ${this.options.batchSize}
+          FOR UPDATE OF r SKIP LOCKED
+        )
+        UPDATE "ComplianceMonitorRepository" AS r
+        SET "nextCheckAt" = CAST(${nowIso} AS timestamptz)
+          + CAST(${this.options.pollIntervalMs} AS double precision) * INTERVAL '1 millisecond'
+        FROM due, "ComplianceMonitor" AS m
+        WHERE r."monitorId" = due."monitorId"
+          AND r."repositoryKey" = due."repositoryKey"
+          AND m."id" = r."monitorId"
+        RETURNING
+          r."monitorId" AS "monitorId",
+          m."ownerId" AS "ownerId",
+          m."baselineAssessmentId" AS "baselineAssessmentId",
+          r."repositoryKey" AS "repositoryKey",
+          r."connectionId" AS "connectionId",
+          r."repositoryFullName" AS "repositoryFullName",
+          r."branch" AS "branch",
+          r."baselineCommit" AS "baselineCommit"
+      `,
+    );
+  }
+
+  /**
+   * Business purpose: Turn a burst of pushes into one ready change once it has been quiet for the settle window, even
+   * when no further poll of that repository happens to run.
+   * Business rules:
+   * - Only COALESCING repository-change events whose settle time passed are promoted, and only for monitors that are
+   *   enabled and still watching git changes.
+   * - Promotion only marks the event READY for planning; no plan or reassessment is started here.
+   * Execution flow:
+   * 1. Update every qualifying event to READY in one statement.
+   * Failure cases:
+   * - Database errors propagate to the cycle, which logs them.
+   * Side effects:
+   * - Updates `state` and `updatedAt` of qualifying change events.
+   */
+  async promoteSettledEvents(now: Date): Promise<number> {
+    const nowIso = now.toISOString();
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      UPDATE "ComplianceChangeEvent" AS e
+      SET "state" = CAST(${toPrismaComplianceChangeEventState(COMPLIANCE_CHANGE_EVENT_STATES.READY)} AS "ComplianceChangeEventState"),
+          "updatedAt" = CAST(${nowIso} AS timestamptz)
+      FROM "ComplianceMonitor" AS m
+      WHERE m."id" = e."monitorId"
+        AND m."ownerId" = e."ownerId"
+        AND m."enabled" = true
+        AND m."monitorGitChanges" = true
+        AND e."kind" = CAST(${toPrismaComplianceChangeEventKind(COMPLIANCE_CHANGE_EVENT_KINDS.REPOSITORY_VERSION_CHANGED)} AS "ComplianceChangeEventKind")
+        AND e."state" = CAST(${toPrismaComplianceChangeEventState(COMPLIANCE_CHANGE_EVENT_STATES.COALESCING)} AS "ComplianceChangeEventState")
+        AND e."settleAt" <= CAST(${nowIso} AS timestamptz)
+      RETURNING e."id" AS "id"
+    `;
+    return rows.length;
+  }
+}
