@@ -46,6 +46,14 @@ describe("runtime control registration", () => {
       allowed: false,
     },
     {
+      name: "empty wallet with a checkpoint turn payment pause",
+      turnPaymentPause: true,
+      availableCredits: 0n,
+      balanceMicrocredits: 0n,
+      accountingUnitVersion: 2,
+      allowed: false,
+    },
+    {
       name: "positive v2 wallet",
       availableCredits: 5n,
       balanceMicrocredits: 5_000_000n,
@@ -92,6 +100,7 @@ describe("runtime control registration", () => {
       allowed,
       adminOwner,
       budgetReason,
+      turnPaymentPause,
     }) => {
       // Top-up alone does not resume work; customer Continue requires a fresh wallet read.
       const updateMany = jest
@@ -123,6 +132,13 @@ describe("runtime control registration", () => {
             state: States.stopped,
             requestId: "stop-request",
             checkpointJson: { checkpointId: "cp-1" },
+            ...(turnPaymentPause
+              ? {
+                  contextJson: {
+                    pauseReason: ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
+                  },
+                }
+              : {}),
           }),
           updateMany,
         },
@@ -136,12 +152,14 @@ describe("runtime control registration", () => {
                 : AUTH_USER_ROLES.customer,
               accessStatus: AUTH_ACCOUNT_STATUSES.active,
             },
-            lifecycleState: "PAUSED",
+            lifecycleState: turnPaymentPause ? "ACTIVE" : "PAUSED",
             runtime: { executionState: "PAUSED", checkpointId: "cp-1" },
-            blockerReference: {
-              reason:
-                budgetReason ?? ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
-            },
+            blockerReference: turnPaymentPause
+              ? null
+              : {
+                  reason:
+                    budgetReason ?? ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
+                },
             domainCase: {
               repositorySnapshotId: "snap-1",
               ruleSetVersionId: "ver-1",

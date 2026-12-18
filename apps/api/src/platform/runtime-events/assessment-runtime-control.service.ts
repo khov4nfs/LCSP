@@ -429,7 +429,11 @@ export class AssessmentRuntimeControlService {
       if (!stop) {
         const assessment =
           preloadedAssessment ?? (await loadAssessmentWithPins());
+        // New payment pauses belong to the stopped turn. Honor legacy markers
+        // as well so a checkpoint cannot resume without the existing wallet gate.
         if (
+          (row.contextJson as Record<string, unknown> | null)?.pauseReason ===
+            ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED ||
           (assessment.blockerReference as Record<string, unknown> | null)
             ?.reason === ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED
         ) {

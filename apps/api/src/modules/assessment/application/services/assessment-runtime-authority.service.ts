@@ -1088,6 +1088,11 @@ export class AssessmentRuntimeAuthority {
         (startCaseRevision !== null && endCaseRevision > startCaseRevision) ||
         domainEventsCount > 0;
 
+      // Payment pauses stop a run while its assessment remains ACTIVE.
+      // Store the reason on the checkpoint turn; lifecycle blockers require BLOCKED.
+      const paymentPause =
+        input.toState === AGENT_EXECUTION_STATES.PAUSED &&
+        input.reason === ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED;
       await tx.assessmentRuntimeTurn.update({
         where: { id: run.executionId },
         data: {
@@ -1103,6 +1108,7 @@ export class AssessmentRuntimeAuthority {
             : {}),
           contextJson: {
             ...previousCtx,
+            ...(paymentPause ? { pauseReason: input.reason } : {}),
             ...(startCaseRevision !== null ? { startCaseRevision } : {}),
             endCaseRevision,
             progressMade,
@@ -1110,7 +1116,7 @@ export class AssessmentRuntimeAuthority {
         },
       });
       if (input.toState === AGENT_EXECUTION_STATES.PAUSED) {
-        if (input.reason) {
+        if (input.reason && !paymentPause) {
           await tx.assessment.update({
             where: { id: input.assessmentId },
             data: {

@@ -1438,14 +1438,16 @@ describe("unknown response review on the existing native thread", () => {
       reason: ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
     });
     expect(result.executionState).toBe(Execution.PAUSED);
-    expect(f.tx.assessment.update.mock.calls[0]?.[0]).toMatchObject({
-      where: { id: f.assessmentId },
-      data: {
-        blockerReference: {
-          reason: ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
-        },
-      },
-    });
+    expect(f.tx.assessment.update).not.toHaveBeenCalled();
+    expect(f.tx.assessmentRuntimeTurn.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          contextJson: expect.objectContaining({
+            pauseReason: ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
+          }),
+        }),
+      }),
+    );
   });
 
   it("admits claimRoot even when 15 consecutive turns lack progress because NO_PROGRESS_LIMIT_EXCEEDED is retired as a blocker", async () => {
