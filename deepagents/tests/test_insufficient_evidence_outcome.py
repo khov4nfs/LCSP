@@ -97,13 +97,17 @@ def _decision(compliance: str, criteria: list[dict[str, Any]]) -> dict[str, Any]
     }
 
 
-def _verify(decision: dict[str, Any], *, evidence: dict[str, Any] | None = None, judge: Any = None):
+def _verify(
+    decision: dict[str, Any], *, evidence: dict[str, Any] | None = None, judge: Any = None,
+    observed_violation_evidence: dict[str, str] | None = None,
+):
     return verify_rule_decision_proposal(
         decision,
         evidence_by_id=evidence if evidence is not None else {"ev-cov": _coverage(), "ev-src": _source()},
         fact_by_id={},
         pinned_commit=PIN,
         semantic_judge=judge,
+        observed_violation_evidence_by_criterion=observed_violation_evidence,
     )
 
 
@@ -719,3 +723,40 @@ def test_the_semantic_judge_reads_connectives_and_missing_required_parts() -> No
     text = runtime_instruction("assessment-root.semantic-verifier")
     for needle in ("at least one of", "MET_REQUIRED_PART_MISSING", "stubbed or disabled"):
         assert needle in text
+
+
+def test_span_receipt_cannot_establish_absence_but_can_support_abstention():
+    # Reproduce the durable T38-24 shape: source spans and no search queries.
+    coverage = _coverage()
+    coverage["payload"].update({
+        "scopes": [{"kind": "SOURCE_FILE", "path": "src/app.py"}],
+        "queries": [],
+        "directSourceFallbacks": [{"path": "src/app.py", "reason": "Verified source span: ev-src"}],
+    })
+    evidence = {"ev-cov": coverage, "ev-src": _source()}
+    negative = _decision("NON_COMPLIANT", [_criterion("C-1", "NOT_MET", refs=["ev-src", "ev-cov"])])
+    result = _verify(negative, evidence=evidence)
+    assert not result.verified
+    assert "SPAN_COVERAGE_CANNOT_ESTABLISH_ABSENCE:C-1" in result.issues
+
+    abstention = _decision("INSUFFICIENT_EVIDENCE", [_undetermined()])
+    assert _verify(abstention, evidence=evidence).verified
+
+
+def test_span_receipt_is_not_a_direct_violation_reference():
+    coverage = _coverage()
+    coverage["payload"].update({
+        "scopes": [{"kind": "SOURCE_FILE", "path": "src/app.py"}],
+        "queries": [],
+    })
+    source = _source()
+    source["payload"]["excerpt"] = "def approve(output, reviewer):\n    return bypass_training(output)"
+    evidence = {"ev-cov": coverage, "ev-src": source}
+    criterion = _criterion("C-1", "NOT_MET", refs=["ev-src", "ev-cov"])
+    criterion["rationale"] = "The mandatory approval path explicitly bypasses reviewer training."
+    proposal = _decision("NON_COMPLIANT", [criterion])
+
+    rejected = _verify(proposal, evidence=evidence, observed_violation_evidence={"C-1": "ev-cov"})
+    assert "SPAN_COVERAGE_CANNOT_ESTABLISH_ABSENCE:C-1" in rejected.issues
+    accepted = _verify(proposal, evidence=evidence, observed_violation_evidence={"C-1": "ev-src"})
+    assert accepted.verified, accepted.issues
