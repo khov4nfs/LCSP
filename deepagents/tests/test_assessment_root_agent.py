@@ -741,6 +741,9 @@ def test_bounded_coverage_reuses_accepted_spans_without_reusing_partial_inventor
     }))
     assert mixed["ok"] is True and mixed["coverageComplete"] is True
     assert mixed["ignoredFields"] == ["inspected_entry_points", "known_gaps"]
+    assert mixed["coverageScope"] == "CITED_SPANS_ONLY"
+    assert mixed["reportedGaps"] == ["not checked"]
+    assert "NOT_DETERMINED" in mixed["decisionGuidance"]
     body = [body for kind, body in client.calls if kind == "evidence"][-1]
     assert body["knownGaps"] == [] and body["queries"] == []
 

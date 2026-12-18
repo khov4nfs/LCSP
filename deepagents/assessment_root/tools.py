@@ -3333,7 +3333,17 @@ def build_root_tools(
             return {"ok": True, "coverageComplete": True, "coverages": coverages,
                     "evidenceIds": [item["evidenceId"] for item in coverages],
                     "scopeNote": "Only the cited source spans were verified. Do not infer broader absence or complete inventory.",
+                    # Keep the receipt's completeness scoped to the cited reads.
+                    # Reported gaps inform Root but are not verified or persisted in this receipt.
+                    "coverageScope": "CITED_SPANS_ONLY",
                     "canEstablishBroaderAbsence": False,
+                    "decisionGuidance": (
+                        "Before choosing NOT_MET, identify the required capability a cited observation proves "
+                        "fails in scope and why a plausible alternative cannot deliver it. A disabled mechanism "
+                        "or no confirmed alternative leaves the capability unresolved. Investigate a concrete "
+                        "lead or use NOT_DETERMINED with the decision-changing gap."
+                    ),
+                    **({"reportedGaps": known_gaps} if known_gaps else {}),
                     **({"ignoredFields": ignored_caveats,
                         "ignoredNote": "Caveats cannot ride on a span-scoped record; they were not recorded. Put them in the rule rationale."}
                        if ignored_caveats else {})}
@@ -4961,6 +4971,11 @@ def build_root_tools(
              "Record only what accepted source evidence supports, preserving scope and uncertainty. Code capability or a README claim does not establish real operator practice. Success advances caseRevision and invalidates older decisions; acceptance is not semantic certification."),
         tool(submit_rule_decision, SubmitDecisionArgs, "submit_rule_decision",
              "Submit supported findings for one pinned rule at current revisions. Evaluate the complete pinned predicate (ALL/ANY), including material scope and exceptions; NOT_ESTABLISHED is not a counterfact. APPLICABLE needs every criterion and consistent compliance. The API validates pins, references and revisions without choosing the conclusion. "
+             # Ask for the capability comparison before Root chooses a verdict, not after rejection.
+             "Before choosing NOT_MET, distinguish a failed required capability from an unverified mechanism. "
+             "Ask whether a plausible alternative could still provide the same required effect in scope. "
+             "If the cited evidence does not settle that question and it could change the result, investigate "
+             "the concrete lead or use NOT_DETERMINED with a gap. A span receipt only proves what was read. "
              # The transport example prevents prose applicability and bare IDs from consuming a repair turn.
              "Use the JSON shapes below and substitute accepted IDs and actual findings. For facts use type "
              "CONFIRMED_FACT with the factId in id. On INVALID_TOOL_ARGUMENTS, correct the payload using the "
