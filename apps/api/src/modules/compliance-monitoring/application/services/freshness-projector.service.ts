@@ -69,8 +69,8 @@ export class FreshnessProjectorService {
    * - Freshness lives on the monitor only; the baseline assessment, its decisions and its report are never read or
    *   written (the client type exposes monitoring tables only).
    * - Only the owner's monitor is projected; a missing or foreign monitor is ignored.
-   * - Legal divergence follows open legal change events; unknown legal state is not produced yet, so legal checks
-   *   never raise MONITORING_UNAVAILABLE here.
+   * - Legal divergence follows open legal change events. An enabled legal scope with an unverifiable audit basis
+   *   keeps monitoring unavailable across repository polls.
    * - A reassessment counts as running while the monitor has an executing event or a running ledger entry.
    * - CURRENT means "no material change observed", never "compliant".
    * Execution flow:
@@ -91,7 +91,12 @@ export class FreshnessProjectorService {
     const { ownerId, monitorId, now } = input;
     const monitor = await tx.complianceMonitor.findFirst({
       where: { id: monitorId, ownerId },
-      select: { enabled: true, pausedReason: true },
+      select: {
+        enabled: true,
+        pausedReason: true,
+        legalBaselineUnverifiable: true,
+        monitorLegalChanges: true,
+      },
     });
     if (!monitor) return null;
 
@@ -151,6 +156,8 @@ export class FreshnessProjectorService {
           (event) => event.state === COMPLIANCE_CHANGE_EVENT_STATES.EXECUTING,
         ),
       legalDivergence: LEGAL_DIVERGENCES.NONE,
+      legalBaselineUnverifiable:
+        monitor.monitorLegalChanges && monitor.legalBaselineUnverifiable,
     });
 
     await tx.complianceMonitor.updateMany({

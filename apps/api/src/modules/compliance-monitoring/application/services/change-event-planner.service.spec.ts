@@ -22,6 +22,7 @@ import {
   planEntry,
   previewResponse,
 } from "../../../../../test/support/reassessment-preview-fixture.js";
+import { fakeComplianceOutbox } from "../../../../../test/support/compliance-outbox-fake.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import {
   ChangeEventPlannerService,
@@ -29,6 +30,7 @@ import {
 } from "./change-event-planner.service.js";
 import { EXECUTION_ACTOR_KINDS } from "./change-event-executor.service.js";
 import { FreshnessProjectorService } from "./freshness-projector.service.js";
+import { MonitorPlanSummaryService } from "./monitor-plan-summary.service.js";
 import { MonitorBudgetGuardService } from "./monitor-budget-guard.service.js";
 
 const NOW = new Date("2026-12-18T10:00:00.000Z");
@@ -55,6 +57,10 @@ function harness(
   options: {
     preview?: () => Promise<ReassessmentPreviewResponse>;
     estimate?: number | null;
+    legalFacts?: Map<
+      string,
+      { documentNumberRef: string; effectiveDate: string }
+    >;
   } = {},
 ) {
   const fake = fakeChangeEventPrisma({
@@ -78,6 +84,7 @@ function harness(
       mergedEventIds: [EVENT_ID],
     }),
   );
+  const mail = fakeComplianceOutbox();
   const planner = new ChangeEventPlannerService(
     fake.prisma,
     { preview } as never,
@@ -85,11 +92,54 @@ function harness(
     new MonitorBudgetGuardService(OPTIONS),
     new FreshnessProjectorService(),
     { execute } as never,
+    mail.notifier,
+    // Model the facts returned by the pinned legal source read service.
+    new MonitorPlanSummaryService({
+      readDocumentFacts: () => Promise.resolve(options.legalFacts ?? new Map()),
+    } as never),
   );
-  return { ...fake, planner, preview, estimate, execute };
+  return { ...fake, planner, preview, estimate, execute, mail };
 }
 
 describe("ChangeEventPlannerService", () => {
+  it("uses the pinned legal source document number and effective date in the plan summary", async () => {
+    const h = harness(
+      {},
+      {
+        legalFacts: new Map([
+          [
+            "doc-1",
+            { documentNumberRef: "42/2026", effectiveDate: "2026-12-18" },
+          ],
+        ]),
+        preview: () =>
+          Promise.resolve(
+            previewResponse({
+              changes: [
+                {
+                  documentId: "doc-1",
+                  locator: "Article 1",
+                  type: "EFFECT_CHANGED",
+                  affectedRuleIds: ["r1"],
+                },
+              ],
+            }),
+          ),
+      },
+    );
+    await h.planner.plan(EVENT_ID, NOW);
+    expect(h.event(EVENT_ID).planSummary).toMatchObject({
+      legal: [
+        {
+          documentNumberRef: "42/2026",
+          locator: "Article 1",
+          effectiveDate: "2026-12-18",
+          affectedRuleCount: 1,
+        },
+      ],
+    });
+  });
+
   it("previews the exact stored commits without persisting and summarises the plan", async () => {
     const h = harness();
 
@@ -233,6 +283,110 @@ describe("ChangeEventPlannerService", () => {
     await h.planner.plan(EVENT_ID, NOW);
     expect(h.event(EVENT_ID).state).toBe("PLANNED");
     expect(h.execute).not.toHaveBeenCalled();
+  });
+
+  it("enqueues one owner e-mail with the exact commits and counts when an event becomes PLANNED", async () => {
+    const h = harness();
+    await h.planner.plan(EVENT_ID, NOW);
+
+    expect(h.mail.keys()).toEqual([
+      `compliance-change-email:owner-1:${EVENT_ID}:PLANNED`,
+    ]);
+    const row = [...h.mail.rows.values()][0];
+    expect(row.aggregateType).toBe("COMPLIANCE_MONITOR");
+    expect(row.aggregateId).toBe(h.monitor.id);
+    expect(row.eventType).toBe("event.compliance-monitoring.change-email.v1");
+    expect(row.payload).toMatchObject({
+      emailType: "CHANGE_DETECTED",
+      // The only recipient is the monitor's owner; the payload carries no address.
+      ownerId: "owner-1",
+      monitorId: h.monitor.id,
+      eventId: EVENT_ID,
+      eventKind: COMPLIANCE_CHANGE_EVENT_KINDS.REPOSITORY_VERSION_CHANGED,
+      state: "PLANNED",
+      repositories: [{ repositoryKey: "api", targetCommit: COMMIT_B }],
+    });
+    expect(JSON.stringify(row.payload)).not.toContain("@");
+    // The summary counts are copied from the stored plan summary, not recomputed.
+    const summary = h.event(EVENT_ID).planSummary as {
+      potentiallyAffected: number;
+      unchangedCandidates: number;
+    };
+    expect((row.payload as { counts: unknown }).counts).toEqual({
+      potentiallyAffected: summary.potentiallyAffected,
+      unchangedCandidates: summary.unchangedCandidates,
+    });
+  });
+
+  it("enqueues the e-mail whatever the owner's preference is: the preference is honoured at delivery time", async () => {
+    // The producer has no access to NotificationPreference (the fake would throw on that model); it always enqueues.
+    const h = harness({
+      executionPolicy: COMPLIANCE_EXECUTION_POLICIES.NOTIFY_ONLY,
+    });
+    await h.planner.plan(EVENT_ID, NOW);
+    expect(h.mail.rows.size).toBe(1);
+  });
+
+  it("enqueues an AWAITING_APPROVAL e-mail for an approval-required monitor and nothing twice", async () => {
+    const h = harness({
+      executionPolicy: COMPLIANCE_EXECUTION_POLICIES.REQUIRE_APPROVAL,
+    });
+    await h.planner.plan(EVENT_ID, NOW);
+    await h.planner.plan(EVENT_ID, NOW);
+    expect(h.mail.keys()).toEqual([
+      `compliance-change-email:owner-1:${EVENT_ID}:AWAITING_APPROVAL`,
+    ]);
+  });
+
+  it("e-mails the owner about a plan that could not be built, without counts", async () => {
+    const h = harness(
+      {},
+      {
+        preview: () =>
+          Promise.reject(
+            problemException(
+              REASSESSMENT_ERROR_CODES.REPOSITORY_ACCESS_LOST,
+              "cid",
+              { status: 409 },
+            ),
+          ),
+      },
+    );
+    await h.planner.plan(EVENT_ID, NOW);
+    const row = [...h.mail.rows.values()][0];
+    expect(row.payload).toMatchObject({
+      state: "AWAITING_APPROVAL",
+      planFailureCode: REASSESSMENT_ERROR_CODES.REPOSITORY_ACCESS_LOST,
+      // The summary has no repositories, so the commits come from the event payload.
+      repositories: [{ repositoryKey: "api", targetCommit: COMMIT_B }],
+    });
+  });
+
+  it("e-mails both the pending change and the budget pause, with a distinct pause key per day", async () => {
+    const h = harness(
+      {
+        executionPolicy: COMPLIANCE_EXECUTION_POLICIES.AUTO_REASSESS,
+        autoReassessConsentedAt: NOW,
+        budgetPolicy: { monthlyCreditCap: 100, maxConcurrentReassessments: 1 },
+      },
+      { estimate: 200 },
+    );
+    await h.planner.plan(EVENT_ID, NOW);
+    expect(h.mail.keys()).toEqual([
+      `compliance-change-email:owner-1:${EVENT_ID}:AWAITING_APPROVAL`,
+      `compliance-monitor-paused-email:owner-1:${String(h.monitor.id)}:BUDGET_EXHAUSTED:2026-12-18`,
+    ]);
+    const pause = h.mail.rows.get(h.mail.keys()[1]);
+    expect(pause?.payload).toMatchObject({
+      emailType: "MONITOR_PAUSED",
+      pauseReason: COMPLIANCE_MONITOR_PAUSE_REASONS.BUDGET_EXHAUSTED,
+    });
+  });
+
+  it("sends no e-mail when the event is skipped", async () => {
+    const h = harness({ pausedReason: COMPLIANCE_MONITOR_PAUSE_REASONS.USER });
+    await h.planner.plan(EVENT_ID, NOW);
+    expect(h.mail.rows.size).toBe(0);
   });
 
   it("REQUIRE_APPROVAL moves the event to AWAITING_APPROVAL", async () => {

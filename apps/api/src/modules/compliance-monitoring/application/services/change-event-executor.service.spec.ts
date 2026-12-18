@@ -1,3 +1,4 @@
+import { fakeComplianceOutbox } from "../../../../../test/support/compliance-outbox-fake.js";
 import { beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { Logger } from "@nestjs/common";
 import { BILLING_ERROR_CODES } from "@lcsp/contracts/billing";
@@ -33,6 +34,7 @@ import {
   type ExecutionActor,
 } from "./change-event-executor.service.js";
 import { FreshnessProjectorService } from "./freshness-projector.service.js";
+import { MonitorPlanSummaryService } from "./monitor-plan-summary.service.js";
 import { MonitorBudgetGuardService } from "./monitor-budget-guard.service.js";
 
 const NOW = new Date("2026-12-18T10:00:00.000Z");
@@ -104,6 +106,11 @@ function harness(
     { estimate } as never,
     new MonitorBudgetGuardService(OPTIONS),
     new FreshnessProjectorService(),
+    // Keep notification delivery in memory while exercising the real enqueuer.
+    fakeComplianceOutbox().notifier,
+    new MonitorPlanSummaryService({
+      readDocumentFacts: () => Promise.resolve(new Map()),
+    } as never),
     OPTIONS,
   );
   return { ...fake, executor, preview, confirm, estimate };

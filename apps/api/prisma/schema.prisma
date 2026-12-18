@@ -808,6 +808,7 @@ enum AuditResourceType {
 }
 
 enum OutboxAggregateType {
+  COMPLIANCE_MONITOR
   BILLING_PAYMENT
   BILLING_WALLET
   CUSTOMER_MODEL_TARIFF
@@ -3961,12 +3962,16 @@ model ComplianceMonitor {
   budgetPolicy            Json?
   /// zod `legalScopePolicySchema`.
   legalScopePolicy        Json
+  /// Envelope-encrypted signing secret. It is never part of a monitor view.
+  webhookSecretCiphertext String?
   /// Set server-side from an explicit customer opt-in; never client-supplied.
   autoReassessConsentedAt DateTime?                     @db.Timestamptz(3)
   pausedReason            ComplianceMonitorPauseReason?
   freshnessStatus         ComplianceFreshnessStatus     @default(CURRENT)
   freshnessReasons        Json                          @default("[]")
   freshnessEvaluatedAt    DateTime                      @default(now()) @db.Timestamptz(3)
+  /// Set when a legal sweep cannot verify the historical baseline.
+  legalBaselineUnverifiable Boolean @default(false)
   nextLegalCheckAt        DateTime                      @default(now()) @db.Timestamptz(3)
   consecutiveFailures     Int                           @default(0)
   createdAt               DateTime                      @default(now()) @db.Timestamptz(3)

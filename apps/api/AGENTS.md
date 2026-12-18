@@ -7,6 +7,8 @@
 
 - Payment-decision verification: test rejected/refunded receipts cannot credit again, distinct duplicate transfers can only record external refunds, outgoing/pending callbacks cannot credit, and concurrent refund-versus-credit commits at most one versioned decision with consistent ledger state.
 
+- For ordered PostgreSQL claim APIs, verify the returned order separately from batch selection. Carry the original priority through `UPDATE ? RETURNING` and sort the final result with a stable tie-breaker.
+
 ## 1. Role & Scope
 
 `apps/api` contains the core NestJS backend services. It enforces Clean Architecture (Hexagonal boundaries), thin controllers, domain-driven use-cases, and strict BOLA authorization.

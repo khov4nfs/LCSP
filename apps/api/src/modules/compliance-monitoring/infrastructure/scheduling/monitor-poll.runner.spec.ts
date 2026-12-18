@@ -65,6 +65,9 @@ function build(
       ...options,
     },
     { plan } as unknown as ChangeEventPlannerService,
+    // Repository poll tests keep run reconciliation independent of the fake repository claims.
+    { reconcile: jest.fn() } as never,
+    { sweep: jest.fn() } as never,
   );
   return { runner, observe, prisma, queryRaw, plan, findReady };
 }

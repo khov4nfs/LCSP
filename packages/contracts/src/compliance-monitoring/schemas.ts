@@ -269,3 +269,70 @@ export const approveChangeEventResponseSchema = z.strictObject({
 export type ApproveChangeEventResponse = z.infer<
   typeof approveChangeEventResponseSchema
 >;
+
+/** Which kind of e-mail a monitoring outbox row carries. */
+export const COMPLIANCE_CHANGE_EMAIL_TYPES = {
+  CHANGE_DETECTED: "CHANGE_DETECTED",
+  MONITOR_PAUSED: "MONITOR_PAUSED",
+} as const;
+export type ComplianceChangeEmailType =
+  (typeof COMPLIANCE_CHANGE_EMAIL_TYPES)[keyof typeof COMPLIANCE_CHANGE_EMAIL_TYPES];
+
+/** Pause reasons the owner is e-mailed about; a user pause and an ineligible baseline are not. */
+export const COMPLIANCE_PAUSE_EMAIL_REASONS = {
+  REPOSITORY_ACCESS_LOST:
+    COMPLIANCE_MONITOR_PAUSE_REASONS.REPOSITORY_ACCESS_LOST,
+  BRANCH_DELETED: COMPLIANCE_MONITOR_PAUSE_REASONS.BRANCH_DELETED,
+  BUDGET_EXHAUSTED: COMPLIANCE_MONITOR_PAUSE_REASONS.BUDGET_EXHAUSTED,
+  CIRCUIT_OPEN: COMPLIANCE_MONITOR_PAUSE_REASONS.CIRCUIT_OPEN,
+} as const;
+export type CompliancePauseEmailReason =
+  (typeof COMPLIANCE_PAUSE_EMAIL_REASONS)[keyof typeof COMPLIANCE_PAUSE_EMAIL_REASONS];
+
+/** Event states that trigger a change e-mail: the owner is told, or asked to approve. */
+export const COMPLIANCE_CHANGE_EMAIL_STATES = {
+  PLANNED: COMPLIANCE_CHANGE_EVENT_STATES.PLANNED,
+  AWAITING_APPROVAL: COMPLIANCE_CHANGE_EVENT_STATES.AWAITING_APPROVAL,
+} as const;
+export type ComplianceChangeEmailState =
+  (typeof COMPLIANCE_CHANGE_EMAIL_STATES)[keyof typeof COMPLIANCE_CHANGE_EMAIL_STATES];
+
+const changeEmailBaseShape = {
+  /** The monitor's owner: the only recipient, re-checked at delivery time. */
+  ownerId: z.string().min(1),
+  monitorId: z.uuid(),
+  correlationId: z.string().min(1),
+  repositories: z.array(compliancePlanSummaryRepositorySchema),
+  counts: z.strictObject({
+    potentiallyAffected: z.number().int().min(0),
+    unchangedCandidates: z.number().int().min(0),
+  }),
+  legal: z.array(compliancePlanSummaryLegalSchema).optional(),
+  /** Set when the plan could not be built: the e-mail asks for a review instead of quoting counts. */
+  planFailureCode: z.string().optional(),
+};
+
+/**
+ * Outbox payload of the monitoring e-mails. Opaque ids, commits and counts only: no source, token or address. The
+ * recipient is always the owner of the monitor.
+ */
+export const complianceChangeEmailOutboxPayloadSchema = z.discriminatedUnion(
+  "emailType",
+  [
+    z.object({
+      ...changeEmailBaseShape,
+      emailType: z.literal(COMPLIANCE_CHANGE_EMAIL_TYPES.CHANGE_DETECTED),
+      eventId: z.uuid(),
+      eventKind: z.enum(COMPLIANCE_CHANGE_EVENT_KINDS),
+      state: z.enum(COMPLIANCE_CHANGE_EMAIL_STATES),
+    }),
+    z.object({
+      ...changeEmailBaseShape,
+      emailType: z.literal(COMPLIANCE_CHANGE_EMAIL_TYPES.MONITOR_PAUSED),
+      pauseReason: z.enum(COMPLIANCE_PAUSE_EMAIL_REASONS),
+    }),
+  ],
+);
+export type ComplianceChangeEmailOutboxPayload = z.infer<
+  typeof complianceChangeEmailOutboxPayloadSchema
+>;

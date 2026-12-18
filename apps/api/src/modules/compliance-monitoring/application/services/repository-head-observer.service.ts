@@ -42,6 +42,7 @@ import {
 import { repositoryChangePayloadSchema } from "../../schemas/repository-change-payload.schema.js";
 import { problemCodeOf } from "../shared/problem-code.js";
 import { FreshnessProjectorService } from "./freshness-projector.service.js";
+import { MonitorEmailEnqueuerService } from "./monitor-email-enqueuer.service.js";
 
 /** A repository row leased by the poll runner, with what the observer needs from its monitor. */
 export interface ClaimedRepository {
@@ -108,6 +109,7 @@ export class RepositoryHeadObserverService {
     private readonly prisma: PrismaService,
     private readonly revisions: RepositoryRevisionResolver,
     private readonly freshness: FreshnessProjectorService,
+    private readonly notifier: MonitorEmailEnqueuerService,
     @Inject(COMPLIANCE_MONITORING_OPTIONS)
     private readonly options: ComplianceMonitoringOptions,
   ) {}
@@ -171,9 +173,10 @@ export class RepositoryHeadObserverService {
           COMPLIANCE_MONITOR_REPOSITORY_STATES.ACCESS_LOST,
           COMPLIANCE_MONITOR_PAUSE_REASONS.REPOSITORY_ACCESS_LOST,
           OBSERVATION_OUTCOMES.ACCESS_LOST,
+          now,
         );
       } else if (failure === HEAD_FAILURE_KINDS.BRANCH_NOT_FOUND) {
-        outcome = await this.recordMissingBranch(tx, claim, repository);
+        outcome = await this.recordMissingBranch(tx, claim, repository, now);
       } else {
         outcome = await this.recordTransientFailure(tx, claim, repository, now);
       }
@@ -494,7 +497,8 @@ export class RepositoryHeadObserverService {
    * Failure cases:
    * - Database errors propagate and roll back the observation.
    * Side effects:
-   * - Updates the repository rows and the monitor in the caller's transaction; the caller re-projects freshness.
+   * - Updates the repository rows and the monitor and enqueues the owner's pause e-mail in the caller's transaction; the
+   *   caller re-projects freshness.
    */
   private async pauseForLostRepository(
     tx: Prisma.TransactionClient,
@@ -502,6 +506,7 @@ export class RepositoryHeadObserverService {
     repositoryState: ComplianceMonitorRepositoryState,
     pauseReason: ComplianceMonitorPauseReason,
     outcome: ObservationOutcome,
+    now: Date,
   ): Promise<ObservationOutcome> {
     const { monitorId, ownerId, repositoryKey } = claim;
     await tx.complianceMonitorRepository.updateMany({
@@ -531,6 +536,12 @@ export class RepositoryHeadObserverService {
         pausedReason: toPrismaComplianceMonitorPauseReason(pauseReason),
       },
     });
+    await this.notifier.enqueuePauseEmail(tx, {
+      ownerId,
+      monitorId,
+      reason: pauseReason,
+      now,
+    });
     return outcome;
   }
 
@@ -553,6 +564,7 @@ export class RepositoryHeadObserverService {
     tx: Prisma.TransactionClient,
     claim: ClaimedRepository,
     repository: LockedRepository,
+    now: Date,
   ): Promise<ObservationOutcome> {
     const misses = repository.branchMissCount + 1;
     if (misses >= BRANCH_MISSING_CONFIRMATIONS) {
@@ -562,6 +574,7 @@ export class RepositoryHeadObserverService {
         COMPLIANCE_MONITOR_REPOSITORY_STATES.BRANCH_DELETED,
         COMPLIANCE_MONITOR_PAUSE_REASONS.BRANCH_DELETED,
         OBSERVATION_OUTCOMES.BRANCH_DELETED,
+        now,
       );
     }
     await tx.complianceMonitorRepository.updateMany({

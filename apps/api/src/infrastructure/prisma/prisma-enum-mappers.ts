@@ -286,6 +286,8 @@ const OUTBOX_AGGREGATE_TYPE_TO_PRISMA = {
   [OUTBOX_AGGREGATE_TYPES.repositorySnapshot]:
     PrismaOutboxAggregateType.REPOSITORY_SNAPSHOT,
   [OUTBOX_AGGREGATE_TYPES.notification]: PrismaOutboxAggregateType.NOTIFICATION,
+  [OUTBOX_AGGREGATE_TYPES.complianceMonitor]:
+    PrismaOutboxAggregateType.COMPLIANCE_MONITOR,
 } as const satisfies Record<OutboxAggregateType, PrismaOutboxAggregateType>;
 
 const PRISMA_OUTBOX_AGGREGATE_TYPE_TO_CONTRACT = {
@@ -307,6 +309,8 @@ const PRISMA_OUTBOX_AGGREGATE_TYPE_TO_CONTRACT = {
   [PrismaOutboxAggregateType.REPOSITORY_SNAPSHOT]:
     OUTBOX_AGGREGATE_TYPES.repositorySnapshot,
   [PrismaOutboxAggregateType.NOTIFICATION]: OUTBOX_AGGREGATE_TYPES.notification,
+  [PrismaOutboxAggregateType.COMPLIANCE_MONITOR]:
+    OUTBOX_AGGREGATE_TYPES.complianceMonitor,
 } as const satisfies Record<PrismaOutboxAggregateType, OutboxAggregateType>;
 
 const OUTBOX_STATUS_TO_PRISMA = {

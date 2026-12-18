@@ -17,6 +17,8 @@ import {
   toPrismaComplianceMonitorRepositoryState,
 } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import { LegalChangeSweeperService } from "../../application/services/legal-change-sweeper.service.js";
+import { MonitorReconcilerService } from "../../application/services/monitor-reconciler.service.js";
 import { ChangeEventPlannerService } from "../../application/services/change-event-planner.service.js";
 import {
   RepositoryHeadObserverService,
@@ -49,6 +51,8 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
     @Inject(COMPLIANCE_MONITORING_OPTIONS)
     private readonly options: ComplianceMonitoringOptions,
     private readonly planner: ChangeEventPlannerService,
+    private readonly reconciler: MonitorReconcilerService,
+    private readonly legal: LegalChangeSweeperService,
   ) {}
 
   /**
@@ -111,7 +115,9 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
    * 1. Promote change events whose settle window elapsed.
    * 2. Claim a batch of due repositories under a lease.
    * 3. Observe each claimed repository in turn.
-   * 4. Plan a batch of READY events of enabled monitors.
+   * 4. Reconcile finished reassessments so pending plans use the latest successful baseline.
+   * 5. Sweep due legal monitors for verified changes.
+   * 6. Plan a batch of READY events of enabled monitors.
    * Failure cases:
    * - Errors are logged; the cycle returns null when it could not run and the lease keeps failed repositories from
    *   being retried before their next check time.
@@ -139,6 +145,22 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
           );
         }
       }
+      // Observe with the existing baseline first, then reconcile before deriving new plans.
+      // A reconciliation outage must not prevent the cycle from processing ready events.
+      try {
+        await this.reconciler.reconcile(now);
+      } catch (error: unknown) {
+        this.logger.error(
+          "Compliance monitor reconciliation sweep failed",
+          error,
+        );
+      }
+      // Broker delivery is only a schedule hint. The sweep also detects date-driven changes.
+      try {
+        await this.legal.sweep(now);
+      } catch (error: unknown) {
+        this.logger.error("Compliance monitor legal sweep failed", error);
+      }
       const planned = await this.planReadyEvents(now);
       return { claimed: claims.length, observed, failed, promoted, planned };
     } catch (error: unknown) {
@@ -159,7 +181,7 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
    *   that claims the row, so a crashed poller's rows come back after one interval.
    * Execution flow:
    * 1. Select due rows with `FOR UPDATE SKIP LOCKED` ordered by next check time.
-   * 2. Push their next check forward and return them with the owning monitor's identity.
+   * 2. Push their next check forward and return them with the owning monitor's identity in their original due order.
    * Failure cases:
    * - Database errors propagate to the cycle, which logs them.
    * Side effects:
@@ -174,7 +196,7 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
       (tx) =>
         tx.$queryRaw<ClaimedRepository[]>`
         WITH due AS (
-          SELECT r."monitorId", r."repositoryKey"
+          SELECT r."monitorId", r."repositoryKey", r."nextCheckAt" AS "dueAt"
           FROM "ComplianceMonitorRepository" r
           JOIN "ComplianceMonitor" m ON m."id" = r."monitorId"
           WHERE r."state" = CAST(${active} AS "ComplianceMonitorRepositoryState")
@@ -182,10 +204,10 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
             AND m."enabled" = true
             AND m."monitorGitChanges" = true
             AND m."pausedReason" IS NULL
-          ORDER BY r."nextCheckAt" ASC
+          ORDER BY r."nextCheckAt", r."monitorId", r."repositoryKey"
           LIMIT ${this.options.batchSize}
           FOR UPDATE OF r SKIP LOCKED
-        )
+        ), claimed AS (
         UPDATE "ComplianceMonitorRepository" AS r
         SET "nextCheckAt" = CAST(${nowIso} AS timestamptz)
           + CAST(${this.options.pollIntervalMs} AS double precision) * INTERVAL '1 millisecond'
@@ -201,7 +223,13 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
           r."connectionId" AS "connectionId",
           r."repositoryFullName" AS "repositoryFullName",
           r."branch" AS "branch",
-          r."baselineCommit" AS "baselineCommit"
+          r."baselineCommit" AS "baselineCommit",
+          due."dueAt" AS "dueAt"
+        )
+        -- PostgreSQL does not preserve the due CTE order in UPDATE RETURNING.
+        SELECT "monitorId", "ownerId", "baselineAssessmentId", "repositoryKey",
+          "connectionId", "repositoryFullName", "branch", "baselineCommit"
+        FROM claimed ORDER BY "dueAt", "monitorId", "repositoryKey"
       `,
     );
   }

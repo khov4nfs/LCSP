@@ -51,6 +51,8 @@ export interface FreshnessProjectionInput {
   }>;
   runningReassessment: boolean;
   legalDivergence: LegalDivergence;
+  /** A legal sweep could not verify the audit-date basis. */
+  legalBaselineUnverifiable?: boolean;
 }
 
 export interface FreshnessProjection {
@@ -123,6 +125,10 @@ export function projectFreshness(
   }
   if (input.legalDivergence === LEGAL_DIVERGENCES.UNKNOWN) {
     unavailable.push(COMPLIANCE_FRESHNESS_REASONS.LEGAL_STATE_UNKNOWN);
+  }
+
+  if (input.legalBaselineUnverifiable) {
+    unavailable.push(COMPLIANCE_FRESHNESS_REASONS.LEGAL_BASELINE_UNVERIFIABLE);
   }
 
   const running = input.runningReassessment;

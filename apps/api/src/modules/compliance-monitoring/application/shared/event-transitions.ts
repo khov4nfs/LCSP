@@ -13,6 +13,7 @@ import {
   type ExecutionDecision,
 } from "../../domain/execution-policy.js";
 import { FreshnessProjectorService } from "../services/freshness-projector.service.js";
+import type { MonitorEmailEnqueuerService } from "../services/monitor-email-enqueuer.service.js";
 import { pauseMonitor } from "./monitor-transitions.js";
 
 /** Events that are still waiting on a decision: planning, approval or notification. */
@@ -32,6 +33,8 @@ export const PENDING_EVENT_STATES: readonly ComplianceChangeEventState[] = [
  * - Only events of the owner's monitor that are still in one of the expected source states change, so a concurrent
  *   worker or a dismissal wins over a stale decision.
  * - AUTO_EXECUTE is never recorded here; it starts a reassessment instead.
+ * - The owner's e-mails (change planned or awaiting approval, budget pause) are enqueued in the same transaction, so a
+ *   state change is never committed without its notification and never notified when it rolled back.
  * - The summary is validated against the plan summary contract before it is stored.
  * Execution flow:
  * 1. Map the decision to the target event state.
@@ -41,8 +44,8 @@ export const PENDING_EVENT_STATES: readonly ComplianceChangeEventState[] = [
  * - Passing AUTO_EXECUTE is a programming error and throws; database errors propagate and roll back the caller's
  *   transaction.
  * Side effects:
- * - Updates change events, may pause the monitor and its repositories, and rewrites the monitor's stored freshness, all
- *   in the caller's transaction.
+ * - Updates change events, may pause the monitor and its repositories, enqueues outbox e-mail rows and rewrites the
+ *   monitor's stored freshness, all in the caller's transaction.
  */
 export async function applyPlanDecision(
   tx: Prisma.TransactionClient,
@@ -55,6 +58,8 @@ export async function applyPlanDecision(
     decision: ExecutionDecision;
     planSummary: CompliancePlanSummary;
     now: Date;
+    /** Enqueues the owner's e-mail in the same transaction as the state change. */
+    notifier: MonitorEmailEnqueuerService;
   },
 ): Promise<{ state: ComplianceChangeEventState; changed: number }> {
   const state =
@@ -78,11 +83,25 @@ export async function applyPlanDecision(
       planSummary: compliancePlanSummarySchema.parse(input.planSummary),
     },
   });
+  if (updated.count > 0) {
+    await input.notifier.enqueueChangeEmails(tx, {
+      ownerId: input.ownerId,
+      monitorId: input.monitorId,
+      eventIds: input.eventIds,
+      state,
+    });
+  }
   if (input.decision === EXECUTION_DECISIONS.PAUSE) {
     await pauseMonitor(tx, {
       ownerId: input.ownerId,
       monitorId: input.monitorId,
       reason: COMPLIANCE_MONITOR_PAUSE_REASONS.BUDGET_EXHAUSTED,
+    });
+    await input.notifier.enqueuePauseEmail(tx, {
+      ownerId: input.ownerId,
+      monitorId: input.monitorId,
+      reason: COMPLIANCE_MONITOR_PAUSE_REASONS.BUDGET_EXHAUSTED,
+      now: input.now,
     });
   }
   await projector.project(tx, {

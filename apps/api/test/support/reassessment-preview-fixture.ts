@@ -51,6 +51,8 @@ export function previewResponse(
     selectedRuleCount: rulePlan.length,
     estimatedRulesToExecute: options.estimatedRulesToExecute ?? 2,
     plan: {
+      // Summary tests resolve publication facts within this exact source version.
+      legalSourceVersionId: "legal-source-1",
       repositories: [
         {
           repositoryKey: "api",

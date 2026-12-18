@@ -18,6 +18,20 @@ const LARGE_COMPLIANCE_RULE_SET_ENDPOINTS = new Set([
  */
 export function httpBodyParser(): RequestHandler {
   return (req, res, next) => {
+    // Signature checks require the original GitHub JSON bytes. Large payloads are covered by periodic polling.
+    if (
+      req.method === "POST" &&
+      /^\/integrations\/github\/webhooks\/[^/]+\/?$/i.test(req.path)
+    ) {
+      (
+        raw({
+          type: "application/json",
+          limit: "1mb",
+          inflate: false,
+        }) as RequestHandler
+      )(req, res, next);
+      return;
+    }
     if (req.path === "/billing/sepay/webhook") {
       (raw({ type: "application/json", limit: "256kb" }) as RequestHandler)(
         req,

@@ -323,6 +323,8 @@ import { ReconcileRuntimeHydrationTicketHandler } from "./application/commands/r
     },
   ],
   exports: [
+    // Share the configured key provider with signed monitoring webhook credentials.
+    EnvelopeEncryptionService,
     RepositoryRevisionResolver,
     RepositoryChangeDetectorService,
     CommitArchiveStreamService,

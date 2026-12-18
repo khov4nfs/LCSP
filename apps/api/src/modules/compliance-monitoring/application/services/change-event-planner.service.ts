@@ -14,7 +14,7 @@ import {
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { ReassessmentPlanService } from "../../../assessment/application/services/reassessment-plan.service.js";
 import { decide, EXECUTION_DECISIONS } from "../../domain/execution-policy.js";
-import { summarizePlan } from "../../domain/plan-summary.js";
+import { MonitorPlanSummaryService } from "./monitor-plan-summary.service.js";
 import {
   buildReassessmentPreviewRequest,
   isPlannableKind,
@@ -33,6 +33,7 @@ import {
 } from "./change-event-executor.service.js";
 import { FreshnessProjectorService } from "./freshness-projector.service.js";
 import { MonitorBudgetGuardService } from "./monitor-budget-guard.service.js";
+import { MonitorEmailEnqueuerService } from "./monitor-email-enqueuer.service.js";
 import { ReassessmentCostEstimatorService } from "./reassessment-cost-estimator.service.js";
 
 /** What planning one ready event ended up doing. */
@@ -69,6 +70,8 @@ export class ChangeEventPlannerService {
     private readonly guard: MonitorBudgetGuardService,
     private readonly projector: FreshnessProjectorService,
     private readonly executor: ChangeEventExecutorService,
+    private readonly notifier: MonitorEmailEnqueuerService,
+    private readonly summaries: MonitorPlanSummaryService,
   ) {}
 
   /**
@@ -89,6 +92,7 @@ export class ChangeEventPlannerService {
    * - The decision (execution policy) and the event state change are applied together in one transaction under the
    *   monitor lock: NOTIFY becomes PLANNED, AWAIT_APPROVAL becomes AWAITING_APPROVAL, PAUSE pauses the monitor with
    *   BUDGET_EXHAUSTED, and AUTO_EXECUTE hands the event to the executor, which re-checks the policy before spending.
+   * - The owner's change e-mail (and, on a budget pause, the pause e-mail) is enqueued in that same transaction.
    * Execution flow:
    * 1. Load the READY event and its monitor; skip when not eligible.
    * 2. Build the exact-commit preview request from the baseline's pins and preview without persisting.
@@ -202,6 +206,7 @@ export class ChangeEventPlannerService {
         decision: chosen,
         planSummary: summary,
         now,
+        notifier: this.notifier,
       });
       return applied.changed === 1 ? chosen : null;
     });
@@ -283,10 +288,9 @@ export class ChangeEventPlannerService {
       baseAssessmentId: input.baselineAssessmentId,
       rulesToExecute: response.estimatedRulesToExecute,
     });
-    // Legal document numbers and effective dates have no legal-source read method keyed by document id yet, so the
-    // summary carries the stored document reference and a null effective date.
+    // Fetch display facts from the pinned source version before persisting the owner's summary.
     return compliancePlanSummarySchema.parse(
-      summarizePlan({ response, estimatedCredits: estimate }),
+      await this.summaries.summarize(response, estimate),
     );
   }
 
@@ -331,6 +335,7 @@ export class ChangeEventPlannerService {
           failureCode,
         },
         now,
+        notifier: this.notifier,
       });
     });
   }

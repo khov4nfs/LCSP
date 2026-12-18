@@ -1,3 +1,4 @@
+import { fakeComplianceOutbox } from "../../../../../test/support/compliance-outbox-fake.js";
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { randomUUID } from "node:crypto";
 import { REASSESSMENT_ERROR_CODES } from "@lcsp/contracts/assessment-domain";
@@ -68,6 +69,9 @@ const OPTIONS: ComplianceMonitoringOptions = {
         observer,
         { ...OPTIONS, ...options },
         planner,
+        // Claim and coalescing tests seed no reassessment runs.
+        { reconcile: jest.fn() } as never,
+        { sweep: jest.fn() } as never,
       );
 
     beforeAll(async () => {
@@ -228,6 +232,8 @@ const OPTIONS: ComplianceMonitoringOptions = {
         prisma,
         { resolveForReassessment } as unknown as RepositoryRevisionResolver,
         new FreshnessProjectorService(),
+        // Keep notification delivery in memory while exercising the real enqueuer.
+        fakeComplianceOutbox().notifier,
         OPTIONS,
       );
       await due(m.id, new Date(NOW.getTime() - 1000));

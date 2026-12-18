@@ -1,3 +1,4 @@
+import { fakeComplianceOutbox } from "../../../../../test/support/compliance-outbox-fake.js";
 import { describe, expect, it, jest } from "@jest/globals";
 import { REASSESSMENT_ERROR_CODES } from "@lcsp/contracts/assessment-domain";
 import {
@@ -79,6 +80,8 @@ function harness(seed?: Partial<FakeMonitorSeed>) {
     fake.prisma,
     { resolveForReassessment } as unknown as RepositoryRevisionResolver,
     new FreshnessProjectorService(),
+    // Keep notification delivery in memory while exercising the real enqueuer.
+    fakeComplianceOutbox().notifier,
     OPTIONS,
   );
   return {

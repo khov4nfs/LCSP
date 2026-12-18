@@ -32,7 +32,7 @@ import {
 } from "../../config/compliance-monitoring.config.js";
 import { recordFailure } from "../../domain/circuit-breaker.js";
 import { decide, EXECUTION_DECISIONS } from "../../domain/execution-policy.js";
-import { summarizePlan } from "../../domain/plan-summary.js";
+import { MonitorPlanSummaryService } from "./monitor-plan-summary.service.js";
 import {
   buildReassessmentPreviewRequest,
   isPlannableKind,
@@ -51,6 +51,7 @@ import {
   MonitorBudgetGuardService,
   type GuardedMonitor,
 } from "./monitor-budget-guard.service.js";
+import { MonitorEmailEnqueuerService } from "./monitor-email-enqueuer.service.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { ReassessmentCostEstimatorService } from "./reassessment-cost-estimator.service.js";
 
@@ -149,6 +150,8 @@ export class ChangeEventExecutorService {
     private readonly estimator: ReassessmentCostEstimatorService,
     private readonly guard: MonitorBudgetGuardService,
     private readonly projector: FreshnessProjectorService,
+    private readonly notifier: MonitorEmailEnqueuerService,
+    private readonly summaries: MonitorPlanSummaryService,
     @Inject(COMPLIANCE_MONITORING_OPTIONS)
     private readonly options: ComplianceMonitoringOptions,
   ) {}
@@ -336,10 +339,8 @@ export class ChangeEventExecutorService {
       baseAssessmentId: monitor.baselineAssessmentId,
       rulesToExecute: preview.estimatedRulesToExecute,
     });
-    const summary = summarizePlan({
-      response: preview,
-      estimatedCredits: estimate,
-    });
+    // Keep the legal metadata consistent if this refreshed preview diverts back to owner approval.
+    const summary = await this.summaries.summarize(preview, estimate);
 
     if (actor.kind === EXECUTION_ACTOR_KINDS.SYSTEM) {
       const diverted = await this.divertUnlessAllowed(attempt, summary);
@@ -548,6 +549,7 @@ export class ChangeEventExecutorService {
         decision,
         planSummary: summary,
         now: attempt.now,
+        notifier: this.notifier,
       });
       return {
         outcome:
@@ -730,6 +732,7 @@ export class ChangeEventExecutorService {
         decision: EXECUTION_DECISIONS.AWAIT_APPROVAL,
         planSummary: summary,
         now: attempt.now,
+        notifier: this.notifier,
       });
     });
     return {
@@ -748,7 +751,7 @@ export class ChangeEventExecutorService {
    * Business rules:
    * - Every merged event still pending becomes FAILED (one attempt, one failure); FAILED is terminal, nothing retries.
    * - The monitor's consecutive-failure counter rises by one; reaching the configured threshold pauses the monitor with
-   *   CIRCUIT_OPEN until the owner resumes it.
+   *   CIRCUIT_OPEN until the owner resumes it, and the owner is e-mailed about the pause in the same transaction.
    * Execution flow:
    * 1. Lock the monitor and read its failure counter.
    * 2. Mark the events FAILED and store the new counter.
@@ -800,6 +803,12 @@ export class ChangeEventExecutorService {
           ownerId: actor.ownerId,
           monitorId: attempt.monitor.id,
           reason: COMPLIANCE_MONITOR_PAUSE_REASONS.CIRCUIT_OPEN,
+        });
+        await this.notifier.enqueuePauseEmail(tx, {
+          ownerId: actor.ownerId,
+          monitorId: attempt.monitor.id,
+          reason: COMPLIANCE_MONITOR_PAUSE_REASONS.CIRCUIT_OPEN,
+          now: attempt.now,
         });
       }
       await this.projector.project(tx, {

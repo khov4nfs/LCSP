@@ -276,6 +276,11 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     },
   ],
   // Continuous monitoring proposes and starts reassessments through the same preview and confirm services.
-  exports: [ReassessmentPlanService, ReassessmentConfirmService],
+  // Monitoring requests an existing shadow comparison once its run reaches a terminal state.
+  exports: [
+    ReassessmentPlanService,
+    ReassessmentConfirmService,
+    ReassessmentShadowService,
+  ],
 })
 export class AssessmentModule {}

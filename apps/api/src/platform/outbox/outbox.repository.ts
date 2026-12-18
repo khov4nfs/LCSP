@@ -9,6 +9,7 @@ import {
   type OutboxStatus,
 } from "@lcsp/contracts/outbox";
 import { RBAC_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/rbac";
+import { COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/compliance-monitoring";
 import { LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/legal-discovery";
 import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 
@@ -208,6 +209,7 @@ export class OutboxRepository {
           AND "eventType" <> ${RBAC_OUTBOX_EVENT_TYPES.authorizationDecisionAuditFallback}
           AND "eventType" <> ${NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail}
           AND "eventType" <> ${LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES.newCandidatesEmail}
+          AND "eventType" <> ${COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES.changeEmail}
           -- Provider quota emails have their own short DB lease; they must never escape to RabbitMQ.
           AND "eventType" <> ${AI_PROVIDER_EVENTS.quotaAlert}
         ORDER BY "createdAt" ASC

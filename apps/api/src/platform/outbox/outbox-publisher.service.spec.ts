@@ -2,6 +2,7 @@ import { jest } from "@jest/globals";
 import { AUDIT_DECISIONS, AUDIT_RESOURCE_TYPES } from "@lcsp/contracts/audit";
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
 import { ASSESSMENT_DISCOVERY_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
+import { COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/compliance-monitoring";
 import { LEGAL_DISCOVERY_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/legal-discovery";
 import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
@@ -23,6 +24,7 @@ import type { Prisma } from "@prisma/client";
 
 import type { AuditWriterService } from "../audit/audit-writer.service.js";
 import { authorizationDecisionKey } from "../rbac/authorization-decision-key.js";
+import type { ComplianceChangeEmailDeliverer } from "./compliance-change-email-deliverer.port.js";
 import type { LegalDiscoveryEmailDeliverer } from "./legal-discovery-email-deliverer.port.js";
 import type { NotificationOutboxDeliverer } from "./notification-outbox-deliverer.port.js";
 import { OutboxMessageEntity } from "./outbox-message.entity.js";
@@ -1356,6 +1358,140 @@ describe("OutboxPublisherService", () => {
       await t.service.poll();
 
       expect(t.hitl).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("compliance monitoring change email rows", () => {
+    const makeChangeEmail = (id: string) =>
+      makeMessage({
+        id,
+        aggregateType: OUTBOX_AGGREGATE_TYPES.complianceMonitor,
+        aggregateId: "11111111-1111-4111-8111-111111111111",
+        eventType: COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES.changeEmail,
+        payload: { ownerId: `owner-${id}`, correlationId: `corr-${id}` },
+      });
+
+    function build(options: {
+      messages: OutboxMessageEntity[];
+      deliver: ComplianceChangeEmailDeliverer["deliverComplianceChangeEmail"];
+      withDeliverer?: boolean;
+    }) {
+      const readClient = {
+        marker: "read",
+      } as unknown as Prisma.TransactionClient;
+      const finalizeTx = {
+        marker: "fin",
+      } as unknown as Prisma.TransactionClient;
+      const claim = jest
+        .fn<ClaimPendingBatchByEventTypeFn>()
+        .mockImplementation((eventType) =>
+          Promise.resolve(
+            eventType === COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES.changeEmail
+              ? options.messages
+              : [],
+          ),
+        );
+      const markPublished = jest.fn<MarkPublishedFn>().mockResolvedValue();
+      const markFailure = jest.fn<MarkFailureFn>().mockResolvedValue(undefined);
+      const legal = jest
+        .fn<LegalDiscoveryEmailDeliverer["deliverLegalDiscoveryEmail"]>()
+        .mockResolvedValue(undefined);
+      const service = new OutboxPublisherService(
+        makeOutboxRepository({
+          withPendingBatch: jest
+            .fn<WithPendingBatchFn>()
+            .mockResolvedValue(null),
+          claimPendingBatchByEventType: claim,
+          getReadClient: jest.fn<GetReadClientFn>().mockReturnValue(readClient),
+          inTransaction: jest
+            .fn<InTransactionFn>()
+            .mockImplementation((handler) => handler(finalizeTx)),
+          markPublished,
+          markFailure,
+        }),
+        makeRabbitMqClient({
+          ensureConnected: jest
+            .fn<EnsureConnectedFn>()
+            .mockResolvedValue(undefined),
+        }),
+        makeConfigService({}),
+        makeAuditWriter(),
+        undefined,
+        { deliverLegalDiscoveryEmail: legal },
+        options.withDeliverer === false
+          ? undefined
+          : { deliverComplianceChangeEmail: options.deliver },
+      );
+      return {
+        service,
+        claim,
+        markPublished,
+        markFailure,
+        legal,
+        readClient,
+        finalizeTx,
+      };
+    }
+
+    it("routes the change-email event type to the compliance deliverer and marks it published with clearLease", async () => {
+      const msg = makeChangeEmail("c1");
+      const deliver = jest
+        .fn<ComplianceChangeEmailDeliverer["deliverComplianceChangeEmail"]>()
+        .mockResolvedValue(undefined);
+      const t = build({ messages: [msg], deliver });
+
+      await t.service.poll();
+
+      expect(t.claim).toHaveBeenCalledWith(
+        COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES.changeEmail,
+        50,
+        expect.any(Number),
+      );
+      expect(deliver).toHaveBeenCalledWith(msg, t.readClient);
+      expect(t.markPublished).toHaveBeenCalledWith(
+        t.finalizeTx,
+        "c1",
+        expect.any(Date),
+        false,
+        true,
+      );
+      expect(t.legal).not.toHaveBeenCalled();
+    });
+
+    it("retries only the failing owner's row and still delivers the next one", async () => {
+      const deliver = jest
+        .fn<ComplianceChangeEmailDeliverer["deliverComplianceChangeEmail"]>()
+        .mockRejectedValueOnce(new Error("SMTP ETIMEDOUT"))
+        .mockResolvedValueOnce(undefined);
+      const t = build({
+        messages: [makeChangeEmail("c1"), makeChangeEmail("c2")],
+        deliver,
+      });
+
+      await t.service.poll();
+
+      expect(deliver).toHaveBeenCalledTimes(2);
+      expect(t.markFailure).toHaveBeenCalledTimes(1);
+      expect(t.markFailure.mock.calls[0]?.[1]).toBe("c1");
+      expect(t.markPublished).toHaveBeenCalledTimes(1);
+      expect(t.markPublished.mock.calls[0]?.[1]).toBe("c2");
+    });
+
+    it("skips the batch when no deliverer is provided", async () => {
+      const deliver =
+        jest.fn<
+          ComplianceChangeEmailDeliverer["deliverComplianceChangeEmail"]
+        >();
+      const t = build({ messages: [], deliver, withDeliverer: false });
+
+      await t.service.poll();
+
+      expect(t.claim).not.toHaveBeenCalledWith(
+        COMPLIANCE_MONITORING_OUTBOX_EVENT_TYPES.changeEmail,
+        expect.anything(),
+        expect.anything(),
+      );
+      expect(deliver).not.toHaveBeenCalled();
     });
   });
 });

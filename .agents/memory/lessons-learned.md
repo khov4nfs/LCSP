@@ -1124,3 +1124,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The shared extractor applied a default 20,000-entry ceiling to files and directories. The pinned archive has 23,906 entries.
 - **Resolution & Invariant**: Apply an entry ceiling only when a caller configures one. Keep path validation, explicit caps, byte budgets, compression checks, and pinned ZIP path verification.
 - **Verification**: A 25,001-entry TAR failed with the ceiling and passed after removing the default. The focused hydration, archive, and link suite passed 93 tests.
+
+### [2026-12-18] [API/MONITORING] Preserve claim order after updating a leased batch
+
+- **Context / Symptom**: LCSP-452 PostgreSQL verification observed the correct set of due monitors in the wrong order.
+- **Root Cause**: Ordering inside the locking CTE only determines which rows are selected. PostgreSQL does not carry that order through `UPDATE ? RETURNING`.
+- **Resolution & Invariant**: Carry the original due time through the update, then order the final result explicitly by that time with stable identity tie-breakers. Preserve atomic claiming and `SKIP LOCKED`.
+- **Verification**: The PostgreSQL poll-runner spec failed on the reversed result and passed after the final result ordering was added. It also verifies that concurrent pollers cannot claim the same repository.

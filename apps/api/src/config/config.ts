@@ -335,6 +335,16 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
       .max(200)
       .default(20),
     // Consecutive failed monitor operations (provider polls, rejected reassessment starts) that open the circuit breaker.
+    // Bound signature-verification work for the hint endpoint.
+    COMPLIANCE_MONITORING_LEGAL_SWEEP_INTERVAL_MS: Joi.number()
+      .integer()
+      .min(1000)
+      .default(3_600_000),
+    COMPLIANCE_MONITORING_WEBHOOK_RATE_LIMIT: Joi.number()
+      .integer()
+      .min(1)
+      .max(1000)
+      .default(60),
     COMPLIANCE_MONITORING_FAILURE_THRESHOLD: Joi.number()
       .integer()
       .min(1)
@@ -885,6 +895,16 @@ export function config(): AppConfig {
       },
     },
     complianceMonitoring: {
+      // Each instance applies a sliding window independently.
+      // Activation signals bring the next check forward; periodic checks cover missed messages.
+      legalSweepIntervalMs: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_LEGAL_SWEEP_INTERVAL_MS,
+        3_600_000,
+      ),
+      webhookRateLimit: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_WEBHOOK_RATE_LIMIT,
+        60,
+      ),
       enabled: parseBoolean(env.COMPLIANCE_MONITORING_ENABLED, false),
       pollIntervalMs: parsePositiveInteger(
         env.COMPLIANCE_MONITORING_POLL_INTERVAL_MS,

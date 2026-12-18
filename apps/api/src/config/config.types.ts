@@ -92,6 +92,10 @@ interface LegalDiscoveryJobConfig {
  * the subscription API stays available regardless.
  */
 export interface ComplianceMonitoringConfig {
+  /** Per-instance webhook requests allowed per minute and monitor/source pair. */
+  webhookRateLimit?: number;
+  /** The polling fallback interval for published legal changes. */
+  legalSweepIntervalMs?: number;
   enabled: boolean;
   /** Per-repository branch-head poll interval. */
   pollIntervalMs: number;
