@@ -759,20 +759,18 @@ try {
       1,
     );
 
-    const H = await create("ASSESSMENT legacy checkpoint with multiple permanently unavailable facts");
+    const H = await create("ASSESSMENT competing permanently unavailable facts");
     eq(
       (await run(H, "legacy-unresolvable-multiple")).result.state,
       AGENT_EXECUTION_STATES.INTERRUPTED,
     );
     const multipleState = await state(H);
     const multipleRequests = (await list(H, owner.token)).body.data.requests;
-    eq(multipleRequests.length, 2);
+    // Even without model-turn admission, the API only opens one question.
+    eq(multipleRequests.length, 1);
     const firstBlockedRequest = multipleRequests.find(
       ({ requestId }) =>
         requestId === multipleState.reference.humanResolutionRequestId,
-    );
-    const otherBlockedRequest = multipleRequests.find(
-      ({ requestId }) => requestId !== firstBlockedRequest.requestId,
     );
     const knownAnswer = (revision) => ({
       expectedCaseRevision: revision,
@@ -791,25 +789,13 @@ try {
           knownAnswer(0),
         )
       ).body.data.resumed,
-      false,
-    );
-    eq((await state(H)).als, ASSESSMENT_LIFECYCLE_STATES.BLOCKED);
-    eq(
-      (
-        await answer(
-          H,
-          otherBlockedRequest.requestId,
-          owner.token,
-          knownAnswer(1),
-        )
-      ).body.data.resumed,
       true,
     );
     eq(
       [(await run(H, "resume")).result.threadId, (await state(H)).als],
       [multipleState.thread, ASSESSMENT_LIFECYCLE_STATES.ACTIVE],
     );
-    eq((await list(H, owner.token)).body.data.requests.length, 2);
+    eq((await list(H, owner.token)).body.data.requests.length, 1);
     eq(
       (
         await q(
@@ -820,7 +806,7 @@ try {
           ],
         )
       ).rows[0].n,
-      2,
+      1,
     );
 
     const I = await create(
@@ -987,11 +973,11 @@ try {
     ok(resumed.pid !== first.pid, "new process");
     eq((await list(A, owner.token)).body.data.requests.length, 1);
     eq((await state(A)).revision, 1);
-    const B = await create("ASSESSMENT legacy checkpoint with multiple blockers");
+    const B = await create("ASSESSMENT competing questions");
     const multi = await run(B, "legacy-multiple");
     eq(multi.result.state, "INTERRUPTED", JSON.stringify(multi));
     const requests = (await list(B, owner.token)).body.data.requests;
-    eq(requests.length, 2);
+    eq(requests.length, 1);
     const body = (i) => ({
       expectedCaseRevision: i,
       expectedRequestRevision: 0,
@@ -1002,21 +988,10 @@ try {
     eq(
       (await answer(B, requests[0].requestId, owner.token, body(0))).body.data
         .resumed,
-      false,
-    );
-    eq((await state(B)).als, "WAITING_FOR_HUMAN");
-    eq(
-      (await answer(B, requests[1].requestId, owner.token, body(0))).body
-        .problem.code,
-      "ASSESSMENT_CASE_REVISION_STALE",
-    );
-    eq(
-      (await answer(B, requests[1].requestId, owner.token, body(1))).body.data
-        .resumed,
       true,
     );
     eq((await run(B, "resume")).result.state, AGENT_EXECUTION_STATES.FAILED);
-    eq((await list(B, owner.token)).body.data.requests.length, 2);
+    eq((await list(B, owner.token)).body.data.requests.length, 1);
     const C = await create("ASSESSMENT crash before settlement");
     await assert.rejects(run(C, "crash"), /exited 73/);
     checks++;
