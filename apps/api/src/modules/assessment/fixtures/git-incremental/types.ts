@@ -47,8 +47,22 @@ export interface GoldCompare {
   fileLimit?: number;
 }
 
+/** One file of a repository, as a graph result names it. */
+export interface GoldGraphFile {
+  repositoryKey: string;
+  path: string;
+}
+
+/**
+ * A hand-authored result of the dependency-graph analysis of one repository. The files are written by the author of the
+ * case from the scenario (which code can reach which), not produced by the code under test.
+ */
 export interface GoldGraph {
   status: GraphImpactStatus;
+  /** Files the analysis reports as possibly affected (changed files, their callers, callees and importers). */
+  affectedFiles?: GoldGraphFile[];
+  /** Changed files the analysis could not resolve. */
+  unresolvedFiles?: GoldGraphFile[];
 }
 
 export interface GoldRepository {

@@ -3,6 +3,7 @@ import {
   CODE_REUSE_MODES,
   CODE_RULE_VERDICTS,
   DECISION_REUSE_FAILURE_CODES,
+  GRAPH_IMPACT_STATUSES,
 } from "@lcsp/contracts/assessment-domain";
 import {
   evaluateCase,
@@ -33,6 +34,22 @@ const ACCEPTANCE_ROWS = [
   "Force push",
   "Docs-only change",
   "Model gateway fails",
+];
+
+// Stage B: cases whose dependency graph is RESOLVED or UNRESOLVED, with a hand-written graph result per case. Each is the
+// scenario the Task B5 brief names; every one must be represented.
+const GRAPH_ROWS = [
+  "Graph: bypass in an uncited route",
+  "Graph: unrelated module changed",
+  "Graph: caller changed",
+  "Graph: callee changed",
+  "Graph: new call path only in the new graph",
+  "Graph: removed dependency only in the old graph",
+  "Graph: dynamic dispatch",
+  "Graph: cross-repository call edge",
+  "Graph: unsupported language",
+  "Graph: unresolved files in a resolved result",
+  "Graph: coverage at the repository root",
 ];
 
 interface CorpusMetrics {
@@ -102,9 +119,55 @@ function measure(
 describe("git incremental gold corpus (Stage A, ENFORCED)", () => {
   it("covers every row of the acceptance table", () => {
     expect(new Set(cases.map(({ row }) => row))).toEqual(
-      new Set(ACCEPTANCE_ROWS),
+      new Set([...ACCEPTANCE_ROWS, ...GRAPH_ROWS]),
     );
     expect(new Set(cases.map(({ id }) => id)).size).toBe(cases.length);
+  });
+
+  it("covers every graph scenario with a graph-carrying case", () => {
+    for (const row of GRAPH_ROWS) {
+      const matching = cases.filter((gold) => gold.row === row);
+      expect(matching.length).toBeGreaterThan(0);
+      for (const gold of matching) {
+        expect(
+          gold.repositories.some(
+            ({ graph }) =>
+              graph?.status === GRAPH_IMPACT_STATUSES.RESOLVED ||
+              graph?.status === GRAPH_IMPACT_STATUSES.UNRESOLVED,
+          ),
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("narrows only the rules the graph does not reach: a reached rule is never reused and an unreached one is", () => {
+    const outcomes = Object.fromEntries(
+      cases
+        .filter(({ row }) => GRAPH_ROWS.includes(row))
+        .map((gold) => [gold.id, evaluateCase(gold)]),
+    );
+    // The bypass is uncited, yet the rule whose middleware it calls is impacted and the others are carried over.
+    expect(outcomes["graph-bypass-uncited-route"].perRule).toMatchObject({
+      "R-LOGGING": { verdict: CODE_RULE_VERDICTS.IMPACTED, reuse: false },
+      "R-CONSENT": { verdict: CODE_RULE_VERDICTS.CLEAN, reuse: true },
+      "R-RETENTION": { verdict: CODE_RULE_VERDICTS.CLEAN, reuse: true },
+    });
+    // An unrelated change reaches no cited file, so nothing goes back to Root.
+    expect(
+      Object.values(outcomes["graph-unrelated-module"].perRule).every(
+        ({ reuse }) => reuse,
+      ),
+    ).toBe(true);
+    // Unresolved analyses (dynamic dispatch, unsupported language) send every rule to Root.
+    for (const id of ["graph-dynamic-dispatch", "graph-unsupported-language"]) {
+      expect(
+        Object.values(outcomes[id].perRule).map(({ verdict }) => verdict),
+      ).toEqual(
+        Object.values(outcomes[id].perRule).map(
+          () => CODE_RULE_VERDICTS.UNKNOWN,
+        ),
+      );
+    }
   });
 
   it.each(cases.map((gold) => [gold.id, gold] as const))(

@@ -548,8 +548,8 @@ export function evaluateCase(
     const graph: GraphImpactResult | null = repository.graph
       ? {
           status: repository.graph.status,
-          affectedFiles: [],
-          unresolvedFiles: [],
+          affectedFiles: repository.graph.affectedFiles ?? [],
+          unresolvedFiles: repository.graph.unresolvedFiles ?? [],
           // Production pins no digest while the analysis is PENDING.
           digest:
             repository.graph.status === GRAPH_IMPACT_STATUSES.PENDING
