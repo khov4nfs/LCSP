@@ -1,4 +1,4 @@
-"""Worker-authenticated access to immutable repository snapshot archives."""
+"""Worker-authenticated access to immutable repository snapshot archives and code-impact revision archives."""
 
 from __future__ import annotations
 
@@ -12,6 +12,9 @@ import httpx
 
 DEFAULT_RATE_LIMIT_RETRY_DELAYS_SECONDS = (30.0, 60.0, 120.0)
 MAX_RATE_LIMIT_RETRY_DELAY_SECONDS = 120.0
+# Contract value set (packages/contracts code-impact-graph.ts CODE_IMPACT_ARCHIVE_SIDES).
+CODE_IMPACT_ARCHIVE_SIDES = frozenset({"BASE", "TARGET"})
+_UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
 
 @dataclass(frozen=True)
@@ -20,6 +23,17 @@ class RepositoryArchiveRequest:
 
     snapshot_id: str
     scan_job_id: str
+    correlation_id: str
+
+
+@dataclass(frozen=True)
+class CodeImpactArchiveRequest:
+    """Identify one revision of a code-impact analysis; the API resolves its commit and connection."""
+
+    analysis_id: str
+    owner_id: str
+    side: str
+    commit_sha: str
     correlation_id: str
 
 
@@ -106,70 +120,147 @@ class RepositorySnapshotClient:
         - Performs read-only API requests and invokes the configured retry sleeper when rate limited.
         """
 
-        for retry_index in range(len(self._retry_delays_seconds) + 1):
-            response = httpx.get(
-                f"{self._base_url}/internal/repository-snapshots/{request.snapshot_id}/archive",
-                params={"scanJobId": request.scan_job_id},
+        response = self._get_archive(
+            f"{self._base_url}/internal/repository-snapshots/{request.snapshot_id}/archive",
+            {"scanJobId": request.scan_job_id},
+            request.correlation_id,
+        )
+        download = _validated_download(response)
+        hydration_ticket_id = response.headers.get("x-hydration-ticket-id")
+        if hydration_ticket_id is not None:
+            # Why: The server can fail to finalize after bytes leave its
+            # socket. The worker repairs that state before using them.
+            if hydration_ticket_id != request.scan_job_id:
+                raise RuntimeError("hydration ticket header does not match requested scan job")
+            acknowledgement = httpx.post(
+                f"{self._base_url}/internal/repository-snapshots/{request.snapshot_id}/archive/ack/{hydration_ticket_id}",
                 headers={
                     "X-Worker-Api-Key": self._worker_api_key,
                     "X-Correlation-Id": request.correlation_id,
                 },
+                timeout=30.0,
+            )
+            acknowledgement.raise_for_status()
+        return download
+
+    def download_code_impact_archive(
+        self, request: CodeImpactArchiveRequest
+    ) -> RepositoryArchiveDownload:
+        """Business purpose:
+        Download one revision (BASE or TARGET) of a code-impact analysis, including a target commit that has no
+        repository snapshot, through the analysis-scoped worker endpoint.
+
+        Business rules:
+        - The API resolves the commit and the owner's connection from the analysis row; the worker names the owner,
+          which the API re-checks, and never sends a commit or credential.
+        - The delivered commit header must equal the commit the command named, so a wrong revision is never analysed.
+        - Media type, archive signature, root metadata and rate-limit retries follow the snapshot download exactly.
+
+        Execution flow:
+        1. Request the side's archive with the worker key, owner and correlation identifier (429 retried).
+        2. Validate the archive and its root metadata, then the delivered commit.
+
+        Failure cases:
+        - HTTP failures, exhausted rate limits, invalid archives or metadata, and a commit mismatch raise.
+
+        Side effects:
+        - Performs read-only worker-authenticated API requests; may sleep between rate-limit retries.
+        """
+        if request.side not in CODE_IMPACT_ARCHIVE_SIDES or not _UUID.fullmatch(request.analysis_id):
+            raise ValueError("invalid code impact archive request")
+        response = self._get_archive(
+            f"{self._base_url}/internal/code-impact-analyses/{request.analysis_id}/archive/{request.side}",
+            {"ownerId": request.owner_id},
+            request.correlation_id,
+        )
+        download = _validated_download(response)
+        delivered = response.headers.get("x-commit-sha")
+        if delivered is None or delivered.lower() != request.commit_sha.lower():
+            raise RuntimeError("code impact archive commit does not match the requested revision")
+        return download
+
+    def _get_archive(self, url: str, params: dict[str, str], correlation_id: str) -> httpx.Response:
+        """Business purpose:
+        Fetch one worker-authorized archive response, waiting out provider rate limits within the retry budget.
+
+        Business rules:
+        - Only HTTP 429 is retried, honouring a bounded Retry-After; any other failure status raises immediately.
+
+        Execution flow:
+        1. Request the archive with the worker key and correlation identifier.
+        2. Return a successful response, or sleep and retry a rate-limited one.
+
+        Failure cases:
+        - Non-success statuses and an exhausted retry budget raise httpx errors.
+
+        Side effects:
+        - Read-only API requests; invokes the retry sleeper.
+        """
+        for retry_index in range(len(self._retry_delays_seconds) + 1):
+            response = httpx.get(
+                url,
+                params=params,
+                headers={
+                    "X-Worker-Api-Key": self._worker_api_key,
+                    "X-Correlation-Id": correlation_id,
+                },
                 # The API prepares the archive before it answers, and that grows with the repository.
                 timeout=httpx.Timeout(30.0, read=None),
             )
-
             if response.status_code != HTTPStatus.TOO_MANY_REQUESTS:
                 response.raise_for_status()
-                content_type = response.headers.get("content-type")
-                _validate_archive_response(content_type, response.content)
-                archive_root = response.headers.get("x-repository-archive-root")
-                _validate_archive_root(archive_root)
-                root_status = response.headers.get(
-                    "x-repository-archive-root-status"
-                )
-                tree_manifest = _read_tree_manifest(response.headers)
-                response_commit = response.headers.get("x-commit-sha")
-                if tree_manifest is not None and (
-                    response_commit is None
-                    or response_commit.lower() != tree_manifest.commit_sha
-                ):
-                    raise RuntimeError("snapshot tree manifest commit does not match archive")
-                if root_status is None:
-                    if archive_root is not None:
-                        root_status = "VERIFIED_WRAPPER"
-                    else:
-                        raise RuntimeError("snapshot archive root status is missing")
-                _validate_root_status(root_status, archive_root, tree_manifest)
-                hydration_ticket_id = response.headers.get("x-hydration-ticket-id")
-                if hydration_ticket_id is not None:
-                    # Why: The server can fail to finalize after bytes leave its
-                    # socket. The worker repairs that state before using them.
-                    if hydration_ticket_id != request.scan_job_id:
-                        raise RuntimeError("hydration ticket header does not match requested scan job")
-                    acknowledgement = httpx.post(
-                        f"{self._base_url}/internal/repository-snapshots/{request.snapshot_id}/archive/ack/{hydration_ticket_id}",
-                        headers={
-                            "X-Worker-Api-Key": self._worker_api_key,
-                            "X-Correlation-Id": request.correlation_id,
-                        },
-                        timeout=30.0,
-                    )
-                    acknowledgement.raise_for_status()
-                return RepositoryArchiveDownload(
-                    content=response.content,
-                    content_type=_normalized_archive_content_type(content_type),
-                    archive_root=archive_root,
-                    archive_root_status=root_status,
-                    tree_manifest=tree_manifest,
-                )
-
+                return response
             if retry_index >= len(self._retry_delays_seconds):
                 response.raise_for_status()
-
             fallback_delay = self._retry_delays_seconds[retry_index]
             self._sleeper(_rate_limit_retry_delay(response, fallback_delay))
 
         raise RuntimeError("snapshot rate-limit retry loop exhausted unexpectedly")
+
+
+def _validated_download(response: httpx.Response) -> RepositoryArchiveDownload:
+    """Business purpose:
+    Turn an archive response into bytes the workspace materializer may trust.
+
+    Business rules:
+    - The media type must match the archive signature; root metadata must be explicit and consistent, and an Azure
+      pinned-tree manifest must be bound to the delivered commit.
+
+    Execution flow:
+    1. Validate media type and signature, the root name, the tree manifest and the root status.
+    2. Return the bytes with their metadata.
+
+    Failure cases:
+    - Any contradictory, missing or malformed metadata raises a safe runtime error.
+
+    Side effects:
+    - Pure validation of an already received response.
+    """
+    content_type = response.headers.get("content-type")
+    _validate_archive_response(content_type, response.content)
+    archive_root = response.headers.get("x-repository-archive-root")
+    _validate_archive_root(archive_root)
+    root_status = response.headers.get("x-repository-archive-root-status")
+    tree_manifest = _read_tree_manifest(response.headers)
+    response_commit = response.headers.get("x-commit-sha")
+    if tree_manifest is not None and (
+        response_commit is None
+        or response_commit.lower() != tree_manifest.commit_sha
+    ):
+        raise RuntimeError("snapshot tree manifest commit does not match archive")
+    if root_status is None:
+        if archive_root is not None:
+            root_status = "VERIFIED_WRAPPER"
+        else:
+            raise RuntimeError("snapshot archive root status is missing")
+    _validate_root_status(root_status, archive_root, tree_manifest)
+    return RepositoryArchiveDownload(
+        content=response.content,
+        content_type=_normalized_archive_content_type(content_type),
+        archive_root=archive_root,
+        archive_root_status=root_status,
+        tree_manifest=tree_manifest,
+    )
 
 
 def _rate_limit_retry_delay(response: httpx.Response, fallback_delay: float) -> float:
@@ -369,4 +460,10 @@ def _validate_root_status(
     raise RuntimeError("snapshot archive root status is invalid")
 
 
-__all__ = ["RepositoryArchiveDownload", "RepositoryArchiveRequest", "RepositorySnapshotClient"]
+__all__ = [
+    "CODE_IMPACT_ARCHIVE_SIDES",
+    "CodeImpactArchiveRequest",
+    "RepositoryArchiveDownload",
+    "RepositoryArchiveRequest",
+    "RepositorySnapshotClient",
+]

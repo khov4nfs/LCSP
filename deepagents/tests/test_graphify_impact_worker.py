@@ -18,6 +18,7 @@ from tools.common.capabilities.agent_runtime.invocation import invocation_bounda
 from tools.common.capabilities.platform.api_client import WorkerCallbackError
 from tools.common.capabilities.platform.graphify_impact import ChangedFile, analyze_impact
 from tools.common.capabilities.platform.graphify_runtime import graphify_extract_paths_command
+from tools.common.capabilities.platform.repository_snapshot_client import CodeImpactArchiveRequest
 from tools.common.code_impact.boundary import (
     CODE_IMPACT_GRAPH_COMMAND,
     SIDE_ROOTS,
@@ -54,8 +55,8 @@ def command(**overrides) -> dict:
         "repositoryKey": "repo-1",
         "changeSetDigest": "sha256:" + "d" * 64,
         "sourcePathPrefix": None,
-        "base": {"commitSha": BASE_SHA, "snapshotId": "snap-base", "scanJobId": "scan-base"},
-        "target": {"commitSha": TARGET_SHA, "snapshotId": "snap-target", "scanJobId": "scan-target"},
+        "base": {"commitSha": BASE_SHA},
+        "target": {"commitSha": TARGET_SHA},
         "files": [
             {"path": "app/service.py", "status": "MODIFIED", "oldPath": None, "ranges": [[6, 2]], "oldRanges": [[6, 2]]},
             {"path": "docs/readme.md", "status": "MODIFIED", "oldPath": None, "ranges": [], "oldRanges": []},
@@ -108,6 +109,10 @@ class Harness:
         self.hydrate_error = hydrate_error
         self.coverage = coverage if coverage is not None else {"coverageLimited": False, "skippedEntries": []}
         real = analyzer or analyze_impact
+        # Fake analysis-scoped archive endpoint: records each request and returns a marker per side.
+        self.archives = MagicMock()
+        self.archives.download_code_impact_archive.side_effect = lambda request: f"archive:{request.side}"
+        self.downloaded: list[str] = []
 
         def analyzer_spy(old, new, files, **kwargs):
             self.analyzer_calls.append((old, new, files, kwargs))
@@ -118,6 +123,8 @@ class Harness:
             self.hydrations.append(kwargs)
             if self.hydrate_error:
                 raise self.hydrate_error
+            # The real hydration calls the supplied download exactly once.
+            self.downloaded.append(kwargs["download"]())
             return self.coverage
 
         def factory(thread_id):
@@ -127,6 +134,7 @@ class Harness:
         self.boundary = CodeImpactGraphBoundary(
             SimpleNamespace(), api_client=self.api, sandbox_factory=factory,
             sandbox_disposer=self.disposed.append, hydrate=hydrate, analyzer=analyzer_spy,
+            archive_client=self.archives,
         )
 
     def posted(self) -> tuple[str, dict]:
@@ -144,13 +152,19 @@ def test_handler_hydrates_both_roots_and_posts_the_analysis_of_both_graphs():
 
     summary = harness.boundary.handle(command(), "corr-1")
 
-    # Both snapshots, each into its own directory, through the archive pins of the command; whole repository.
-    assert [(h["repository_root"], h["snapshot_id"], h["scan_job_id"], h["commit_sha"], h["source_path_prefix"])
+    # Both revisions, each into its own directory, through the analysis-scoped archive endpoint; whole repository.
+    assert [(h["repository_root"], h["archive_identity"], h["commit_sha"], h["source_path_prefix"])
             for h in harness.hydrations] == [
-        (SIDE_ROOTS["base"], "snap-base", "scan-base", BASE_SHA, None),
-        (SIDE_ROOTS["target"], "snap-target", "scan-target", TARGET_SHA, None),
+        (SIDE_ROOTS["base"], f"code-impact:{ANALYSIS_ID}:BASE", BASE_SHA, None),
+        (SIDE_ROOTS["target"], f"code-impact:{ANALYSIS_ID}:TARGET", TARGET_SHA, None),
     ]
     assert SIDE_ROOTS["base"] != SIDE_ROOTS["target"]
+    # Each side is requested by analysis, owner and side; the expected commit lets the client verify the delivery.
+    assert [call.args[0] for call in harness.archives.download_code_impact_archive.call_args_list] == [
+        CodeImpactArchiveRequest(ANALYSIS_ID, "owner-1", "BASE", BASE_SHA, "corr-1"),
+        CodeImpactArchiveRequest(ANALYSIS_ID, "owner-1", "TARGET", TARGET_SHA, "corr-1"),
+    ]
+    assert harness.downloaded == ["archive:BASE", "archive:TARGET"]
     # One extraction per side with explicit source and output paths.
     assert len(harness.sandbox.commands) == 2
     assert f" extract {SIDE_ROOTS['base']} --out /workspace/runtime/graphify/impact/base " in harness.sandbox.commands[0]
@@ -276,7 +290,11 @@ def test_read_command_rejects_oversized_and_malformed_change_lists():
     with pytest.raises(InvalidImpactCommand):
         read_command(command(files=[{**file, "ranges": [[1, True]]}]))
     with pytest.raises(InvalidImpactCommand):
-        read_command(command(base={"commitSha": "zz", "snapshotId": "s", "scanJobId": "j"}))
+        read_command(command(base={"commitSha": "zz"}))
+    with pytest.raises(InvalidImpactCommand):
+        read_command(command(target={}))
+    # Snapshot pins are no longer needed: a commit is enough.
+    assert read_command(command()).target.commit_sha == TARGET_SHA
     parsed = read_command(command(files=[{**file, "status": "RENAMED", "oldPath": "b.py", "ranges": [[1, 0]]}]))
     assert parsed.files == (ChangedFile("a.py", "RENAMED", "b.py", ((1, 0),), ()),)
 

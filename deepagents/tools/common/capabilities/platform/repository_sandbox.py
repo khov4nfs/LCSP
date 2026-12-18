@@ -34,6 +34,7 @@ from tools.common.capabilities.platform.config import load_config
 from tools.common.capabilities.platform.docker_sandbox import DockerSandboxManager
 from tools.common.capabilities.platform.logging import get_logger
 from tools.common.capabilities.platform.repository_snapshot_client import (
+    RepositoryArchiveDownload,
     RepositoryArchiveRequest,
     RepositorySnapshotClient,
     RepositoryTreePathManifest,
@@ -1074,33 +1075,37 @@ def hydrate_repository_at(
     backend: object,
     *,
     repository_root: str,
-    snapshot_id: str,
-    scan_job_id: str,
+    archive_identity: str,
+    download: Callable[[], RepositoryArchiveDownload],
     commit_sha: str,
     owner_tag: str,
     source_path_prefix: str | None = None,
     correlation_id: str | None = None,
 ) -> dict[str, Any]:
     """Business purpose:
-    Mount one pinned snapshot into a caller-chosen sandbox directory, for jobs (such as the old/new code-impact graph)
-    that need two revisions of the same repository side by side instead of the assessment layout.
+    Mount one revision into a caller-chosen sandbox directory, for jobs (such as the old/new code-impact graph) that
+    need two revisions of the same repository side by side instead of the assessment layout, including a revision
+    that has no repository snapshot.
 
     Business rules:
-    - Download, archive guards, scope filtering and the reuse rule are exactly those of assessment hydration.
+    - The caller supplies the archive download (for code impact: the analysis-scoped worker endpoint); archive guards,
+      scope filtering and the marker are exactly those of assessment hydration.
+    - `archive_identity` names the revision in the marker (in place of the snapshot and scan-job ids), so a directory is
+      reused only for the very same revision.
     - The directory must be a plain child of the multi-repository root, so the assessment roots and agent state are
       never touched; the marker lives in the directory's own `.lcsp` folder.
     - The returned source coverage tells the caller which in-scope files the guards omitted.
 
     Execution flow:
     1. Validate the directory.
-    2. Hydrate the snapshot into it with its own archive path and marker.
+    2. Hydrate the downloaded archive into it with its own archive path and marker.
     3. Read back the marker's source coverage.
 
     Failure cases:
     - An invalid directory raises ValueError; download, guard and sandbox failures propagate as in assessment hydration.
 
     Side effects:
-    - Downloads the snapshot through the worker archive endpoint and writes the directory, its Git baseline and marker.
+    - Downloads the archive through the supplied callable and writes the directory, its Git baseline and marker.
     """
     name = repository_root.removeprefix(f"{REPOSITORIES_ROOT}/")
     if name == repository_root or not _REPOSITORY_KEY_PATTERN.fullmatch(name):
@@ -1108,8 +1113,9 @@ def hydrate_repository_at(
     marker_path = f"{repository_root}/.lcsp/repository.json"
     _hydrate_one_repository(
         backend,
-        snapshot_id=snapshot_id,
-        scan_job_id=scan_job_id,
+        snapshot_id=archive_identity,
+        scan_job_id=archive_identity,
+        downloader=download,
         commit_sha=commit_sha,
         assessment_id=owner_tag,
         source_path_prefix=source_path_prefix,
@@ -1299,6 +1305,7 @@ def _hydrate_one_repository(
     archive_path: str,
     agent_state: str | None,
     marker_extra: Mapping[str, Any],
+    downloader: Callable[[], RepositoryArchiveDownload] | None = None,
 ) -> None:
     """Business purpose:
     Hydrate one pinned repository into its own sandbox directory, reusing it only when every pin still matches.
@@ -1306,6 +1313,8 @@ def _hydrate_one_repository(
     Business rules:
     - The same rules as single-repository hydration apply to every repository of a set.
     - Only the target directory is ever cleared, never a sibling repository or shared agent state.
+    - A caller-supplied downloader (code-impact revisions without a snapshot) replaces only the archive request; the
+      archive guards, scope filtering and marker are unchanged.
 
     Execution flow:
     1. Compare the cached marker with the requested pins and reuse a matching, covered workspace.
@@ -1339,18 +1348,21 @@ def _hydrate_one_repository(
         if source_path_prefix is not None:
             raise RuntimeError("cached scoped repository lacks source coverage metadata")
 
-    config = load_config()
     _emit_lifecycle(lifecycle, "repository_archive_downloading")
-    archive_download = RepositorySnapshotClient(
-        config.nestjs_api_base_url,
-        config.worker_api_key,
-    ).download_archive_with_metadata(
-        RepositoryArchiveRequest(
-            snapshot_id=snapshot_id,
-            scan_job_id=scan_job_id,
-            correlation_id=correlation_id or scan_job_id,
+    if downloader is not None:
+        archive_download = downloader()
+    else:
+        config = load_config()
+        archive_download = RepositorySnapshotClient(
+            config.nestjs_api_base_url,
+            config.worker_api_key,
+        ).download_archive_with_metadata(
+            RepositoryArchiveRequest(
+                snapshot_id=snapshot_id,
+                scan_job_id=scan_job_id,
+                correlation_id=correlation_id or scan_job_id,
+            )
         )
-    )
     _emit_lifecycle(lifecycle, "repository_archive_downloaded")
     sanitized_archive, source_coverage = _sanitize_archive(
         archive_download.content,

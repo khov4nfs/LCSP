@@ -1,11 +1,14 @@
 """Worker boundary for the Graphify code-impact job of one repository commit range.
 
 The API enqueues ``command.assessment.code-impact-graph.v1`` (contract: packages/contracts/src/assessment-domain/
-code-impact-graph.ts). This boundary hydrates the BASE and the TARGET snapshot side by side in a sandbox dedicated to
-the analysis, extracts one Graphify graph per side with explicit paths (never through the single active graph identity
-of an assessment run), runs the pure ``analyze_impact`` over both graphs and the command's change list, and posts the
-result to ``POST /internal/code-impact-analyses/:analysisId/result``. Any hydration, extraction or analysis failure is
-posted as FAILED (the API stores it as UNRESOLVED) and never raised out of the consumer.
+code-impact-graph.ts). This boundary hydrates the BASE and the TARGET revision side by side in a sandbox dedicated to
+the analysis, downloading each through the analysis-scoped worker endpoint
+``GET /internal/code-impact-analyses/:analysisId/archive/:side?ownerId=`` (the target commit of a reassessment preview
+has no repository snapshot, so the API reads it through the owner's connection recorded on the analysis). It extracts
+one Graphify graph per side with explicit paths (never through the single active graph identity of an assessment run),
+runs the pure ``analyze_impact`` over both graphs and the command's change list, and posts the result to
+``POST /internal/code-impact-analyses/:analysisId/result``. Any hydration, extraction or analysis failure is posted as
+FAILED (the API stores it as UNRESOLVED) and never raised out of the consumer.
 """
 
 from __future__ import annotations
@@ -31,6 +34,10 @@ from tools.common.capabilities.platform.graphify_runtime import (
     graphify_extract_paths_command,
 )
 from tools.common.capabilities.platform.repository_sandbox import REPOSITORIES_ROOT, hydrate_repository_at
+from tools.common.capabilities.platform.repository_snapshot_client import (
+    CodeImpactArchiveRequest,
+    RepositorySnapshotClient,
+)
 
 logger = get_logger(__name__)
 
@@ -51,6 +58,8 @@ MAX_REASON = 1000
 
 BASE, TARGET = "base", "target"
 SIDE_ROOTS = {BASE: f"{REPOSITORIES_ROOT}/impact-base", TARGET: f"{REPOSITORIES_ROOT}/impact-target"}
+# Contract value set CODE_IMPACT_ARCHIVE_SIDES, per local side name.
+ARCHIVE_SIDES = {BASE: "BASE", TARGET: "TARGET"}
 GRAPH_ROOT = "/workspace/runtime/graphify/impact"
 EXTRACTED_MARKER = "LCSP_GRAPHIFY_IMPACT_EXTRACTED"
 STATUS_REJECTED = "REJECTED"
@@ -61,12 +70,10 @@ _MARKER_LINE = re.compile(rf"{EXTRACTED_MARKER} ([0-9a-f]{{64}})")
 
 
 @dataclass(frozen=True)
-class SnapshotPin:
-    """One side of the commit range, readable through the worker archive endpoint."""
+class CommitPin:
+    """One side of the commit range; its archive is read through the analysis-scoped worker endpoint."""
 
     commit_sha: str
-    snapshot_id: str
-    scan_job_id: str
 
 
 @dataclass(frozen=True)
@@ -76,8 +83,8 @@ class ImpactCommand:
     analysis_id: str
     owner_id: str
     repository_key: str
-    base: SnapshotPin
-    target: SnapshotPin
+    base: CommitPin
+    target: CommitPin
     files: tuple[ChangedFile, ...]
 
 
@@ -148,6 +155,7 @@ class CodeImpactGraphBoundary(AgentBoundaryBase):
         sandbox_disposer: Callable[[str], None] = _erase_sandbox,
         hydrate: Callable[..., Mapping[str, Any]] = hydrate_repository_at,
         analyzer: Callable[..., dict[str, Any]] = analyze_impact,
+        archive_client: RepositorySnapshotClient | None = None,
     ) -> None:
         super().__init__(config, rbac_client)
         self._api = api_client or WorkerApiClient(config.nestjs_api_base_url, config.worker_api_key)
@@ -155,6 +163,24 @@ class CodeImpactGraphBoundary(AgentBoundaryBase):
         self._sandbox_disposer = sandbox_disposer
         self._hydrate = hydrate
         self._analyzer = analyzer
+        self._archive_client = archive_client
+
+    def _archives(self) -> RepositorySnapshotClient:
+        """Business purpose: Reach the worker archive endpoints with the platform's worker credentials.
+
+        Business rules:
+        - Built once on first use from the API base URL and worker key; the key is never logged.
+        Execution flow:
+        1. Return the injected or cached client, creating it from configuration when absent.
+        Failure cases:
+        - Missing configuration raises AttributeError (reported as HYDRATION_FAILED by the caller).
+        Side effects:
+        - None beyond constructing the client.
+        """
+        if self._archive_client is None:
+            self._archive_client = RepositorySnapshotClient(self._config.nestjs_api_base_url,
+                                                            self._config.worker_api_key)
+        return self._archive_client
 
     def handle(self, message: dict[str, Any], correlationId: str) -> dict[str, Any]:
         """Business purpose: Tell the API which files one code change can affect, so a reassessment can reuse the
@@ -162,7 +188,7 @@ class CodeImpactGraphBoundary(AgentBoundaryBase):
 
         Business rules:
         - The analysis runs in a sandbox of its own (never an assessment's) and both revisions are hydrated through the
-          worker archive endpoint into separate directories; the sandbox is erased afterwards.
+          analysis-scoped worker archive endpoint into separate directories; the sandbox is erased afterwards.
         - Graphify is a candidate-impact source that can only widen impact: a hydration failure, an omitted source file,
           a failed extraction or analysis is posted as FAILED, which the API stores as UNRESOLVED.
         - Such failures are never raised; only an API that cannot be reached is retried by the broker, and an API that
@@ -177,7 +203,7 @@ class CodeImpactGraphBoundary(AgentBoundaryBase):
         - RetryableAgentBoundaryError when the API is unavailable after the client's own retries.
 
         Side effects:
-        - Downloads two snapshots into a dedicated Docker sandbox, runs offline Graphify there, erases the sandbox and
+        - Downloads two revision archives into a dedicated Docker sandbox, runs offline Graphify there, erases the sandbox and
           writes one result to the API; no LLM call.
         """
         try:
@@ -241,19 +267,27 @@ class CodeImpactGraphBoundary(AgentBoundaryBase):
         Business rules:
         - The whole repository is hydrated (no source prefix) so call paths through code outside an assessment's
           scope are still visible; a guard that omitted any code file makes the graph unprovable.
+        - The archive is requested for the analysis and side only (the API takes the commit from its own row and
+          re-checks the owner); the delivered commit must be the command's commit for that side.
         Execution flow:
-        1. Hydrate the side's snapshot into its own directory and check the omitted files.
+        1. Hydrate the side's revision into its own directory and check the omitted files.
         2. Extract the graph to the side's own output directory and read it back.
         Failure cases:
         - Raises _StageFailure with HYDRATION_FAILED, SOURCE_COVERAGE_LIMITED or GRAPH_EXTRACTION_FAILED.
         Side effects:
-        - Downloads one snapshot and writes sandbox files.
+        - Downloads one revision archive and writes sandbox files.
         """
         pin = command.base if side == BASE else command.target
         root = SIDE_ROOTS[side]
         try:
+            request = CodeImpactArchiveRequest(
+                analysis_id=command.analysis_id, owner_id=command.owner_id, side=ARCHIVE_SIDES[side],
+                commit_sha=pin.commit_sha, correlation_id=correlation_id or command.analysis_id,
+            )
             coverage = self._hydrate(
-                backend, repository_root=root, snapshot_id=pin.snapshot_id, scan_job_id=pin.scan_job_id,
+                backend, repository_root=root,
+                archive_identity=f"code-impact:{command.analysis_id}:{ARCHIVE_SIDES[side]}",
+                download=partial(self._archives().download_code_impact_archive, request),
                 commit_sha=pin.commit_sha, owner_tag=command.analysis_id, source_path_prefix=None,
                 correlation_id=correlation_id,
             )
@@ -322,8 +356,9 @@ def read_command(message: Mapping[str, Any]) -> ImpactCommand:
     """Business purpose: Accept only commands whose identity, pins and change list the analysis can rely on.
 
     Business rules:
-    - The analysis id is a UUID, the owner and repository key are non-empty, both pins carry a commit and the
-      snapshot/scan-job pair the archive endpoint requires, and the change list has at most 300 well-formed files.
+    - The analysis id is a UUID, the owner and repository key are non-empty, both pins carry a full commit SHA (the
+      archive endpoint resolves the revision from the analysis, so no snapshot is needed), and the change list has at
+      most 300 well-formed files.
     - Envelope fields added by the outbox (schemaVersion, correlationId, actor...) are ignored.
     Execution flow:
     1. Read and check the identity, then each pin, then each file.
@@ -348,11 +383,10 @@ def read_command(message: Mapping[str, Any]) -> ImpactCommand:
         raw = message.get(side)
         if not isinstance(raw, Mapping):
             raise reject(f"missing {side} pin")
-        commit, snapshot, scan = raw.get("commitSha"), raw.get("snapshotId"), raw.get("scanJobId")
-        if not (isinstance(commit, str) and _COMMIT.fullmatch(commit)
-                and all(isinstance(v, str) and 0 < len(v) <= 200 for v in (snapshot, scan))):
+        commit = raw.get("commitSha")
+        if not (isinstance(commit, str) and _COMMIT.fullmatch(commit)):
             raise reject(f"invalid {side} pin")
-        pins[side] = SnapshotPin(commit, snapshot, scan)  # type: ignore[arg-type]
+        pins[side] = CommitPin(commit)
     raw_files = message.get("files")
     if not isinstance(raw_files, list) or len(raw_files) > MAX_FILES:
         raise reject("missing or oversized change list")

@@ -87,6 +87,39 @@ def test_cached_source_with_conflicting_pins_is_rejected_before_download(monkeyp
         sandbox.hydrate_repository(backend, snapshot_id="snapshot", scan_job_id="job", commit_sha="a" * 40, assessment_id="assessment")
 
 
+def test_hydrate_at_uses_the_supplied_download_and_never_the_snapshot_endpoint(monkeypatch):
+    # Code-impact revisions have no snapshot: the caller's download replaces only the archive request.
+    files: dict[str, str] = {}
+    uploads: list[str] = []
+    monkeypatch.setattr(sandbox, "load_config", lambda: pytest.fail("no snapshot endpoint configuration may be read"))
+    monkeypatch.setattr(sandbox, "RepositorySnapshotClient", lambda *_: pytest.fail("no snapshot download"))
+    backend = SimpleNamespace(
+        read=lambda path, **_kwargs: SimpleNamespace(error=None, file_data={"content": files[path]})
+        if path in files else SimpleNamespace(error="missing", file_data=None),
+        write=lambda path, body: files.__setitem__(path, body) or SimpleNamespace(error=None),
+        upload_files=lambda items: uploads.extend(path for path, _ in items) or [SimpleNamespace(error=None)],
+        execute=lambda *_args, **_kwargs: SimpleNamespace(exit_code=0, output=""),
+    )
+    downloads = []
+
+    def download():
+        downloads.append(1)
+        return SimpleNamespace(content=archive(), archive_root=None, tree_manifest=None)
+
+    root = f"{sandbox.REPOSITORIES_ROOT}/impact-target"
+    coverage = sandbox.hydrate_repository_at(
+        backend, repository_root=root, archive_identity="code-impact:a:TARGET", download=download,
+        commit_sha="c" * 40, owner_tag="analysis-1",
+    )
+
+    assert downloads == [1]
+    assert uploads == ["/tmp/lcsp-repository-impact-target.tar.gz"]
+    marker = json.loads(files[f"{root}/.lcsp/repository.json"])
+    assert marker["snapshotId"] == marker["scanJobId"] == "code-impact:a:TARGET"
+    assert marker["commitSha"] == "c" * 40 and marker["repositoryRoot"] == root
+    assert coverage["includedFiles"] == 2 and coverage["coverageLimited"] is False
+
+
 def source_archive(entries, links=()):
     output = io.BytesIO()
     with tarfile.open(fileobj=output, mode="w:gz") as handle:
