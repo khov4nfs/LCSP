@@ -1154,3 +1154,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Most V2 rules provided source search hints but no shared way to distinguish evidence boundaries or state both possible decision effects.
 - **Resolution & Invariant**: Keep each rule and its parent legal source pinned. Separate repository evidence, legal basis and effective external facts. The reviewed rule opts into one validated anchor and two distinct decision consequences. Single and batch tools apply the same gate before persistence.
 - **Verification**: Verified all 194 rule IDs across 17 dry-run schemas, unchanged legal parents and excluded rows, and 324 focused runtime tests.
+
+### [2026-12-19] [ASSESSMENT/HITL-ADMISSION] Serialize question creation at the write boundary
+- **Context / Symptom**: Root middleware rejected batch questions, but two separate calls to the runtime API still created two OPEN requests for the same assessment.
+- **Root Cause**: The shared registration transaction locked the case without checking pending questions before inserting a new row.
+- **Resolution & Invariant**: Check OPEN requests while holding the same case lock as answer processing. The single-request path can still share an existing request. The batch route only replays existing receipts.
+- **Verification**: The API reproducer first returned success for a second question. It now returns conflict until resolution; historical batch replay returns the same request identities without writes.

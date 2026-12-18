@@ -68,15 +68,16 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
   ) {}
 
   /**
-   * Business purpose: Ask multiple material factual questions atomically with a single batch registration and transition.
+   * Business purpose: Register a single material factual question or replay previously registered requests.
    *
    * Business rules:
    * - Every declared dependency in each batch request must belong to the active audit's authorized rule scope.
    * - All batch requests must target the exact pinned case revision; revision mismatch rejects the entire batch.
    * - Each request is verified for anchor validity (criterion or condition), customer-safe text, and control type consistency.
-   * - Typed FactNeeds deduplicate wording/locales, including duplicates inside one batch, but never merge different tenant, assessment, subject, deployment, scope, timeframe or value schemas.
+   * - Typed FactNeeds deduplicate wording/locales but never merge different tenant, assessment, subject, deployment, scope, timeframe or value schemas.
    * - Every investigated discovery range must bind to an integrity-valid immutable discovery record at current repository pins.
    * - If any request is an open blocker and the assessment is currently ACTIVE, transition to WAITING_FOR_HUMAN occurs once.
+   * - Only the single-request command may register a new question, and only if the case has no OPEN question.
    * - Replayed requests with matching idempotency return identical request identities without duplicate creation.
    *
    * Execution flow:
@@ -88,6 +89,7 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
    * 6. Return the array of open request results.
    *
    * Failure cases:
+   * - A new batch registration or a second open question returns a conflict without committing changes.
    * - Stale case revisions, unauthorized dependencies, invented discovery provenance, unsafe wording, or conflicting idempotency keys reject the batch atomically.
    *
    * Side effects:
@@ -95,6 +97,7 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
    */
   async execute(
     input: OpenHumanRequestsBatchCommand,
+    fromSingleRequest = false,
   ): Promise<OpenAssessmentHumanRequestsBatchResult> {
     const requests = input.batch.requests;
     return this.prisma.$transaction(async (tx) => {
@@ -410,32 +413,15 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
       }
 
       // Phase 2: Persistence and state mutation
-      const createdRequestIdsByFactNeed = new Map<string, string>();
-      for (const item of validatedItems) {
-        const { request, dependencies, requestDigest, coverageRows, factNeed } =
-          item;
-        let source = item.source;
-        let sourceRequestId = item.sourceRequestId;
-        const createdRequestId = factNeed
-          ? createdRequestIdsByFactNeed.get(factNeed.factNeedId)
-          : null;
-        if (!source && createdRequestId) {
-          sourceRequestId = createdRequestId;
-          source = await tx.assessmentHumanRequest.findFirst({
-            where: {
-              assessmentId: input.assessmentId,
-              requestId: createdRequestId,
-            },
-            include: { dependencies: true },
-          });
-          if (!source) {
-            throw invalid(
-              ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,
-              input.correlationId,
-            );
-          }
-        }
-
+      for (const {
+        request,
+        dependencies,
+        requestDigest,
+        coverageRows,
+        factNeed,
+        source,
+        sourceRequestId,
+      } of validatedItems) {
         const receipt = await tx.assessmentHumanRequestRegistration.findUnique({
           where: {
             assessmentId_idempotencyKey: {
@@ -484,6 +470,28 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
             ...(replay.factNeedId ? { factNeedId: replay.factNeedId } : {}),
           });
           continue;
+        }
+
+        // The batch endpoint can replay receipts but cannot register new work.
+        // Check for an OPEN question under the same case lock used by answers and
+        // competing opens. Exact replay and validated source sharing create no second question.
+        if (
+          !fromSingleRequest ||
+          requests.length !== 1 ||
+          (!source &&
+            (await tx.assessmentHumanRequest.findFirst({
+              where: {
+                assessmentId: input.assessmentId,
+                status: HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN,
+              },
+              select: { requestId: true },
+            })))
+        ) {
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,
+            input.correlationId,
+            { status: HttpStatus.CONFLICT },
+          );
         }
 
         const previousDependencies = source
@@ -581,12 +589,7 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
               requestDigest,
             },
           });
-          if (!source && waiting) {
-            newlyOpenedRequestIds.push(requestId);
-          }
-          if (factNeed) {
-            createdRequestIdsByFactNeed.set(factNeed.factNeedId, requestId);
-          }
+          newlyOpenedRequestIds.push(requestId);
         }
         if (source && factNeed && source.factNeedId === null) {
           await tx.assessmentHumanRequest.update({
