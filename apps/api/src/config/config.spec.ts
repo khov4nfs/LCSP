@@ -353,7 +353,10 @@ describe("configValidationSchema", () => {
     const previous = process.env;
     try {
       process.env = { ...VALID_ENV };
+      // Keep the complete monitoring defaults in sync with the validated runtime configuration.
       expect(config().complianceMonitoring).toEqual({
+        legalSweepIntervalMs: 3_600_000,
+        webhookRateLimit: 60,
         enabled: false,
         pollIntervalMs: 900_000,
         settleMs: 600_000,
@@ -367,8 +370,13 @@ describe("configValidationSchema", () => {
         COMPLIANCE_MONITORING_SETTLE_MS: "120000",
         COMPLIANCE_MONITORING_BATCH_SIZE: "5",
         COMPLIANCE_MONITORING_FAILURE_THRESHOLD: "3",
+        COMPLIANCE_MONITORING_LEGAL_SWEEP_INTERVAL_MS: "7200000",
+        COMPLIANCE_MONITORING_WEBHOOK_RATE_LIMIT: "120",
       };
+      // Explicit values must reach the same runtime fields instead of silently using defaults.
       expect(config().complianceMonitoring).toEqual({
+        legalSweepIntervalMs: 7_200_000,
+        webhookRateLimit: 120,
         enabled: true,
         pollIntervalMs: 60_000,
         settleMs: 120_000,
@@ -566,6 +574,9 @@ describe("config()", () => {
           "https://payments.test/qr?amount={amountVnd}&content={paymentCode}",
       },
       complianceMonitoring: {
+        // The whole-config contract includes the legal sweep and webhook limits.
+        legalSweepIntervalMs: 3_600_000,
+        webhookRateLimit: 60,
         enabled: false,
         pollIntervalMs: 900_000,
         settleMs: 600_000,
