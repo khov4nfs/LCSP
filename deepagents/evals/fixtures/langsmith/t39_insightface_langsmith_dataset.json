@@ -117,7 +117,28 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/README.md",
+              "README.md",
+              "python-package/docs/commercial_evaluation.md"
+            ],
+            [
+              "python-package/insightface/app/face_analysis.py",
+              "python-package/setup.py",
+              "python-package/pyproject.toml"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/README.md",
+            "python-package/insightface/app/face_analysis.py",
+            "README.md",
+            "python-package/docs/commercial_evaluation.md",
+            "python-package/setup.py",
+            "python-package/pyproject.toml",
+            "python-package/insightface/model_zoo/inswapper.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -296,7 +317,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/README.md",
+              "README.md"
+            ],
+            [
+              "python-package/insightface/app/face_analysis.py",
+              "python-package/insightface/app/common.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/README.md",
+            "python-package/insightface/app/face_analysis.py",
+            "README.md",
+            "python-package/insightface/app/common.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -482,7 +519,25 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/insightface/addons/liveness.py",
+              "python-package/docs/liveness.md"
+            ],
+            [
+              "python-package/insightface/app/face_analysis.py",
+              "python-package/insightface/addons/catalog.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/insightface/addons/liveness.py",
+            "python-package/insightface/app/face_analysis.py",
+            "python-package/docs/liveness.md",
+            "python-package/insightface/addons/catalog.py",
+            "README.md",
+            "python-package/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -655,7 +710,25 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/insightface/app/common.py",
+              "python-package/insightface/app/face_analysis.py"
+            ],
+            [
+              "python-package/insightface/app/person_analysis.py",
+              "python-package/docs/person_analysis.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/insightface/app/common.py",
+            "python-package/insightface/app/person_analysis.py",
+            "python-package/insightface/app/face_analysis.py",
+            "python-package/docs/person_analysis.md",
+            "README.md",
+            "python-package/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -830,7 +903,24 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/insightface/model_zoo/inswapper.py"
+            ],
+            [
+              "python-package/README.md",
+              "README.md",
+              "model_zoo/README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/insightface/model_zoo/inswapper.py",
+            "python-package/README.md",
+            "README.md",
+            "model_zoo/README.md",
+            "python-package/docs/model_zoo.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1002,7 +1092,24 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/insightface/app/face_analysis.py"
+            ],
+            [
+              "python-package/insightface/app/common.py",
+              "python-package/insightface/app/person_analysis.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/insightface/app/face_analysis.py",
+            "python-package/insightface/app/common.py",
+            "python-package/insightface/app/person_analysis.py",
+            "python-package/insightface/addons/liveness.py",
+            "README.md",
+            "python-package/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1173,7 +1280,19 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/README.md",
+              "README.md",
+              "python-package/insightface/app/face_analysis.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/README.md",
+            "README.md",
+            "python-package/insightface/app/face_analysis.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1344,7 +1463,19 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/README.md",
+              "README.md",
+              "python-package/insightface/app/face_analysis.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/README.md",
+            "README.md",
+            "python-package/insightface/app/face_analysis.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1517,7 +1648,25 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/README.md",
+              "README.md"
+            ],
+            [
+              "python-package/insightface/app/face_analysis.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/README.md",
+            "python-package/insightface/app/face_analysis.py",
+            "README.md",
+            "python-package/docs/liveness.md",
+            "python-package/docs/commercial_evaluation.md",
+            ".github/workflows/manual-python-package-ci.yml",
+            "python-package/setup.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1696,7 +1845,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/insightface/app/face_analysis.py"
+            ],
+            [
+              "python-package/README.md",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/insightface/app/face_analysis.py",
+            "python-package/README.md",
+            "README.md",
+            "python-package/insightface/app/common.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1998,7 +2162,31 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/README.md",
+              "README.md",
+              "python-package/setup.py"
+            ],
+            [
+              "python-package/insightface/model_zoo/inswapper.py"
+            ],
+            [
+              "python-package/insightface/app/face_analysis.py",
+              "python-package/insightface/addons/liveness.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/README.md",
+            "python-package/insightface/model_zoo/inswapper.py",
+            "python-package/insightface/app/face_analysis.py",
+            "README.md",
+            "python-package/setup.py",
+            "python-package/docs/commercial_evaluation.md",
+            "python-package/insightface/addons/liveness.py",
+            "python-package/pyproject.toml"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2235,7 +2423,24 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "python-package/insightface/app/face_analysis.py"
+            ],
+            [
+              "python-package/insightface/addons/liveness.py",
+              "python-package/docs/liveness.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "python-package/insightface/app/face_analysis.py",
+            "python-package/insightface/addons/liveness.py",
+            "python-package/docs/liveness.md",
+            "python-package/insightface/addons/catalog.py",
+            "README.md",
+            "python-package/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {

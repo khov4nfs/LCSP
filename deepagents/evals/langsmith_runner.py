@@ -25,8 +25,10 @@ Invariants:
 from __future__ import annotations
 
 import argparse
+import ast
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -44,6 +46,52 @@ DEEPAGENTS_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = DEEPAGENTS_ROOT.parent
 if str(DEEPAGENTS_ROOT) not in sys.path:
     sys.path.insert(0, str(DEEPAGENTS_ROOT))
+
+# Why: model_policy sets max_retries=0 so production billing/governance owns retries at the
+# workflow boundary, which leaves long unmetered LIVE eval trials vulnerable to transient HTTP drops.
+# How: Evaluate LIVE trials with a minimum retry floor while leaving production model_routes untouched.
+DEFAULT_EVAL_LIVE_MAX_RETRIES = 4
+_LOCAL_GRAPH_CACHE_LOCK = threading.RLock()
+_LOCAL_GRAPH_CACHE: dict[Path, Any] = {}
+_LOCAL_GRAPH_BY_STAMP: dict[str, Any] = {}
+_LOCAL_GRAPH_HOOK_DEPTH = 0
+_LOCAL_GRAPH_ORIG_QUERY: Any = None
+_LOCAL_GRAPH_ORIG_TRACE: Any = None
+
+_LOCAL_GRAPH_SKIP_DIRS = frozenset({
+    ".git",
+    ".lcsp",
+    ".venv",
+    "venv",
+    "node_modules",
+    "__pycache__",
+    ".next",
+    "dist",
+    "build",
+    "coverage",
+    ".pytest_cache",
+})
+_LOCAL_SYMBOL_PATTERN = re.compile(
+    r"^(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(|"
+    r"^class\s+([A-Za-z_][A-Za-z0-9_]*)\b|"
+    r"^\s*export\s+(?:async\s+)?(?:function|class|const|interface|type)\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+    re.MULTILINE,
+)
+_ROOT_ARCHITECTURAL_NAMES = (
+    "README.md",
+    "SECURITY.md",
+    "LICENSE",
+    "AUTHORS",
+    "CONTRIBUTING.md",
+    "Makefile",
+    "package.json",
+    "pnpm-workspace.yaml",
+    "pyproject.toml",
+    "api/pyproject.toml",
+    "web/package.json",
+    "docker/docker-compose.yaml",
+    "docker/docker-compose-template.yaml",
+)
 
 
 class LangSmithRunnerConfig(BaseModel):
@@ -408,26 +456,34 @@ def _build_neutral_runtime_case(
     return BenchmarkCase.model_validate(payload)
 
 
-def extract_retrieved_artifacts(trace_payloads: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+def extract_retrieved_artifacts(
+    trace_payloads: Sequence[Mapping[str, Any]],
+    *,
+    repo_root: Path | None = None,
+) -> dict[str, Any]:
     """Business purpose: Extract retrieved repository files, legal references, decisions, HITL questions, and rationales from stage traces.
 
     Business rules:
-    - Collects file paths from ``read_file``, ``cite_repository_source``, ``grep`` (when a file path
+    - Collects file paths from successful ``read_file``, ``cite_repository_source``, ``grep`` (when a file path
       is targeted), and accepted ``evidenceRecords`` while ignoring internal ``.lcsp/`` scratch files.
+    - Excludes failed tool calls (``status == "error"``) and, when ``repo_root`` is supplied, excludes
+      directories/missing paths and canonicalizes case-insensitive filesystem typos to the real on-disk path.
     - Separates rules receiving an ``APPLICABLE_*`` decision or open HITL request as
       ``selected_rule_ids`` so multi-rule precision can be graded accurately.
 
     Execution flow:
-    1. Walk each stage trace's ``toolCalls`` and ``observedOutput``.
-    2. Normalize file paths and collect legal citations, decisions, HITL questions, and rationales.
-    3. Return deduplicated sorted lists and merged evidence records.
+    1. Walk each stage trace's ``toolCalls`` (skipping errored calls) and ``observedOutput``.
+    2. Normalize file paths, verify real files under ``repo_root`` when provided, and collect legal citations,
+       decisions, HITL questions, and rationales.
+    3. Return deduplicated lists and merged evidence records.
 
     Failure cases:
     - Missing or partial trace keys degrade gracefully to empty lists.
 
     Side effects:
-    - Pure in-memory trace projection.
+    - Read-only filesystem path verification when ``repo_root`` is provided; otherwise pure trace projection.
     """
+    resolved_root = repo_root.resolve() if repo_root is not None and repo_root.is_dir() else None
     retrieved_files: list[str] = []
     seen_files: set[str] = set()
     retrieved_legal_refs: list[str] = []
@@ -445,17 +501,20 @@ def extract_retrieved_artifacts(trace_payloads: Sequence[Mapping[str, Any]]) -> 
     final_report: Any = None
 
     def _add_file(raw: Any) -> None:
-        """Business purpose: Record one unique repository file path while excluding internal LCSP metadata.
+        """Business purpose: Record one unique repository file path while excluding internal LCSP metadata and invalid targets.
 
         Business rules:
-        - Normalizes path separators and skips blank paths or '.lcsp/' scratch entries.
+        - Normalizes path separators and skips blank paths or ``.lcsp/`` scratch entries.
+        - When ``resolved_root`` is present, keeps only existing regular files inside ``resolved_root``
+          using their exact on-disk casing so directories, typos, and missing paths never pollute ``repo_precision``.
 
         Execution flow:
         1. Validate string input and normalize via ``normalize_repo_path``.
-        2. Append to ``retrieved_files`` when unseen.
+        2. Verify ``is_file()`` and canonical relative path under ``resolved_root`` when available.
+        3. Append to ``retrieved_files`` when unseen.
 
         Failure cases:
-        - Non-string or blank paths are ignored cleanly.
+        - Non-string, blank, escaping, non-existent, or directory paths are ignored cleanly.
 
         Side effects:
         - Mutates local ``seen_files`` and ``retrieved_files`` collections.
@@ -465,13 +524,27 @@ def extract_retrieved_artifacts(trace_payloads: Sequence[Mapping[str, Any]]) -> 
         norm = normalize_repo_path(raw)
         if not norm or norm.startswith(".lcsp/"):
             return
-        # Exclude directory-only glob/grep roots when a specific file extension or path segment is absent
+        # Why: Agent directory reads (e.g. read_file('/web/app/components/workflow/run')) or case typos
+        # on case-insensitive Windows NTFS previously inflated retrieved_files and skewed repo_precision.
+        # How: Resolve strict against resolved_root, verify is_file() and root containment, and canonicalize.
+        if resolved_root is not None:
+            try:
+                candidate = (resolved_root / norm).resolve(strict=True)
+            except OSError:
+                return
+            if not candidate.is_relative_to(resolved_root) or not candidate.is_file():
+                return
+            norm = candidate.relative_to(resolved_root).as_posix()
+            if norm.startswith(".lcsp/"):
+                return
         if norm not in seen_files:
             seen_files.add(norm)
             retrieved_files.append(norm)
 
     for trace in trace_payloads:
         for tc in trace.get("toolCalls") or []:
+            if str(tc.get("status") or "").lower() == "error":
+                continue
             tool = str(tc.get("tool") or "")
             args = tc.get("args") or {}
             if not isinstance(args, Mapping):
@@ -616,6 +689,7 @@ def _create_zero_copy_telemetry_callback() -> Any:
             self.input_tokens = 0
             self.output_tokens = 0
             self.completed_calls = 0
+            self._tool_index_by_run_id: dict[str, int] = {}
 
         def on_llm_end(self, response: Any, **kwargs: Any) -> None:  # noqa: ARG002
             """Business purpose: Accumulate token counts and CoT-sanitized assistant text summaries from model completions.
@@ -669,31 +743,661 @@ def _create_zero_copy_telemetry_callback() -> Any:
                             "summary": " ".join(visible_parts)[:320],
                         })
 
-        def on_tool_start(self, serialized: Any, input_str: str, **kwargs: Any) -> None:  # noqa: ARG002
+        def on_tool_start(self, serialized: Any, input_str: str, *, run_id: Any = None, **kwargs: Any) -> None:  # noqa: ARG002
             """Business purpose: Record allowlisted tool invocations for retrieval precision/recall scoring.
 
             Business rules:
             - Sanitizes and projects raw tool input strings through ``_project_tool_call_event``.
+            - Tracks ``run_id`` -> index so ``on_tool_end`` / ``on_tool_error`` can mark failed calls.
 
             Execution flow:
             1. Extract tool name from ``serialized``.
-            2. Append projected tool name and args dictionary to ``self.tools``.
+            2. Append projected tool name, args dictionary, and initial ``status='ok'`` to ``self.tools``.
+            3. Store index keyed by ``run_id`` for outcome correlation.
 
             Failure cases:
             - Missing tool names or unparseable inputs still yield safe bounded entries.
 
             Side effects:
-            - Appends one projected dictionary to ``self.tools``.
+            - Appends one projected dictionary to ``self.tools`` and updates ``_tool_index_by_run_id``.
             """
             tool_name = (serialized or {}).get("name")
             projected, _ = _project_tool_call_event(tool_name, str(input_str))
+            idx = len(self.tools)
             self.tools.append({
                 "tool": tool_name,
                 "args": projected["args"],
-                "stepIndex": len(self.tools),
+                "stepIndex": idx,
+                "status": "ok",
             })
+            if run_id is not None:
+                self._tool_index_by_run_id[str(run_id)] = idx
+
+        def on_tool_end(self, output: Any, *, run_id: Any = None, **kwargs: Any) -> None:  # noqa: ARG002
+            """Business purpose: Mark completed tool calls as ``error`` when tool output indicates a read/path failure.
+
+            Business rules:
+            - Flags ``ToolMessage(status='error')`` or standard file/directory error prefixes without
+              persisting raw file output contents.
+
+            Execution flow:
+            1. Look up recorded tool entry by ``run_id``.
+            2. Inspect returned message status and error text prefix; update ``status='error'`` on failure.
+
+            Failure cases:
+            - Missing ``run_id`` correlation or unreadable output objects skip status updates cleanly without raising.
+
+            Side effects:
+            - Mutates ``status`` on the matching ``self.tools`` entry.
+            """
+            if run_id is None:
+                return
+            idx = self._tool_index_by_run_id.pop(str(run_id), None)
+            if idx is None or not (0 <= idx < len(self.tools)):
+                return
+            msg_status = str(getattr(output, "status", "") or "").lower()
+            raw_text = str(getattr(output, "content", output) or "")[:240]
+            lowered = raw_text.lower()
+            if msg_status == "error" or lowered.startswith("error") or "is a directory" in lowered or "not found" in lowered:
+                self.tools[idx]["status"] = "error"
+
+        def on_tool_error(self, error: BaseException, *, run_id: Any = None, **kwargs: Any) -> None:  # noqa: ARG002
+            """Business purpose: Mark raised tool exceptions as ``error`` so failed reads never count as retrieved evidence.
+
+            Business rules:
+            - Any uncaught tool exception sets ``status='error'`` on the matching tool entry.
+
+            Execution flow:
+            1. Pop ``run_id`` index and mark entry ``status='error'``.
+
+            Failure cases:
+            - Missing ``run_id`` is ignored cleanly.
+
+            Side effects:
+            - Mutates ``status`` on the matching ``self.tools`` entry.
+            """
+            if run_id is None:
+                return
+            idx = self._tool_index_by_run_id.pop(str(run_id), None)
+            if idx is not None and 0 <= idx < len(self.tools):
+                self.tools[idx]["status"] = "error"
 
     return _ZeroCopyTelemetryCallback()
+
+
+def _tokenize_graph_terms(text: str) -> list[str]:
+    """Business purpose: Break natural-language or camel/snake-case graph queries into normalized lookup stems.
+
+    Business rules:
+    - Splits whitespace, punctuation, path separators, and camelCase transitions into lowercase tokens.
+    - Discards generic filler tokens shorter than 2 characters so matches focus on real symbol/path terms.
+
+    Execution flow:
+    1. Insert boundaries before camelCase capitals and split non-alphanumeric delimiters.
+    2. Deduplicate lowercase tokens while preserving query order.
+
+    Failure cases:
+    - Empty or punctuation-only strings return an empty token list.
+
+    Side effects:
+    - Pure string tokenization; reads no files or network state.
+    """
+    expanded = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
+    raw_tokens = re.split(r"[^A-Za-z0-9]+", expanded.lower())
+    generic = {"the", "and", "for", "with", "repository", "architecture", "all", "code", "file", "files", "path", "paths"}
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for tok in raw_tokens:
+        if len(tok) < 2 or tok in generic:
+            continue
+        if tok not in seen:
+            seen.add(tok)
+            ordered.append(tok)
+    return ordered
+
+
+def _path_priority_bonus(rel_path: str) -> int:
+    """Business purpose: Slightly prefer primary implementation paths over test fixtures or lockfiles on equal term scores.
+
+    Business rules:
+    - Implementation paths (``api/core/``, ``api/services/``, ``api/controllers/``, ``web/service/``, ``web/app/``)
+      receive a positive tie-breaker while test suites and localization catalogs receive a slight penalty.
+
+    Execution flow:
+    1. Inspect POSIX prefix and directory segments of ``rel_path``.
+    2. Return signed tie-breaker weight.
+
+    Failure cases:
+    - Unrecognized paths return ``0``.
+
+    Side effects:
+    - Pure integer weighting.
+    """
+    lowered = rel_path.lower()
+    if any(seg in lowered for seg in ("/tests/", "/test_", "/fixtures/", "/migrations/", "/i18n/", "/locales/")):
+        return -2
+    if lowered.startswith(("api/core/", "api/services/", "api/controllers/", "api/extensions/", "api/configs/")):
+        return 2
+    if lowered.startswith(("web/service/", "web/app/")):
+        return 1
+    return 0
+
+
+class _LocalStaticGraphIndex:
+    """Thread-safe pure-Python static repository architecture and symbol index for local eval trials."""
+
+    def __init__(self, repo_root: Path) -> None:
+        """Business purpose: Build an in-memory static file, directory, and symbol catalog for ``repo_root``.
+
+        Business rules:
+        - Skips VCS, build, virtualenv, and cache directories and reads regular files read-only up to 512 KiB.
+        - Extracts function, class, and exported symbol names with 1-based line numbers for fast graph lookup.
+
+        Execution flow:
+        1. Walk ``repo_root`` once to gather relative paths, top-level directory counts, and root manifests.
+        2. Scan supported source files for symbol declarations and build inverted token lookup metadata.
+
+        Failure cases:
+        - Unreadable or non-UTF-8 files are skipped gracefully without breaking index construction.
+
+        Side effects:
+        - Read-only filesystem scan; creates no files inside the repository.
+        """
+        self.repo_root = repo_root.resolve()
+        self.files: list[str] = []
+        self.top_dir_counts: dict[str, int] = defaultdict(int)
+        self.sub_dir_examples: dict[str, list[str]] = defaultdict(list)
+        self.file_symbols: dict[str, list[tuple[int, str]]] = {}
+        self.root_manifests: list[str] = []
+        manifest_set = set(_ROOT_ARCHITECTURAL_NAMES)
+
+        for current_dir, dirnames, filenames in os.walk(self.repo_root):
+            dirnames[:] = sorted(d for d in dirnames if d not in _LOCAL_GRAPH_SKIP_DIRS)
+            for fname in sorted(filenames):
+                full_path = Path(current_dir) / fname
+                try:
+                    rel = full_path.relative_to(self.repo_root).as_posix()
+                except ValueError:
+                    continue
+                self.files.append(rel)
+                if rel in manifest_set:
+                    self.root_manifests.append(rel)
+                parts = rel.split("/")
+                if len(parts) > 1:
+                    self.top_dir_counts[parts[0]] += 1
+                    sub_key = "/".join(parts[:2])
+                    if len(self.sub_dir_examples[sub_key]) < 3:
+                        self.sub_dir_examples[sub_key].append(rel)
+                suffix = full_path.suffix.lower()
+                if suffix in {".py", ".ts", ".tsx", ".js", ".jsx"}:
+                    try:
+                        if full_path.stat().st_size > 512 * 1024:
+                            continue
+                        content = full_path.read_text(encoding="utf-8", errors="ignore")
+                    except OSError:
+                        continue
+                    syms: list[tuple[int, str]] = []
+                    for match in _LOCAL_SYMBOL_PATTERN.finditer(content):
+                        sym = next((g for g in match.groups() if g), "")
+                        if sym:
+                            line_no = content.count("\n", 0, match.start()) + 1
+                            syms.append((line_no, sym))
+                            if len(syms) >= 40:
+                                break
+                    if syms:
+                        self.file_symbols[rel] = syms
+
+        self._lock = threading.RLock()
+        self._python_call_graph: dict[str, Any] | None = None
+
+    def query(self, question: str, *, depth: int = 2) -> Any:
+        """Business purpose: Answer architecture or symbol-search graph queries with bounded ``NODE`` candidate rows.
+
+        Business rules:
+        - Architecture queries return verified root manifests, top-level modules, and sampled entrypoints.
+        - Symbol/concept queries rank repository files and indexed symbols by normalized token/stem overlap.
+
+        Execution flow:
+        1. Detect architecture overview queries vs targeted symbol/concept queries.
+        2. Score matching entries, format bounded ``NODE ...`` candidate lines, and return ``GraphifyQueryResult``.
+
+        Failure cases:
+        - Queries without any repository hit return ``GraphifyQueryResult("NO_MATCH")``.
+
+        Side effects:
+        - Read-only lookup over cached in-memory lists.
+        """
+        _ = depth
+        from tools.common.capabilities.platform.graphify_retrieval import GraphifyQueryResult
+
+        cleaned = question.strip()
+        lowered = cleaned.lower()
+        if lowered.startswith("repository architecture"):
+            nodes: list[str] = []
+            for rel in self.root_manifests:
+                nodes.append(f"NODE {rel} | kind=manifest")
+            for top_dir, count in sorted(self.top_dir_counts.items(), key=lambda item: (-item[1], item[0]))[:12]:
+                nodes.append(f"NODE {top_dir}/ | kind=module | files={count}")
+            aspects_terms = _tokenize_graph_terms(cleaned.removeprefix("repository architecture"))
+            sub_items = sorted(self.sub_dir_examples.items())
+            scored_subs: list[tuple[int, str, list[str]]] = []
+            for sub_key, examples in sub_items:
+                score = sum(3 for term in aspects_terms if term in sub_key.lower())
+                scored_subs.append((score, sub_key, examples))
+            scored_subs.sort(key=lambda row: (-row[0], row[1]))
+            for _score, sub_key, examples in scored_subs[:25]:
+                nodes.append(f"NODE {sub_key}/ | samples={', '.join(examples)}")
+            if not nodes:
+                return GraphifyQueryResult("NO_MATCH")
+            text = "\n".join(nodes[:45])
+            return GraphifyQueryResult("CANDIDATES", text, truncated=len(nodes) > 45)
+
+        terms = _tokenize_graph_terms(cleaned)
+        if not terms:
+            return GraphifyQueryResult("NO_MATCH")
+        stems = [t[:-3] if len(t) > 5 and t.endswith(("ion", "ing", "ity")) else (t[:5] if len(t) > 5 else t) for t in terms]
+        ranked: list[tuple[int, str, list[tuple[int, str]]]] = []
+        for rel in self.files:
+            path_l = rel.lower()
+            stem_l = Path(rel).stem.lower()
+            path_score = 0
+            for tok, stem in zip(terms, stems, strict=True):
+                if tok == stem_l:
+                    path_score += 12
+                elif tok in path_l:
+                    path_score += 6
+                elif stem in path_l:
+                    path_score += 3
+            matched_syms: list[tuple[int, str]] = []
+            sym_score = 0
+            for line_no, sym in self.file_symbols.get(rel, ()):
+                sym_l = sym.lower()
+                if any(tok == sym_l or tok in sym_l or stem in sym_l for tok, stem in zip(terms, stems, strict=True)):
+                    matched_syms.append((line_no, sym))
+                    sym_score += 4
+            raw_score = path_score + min(sym_score, 12)
+            if raw_score > 0:
+                ranked.append((raw_score + _path_priority_bonus(rel), rel, matched_syms[:4]))
+
+        if not ranked:
+            return GraphifyQueryResult("NO_MATCH")
+        ranked.sort(key=lambda row: (-row[0], row[1]))
+        lines: list[str] = []
+        for _score, rel, syms in ranked[:25]:
+            if syms:
+                sym_desc = ", ".join(f"{sym}:{line_no}" for line_no, sym in syms)
+                lines.append(f"NODE {rel} | symbols={sym_desc}")
+            else:
+                lines.append(f"NODE {rel}")
+        return GraphifyQueryResult("CANDIDATES", "\n".join(lines), truncated=len(ranked) > 25)
+
+    def _build_python_graph(self) -> dict[str, Any]:
+        """Business purpose: Build static Python function/class definitions and call edges for ``trace_call_path``.
+
+        Business rules:
+        - Uses Python ``ast.parse`` read-only on cached ``.py`` paths under ``self.repo_root``.
+        - Caches result lazily under ``self._lock`` so non-tracing runs incur zero AST parse cost.
+
+        Execution flow:
+        1. Collect all ``.py`` files in the repo index and parse definitions + direct call names.
+        2. Populate ``nodes`` and ``links`` dicts matching ``graphify_trace.trace_static_calls_many``.
+
+        Failure cases:
+        - SyntaxError or OSError on individual source files is skipped cleanly.
+
+        Side effects:
+        - Reads Python files under ``self.repo_root`` and caches graph dict on ``self``.
+        """
+        with self._lock:
+            if self._python_call_graph is not None:
+                return self._python_call_graph
+            nodes: list[dict[str, Any]] = []
+            def_ids_by_name: dict[str, list[str]] = defaultdict(list)
+            raw_calls: list[tuple[str, str]] = []
+            for rel in self.files:
+                if not rel.endswith(".py"):
+                    continue
+                full_path = self.repo_root / rel
+                try:
+                    if full_path.stat().st_size > 512 * 1024:
+                        continue
+                    tree = ast.parse(full_path.read_text(encoding="utf-8", errors="ignore"))
+                except (OSError, SyntaxError):
+                    continue
+                for node in ast.walk(tree):
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        nid = f"{rel}:{node.name}"
+                        nodes.append({"id": nid, "label": node.name, "source_file": rel})
+                        def_ids_by_name[node.name].append(nid)
+                        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                            for inner in ast.walk(node):
+                                if isinstance(inner, ast.Call):
+                                    callee = (
+                                        inner.func.id
+                                        if isinstance(inner.func, ast.Name)
+                                        else (inner.func.attr if isinstance(inner.func, ast.Attribute) else "")
+                                    )
+                                    if callee:
+                                        raw_calls.append((nid, callee))
+            links: list[dict[str, Any]] = []
+            for caller_id, callee_name in raw_calls:
+                for target_id in def_ids_by_name.get(callee_name, ())[:5]:
+                    if target_id != caller_id:
+                        links.append({"source": caller_id, "target": target_id, "relation": "calls"})
+            self._python_call_graph = {"nodes": nodes, "links": links}
+            return self._python_call_graph
+
+    def trace(self, source_path: str, symbol: str, *, depth: int = 3, limit: int = 100) -> dict[str, Any] | None:
+        """Business purpose: Resolve inbound callers and outbound callees for ``source_path:symbol`` using static AST links.
+
+        Business rules:
+        - Delegates traversal/validation to ``tools.common.capabilities.platform.graphify_trace.trace_static_calls_many``.
+
+        Execution flow:
+        1. Build or reuse cached static Python AST graph.
+        2. Run ``trace_static_calls_many`` for the requested coordinate and return its candidate dict.
+
+        Failure cases:
+        - ValueError from invalid coordinates or missing graphs returns ``None``.
+
+        Side effects:
+        - Triggers lazy AST scan on first call if not already cached.
+        """
+        from tools.common.capabilities.platform.graphify_trace import trace_static_calls_many
+
+        graph = self._build_python_graph()
+        try:
+            results = trace_static_calls_many(
+                graph,
+                root="/",
+                targets=[(source_path.lstrip("/"), symbol)],
+                depth=depth,
+                limit=limit,
+            )
+        except ValueError:
+            return None
+        return results[0] if results else None
+
+
+def _get_or_build_local_static_graph(repo_root: Path) -> _LocalStaticGraphIndex:
+    """Business purpose: Cache and return a local static graph index keyed by resolved ``repo_root``.
+
+    Business rules:
+    - Thread-safe across concurrent LangSmith evaluation workers.
+
+    Execution flow:
+    1. Resolve ``repo_root`` and check ``_LOCAL_GRAPH_CACHE``.
+    2. Build and store ``_LocalStaticGraphIndex`` on cache miss.
+
+    Failure cases:
+    - Filesystem permission errors propagate if ``repo_root`` is unreadable.
+
+    Side effects:
+    - Populates process-wide ``_LOCAL_GRAPH_CACHE``.
+    """
+    resolved = repo_root.resolve()
+    with _LOCAL_GRAPH_CACHE_LOCK:
+        idx = _LOCAL_GRAPH_CACHE.get(resolved)
+        if idx is None:
+            idx = _LocalStaticGraphIndex(resolved)
+            _LOCAL_GRAPH_CACHE[resolved] = idx
+        return idx
+
+
+def _build_resilient_live_model(model_role: str) -> Any:
+    """Business purpose: Construct a LIVE eval chat model with automatic transport retries enabled.
+
+    Business rules:
+    - Production routes intentionally pin ``max_retries=0`` so billing/governance handles retries;
+      unmetered LangSmith evaluations raise ``max_retries`` to ``DEFAULT_EVAL_LIVE_MAX_RETRIES``
+      without mutating ``model_routes.yaml`` or production credentials.
+
+    Execution flow:
+    1. Resolve ``ResolvedModelConfig`` via ``model_policy.resolve_role``.
+    2. Construct a copied config with ``options['max_retries'] >= DEFAULT_EVAL_LIVE_MAX_RETRIES``.
+    3. Instantiate the model via ``model_policy.build_model``.
+
+    Failure cases:
+    - Missing credentials or invalid route config propagate cleanly from ``model_policy``.
+
+    Side effects:
+    - Allocates HTTP SDK client instances in memory without dispatching requests.
+    """
+    import model_policy
+    from model_policy import ResolvedModelConfig
+
+    base_config = model_policy.resolve_role(model_role)
+    existing_retries = int((base_config.options or {}).get("max_retries", 0) or 0)
+    resilient_options = {
+        **(base_config.options or {}),
+        "max_retries": max(existing_retries, DEFAULT_EVAL_LIVE_MAX_RETRIES),
+    }
+    resilient_config = ResolvedModelConfig(
+        role=base_config.role,
+        route_id=base_config.route_id,
+        provider=base_config.provider,
+        protocol=base_config.protocol,
+        model=base_config.model,
+        options=resilient_options,
+        fallback_route_ids=base_config.fallback_route_ids,
+        managed_transport=base_config.managed_transport,
+    )
+    return model_policy.build_model(resilient_config)
+
+
+def _activate_local_zero_copy_repository(backend: Any, *, repo_root: Path | None = None) -> Any:
+    """Business purpose: Wrap a local ``CompositeBackend`` into an ``AssessmentRepositoryBackend`` and activate both repository and local static graph contexts.
+
+    Business rules:
+    - Keeps ``"/"`` as the repository root so local ``FilesystemBackend(virtual_mode=True)`` paths match
+      production tool expectations without ``/workspace/repository`` container prefixes.
+    - When ``repo_root`` is supplied, registers a thread-safe ``_LocalStaticGraphIndex`` and activates a
+      pinned ``GraphifyIndexReceipt`` so ``get_repository_architecture``, ``search_code_graph``, and
+      ``trace_call_path`` return genuine candidate leads instead of failing unavailable.
+    - Reference-counts hook registration so concurrent evaluation rows restore cleanly only after the last
+      active trial exits.
+
+    Execution flow:
+    1. Wrap ``backend`` into ``_LocalZeroCopyRepositoryBackend`` with ``"/"`` root semantics.
+    2. If ``repo_root`` exists, build/reuse ``_LocalStaticGraphIndex``, attach scoped graph dispatchers,
+       and activate via ``activate_graphify_index``.
+    3. Otherwise fall back to ``activate_repository_backend`` alone.
+
+    Failure cases:
+    - Traversal paths (``..`` or ``~``) raise ``ValueError`` cleanly before accessing the filesystem.
+
+    Side effects:
+    - Temporarily activates dispatch-local context variables and restores them deterministically on exit.
+    """
+    from pathlib import PurePosixPath
+    from tools.common.capabilities.platform.repository_sandbox import (
+        AssessmentRepositoryBackend,
+        RepositoryLayout,
+        activate_repository_backend,
+    )
+
+    class _LocalZeroCopyRepositoryBackend(AssessmentRepositoryBackend):
+        def __init__(self, inner: Any) -> None:
+            """Business purpose: Bind local zero-copy ``CompositeBackend`` to root layout without container path translation.
+
+            Business rules:
+            - Uses ``root="/"`` semantics so ``CompositeBackend(FilesystemBackend(virtual_mode=True))`` resolves
+              paths directly without ``/workspace/repository`` rewriting.
+
+            Execution flow:
+            1. Initialize base ``AssessmentRepositoryBackend`` with neutral root layout.
+
+            Failure cases:
+            - Pure attribute assignment; cannot fail.
+
+            Side effects:
+            - Constructs in-memory adapter wrapper.
+            """
+            super().__init__(inner, RepositoryLayout("/", "/.lcsp/agent", False))
+
+        def _real(self, path: str) -> str:
+            """Business purpose: Validate and normalize agent paths under root ``"/"`` for local zero-copy execution.
+
+            Business rules:
+            - Refuses ``..`` and ``~`` path traversal segments.
+
+            Execution flow:
+            1. Parse POSIX path segments, reject escaping components, and return canonical ``"/"``-prefixed path.
+
+            Failure cases:
+            - Traversal attempts raise ``ValueError``.
+
+            Side effects:
+            - Pure path normalization.
+            """
+            pure = PurePosixPath((path or "/").strip() or "/")
+            parts = [p for p in (pure.parts[1:] if pure.is_absolute() else pure.parts) if p not in {"", "."}]
+            if any(p in {"..", "~"} for p in parts):
+                raise ValueError("repository paths cannot escape root")
+            return "/" if not parts else "/" + "/".join(parts)
+
+        def _virtual(self, path: str) -> str:
+            """Business purpose: Return canonical ``"/"``-rooted agent path without stripping a sandbox mount prefix.
+
+            Business rules:
+            - Preserves repository-relative paths returned by local ``FilesystemBackend``.
+
+            Execution flow:
+            1. Normalize path via ``_real``.
+
+            Failure cases:
+            - Escaping paths raise ``ValueError``.
+
+            Side effects:
+            - Pure path normalization.
+            """
+            return self._real(path)
+
+        def _virtual_info(self, item: Mapping[str, Any]) -> dict[str, Any]:
+            """Business purpose: Copy a file info dictionary with canonicalized root path.
+
+            Business rules:
+            - Preserves all entry fields while normalizing ``path``.
+
+            Execution flow:
+            1. Clone mapping and rewrite ``path`` via ``_virtual`` when present.
+
+            Failure cases:
+            - Escaping paths raise ``ValueError``.
+
+            Side effects:
+            - Allocates one shallow dict copy.
+            """
+            copied = dict(item)
+            if "path" in copied and isinstance(copied["path"], str):
+                copied["path"] = self._virtual(copied["path"])
+            return copied
+
+    wrapped = _LocalZeroCopyRepositoryBackend(backend)
+    if repo_root is None or not repo_root.is_dir():
+        return activate_repository_backend(wrapped)
+
+    @contextmanager
+    def _activate_with_local_graph():
+        """Business purpose: Bind both repository backend and stamp-keyed local static graph for one eval trial.
+
+        Business rules:
+        - Each ``repo_root`` receives its own stamp in ``_LOCAL_GRAPH_BY_STAMP`` so concurrent trials never collide.
+        - Hook restoration happens only when ``_LOCAL_GRAPH_HOOK_DEPTH`` drops back to zero.
+
+        Execution flow:
+        1. Build/reuse local index and bind its ``GraphifyIndexReceipt``.
+        2. Install ref-counted dispatchers in ``tools.common.graphify_graph.code``.
+        3. Enter ``activate_graphify_index`` and clean up cleanly in ``finally``.
+
+        Failure cases:
+        - Graph lookup errors propagate cleanly after context restoration.
+
+        Side effects:
+        - Temporarily swaps ``graph_code.query_graphify`` and ``graph_code.trace_graphify`` during active eval runs.
+        """
+        global _LOCAL_GRAPH_HOOK_DEPTH, _LOCAL_GRAPH_ORIG_QUERY, _LOCAL_GRAPH_ORIG_TRACE
+        from tools.common.capabilities.platform.graphify_index import (
+            GraphifyIndexReceipt,
+            activate_graphify_index,
+        )
+        from tools.common.capabilities.platform.graphify_runtime import graphify_identity
+        import tools.common.graphify_graph.code as graph_code
+
+        resolved = repo_root.resolve()
+        local_idx = _get_or_build_local_static_graph(resolved)
+        receipt = GraphifyIndexReceipt(
+            identity=graphify_identity((f"local-static-eval:{resolved}",), multi=False),
+            reused=True,
+        )
+
+        with _LOCAL_GRAPH_CACHE_LOCK:
+            _LOCAL_GRAPH_BY_STAMP[receipt.identity.stamp] = local_idx
+            if _LOCAL_GRAPH_HOOK_DEPTH == 0:
+                _LOCAL_GRAPH_ORIG_QUERY = graph_code.query_graphify
+                _LOCAL_GRAPH_ORIG_TRACE = graph_code.trace_graphify
+
+                def _local_query_dispatch(b: Any, r: Any, question: str, *, depth: int = 2) -> Any:
+                    """Business purpose: Route active local eval graph queries to the stamp-bound ``_LocalStaticGraphIndex``.
+
+                    Business rules:
+                    - Resolves the index strictly by ``receipt.identity.stamp``; non-local receipts fall back to
+                      ``_LOCAL_GRAPH_ORIG_QUERY``.
+
+                    Execution flow:
+                    1. Look up ``_LOCAL_GRAPH_BY_STAMP`` for ``r.identity.stamp``.
+                    2. Dispatch to ``target_idx.query`` or delegate to ``_LOCAL_GRAPH_ORIG_QUERY``.
+
+                    Failure cases:
+                    - Missing stamps cleanly delegate to the original guarded Graphify reader.
+
+                    Side effects:
+                    - Read-only in-memory index lookup.
+                    """
+                    target_idx = _LOCAL_GRAPH_BY_STAMP.get(getattr(getattr(r, "identity", None), "stamp", ""))
+                    if target_idx is not None:
+                        return target_idx.query(question, depth=depth)
+                    return _LOCAL_GRAPH_ORIG_QUERY(b, r, question, depth=depth)
+
+                def _local_trace_dispatch(
+                    b: Any, r: Any, source_path: str, symbol: str, *, depth: int = 3, limit: int = 100
+                ) -> dict[str, Any] | None:
+                    """Business purpose: Route active local eval call-path traces to the stamp-bound ``_LocalStaticGraphIndex``.
+
+                    Business rules:
+                    - Resolves the index strictly by ``receipt.identity.stamp``; non-local receipts fall back to
+                      ``_LOCAL_GRAPH_ORIG_TRACE``.
+
+                    Execution flow:
+                    1. Look up ``_LOCAL_GRAPH_BY_STAMP`` for ``r.identity.stamp``.
+                    2. Dispatch to ``target_idx.trace`` or delegate to ``_LOCAL_GRAPH_ORIG_TRACE``.
+
+                    Failure cases:
+                    - Missing stamps cleanly delegate to the original guarded Graphify tracer.
+
+                    Side effects:
+                    - Read-only lazy AST call-graph lookup.
+                    """
+                    target_idx = _LOCAL_GRAPH_BY_STAMP.get(getattr(getattr(r, "identity", None), "stamp", ""))
+                    if target_idx is not None:
+                        return target_idx.trace(source_path, symbol, depth=depth, limit=limit)
+                    return _LOCAL_GRAPH_ORIG_TRACE(b, r, source_path, symbol, depth=depth, limit=limit)
+
+                graph_code.query_graphify = _local_query_dispatch
+                graph_code.trace_graphify = _local_trace_dispatch
+            _LOCAL_GRAPH_HOOK_DEPTH += 1
+
+        try:
+            with activate_graphify_index(receipt, wrapped, RepositoryLayout("/", "/.lcsp/agent", False)) as active:
+                yield active
+        finally:
+            with _LOCAL_GRAPH_CACHE_LOCK:
+                _LOCAL_GRAPH_HOOK_DEPTH -= 1
+                if _LOCAL_GRAPH_HOOK_DEPTH == 0:
+                    graph_code.query_graphify = _LOCAL_GRAPH_ORIG_QUERY
+                    graph_code.trace_graphify = _LOCAL_GRAPH_ORIG_TRACE
+
+    return _activate_with_local_graph()
 
 
 def _execute_trial_zero_copy(
@@ -782,12 +1486,14 @@ def _execute_trial_zero_copy(
             Side effects:
             - Creates backend adapters in memory; mutates no repository files.
             """
-            # Root writes only under /.lcsp/agent/; isolating that prefix keeps multi-GB/many-file repos zero-copy.
+            # Why: Passing activation=None previously left _ACTIVE_BACKEND unset, causing search_code_text
+            # to return "Graph or source retrieval unavailable" on every trial.
+            # How: Activate local CompositeBackend adapter via activate_repository_backend context manager.
             backend = CompositeBackend(
                 default=FilesystemBackend(root_dir=repo_root, virtual_mode=True),
                 routes={"/.lcsp/": FilesystemBackend(root_dir=scratch_dir, virtual_mode=True)},
             )
-            return backend, None
+            return backend, _activate_local_zero_copy_repository(backend, repo_root=repo_root)
 
         for stage_idx, expectation in enumerate(case.gold_rubric.stages):
             started = time.perf_counter()
@@ -918,8 +1624,6 @@ def build_target_fn(
     Side effects:
     - Runs model inference in ``LIVE`` mode and writes ephemeral scratch state inside a temporary directory.
     """
-    from model_policy import resolve_agent_model
-
     _ = require_official_vn
     meta_lookup = dict(metadata_by_case_id or {})
     cached_live_model: Any = None
@@ -930,13 +1634,15 @@ def build_target_fn(
 
         Business rules:
         - Defers credential/endpoint construction until the first live trial executes.
+        - Enforces minimum transport retries via ``_build_resilient_live_model`` so transient proxy/TLS hiccups
+          do not truncate multi-minute evaluations.
         - Thread-safe under ``max_concurrency > 1``.
 
         Execution flow:
-        1. Acquire ``live_model_lock`` and return cached model if already built, else resolve via ``resolve_agent_model``.
+        1. Acquire ``live_model_lock`` and return cached model if already built, else build via ``_build_resilient_live_model``.
 
         Failure cases:
-        - Missing API keys or invalid route overrides propagate from ``resolve_agent_model``.
+        - Missing API keys or invalid route overrides propagate from ``model_policy``.
 
         Side effects:
         - Caches client instance in closure state; performs no inference during build.
@@ -944,7 +1650,7 @@ def build_target_fn(
         nonlocal cached_live_model
         with live_model_lock:
             if cached_live_model is None:
-                cached_live_model = resolve_agent_model(model_role)
+                cached_live_model = _build_resilient_live_model(model_role)
             return cached_live_model
 
     def _target(inputs: dict[str, Any]) -> dict[str, Any]:
@@ -994,7 +1700,11 @@ def build_target_fn(
             err_code = type(exc).__name__
             err_msg = str(exc)[:320]
 
-        artifacts = extract_retrieved_artifacts(trace_payloads)
+        repo_root = (DEEPAGENTS_ROOT / str(case.repo_pin.portable_fixture_dir)).resolve()
+        artifacts = extract_retrieved_artifacts(
+            trace_payloads,
+            repo_root=repo_root if repo_root.is_dir() else None,
+        )
         total_latency_ms = round(sum(float(s.get("latency_ms") or 0.0) for s in stage_snapshots), 3)
 
         return {
@@ -1136,13 +1846,17 @@ def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, A
     """Business purpose: Compute deterministic Recall and Precision for repository file retrieval and rule selection.
 
     Business rules:
-    - ``repo_recall = |retrieved ∩ expected_files| / |expected_files|``.
-    - ``repo_precision = |retrieved ∩ expected_files| / |retrieved|`` (0.0 when nothing retrieved).
+    - When ``expected_file_groups`` is provided, each group represents one required conceptual slot where
+      reading any equivalent file satisfies that slot (``repo_recall = slot_hits / len(expected_file_groups)``).
+      Otherwise falls back 1:1 to ``expected_relevant_files``.
+    - ``repo_precision`` counts hits against the union of ``expected_relevant_files``, ``expected_file_groups``,
+      and optional ``acceptable_supporting_files`` so valid downstream/caller reads do not unfairly penalize precision
+      while truly unrelated noise files still reduce it.
     - ``rule_recall`` and ``rule_precision`` compare ``selected_rule_ids`` against ``expected_selected_rule_ids``,
       catching both missed obligations and distractor-rule false positives.
 
     Execution flow:
-    1. Normalize expected and retrieved repository file sets and compute Recall/Precision.
+    1. Normalize expected files/groups, supporting files, and retrieved repository file sets and compute Recall/Precision.
     2. Normalize expected and selected rule ID sets and compute Recall/Precision.
     3. Return 4 metric dictionaries.
 
@@ -1153,11 +1867,32 @@ def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, A
     - Pure mathematical comparison.
     """
     rc = reference_outputs.get("retrieval_context_checks") or {}
-    expected_files = {normalize_repo_path(p) for p in (rc.get("expected_relevant_files") or [])}
-    retrieved_files = {normalize_repo_path(p) for p in (outputs.get("retrieved_files") or [])}
+    expected_files = {normalize_repo_path(p) for p in (rc.get("expected_relevant_files") or []) if isinstance(p, str) and p.strip()}
+    expected_groups = [
+        {normalize_repo_path(p) for p in group if isinstance(p, str) and p.strip()}
+        for group in (rc.get("expected_file_groups") or [])
+    ]
+    expected_groups = [group for group in expected_groups if group]
+    if not expected_groups:
+        expected_groups = [{f} for f in sorted(expected_files) if f]
 
-    file_hits = expected_files & retrieved_files
-    repo_recall = round(len(file_hits) / len(expected_files), 4) if expected_files else 1.0
+    retrieved_files = {normalize_repo_path(p) for p in (outputs.get("retrieved_files") or []) if isinstance(p, str) and p.strip()}
+
+    slot_hits = sum(1 for group in expected_groups if group & retrieved_files)
+    repo_recall = round(slot_hits / len(expected_groups), 4) if expected_groups else 1.0
+
+    # Precision recognizes primary expected files, group alternatives, and explicitly valid supporting files
+    # (such as downstream tasks or UI entrypoints) while penalizing unrelated noise files.
+    relevant_pool = set(expected_files)
+    for group in expected_groups:
+        relevant_pool.update(group)
+    for sup in (rc.get("acceptable_supporting_files") or []):
+        if isinstance(sup, str) and sup.strip():
+            norm_sup = normalize_repo_path(sup)
+            if norm_sup:
+                relevant_pool.add(norm_sup)
+
+    file_hits = relevant_pool & retrieved_files
     repo_precision = round(len(file_hits) / len(retrieved_files), 4) if retrieved_files else 0.0
 
     expected_rules = set(rc.get("expected_selected_rule_ids") or [])
@@ -1174,7 +1909,7 @@ def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, A
         {
             "key": "repo_recall",
             "score": repo_recall,
-            "comment": f"hits={len(file_hits)}/{len(expected_files)}",
+            "comment": f"slots={slot_hits}/{len(expected_groups)}",
         },
         {
             "key": "repo_precision",
