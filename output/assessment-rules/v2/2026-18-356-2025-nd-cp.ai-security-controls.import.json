@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "items": [
+    {
+      "legalRuleId": "src-30dd935814b533bc1757f60bb299a1d6ebea2fb17a430377760972a33c439e7b",
+      "source": {
+        "provisionLocator": "art-10::cl-5::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-18-356-2025-nd-cp",
+            "locator": "art-10::cl-5::pt-a",
+            "normalizedContentSha256": "d193a41a02c20308e65133b41b7d41893cae179b76083884d4a2fcec55c02378"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-30dd935814b533bc1757f60bb299a1d6ebea2fb17a430377760972a33c439e7b:ai-security-standards",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Hệ thống AI đáp ứng tiêu chuẩn an ninh mạng và bảo vệ dữ liệu",
+          "proposition": "Phải nghiên cứu, xây dựng và triển khai hệ thống AI đáp ứng các tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, đặc biệt về bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống và phòng chống tấn công mạng.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân áp dụng biện pháp bảo vệ dữ liệu cá nhân trong hệ thống trí tuệ nhân tạo, vũ trụ ảo",
+              "modality": "DUTY",
+              "action": "Triển khai hệ thống đáp ứng tiêu chuẩn an ninh mạng, bảo vệ dữ liệu toàn diện, chú trọng bảo mật thông tin, độ tin cậy thuật toán, ổn định hệ thống, phòng chống tấn công mạng",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-18-356-2025-nd-cp",
+                  "locator": "art-10::cl-5::pt-a",
+                  "contentSha256": "sha256:d95e3d229a2599c479450410cda8750f2a7df2a37a9e8df97c4b11e283ba7539"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Có hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo xử lý dữ liệu cá nhân"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Điều khoản không liệt kê tiêu chuẩn, quy chuẩn cụ thể; tiêu chuẩn áp dụng phải được xác định theo quy định hiện hành"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-18-356-2025-nd-cp",
+              "locator": "art-10::cl-5::pt-a",
+              "contentSha256": "sha256:d95e3d229a2599c479450410cda8750f2a7df2a37a9e8df97c4b11e283ba7539"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-30dd935814b533bc1757f60bb299a1d6ebea2fb17a430377760972a33c439e7b:check-ai-security-controls",
+          "evidenceBindings": [
+            {
+              "criterionId": "ai-security-legal-basis",
+              "kind": "REQUIRED"
+            },
+            {
+              "criterionId": "ai-attack-resilience",
+              "kind": "REQUIRED"
+            },
+            {
+              "criterionId": "ai-security-effective-controls",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-30dd935814b533bc1757f60bb299a1d6ebea2fb17a430377760972a33c439e7b:ai-security-standards"
+          ],
+          "concept": "Biện pháp bảo mật và phòng chống tấn công cho hệ thống AI",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-30dd935814b533bc1757f60bb299a1d6ebea2fb17a430377760972a33c439e7b:ai-security-standards",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Nguồn ghim xác lập tiêu chuẩn áp dụng và yêu cầu liên quan.",
+            "Chứng cứ tại đường xử lý thuộc phạm vi cho biết kiểm soát và hiệu quả có thể xác minh từ repo.",
+            "Khi có khả năng đổi kết luận, bản cấu hình có hiệu lực hoặc bằng chứng kiểm thử phòng vệ đã xác nhận trên đúng đường xử lý."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-18-356-2025-nd-cp",
+              "locator": "art-10::cl-5::pt-a",
+              "contentSha256": "sha256:d95e3d229a2599c479450410cda8750f2a7df2a37a9e8df97c4b11e283ba7539"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "ai-security-legal-basis",
+              "legalRequirementIds": [
+                "src-30dd935814b533bc1757f60bb299a1d6ebea2fb17a430377760972a33c439e7b:ai-security-standards"
+              ],
+              "investigationFocus": "Root xác định từ các nguồn ghim tiêu chuẩn áp dụng đối với chủ thể, hệ thống và dữ liệu thuộc phạm vi. Ghi rõ nguồn và yêu cầu cụ thể; nếu nguồn chưa xác lập tiêu chuẩn, ghi thiếu căn cứ pháp lý và không yêu cầu khách hàng quyết định tiêu chuẩn bắt buộc."
+            },
+            {
+              "criterionId": "ai-attack-resilience",
+              "legalRequirementIds": [
+                "src-30dd935814b533bc1757f60bb299a1d6ebea2fb17a430377760972a33c439e7b:ai-security-standards"
+              ],
+              "investigationFocus": "Theo từng đường xử lý AI để xác định kiểm soát trong mã nguồn và cấu hình ghim, gồm hiệu quả đã quan sát và giới hạn của bằng chứng đối với bảo mật thông tin, độ tin cậy thuật toán, tính ổn định và phòng chống tấn công. Thiếu một kỹ thuật ví dụ hoặc giá trị mặc định chưa chứng minh vi phạm."
+            },
+            {
+              "criterionId": "ai-security-effective-controls",
+              "legalRequirementIds": [
+                "src-30dd935814b533bc1757f60bb299a1d6ebea2fb17a430377760972a33c439e7b:ai-security-standards"
+              ],
+              "investigationFocus": "Đối chiếu một kiểm soát có hiệu lực trên đúng đường xử lý thuộc phạm vi với yêu cầu đã xác định. Xác minh kiểm soát bù trừ chỉ khi có thể xử lý cùng khoảng trống. Chỉ hỏi một cấu hình hoặc bằng chứng hiệu lực có thể đổi kết luận, sau khi đã truy vết repo và nêu hai hệ quả MET: và NOT_MET:."
+            }
+          ],
+          "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
+          "investigationGoals": [
+            "Xác định chuẩn áp dụng từ nguồn ghim và truy vết đường xử lý, kiểm soát repo và giới hạn phạm vi bằng chứng. Không coi ví dụ kỹ thuật là yêu cầu mặc định.",
+            "Chỉ đối chiếu biện pháp triển khai có thể bù đúng khoảng trống trên cùng đường xử lý. Ghi riêng thiếu căn cứ pháp lý, thiếu chứng cứ repo và cấu hình hiệu lực chưa xác minh."
+          ],
+          "keywords": [
+            "rate_limit",
+            "prompt_injection",
+            "input_validation",
+            "model_endpoint",
+            "anomaly_detection",
+            "access_control",
+            "audit_log",
+            "tấn công"
+          ],
+          "commonApis": [
+            "rateLimit",
+            "validateInput",
+            "sanitizePrompt",
+            "POST /v1/inference",
+            "circuitBreaker",
+            "authorize"
+          ],
+          "commonLibraries": [
+            "helmet",
+            "express-rate-limit",
+            "slowapi",
+            "guardrails",
+            "pydantic",
+            "zod"
+          ],
+          "patterns": [
+            "rate_limit",
+            "max_input_length",
+            "prompt_guard",
+            "injection_filter",
+            "model_timeout",
+            "anomaly_threshold"
+          ],
+          "negativeEvidence": [
+            "Bằng chứng trên đường xử lý thuộc phạm vi cho thấy yêu cầu bảo vệ có liên quan không đạt hiệu quả, kể cả sau khi đối chiếu biện pháp tương đương có căn cứ.",
+            "Thiếu một kỹ thuật cụ thể là đầu mối. Đối chiếu với yêu cầu áp dụng hoặc chứng minh hệ quả đối với yếu tố bảo vệ được nêu trước khi dùng đầu mối đó để chốt NOT_MET."
+          ]
+        }
+      ]
+    }
+  ],
+  "excludedItems": []
+}

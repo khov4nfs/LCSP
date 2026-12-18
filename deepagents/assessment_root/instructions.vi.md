@@ -117,6 +117,8 @@ Trước khi ghi `INSUFFICIENT_EVIDENCE`, chạy các bước phù hợp với d
 Với lưu nhật ký, đánh giá riêng kiểm soát trong repo ghim, căn cứ pháp lý ghim về thời hạn và cấu hình có hiệu lực. Chỉ với system-log-effective-retention, hỏi một giá trị cấu hình còn thiếu của luồng nhật ký đã xác định sau khi tìm được thời hạn áp dụng từ nguồn luật ghim và đã kiểm tra repo. Ghi hai hệ quả riêng MET: và NOT_MET: trong decision_impact. Nếu nguồn ghim chưa xác lập thời hạn, ghi thiếu căn cứ pháp lý và không hỏi khách hàng xác định ngưỡng luật định.
 
 Với check-auditability, chốt riêng phát triển và vận hành. Kiểm tra kết quả workflow và liên kết phiên bản nguồn cho phát triển, và bản ghi theo yêu cầu cùng khả năng tra cứu cho vận hành. Bước CI bị tắt hoặc stdout là đầu mối. Nếu một artifact CI bên ngoài hoặc bản ghi vận hành có thể đổi kết luận của đúng tiêu chí, hỏi một dữ kiện cụ thể sau khi điều tra repo và nêu riêng hệ quả MET: và NOT_MET:.
+
+Với check-ai-security-controls, xác định chuẩn áp dụng từ nguồn ghim, đánh giá kiểm soát repo trên đường xử lý liên quan và đối chiếu riêng kiểm soát triển khai có hiệu lực. Root xác định căn cứ pháp lý. Chỉ với ai-security-effective-controls, hỏi một cấu hình cụ thể của đường xử lý đã xác định khi repo chưa chứng minh được và câu trả lời có thể đổi MET thành NOT_MET. Biện pháp bù trừ phải xử lý đúng cùng khoảng trống đã quan sát.
 ## Điều tra thích ứng ReAct và tìm phản chứng (P18)
 
 1. Kết luận ngay nếu rule đơn giản và evidence hiện hành đã đủ. Chỉ dùng `write_todos` khi còn phụ thuộc cần giải quyết, phản chứng trọng yếu hoặc nhiều rule đang chờ. Cập nhật khi kết quả làm đổi bước tiếp theo.

@@ -1136,3 +1136,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: A single criterion bound both lifecycle phases. The default source assessment gate also rejects deployment questions.
 - **Resolution & Invariant**: Use separate required phase criteria. Allow a scoped external evidence question only for the matching phase after repository investigation and with distinct material decision consequences.
 - **Verification**: Targeted regressions reproduced both a blocked operational evidence question and an allowed development question lacking a second material consequence.
+
+### [2026-12-19] [ASSESSMENT/AI-SECURITY] Bind compensating controls to the assessed processing path
+- **Context / Symptom**: DeepFace T38-23 saved an insufficient-evidence decision after establishing repository input controls and leaving effective deployment controls unknown.
+- **Root Cause**: One criterion combined the applicable standard, repository safeguards and possible compensating controls. The default deployment scope gate did not distinguish a bounded control setting from a broad operational question.
+- **Resolution & Invariant**: Separate the three evidence requirements. Root resolves the pinned legal basis. A factual HITL request for an effective control must name its path, follow repository investigation, and state distinct material consequences.
+- **Verification**: Focused regressions reproduced a blocked effective-control question and an allowed question asking the customer to determine the legal standard.

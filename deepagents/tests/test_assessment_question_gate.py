@@ -179,3 +179,24 @@ def test_auditability_hitl_is_bounded_to_material_evidence_for_its_phase(criteri
         criterion_ids=[criterion],
     )
     assert result.allow_hitl is allowed
+
+
+@pytest.mark.parametrize(
+    ("criterion", "question", "outcomes", "allowed"),
+    [
+        ("ai-security-effective-controls", "What request-size limit is enforced on the inference endpoint in the live deployment?", ["MET: the endpoint enforces the required bound", "NOT_MET: the endpoint accepts requests above the bound"], True),
+        ("ai-security-effective-controls", "What request-size limit is enforced on the inference endpoint in the live deployment?", ["MET: the endpoint enforces the required bound"], False),
+        ("ai-security-legal-basis", "Which cybersecurity standards are legally required for this AI system?", ["MET: has controls", "NOT_MET: lacks controls"], False),
+        ("ai-attack-resilience", "What request-size limit is enforced on the inference endpoint in the live deployment?", ["MET: bounded", "NOT_MET: unbounded"], False),
+    ],
+)
+def test_ai_security_hitl_only_for_material_effective_control(criterion, question, outcomes, allowed):
+    result = evaluate_hitl_necessity(
+        question=question,
+        unresolved_fact=question,
+        decision_impact=outcomes,
+        resolution_attempts=["Traced the pinned inference route and found no effective deployment setting."],
+        assessment_rule_id="src-test:check-ai-security-controls",
+        criterion_ids=[criterion],
+    )
+    assert result.allow_hitl is allowed

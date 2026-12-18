@@ -767,6 +767,18 @@ _OPERATION_RECORD_QUESTION = re.compile(
 )
 
 
+# Effective controls must name both a concrete safeguard and the application
+# path it protects. A generic deployment question cannot use this exception.
+_AI_CONTROL_QUESTION = re.compile(
+    r"\b(?:rate limit\w*|request[- ]size limit\w*|monitoring|waf|timeout|giới hạn tần suất|giới hạn kích thước|giám sát|thời gian chờ)\b",
+    re.IGNORECASE,
+)
+_AI_PATH_QUESTION = re.compile(
+    r"\b(?:endpoint|route|inference api|điểm cuối|đường xử lý|api suy luận)\b",
+    re.IGNORECASE,
+)
+
+
 # shortcut: catches explicit verdict phrasing, extend with reviewed examples when paraphrases escape.
 _AUDIT_JUDGMENT_QUESTION = re.compile(
     r"\b(?:has|is|was) (?:this|the|your) (?:ai )?system (?:been )?"
@@ -887,7 +899,7 @@ def evaluate_hitl_necessity(
     - Root owns applicability, compliance, and risk judgments. A decisive, answerable
       missing intended-use fact can qualify. Deployment, reported incidents and issued records
       are outside the source assessment, except a bounded effective log-retention
-      fact or phase-specific auditability record that can change its anchored criterion.
+      fact, phase-specific auditability record, or effective AI control that can change its anchored criterion.
 
     Execution flow:
     1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
@@ -961,7 +973,17 @@ def evaluate_hitl_necessity(
             and deployment_question
             and bool(_OPERATION_RECORD_QUESTION.search(normalized_question))
         )
-    if effective_retention or auditability:
+    ai_security = assessment_rule_id.endswith(":check-ai-security-controls") and not condition_ref
+    if ai_security:
+        # The legal basis and source controls stay with Root. Only a concrete
+        # safeguard on the same application path can justify external HITL.
+        external_fact_question = (
+            anchors == {"ai-security-effective-controls"}
+            and deployment_question
+            and bool(_AI_CONTROL_QUESTION.search(normalized_question))
+            and bool(_AI_PATH_QUESTION.search(normalized_question))
+        )
+    if effective_retention or auditability or ai_security:
         consequences = {}
         for impact in decision_impact:
             outcome, _, consequence = impact.partition(":")
