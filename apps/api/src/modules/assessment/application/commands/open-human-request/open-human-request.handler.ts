@@ -45,6 +45,7 @@ export class OpenHumanRequestHandler implements ICommandHandler<OpenHumanRequest
    *
    * Business rules:
    * - Delegates single request to the canonical batch handler wrapped in a single-item batch.
+   * - A new question requires that the assessment has no other OPEN question.
    * - Preserves all transactional, idempotency, and audit guarantees of OpenHumanRequestsBatchHandler.
    *
    * Execution flow:
@@ -61,6 +62,7 @@ export class OpenHumanRequestHandler implements ICommandHandler<OpenHumanRequest
   async execute(
     input: OpenHumanRequestCommand,
   ): Promise<OpenAssessmentHumanRequestResult> {
+    // Only this single-request entry point may register a fresh question.
     const batchResult = await this.batchHandler.execute(
       new OpenHumanRequestsBatchCommand(
         input.assessmentId,
@@ -68,6 +70,7 @@ export class OpenHumanRequestHandler implements ICommandHandler<OpenHumanRequest
         { requests: [input.request] },
         input.correlationId,
       ),
+      true,
     );
     const result = batchResult.requests[0];
     if (!result) {

@@ -53,3 +53,130 @@ def test_graphify_trace_preserves_partial_coverage(monkeypatch):
     assert 'Graphify trace: {"status": "CANDIDATES"' in output
     assert "api.py:run" in output and "sdk.py:invoke" not in output
     assert "[truncated; narrow the trace]" in output
+
+
+def test_batch_graph_uses_same_snapshot_cache_as_single_and_isolated_dispatches():
+    calls = []
+
+    def execute(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(exit_code=4, output="No matching nodes")
+
+    backend = SimpleNamespace(execute=execute)
+    with index.activate_graphify_index(receipt("one"), backend, sandbox.SINGLE_REPOSITORY_LAYOUT):
+        single = graph.search_code_graph.invoke({"name_pattern": "consent"})
+        batch = graph.search_code_graph_batch.invoke({"queries": [
+            {"name_pattern": "consent"}, {"name_pattern": "consent"},
+        ]})
+        assert batch.count(single) == 2
+        assert len(calls) == 1
+    with index.activate_graphify_index(receipt("two"), backend, sandbox.SINGLE_REPOSITORY_LAYOUT):
+        graph.search_code_graph.invoke({"name_pattern": "consent"})
+    assert len(calls) == 2
+
+
+def test_batch_source_deduplicates_ranges_and_blocks_reserved_paths():
+    reads = []
+
+    def read(path, offset, limit):
+        reads.append((path, offset, limit))
+        return SimpleNamespace(error=None, file_data={"content": "candidate source"})
+
+    backend = SimpleNamespace(read=read)
+    target = {"path": "src/service.py", "start_line": 3, "end_line": 5}
+    with index.activate_graphify_index(None, backend, sandbox.SINGLE_REPOSITORY_LAYOUT):
+        batch = graph.read_source_ranges_batch.invoke({"ranges": [
+            target, target, {**target, "path": "../outside"},
+            {**target, "path": "/.lcsp/agent/private"},
+        ]})
+        assert batch.count("candidate source") == 2
+        assert batch.count(graph._UNAVAILABLE) == 2
+        assert reads == [("/workspace/repository/src/service.py", 2, 3)]
+
+
+@pytest.mark.asyncio
+async def test_native_toolnode_streams_child_event_before_checkpointing_batch():
+    import asyncio
+
+    from langchain_core.messages import AIMessage
+    from langchain_core.tools import tool
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.config import get_stream_writer
+    from langgraph.graph import START, END, MessagesState, StateGraph
+    from langgraph.prebuilt import ToolNode
+
+    waiting = asyncio.Event()
+    release = asyncio.Event()
+    received = []
+
+    @tool
+    async def fast() -> str:
+        """Emit a candidate report while the other task is still running."""
+        await waiting.wait()
+        get_stream_writer()("candidate-ready")
+        return "fast report"
+
+    @tool
+    async def slow() -> str:
+        """Wait for release from the stream observer."""
+        waiting.set()
+        await release.wait()
+        return "slow report"
+
+    def reconcile(state):
+        received.extend(message.content for message in state["messages"][1:])
+        return {}
+
+    builder = StateGraph(MessagesState)
+    builder.add_node("tools", ToolNode([fast, slow]))
+    builder.add_node("reconcile", reconcile)
+    builder.add_edge(START, "tools")
+    builder.add_edge("tools", "reconcile")
+    builder.add_edge("reconcile", END)
+    agent = builder.compile(checkpointer=InMemorySaver())
+    config = {"configurable": {"thread_id": "native-tool-batch"}}
+    message = AIMessage(content="", tool_calls=[
+        {"name": name, "args": {}, "id": name} for name in ("fast", "slow")
+    ])
+    saw_candidate = False
+    async with asyncio.timeout(5):
+        async for mode, event in agent.astream(
+            {"messages": [message]}, config, stream_mode=["custom", "updates"]
+        ):
+            if mode == "custom" and event == "candidate-ready":
+                saw_candidate = True
+                assert received == []
+                snapshot = await agent.aget_state(config)
+                assert len(snapshot.values["messages"]) == 1
+                release.set()
+    assert saw_candidate
+    assert received == ["fast report", "slow report"]
+    assert not (await agent.aget_state(config)).next
+
+
+@pytest.mark.asyncio
+async def test_concurrent_researchers_share_one_pinned_query():
+    import asyncio
+    import threading
+
+    entered = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def execute(command, **kwargs):
+        calls.append(command)
+        entered.set()
+        assert release.wait(3)
+        return SimpleNamespace(exit_code=4, output="No matching nodes")
+
+    backend = SimpleNamespace(execute=execute)
+    with index.activate_graphify_index(receipt("shared"), backend, sandbox.SINGLE_REPOSITORY_LAYOUT):
+        async def search():
+            return await asyncio.to_thread(graph.search_code_graph.invoke, {"name_pattern": "consent"})
+
+        first = asyncio.create_task(search())
+        assert await asyncio.to_thread(entered.wait, 3)
+        second = asyncio.create_task(search())
+        release.set()
+        assert (await first) == (await second)
+    assert len(calls) == 1

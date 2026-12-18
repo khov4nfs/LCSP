@@ -1,5 +1,6 @@
 # NestJS Backend Agent Instructions (`apps/api`)
 
+- For HITL writes, verify that the case lock covers the check for an existing OPEN request and the new write. Test blocking a second question, allowing it after resolution, and replaying historical batch receipts.
 - For human-request reads, test historical and audited answers together. Preserve the original answer and reject partial replay metadata. Keep write and replay validation on the full audit schema.
 - For assessment privacy projections, verify original owner/integrity before redaction, retain original source digests separately, and hash actual exported bytes. Test historical evidence, question text, events and JSON/PDF downloads while keeping persisted originals and option submission identities intact.
 - For enriched pinned citations, verify the strict HTTP view accepts emitted fields from a verified chunk and still reads historical citations without those fields.

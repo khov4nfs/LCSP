@@ -1,0 +1,2956 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "items": [
+    {
+      "legalRuleId": "src-21c9af2ae070631f9a3d66f108925493994607eac2033a9b2f20cb21a113284a",
+      "source": {
+        "provisionLocator": "art-12::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-12::cl-2",
+            "normalizedContentSha256": "fba9d585acd0049fe3745b67007e6cc6d1906c3ba41acc68a3e388ddfbe89f25"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-21c9af2ae070631f9a3d66f108925493994607eac2033a9b2f20cb21a113284a:no-ip-infringement",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Không vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+          "proposition": "Nghiêm cấm vi phạm quyền sở hữu trí tuệ trong công nghiệp công nghệ số.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân tham gia hoạt động công nghiệp công nghệ số",
+              "modality": "PROHIBITION",
+              "action": "Vi phạm quyền sở hữu trí tuệ trong hoạt động công nghiệp công nghệ số",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-965-966-71-2025-qh15",
+                  "locator": "art-12::cl-2",
+                  "contentSha256": "sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hành vi thuộc hoạt động công nghiệp công nghệ số"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-965-966-71-2025-qh15",
+              "locator": "art-12::cl-2",
+              "contentSha256": "sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-21c9af2ae070631f9a3d66f108925493994607eac2033a9b2f20cb21a113284a:check-ip-compliance",
+          "evidenceBindings": [
+            {
+              "criterionId": "third-party-license-compatibility",
+              "kind": "REQUIRED"
+            },
+            {
+              "criterionId": "attribution-and-license-terms",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-21c9af2ae070631f9a3d66f108925493994607eac2033a9b2f20cb21a113284a:no-ip-infringement"
+          ],
+          "concept": "Quản lý bản quyền và giấy phép của mã nguồn, thư viện, tài sản số được dùng trong dự án",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-21c9af2ae070631f9a3d66f108925493994607eac2033a9b2f20cb21a113284a:no-ip-infringement",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Tệp giấy phép của dự án và giấy phép mà repository khai báo cho các thành phần được phát hành cùng sản phẩm (lockfile, metadata mô hình hoặc thư viện, tệp LICENSE/NOTICE nếu có), đủ để thấy các điều kiện sử dụng đã đọc được phù hợp với cách phân phối sản phẩm.",
+            "Không yêu cầu SBOM, tệp NOTICE hay danh mục giấy phép từng thành phần nếu mệnh đề pháp lý không nêu; thiếu các tài liệu đó chỉ là giới hạn của bằng chứng, không tự là vi phạm."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-965-966-71-2025-qh15",
+              "locator": "art-12::cl-2",
+              "contentSha256": "sha256:e0ef6faded72a373440154dc3eeae1b47175ea9452579e78ecaa1d52bde8b094"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "third-party-license-compatibility",
+              "legalRequirementIds": [
+                "src-21c9af2ae070631f9a3d66f108925493994607eac2033a9b2f20cb21a113284a:no-ip-infringement"
+              ],
+              "investigationFocus": "Xác định thành phần bên thứ ba được phân phối cùng sản phẩm, phiên bản hoặc tệp cụ thể, giấy phép đã khai báo và cách phân phối quan sát được. Đối chiếu điều khoản gốc đúng phiên bản. Tách giấy phép của mã nguồn dự án khỏi giấy phép phụ thuộc, trọng số mô hình và tài sản."
+            },
+            {
+              "criterionId": "attribution-and-license-terms",
+              "legalRequirementIds": [
+                "src-21c9af2ae070631f9a3d66f108925493994607eac2033a9b2f20cb21a113284a:no-ip-infringement"
+              ],
+              "investigationFocus": "Truy vết mã hoặc tài sản đã định danh đến nguồn và giấy phép gốc. Kiểm tra thông báo ghi nhận tác giả và điều kiện đi kèm theo chính điều khoản áp dụng. Thiếu NOTICE hoặc danh mục chỉ giới hạn chứng cứ."
+            }
+          ],
+          "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
+          "investigationGoals": [
+            "Lập danh mục có giới hạn từ LICENSE, manifest, metadata phát hành, README và các tệp thực sự phân phối. Phân biệt thành phần đi kèm, tải riêng hoặc chỉ xuất hiện trong tài liệu.",
+            "Theo nguồn gốc và điều khoản đúng phiên bản. Khi đã kiểm tra repo mà còn một dữ kiện có thể đổi kết luận, hỏi về nguồn hoặc điều khoản của đúng thành phần đã nêu và ghi hai hệ quả MET: và NOT_MET:. Root tự đối chiếu điều khoản với cách sử dụng.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "license",
+            "third_party_licenses",
+            "SBOM",
+            "attribution",
+            "NOTICE",
+            "copyright",
+            "dependency_license",
+            "sở hữu trí tuệ"
+          ],
+          "commonApis": [
+            "license-checker",
+            "pip-licenses",
+            "cargo deny check licenses",
+            "npm ls --all"
+          ],
+          "commonLibraries": [
+            "license-checker",
+            "FOSSA",
+            "ScanCode",
+            "CycloneDX",
+            "SPDX"
+          ],
+          "patterns": [
+            "SPDX-License-Identifier",
+            "\"license\":",
+            "LICENSE",
+            "NOTICE",
+            "copyright (c)",
+            "THIRD_PARTY_LICENSES"
+          ],
+          "negativeEvidence": [
+            "Điều khoản áp dụng cho thành phần đã xác minh mâu thuẫn với cách sử dụng hoặc phân phối đã có căn cứ.",
+            "Bằng chứng xác nhận sao chép hoặc phân phối thành phần theo điều khoản yêu cầu ghi nhận nhưng thiếu ghi nhận bắt buộc. Thiếu metadata, SBOM hoặc NOTICE chỉ là giới hạn nếu chưa xác lập nghĩa vụ cụ thể."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-89c9447e7923691e124dc4621cc817918796a80535b5b6ca18dffb9580161a92",
+      "source": {
+        "provisionLocator": "art-26::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-26::cl-2",
+            "normalizedContentSha256": "e76d8e88babe4855245100f5782bdac9d476ab0c5c908801a44756287d2497a3"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-89c9447e7923691e124dc4621cc817918796a80535b5b6ca18dffb9580161a92:no-data-lock-in",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Không cản trở khách hàng lưu trữ và chuyển dữ liệu số sang nhà cung cấp khác",
+          "proposition": "Tổ chức, doanh nghiệp, cá nhân cung cấp sản phẩm, dịch vụ công nghệ số không được áp đặt, gây trở ngại thương mại, kỹ thuật hoặc biện pháp khác nhằm ngăn cản khách hàng lưu trữ dữ liệu số được tạo ra khi sử dụng sản phẩm, dịch vụ hoặc chuyển sang sản phẩm, dịch vụ của bên khác.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, doanh nghiệp, cá nhân cung cấp sản phẩm, dịch vụ công nghệ số",
+              "modality": "PROHIBITION",
+              "action": "Áp đặt hoặc gây trở ngại thương mại, kỹ thuật, biện pháp khác nhằm ngăn cản khách hàng lưu trữ dữ liệu số do họ tạo ra khi sử dụng sản phẩm, dịch vụ hoặc chuyển sang sản phẩm, dịch vụ của bên khác",
+              "sourceRefs": [
+                {
+                  "documentId": "2025-965-966-71-2025-qh15",
+                  "locator": "art-26::cl-2",
+                  "contentSha256": "sha256:67d0aeca9c4995cb9c79e25dc8820b05e780a45589d266c9804823aca917a6f3"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Dự án cung cấp sản phẩm hoặc dịch vụ công nghệ số cho khách hàng"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Giới hạn trong dữ liệu số được tạo ra khi khách hàng sử dụng sản phẩm, dịch vụ công nghệ số"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2025-965-966-71-2025-qh15",
+              "locator": "art-26::cl-2",
+              "contentSha256": "sha256:67d0aeca9c4995cb9c79e25dc8820b05e780a45589d266c9804823aca917a6f3"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-89c9447e7923691e124dc4621cc817918796a80535b5b6ca18dffb9580161a92:check-data-portability",
+          "evidenceBindings": [
+            {
+              "criterionId": "customer-data-export",
+              "kind": "REQUIRED"
+            },
+            {
+              "criterionId": "no-technical-lock-in",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-89c9447e7923691e124dc4621cc817918796a80535b5b6ca18dffb9580161a92:no-data-lock-in"
+          ],
+          "concept": "Khả năng khách hàng lấy ra và chuyển dữ liệu số do họ tạo ra khỏi sản phẩm, dịch vụ",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-89c9447e7923691e124dc4621cc817918796a80535b5b6ca18dffb9580161a92:no-data-lock-in",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, API, giao diện hoặc tài liệu cho thấy khách hàng có thể xuất hoặc tải về dữ liệu số do chính họ tạo ra khi dùng sản phẩm, dịch vụ, ở định dạng phổ biến, đọc được bằng công cụ khác.",
+            "Mã nguồn, cấu hình hoặc điều khoản trong repository không có cơ chế kỹ thuật (khóa định dạng độc quyền, chặn xuất dữ liệu, vô hiệu hóa quyền truy xuất sau khi ngừng dùng dịch vụ) nhằm ngăn khách hàng lưu trữ hoặc chuyển dữ liệu sang nhà cung cấp khác."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2025-965-966-71-2025-qh15",
+              "locator": "art-26::cl-2",
+              "contentSha256": "sha256:67d0aeca9c4995cb9c79e25dc8820b05e780a45589d266c9804823aca917a6f3"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "customer-data-export",
+              "legalRequirementIds": [
+                "src-89c9447e7923691e124dc4621cc817918796a80535b5b6ca18dffb9580161a92:no-data-lock-in"
+              ],
+              "investigationFocus": "Theo các luồng người dùng tạo dữ liệu và các đường xuất, tải xuống, API truy xuất dữ liệu của chính họ"
+            },
+            {
+              "criterionId": "no-technical-lock-in",
+              "legalRequirementIds": [
+                "src-89c9447e7923691e124dc4621cc817918796a80535b5b6ca18dffb9580161a92:no-data-lock-in"
+              ],
+              "investigationFocus": "Theo cơ chế định dạng, mã hóa, giới hạn truy cập hoặc ràng buộc kỹ thuật có thể chặn việc chuyển dữ liệu"
+            }
+          ],
+          "mainGroup": "DATA_SUBJECT_RIGHTS",
+          "investigationGoals": [
+            "Xác định các chức năng, API xuất hoặc tải xuống dữ liệu do khách hàng tạo ra khi dùng sản phẩm, và định dạng đầu ra (JSON, CSV); đầu ra: danh sách điểm vào, màn hình, tác vụ xuất kèm định dạng và phạm vi dữ liệu.",
+            "Tìm cơ chế kỹ thuật có thể chặn việc lưu trữ hoặc chuyển dữ liệu sang nhà cung cấp khác (định dạng độc quyền, mã hóa không cấp khóa, giới hạn tần suất hay cờ truy cập xuất); đầu ra: vị trí mã/cấu hình và giá trị giới hạn thực tế.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "data_export",
+            "export_user_data",
+            "data_portability",
+            "download_my_data",
+            "export_format",
+            "rate_limit",
+            "xuất dữ liệu"
+          ],
+          "commonApis": [
+            "GET /users/{id}/export",
+            "GET /me/data",
+            "exportUserData",
+            "POST /exports",
+            "Content-Disposition: attachment"
+          ],
+          "commonLibraries": [
+            "csv-stringify",
+            "papaparse",
+            "pandas"
+          ],
+          "patterns": [
+            "export_data",
+            "data_export_job",
+            "format=json",
+            "format=csv",
+            "can_export",
+            "export_disabled"
+          ],
+          "negativeEvidence": [
+            "Không có đường xuất dữ liệu của chính người dùng nhưng có xuất cho quản trị viên, hoặc dữ liệu xuất chỉ ở định dạng nhị phân độc quyền không tài liệu hóa",
+            "Mã chặn hoặc vô hiệu hóa tải xuống dữ liệu khi người dùng ngừng dịch vụ, hoặc đặt rào cản kỹ thuật riêng cho việc xuất"
+          ]
+        }
+      ]
+    }
+  ],
+  "excludedItems": [
+    {
+      "legalRuleId": "src-00b34de02fa6ae6a21e07910edaf343f315396a204834804cdac34bb3100881c",
+      "source": {
+        "provisionLocator": "art-20::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-20::cl-2::pt-d",
+            "normalizedContentSha256": "5dcdd3eeed8ac515ea0e39100ff0faf8e2947df924351701e4317feb78b1dc35"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ nhân tài công nghệ số tham gia hoạt động hợp tác quốc tế; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-024fc75fbbfc6931e86d005800249d3013705b90c61a42de389a2ca1936592ec",
+      "source": {
+        "provisionLocator": "art-7::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-7::cl-2",
+            "normalizedContentSha256": "1f6904695af27f07ee2d0e31a4e6de456d4c324c950449e1f33cdb36ea0cf238"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về xây dựng, ban hành quy chuẩn kỹ thuật, tiêu chuẩn đối với sản phẩm, dịch vụ công nghệ số của Bộ trưởng, Thủ trưởng cơ quan ngang Bộ; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-02dbbb04761afe1e58a80870e1588cd3ea541bd101839ec9e6c1274f4fd519e2",
+      "source": {
+        "provisionLocator": "art-11::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-11::cl-3",
+            "normalizedContentSha256": "00d5f4a331d1f3a1e21d86dc7a27c99d246af2b77af6e2f4a8d8f51d6f4ad114"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Chính phủ quy định nội dung chi, dự toán, phân bổ, quản lý nguồn tài chính; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-03517a61876add020bfa5af8356f323df65b5ecbc4a82eda3a6dbb690de1b843",
+      "source": {
+        "provisionLocator": "art-48::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-48::cl-1::pt-b",
+            "normalizedContentSha256": "06a2b85c628744c3f66f21145490a0e0aa4efcf8cece43ec475d9c583b61fa38"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung quản lý nhà nước về quyền, nghĩa vụ của các bên đối với tài sản số (chi tiết do văn bản khác quy định); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-056d1ae8a1db3f5a6e0d8e4904a7d09d7e461ed1f2adf5e3a7aaf99af8e16088",
+      "source": {
+        "provisionLocator": "art-49::cl-3::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-3::pt-c",
+            "normalizedContentSha256": "1ae68f805df710d078951fb4f4f2898ea942c534132af3fcf68a4747a2b9550e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về miễn thuế thu nhập cá nhân đối với thu nhập từ hoạt động đào tạo nhân lực công nghiệp công nghệ số; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-068c0ef866e8df4b5c1ebf883db0721259489d0e6558f0afc81970b12c7942e1",
+      "source": {
+        "provisionLocator": "art-16::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-16::cl-3",
+            "normalizedContentSha256": "29bd9863b014c67a036a3e9bd052f42daea530840b2b070d76a3239645649ade"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về ưu tiên sử dụng trang thiết bị phòng thí nghiệm trọng điểm, cơ sở ươm tạo cho hoạt động nghiên cứu và phát triển; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-06c859928004be85dca0766018bd67f8c18bbd5afdf6645449bc8f030c5a82c3",
+      "source": {
+        "provisionLocator": "art-34::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-2::pt-b",
+            "normalizedContentSha256": "0750bbd66fc237eecfb7883b149a03f770a384146cbf9582efdfeacec5921207"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung thông tin về cơ quan, tổ chức hoạt động công nghiệp công nghệ số trong cơ sở dữ liệu quốc gia; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-071185cb71ea2bea6e1e98aa3fce38ac63aa3623b27fa94aef92ba6c59ed70c2",
+      "source": {
+        "provisionLocator": "art-22::cl-3::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-3::pt-c",
+            "normalizedContentSha256": "6f6d7f48f644e4c0f7b80f664624cc5b6a7410c5aae5ff6903ec2131b7c8dad6"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trình tự lập dự án khu công nghệ số tập trung dùng vốn doanh nghiệp là thủ tục hành chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-075b1ab8a017115be98c018fcc6d8e04a804f49228e1352295cb0e452fa218d5",
+      "source": {
+        "provisionLocator": "art-24::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-24::cl-3",
+            "normalizedContentSha256": "94a09946ffbe5a55302dd207b37d144cb9dc68e9f06923625b3dee30365d239b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về miễn, giảm tiền thuê đất cho dự án trong khu công nghệ số tập trung; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-07e5c56832ba0706ec42e7025de49a9c32d8a3223e4b63513e75ee566994c3f5",
+      "source": {
+        "provisionLocator": "art-23::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-23::cl-1::pt-a",
+            "normalizedContentSha256": "e06da5cfab60fe5925b278b3900e196b012279e7e2cbf7559702b4e9bc80556f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Tiêu chí để khu chức năng được công nhận là khu công nghệ số tập trung (phù hợp quy hoạch ngành, quy hoạch tỉnh) là điều kiện hành chính, không kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-0892d8ebc3c314c4acb5486fe9bd829cc31e9a6fae34e47439c8e1fb66c8940b",
+      "source": {
+        "provisionLocator": "art-34::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-2::pt-c",
+            "normalizedContentSha256": "3759f7ea7a9047945af201e268a54494e1230881b646ab506bc5423da8d71633"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung thông tin về sản phẩm, dịch vụ công nghệ số trọng điểm, hạn chế chuyển giao trong cơ sở dữ liệu quốc gia; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-0a573f8b1e6b32d4476807aa32d106a26764395d7d887c52756087c9d9d20a77",
+      "source": {
+        "provisionLocator": "art-7::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-7::cl-4",
+            "normalizedContentSha256": "acefc0dfbfba2cb0805b3c9d5aaa5f713eb98004fec2f1152360a268e74e3ea8"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ doanh nghiệp tham gia xây dựng, áp dụng tiêu chuẩn quốc tế; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-108bd2e403849de244b08670bb8da726cc1de64aa30fa49666be98439c6f48e9",
+      "source": {
+        "provisionLocator": "art-49::cl-5::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-5::pt-c",
+            "normalizedContentSha256": "bf9dfd942fa9d7f6ae5a869f0c8da2200ccf28a06380a805b2fe3d38dbdb5f03"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về thay cụm từ 'khu công nghệ thông tin tập trung' trong Luật Quy hoạch đô thị và nông thôn; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-1111c4fc6903026a0b42678801467ca08374686966d0683c6004ef19ff2db4fc",
+      "source": {
+        "provisionLocator": "art-34::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-1",
+            "normalizedContentSha256": "2dc992fcb7bd1abe0e232065494641f43445d881b2589565dd90a7069bfbcb9e"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Bộ Khoa học và Công nghệ xây dựng, duy trì Hệ thống thông tin quốc gia về công nghiệp công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-117e42affb5d12f79d9ec195acbc97d0ab7e5f1b91c11eb304091c64fbd5ead6",
+      "source": {
+        "provisionLocator": "art-14::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-14::cl-1::pt-a",
+            "normalizedContentSha256": "b804f9d4bde8d5f92b85f364226a86698d1091ecc594c00cb0f83a07c711217b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về tiêu chí sản phẩm, dịch vụ công nghệ số trọng điểm (nhu cầu thị trường trong nước lớn, giá trị gia tăng cao); chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-13f0a0103fc0065bc6d04d03cd4d476022fdaf2d9deb8f146f915242136a140c",
+      "source": {
+        "provisionLocator": "art-30::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-30::cl-1::pt-c",
+            "normalizedContentSha256": "88446e5362422b13103c652f663d67e6637a563479ca2921a30a0ca8c99c280a"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về tuyên truyền quảng bá sản phẩm, dịch vụ công nghệ số Việt Nam trên phương tiện truyền thông; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-148cae9001cb4585016e3bd3a4a92f3575e65c33f553604e51c82a2633d91113",
+      "source": {
+        "provisionLocator": "art-39::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-39::cl-1",
+            "normalizedContentSha256": "e20f0b471e038b02ef9647bcb9e8680aa5fbba3b5c4cf2169a6dc6192cee18d1"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về xác định sản xuất nguyên liệu, thiết bị cho công nghiệp bán dẫn là ngành, nghề đặc biệt ưu đãi đầu tư; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-15eb7239978a13326bb1bbd138d443516a2185a069e8eca2d9eabd0468121200",
+      "source": {
+        "provisionLocator": "art-48::cl-1::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-48::cl-1::pt-đ",
+            "normalizedContentSha256": "adbd86f6ce06bf2dc12f33a2533f04ea91cd8427cf28864c14e638b9310d30bf"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung quản lý nhà nước về điều kiện kinh doanh dịch vụ tài sản mã hóa (chi tiết do văn bản khác quy định); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-15faf64097bab6bf8a5ecc8d008da07503b94e3b53289977d5d83a75050d35f7",
+      "source": {
+        "provisionLocator": "art-35::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-35::cl-1::pt-b",
+            "normalizedContentSha256": "f078ad51b82c73d21e9e1f581eee1cf750760556fd04dd6b158011e6f1eb4dd4"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về cơ quan quản lý nhà nước thu thập, cập nhật thông tin từ cơ sở dữ liệu dùng chung; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-16a76b953ee7f4e0375ccb3fb6d9b8d60390e1ed16f62d8d2cbf21cce15aaf6a",
+      "source": {
+        "provisionLocator": "art-13::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-13::cl-1",
+            "normalizedContentSha256": "b20295a0acbbd11d079688863b58ea4190d5b29b3b19aa85fde016b09fc025d3"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về hoạt động công nghiệp công nghệ số (sản xuất sản phẩm công nghệ số và cung cấp dịch vụ công nghệ số); chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-188ae1098f487b7180e91875f94eb33d20968320a71aaeb7f4f3745895146ab1",
+      "source": {
+        "provisionLocator": "art-18::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-2::pt-a",
+            "normalizedContentSha256": "10ef4e83dee5f93ffc367c23cdf5fca9a550bf605b640b6344dc889bb6053201"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ đánh giá kỹ năng công nghệ số cho nhân lực trong doanh nghiệp và cơ quan nhà nước; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-18a718dc13f5fc9dfb9098e761e15ad39d6283e7c3c077edb3da740519014c99",
+      "source": {
+        "provisionLocator": "art-30::cl-1::pt-e",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-30::cl-1::pt-e",
+            "normalizedContentSha256": "b5e3aaa9623a0f3e06498ade9f975cf7673fcf7bb6e3765f4f1b97850948064c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về thúc đẩy hợp tác giữa doanh nghiệp công nghệ số, viện, trường; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-18e417b97424d4cfd28dd9666e5679bf709dd60ddc94a4daf32da110f77eb624",
+      "source": {
+        "provisionLocator": "art-29::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-29::cl-2::pt-a",
+            "normalizedContentSha256": "6be2058c99fbd0e44627a2366c4ad38ddd51e404367f487e276e20702f5601ea"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ kinh phí đào tạo nhân lực cho dự án khởi nghiệp sáng tạo; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-1baf2eb399457bee82d6f7764194e8d7b826e90a5b3630598a7760d00e107a4b",
+      "source": {
+        "provisionLocator": "art-22::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-1::pt-c",
+            "normalizedContentSha256": "af5abd979a818d9bbe396b2c028536743e4a796623d0ac628049a0025dd907f3"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện thành lập khu công nghệ số tập trung về quy mô diện tích, phân khu chức năng là điều kiện quy hoạch, đầu tư xây dựng, không kiểm tra được trong repository phần mềm."
+    },
+    {
+      "legalRuleId": "src-1c3ab6f43f43c15facda887d5e6057bc16330207179fdbec878a1fee7080327d",
+      "source": {
+        "provisionLocator": "art-5::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-1::pt-b",
+            "normalizedContentSha256": "6263e78fd89eed274d9d073f1230d9242ca3ccc53e5b5ef5551db1b65c8c8d23"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về thống kê, đo lường, báo cáo về công nghiệp công nghệ số (nội dung quản lý nhà nước); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-1c9a077b11754c5365171a9e09945e4e236ff242936e0e26812e6337459e9b01",
+      "source": {
+        "provisionLocator": "art-1::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-1::cl-1",
+            "normalizedContentSha256": "ac4f1d1ad1e6026f0fc060e1f8be746c349431a62bef3b58fde3ef1d7f9d59af"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về phạm vi điều chỉnh của Luật (công nghiệp công nghệ số, bán dẫn, trí tuệ nhân tạo, tài sản số); chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-1dda823e0dd9fd4e55bf974fb16684651cd2966e3f60b3078dc94322d0766612",
+      "source": {
+        "provisionLocator": "art-16::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-16::cl-1",
+            "normalizedContentSha256": "254936c9c8268e7e4e403b833fbe118b00515dd0092dfca9af6c5976bfc6884a"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về ưu đãi cao nhất cho nghiên cứu và phát triển sản phẩm, dịch vụ công nghệ số; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-1df146f98d5d18da1c8d7ae62dc9823a90f40ca643e52cae48352feae9b0141f",
+      "source": {
+        "provisionLocator": "art-30::cl-1::pt-h",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-30::cl-1::pt-h",
+            "normalizedContentSha256": "600704e8d79cc758c7c2901b1ff012f476990353a580edc81e4289dcafe923ee"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về hỗ trợ doanh nghiệp, cá nhân cung cấp thông tin, quảng bá, giao dịch sản phẩm, dịch vụ công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-1ea447a9b4bb18e5dfa26614a984de931ba1cb7c263cebbf9fa5e7f7702423db",
+      "source": {
+        "provisionLocator": "art-12::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-12::cl-5",
+            "normalizedContentSha256": "ed2481ca743c3c85b1609bfbc5d865300309db87cfe1594eb1d73f455bcd34b0"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Cấm cản trở hoạt động hợp pháp hoặc hỗ trợ hoạt động bất hợp pháp về công nghiệp công nghệ số: là hành vi ứng xử của tổ chức, cá nhân, không có biểu hiện cụ thể trong mã nguồn, cấu hình hay test của repository."
+    },
+    {
+      "legalRuleId": "src-20bdd81db1613794133f90ac2479daa3830b05f61e21caa07089a47f855426b6",
+      "source": {
+        "provisionLocator": "art-22::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-5",
+            "normalizedContentSha256": "3dfe30a160b128d73fbf9f3cc3782600f191ae271e0f0237a21b23b0f8e579e9"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Chính phủ quy định chi tiết điều kiện và trình tự lập dự án khu công nghệ số tập trung (Điều 22); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-22d8172f8f05289e24c1309a15d76e570c786285fc1912e8afcd38067ba7d387",
+      "source": {
+        "provisionLocator": "art-3::cl-7",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-3::cl-7",
+            "normalizedContentSha256": "d61d56e8b0da236a195197601b0683fd446e8bbab47a243ea5cf073eb8c99801"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về công nghiệp bán dẫn; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-2434b8f9908d9ad7edc5bd9679a1949744494bc87d376bd5e8dee51c0678408b",
+      "source": {
+        "provisionLocator": "art-46",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-46",
+            "normalizedContentSha256": "d7f56f8f0748b0a823a53c4733bf58de189ecfa18dd14815236b72ada2a5d5e7"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về tài sản số; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-24e6faafb75c50ca4107b704a8b69b0dda66c44665d13628820db2ed4b10934d",
+      "source": {
+        "provisionLocator": "art-1::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-1::cl-2",
+            "normalizedContentSha256": "c5c8fc3683279aa1fc434b61161afba5445d02829df6bfeae85e30e38b6a646e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Loại trừ phạm vi áp dụng đối với hoạt động chỉ phục vụ quốc phòng, an ninh, cơ yếu bảo vệ bí mật nhà nước; xác định phạm vi điều chỉnh, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-255d95007736169ee1c435a3ef0135ba2a0bd7e340ff88a083c978018eda8beb",
+      "source": {
+        "provisionLocator": "art-49::cl-5::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-5::pt-đ",
+            "normalizedContentSha256": "994bd5ff8be53865491c71a26dc82aec16ff65a3199c32284571f00acc0fa3b7"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về thay cụm từ 'khu công nghệ thông tin tập trung' trong Nghị quyết 81/2023/QH15; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-2606c9d55c11d962988a8c5a2cbaddac47a3f692cef396bb54ae9954aefefbca",
+      "source": {
+        "provisionLocator": "art-20::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-20::cl-2::pt-c",
+            "normalizedContentSha256": "832996e873d3b7cb0ac9cd0cfc505e85fdd57ea3ec3216336d8b63f2be4fc335"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ môi trường làm việc, nhà ở, phương tiện đi lại cho nhân tài công nghệ số; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-274b43d86485ad823799e9f16d75acb4c5f9cf6c77500f213ed94939443730ec",
+      "source": {
+        "provisionLocator": "art-38::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-38::cl-2",
+            "normalizedContentSha256": "4e7035c249d4fa78e11b1e7d65e212b5570dd7bca6f2fd0d75851add6d583548"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về lĩnh vực sản xuất nguyên liệu, vật liệu cho công nghiệp bán dẫn thuộc nhóm hoạt động được Nhà nước khuyến khích; chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-27fc3e050c153ccbcf5b26be560381dc86fdc5ec647d046198861b97f1e2ad2d",
+      "source": {
+        "provisionLocator": "art-35::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-35::cl-2::pt-a",
+            "normalizedContentSha256": "c2608d2d6db2978f4156a1ee8060a9177a5560584d073b121b9678df22b5e1d9"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về kết nối, liên thông cơ sở dữ liệu công nghiệp công nghệ số với cơ sở dữ liệu quốc gia, bộ, ngành, địa phương; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-296307bca49c87a09c296f05d4bb2400848593fc60a015f7807ccc5599d020df",
+      "source": {
+        "provisionLocator": "art-23::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-23::cl-1::pt-b",
+            "normalizedContentSha256": "244525f6e425241ce1772902d17cedeb0b8a8740c5923c6701250b837d6ec2a0"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Tiêu chí chức năng, quy mô diện tích, quy hoạch xây dựng, nhân lực của khu công nghệ số tập trung là điều kiện hành chính, không kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-29a1aaf1741fe4c3b24ccf7c14245c398ca9c9c0843f9028d663ee2c6f9e36c1",
+      "source": {
+        "provisionLocator": "art-20::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-20::cl-2::pt-b",
+            "normalizedContentSha256": "579c7c923ced5fadd99eb036ae2385984cef2e0125d3ac3c615e6aaf982c8619"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về cơ chế lương, thưởng đặc biệt và ưu tiên tuyển dụng nhân tài công nghệ số; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-2ac78fa683defff1b721bb61554d86d76c5905f04bc266d4a3e5775bd5beb65f",
+      "source": {
+        "provisionLocator": "art-48::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-48::cl-1::pt-c",
+            "normalizedContentSha256": "37ae1da0219f55c5055ac68a4b32ccfc3c38bb32828f8a9ad205bb79b6b19b36"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung quản lý nhà nước về biện pháp an toàn, an ninh mạng, phòng chống rửa tiền đối với tài sản số (chi tiết do văn bản khác quy định); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-2acc0564e28533da255211a4e8eaef7156221382340a0c030e42888ca6ce44d2",
+      "source": {
+        "provisionLocator": "art-27::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-27::cl-1",
+            "normalizedContentSha256": "3773d1f0ba2892868268c040ab63821671586600c4e71299e8d2e4789be8b05b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về bảo đảm chất lượng dữ liệu số (chính xác, hợp lệ, toàn vẹn, đầy đủ, cập nhật, thống nhất); là định nghĩa, tiêu chuẩn cụ thể do Bộ Khoa học và Công nghệ hướng dẫn; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-2b633707fbeb0f78c2b4a4e2f381d0e829ef47b4fa669e7818dd8a19a6aabf08",
+      "source": {
+        "provisionLocator": "art-18::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-1::pt-a",
+            "normalizedContentSha256": "8b896efb692b5eb30c8fde5680605563587f350bb443ea9189ebf72859f9c6b4"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về thúc đẩy đào tạo, bồi dưỡng về công nghệ số trong hệ thống giáo dục quốc dân; chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-2cdaf50946bbce835c93579d7b0260f4f49af2bcd67623da7f0d6a401d5bf8cf",
+      "source": {
+        "provisionLocator": "art-18::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-4",
+            "normalizedContentSha256": "444c771f0007a361665c431fb36380d62c73ae069f36e6a9006da5e34e0f7f8e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về khuyến khích đào tạo, đánh giá, công nhận kỹ năng công nghệ số theo chuẩn quốc tế (quy định khuyến khích, không bắt buộc); chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-2d2a6683900121773fcc36e4eeeb8111278d8c2d3ed938929e587eb572d1a1d4",
+      "source": {
+        "provisionLocator": "art-22::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-2::pt-b",
+            "normalizedContentSha256": "71f2755d3f8066c1802d153906f6031e31bff9ec3fae981baf23ccbb81cf03b5"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Phương thức đầu tư đối tác công tư để thành lập khu công nghệ số tập trung là thủ tục đầu tư, không có nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-2f0268dd6e6b61f09a02613697d3531f620a92db25709f192b09e7911b060bfe",
+      "source": {
+        "provisionLocator": "art-5::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-1::pt-d",
+            "normalizedContentSha256": "21f3155466f581d43a55389f4fdf08c8dcfbd4bd1eecc70e72be44a3890b4af8"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về tuyên truyền, phổ biến chính sách, pháp luật (nội dung quản lý nhà nước); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-2f8dbd4f5346ebceae251f4b9804e6c5790442d6cdf78facc83b8ed26767bd80",
+      "source": {
+        "provisionLocator": "art-34::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-3",
+            "normalizedContentSha256": "ddd336a829a251bf3efd14e8aa84b166663521fd40a883aa75dc33af9fbe6430"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về kinh phí Nhà nước bảo đảm cho Hệ thống thông tin quốc gia và cơ sở dữ liệu công nghiệp công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-31286a097babcf30ad9315917b72df7bf3be29253fc86a751461f04981cc297d",
+      "source": {
+        "provisionLocator": "art-49::cl-5::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-5::pt-a",
+            "normalizedContentSha256": "306e9c2afd15bd5d4e15d7d657ece1e8dcd2e85cdeae28adfdd297cbe8381190"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về thay cụm từ 'khu công nghệ thông tin tập trung' trong Luật Đất đai; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-32de4a442d6cf337791f7061777d154d3a5136f5a5748c6c632c59be2eb8e4e3",
+      "source": {
+        "provisionLocator": "art-40::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-40::cl-3",
+            "normalizedContentSha256": "0e55ed90f375c841a663dc8890084954060bea962c46708a9ce131eb4066bfdf"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về chế độ ưu tiên cho doanh nghiệp thực hiện dự án sản phẩm phụ trợ bán dẫn; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-32e7d6c243ccf689c5dd4891b23e40d4cff9680ef4cedba4ba1ac9efa814469d",
+      "source": {
+        "provisionLocator": "art-49::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-2",
+            "normalizedContentSha256": "c5f619acdfa275844b7a0ed523698830904c49f336e4b8c6a50adb79a7ccd92b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về sửa đổi Luật Công nghệ cao (điểm a khoản 1 Điều 5); không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-331086d590f0f342e8d46daece2d7e1129914bddea1566ddcdcc385fff5a3adb",
+      "source": {
+        "provisionLocator": "art-25::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-25::cl-1::pt-c",
+            "normalizedContentSha256": "bcc288c4feddaea133b3fe65310691cc49ff93498ce4719d60d98c0cb6d1bf65"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về tòa nhà, nhà xưởng sản xuất là một phần kết cấu hạ tầng khu công nghệ số tập trung; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-349f88fdda140428aa4fc70b07a480649517801b9c421244ebc4c9888a27ec1c",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-37::cl-2::pt-b",
+            "normalizedContentSha256": "c6f32aea09c160bd4b7e60848edf2c9f7229dd4633ff013549d51a8166b280f0"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung chiến lược phát triển công nghiệp bán dẫn: nhiệm vụ; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-34f10c30b44c1bba6e54fd16695c84047da97369630c979d4d206fea37d450b7",
+      "source": {
+        "provisionLocator": "art-21::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-21::cl-5",
+            "normalizedContentSha256": "2f273a6d590234226b5b56aaabc3293bb604ef2e86fb965081a5b3a243939d3a"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Chính phủ quy định chi tiết Điều 21 về hạ tầng công nghiệp công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-36b3f40999a8b476aff82afc460b928a33fa471f177498390d7c8f2096b935fe",
+      "source": {
+        "provisionLocator": "art-39::cl-4::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-39::cl-4::pt-a",
+            "normalizedContentSha256": "4116aa7fd1b31555acbe1715f749977e3344aafe88aa9ce4936da301acd5f100"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Bộ trưởng Bộ Khoa học và Công nghệ ban hành Danh mục nguyên liệu, thiết bị cho công nghiệp bán dẫn; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-3892e52a8709d1e05d9f0a0887ac7197f2f9235739aa9674e26e87b5c3eaabb5",
+      "source": {
+        "provisionLocator": "art-25::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-25::cl-3",
+            "normalizedContentSha256": "e3eeca530c6c863791049428d46063ea5fcc13e983fd62577a15f45e7d2328d7"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về đơn vị quản lý, vận hành và khai thác khu công nghệ số tập trung; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-39cb14fc61827e350b5400f26ff9749568ea711537e1cfe45f00ad891a549e6c",
+      "source": {
+        "provisionLocator": "art-3::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-3::cl-4",
+            "normalizedContentSha256": "2051b0de12dbf87564fce7356809314b15e9e3332b1207b0121874ced0c893ad"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về nhân lực công nghiệp công nghệ số; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-3a9f17b6bd57bbff1857ca3a462da0568dd9c4d2a52bd37ae0c2cb23d2981e42",
+      "source": {
+        "provisionLocator": "art-27::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-27::cl-2",
+            "normalizedContentSha256": "64379177c12931ba1ae95683ac68e36caba9e47cb03bad7025552ceba820fdd3"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về khuyến khích tự đánh giá, công bố chất lượng dữ liệu số (khuyến khích, không bắt buộc); chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-3bb9a7c7e6d38d9b1d9306824676598f2640ff5b5b0503692c2ecc9bbd80f110",
+      "source": {
+        "provisionLocator": "art-3::cl-6",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-3::cl-6",
+            "normalizedContentSha256": "509252ae82e6c51444e38facf92c04260537099decd48187f458712fe9788243"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về khu công nghệ số tập trung; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-3eeaff4ec02a8d9191203c52d5bbe4c3452eb3770293551781bab8686ca85586",
+      "source": {
+        "provisionLocator": "art-4::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-4::cl-1",
+            "normalizedContentSha256": "fbcfe42b2a85fdbad9fff59264b7715e07279400524e1512cf412465ff70dea8"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về huy động nguồn lực đầu tư, nghiên cứu, chuyển giao công nghệ và hạ tầng dùng chung (Điều 4 khoản 1); chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-3f4d4aee17b5e55f95b0e471f0b8fb59e282174eaf3be198b8a45cff4aea5a58",
+      "source": {
+        "provisionLocator": "art-47::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-47::cl-1::pt-b",
+            "normalizedContentSha256": "43f690a5486aa494c81d45e6efda05ee22180e825a75bce6dbb4df02d10d3a53"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về tiêu chí phân loại tài sản số theo công nghệ; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-3fbeb5220521957cf965dba464e2bd3679178ba7bc2890477e501f7994b142bb",
+      "source": {
+        "provisionLocator": "art-40::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-40::cl-1",
+            "normalizedContentSha256": "639cd463468dc35f56e0c8294e44330cb51cdba96dd954106dba678fb006c36b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về dự án sản xuất sản phẩm phụ trợ trực tiếp trong công nghiệp bán dẫn; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-3fcae5140109decd736ab71ce25fe5edac599f12e0eaffaff69615e7bb9124b3",
+      "source": {
+        "provisionLocator": "art-20::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-20::cl-3",
+            "normalizedContentSha256": "be5e56d9030225ff30cbd0cd18f1318e89fee8760d178b37934a599769a002cb"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Chính phủ quy định chi tiết chính sách nhân tài công nghệ số (Điều 20); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-41794c8da0166445411b88407e87a2d82aaa3f10bb86f800bfad72402935c81c",
+      "source": {
+        "provisionLocator": "art-5::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-1::pt-c",
+            "normalizedContentSha256": "877d20315ecbec9a0334aea9ffa2af9e5d896af9342ea8f0b1dde7296a99ceaa"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về quản lý khu công nghệ số tập trung và hệ thống thông tin quốc gia (nội dung quản lý nhà nước); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-418d99966e919e0e5ffda71fecb3dcb99219222d182be68a053041ac5985bdd6",
+      "source": {
+        "provisionLocator": "art-4::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-4::cl-4",
+            "normalizedContentSha256": "509c462ce0a001500c0a38c9601811d5df3d06cbd2d46f31d5a3268b20ea475b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về ưu đãi đất đai, tín dụng, thuế cho nghiên cứu, sản xuất sản phẩm, dịch vụ công nghệ số (Điều 4 khoản 4); chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-41d87869bb338db3819d2a6ee2355bbc6699ab18d0ea7ba72b3c48d111e299c1",
+      "source": {
+        "provisionLocator": "art-30::cl-1::pt-g",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-30::cl-1::pt-g",
+            "normalizedContentSha256": "da8849cb91fb3ea7fa547bd34fef1c4410fc262e8bb681a36916aec78919a1eb"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về hỗ trợ người dân tiếp cận sản phẩm, dịch vụ công nghệ số sản xuất trong nước; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-41e2a2e33aac3683af9ea5592b196cdfa26c1c2409523ccd2f2abc8a7d85d2cf",
+      "source": {
+        "provisionLocator": "art-40::cl-6",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-40::cl-6",
+            "normalizedContentSha256": "4916201de34b0c6c4db8a538f829e651857f14660259bb83c06ee1575298d051"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ kinh phí sản xuất mẫu thử, mua công nghệ cho dự án sản phẩm phụ trợ bán dẫn và thiết bị điện tử; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-4246c991d37ea866f1785a4a32f3407703ab4a8db322f18ad0d62bd2b1f94b89",
+      "source": {
+        "provisionLocator": "art-37::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-37::cl-1",
+            "normalizedContentSha256": "d8849c36b1960ea1307635293d4520d030fdda0628e54dad6eff689f93bcd603"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về căn cứ xây dựng Chiến lược phát triển công nghiệp bán dẫn; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-436a72796289b575f49c1fc0682d8a7034ae4225226880b42dc9222b5f15481e",
+      "source": {
+        "provisionLocator": "art-49::cl-5::pt-e",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-5::pt-e",
+            "normalizedContentSha256": "d2f0424098ff2528f0ec8cb9cea9c069f17fced9a3f8355fc27a1cb986d18726"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về thay cụm từ 'khu công nghệ thông tin tập trung' trong Nghị quyết 98/2023/QH15; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-444fe6602cee4e2a4c94ae62061a11ef2ba145ba5b92a42091853b5df55ad522",
+      "source": {
+        "provisionLocator": "art-12::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-12::cl-3",
+            "normalizedContentSha256": "5108e964dab460c20df97cf89f4054895d6550d2a1cf2436bf947e3d6539ecd5"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Cấm 'sử dụng sản phẩm, dịch vụ công nghệ số để thực hiện hành vi vi phạm pháp luật': hành vi vi phạm cụ thể do pháp luật khác xác định và phụ thuộc mục đích sử dụng thực tế, mã nguồn không chứng minh hay bác bỏ được."
+    },
+    {
+      "legalRuleId": "src-463a5a6a7741e25a0637728555b905c69107a64c2462d518e0dac19500365c4a",
+      "source": {
+        "provisionLocator": "art-22::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-2::pt-c",
+            "normalizedContentSha256": "161038eaf4dc26f02c1125a0e00b5676ccbe4f795e4cff87c4a983181bd11967"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Phương thức dùng vốn doanh nghiệp để thành lập khu công nghệ số tập trung là thủ tục đầu tư, không có nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-499beb8748da4f7fc3460b1e6b3cc4c2ea666ff64c812db2e32523b3abb3dab6",
+      "source": {
+        "provisionLocator": "art-34::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-2::pt-d",
+            "normalizedContentSha256": "d24a1563ed6a934c493c35211868411912318324386198035dd87d56834f0db0"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung thông tin về khu công nghệ số tập trung trong cơ sở dữ liệu quốc gia; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-4aff98a8413b929673b2f23529d7cb33e06944f7e0676cb60d97586b74978c98",
+      "source": {
+        "provisionLocator": "art-35::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-35::cl-1::pt-a",
+            "normalizedContentSha256": "ac1e83126b75c5326bfa604a4c644df47f591cd374bb71d03c866a9639652aeb"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ cung cấp, cập nhật thông tin hằng quý hoặc đột xuất vào cơ sở dữ liệu quốc gia về công nghiệp công nghệ số là hoạt động báo cáo, kê khai với cơ quan quản lý nhà nước, được thực hiện ngoài repository; repository chỉ có thể chứng minh chức năng kết nối nhưng không chứng minh việc cung cấp thực tế."
+    },
+    {
+      "legalRuleId": "src-4b480c93c9d007084518bc7d63a46a453913925be9d9905b8f18d2eac4d99ac2",
+      "source": {
+        "provisionLocator": "art-6::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-6::cl-5",
+            "normalizedContentSha256": "9b397299414615028555f77ff98ab1a9e89d24583f3838625bbaf6e771f607ab"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Hỗ trợ doanh nghiệp công nghệ số Việt Nam hợp tác, mở rộng thị trường quốc tế là chính sách hỗ trợ của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-4c1fb64ae077723fa2696db59045fa1bf5589d4e72d5f2d8b03b89777158c50b",
+      "source": {
+        "provisionLocator": "art-30::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-30::cl-1::pt-a",
+            "normalizedContentSha256": "f7191d85b3f39cbc9bebf22adc02148fa8eb3b9527362b098385f1f7a87c1d4f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về cung cấp thông tin thị trường, xu hướng, tiêu chuẩn và chuỗi cung ứng quốc tế (hoạt động phát triển thị trường); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-4c27a966b6c517337cf26a4f3287c973a072fc9709baaae5be22f38d4e9d9d09",
+      "source": {
+        "provisionLocator": "art-49::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-4",
+            "normalizedContentSha256": "16c9a04ff270090fbf00374396985aebbe2fd87ca033fd5a8d7d397d27039a3b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về bổ sung nhân lực công nghệ số chất lượng cao vào Bộ luật Lao động; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-4d3800f3756897431f63ba9f8b809bd496d78c5eec74c0e1492cc8bb3eee7c60",
+      "source": {
+        "provisionLocator": "art-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-2",
+            "normalizedContentSha256": "c576b971c2a4bec44c29c925992d8078bf5dea17c913fb84d346030e9c36b50b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản đối tượng áp dụng của Luật (tổ chức, cá nhân trong và ngoài nước liên quan đến công nghiệp công nghệ số tại Việt Nam); chỉ xác định phạm vi, không đặt nghĩa vụ riêng."
+    },
+    {
+      "legalRuleId": "src-4f13b405de7009e43744edc02f4629b89a080be8f46c60e0bf3620ed96cc837e",
+      "source": {
+        "provisionLocator": "art-11::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-11::cl-1::pt-b",
+            "normalizedContentSha256": "dcb28ec9bad6fe6681b52838e7b7770118e1f1f2714ba26fd23d9010edb27c00"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nguồn ngân sách chi đầu tư phát triển, chi thường xuyên và Quỹ hỗ trợ đầu tư (Điều 11 khoản 1 điểm b); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-52ab4de9adbef80b91c64b3685249219ecb3568bf9d4a0c034bfac97d4375cae",
+      "source": {
+        "provisionLocator": "art-29::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-29::cl-2::pt-d",
+            "normalizedContentSha256": "e25904ce5e0a9b905d768357b3e275848af5812bab13d84f7245d6bf511a71f5"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ kinh phí tư vấn khởi nghiệp cho dự án khởi nghiệp sáng tạo; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-53576b387d61a22adc829f76d0cee2a4469e5d1cbd8fcb9abb2aadf5d8f4b06a",
+      "source": {
+        "provisionLocator": "art-38::cl-6",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-38::cl-6",
+            "normalizedContentSha256": "b8adb7e2a7ae2970d1442ad35999e3f2e3edfceadd8261e9e0aff4edc21de8f8"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về lĩnh vực đóng gói, kiểm thử sản phẩm bán dẫn thuộc nhóm hoạt động được Nhà nước khuyến khích; chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-55d7b25df1bd1a22d9382d5d0d88a59ff383c78caf0edc16c53ada9145abcd3b",
+      "source": {
+        "provisionLocator": "art-34::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-2::pt-a",
+            "normalizedContentSha256": "9a5fd6e883fe9464a5c25d280f98d5c1614bcf760e017457d87ba5073bf7661c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung thông tin chung, nhân lực, sản phẩm của doanh nghiệp trong cơ sở dữ liệu công nghiệp công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-561a4db0fb8954a61d472af5b308a0548e4b780efaee6e0db395d0d79a2f4606",
+      "source": {
+        "provisionLocator": "art-26::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-26::cl-1",
+            "normalizedContentSha256": "eb5001aa2b33040231d2cb15d57ce5a8e201b09d80cdc16f6b2f9dceada8d76f"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về quản lý, thúc đẩy phát triển dữ liệu số trong hoạt động công nghiệp công nghệ số (Điều 26 khoản 1); chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-57039c39389566e10ee17e1345b2147a50163b9e01e6dd9576f982b9cfe490f1",
+      "source": {
+        "provisionLocator": "art-27::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-27::cl-3",
+            "normalizedContentSha256": "d8493a90c577baab50470695435dc4fa04f715808c2d4d0ad9cee4496551bbba"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Bộ trưởng Bộ Khoa học và Công nghệ hướng dẫn áp dụng tiêu chuẩn, quy chuẩn bảo đảm chất lượng dữ liệu số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-575fa7075d185a2d5737ab052216734c30e6f744e3369815101e1bce93704960",
+      "source": {
+        "provisionLocator": "art-3::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-3::cl-1",
+            "normalizedContentSha256": "a96eb6a0edd5d2a9cead8cc447a4519d46316d69d5ede170567aaf5909475c6d"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về công nghệ số; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-57a71b286d57fa3cd57096b5aa7521f7dce2eb7bc4332615215dff2cec439200",
+      "source": {
+        "provisionLocator": "art-28::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-28::cl-2",
+            "normalizedContentSha256": "f5f6e1b28df40bd0f5e2f039444d8b2c6fce7b8075092eea5584c32b2fafdcde"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về xác định các lĩnh vực (sản phẩm trọng điểm, phần mềm, AI, chip bán dẫn, trung tâm dữ liệu AI) là ngành, nghề đặc biệt ưu đãi đầu tư; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-57f358379cd365393b65d5288fb63bdc6c87f170bc20f2bd11df894e176a4a06",
+      "source": {
+        "provisionLocator": "art-6::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-6::cl-3",
+            "normalizedContentSha256": "f6345c7aad05123db53c588ca153ab67708f9752bc1e6104bc8f87e1c45368f5"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Hỗ trợ phát triển thị trường ở nước ngoài, tổ chức hội nghị, xúc tiến thương mại quốc tế là hoạt động hợp tác quốc tế của Nhà nước, không kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-59276cd2f4fef0add57a5fcc109a797a00d82a1281e120a21a1f1dba3f011261",
+      "source": {
+        "provisionLocator": "art-25::cl-1::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-25::cl-1::pt-đ",
+            "normalizedContentSha256": "dfa3467585b6d844bfd26255dd62be4f4b24458764b3bf538b59f25c1342d716"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về các công trình khác thuộc kết cấu hạ tầng khu công nghệ số tập trung; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-5b01667d1f7cc86cf094032398cf07024fea7db2a9d508fbb65e66453349cfec",
+      "source": {
+        "provisionLocator": "art-17::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-17::cl-2",
+            "normalizedContentSha256": "ed39985ceb3359bc61e3590b03397d6e9f36ddea847362e28f246f37737b9a6c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về ưu tiên bố trí ngân sách tài trợ các chương trình nghiên cứu và phát triển, đổi mới sáng tạo công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-606d4cb735c500927a92bea90436270c26c839d533138124b86d533a7900b4b5",
+      "source": {
+        "provisionLocator": "art-19::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-19::cl-3",
+            "normalizedContentSha256": "049bba0e17fb715ef0a6c90d02cc8f875aa71a54c9c2605d421e8f513ecff556"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về ưu đãi thuế thu nhập cá nhân đối với nhân lực công nghệ số chất lượng cao; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-6135107833fcb1f864e4807f80ce9d484293d4bae2403226ebfe2e8522cecfb7",
+      "source": {
+        "provisionLocator": "art-36::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-36::cl-4",
+            "normalizedContentSha256": "d03c139e69941c4848230e27d75a1933a7d2ee05e351f8666240247f52322300"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về khuyến khích thu hút đầu tư nước ngoài, huy động nguồn lực cho công nghiệp bán dẫn; chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-62c04c3369766cd2339a8aed38e83d64d19246b072565c52d780ca2c135083a8",
+      "source": {
+        "provisionLocator": "art-22::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-1::pt-a",
+            "normalizedContentSha256": "ad1005171b8cfea8d3f73e199e6686f84cc4f4dcbbfa0ef26aa3524a512dcd28"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Điều kiện thành lập, mở rộng khu công nghệ số tập trung (phù hợp chính sách của Nhà nước) là thủ tục đầu tư hành chính, không kiểm tra được trong repository phần mềm."
+    },
+    {
+      "legalRuleId": "src-631ffeddf951cc5df532efd52c92bb7b3bbac53ebfd45349979c0d1f9d72b867",
+      "source": {
+        "provisionLocator": "art-40::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-40::cl-2",
+            "normalizedContentSha256": "56b31cb6636b1552e10a8bfd502f088df7f556419b342b3250de21e5e7c22004"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về áp dụng ưu đãi như dự án chip bán dẫn cho dự án sản phẩm phụ trợ trực tiếp; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-65aac1eafb9b973630bd6ed7b2f24795db017ebff947e7fea97b0f65bd547918",
+      "source": {
+        "provisionLocator": "art-4::cl-9",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-4::cl-9",
+            "normalizedContentSha256": "7c0bc9d5cefd316d0bb8e6f2566c1cca6197a30cc2267edc00881f1507b5d5f2"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nguyên tắc chung về phát triển bền vững, tiết kiệm năng lượng, giảm tác động môi trường (Điều 4 khoản 9) là định hướng chính sách, không có hành vi cụ thể nào kiểm chứng được bằng mã nguồn, cấu hình hoặc tài liệu của dự án."
+    },
+    {
+      "legalRuleId": "src-65ac1a04042a904f5be21c809be974df98e4ce098c12b37e1c02aa1698b91147",
+      "source": {
+        "provisionLocator": "art-24::cl-4::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-24::cl-4::pt-a",
+            "normalizedContentSha256": "1da088aed0b25966db3ddab3c56f3c2bbb67fba70d62e1e5773cdaf92051352c"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ đầu tư hạ tầng kỹ thuật trong và kết nối đến khu công nghệ số tập trung; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-66b703f3c32049f9c514c060eb00ca8d6533780470c13dda7a5dc9bdcf69ecb2",
+      "source": {
+        "provisionLocator": "art-34::cl-2::pt-l",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-2::pt-l",
+            "normalizedContentSha256": "a86dc0dba1b47807dd1f2b3c5f3d0f43954f6cd87b8d00ed4d657b875fd3035e"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung thông tin khác liên quan trong cơ sở dữ liệu công nghiệp công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-6c6b5a7a34d68f699edd639a853f6e70ac0f601057130642b8394d460793a47a",
+      "source": {
+        "provisionLocator": "art-25::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-25::cl-4",
+            "normalizedContentSha256": "6e5b90246ac79f8536503fe8b0891532076ecdf63b0df2694afafa4bdafdabe5"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Chính phủ quy định chi tiết Điều 25 về kết cấu hạ tầng khu công nghệ số tập trung; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-6d47e8bffcefa00b565d57c572e667fb9ba712221d23ee823496125cf4e20002",
+      "source": {
+        "provisionLocator": "art-3::cl-8",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-3::cl-8",
+            "normalizedContentSha256": "bf5cb30354a1acbc2bb232480ae5472926537000dff036e6aae65ffaf0333c82"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về sản phẩm bán dẫn; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-6d8f55d77122e4f2e7652418f5eb098e9c391e297a89435c7c806e62d34621a1",
+      "source": {
+        "provisionLocator": "art-4::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-4::cl-2",
+            "normalizedContentSha256": "479d7f7c55273d176b5e5fe861217eae0846748305b1f4571447d2606c93aed9"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về đào tạo nhân lực và thu hút nhân tài công nghệ số (Điều 4 khoản 2); chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-6e553cb06ccd0ac40dd52dd39f7d7906484e04c2222c64b64505f03a6bdfea15",
+      "source": {
+        "provisionLocator": "art-34::cl-2::pt-k",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-34::cl-2::pt-k",
+            "normalizedContentSha256": "1a903fd55588cd1a4af8c810f5274d16579580206e35e053396c7b00860f71d3"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung thông tin về kỹ năng công nghệ số trong cơ sở dữ liệu quốc gia; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-7157501f8ced01673505c4401e71fa0923b2b15ea810544666a7f6af10b4e6a0",
+      "source": {
+        "provisionLocator": "art-49::cl-5::pt-g",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-5::pt-g",
+            "normalizedContentSha256": "f2cedda15a7a4da0a3fae78fe9d7113ada21e93096f637128108f6706f50c95a"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về thay cụm từ 'khu công nghệ thông tin tập trung' trong Nghị quyết 136/2024/QH15; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-718652a8e40e945edafc4842fdea954ffd3e635653e503eff3685696707662c5",
+      "source": {
+        "provisionLocator": "art-22::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-3::pt-a",
+            "normalizedContentSha256": "9c428da60fb18ca6290d31a34e0c5cbdb9a98459f6be203a74a834c22960ee00"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trình tự lập dự án khu công nghệ số tập trung dùng ngân sách nhà nước (đầu tư công, quản lý tài sản công) là thủ tục hành chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-738685d4e0d3fa7d13a46d51c8ea1316f95954b9bb481ec1b41f44eceab999e7",
+      "source": {
+        "provisionLocator": "art-21::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-21::cl-2::pt-b",
+            "normalizedContentSha256": "ed7768281418b976def6e53045013a5b30939bfa65affd068290771a3ac97c5c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về ưu tiên ngân sách xây dựng phòng thí nghiệm trọng điểm dùng chung quốc gia; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-7557b47aa0b3eb227b97a4a789e5779ac278a6a914a54ab1d80cadfeca784eb0",
+      "source": {
+        "provisionLocator": "art-5::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-2::pt-a",
+            "normalizedContentSha256": "fd8a1370e2f45e5c1590848113e8f1690405181599686d0a185d0df1f8ef7159"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về việc Chính phủ thống nhất quản lý nhà nước về công nghiệp công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-76e88ddf1605b895a91d32d4b9e5b3c659be212982cbd30722180aee239227b4",
+      "source": {
+        "provisionLocator": "art-18::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-1::pt-d",
+            "normalizedContentSha256": "244bccde8d03f56277c25b9c13b93049d8b2ae2661b8a9a33f588deefa85e3ee"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về phát triển nền tảng dạy và học trực tuyến mở, mô hình đào tạo công nghệ số; chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-7777931ab6c13d05c699b9dac2fda16ef614efa9481b1ef8347186799e2e0796",
+      "source": {
+        "provisionLocator": "art-33::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-33::cl-1",
+            "normalizedContentSha256": "2a9c6ee5b4d689692bad643de413b5b7d6229ec19efd38cf126a32671316b7f0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về ưu tiên mua sắm xanh sản phẩm, dịch vụ công nghệ số thân thiện môi trường trong dự án dùng ngân sách; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-77964b7d19b1a29d224e74a90fe87de59d27a9343ac5fef208fe2c229313bb77",
+      "source": {
+        "provisionLocator": "art-37::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-37::cl-3",
+            "normalizedContentSha256": "80df273ebaea22de1924fbd162eee24049107c5d65670f9ca4375774d0a6195c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Bộ Khoa học và Công nghệ xây dựng, trình ban hành Chiến lược phát triển công nghiệp bán dẫn; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-790857324f8a9c7826fe0c4f71fd8d1af38e0f18ea13d86338d0f7421f4467c2",
+      "source": {
+        "provisionLocator": "art-16::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-16::cl-4",
+            "normalizedContentSha256": "f8543a63a59ce596d42aeeb70f12e87987f7cb946f6b0e5d464809acb24248a5"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về tăng mức chi bổ sung cho nghiên cứu và phát triển khi tính thuế thu nhập doanh nghiệp; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-7948659aa17e25cecf4aa78f4dc953fda655cb558377c0ea65419b675cd13cf2",
+      "source": {
+        "provisionLocator": "art-18::cl-1::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-1::pt-đ",
+            "normalizedContentSha256": "232bb6e26268eaa3e5d8aa307b7ca2a2f3189d56ba11ed8705e03d6441e9bd85"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về đầu tư cơ sở vật chất, thiết bị đào tạo, bản quyền phần mềm phục vụ đào tạo nhân lực; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-7bfe6f09e1fe4b0dbe247c52d9d01e4432fc25812ce2ee63d1fa54ce2c6ea79a",
+      "source": {
+        "provisionLocator": "art-19::cl-4::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-19::cl-4::pt-d",
+            "normalizedContentSha256": "a5dfe30e8f8305359694f998554ea212eb2b077f9813bf3740c48a0b56d30e05"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về điều động, luân chuyển, biệt phái công chức, viên chức có năng lực công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-7ccde3c221bd34566a549275664e4a37c916bb1d2d12b98edfc4002d26ef3821",
+      "source": {
+        "provisionLocator": "art-21::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-21::cl-1",
+            "normalizedContentSha256": "1ca737f124bad31cf20d622fff9a05be38d8abee9d05cb32102c9f050bfd2888"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về ưu đãi đầu tư, thuế, đất đai đối với hoạt động đầu tư xây dựng hạ tầng công nghiệp công nghệ số; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-7f74990c18502feb0dac18cbd0b14a9021bdd51a6145a74b7529cebf2baea6fe",
+      "source": {
+        "provisionLocator": "art-13::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-13::cl-3",
+            "normalizedContentSha256": "52565f1b85dc3561132147ff7f4a4c6011df19ca97882567ea60a544e466ae7e"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về cung cấp dịch vụ công nghệ số; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-7f8a110e1745d0147ec7741dda110ebbe17f264bfb2ffbd1e339afeddb067d35",
+      "source": {
+        "provisionLocator": "art-29::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-29::cl-1",
+            "normalizedContentSha256": "2f01f5507bf44e1a835c5413f62f8d288ddd344423863e5ed519ff02868f7403"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về ưu đãi đầu tư, thuế, đất đai cho dự án khởi nghiệp sáng tạo trong công nghiệp công nghệ số; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-7f92e218d3ad891c892420bc8b04282bca11002e8c529ca3d7d222017853b53f",
+      "source": {
+        "provisionLocator": "art-18::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-1::pt-b",
+            "normalizedContentSha256": "1ef2446459a313dfacd32848414f1dc6eff7a50a6b8d381c0a2863b04540f584"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về tín dụng ưu đãi cho người học ngành đào tạo công nghệ số; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-7fb306a8e24f91b1baaa4d148ef9794f779800173d074577b7adbdc9d9d06c87",
+      "source": {
+        "provisionLocator": "art-31::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-31::cl-3",
+            "normalizedContentSha256": "0ed7333fdc4405b07bbb240b95a388a0cc10f9d2ce736477c0716d0ecb12056b"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Nhà nước đặt hàng sản phẩm, dịch vụ công nghệ số trọng điểm và thuộc dự án quan trọng quốc gia; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-7fbe24abd57617b8e49dd71eb95656c7869a2911ac2cfa282bc5fe34e3980f31",
+      "source": {
+        "provisionLocator": "art-22::cl-4::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-4::pt-a",
+            "normalizedContentSha256": "db0d017c08435bf829f9bc4d8f38b4cd0929f0a5fdc0165660b7402f9006cf8f"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Xác định thời điểm khu công nghệ số tập trung được coi là đã thành lập, mở rộng (phê duyệt chủ trương đầu tư dự án đầu tư công); là quy định thủ tục hành chính, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-80600c698ef67cc0807218ea604d9041af0423eb806da826b32e87b7b3c76a5b",
+      "source": {
+        "provisionLocator": "art-13::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-13::cl-2::pt-b",
+            "normalizedContentSha256": "da17078e1281d9edac92ebb0503cd5bff250ed51eead2816fc0b9f2c541f86fb"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về sản phẩm phần mềm; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-80b33b3faea4139ae5f60d9a1864bf6af7baa0a6812b98b818d0e2df6416f383",
+      "source": {
+        "provisionLocator": "art-11::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-11::cl-2",
+            "normalizedContentSha256": "f2df41ef6144b5f5c57ffb31dc627c2f1fb675194051c4e979518e1f615cc4de"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về lập kế hoạch, dự toán, phân bổ ngân sách nhà nước hằng năm; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-84c1c1e7577c0324efd2030ede13056f489b17728aeed15417c680b1853b9af2",
+      "source": {
+        "provisionLocator": "art-24::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-24::cl-1",
+            "normalizedContentSha256": "736c56a0658dff81357fd990ae9c96545027b7429b30c1dfd88395bcbb5395e9"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về ưu đãi đầu tư theo địa bàn đặc biệt khó khăn cho khu công nghệ số tập trung; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-86cd1ab0366b43ca632245781c5fe457da20eac75d5b005d7ae502be42c5e1fa",
+      "source": {
+        "provisionLocator": "art-49::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-3::pt-a",
+            "normalizedContentSha256": "c6c2238585dfa895a0dc358d4f6133830cd3965e8184e3e433195ade2bff14cc"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về miễn thuế thu nhập cá nhân đối với thu nhập từ dự án công nghiệp công nghệ số trong khu công nghệ số tập trung; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-86eab1e487e3ab1356e66cb5d0320603bd62f0b4de38b045994db0ea5dca0086",
+      "source": {
+        "provisionLocator": "art-49::cl-5::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-5::pt-b",
+            "normalizedContentSha256": "ed99a7dfe89d85781e16fb7414b14fb31697e1f32eb5e3f3e0f7f19ff7e0027f"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về thay cụm từ 'khu công nghệ thông tin tập trung' trong Luật Thủ đô; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-879f53aad017a8f9d88f54b98ab8a2c4f148aac3edf4ea4ff9096e50e4c16d0a",
+      "source": {
+        "provisionLocator": "art-23::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-23::cl-3",
+            "normalizedContentSha256": "cf5e0d4c0e0233d58e74bf5fc92a285f96d0347e6ac460812433060685a843f0"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Chính phủ quy định chi tiết tiêu chí và trình tự công nhận khu công nghệ số tập trung; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-893bcc4c3f6022879aeeebaf7368de6a456080d266a7287bd7fa8a740907ade4",
+      "source": {
+        "provisionLocator": "art-19::cl-4::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-19::cl-4::pt-a",
+            "normalizedContentSha256": "719961eb90d9c752d95833218bf8e4b30d09a8002f5f9fdba2af425546726a26"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về tiếp nhận nhân lực chất lượng cao vào làm công chức, viên chức không qua thi tuyển (cơ quan nhà nước); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-8948e89cd46c237974d8dd53725f05ade00d52c36aaac987e55f299d37f380fa",
+      "source": {
+        "provisionLocator": "art-25::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-25::cl-1::pt-a",
+            "normalizedContentSha256": "0035c774e7b5a86e2909f772ccc82128d57c50b7af5a22d0671c80c7d2dad41a"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về kết cấu hạ tầng số của khu công nghệ số tập trung (mạng, hệ thống thông tin, trung tâm dữ liệu, giám sát an toàn thông tin); chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-89a93b6146bb38a858f9d98975e7cd594e3f481fb3e681cbc07207970b2f59a7",
+      "source": {
+        "provisionLocator": "art-30::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-30::cl-2",
+            "normalizedContentSha256": "476f709e173214f9b8ec156f8748b0b7f8bb88ecb005f971f04fddd311dc099f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nguồn tài chính thực hiện hoạt động phát triển thị trường (Điều 30 khoản 2); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-8d5c64f130640355ce663b6fe0d2d15c021e0cc93c4fc87e8a9a6e7981f8ef3c",
+      "source": {
+        "provisionLocator": "art-5::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-2::pt-c",
+            "normalizedContentSha256": "8aa42392d266490fbc39ce85c2157283728c7f868a28872c63b9d8c15a4a56b2"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về phân công các Bộ, cơ quan ngang Bộ, UBND cấp tỉnh phối hợp quản lý nhà nước; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-8e93d800003406d1b0b317f0845fff9211240f4a810571c591fe6d33fce8d641",
+      "source": {
+        "provisionLocator": "art-39::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-39::cl-2",
+            "normalizedContentSha256": "113d0ff3529ea5b25a16c0a1505abce4831a46987a7ce385cf381694baf2492f"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ kinh phí từ ngân sách địa phương cho dự án thiết kế chip bán dẫn; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-8e951f16b07a1992070dce9c7b715473c5fe7609c2452f97a64f153b83a20696",
+      "source": {
+        "provisionLocator": "art-49::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-1",
+            "normalizedContentSha256": "2bd90e754189acd6e280c765c5636d7f6fd125fb65065e8cd635f26878d4f435"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về bãi bỏ quy định của Luật Công nghệ thông tin; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-8f0bc7b96993a59555702bbd7fa0371fa0c8140f2a18d5c08992893195a7ec6e",
+      "source": {
+        "provisionLocator": "art-50::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-50::cl-1",
+            "normalizedContentSha256": "398f9bdb829a52f8cdc27643f3312640a892a23b9f603be75474c1e834802ed2"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản hiệu lực thi hành từ ngày 01/01/2026 (trừ trường hợp khoản 2 Điều 50); chỉ là mốc thời điểm, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-8f18bcd0ab0990944fd8f6f2212f9221b061cf8963b2fbfdcddd7d9ac20fe067",
+      "source": {
+        "provisionLocator": "art-21::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-21::cl-3",
+            "normalizedContentSha256": "73f9ffcaabf2444c94d5279086cc78d828a934ff7506c7204b69a28c78913b36"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về quản lý, khai thác hạ tầng công nghiệp công nghệ số do nhà nước đầu tư theo pháp luật về tài sản công; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-8f1aaedffeb0d2dfb20bba9312ca8300d2987f2166b0eb53d6051a3c89c94b2a",
+      "source": {
+        "provisionLocator": "art-18::cl-2::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-2::pt-d",
+            "normalizedContentSha256": "7f5c40653cbb8a8903d52ec749a48f4e5689654bd0532f661c598cbe308a9b53"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ thu nhập tăng thêm cho người làm công tác chuyên trách về công nghiệp công nghệ số; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-8fa2edd037266de7eefdd86f23acf5097d4f15e5c8f37b46769129780c42313c",
+      "source": {
+        "provisionLocator": "art-19::cl-4::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-19::cl-4::pt-c",
+            "normalizedContentSha256": "8892321c88643c57879148f3e95ee0f05680f4987cad5ae983b565f390833e9d"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về tiếp nhận có thời hạn nhân lực của doanh nghiệp làm việc tại cơ quan nhà nước, đơn vị sự nghiệp công lập; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-903b3c551e6a2145657856adee1e64882c8e520bd71991980cbc326f481dfe1b",
+      "source": {
+        "provisionLocator": "art-32::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-32::cl-1",
+            "normalizedContentSha256": "597be4febdfd2de45bb8ff7c70bc2aa56e30586b37fb8b9bbd3aa83c749a9561"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về cơ chế hỗ trợ, ưu tiên tái sử dụng, tái chế và mua sắm sản phẩm công nghệ số thân thiện môi trường; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-9054a2dacc43da515bb4ac633530d478fcc902839f1822889b43278d2c119c06",
+      "source": {
+        "provisionLocator": "art-36::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-36::cl-2",
+            "normalizedContentSha256": "05984ca8e846e16b1ed80a563ea670f0f984ac1e7a3ee38e2e4a162211e626d9"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về phát triển công nghiệp bán dẫn đồng bộ với công nghiệp điện tử (nguyên tắc phát triển); chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-90570d3aa54e97a0f53cefdd06c3edd48fb6f553362eecb594018d7120f70e61",
+      "source": {
+        "provisionLocator": "art-13::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-13::cl-2::pt-a",
+            "normalizedContentSha256": "615c67127b71b30a444753ec51fbfab88679df3ad96652ffab4b57e3b3ddd46c"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về sản phẩm phần cứng công nghệ số; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-92bd6fc5575c290f133d6af908b42c58af3ab0d8c0202cdd6557a6aa0d372270",
+      "source": {
+        "provisionLocator": "art-22::cl-4::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-4::pt-c",
+            "normalizedContentSha256": "59f9a6d957ef4699b7e728cf252ffd9f99ba6307707d48ffe107a8c3ad4c4cfd"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Xác định thời điểm khu công nghệ số tập trung được coi là đã thành lập, mở rộng (chấp thuận chủ trương và nhà đầu tư dự án vốn doanh nghiệp); là thủ tục hành chính, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-93552fc91fca4129130fec348b28d15adc4d434b34dfcf6d9ba3af23f08c5ffa",
+      "source": {
+        "provisionLocator": "art-25::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-25::cl-2",
+            "normalizedContentSha256": "3b7f515c69d42789fa7764bba34601a766e375713d32b5dd9c8d805968734b87"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về quản lý, sử dụng, khai thác kết cấu hạ tầng khu công nghệ số tập trung đầu tư bằng ngân sách theo pháp luật về tài sản công; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-944e559185417f561bc90dd7040a5fafe39b0d3146e40c49456f273575e91b59",
+      "source": {
+        "provisionLocator": "art-38::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-38::cl-4",
+            "normalizedContentSha256": "9a4f3dbba9757073a4d3c465cb169c5250dee97037f49d1e40f735c0c789710b"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về lĩnh vực thiết kế sản phẩm bán dẫn thuộc nhóm hoạt động được Nhà nước khuyến khích; chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-9470d43b5ed234d8b59e220b1e67e07126a7ea5b274e8220c377b9ac75a8e84d",
+      "source": {
+        "provisionLocator": "art-18::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-3::pt-b",
+            "normalizedContentSha256": "a6f68da3c552e2c72fd308cc680f509125807b8db2e1cc89302e4a787088cd9c"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về địa phương hỗ trợ một phần chi phí đào tạo, bồi dưỡng nhân lực của doanh nghiệp; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-9487df4ec61dd26df98093657efbb5aa51a38956bc473e0c8ea5ac8705f37b5a",
+      "source": {
+        "provisionLocator": "art-19::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-19::cl-2",
+            "normalizedContentSha256": "f0ec59abbd2b3a2e0d726977519fd1119f3ff0b1f103e281eca444750c9fdda9"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về cấp thẻ tạm trú 05 năm cho nhân lực công nghệ số chất lượng cao là người nước ngoài và người thân; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-9515519d202939e42e556fce76d2eafb2f2e87038af31c412518d59b20de70b0",
+      "source": {
+        "provisionLocator": "art-22::cl-4::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-4::pt-b",
+            "normalizedContentSha256": "06853ed9df433c5fb8978046940d7d41245940e0e8adebe8cd866085afd01bfc"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Xác định thời điểm khu công nghệ số tập trung được coi là đã thành lập, mở rộng (phê duyệt chủ trương đầu tư dự án đối tác công tư); là thủ tục hành chính, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-96e968ae84c906a7bcb2ed6e6f744f120e7d1284f1ee12447501dd859f8c71d7",
+      "source": {
+        "provisionLocator": "art-28::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-28::cl-1",
+            "normalizedContentSha256": "72bb8ea276e948caf07a6b3b0d0083b09bd5fc783d8deae72e65e69be82c8d27"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về xác định sản xuất sản phẩm, cung cấp dịch vụ công nghệ số là ngành, nghề ưu đãi đầu tư; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-973b635c8b41400595377306f7e7d1b1318653bd01b8532f0f8917d848ec9ca2",
+      "source": {
+        "provisionLocator": "art-4::cl-8",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-4::cl-8",
+            "normalizedContentSha256": "ce0c6a20c64e33d4a7d6762995d09c428a669924542b2a1cefba6d4cfc302874"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về ưu đãi vượt trội phát triển công nghiệp bán dẫn (Điều 4 khoản 8); chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-981419192a71a6e47402f279f182b74ce78954521c9e45bb29e42f71338c1f4e",
+      "source": {
+        "provisionLocator": "art-5::cl-1::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-5::cl-1::pt-đ",
+            "normalizedContentSha256": "e29cb8beda5d118dd8b2762c60a0fece81a8146d55d193fad7b40de79c37bb4a"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về quản lý đào tạo, bồi dưỡng nhân lực công nghiệp công nghệ số (nội dung quản lý nhà nước); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-987f26acf12888221fcc57dab28091976ec9fc93a700e5d2f6b31aa9486da176",
+      "source": {
+        "provisionLocator": "art-32::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-32::cl-2",
+            "normalizedContentSha256": "694a8c26424c7da806ff8870af2b28331c2ea6b52f666e5281db22a5f92730e6"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Trách nhiệm của doanh nghiệp công nghệ số tuân thủ pháp luật bảo vệ môi trường, thu hồi, xử lý sản phẩm thải bỏ và nộp thuế bảo vệ môi trường là nghĩa vụ vận hành, môi trường và thuế hoàn toàn ngoài repository phần mềm; nội dung chi tiết nằm ở pháp luật khác."
+    },
+    {
+      "legalRuleId": "src-98f0b3724a2c79e128bd4235c21dc421f1b639b952cf31d7bdf93ea5f8963636",
+      "source": {
+        "provisionLocator": "art-18::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-2::pt-c",
+            "normalizedContentSha256": "d1be18d46790ee110fcf91f2a2fc2d5cf8f69ded4588a4bd5e1ff824611ed563"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về tổ chức tập huấn, bồi dưỡng kỹ năng công nghệ số cho nhân lực; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-99e2f63ba47c7cda23fe93bde57aed27eaa7c02cd8b70c9b2cb02c97834748f7",
+      "source": {
+        "provisionLocator": "art-30::cl-1::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-30::cl-1::pt-đ",
+            "normalizedContentSha256": "dc26bfd86fc182bb177303acc9c3dc451c1cf58858bfe251abc6a0ccf3fd87b4"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về tổ chức kết nối cung cầu cho doanh nghiệp công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-9ac9bef809b96b9b30125ca16b4d4aeddaef91c22e22ed873c136c1860f1d93a",
+      "source": {
+        "provisionLocator": "art-38::cl-5",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-38::cl-5",
+            "normalizedContentSha256": "f5d6b383e21d4925e9aab489f449793ea42133d2d9b07a9ca493ae35b59eedf0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về lĩnh vực sản xuất sản phẩm bán dẫn thuộc nhóm hoạt động được Nhà nước khuyến khích; chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-9b64d72c84f1be337f786e18eda797db0cf41bab6f2c7a4b46d36bb67ebc5e99",
+      "source": {
+        "provisionLocator": "art-28::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-28::cl-4",
+            "normalizedContentSha256": "0ca6e29353fd95493e2fdacbd935ea391571df904e1f44ccedfb29af9bca0c8a"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ trực tiếp chi phí đầu tư từ ngân sách cho dự án sản phẩm trọng điểm, chip bán dẫn, trung tâm dữ liệu AI; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-9d392e647f3ba7cac70a043fe9594587d90a0b08b4630ae58a475cbbd2548bdc",
+      "source": {
+        "provisionLocator": "art-6::cl-4",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-6::cl-4",
+            "normalizedContentSha256": "a5af653e6b04bb130b9239ddaee157531b9a268e69b8f521537c3925950169c3"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Chuyển giao công nghệ số xuyên biên giới là nội dung hợp tác quốc tế, thủ tục thực hiện ngoài repository và nghĩa vụ chi tiết ở pháp luật chuyển giao công nghệ."
+    },
+    {
+      "legalRuleId": "src-9d5d4308f8ab54266fd5a9c13f698e1e12e4bdff118c7b1fd08d73e6c88a3f28",
+      "source": {
+        "provisionLocator": "art-31::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-31::cl-1",
+            "normalizedContentSha256": "809ec3e15b933c057dd91030b4600deb9313bf447163e28d6a34d70e9f766498"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về ưu đãi lựa chọn nhà thầu đối với sản phẩm, dịch vụ công nghệ số đáp ứng quy định của Bộ trưởng Bộ Khoa học và Công nghệ; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-9e1a1fc9fc7e940661007dd045e16bf0cce77343a86c2c94101e0547fb5c824e",
+      "source": {
+        "provisionLocator": "art-49::cl-5::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-5::pt-d",
+            "normalizedContentSha256": "36a2cea329a7f07c2d3b09da5845823890ac932c439e75b13db802fc477a198c"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về thay cụm từ 'khu công nghệ thông tin tập trung' trong Luật Đầu tư; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-9f7c47c950642822c12146e0471998557122b8827e3dc9f28f4a9b11a45c4744",
+      "source": {
+        "provisionLocator": "art-9::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-9::cl-2",
+            "normalizedContentSha256": "81c6c81533ad81d3878ae2f42cac22995919ea61339ea82c661ab22da31bd28d"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nguồn kinh phí thực hiện Chương trình phát triển công nghiệp công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-9fcf916b0bf2b7b13960d4fb9d086efca55fc52d9c1b588be91bdd2888d51014",
+      "source": {
+        "provisionLocator": "art-11::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-11::cl-1::pt-a",
+            "normalizedContentSha256": "d2e99044c7187d07dcaa4558602a103f9af22a8c6853858171d0b3157c8fda0b"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nguồn ngân sách nhà nước cho khoa học, công nghệ, chuyển đổi số (Điều 11 khoản 1 điểm a); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-a10eb5c1456128d12fa7d4a4821d528d2d1a747e239344f9b98bf7c6500890c2",
+      "source": {
+        "provisionLocator": "art-21::cl-2::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-21::cl-2::pt-đ",
+            "normalizedContentSha256": "8c1f8a987f347b605e249a8830247e231f692e6416ae51d3d331f1f53c5e44e7"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về ưu tiên ngân sách đầu tư khu công nghệ số tập trung; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-a3c43279477a255e4901c0850e686388649b30236eba667dcb34b7a8c812f2c0",
+      "source": {
+        "provisionLocator": "art-24::cl-4::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-24::cl-4::pt-b",
+            "normalizedContentSha256": "71ded17c5b4ed0d57014dec6e95e379f9de1db956934437506dc983d84f204fc"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về hỗ trợ tổ chức giao thông vận chuyển hành khách công cộng đến khu công nghệ số tập trung; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-a467934b71ecc9bd891fed00151f9d795a79abf6d29b9338b48de6208734e833",
+      "source": {
+        "provisionLocator": "art-21::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-21::cl-2::pt-c",
+            "normalizedContentSha256": "de2f8f752933514a17184b2e09b31d6b4944ceb2d47d8a285c31b381e56b61a6"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về ưu tiên ngân sách xây dựng cơ sở đo kiểm, thử nghiệm, đánh giá sản phẩm, dịch vụ công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-a5eb39ff4322d0cc19db3597d81d55f8e400f3859da5d37c5c4083472408e7d9",
+      "source": {
+        "provisionLocator": "art-25::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-25::cl-1::pt-d",
+            "normalizedContentSha256": "1645d2c3e325db59426bb75af7bfce980bad09cf0ff1c6a8aa042d5ec788e33a"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về hệ thống hạ tầng kỹ thuật là một phần kết cấu hạ tầng khu công nghệ số tập trung; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-a5ff6e6ff658e7054385b49ed0fad2abf783c9795e04b361cce52dd608e6112e",
+      "source": {
+        "provisionLocator": "art-36::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-36::cl-3",
+            "normalizedContentSha256": "f760ba8cf36648c43e891e1fc82af8ff6063be0bf6533f817bdb1f961a107994"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định hướng chính sách của Nhà nước về phát triển nguồn nhân lực cho công nghiệp bán dẫn (nguyên tắc phát triển); chỉ là ngữ cảnh chính sách, không đặt nghĩa vụ cụ thể cho dự án."
+    },
+    {
+      "legalRuleId": "src-a7991e1b33c5fab4a5033bafb054bb698ae0631788a325b0cafe6d32e5ed5736",
+      "source": {
+        "provisionLocator": "art-13::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-13::cl-2::pt-c",
+            "normalizedContentSha256": "5fa9a36e3c03bd33a4cea6bee79ce9bdc77f12a6e0d7f7a65a6f9ac16015a20c"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về sản phẩm nội dung số; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-a9bba30ea66d307a51644312eb621ce56a19b0102ad55b2f31adf76e6f4a7296",
+      "source": {
+        "provisionLocator": "art-47::cl-1::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-47::cl-1::pt-a",
+            "normalizedContentSha256": "3eeed890403e270a8e8ffdb8999b1ff8a64b4cab5ce9301071e75290462424e3"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về tiêu chí phân loại tài sản số theo mục đích sử dụng; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-a9c50f79dfe6ef050156af44f65d517d01902997f73565b6caec28387c30e380",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-37::cl-2::pt-a",
+            "normalizedContentSha256": "57c2563fe6ed0c65a22ba98122c4a4d813f7ff65b87545c09f63d178d5cd2a22"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung chiến lược phát triển công nghiệp bán dẫn: quan điểm, tầm nhìn, mục tiêu; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-ab7d0406b14fd271a99d63e110d8231c74cdae7ab7c1019fedb9e3b2cd620761",
+      "source": {
+        "provisionLocator": "art-47::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-47::cl-2::pt-c",
+            "normalizedContentSha256": "3a825a56285a1e09f0e215d977613d77d49adc49236e39a11430bd0931c20f9d"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về tài sản số khác; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-acda254320733ce49b7cb918bccf5bde7f709f170dd7150540c850bcfa6872ac",
+      "source": {
+        "provisionLocator": "art-6::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-6::cl-1",
+            "normalizedContentSha256": "49a7ce3b238fba7609d56bf2af4a4d5608f76cacc201cd2512020af2f9c8fd6f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nội dung hợp tác quốc tế (ký kết điều ước, tham gia tổ chức quốc tế) thuộc thẩm quyền của Nhà nước, không phải nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-acdca6a4328fbd08ea7dbc59f879c6ae4e1dda3612f75721d1bc95b5ab1180cd",
+      "source": {
+        "provisionLocator": "art-24::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-24::cl-2",
+            "normalizedContentSha256": "4e8df5082f0e99739fdca202068d93bd4213c53224bfc33440d4959878f4b9d5"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về ưu đãi đầu tư ngành, nghề đặc biệt ưu đãi cho dự án khu công nghệ số tập trung; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-ae0196abeb2c86a0ce98c41e88acfebfc70d2929634c2281c97b9f619b6651af",
+      "source": {
+        "provisionLocator": "art-18::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-18::cl-3::pt-a",
+            "normalizedContentSha256": "c3447c5b01aa7ea619113c1a1b0bfd78a021663fca9e339b0d3d7faa8e181e16"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách ưu đãi/hỗ trợ của Nhà nước về địa phương hỗ trợ một phần chi phí thuê nhân lực chất lượng cao cho dự án; là quyền được hưởng hoặc cam kết của Nhà nước, không đặt nghĩa vụ kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-ae5fb6992fd0f6c6f83bb9a68fe59ec432845cd84f6ce6a81e1498c498e3bc1c",
+      "source": {
+        "provisionLocator": "art-25::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-25::cl-1::pt-b",
+            "normalizedContentSha256": "c0e8c1ff1d9262654300e316331df16d20efa3803a534e9efd8210627f36ee75"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về cơ sở nghiên cứu, thiết kế, chế tạo, đo kiểm, phòng thí nghiệm là một phần kết cấu hạ tầng khu công nghệ số tập trung; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-b19f727efccada74887291a2dd0870bd2fdd49fb04fb85724a64bf46a48b61b9",
+      "source": {
+        "provisionLocator": "art-47::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-47::cl-2::pt-b",
+            "normalizedContentSha256": "42ce2fe2f44e77c340b11aab5c2a30199a224cf9702a3932f8b51c515979c9ba"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa/giải thích từ ngữ về tài sản mã hóa; chỉ là ngữ cảnh, không đặt nghĩa vụ kiểm tra được cho dự án."
+    },
+    {
+      "legalRuleId": "src-b26c408ba2331024f7a1f3bfda90e504ddc1704d6f9940e91a7e05ce9986b884",
+      "source": {
+        "provisionLocator": "art-14::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-14::cl-2",
+            "normalizedContentSha256": "6b846461493bb50f2fc2161f179b6c3f5b77b3625ab2819a04a1581ab1343cce"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về Bộ trưởng Bộ Khoa học và Công nghệ ban hành Danh mục sản phẩm, dịch vụ công nghệ số trọng điểm; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-b28be9f02ab3cef39d6bbcad862a7b3ab39c2c6a815ec11f51d209290ffd3394",
+      "source": {
+        "provisionLocator": "art-16::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-16::cl-2",
+            "normalizedContentSha256": "3c0d6973c66db375ce3fb1346c4e04132def509010af5492a70c3dd1b841d888"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về bố trí kinh phí nhà nước hỗ trợ nghiên cứu và phát triển sản phẩm, dịch vụ công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-b29b4995f7bac90781485b457411b176d50f18bf1ddd3c03ade97f00ac998ff9",
+      "source": {
+        "provisionLocator": "art-30::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-30::cl-1::pt-b",
+            "normalizedContentSha256": "6209984e38171b02c640a0aa6cdf2ca9a275480e84f0d09b4d33900105a3527a"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nâng cao năng lực tổ chức sản xuất, chất lượng sản phẩm đáp ứng tiêu chuẩn (hoạt động phát triển thị trường do Nhà nước hỗ trợ); không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-b327bfc2ddfbf4947d8c70a101008b0cc551723e5ab91aa4ec471f36e26e05e2",
+      "source": {
+        "provisionLocator": "art-30::cl-1::pt-i",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-30::cl-1::pt-i",
+            "normalizedContentSha256": "bf4e2f3b21897c02fa7575360532879525c1ac7b33e3f651bf65d7d6574f9994"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về các biện pháp khác phát triển thị trường cho doanh nghiệp công nghệ số; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-b38b0d9594e43d166a848bb44af0afada1a497d114050c273c74cf562c073422",
+      "source": {
+        "provisionLocator": "art-22::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-22::cl-3::pt-b",
+            "normalizedContentSha256": "e65a99955a0b9161b283b44c53b7fde8862589680c366a5cc0f62dd7d1689a43"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trình tự lập dự án khu công nghệ số tập trung theo phương thức đối tác công tư là thủ tục hành chính ngoài repository."
+    },
+    {
+      "legalRuleId": "src-b52f3e418097c21d46b8ffc614b48e5164b57c524d146d11d37c00a0fb419f49",
+      "source": {
+        "provisionLocator": "art-49::cl-3::pt-b",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-49::cl-3::pt-b",
+            "normalizedContentSha256": "80c1ff3f1c18425ba98cc0d185f3ed0e2a5c0bd9084d4edfe2cf1cbeaab0d79c"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, bổ sung hoặc bãi bỏ luật khác về miễn thuế thu nhập cá nhân đối với thu nhập từ dự án nghiên cứu, sản xuất sản phẩm trọng điểm, chip bán dẫn, hệ thống AI; không đặt nghĩa vụ mới cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-b5fbce3023d846e274e5b987d32ef67588c6daf09c89cfb3b421aad6ee88e643",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-đ",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-37::cl-2::pt-đ",
+            "normalizedContentSha256": "cbe5a9cb864577f5a3baf2085158466ea1dc448d315e394145f23a9b6dbf72b5"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định thẩm quyền, trách nhiệm hoặc nhiệm vụ của cơ quan nhà nước về nội dung chiến lược phát triển công nghiệp bán dẫn: kế hoạch, nguồn lực thực hiện; không tạo nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-b4401f05499b9c0f2aadf159f846dd9579b42637f4e1bc1337429ab8b7cb8d90",
+      "source": {
+        "provisionLocator": "art-50::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-50::cl-2",
+            "normalizedContentSha256": "77e6dcdf1aacaaaf1a35312c9abd9e3d5206dcd3e129e1f9de22bc605fdf29d8"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản hiệu lực thi hành: các Điều 11, 28 và 29 có hiệu lực từ 01/7/2025; không đặt nghĩa vụ kỹ thuật."
+    },
+    {
+      "legalRuleId": "src-ad7d27a1633db0394085c5ac3a5befdb71b62de92844c8ec1aff870d87beb3e2",
+      "source": {
+        "provisionLocator": "art-50::cl-3",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-50::cl-3",
+            "normalizedContentSha256": "0c90f52a2568b5d1e5addb2d5eac7446b601d1dece75299dc8958fbf92318f18"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy tắc áp dụng khi luật xung đột (ưu tiên Luật này, trừ chính sách ưu đãi có lợi hơn); là quy tắc giải thích pháp luật, không đặt nghĩa vụ kỹ thuật."
+    },
+    {
+      "legalRuleId": "src-a6fd859f8cd9ee0da4ebb05444bdb4d51eb43e8c575b96879385dcf1488d8f02",
+      "source": {
+        "provisionLocator": "art-51::cl-1",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-51::cl-1",
+            "normalizedContentSha256": "659053a877f8c98cc37ca29fc257d3f59d221f2aec452ee81b368d7109e26540"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản chuyển tiếp: khu công nghệ thông tin tập trung tự động chuyển thành khu công nghệ số tập trung; không đặt nghĩa vụ kỹ thuật."
+    },
+    {
+      "legalRuleId": "src-5c40df976ff8d60eb5e2a8b369ccb99b99ce604ed6866b7773468ac80ec0d356",
+      "source": {
+        "provisionLocator": "art-51::cl-2",
+        "citations": [
+          {
+            "documentId": "2025-965-966-71-2025-qh15",
+            "locator": "art-51::cl-2",
+            "normalizedContentSha256": "87805d8533b8fbe034b523665b7860572884eca7db73154b6c8aa4eca0581ed6"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Giao Chính phủ ban hành văn bản điều chỉnh và báo cáo Quốc hội trong 02 năm; là thẩm quyền, trách nhiệm của cơ quan nhà nước, không phải nghĩa vụ của dự án phần mềm."
+    }
+  ]
+}

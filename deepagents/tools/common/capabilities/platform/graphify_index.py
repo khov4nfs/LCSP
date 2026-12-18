@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from contextlib import contextmanager
 from contextvars import ContextVar
+from threading import Lock
 import shlex
 from dataclasses import dataclass
 
@@ -199,6 +200,38 @@ def warm_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> Gr
 _ACTIVE_GRAPHIFY: ContextVar[GraphifyIndexReceipt | None] = ContextVar("lcsp_graphify_receipt", default=None)
 
 
+_INVESTIGATION_CACHE: ContextVar[tuple | None] = ContextVar("lcsp_investigation_cache", default=None)
+
+
+def cached_investigation_read(key, read, *, unavailable: str) -> str:
+    """Business purpose: Share bounded read-only candidate results across researchers of one pinned dispatch.
+
+    Business rules:
+    - A dispatch owns its snapshot and backend partition. Identical operations share one read.
+    - A transient failure is never cached; no result gains evidence authority.
+    Execution flow:
+    1. Select a lock shard and reuse its matching result or perform and cache the read.
+    Failure cases:
+    - Missing cache context uses the ordinary read path; reader failures propagate.
+    Side effects:
+    - Writes only bounded dispatch-local memory.
+    """
+    cache = _INVESTIGATION_CACHE.get()
+    if cache is None:
+        return read()
+    lock, results = cache[hash(key) % len(cache)]
+    # Hold only the shard lock so independent investigations can overlap.
+    with lock:
+        if key in results:
+            return results[key]
+        value = read()
+        if value != unavailable:
+            if len(results) >= 16:
+                results.pop(next(iter(results)))
+            results[key] = value
+        return value
+
+
 def current_graphify_index() -> GraphifyIndexReceipt | None:
     """Business purpose: Resolve the graph receipt for this dispatch.
 
@@ -234,8 +267,11 @@ def activate_graphify_index(receipt: GraphifyIndexReceipt | None, backend: objec
     from .repository_sandbox import activate_repository_backend
 
     token = _ACTIVE_GRAPHIFY.set(receipt)
+    # A new activation always starts a fresh cache, even if a different audit uses the same commit.
+    cache_token = _INVESTIGATION_CACHE.set(tuple((Lock(), {}) for _ in range(16)))
     try:
         with activate_repository_backend(backend, layout) as active:
             yield active
     finally:
+        _INVESTIGATION_CACHE.reset(cache_token)
         _ACTIVE_GRAPHIFY.reset(token)

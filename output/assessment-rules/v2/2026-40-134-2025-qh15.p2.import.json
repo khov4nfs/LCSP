@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "items": [
+    {
+      "legalRuleId": "src-f8da6e46f8b0483517a3367174dc74cf3260873cc47c35da26e1189c585af847",
+      "source": {
+        "provisionLocator": "art-13::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-40-134-2025-qh15",
+            "locator": "art-13::cl-3",
+            "normalizedContentSha256": "81adc21e27dfef171ef8382fd2bc0ebb56421c31f11c8c02484dbc20df210888"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-f8da6e46f8b0483517a3367174dc74cf3260873cc47c35da26e1189c585af847:conformity-gate",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Kết quả đánh giá sự phù hợp là điều kiện đưa hệ thống rủi ro cao vào sử dụng",
+          "proposition": "Hệ thống trí tuệ nhân tạo có rủi ro cao chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp.",
+          "operativePropositions": [
+            {
+              "actor": "Tổ chức, cá nhân đưa hệ thống trí tuệ nhân tạo có rủi ro cao vào sử dụng",
+              "modality": "PROHIBITION",
+              "action": "Không đưa hệ thống vào sử dụng khi chưa có kết quả đánh giá sự phù hợp",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-40-134-2025-qh15",
+                  "locator": "art-13::cl-3",
+                  "contentSha256": "sha256:46b7d1e19ecb474e29d30742cd7512d5f4664f7e4e59fb020c3440dc7279947f"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Hệ thống trí tuệ nhân tạo thuộc loại có rủi ro cao"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-40-134-2025-qh15",
+              "locator": "art-13::cl-3",
+              "contentSha256": "sha256:46b7d1e19ecb474e29d30742cd7512d5f4664f7e4e59fb020c3440dc7279947f"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-f8da6e46f8b0483517a3367174dc74cf3260873cc47c35da26e1189c585af847:check-conformity-gate",
+          "evidenceBindings": [
+            {
+              "criterionId": "conformity-before-release",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-f8da6e46f8b0483517a3367174dc74cf3260873cc47c35da26e1189c585af847:conformity-gate"
+          ],
+          "concept": "Điều kiện kết quả đánh giá sự phù hợp trước khi đưa hệ thống rủi ro cao vào sử dụng",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-f8da6e46f8b0483517a3367174dc74cf3260873cc47c35da26e1189c585af847:conformity-gate",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Tài liệu, checklist phát hành, cấu hình pipeline hoặc mã nguồn cho thấy việc đưa hệ thống rủi ro cao vào sử dụng bị chặn hoặc phải đối chiếu với kết quả đánh giá sự phù hợp đã có, trên các đường triển khai thuộc phạm vi dự án; việc đã hoàn tất đánh giá do cơ quan hoặc tổ chức đánh giá xác nhận cần bằng chứng bên ngoài repository."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-40-134-2025-qh15",
+              "locator": "art-13::cl-3",
+              "contentSha256": "sha256:46b7d1e19ecb474e29d30742cd7512d5f4664f7e4e59fb020c3440dc7279947f"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "conformity-before-release",
+              "legalRequirementIds": [
+                "src-f8da6e46f8b0483517a3367174dc74cf3260873cc47c35da26e1189c585af847:conformity-gate"
+              ],
+              "investigationFocus": "Theo quy trình phát hành, triển khai hoặc đưa vào vận hành thực tế của hệ thống"
+            }
+          ],
+          "mainGroup": "AI_RISK_MANAGEMENT_ASSURANCE",
+          "investigationGoals": [
+            "Xác định các đường phát hành, triển khai hoặc đưa hệ thống rủi ro cao vào vận hành và cổng chặn hay bước đối chiếu với kết quả đánh giá sự phù hợp (checklist phát hành, bước CI, phê duyệt bắt buộc, cờ cấu hình); đầu ra: danh sách đường triển khai kèm vị trí cấu hình pipeline/mã của cổng chặn, và đường triển khai không qua cổng nào.",
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "release_gate",
+            "deployment_gate",
+            "conformity_assessment",
+            "approval_required",
+            "ci_pipeline",
+            "release_checklist",
+            "manual_approval",
+            "compliance_check",
+            "đánh giá sự phù hợp"
+          ],
+          "commonApis": [
+            "workflow_dispatch",
+            "required_reviewers",
+            "environment: production",
+            "checkConformityStatus"
+          ],
+          "commonLibraries": [
+            "github-actions"
+          ],
+          "patterns": [
+            "needs:",
+            "environment:",
+            "required_status_checks",
+            "conformity_status",
+            "release-checklist",
+            "skip_gate"
+          ],
+          "negativeEvidence": [
+            "Pipeline triển khai production cho hệ thống rủi ro cao chạy tự động, không có bước chặn hay kiểm tra trạng thái đánh giá",
+            "Cờ bỏ qua cổng phát hành (skip_gate, --force) tồn tại trong cấu hình triển khai"
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-fb94101b02edd37baccfa427ae7026cf2164c0a06fda6d4048a9b1665dad118e",
+      "source": {
+        "provisionLocator": "art-14::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-40-134-2025-qh15",
+            "locator": "art-14::cl-1::pt-c",
+            "normalizedContentSha256": "466553ccbc2be422e2ee10985d14e29e4639da1ffbc0cbd45d9e529c4340016b"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-fb94101b02edd37baccfa427ae7026cf2164c0a06fda6d4048a9b1665dad118e:activity-log",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Lập, cập nhật, lưu giữ nhật ký hoạt động",
+          "proposition": "Nhà cung cấp hệ thống trí tuệ nhân tạo có rủi ro cao phải lập, cập nhật và lưu giữ nhật ký hoạt động ở mức cần thiết cho việc đánh giá sự phù hợp và kiểm tra sau khi đưa vào sử dụng.",
+          "operativePropositions": [
+            {
+              "actor": "Nhà cung cấp hệ thống trí tuệ nhân tạo có rủi ro cao",
+              "modality": "DUTY",
+              "action": "Lập, cập nhật, lưu giữ nhật ký hoạt động của hệ thống",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-40-134-2025-qh15",
+                  "locator": "art-14::cl-1::pt-c",
+                  "contentSha256": "sha256:6f27357be27414b892b25d195b926af347a31cce9d5123bf5d84893c4d2796ea"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Chủ thể là nhà cung cấp hệ thống trí tuệ nhân tạo có rủi ro cao"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Ở mức cần thiết cho việc đánh giá sự phù hợp và kiểm tra sau khi đưa vào sử dụng"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-40-134-2025-qh15",
+              "locator": "art-14::cl-1::pt-c",
+              "contentSha256": "sha256:6f27357be27414b892b25d195b926af347a31cce9d5123bf5d84893c4d2796ea"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-fb94101b02edd37baccfa427ae7026cf2164c0a06fda6d4048a9b1665dad118e:check-activity-log",
+          "evidenceBindings": [
+            {
+              "criterionId": "activity-log-recorded",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-fb94101b02edd37baccfa427ae7026cf2164c0a06fda6d4048a9b1665dad118e:activity-log"
+          ],
+          "concept": "Nhật ký hoạt động của hệ thống trí tuệ nhân tạo rủi ro cao được ghi và lưu giữ",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-fb94101b02edd37baccfa427ae7026cf2164c0a06fda6d4048a9b1665dad118e:activity-log",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc test cho thấy hệ thống ghi nhật ký hoạt động ở mức cần thiết cho đánh giá sự phù hợp và kiểm tra sau triển khai, có cấu hình lưu giữ và không bị bỏ qua trên các đường xử lý chính thuộc phạm vi."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-40-134-2025-qh15",
+              "locator": "art-14::cl-1::pt-c",
+              "contentSha256": "sha256:6f27357be27414b892b25d195b926af347a31cce9d5123bf5d84893c4d2796ea"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "activity-log-recorded",
+              "legalRequirementIds": [
+                "src-fb94101b02edd37baccfa427ae7026cf2164c0a06fda6d4048a9b1665dad118e:activity-log"
+              ],
+              "investigationFocus": "Theo các đường xử lý chính của hệ thống khi vận hành thực tế"
+            }
+          ],
+          "mainGroup": "AUDIT_TRACEABILITY_ACCOUNTABILITY",
+          "investigationGoals": [
+            "Xác định nơi hệ thống ghi nhật ký hoạt động trên các đường xử lý chính khi vận hành (đầu vào, đầu ra, quyết định, sự kiện hệ thống) và các đường xử lý bị bỏ qua; đầu ra: danh sách vị trí mã/cấu hình ghi log kèm trường dữ liệu được ghi.",
+            "Xác định cấu hình lưu giữ nhật ký (thời hạn lưu, xoay vòng, nơi lưu, bảo vệ khỏi xóa) để làm căn cứ kiểm tra sau triển khai; đầu ra: giá trị lưu giữ quan sát được trong cấu hình ghim và vị trí khai báo.",
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "activity_log",
+            "audit_log",
+            "log_retention",
+            "retention_days",
+            "inference_log",
+            "structured_logging",
+            "log_rotation",
+            "immutable_log",
+            "nhật ký hoạt động"
+          ],
+          "commonApis": [
+            "logger.info",
+            "audit.log",
+            "log_inference",
+            "logrotate",
+            "appendAuditLog"
+          ],
+          "commonLibraries": [
+            "structlog",
+            "winston",
+            "pino",
+            "opentelemetry"
+          ],
+          "patterns": [
+            "retention_days",
+            "LOG_LEVEL",
+            "audit_log",
+            "log_rotation",
+            "request_id",
+            "log_inference"
+          ],
+          "negativeEvidence": [
+            "Logging bị tắt hoặc bỏ qua trên đường suy luận chính (LOG_LEVEL=OFF, logging.disable)",
+            "Nhật ký bị xoay vòng hoặc xóa với thời hạn lưu rất ngắn, hay có đường ghi đè và xóa bản ghi log"
+          ]
+        }
+      ]
+    }
+  ],
+  "excludedItems": [
+    {
+      "legalRuleId": "src-f4c05717b7a39c3eee0e11771786b3c8442e5828e34846d906ffbcff5eafd093",
+      "source": {
+        "provisionLocator": "art-18::cl-5",
+        "citations": [
+          {
+            "documentId": "2026-40-134-2025-qh15",
+            "locator": "art-18::cl-5",
+            "normalizedContentSha256": "0ddbe32fe6f1046765cfbba25e5e2c3111b76fae7f4f6dcf449378b6718c2ddb"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định Chính phủ ban hành chi tiết cơ chế, tiêu chí, biện pháp thúc đẩy làm chủ công nghệ AI; là thẩm quyền của cơ quan nhà nước, không đặt nghĩa vụ cho dự án phần mềm."
+    },
+    {
+      "legalRuleId": "src-f5949b57117cbe702d5483002f2e94e3c789116762086368bafda825756b0379",
+      "source": {
+        "provisionLocator": "art-3::cl-7",
+        "citations": [
+          {
+            "documentId": "2026-40-134-2025-qh15",
+            "locator": "art-3::cl-7",
+            "normalizedContentSha256": "879f270c66c778ec1c4b2058304852e742db4dac35bea86e054215294aba3cf1"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa \"người bị ảnh hưởng\" tại Điều 3, chỉ dùng làm ngữ cảnh giải thích từ ngữ, không tự đặt nghĩa vụ hay điều cấm."
+    },
+    {
+      "legalRuleId": "src-fe65013f7ef101668c6d7ce2114e6d0e5d0d8d852bd1e7c3072aa4b48b4b67d4",
+      "source": {
+        "provisionLocator": "art-21::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-40-134-2025-qh15",
+            "locator": "art-21::cl-4",
+            "normalizedContentSha256": "6e5b90246ac79f8536503fe8b0891532076ecdf63b0df2694afafa4bdafdabe5"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giao Chính phủ quy định chi tiết Điều 21 về cơ chế thử nghiệm có kiểm soát; là thẩm quyền ban hành văn bản, không đặt nghĩa vụ kiểm tra được trong repository."
+    }
+  ]
+}

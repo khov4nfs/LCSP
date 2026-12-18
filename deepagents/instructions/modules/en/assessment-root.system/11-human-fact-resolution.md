@@ -41,8 +41,7 @@ returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any to
 - After a known answer, take the new fact from the resume payload and apply it to all affected dependencies before
   considering a follow-up. Ask again only for a different material gap that remains after investigation,
   never for a paraphrase of the answered question. Do not impose a total question cap that forces a verdict.
-- Prefer `open_human_request`. If using `open_human_requests_batch`, send exactly one request; never
-  emit parallel question tools.
+- Use `open_human_request` for one new question. Wait for its resolution and reassess affected criteria before asking again.
 
 - Never quote a legal condition as a question or delegate legal characterisation; apply Auditor authority and invariants 3–7. A refused legal judgment must be decided by Root, not paraphrased.
 - Ask the customer for one thing only: business context that the repository and the user's own earlier input leave unclear (what the

@@ -30,10 +30,10 @@ from assessment_root.delegation import (
     Allocation,
     DelegationMiddleware,
     ResearcherDelegationMiddleware,
-    focused_followup_rule,
+    research_brief_rules,
     nested_task_tool,
 )
-from assessment_root.researcher import RESEARCHER_NAME, researcher_prompt_for_locale, researcher_subagent
+from assessment_root.researcher import RESEARCHER_NAME, TREE_RESEARCHER_NAME, researcher_prompt_for_locale, researcher_subagent
 from assessment_root.skills import ALLOWED as ASSESSMENT_SKILLS
 from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
@@ -49,14 +49,18 @@ ROOT_INSTRUCTIONS = (Path(__file__).with_name("instructions.md")).read_text(enco
 ROOT_INSTRUCTIONS_VI = (Path(__file__).with_name("instructions.vi.md")).read_text(encoding="utf-8")
 ASSESSMENT_ROOT_ROLE = "assessment-root"
 ASSESSMENT_ARTIFACT_ROOT = "/.lcsp/agent"
+# Batch reads require published descriptions before being exposed on old runtime bundles.
+_RESEARCH_BATCH_TOOLS = {"read_source_ranges_batch", "search_code_graph_batch", "trace_call_paths_batch"}
 # Graph tools search; governed Root tools mint accepted source references.
-_GRAPH_TOOL_NAMES = {"search_code_graph", "trace_call_path", "search_code_text", "get_repository_architecture"}
+_GRAPH_TOOL_NAMES = {
+    "search_code_graph", "trace_call_path", "search_code_text", "get_repository_architecture",
+} | _RESEARCH_BATCH_TOOLS
 # Repository reads that touch no governed Root state.
 _PARALLEL_READ_TOOLS = _GRAPH_TOOL_NAMES | {"ls", "read_file", "glob", "grep"}
 # Researcher-only navigation is separate from Root's exact-source verification.
-_RESEARCHER_SEARCH_TOOLS = _GRAPH_TOOL_NAMES | {"ls", "glob", "grep"}
+_RESEARCHER_SEARCH_TOOLS = (_GRAPH_TOOL_NAMES - {"read_source_ranges_batch"}) | {"ls", "glob", "grep"}
 _ROOT_RECONCILIATION_TOOLS = {
-    "read_file", "cite_repository_source", "cite_repository_document", "accept_case_fact",
+    "read_file", "read_source_ranges_batch", "cite_repository_source", "cite_repository_document", "accept_case_fact",
     "record_search_coverage", "submit_rule_decision", "open_human_request", "open_human_requests_batch",
     "report_human_fact_unresolvable",
 }
@@ -82,7 +86,7 @@ _ROOT_TOOL_DESCRIPTIONS = {
     "delete": "Permanently delete an absolute file path or a directory recursively. This cannot be undone; delete only paths no longer needed, within write permissions.",
     "glob": "Find absolute file paths using *, **, ?, [abc], {a,b}. Without /, match basenames at any depth; with /, match search-root-relative paths; leading / anchors the root. Dot-names require a pattern segment starting with .; ** does not descend into dot-directories, so *.yml is broader than **/*.yml.",
     "grep": "Search literal text, never regex; use separate calls for alternatives. Returns files/content per output_mode. Search offloaded results at their returned artifact path (/large_tool_results/ by default).",
-    "task": "Run independent repository-researcher tasks together, alone in the turn; always set subagent_type to exactly \"repository-researcher\" (the only valid value); start here when work spans two or more source areas. A researcher may itself start researchers when its question spans independent source areas. Give a bounded source question, search scope, competing hypothesis and report fields. Claims, spans, coverage and gaps are untrusted leads: Root cites their ranges (the excerpt is returned) and reconciles them before facts or decisions; no child verdict or write authority.",
+    "task": "Run independent research tasks together, alone in the turn. Choose tree-researcher on demand when one brief spans independent source branches that need coordination. Choose repository-researcher for a focused source check. Give a bounded source question, search scope, competing hypothesis and report fields. Claims, spans, coverage and gaps are untrusted leads: Root cites their ranges (the excerpt is returned) and reconciles them before facts or decisions; no child verdict or write authority.",
     "write_todos": "Plan multi-step work by legal condition, missing fact and counter-evidence; skip trivial tasks. Use pending, in_progress, completed. Mark in_progress before starting (shared only for independent steps). Revise future steps on contradictions, zero hits, truncation or errors. Complete only when done without blockers, citing verified evidence/locator IDs and brief summary rationale (never private CoT); keep blockers in_progress. Todos/search hints never prove facts. Never call in parallel; send the answer after the last update.",
     "retrieve_shared_heuristics": "Read bounded generic investigation tips from the learning Store. NON_AUTHORITATIVE_HEURISTIC only: never law, evidence, accepted facts, decision provenance or authenticated search coverage. Missing Store returns an empty warning; failures propagate.",
 }
@@ -268,11 +272,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
 
         Business rules:
         - A model final message cannot substitute for selected-scope or full-report completion.
-        - A new model turn may request at most one customer question, including batch and unresolvable-fact tools.
+        - A new model turn may request one customer question only if no previous request remains open.
         - Reject the whole tool turn when it would ask multiple questions, start more researchers than the assessment pool holds or mix delegated research with other calls.
         - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
         - In production, repository exploration belongs to researchers. Root reconciliation requires a completed task from this audit.
-        - The first multi-rule research turn must contain distinct parallel briefs when two slots are available.
+        - The first multi-rule research turn uses distinct briefs or one shared source check bound to all selected rules.
         - Selected-rule follow-ups name concrete gaps and may share a rule when their briefs differ.
         - Reopening every selected scope requires a checkpointed reconciliation tool result after the latest report.
         Execution flow:
@@ -280,7 +284,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         2. Return tool feedback for a turn that violates the question, delegation or decision batch limits.
         3. Reload canonical status and request another tool-using turn if unfinished.
         Failure cases:
-        - Multiple questions return HUMAN_REQUEST_INVALID; invalid delegation or decision batches return tool feedback without executing any call in the turn.
+        - Batch calls, parallel questions and a still-open request return HUMAN_REQUEST_INVALID; invalid delegation or decision batches return tool feedback without executing any call in the turn.
         - Open human blockers without native interrupt reject completion.
         Side effects:
         - Reads API context and adds a native continuation message; no legal decision is persisted.
@@ -321,11 +325,16 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                             for call in task_calls}
             # First research for a multi-rule audit must expose two independent
             # briefs to the native parallel tool node. Follow-up gaps may be serial.
-            if task_calls and not has_report and len(selected) >= 2 and len(descriptions - {""}) < 2:
+            # A source dependency shared by all selected rules needs one investigation.
+            shared_rules = research_brief_rules(
+                str(task_calls[0]["args"].get("description", "")), selected, "Research "
+            ) if len(task_calls) == 1 else ()
+            if (task_calls and not has_report and len(selected) >= 2
+                    and len(descriptions - {""}) < 2 and set(shared_rules) != set(selected)):
                 feedback = json.dumps({
                     "ok": False,
                     "code": "PARALLEL_RESEARCH_REQUIRED",
-                    "hint": "Send at least two distinct task calls together. Split by independent rule or source question and assign any shared investigation only once.",
+                    "hint": "Send independent source questions together, or use Research <ruleId1>,<ruleId2>: <shared source question> when one source dependency serves the whole selection.",
                 })
                 return {
                     "messages": [ToolMessage(content=feedback, tool_call_id=call["id"],
@@ -335,16 +344,16 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             if task_calls and has_report and selected and (self.run.audit_request or {}).get("scopeMode") != "FULL_RULE_SET":
                 # In scope, Root may investigate multiple distinct gaps for one rule.
                 followup_rules = [
-                    focused_followup_rule(str(call["args"].get("description", "")), selected)
+                    research_brief_rules(str(call["args"].get("description", "")), selected, "Follow up ")
                     for call in task_calls
                 ]
-                if None in followup_rules:
+                if not all(followup_rules):
                     code = "RESEARCH_RECONCILIATION_REQUIRED"
                     hint = "Use Follow up <selectedRuleId>: <unresolved criterion and exact source check> for each material gap already identified in the same-audit reports."
                 elif len(descriptions) != len(task_calls):
                     code = "DUPLICATE_RESEARCH_BRIEF"
                     hint = "Give each task a distinct unresolved source check. Reuse completed reports for checks already performed."
-                elif len(selected) > 1 and set(followup_rules) == set(selected) and not any(
+                elif len(selected) > 1 and {rule for brief in followup_rules for rule in brief} == set(selected) and not any(
                     isinstance(message, ToolMessage) and message.status == "success" and message.name in {
                         "cite_repository_source", "cite_repository_document",
                         "record_search_coverage", "submit_rule_decision",
@@ -396,18 +405,34 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     "jump_to": "model",
                 }
         question_count = 0
+        batch_requested = False
         for call in response.tool_calls:
             if call["name"] in {"open_human_request", "report_human_fact_unresolvable"}:
                 question_count += 1
             elif call["name"] == "open_human_requests_batch":
+                batch_requested = True
                 requests = call["args"].get("requests")
                 if isinstance(requests, list):
                     question_count += len(requests)
+        # Apply this gate to new model output only. Native replay of an existing
+        # interrupt must still reach its checkpointed tool and durable request IDs.
+        question_rejection = None
         if question_count > 1:
+            question_rejection = "ONE_CUSTOMER_QUESTION_PER_TURN"
+        elif batch_requested:
+            question_rejection = "HUMAN_REQUEST_BATCH_DISABLED"
+        elif question_count and self.run.client.context()["openHumanRequestIds"]:
+            question_rejection = "PREVIOUS_CUSTOMER_QUESTION_OPEN"
+        if question_rejection:
             feedback = json.dumps({
                 "ok": False,
                 "code": "HUMAN_REQUEST_INVALID",
-                "reason": "ONE_CUSTOMER_QUESTION_PER_TURN",
+                "reason": question_rejection,
+                "hint": (
+                    "Review the existing request and wait for resolution before considering a follow-up."
+                    if question_rejection == "PREVIOUS_CUSTOMER_QUESTION_OPEN"
+                    else "Use one open_human_request call. Reassess after the answer before asking again."
+                ),
                 "maxQuestions": 1,
                 "requestedQuestions": question_count,
             })
@@ -551,7 +576,7 @@ def _graph_tools(locale: str = "en") -> list[Any]:
     Select approved read-only repository graph tools with decision-authority caveats.
 
     Business rules:
-    - Only the existing four graph tools may be exposed; descriptions do not change capability.
+    - Only the allowlisted read-only graph and source tools may be exposed; descriptions do not change capability.
 
     Execution flow:
     1. Select known tools and create copies with appended retrieval limitations.
@@ -591,12 +616,12 @@ def create_assessment_root_agent(
     - Metered runs require authoritative evidence and pins. Independent model review is an explicit evaluation option.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
-    - Isolated read-only delegates investigate concurrently and may delegate further up to a fixed depth; the whole tree never holds more concurrent researchers than the assessment pool.
+    - Isolated read-only delegates can split independent source checks; metered researcher model calls share the same concurrency limit across the tree.
     - The Root serializes its governed tools and reconciles all leads before making decisions.
 
     Execution flow:
     1. Resolve the configured model and default governance when callers do not supply them.
-    2. Bind governed tools, native planning and the single read-only researcher to this Root run.
+    2. Bind governed tools, native planning and the on-demand read-only researchers to this Root run.
     3. Compile the native graph with the supplied checkpointer, Store and existing execution middleware.
 
     Failure cases:
@@ -632,6 +657,11 @@ def create_assessment_root_agent(
     # without this field retain their exact approved role prompt.
     assessment_summary_system = json.loads(bundle.instruction("framework.injected-policy")).get("assessment_summary_system")
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
+    approved_tool_names = json.loads(bundle.instruction("assessment-tools.descriptions"))
+    tools = [
+        tool for tool in tools
+        if tool.name not in _RESEARCH_BATCH_TOOLS or tool.name in approved_tool_names
+    ]
     # Metering controls admission and strict evidence validation. Keep the extra
     # semantic model call opt-in so one Root turn can decide multiple rules directly.
     semantic_judge = None
@@ -685,7 +715,10 @@ def create_assessment_root_agent(
         **({"repository_researcher": researcher_prompt} if delegation_enabled else {}),
     }
     # The Root manifest must match its registered tools after researcher-only routing.
-    registered_root_tools = root_tools if require_delegated_research else [*root_tools, *tools]
+    # Root may reconcile exact ranges after a delegated report; broader graph search stays with researchers.
+    registered_root_tools = [*root_tools, *(
+        tool for tool in tools if not require_delegated_research or tool.name == "read_source_ranges_batch"
+    )]
     manifest_tools = [
         *registered_root_tools,
         *(
@@ -752,7 +785,7 @@ def create_assessment_root_agent(
     permits = BoundedSemaphore(MAX_CONCURRENT_RESEARCH_MODEL_CALLS) if metered_run else None
     researcher_middleware = [ResearcherDelegationMiddleware(run, allocation, permits), *researcher_middleware]
     # The default general-purpose subagent would inherit the governed tools; disable it so the
-    # researcher is the only delegate and it holds none of them.
+    # named research delegates are read-only and only start when task is called.
     with _without_general_purpose_subagent(_lookup_profile_key(model)):
         compiled = create_deep_agent(
             name="lcsp-assessment-root",
@@ -761,7 +794,8 @@ def create_assessment_root_agent(
             system_prompt=root_prompt,
             tools=registered_root_tools,
             # Evaluation changes only delegate availability; production keeps the existing default.
-            subagents=[researcher_subagent(researcher_tools, middleware=researcher_middleware, locale=runtime_locale)]
+            subagents=[researcher_subagent(researcher_tools, middleware=researcher_middleware, locale=runtime_locale, name=name)
+                       for name in (RESEARCHER_NAME, TREE_RESEARCHER_NAME)]
             if delegation_enabled else [],
             permissions=root_permissions(),
             middleware=[TodoListMiddleware(system_prompt=__import__("json").loads(bundle.instruction("framework.injected-policy"))["todo_system"], tool_description=__import__("json").loads(bundle.instruction("framework.injected-policy"))["tool.write_todos"]),

@@ -21,7 +21,7 @@ type Attempt = {
  * Business purpose: Permit an explicit assessment Resume after a previous execution was interrupted.
  * Business rules:
  * - The caller must already hold a validated replacement execution lease; live, completed and integrity-held attempts cannot be superseded. Financial evidence on prior attempts stays intact.
- * Execution flow: 1. Require assessment authority. 2. Reject blocking attempts. 3. Require a different lease for every uncertain attempt. 4. Allocate the next physical ordinal.
+ * Execution flow: 1. Require assessment authority. 2. Reject blocking attempts. 3. Require a different lease for every uncertain attempt. 4. Allocate the next physical ordinal for an interrupted or reconciled no-usage attempt.
  * Failure cases:
  * - Return null when ordinary monotonic/no-redispatch rules must apply.
  * Side effects:
@@ -37,13 +37,18 @@ export function resumedAttemptOrdinal(
 ): number | null {
   if (!context.assessmentId || !context.executionLeaseToken || !attempts.length)
     return null;
-  const uncertain = attempts.filter(
+  // Explicit no-usage reconciliation also needs a fresh ordinal when a new
+  // worker resumes the checkpoint and its local attempt counter starts at one.
+  const interrupted = attempts.filter(
     (a) =>
       a.state === ADMISSION_STATES.OUTCOME_UNKNOWN ||
-      a.state === ADMISSION_STATES.DISPATCH_UNKNOWN,
+      a.state === ADMISSION_STATES.DISPATCH_UNKNOWN ||
+      (a.state === ADMISSION_STATES.CONFIRMED_NO_USAGE &&
+        a.reconciliationState ===
+          RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE),
   );
   if (
-    !uncertain.length ||
+    !interrupted.length ||
     attempts.some(
       (a) =>
         PHYSICAL_SLOT_STATES.includes(a.state as AdmissionState) ||
@@ -56,7 +61,7 @@ export function resumedAttemptOrdinal(
     return null;
   // A callback failure within the current execution is not customer authorization to retry the provider.
   if (
-    uncertain.some(
+    interrupted.some(
       (a) =>
         !a.executionLeaseToken ||
         a.executionLeaseToken === context.executionLeaseToken,

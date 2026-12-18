@@ -723,10 +723,6 @@ _OUTSIDE_REPOSITORY_QUESTION = re.compile(
     r"(?:[\w/-]+\s+){0,5}(?:dossiers?|records?|documents?|paperwork|filings?)\b"
     r"|\b(?:gửi|nộp|cung cấp|tải lên)\s+(?:toàn bộ|tất cả|đầy đủ)\s+"
     r"(?:hồ sơ|giấy tờ|tài liệu|văn bản)\b"
-    r"|\b(?:been deployed|live deployment|actual deployment|production deployment|deployed in production)\b"
-    r"|\b(?:đã|đang|được) triển khai\b"
-    r"|\b(?:hiện có được dùng|trong hoạt động hiện tại|trong vận hành thực tế)\b"
-    r"|\bhiện tại\b[^?.!]{0,140}\b(?:có xử lý|có sử dụng|có được dùng|có vận hành)\b"
     # Internal deletion procedures are external operating facts, even when a source rule concerns erasure.
     r"|\b(?:tổ chức|doanh nghiệp|công ty|đơn vị)\b[^?.!]{0,80}\bquy trình\b"
     r"[^?.!]{0,80}\b(?:xóa|xoá|hủy)\b"
@@ -736,6 +732,67 @@ _OUTSIDE_REPOSITORY_QUESTION = re.compile(
     r"|\b(?:sự cố|vi phạm)\b[^?.!]{0,60}\b(?:đã|được) báo cáo\b"
     r"|\b(?:notice|letter|decision|document)\s+(?:already\s+)?issued\b"
     r"|\b(?:văn bản|thông báo|quyết định)\b[^?.!]{0,45}\b(?:đã ban hành|đã gửi)\b",
+    re.IGNORECASE,
+)
+
+_DEPLOYMENT_QUESTION = re.compile(
+    r"\b(?:been deployed|live deployment|actual deployment|production deployment|deployed in production)\b"
+    r"|\b(?:đã|đang|được) triển khai\b"
+    r"|\b(?:hiện có được dùng|trong hoạt động hiện tại|trong vận hành thực tế)\b"
+    r"|\bhiện tại\b[^?.!]{0,140}\b(?:có xử lý|có sử dụng|có được dùng|có vận hành)\b",
+    re.IGNORECASE,
+)
+
+# The retention rule may ask for the effective configuration of the specific
+# log stream under assessment. Other deployment questions retain the default scope.
+_LOG_RETENTION_QUESTION = re.compile(
+    r"\b(?:log retention|retention (?:period|days)|thời hạn lưu|số ngày lưu)\b",
+    re.IGNORECASE,
+)
+
+
+# An out-of-repository auditability question names the phase and the missing
+# observation surface. A source-code question still belongs to repository research.
+_EXTERNAL_CI_QUESTION = re.compile(
+    r"\b(?:external ci|external build|outside the repository|ngoài (?:repo|kho mã))\b",
+    re.IGNORECASE,
+)
+_CI_RECORD_QUESTION = re.compile(
+    r"\b(?:artifact|test results?|source commit|kết quả kiểm thử|phiên bản nguồn)\b",
+    re.IGNORECASE,
+)
+_OPERATION_RECORD_QUESTION = re.compile(
+    r"\b(?:application logs?|inference logs?|request records?|telemetry|nhật ký|dấu vết yêu cầu)\b",
+    re.IGNORECASE,
+)
+
+
+# Effective controls must name both a concrete safeguard and the application
+# path it protects. A generic deployment question cannot use this exception.
+_AI_CONTROL_QUESTION = re.compile(
+    r"\b(?:rate limit\w*|request[- ]size limit\w*|monitoring|waf|timeout|giới hạn tần suất|giới hạn kích thước|giám sát|thời gian chờ)\b",
+    re.IGNORECASE,
+)
+_AI_PATH_QUESTION = re.compile(
+    r"\b(?:endpoint|route|inference api|điểm cuối|đường xử lý|api suy luận)\b",
+    re.IGNORECASE,
+)
+
+
+# A license question must identify a distributed component rather than request
+# a blanket inventory. Accept artifact names, source coordinates and pinned dependencies.
+_LICENSE_COMPONENT = re.compile(
+    r"(?<!\w)(?:[\w.-]+/[\w./-]+|[\w.-]+(?:@|==)\d[\w.-]*|"
+    r"[\w.-]+\.(?:zip|tar|gz|pt|pth|onnx|safetensors|mp3|wav|png|jpe?g|py|js|ts|bin))\b",
+    re.IGNORECASE,
+)
+_LICENSE_FACT_QUESTION = re.compile(
+    r"\b(?:licen[cs]e|permission|provenance|attribution|source commit|giấy phép|nguồn gốc|ghi nhận tác giả)\b",
+    re.IGNORECASE,
+)
+_LICENSE_JUDGMENT_QUESTION = re.compile(
+    r"\b(?:legally compliant|legal(?:ly)? required|license compatibility|tuân thủ pháp luật|"
+    r"tương thích giấy phép|vi phạm bản quyền)\b",
     re.IGNORECASE,
 )
 
@@ -831,6 +888,10 @@ def _restates_legal_text(question: str, legal_texts: tuple[str, ...]) -> bool:
     )
 
 
+# This exact prefix is authored in the reviewed catalog, never in a tool argument.
+CATALOG_EVIDENCE_GUIDANCE_PREFIX = "Phân định chứng cứ và HITL: "
+
+
 def evaluate_hitl_necessity(
     *,
     question: str,
@@ -845,8 +906,10 @@ def evaluate_hitl_necessity(
     repository_view: dict[str, Any] | None = None,
     pinned_commit: str | None = None,
     expected_case_revision: int | None = None,
+    assessment_rule_id: str = "",
     authoritative_anchors: tuple[str, ...] = (),
     skip_duplicate_check: bool = False,
+    require_material_impact: bool = False,
 ) -> HITLNecessityResult:
     """Business purpose: Determine whether a proposed human request is truly necessary
     before interrupting execution (Task 01).
@@ -856,9 +919,12 @@ def evaluate_hitl_necessity(
       (2) repository observability (including structural source/symbol evidence),
       (3) materiality to an anchored criterion or applicability condition, and
       (4) material & unresolved external facts.
+    - Reviewed catalog rules require an investigated, single-anchor question with contrasting outcomes.
     - Root owns applicability, compliance, and risk judgments. A decisive, answerable
       missing intended-use fact can qualify. Deployment, reported incidents and issued records
-      are outside the source assessment.
+      are outside the source assessment, except a bounded effective log-retention
+      fact, phase-specific auditability record, or effective AI control that can change its anchored criterion.
+    - License HITL requires a named component, factual provenance or terms, and distinct outcomes.
 
     Execution flow:
     1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
@@ -907,8 +973,85 @@ def evaluate_hitl_necessity(
             ),
         )
 
+    # Require distinct outcomes for the effective setting before allowing a
+    # deployment question. Source controls and legal thresholds stay with Root.
+    effective_retention = (
+        assessment_rule_id.endswith(":check-system-log-retention")
+        and set(criterion_ids or ()) == {"system-log-effective-retention"}
+        and not condition_ref
+    )
+    auditability = assessment_rule_id.endswith(":check-auditability") and not condition_ref
+    anchors = set(criterion_ids or ())
+    deployment_question = bool(_DEPLOYMENT_QUESTION.search(normalized_question))
+    external_fact_question = False
+    if effective_retention:
+        external_fact_question = deployment_question and bool(_LOG_RETENTION_QUESTION.search(normalized_question))
+    elif auditability:
+        # The development and operation evidence cannot substitute for one another.
+        external_fact_question = (
+            anchors == {"development-traceability"}
+            and not deployment_question
+            and bool(_EXTERNAL_CI_QUESTION.search(normalized_question))
+            and bool(_CI_RECORD_QUESTION.search(normalized_question))
+        ) or (
+            anchors == {"operation-auditability"}
+            and deployment_question
+            and bool(_OPERATION_RECORD_QUESTION.search(normalized_question))
+        )
+    ai_security = assessment_rule_id.endswith(":check-ai-security-controls") and not condition_ref
+    if ai_security:
+        # The legal basis and source controls stay with Root. Only a concrete
+        # safeguard on the same application path can justify external HITL.
+        external_fact_question = (
+            anchors == {"ai-security-effective-controls"}
+            and deployment_question
+            and bool(_AI_CONTROL_QUESTION.search(normalized_question))
+            and bool(_AI_PATH_QUESTION.search(normalized_question))
+        )
+    licensing = assessment_rule_id.endswith(":check-ip-compliance") and not condition_ref
+    if licensing:
+        # Ask for the actual provenance or terms. Compatibility and infringement
+        # remain judgments based on those terms and the evidenced distribution.
+        external_fact_question = (
+            anchors in ({"third-party-license-compatibility"}, {"attribution-and-license-terms"})
+            and not deployment_question
+            and bool(_LICENSE_COMPONENT.search(normalized_question))
+            and bool(_LICENSE_FACT_QUESTION.search(normalized_question))
+            and not _LICENSE_JUDGMENT_QUESTION.search(normalized_question)
+        )
+    scoped_exception = effective_retention or auditability or ai_security or licensing
+    if require_material_impact or scoped_exception:
+        # The catalog opts into structured impacts without widening the existing
+        # deployment scope exception or granting authority to the answer.
+        expected_outcomes = ("ESTABLISHED", "REFUTED") if condition_ref else ("MET", "NOT_MET")
+        first, second = expected_outcomes
+        anchor_count = len(anchors) + bool(condition_ref)
+        consequences = {}
+        for impact in decision_impact:
+            outcome, _, consequence = impact.partition(":")
+            if consequence.strip():
+                consequences[outcome.strip().upper()] = consequence.strip().casefold()
+        if (
+            (scoped_exception and not external_fact_question)
+            or (require_material_impact and (anchor_count != 1 or not authoritative_anchors))
+            or not any(attempt.strip() for attempt in resolution_attempts)
+            or not set(expected_outcomes) <= consequences.keys()
+            or consequences[first] == consequences[second]
+        ):
+            return HITLNecessityResult(
+                allow_hitl=False,
+                disposition="CONTINUE_ASSESSMENT",
+                code="NON_MATERIAL_HUMAN_REQUEST",
+                reason=(
+                    "After investigating the pinned source, ask for one missing external fact anchored "
+                    f"to the pinned rule and give distinct {first}: and {second}: consequences."
+                ),
+            )
+
     # Classify the requested action, not incidental words in the agent-authored fact label.
-    if _OUTSIDE_REPOSITORY_QUESTION.search(normalized_question):
+    if _OUTSIDE_REPOSITORY_QUESTION.search(normalized_question) or (
+        deployment_question and not external_fact_question
+    ):
         return HITLNecessityResult(
             allow_hitl=False,
             disposition="CONTINUE_ASSESSMENT",
@@ -921,7 +1064,7 @@ def evaluate_hitl_necessity(
             ),
         )
 
-    if is_repository_observable_question(question, unresolved_fact, resolution_attempts):
+    if not external_fact_question and is_repository_observable_question(question, unresolved_fact, resolution_attempts):
         return HITLNecessityResult(
             allow_hitl=False,
             disposition="INVESTIGATE_FURTHER",
@@ -1015,6 +1158,7 @@ def evaluate_hitl_necessity(
     )
     if (
         has_complete_coverage
+        and not external_fact_question
         and category == FACT_CATEGORIES["TECHNICAL"]
         and not any(m in combined.lower() for m in _EXTERNAL_ONLY_MARKERS)
     ):

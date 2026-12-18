@@ -118,3 +118,131 @@ def test_bulk_external_document_requests_are_rejected(question):
 def test_live_operational_questions_are_outside_scope(question):
     result = _evaluate(question, PUBLIC_SERVICE)
     assert (result.allow_hitl, result.code) == (False, "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE")
+
+@pytest.mark.parametrize(
+    ("criterion", "impacts", "allowed"),
+    [
+        ("system-log-effective-retention", ["MET: effective retention meets the pinned minimum", "NOT_MET: effective retention is below the pinned minimum"], True),
+        ("system-log-effective-retention", ["MET: effective retention meets the pinned minimum"], False),
+        ("system-log-effective-retention", ["MET: same result", "NOT_MET: same result"], False),
+        ("system-log-retention-legal-basis", ["MET: above minimum", "NOT_MET: below minimum"], False),
+        ("system-log-repository-controls", ["MET: above minimum", "NOT_MET: below minimum"], False),
+    ],
+)
+@pytest.mark.parametrize("question", [
+    "What is the effective log retention in days for the live deployment?",
+    "Trong vận hành thực tế, luồng nhật ký hệ thống được cấu hình thời hạn lưu bao nhiêu ngày?",
+])
+def test_retention_hitl_only_for_decisive_effective_configuration(criterion, impacts, allowed, question):
+    result = evaluate_hitl_necessity(
+        question=question,
+        unresolved_fact="Effective retention days for the audited system log stream.",
+        decision_impact=impacts,
+        resolution_attempts=["Pinned repository config exposes an override but not its effective value."],
+        assessment_rule_id="src-test:check-system-log-retention",
+        criterion_ids=[criterion],
+    )
+    assert result.allow_hitl is allowed
+
+
+def test_retention_harness_does_not_authorize_bulk_document_requests():
+    result = evaluate_hitl_necessity(
+        question="Please upload all log retention documents for the live deployment.",
+        unresolved_fact="Effective retention of the audited log stream.",
+        decision_impact=["MET: sufficient retention", "NOT_MET: insufficient retention"],
+        resolution_attempts=["Inspected the pinned repository defaults."],
+        assessment_rule_id="src-test:check-system-log-retention",
+        criterion_ids=["system-log-effective-retention"],
+    )
+    assert result.code == "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"
+
+
+@pytest.mark.parametrize(
+    ("criterion", "question", "impacts", "allowed"),
+    [
+        ("operation-auditability", "In the live deployment, where can an authorized reviewer query the application logs for a specific inference request?", ["MET: request records can be retrieved", "NOT_MET: no request records can be retrieved"], True),
+        ("development-traceability", "Which external CI artifact links the test result to the source commit?", ["MET: the result can be traced", "NOT_MET: the result cannot be traced"], True),
+        ("development-traceability", "Which external CI artifact links the test result to the source commit?", ["MET: the result can be traced"], False),
+        ("operation-auditability", "Trong vận hành thực tế, người có quyền tra cứu nhật ký cho một yêu cầu suy luận ở đâu?", ["MET: có thể tra cứu bản ghi", "NOT_MET: không thể tra cứu bản ghi"], True),
+        ("operation-auditability", "Please upload all application logs and complete documents for the live deployment.", ["MET: can retrieve records", "NOT_MET: cannot retrieve records"], False),
+        ("development-traceability", "Does tests.yml run pytest?", ["MET: linked result", "NOT_MET: no linked result"], False),
+        ("development-traceability", "In the live deployment, where can an authorized reviewer query the application logs for a specific inference request?", ["MET: request records can be retrieved", "NOT_MET: no request records can be retrieved"], False),
+    ],
+)
+def test_auditability_hitl_is_bounded_to_material_evidence_for_its_phase(criterion, question, impacts, allowed):
+    result = evaluate_hitl_necessity(
+        question=question,
+        unresolved_fact=question,
+        decision_impact=impacts,
+        resolution_attempts=["Inspected the pinned workflow, benchmark, and API logging configuration."],
+        assessment_rule_id="src-test:check-auditability",
+        criterion_ids=[criterion],
+    )
+    assert result.allow_hitl is allowed
+
+
+@pytest.mark.parametrize(
+    ("criterion", "question", "outcomes", "allowed"),
+    [
+        ("ai-security-effective-controls", "What request-size limit is enforced on the inference endpoint in the live deployment?", ["MET: the endpoint enforces the required bound", "NOT_MET: the endpoint accepts requests above the bound"], True),
+        ("ai-security-effective-controls", "What request-size limit is enforced on the inference endpoint in the live deployment?", ["MET: the endpoint enforces the required bound"], False),
+        ("ai-security-legal-basis", "Which cybersecurity standards are legally required for this AI system?", ["MET: has controls", "NOT_MET: lacks controls"], False),
+        ("ai-attack-resilience", "What request-size limit is enforced on the inference endpoint in the live deployment?", ["MET: bounded", "NOT_MET: unbounded"], False),
+    ],
+)
+def test_ai_security_hitl_only_for_material_effective_control(criterion, question, outcomes, allowed):
+    result = evaluate_hitl_necessity(
+        question=question,
+        unresolved_fact=question,
+        decision_impact=outcomes,
+        resolution_attempts=["Traced the pinned inference route and found no effective deployment setting."],
+        assessment_rule_id="src-test:check-ai-security-controls",
+        criterion_ids=[criterion],
+    )
+    assert result.allow_hitl is allowed
+
+
+@pytest.mark.parametrize(
+    ("question", "impacts", "allowed"),
+    [
+        ("Which license or permission accompanies checkpoint checkpoints_v2_0417.zip?", ["MET: permission covers this distribution", "NOT_MET: the terms prohibit this distribution"], True),
+        ("Which license or permission accompanies checkpoint checkpoints_v2_0417.zip?", ["MET: permission covers this distribution"], False),
+        ("Which license applies to the released checkpoints?", ["MET: permission covers distribution", "NOT_MET: terms prohibit distribution"], False),
+        ("Which license makes our distribution legally compliant?", ["MET: terms met", "NOT_MET: terms not met"], False),
+        ("Vui lòng gửi toàn bộ tài liệu giấy phép cho checkpoint checkpoints_v2_0417.zip.", ["MET: permission covers distribution", "NOT_MET: terms prohibit distribution"], False),
+    ],
+)
+def test_license_hitl_requires_one_identified_component_and_material_outcomes(question, impacts, allowed):
+    result = evaluate_hitl_necessity(
+        question=question,
+        unresolved_fact="Missing provenance or terms for the specific distributed component.",
+        decision_impact=impacts,
+        resolution_attempts=["Checked the pinned LICENSE, package metadata, and release README."],
+        assessment_rule_id="src-test:check-ip-compliance",
+        criterion_ids=["third-party-license-compatibility"],
+    )
+    assert result.allow_hitl is allowed
+
+
+@pytest.mark.parametrize(
+    ("condition", "criteria", "impact", "expected"),
+    [
+        (None, ["custom"], ["MET: accepted fact supports the criterion", "NOT_MET: accepted fact contradicts the criterion"], True),
+        (None, ["custom"], ["MET: accepted fact supports the criterion"], False),
+        (None, ["custom", "other"], ["MET: supported", "NOT_MET: contradicted"], False),
+        ({"kind": "APPLICABILITY_CONDITION"}, None, ["ESTABLISHED: service is offered to the named audience", "REFUTED: service excludes that audience"], True),
+        ({"kind": "APPLICABILITY_CONDITION"}, None, ["MET: yes", "NOT_MET: no"], False),
+    ],
+)
+def test_reviewed_catalog_hitl_requires_one_anchor_and_counterfactuals(condition, criteria, impact, expected):
+    outcome = evaluate_hitl_necessity(
+        question="Which teams use the report, and for what work?",
+        unresolved_fact="The report audience in the intended workflow.",
+        resolution_attempts=["Checked the pinned documentation and call sites."],
+        authoritative_anchors=("Intended audience of the assessed workflow",),
+        criterion_ids=criteria,
+        condition_ref=condition,
+        decision_impact=impact,
+        require_material_impact=True,
+    )
+    assert outcome.allow_hitl is expected

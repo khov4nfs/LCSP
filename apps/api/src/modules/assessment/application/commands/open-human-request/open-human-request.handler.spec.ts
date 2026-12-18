@@ -133,11 +133,13 @@ function fixture(options: { selectedRuleIds?: string[] } = {}) {
       findFirst: ({
         where,
       }: {
-        where: { requestId: string; assessmentId: string };
+        where: { requestId?: string; assessmentId: string; status?: string };
       }) => {
         const row = requests.find(
           (entry) =>
-            entry.requestId === where.requestId &&
+            (where.requestId === undefined ||
+              entry.requestId === where.requestId) &&
+            (where.status === undefined || entry.status === where.status) &&
             entry.assessmentId === where.assessmentId,
         );
         return row
@@ -520,6 +522,7 @@ describe("shared human-request dependencies", () => {
     await f.handler.execute(
       f.input({ factNeed: f.factNeed("prod-eu-1"), idempotencyKey: "need-eu" }),
     );
+    f.requests[0].status = HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED;
     await f.handler.execute(
       f.input({
         assessmentRuleId: "RULE-B",

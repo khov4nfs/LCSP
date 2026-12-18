@@ -1125,6 +1125,42 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Apply an entry ceiling only when a caller configures one. Keep path validation, explicit caps, byte budgets, compression checks, and pinned ZIP path verification.
 - **Verification**: A 25,001-entry TAR failed with the ceiling and passed after removing the default. The focused hydration, archive, and link suite passed 93 tests.
 
+### [2026-12-19] [ASSESSMENT/LOG-RETENTION] Separate observed controls, legal duration and effective settings
+- **Context / Symptom**: The Dify audit saved an insufficient-evidence decision after locating configurable workflow cleanup and opened no human request.
+- **Root Cause**: The rule grouped repository controls, the legal retention period and effective deployment settings. The default source-only HITL gate excludes deployment questions.
+- **Resolution & Invariant**: Keep those three criteria distinct. Root owns the pinned legal threshold. Only the dedicated effective-retention criterion can ask a scoped factual deployment question after investigation with distinct decision consequences.
+- **Verification**: A targeted regression reproduced the scope rejection. The revised gate admits the scoped question and continues to block bulk documents and incomplete or equivalent impacts.
+
+### [2026-12-19] [ASSESSMENT/AUDITABILITY] Keep development and operational evidence distinct
+- **Context / Symptom**: DeepFace T38-24 saved an insufficient-evidence auditability verdict with separate development and operational gaps under one criterion.
+- **Root Cause**: A single criterion bound both lifecycle phases. The default source assessment gate also rejects deployment questions.
+- **Resolution & Invariant**: Use separate required phase criteria. Allow a scoped external evidence question only for the matching phase after repository investigation and with distinct material decision consequences.
+- **Verification**: Targeted regressions reproduced both a blocked operational evidence question and an allowed development question lacking a second material consequence.
+
+### [2026-12-19] [ASSESSMENT/AI-SECURITY] Bind compensating controls to the assessed processing path
+- **Context / Symptom**: DeepFace T38-23 saved an insufficient-evidence decision after establishing repository input controls and leaving effective deployment controls unknown.
+- **Root Cause**: One criterion combined the applicable standard, repository safeguards and possible compensating controls. The default deployment scope gate did not distinguish a bounded control setting from a broad operational question.
+- **Resolution & Invariant**: Separate the three evidence requirements. Root resolves the pinned legal basis. A factual HITL request for an effective control must name its path, follow repository investigation, and state distinct material consequences.
+- **Verification**: Focused regressions reproduced a blocked effective-control question and an allowed question asking the customer to determine the legal standard.
+
+### [2026-12-19] [ASSESSMENT/LICENSE-EVIDENCE] Ask for the terms of an identified distributed component
+- **Context / Symptom**: OpenVoice saved an insufficient-evidence finding after reviewing project licensing while some checkpoint and asset terms remained unresolved.
+- **Root Cause**: Repository evidence did not establish component-specific provenance or terms, and the generic question gate admitted unanchored legal or incomplete-impact questions.
+- **Resolution & Invariant**: Require a source investigation, identified component, one relevant criterion, and distinct decision consequences before asking for factual license evidence. Root interprets the verified terms against distribution.
+- **Verification**: Targeted cases cover a checkpoint permission question, missing impact, unspecified inventory, a legal judgment and a bulk request.
+
+### [2026-12-19] [ASSESSMENT/V2-EVIDENCE] Bind material HITL to the pinned catalog
+- **Context / Symptom**: Repository observations, missing legal bases and unverified operating facts were conflated across assessments, with inconsistent HITL eligibility.
+- **Root Cause**: Most V2 rules provided source search hints but no shared way to distinguish evidence boundaries or state both possible decision effects.
+- **Resolution & Invariant**: Keep each rule and its parent legal source pinned. Separate repository evidence, legal basis and effective external facts. The reviewed rule opts into one validated anchor and two distinct decision consequences. Single and batch tools apply the same gate before persistence.
+- **Verification**: Verified all 194 rule IDs across 17 dry-run schemas, unchanged legal parents and excluded rows, and 324 focused runtime tests.
+
+### [2026-12-19] [ASSESSMENT/HITL-ADMISSION] Serialize question creation at the write boundary
+- **Context / Symptom**: Root middleware rejected batch questions, but two separate calls to the runtime API still created two OPEN requests for the same assessment.
+- **Root Cause**: The shared registration transaction locked the case without checking pending questions before inserting a new row.
+- **Resolution & Invariant**: Check OPEN requests while holding the same case lock as answer processing. The single-request path can still share an existing request. The batch route only replays existing receipts.
+- **Verification**: The API reproducer first returned success for a second question. It now returns conflict until resolution; historical batch replay returns the same request identities without writes.
+
 ### [2026-12-18] [API/MONITORING] Preserve claim order after updating a leased batch
 
 - **Context / Symptom**: LCSP-452 PostgreSQL verification observed the correct set of due monitors in the wrong order.

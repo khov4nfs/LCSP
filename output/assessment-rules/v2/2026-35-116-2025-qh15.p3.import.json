@@ -1,0 +1,1193 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "items": [
+    {
+      "legalRuleId": "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24",
+      "source": {
+        "provisionLocator": "art-25::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-25::cl-2::pt-a",
+            "normalizedContentSha256": "e2a480271fd0b023ab1fa91a6dda37c3cbb157a58fa927622d7d82e513a1adfd"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:verify-registration",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Xác thực thông tin khi người dùng đăng ký tài khoản số",
+          "proposition": "Doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam phải xác thực thông tin khi người dùng đăng ký tài khoản số.",
+          "operativePropositions": [
+            {
+              "actor": "Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam",
+              "modality": "DUTY",
+              "action": "Xác thực thông tin khi người dùng đăng ký tài khoản số",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-35-116-2025-qh15",
+                  "locator": "art-25::cl-2::pt-a",
+                  "contentSha256": "sha256:49010b8f38051b07e3072340c27945b3da649c0c7572019e6d4bd0fc41a478cd"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Là doanh nghiệp trong nước hoặc nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-25::cl-2::pt-a",
+              "contentSha256": "sha256:49010b8f38051b07e3072340c27945b3da649c0c7572019e6d4bd0fc41a478cd"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        },
+        {
+          "legalRequirementId": "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:protect-user-data",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Bảo mật thông tin, tài khoản của người dùng",
+          "proposition": "Doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam phải bảo mật thông tin và tài khoản của người dùng.",
+          "operativePropositions": [
+            {
+              "actor": "Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam",
+              "modality": "DUTY",
+              "action": "Bảo mật thông tin, tài khoản của người dùng",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-35-116-2025-qh15",
+                  "locator": "art-25::cl-2::pt-a",
+                  "contentSha256": "sha256:49010b8f38051b07e3072340c27945b3da649c0c7572019e6d4bd0fc41a478cd"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Là doanh nghiệp trong nước hoặc nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-25::cl-2::pt-a",
+              "contentSha256": "sha256:49010b8f38051b07e3072340c27945b3da649c0c7572019e6d4bd0fc41a478cd"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:check-registration-verification",
+          "evidenceBindings": [
+            {
+              "criterionId": "registration-verification",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:verify-registration"
+          ],
+          "concept": "Xác thực thông tin khi đăng ký tài khoản số",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:verify-registration",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc test cho thấy luồng đăng ký tài khoản số có bước xác thực thông tin do người dùng cung cấp (ví dụ xác thực số điện thoại, email hoặc định danh) trước khi tài khoản được kích hoạt, trên mọi kênh đăng ký thuộc phạm vi dịch vụ."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-25::cl-2::pt-a",
+              "contentSha256": "sha256:49010b8f38051b07e3072340c27945b3da649c0c7572019e6d4bd0fc41a478cd"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "registration-verification",
+              "legalRequirementIds": [
+                "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:verify-registration"
+              ],
+              "investigationFocus": "Theo luồng đăng ký tài khoản và các kênh tạo tài khoản mà dự án cung cấp"
+            }
+          ],
+          "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
+          "investigationGoals": [
+            "Xác định luồng đăng ký tài khoản và mọi kênh tạo tài khoản mà dự án cung cấp (web, mobile, API, đăng nhập mạng xã hội, quản trị tạo hộ) cùng bước xác thực thông tin người dùng cung cấp (OTP số điện thoại, xác minh email, định danh) trước khi kích hoạt; đầu ra: danh sách kênh đăng ký kèm bước xác thực, và kênh kích hoạt tài khoản mà không qua xác thực.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "email_verification",
+            "phone_verification",
+            "otp",
+            "sign_up",
+            "register",
+            "account_activation",
+            "kyc",
+            "xác thực đăng ký"
+          ],
+          "commonApis": [
+            "POST /auth/register",
+            "sendOtp",
+            "verifyOtp",
+            "verifyEmail",
+            "activateAccount"
+          ],
+          "commonLibraries": [
+            "twilio",
+            "firebase-auth",
+            "nodemailer",
+            "passport",
+            "otplib"
+          ],
+          "patterns": [
+            "email_verified",
+            "phone_verified",
+            "is_active=false",
+            "verification_token",
+            "otp_code"
+          ],
+          "negativeEvidence": [
+            "Tài khoản được tạo ở trạng thái kích hoạt sẵn (is_active=true, email_verified=true) hoặc có kênh đăng ký bỏ qua bước xác thực email/điện thoại."
+          ]
+        },
+        {
+          "assessmentRuleId": "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:check-user-data-protection",
+          "evidenceBindings": [
+            {
+              "criterionId": "account-credential-protection",
+              "kind": "REQUIRED"
+            },
+            {
+              "criterionId": "user-info-access-control",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:protect-user-data"
+          ],
+          "concept": "Bảo mật thông tin và tài khoản người dùng",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:protect-user-data",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn hoặc cấu hình cho thấy thông tin đăng nhập được bảo vệ (ví dụ băm mật khẩu, không ghi rõ trong nhật ký hoặc mã) và có cơ chế bảo vệ tài khoản trên các luồng xác thực thuộc phạm vi.",
+            "Mã nguồn, cấu hình hoặc test cho thấy thông tin người dùng chỉ được đọc hoặc trả khi có kiểm tra quyền và được bảo vệ khi lưu trữ hoặc truyền (mã hóa, phân quyền) trên các đường xử lý thuộc phạm vi."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-25::cl-2::pt-a",
+              "contentSha256": "sha256:49010b8f38051b07e3072340c27945b3da649c0c7572019e6d4bd0fc41a478cd"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "account-credential-protection",
+              "legalRequirementIds": [
+                "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:protect-user-data"
+              ],
+              "investigationFocus": "Theo nơi lưu trữ và xác thực thông tin đăng nhập của tài khoản"
+            },
+            {
+              "criterionId": "user-info-access-control",
+              "legalRequirementIds": [
+                "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:protect-user-data"
+              ],
+              "investigationFocus": "Theo các đường xử lý đọc, trả hoặc xuất thông tin người dùng"
+            }
+          ],
+          "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
+          "investigationGoals": [
+            "Xác định nơi lưu trữ và xác thực thông tin đăng nhập của tài khoản (băm mật khẩu, không ghi rõ trong log/mã, bảo vệ tài khoản trên luồng xác thực); đầu ra: danh sách vị trí mã/cấu hình băm mật khẩu (thuật toán, tham số), quản lý phiên/token và điểm ghi thông tin đăng nhập dạng rõ.",
+            "Xác định các đường xử lý đọc, trả hoặc xuất thông tin người dùng cùng việc kiểm tra quyền, mã hóa khi lưu trữ/truyền; đầu ra: danh sách điểm vào, hàm trả thông tin người dùng kèm kiểm tra quyền và các đường không kiểm tra.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "password_hash",
+            "bcrypt",
+            "argon2",
+            "authorization",
+            "encrypt_at_rest",
+            "session",
+            "access_control",
+            "bảo mật tài khoản"
+          ],
+          "commonApis": [
+            "bcrypt.hash",
+            "argon2.hash",
+            "hasPermission",
+            "jwt.sign",
+            "GET /users/{id}"
+          ],
+          "commonLibraries": [
+            "bcrypt",
+            "argon2",
+            "jsonwebtoken",
+            "passport",
+            "helmet"
+          ],
+          "patterns": [
+            "password_hash",
+            "salt_rounds",
+            "httpOnly cookie",
+            "userId === req.user.id",
+            "sslmode=require"
+          ],
+          "negativeEvidence": [
+            "Mật khẩu lưu dạng rõ hoặc băm yếu (MD5/SHA1 không muối), hoặc endpoint trả thông tin người dùng không kiểm tra quyền sở hữu/vai trò."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-eff088e455f74d9fe8c578ce3ea8bf28bc0a63d1b509491f57b367aded4dde6c",
+      "source": {
+        "provisionLocator": "art-16::cl-3::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-16::cl-3::pt-a",
+            "normalizedContentSha256": "a27b35f7a3c9e22066a6710f15cc0fb52f5ebad4f351613da603af2fa2fa21ae"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-eff088e455f74d9fe8c578ce3ea8bf28bc0a63d1b509491f57b367aded4dde6c:child-content-control",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Kiểm soát nội dung để không gây nguy hại cho trẻ em",
+          "proposition": "Chủ quản hệ thống thông tin và doanh nghiệp cung cấp dịch vụ trên không gian mạng phải kiểm soát nội dung thông tin trên hệ thống hoặc dịch vụ của mình để không gây nguy hại, xâm hại hoặc xâm phạm quyền trẻ em.",
+          "operativePropositions": [
+            {
+              "actor": "Chủ quản hệ thống thông tin, doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ giá trị gia tăng trên không gian mạng",
+              "modality": "DUTY",
+              "action": "Kiểm soát nội dung thông tin trên hệ thống thông tin hoặc dịch vụ cung cấp để không gây nguy hại cho trẻ em, không xâm hại trẻ em và không xâm phạm quyền trẻ em",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-35-116-2025-qh15",
+                  "locator": "art-16::cl-3::pt-a",
+                  "contentSha256": "sha256:563b25ae74a7fdb19c050ff8fa5eef44847c06ee02d370e5b832858f85eeda67"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Là chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ giá trị gia tăng trên không gian mạng"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Mục đích kiểm soát: không gây nguy hại cho trẻ em, không xâm hại trẻ em, không xâm phạm quyền trẻ em"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-16::cl-3::pt-a",
+              "contentSha256": "sha256:563b25ae74a7fdb19c050ff8fa5eef44847c06ee02d370e5b832858f85eeda67"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-eff088e455f74d9fe8c578ce3ea8bf28bc0a63d1b509491f57b367aded4dde6c:check-child-content-control",
+          "evidenceBindings": [
+            {
+              "criterionId": "content-control-mechanism",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-eff088e455f74d9fe8c578ce3ea8bf28bc0a63d1b509491f57b367aded4dde6c:child-content-control"
+          ],
+          "concept": "Cơ chế kiểm soát nội dung liên quan đến trẻ em",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-eff088e455f74d9fe8c578ce3ea8bf28bc0a63d1b509491f57b367aded4dde6c:child-content-control",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, cấu hình hoặc tài liệu cho thấy có cơ chế kiểm soát nội dung (kiểm duyệt, lọc, phân loại hoặc giới hạn truy cập) trên các luồng nội dung do hệ thống lưu trữ hoặc hiển thị."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-16::cl-3::pt-a",
+              "contentSha256": "sha256:563b25ae74a7fdb19c050ff8fa5eef44847c06ee02d370e5b832858f85eeda67"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "content-control-mechanism",
+              "legalRequirementIds": [
+                "src-eff088e455f74d9fe8c578ce3ea8bf28bc0a63d1b509491f57b367aded4dde6c:child-content-control"
+              ],
+              "investigationFocus": "Theo các luồng người dùng đăng tải, hiển thị hoặc chia sẻ nội dung trên hệ thống"
+            }
+          ],
+          "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
+          "investigationGoals": [
+            "Xác định cơ chế kiểm soát nội dung (kiểm duyệt, lọc, phân loại, giới hạn truy cập) trên các luồng người dùng đăng tải, hiển thị hoặc chia sẻ nội dung của hệ thống nhằm ngăn nội dung gây nguy hại cho trẻ em; đầu ra: danh sách vị trí mã/cấu hình kiểm soát và các luồng nội dung không đi qua kiểm soát.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "content_moderation",
+            "age_restriction",
+            "content_rating",
+            "parental_control",
+            "report_content",
+            "content_filter",
+            "child_safety",
+            "nội dung trẻ em"
+          ],
+          "commonApis": [
+            "moderateContent",
+            "reportContent",
+            "hideContent",
+            "setContentRating",
+            "POST /reports"
+          ],
+          "commonLibraries": [
+            "nsfwjs",
+            "@aws-sdk/client-rekognition"
+          ],
+          "patterns": [
+            "age_rating",
+            "is_hidden",
+            "moderation_status",
+            "report_reason",
+            "safe_search"
+          ],
+          "negativeEvidence": [
+            "Nội dung chưa được phân loại hoặc dành cho người lớn hiển thị cho mọi người dùng mà không có phân loại độ tuổi hay giới hạn truy cập, hoặc không có đường ẩn/gỡ khi có phản ánh."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-f2617024476289bd29e4bc7ac16f00c38b31b320e8c69207686e0024b7f1179a",
+      "source": {
+        "provisionLocator": "art-15::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-15::cl-2::pt-b",
+            "normalizedContentSha256": "7e2eaa090a8725003eb26247b399ecfad9a68d9cb77128a19ee0619b9f15a120"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-f2617024476289bd29e4bc7ac16f00c38b31b320e8c69207686e0024b7f1179a:espionage-measures",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Biện pháp quản lý, kỹ thuật phòng ngừa, phát hiện, ngăn chặn gián điệp mạng và xâm phạm bí mật",
+          "proposition": "Chủ quản hệ thống thông tin phải triển khai biện pháp quản lý, kỹ thuật để phòng ngừa, phát hiện, ngăn chặn hành vi gián điệp mạng và xâm phạm bí mật nhà nước, bí mật công tác, bí mật kinh doanh, bí mật cá nhân, bí mật gia đình và đời sống riêng tư trên hệ thống.",
+          "operativePropositions": [
+            {
+              "actor": "Chủ quản hệ thống thông tin",
+              "modality": "DUTY",
+              "action": "Triển khai biện pháp quản lý, kỹ thuật để phòng ngừa, phát hiện, ngăn chặn hành vi gián điệp mạng, xâm phạm bí mật nhà nước, bí mật công tác, bí mật kinh doanh, bí mật cá nhân, bí mật gia đình và đời sống riêng tư trên hệ thống thông tin",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-35-116-2025-qh15",
+                  "locator": "art-15::cl-2::pt-b",
+                  "contentSha256": "sha256:adf0941bf12efaaf91d62e21c0e4dc28a5c5125f0236172a4fc6e5525afb44c3"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Là chủ quản hệ thống thông tin"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-15::cl-2::pt-b",
+              "contentSha256": "sha256:adf0941bf12efaaf91d62e21c0e4dc28a5c5125f0236172a4fc6e5525afb44c3"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        },
+        {
+          "legalRequirementId": "src-f2617024476289bd29e4bc7ac16f00c38b31b320e8c69207686e0024b7f1179a:remove-related-info",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Kịp thời gỡ bỏ thông tin liên quan đến hành vi gián điệp mạng, xâm phạm bí mật",
+          "proposition": "Chủ quản hệ thống thông tin phải kịp thời gỡ bỏ thông tin liên quan đến hành vi gián điệp mạng hoặc xâm phạm bí mật trên hệ thống.",
+          "operativePropositions": [
+            {
+              "actor": "Chủ quản hệ thống thông tin",
+              "modality": "DUTY",
+              "action": "Kịp thời gỡ bỏ thông tin liên quan đến hành vi gián điệp mạng và xâm phạm bí mật trên hệ thống thông tin",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-35-116-2025-qh15",
+                  "locator": "art-15::cl-2::pt-b",
+                  "contentSha256": "sha256:adf0941bf12efaaf91d62e21c0e4dc28a5c5125f0236172a4fc6e5525afb44c3"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Là chủ quản hệ thống thông tin"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Gỡ bỏ kịp thời"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": true,
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-15::cl-2::pt-b",
+              "contentSha256": "sha256:adf0941bf12efaaf91d62e21c0e4dc28a5c5125f0236172a4fc6e5525afb44c3"
+            }
+          ],
+          "coverage": {
+            "state": "NON_ASSESSABLE",
+            "nonAssessableReason": "Cùng hiện vật và hành vi quan sát với rule «Khả năng ngăn chặn chia sẻ, xóa thông tin, gỡ dịch vụ và ứng dụng vi phạm kịp thời theo yêu cầu» tại art-25::cl-2::pt-b (Luật 116/2025/QH15); hành vi này được đánh giá qua rule đó. Chức năng/quy trình gỡ, ẩn, vô hiệu hóa thông tin trên kho lưu trữ, cache, trang công khai và cơ chế xử lý ưu tiên kịp thời."
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-f2617024476289bd29e4bc7ac16f00c38b31b320e8c69207686e0024b7f1179a:check-espionage-prevention-measures",
+          "evidenceBindings": [
+            {
+              "criterionId": "detection-and-logging",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-f2617024476289bd29e4bc7ac16f00c38b31b320e8c69207686e0024b7f1179a:espionage-measures"
+          ],
+          "concept": "Biện pháp kỹ thuật phòng ngừa, phát hiện, ngăn chặn gián điệp mạng",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-f2617024476289bd29e4bc7ac16f00c38b31b320e8c69207686e0024b7f1179a:espionage-measures",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn hoặc cấu hình cho thấy có ghi nhật ký, giám sát hoặc cảnh báo giúp phát hiện truy cập, trích xuất hoặc truyền dữ liệu trái phép trên hệ thống."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-15::cl-2::pt-b",
+              "contentSha256": "sha256:adf0941bf12efaaf91d62e21c0e4dc28a5c5125f0236172a4fc6e5525afb44c3"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "detection-and-logging",
+              "legalRequirementIds": [
+                "src-f2617024476289bd29e4bc7ac16f00c38b31b320e8c69207686e0024b7f1179a:espionage-measures"
+              ],
+              "investigationFocus": "Theo các sự kiện truy cập hoặc truyền dữ liệu bất thường trên hệ thống"
+            }
+          ],
+          "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
+          "investigationGoals": [
+            "Xác định ghi nhật ký, giám sát và cảnh báo phát hiện truy cập, trích xuất hoặc truyền dữ liệu bất thường trên hệ thống; đầu ra: danh sách vị trí mã/cấu hình log truy cập dữ liệu, quy tắc cảnh báo và ngưỡng bất thường được cấu hình.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "data_exfiltration",
+            "egress_filter",
+            "access_control",
+            "encrypt_at_rest",
+            "audit_log",
+            "dlp",
+            "anomaly_detection",
+            "gián điệp mạng"
+          ],
+          "commonApis": [
+            "auditLog.write",
+            "hasPermission",
+            "alertOnAnomaly",
+            "crypto.createCipheriv",
+            "NetworkPolicy"
+          ],
+          "commonLibraries": [
+            "casbin",
+            "falco",
+            "wazuh",
+            "opentelemetry"
+          ],
+          "patterns": [
+            "egress rules",
+            "NetworkPolicy",
+            "access_audit",
+            "kms_key_id",
+            "download_count threshold"
+          ],
+          "negativeEvidence": [
+            "Quy tắc mạng cho phép kết nối ra ngoài không giới hạn (egress 0.0.0.0/0) từ thành phần chứa dữ liệu bí mật, hoặc truy cập/xuất dữ liệu hàng loạt không được ghi nhật ký."
+          ]
+        }
+      ]
+    },
+    {
+      "legalRuleId": "src-e7aa7390bfd823c8f71fcde63fa3aa228027faeabd3f99edb573256f5098534d",
+      "source": {
+        "provisionLocator": "art-14::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-14::cl-3",
+            "normalizedContentSha256": "bc3b877834143d86b17d11de24a91368f265236c04fad655528a543d62f334f3"
+          }
+        ]
+      },
+      "legalRequirements": [
+        {
+          "legalRequirementId": "src-e7aa7390bfd823c8f71fcde63fa3aa228027faeabd3f99edb573256f5098534d:content-handling",
+          "applicabilityMode": "CONDITIONAL",
+          "title": "Xử lý thông tin vi phạm trên không gian mạng",
+          "proposition": "Doanh nghiệp cung cấp dịch vụ trên không gian mạng và chủ quản hệ thống thông tin phải có khả năng xử lý thông tin có nội dung thuộc khoản 1, 2 và 3 Điều 13 Luật này trên hệ thống hoặc dịch vụ của mình.",
+          "operativePropositions": [
+            {
+              "actor": "Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng; chủ quản hệ thống thông tin",
+              "modality": "DUTY",
+              "action": "Xử lý thông tin trên không gian mạng có nội dung quy định tại khoản 1, 2 và 3 Điều 13 của Luật này, và phòng, chống hành vi sử dụng công nghệ thông tin, phương tiện điện tử xâm phạm an ninh quốc gia, trật tự, an toàn xã hội",
+              "sourceRefs": [
+                {
+                  "documentId": "2026-35-116-2025-qh15",
+                  "locator": "art-14::cl-3",
+                  "contentSha256": "sha256:a0a8194093276d4df96407b480d9791e7aa02a709e478ebcb7ea4156112f786a"
+                }
+              ]
+            }
+          ],
+          "applicabilityConditions": [
+            "Là doanh nghiệp trong nước hoặc nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng hoặc là chủ quản hệ thống thông tin"
+          ],
+          "applicabilityLogic": {
+            "version": 1,
+            "conditionLogic": "ALL",
+            "materialConditionIndices": [
+              0
+            ]
+          },
+          "qualifiers": [
+            "Nội dung thông tin thuộc phạm vi quy định tại các khoản 1, 2 và 3 Điều 13 của Luật này"
+          ],
+          "exceptions": [],
+          "nonRepositoryDuty": false,
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-14::cl-3",
+              "contentSha256": "sha256:a0a8194093276d4df96407b480d9791e7aa02a709e478ebcb7ea4156112f786a"
+            }
+          ],
+          "coverage": {
+            "state": "COVERED_BY_ASSESSMENT_RULES",
+            "nonAssessableReason": null
+          }
+        }
+      ],
+      "contextRelations": [],
+      "assessmentRules": [
+        {
+          "assessmentRuleId": "src-e7aa7390bfd823c8f71fcde63fa3aa228027faeabd3f99edb573256f5098534d:check-violating-content-handling",
+          "evidenceBindings": [
+            {
+              "criterionId": "takedown-path",
+              "kind": "REQUIRED"
+            }
+          ],
+          "legalRequirementIds": [
+            "src-e7aa7390bfd823c8f71fcde63fa3aa228027faeabd3f99edb573256f5098534d:content-handling"
+          ],
+          "concept": "Cơ chế kỹ thuật xử lý thông tin vi phạm trên hệ thống hoặc dịch vụ",
+          "unresolvedConditionBindings": [
+            {
+              "legalRequirementId": "src-e7aa7390bfd823c8f71fcde63fa3aa228027faeabd3f99edb573256f5098534d:content-handling",
+              "field": "APPLICABILITY_CONDITION",
+              "index": 0
+            }
+          ],
+          "requiredEvidence": [
+            "Mã nguồn, tài liệu vận hành hoặc test cho thấy người có thẩm quyền của đơn vị có thể thực hiện việc xử lý thông tin (gỡ, chặn, lưu vết) khi có yêu cầu và thao tác đó được ghi nhận."
+          ],
+          "sourceRefs": [
+            {
+              "documentId": "2026-35-116-2025-qh15",
+              "locator": "art-14::cl-3",
+              "contentSha256": "sha256:a0a8194093276d4df96407b480d9791e7aa02a709e478ebcb7ea4156112f786a"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "takedown-path",
+              "legalRequirementIds": [
+                "src-e7aa7390bfd823c8f71fcde63fa3aa228027faeabd3f99edb573256f5098534d:content-handling"
+              ],
+              "investigationFocus": "Theo đường xử lý khi nhận được yêu cầu hoặc báo cáo về thông tin vi phạm"
+            }
+          ],
+          "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
+          "investigationGoals": [
+            "Xác định đường xử lý khi nhận yêu cầu hoặc phản ánh về thông tin có nội dung bị cấm: người có thẩm quyền gỡ, chặn, lưu vết thao tác và việc thao tác được ghi nhận (audit); đầu ra: danh sách điểm vào, chức năng quản trị xử lý và nơi ghi nhận thao tác.",
+            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+          ],
+          "keywords": [
+            "content_moderation",
+            "takedown",
+            "block_content",
+            "audit_log",
+            "moderation_queue",
+            "report_content",
+            "remove_post",
+            "xử lý thông tin"
+          ],
+          "commonApis": [
+            "moderateContent",
+            "blockContent",
+            "takedownContent",
+            "auditLog.write",
+            "POST /reports"
+          ],
+          "commonLibraries": [],
+          "patterns": [
+            "moderation_status",
+            "takedown_request",
+            "is_blocked",
+            "audit_events",
+            "deleted_at"
+          ],
+          "negativeEvidence": [
+            "Quản trị viên gỡ hoặc chặn nội dung mà thao tác không được ghi nhận (không audit log), hoặc luồng nội dung do người dùng tạo không có đường ẩn/chặn/gỡ."
+          ]
+        }
+      ]
+    }
+  ],
+  "excludedItems": [
+    {
+      "legalRuleId": "src-e77ba4876e29edea9e1d311a48f482ab16cb118ea27967ab1ef26f0bc116611c",
+      "source": {
+        "provisionLocator": "art-13::cl-3::pt-đ",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-13::cl-3::pt-đ",
+            "normalizedContentSha256": "b2e8153054c4252a5e4efb7a6fbad241fcb16e7ad7eff6c6808e5eabd5bfa825"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điểm liệt kê một loại thông tin có nội dung xâm phạm quyền, lợi ích hợp pháp (xuyên tạc sự thật, ảnh hưởng danh dự, nhân phẩm); không nêu chủ thể phải thực hiện, nghĩa vụ xử lý nằm ở Điều 14 khoản 3 và được đánh giá ở đó."
+    },
+    {
+      "legalRuleId": "src-e7bcd023b142bf28eddc096aa8c7ff7705b6e76307e7e494466bcae720e9b233",
+      "source": {
+        "provisionLocator": "art-43::cl-5::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-43::cl-5::pt-b",
+            "normalizedContentSha256": "d23b73a4deff9a4f736d07251ae389d9cea1bbe79aaa92d9c322ab6545cca9e7"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Điều khoản sửa đổi, thay cụm từ trong Luật Dữ liệu số tại khoản 2 Điều 33, không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-e7da74dde48accab679051227471c44fc4b10ff5b964dcf97773070eee101be9",
+      "source": {
+        "provisionLocator": "art-18::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-18::cl-3",
+            "normalizedContentSha256": "bf845c98848d17feaae357d344cbc3b68b988c5a822a89778cc2c5368427a214"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định lực lượng chuyên trách chủ trì xử lý tấn công mạng và yêu cầu doanh nghiệp chặn lọc thông tin; là thẩm quyền của cơ quan nhà nước, nghĩa vụ phối hợp của doanh nghiệp chỉ phát sinh khi có yêu cầu."
+    },
+    {
+      "legalRuleId": "src-e85a1d25d40b9ab1e807ec23adfee203d9f5e4732165b36b57dc60089cc4c7eb",
+      "source": {
+        "provisionLocator": "art-27::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-27::cl-3",
+            "normalizedContentSha256": "a438f8187155df15905a47c4c4068a70eb4a0a791d4870b00d671f520fb51483"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Quy định đánh giá hợp chuẩn, hợp quy tại tổ chức chứng nhận do Bộ trưởng Bộ Công an chỉ định cho hệ thống quan trọng về an ninh quốc gia; là cơ chế chỉ định của nhà nước, không đặt hành vi kiểm tra được trong mã nguồn."
+    },
+    {
+      "legalRuleId": "src-e8dda96bd9ddcdbdf5b4d7e1d88849b6a95a6d3e8b57a66e91e3c0b2c62a2a0f",
+      "source": {
+        "provisionLocator": "art-18::cl-4::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-18::cl-4::pt-b",
+            "normalizedContentSha256": "6942bb1dfc7fc8d71a5b2ab7b29f3537020184be6faf3886297d68456bfdb44b"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của Bộ Quốc phòng trong phòng, chống tấn công mạng đối với hệ thống thông tin quân sự; là nhiệm vụ của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-eae50941d9374ebc45d14c67afe05066ae3ec1d5d2baaa25006c0ab93670bfd4",
+      "source": {
+        "provisionLocator": "art-37::cl-3::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-37::cl-3::pt-c",
+            "normalizedContentSha256": "d5c36f17a2a745a1372fb9cb61d5096f1d7d0a18cfb4c0ccb6ddeb3f7dad3cf4"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định hạ tầng công nghiệp an ninh mạng do nhà nước đầu tư là tài sản công; thuộc quản lý tài sản công, không liên quan đến mã nguồn dự án."
+    },
+    {
+      "legalRuleId": "src-ebc81b14885b22b7951765ffdac5f05a7e4633b9867408a81f851bdde411d3dd",
+      "source": {
+        "provisionLocator": "art-6::cl-2::pt-g",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-6::cl-2::pt-g",
+            "normalizedContentSha256": "a3e58eb5bf785372efd27c4c6aa6b17147802b92c5859283de2afe0c501883dc"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Mục liệt kê nội dung hợp tác quốc tế về an ninh mạng (hoạt động hợp tác khác); là chính sách đối ngoại của nhà nước."
+    },
+    {
+      "legalRuleId": "src-ec05ab742384a83ff4a470bab2912d128350682778efd5f9943e7af8b1b98590",
+      "source": {
+        "provisionLocator": "art-8::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-8::cl-1::pt-b",
+            "normalizedContentSha256": "d507b2c70f41b74b5c4816852b70a897605c79493e3d7e17bf39cdffe35216e9"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa tiêu chí phân loại hệ thống thông tin cấp độ 2; là quy định phân loại, không đặt nghĩa vụ trực tiếp."
+    },
+    {
+      "legalRuleId": "src-ec392276269ab2941723f5555215f8298606b834809713a55150be2a65e7b4e5",
+      "source": {
+        "provisionLocator": "art-26::cl-3",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-26::cl-3",
+            "normalizedContentSha256": "793b1206185902227c818bec3ab2acdd2aa077eed768dda950ea468e6515af82"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Giao Chính phủ quy định chi tiết khoản 2 Điều 26 và trách nhiệm bảo đảm an ninh dữ liệu; là điều khoản ủy quyền, chưa có nội dung nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-ec96b1b408d13040ccdd51db76abd341c4a5138e4b060a967aa1df4cf1086bb4",
+      "source": {
+        "provisionLocator": "art-5::cl-1::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-5::cl-1::pt-b",
+            "normalizedContentSha256": "8e3924bb8440369540c361f814e6b16e39b2cb07a404e5281e4637b849dad99a"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Mục liệt kê biện pháp bảo vệ an ninh mạng (đánh giá điều kiện an ninh mạng); là danh mục biện pháp của nhà nước, không nêu nghĩa vụ cụ thể của dự án."
+    },
+    {
+      "legalRuleId": "src-eca0b8b3dcfa5c0e4a3e8ed4795347a78e082d7bf9a9388cc21645d34fcbf528",
+      "source": {
+        "provisionLocator": "art-10::cl-1::pt-đ",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-10::cl-1::pt-đ",
+            "normalizedContentSha256": "f640fec5b9cf44e32accb3a3837321adeb99e88768495fcc3ddc651c2abb0d7d"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nhiệm vụ thực hiện chế độ báo cáo theo quy định gửi cơ quan có thẩm quyền; nội dung và kỳ báo cáo do văn bản khác quy định và việc báo cáo nằm ngoài repository."
+    },
+    {
+      "legalRuleId": "src-edad8caab423f0c582a69cdeea8698c95fd9ac173a6fc62f8444b8b17b436033",
+      "source": {
+        "provisionLocator": "art-15::cl-4::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-15::cl-4::pt-d",
+            "normalizedContentSha256": "3e186b3561f0acc39c6fad9ae3a40278301782910107011fe6d10e3d2c4ccaf3"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của Bộ Công an phát hiện, xử lý đăng tải, lưu trữ, trao đổi trái phép thông tin bí mật nhà nước; là nhiệm vụ của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-f1501ac92941a0757637ac2c28a59e1555382ea45cc0900931f82a4a900f962b",
+      "source": {
+        "provisionLocator": "art-12::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-12::cl-4",
+            "normalizedContentSha256": "b76b3a5921279789ca86594d4e57034f06a1ff61594900b777c4a5fa3dc6f096"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Quy định lực lượng chuyên trách thuộc Bộ Công an tiến hành kiểm tra an ninh mạng và bảo mật kết quả kiểm tra; là thẩm quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-f31d6d181177694ed18bfa065457eab72090f5c9608f32b67821c1ad770d428f",
+      "source": {
+        "provisionLocator": "art-7::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-7::cl-2::pt-b",
+            "normalizedContentSha256": "87cc3893e37ae3a560e85602086314b9e2a898632e0bbf7997fd2a22b9d74326"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Điều cấm các hành vi kích động, kêu gọi chống chính quyền, gây rối trên không gian mạng; là điều cấm đối với hành vi của người dùng hoặc cá nhân, mã nguồn dự án không chứng minh được việc không thực hiện hành vi này, trách nhiệm kiểm soát nội dung của nhà cung cấp dịch vụ nằm ở Điều 14 khoản 3."
+    },
+    {
+      "legalRuleId": "src-f32c8e55b4bfbc34d9897ea95878d3eed73d81ac8d460b2b1ce379f7fa4bb1cd",
+      "source": {
+        "provisionLocator": "art-23::cl-1::pt-e",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-23::cl-1::pt-e",
+            "normalizedContentSha256": "b661f6d36cd771a3694c765928d9bfe659774949849be66e1dab484dc1018855"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Nội dung triển khai bảo vệ an ninh mạng (kiểm tra, ứng phó sự cố) của cơ quan nhà nước, tổ chức chính trị, chính trị - xã hội; không áp dụng cho dự án phần mềm thông thường."
+    },
+    {
+      "legalRuleId": "src-f51e4e3f5d4769b53a1d3d03414329bc514d38958482c02851ff859a92e2cf08",
+      "source": {
+        "provisionLocator": "art-6::cl-2::pt-đ",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-6::cl-2::pt-đ",
+            "normalizedContentSha256": "1fc62d35213038dd29e2aa0504991495799a3f48f08ab4cc7d9570d4b919ebdd"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Mục liệt kê nội dung hợp tác quốc tế về nghiên cứu, chuyển giao công nghệ an ninh mạng; là chính sách của nhà nước, không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-f5d036ceff38534b218f9b1791151e31ee0e8e601b9b20c360b10db5f594ca7f",
+      "source": {
+        "provisionLocator": "art-3::cl-5",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-3::cl-5",
+            "normalizedContentSha256": "f0df296d4c4e92dfe140a9ae7ad2a2bfcd173c36559eb58f070333b68b0883f0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Chính sách chung của nhà nước về mở rộng hợp tác quốc tế về an ninh mạng; không đặt nghĩa vụ cho dự án."
+    },
+    {
+      "legalRuleId": "src-f5def9e5e2fc9a1ad56ccad3e59ccbcaff40ad900fc751eaec393cc5b8f83874",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-37::cl-2::pt-c",
+            "normalizedContentSha256": "817dd5e41b6a6f5f70b4a53261e9ee462b082cca5f2aa40590a83495392b359d"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Biện pháp của Chính phủ thúc đẩy ứng dụng công nghệ mới về an ninh mạng; là nhiệm vụ của Chính phủ."
+    },
+    {
+      "legalRuleId": "src-f6684102d0837ec6fb102b8c52036ca82e039ec25ce1021c27c033f9fee95685",
+      "source": {
+        "provisionLocator": "art-11::cl-1::pt-đ",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-11::cl-1::pt-đ",
+            "normalizedContentSha256": "131c28c683ad2945db112cedbdb14559c4af1646174e0f5ba08c7c62a70a7f1d"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Chủ quản hệ thống thông tin quan trọng về an ninh quốc gia phối hợp với lực lượng chuyên trách trong kiểm tra an ninh mạng đột xuất; là hoạt động phối hợp với cơ quan nhà nước ngoài repository."
+    },
+    {
+      "legalRuleId": "src-f68768b7a6cc7708b31fbb9dc8c80c6af5f398154f263aff6c5a5becd0db2e9a",
+      "source": {
+        "provisionLocator": "art-27::cl-4::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-27::cl-4::pt-a",
+            "normalizedContentSha256": "1356567673eee64a0a60a0896fefe2524b9c961164d15122bff434f24ab4bd4f"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của Bộ Công an xây dựng dự thảo tiêu chuẩn quốc gia về an ninh mạng; là nhiệm vụ của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-f83286b13266cf36015503e8b656a354c5149e4de16b780b3b3933a904f7751d",
+      "source": {
+        "provisionLocator": "art-29::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-29::cl-2::pt-a",
+            "normalizedContentSha256": "56e415010ddb7994d09d5d311135b3ac49cc382b6bed9bb18516ab15b2b7ced0"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ của doanh nghiệp kinh doanh sản phẩm, dịch vụ an ninh mạng thực hiện đúng giấy phép và tuân thủ pháp luật; liên quan đến giấy phép kinh doanh và tuân thủ chung, không có hành vi cụ thể kiểm tra được trong repository."
+    },
+    {
+      "legalRuleId": "src-fa4d14182f3147a8d4b9d23f46884fe526ed16cdcaba419cd7b7d0614a3b91c2",
+      "source": {
+        "provisionLocator": "art-24::cl-2::pt-b",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-24::cl-2::pt-b",
+            "normalizedContentSha256": "66844491a7e217abfef2f1b42ada8b79cefeea62eea614565caee37bd30e5f7d"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Nghĩa vụ của đơn vị quản lý hạ tầng không gian mạng quốc gia, cổng kết nối quốc tế tạo điều kiện, hỗ trợ biện pháp kỹ thuật cho cơ quan nhà nước khi có đề nghị; là hoạt động hạ tầng, vận hành ngoài repository phần mềm."
+    },
+    {
+      "legalRuleId": "src-fa8db4fbbdeb7d6cdc91df0ee12f142860a420f06da52bb6980bd14ae4dc46de",
+      "source": {
+        "provisionLocator": "art-5::cl-1::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-5::cl-1::pt-c",
+            "normalizedContentSha256": "6b38c3970cece40e7623a9fd69e9993e8dbd4b708c325004e49bc5c4a65118a0"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Mục liệt kê biện pháp bảo vệ an ninh mạng (kiểm tra an ninh mạng); là danh mục biện pháp của nhà nước, không nêu nghĩa vụ cụ thể của dự án."
+    },
+    {
+      "legalRuleId": "src-faa07935dba7464ebfb47bae1bd375518834629fb95887c05f5eec9235d230e3",
+      "source": {
+        "provisionLocator": "art-34::cl-1",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-34::cl-1",
+            "normalizedContentSha256": "9ad9ada7b025dfbb5a37fd7737ecd75b2b9f4dcdc2583ad3c1a02035789c658f"
+          }
+        ]
+      },
+      "reasonCode": "NON_ASSESSABLE",
+      "reason": "Yêu cầu lực lượng bảo vệ an ninh mạng theo điểm a, b khoản 1 Điều 30 phải đáp ứng kiến thức, kỹ năng chuyên sâu; là yêu cầu về nhân sự và đào tạo, repository không chứng minh được."
+    },
+    {
+      "legalRuleId": "src-fbfd038db9bfe70950c269d52fcc6792f40516e749a3350afa15ca5df02cde6c",
+      "source": {
+        "provisionLocator": "art-28::cl-2::pt-c",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-28::cl-2::pt-c",
+            "normalizedContentSha256": "0590929b80b63af2b10ea9c46034eb2dcae60a8b2e9794ea21f75787ecff5b7f"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Mục liệt kê dịch vụ an ninh mạng (dịch vụ mật mã dân sự); là danh mục phân loại, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-fdbcc920b261b9bdcba65ca03f929ec31e2be5e3d4ba3530bc190d893b3be55c",
+      "source": {
+        "provisionLocator": "art-20::cl-2::pt-a",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-20::cl-2::pt-a",
+            "normalizedContentSha256": "87ce9e56a2c8fd4344ba1d686d20b37563497dd25b26e993fa3f290d86660a1c"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của lực lượng chuyên trách phối hợp với chủ quản hệ thống quan trọng triển khai giải pháp phòng ngừa tình huống nguy hiểm; là nhiệm vụ của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-fe539b9da768e2b3df260f76729cb98932019c59ac4dbbd8dcdb3e592dc6e98b",
+      "source": {
+        "provisionLocator": "art-28::cl-1::pt-d",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-28::cl-1::pt-d",
+            "normalizedContentSha256": "2db0ea0a775578e50c9fb509843b40f11eff0f9586a2e408ea4c60a719cf24de"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Mục liệt kê sản phẩm an ninh mạng (sản phẩm chống tấn công, xâm nhập); là danh mục phân loại, không đặt nghĩa vụ."
+    },
+    {
+      "legalRuleId": "src-fecd1b8b39089ab37a75ea504ccab09c9377a7f35488e3580b49aabeeced2b4c",
+      "source": {
+        "provisionLocator": "art-37::cl-2::pt-đ",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-37::cl-2::pt-đ",
+            "normalizedContentSha256": "9658bff9bbd330e7dd71b72906b8873a243d814727e4667e9c0ff5c09ac9d7c8"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Biện pháp của Chính phủ tăng cường môi trường kinh doanh, hỗ trợ doanh nghiệp an ninh mạng; là chính sách của nhà nước."
+    },
+    {
+      "legalRuleId": "src-ff4842bff39ca7954d8e8afa2cfc8f94d73e73f228c012f6c6c7fc1c5a57e185",
+      "source": {
+        "provisionLocator": "art-9::cl-4",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-9::cl-4",
+            "normalizedContentSha256": "e880374b7880bdb5593b1083b77813c954fd1272a0b7944d424197fe8a6465a9"
+          }
+        ]
+      },
+      "reasonCode": "OUT_OF_SCOPE",
+      "reason": "Trách nhiệm của Bộ Công an lập, trình danh mục hệ thống thông tin quan trọng về an ninh quốc gia; là thẩm quyền của cơ quan nhà nước."
+    },
+    {
+      "legalRuleId": "src-ffe5646f939ba88b5f4d5a2c0d1e1b08c5b00bb8a584c217094deb64ebf7c03f",
+      "source": {
+        "provisionLocator": "art-2::cl-7",
+        "citations": [
+          {
+            "documentId": "2026-35-116-2025-qh15",
+            "locator": "art-2::cl-7",
+            "normalizedContentSha256": "c25d3289b034e957aa5bc7d22b40a9e29b3356d7d146cdb63fb75d7b18171e3d"
+          }
+        ]
+      },
+      "reasonCode": "CONTEXT_ONLY",
+      "reason": "Định nghĩa hệ thống thông tin theo Luật; chỉ giải thích từ ngữ, không đặt nghĩa vụ."
+    }
+  ]
+}

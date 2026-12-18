@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
 from assessment_root.fact_resolution import (
+    CATALOG_EVIDENCE_GUIDANCE_PREFIX,
     evaluate_hitl_necessity,
     find_matching_accepted_fact,
     is_repository_observable_question,
@@ -562,6 +563,8 @@ class RootRun:
     rejected_decision_outcomes: dict[str, tuple[int, list[tuple[str, str | None]]]] = field(default_factory=dict)
     rule_versions: dict[str, str] = field(default_factory=dict)
     rule_criteria: dict[str, list[str]] = field(default_factory=dict)
+    # Only a pinned rule read can opt into the reviewed catalog HITL proof.
+    rules_requiring_material_hitl: set[str] = field(default_factory=set)
     rule_criterion_details: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
     # (legalRequirementId, kind, index) -> legal source text, per rule, for anchoring findings and questions.
     rule_elements: dict[str, dict[tuple[str, str, int], str]] = field(default_factory=dict)
@@ -2663,8 +2666,12 @@ def _rule_detail_response(
                         binding_with_anchors, ensure_ascii=False,
                     ).encode("utf-8")) <= reply_max_bytes // 3 else decision_binding
                 )
-            goals = [goal[:400] for goal in (rule.get("investigationGoals") or [])[:2]
-                     if isinstance(goal, str) and goal.strip()]
+            # Keep decision/HITL policy in the pinned decision context. The brief only
+            # gives the researcher observations to investigate in the repository.
+            goals = [
+                goal[:400] for goal in rule.get("investigationGoals", [])
+                if goal.strip() and not goal.startswith(CATALOG_EVIDENCE_GUIDANCE_PREFIX)
+            ][:2]
             if not goals:
                 goals = [focus[:400] for criterion in (rule.get("criteria") or [])[:2]
                          if isinstance(criterion, dict)
@@ -3050,7 +3057,7 @@ def build_root_tools(
         Execution flow:
         1. Refresh or use the caller's freshly adopted request scope and reject a rule outside its selection.
         2. Find the requested rule and collect its outgoing context relations and related requirements.
-        3. Cache the linked applicability addresses for anchored human questions.
+        3. Cache linked applicability addresses and the pinned HITL policy for anchored human questions.
         4. Return the full rule, requirements, context, applicability elements and provisions worth reading.
 
         Failure cases:
@@ -3070,6 +3077,14 @@ def build_root_tools(
         )
         if rule is None:
             return {"ok": False, "code": "RULE_NOT_IN_RULE_SET"}
+        # The HITL gate uses the pinned catalog version, not model-supplied metadata.
+        if any(
+            goal.startswith(CATALOG_EVIDENCE_GUIDANCE_PREFIX)
+            for goal in rule.get("investigationGoals", [])
+        ):
+            run.rules_requiring_material_hitl.add(assessment_rule_id)
+        else:
+            run.rules_requiring_material_hitl.discard(assessment_rule_id)
         linked = set(rule["legalRequirementIds"])
         # Resolve the entire directed requirement closure, not just one hop.
         # Cycles terminate through the visited set; related context never adds selected rules.
@@ -4610,10 +4625,13 @@ def build_root_tools(
             repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
             pinned_commit=run.pins.get("repositoryCommit"),
             expected_case_revision=pre_context.get("caseRevision"),
+            # The retention exception requires the server-validated rule identity.
+            assessment_rule_id=assessment_rule_id,
             authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
             # Typed FactNeed metadata must NOT bypass duplicate accepted-fact / FactNeed checks;
             # only explicit source_request_id sharing skips duplicate detection.
             skip_duplicate_check=bool(source_request_id),
+            require_material_impact=assessment_rule_id in run.rules_requiring_material_hitl,
         )
         if not necessity.allow_hitl:
             # A source gap requires the shared investigation hint before any decision submission.
@@ -4719,8 +4737,11 @@ def build_root_tools(
                 repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
                 pinned_commit=run.pins.get("repositoryCommit"),
                 expected_case_revision=pre_context.get("caseRevision"),
+                # The retention exception requires the server-validated rule identity.
+                assessment_rule_id=item.assessment_rule_id,
                 authoritative_anchors=_necessity_anchors(item.assessment_rule_id, item.criterion_ids, item.condition_ref),
                 skip_duplicate_check=bool(item.source_request_id),
+                require_material_impact=item.assessment_rule_id in run.rules_requiring_material_hitl,
             )
             if not necessity.allow_hitl:
                 resp_b: dict[str, Any] = {
@@ -4843,10 +4864,13 @@ def build_root_tools(
             repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
             pinned_commit=run.pins.get("repositoryCommit"),
             expected_case_revision=pre_context.get("caseRevision"),
+            # The retention exception requires the server-validated rule identity.
+            assessment_rule_id=assessment_rule_id,
             authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
             # Typed FactNeed metadata must NOT bypass duplicate accepted-fact / FactNeed checks;
             # only explicit source_request_id sharing skips duplicate detection.
             skip_duplicate_check=bool(source_request_id),
+            require_material_impact=assessment_rule_id in run.rules_requiring_material_hitl,
         )
         if not necessity.allow_hitl:
             resp: dict[str, Any] = {
@@ -5080,7 +5104,7 @@ def build_root_tools(
         tool(open_human_request, OpenHumanRequestArgs, "open_human_request",
              "Ask for a material missing fact after investigating sources and accepted facts. Anchor it to a criterion or legal element, using customer-safe wording and no requested legal verdict. The governed request pauses natively; explicit source sharing needs server validation."),
         tool(open_human_requests_batch, OpenHumanRequestsBatchArgs, "open_human_requests_batch",
-             "Ask for multiple material missing facts atomically across rules or criteria after investigating sources and accepted facts. Every request is anchored to a criterion or condition. The governed batch pauses natively until all open dependencies are resolved."),
+             "Legacy checkpoint replay only. Use open_human_request for one new question and reassess after resolution."),
         tool(report_human_fact_unresolvable, ReportUnresolvableHumanFactArgs, "report_human_fact_unresolvable",
              "Report accepted evidence proving a material anchored fact permanently unobtainable. An unknown answer is insufficient. Retain the native human dependency even if the API rejects the claim; never manufacture a fact or verdict."),
         tool(report_existing_human_fact_unresolvable, ReportExistingUnresolvableHumanFactArgs, "report_existing_human_fact_unresolvable",

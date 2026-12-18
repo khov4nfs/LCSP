@@ -995,7 +995,7 @@ def test_root_backend_factory_does_not_wait_for_graphify(tmp_path, monkeypatch) 
 
 
 
-def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_tools(tmp_path) -> None:
+def test_root_graph_only_registers_read_only_research_delegates(tmp_path) -> None:
     client = FakeClient()
     run = _run(tmp_path, client)
     model = RootScriptedModel(
@@ -1014,7 +1014,7 @@ def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_t
     root_tools = set(model.bound_tool_names[0])
     child_tools = set(model.bound_tool_names[1])
     assert set(ROOT_TOOL_NAMES) <= root_tools and "task" in root_tools
-    # The researcher is the only task target and holds no governed assessment tool at all.
+    # Research delegates share the read-only tool configuration.
     assert not (child_tools & set(ROOT_TOOL_NAMES))
     # Researchers may split their own work, so they are offered the same task tool.
     assert "task" in child_tools
@@ -1025,7 +1025,7 @@ def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_t
     task_tool = agent.get_graph().nodes["tools"].data.tools_by_name["task"]
     agent_types = task_tool.description.split("Available agent types", 1)[1].split("Specify subagent_type", 1)[0]
     listed = [line[2:].split(":")[0] for line in agent_types.splitlines() if line.startswith("- ")]
-    assert listed == [RESEARCHER_NAME]  # no general-purpose delegate
+    assert listed == [RESEARCHER_NAME, "tree-researcher"]
     # The pinned repository is read-only for Root and researcher alike; only scratch is writable.
     rules = [(p.operations, p.paths, p.mode) for p in root_permissions()]
     assert rules[-1] == (["write"], ["/.lcsp/**", "/**"], "deny")
@@ -3953,7 +3953,7 @@ def test_production_root_requires_completed_task_before_repository_verification(
     assert json.loads(rejected["messages"][0].content)["code"] == "REPOSITORY_RESEARCH_REQUIRED"
 
 
-def test_first_research_for_two_rules_rejects_serial_or_duplicate_tasks(tmp_path):
+def test_first_research_for_two_rules_accepts_shared_brief_but_rejects_unbound_or_duplicate_tasks(tmp_path):
     from assessment_root.agent import AssessmentCompletionMiddleware
 
     run = _run(tmp_path, FakeClient())
@@ -3961,6 +3961,16 @@ def test_first_research_for_two_rules_rejects_serial_or_duplicate_tasks(tmp_path
     middleware = AssessmentCompletionMiddleware(run, require_delegated_research=True)
     first = {"name": "task", "args": {"description": "Inspect source area A", "subagent_type": RESEARCHER_NAME}, "id": "a"}
     second = {**first, "id": "b"}
+    shared = _call("task", {
+        "description": "Research rule-a,rule-b: inspect the shared decision entrypoint",
+        "subagent_type": RESEARCHER_NAME,
+    }, "shared")
+    assert middleware.after_model({"messages": [shared]}, None) is None
+    foreign = _call("task", {
+        "description": "Research rule-a,rule-b,foreign: inspect the shared decision entrypoint",
+        "subagent_type": RESEARCHER_NAME,
+    }, "foreign")
+    assert middleware.after_model({"messages": [foreign]}, None)["jump_to"] == "model"
     for calls in ([first], [first, second]):
         response = AIMessage(content="", tool_calls=calls)
         feedback = middleware.after_model({"messages": [response]}, None)
@@ -4285,3 +4295,29 @@ def test_selected_decision_reports_exact_mandatory_condition_anchors(logic, mate
     } for index in required or [0])
     assert _pinned_decision_shape_errors(decision, authority) == {}
     assert decision["criteria"][0]["outcome"] == "NOT_DETERMINED"
+
+
+@pytest.mark.parametrize("tool_name", ["open_human_request", "open_human_requests_batch"])
+def test_reviewed_pinned_rule_blocks_one_sided_hitl_before_persistence(tmp_path, tool_name):
+    from assessment_root.fact_resolution import CATALOG_EVIDENCE_GUIDANCE_PREFIX
+
+    client = FakeClient()
+    client.rule_set_override = _source_rule_set(SOURCE_A)
+    client.rule_set_override["assessmentRules"][0]["investigationGoals"] = [
+        CATALOG_EVIDENCE_GUIDANCE_PREFIX + "Review the evidence and use two contrasting outcomes."
+    ]
+    tool = _tools(_run(tmp_path, client))[tool_name]
+    request = {
+        "assessment_rule_id": "ER-1",
+        "question": "Which teams use the report, and for what work?",
+        "unresolved_fact": "The report audience in the intended workflow.",
+        "decision_impact": ["ESTABLISHED: named audience uses the report."],
+        "resolution_attempts": ["Checked the pinned repository documentation."],
+        "condition_ref": {"legal_requirement_id": "LR-A", "kind": "APPLICABILITY_CONDITION", "index": 1},
+    }
+    args = {"requests": [request]} if tool_name.endswith("_batch") else request
+    result = json.loads(tool.invoke(args))
+
+    assert result["code"] == "NON_MATERIAL_HUMAN_REQUEST"
+    assert "REFUTED:" in result["hint"]
+    assert not any(kind == "human" for kind, _ in client.calls)

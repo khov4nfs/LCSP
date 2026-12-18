@@ -26,7 +26,7 @@ from langgraph.errors import GraphRecursionError
 from langgraph.types import Command, interrupt
 from pydantic import Field
 
-from assessment_root.researcher import RESEARCHER_NAME
+from assessment_root.researcher import RESEARCHER_NAME, TREE_RESEARCHER_NAME
 from orchestration.workflow_monitor import record_queue_wait
 from tools.common.capabilities.platform.logging import get_logger
 
@@ -62,31 +62,33 @@ def current_allocation() -> Allocation | None:
     return _current.get()
 
 
-def focused_followup_rule(description: str, selected_rule_ids: list[str] | tuple[str, ...]) -> str | None:
-    """Business purpose: Bind a focused source check to a rule in the current audit.
+def research_brief_rules(description: str, selected_rule_ids: list[str] | tuple[str, ...], prefix: str) -> tuple[str, ...]:
+    """Business purpose: Associate one source investigation with the rules that depend on it.
 
     Business rules:
-    - The brief must name an exact selected rule and a remaining source question.
+    - Every comma-separated rule ID must be selected for this audit.
     Execution flow:
-    1. Read the rule and question from the same brief accepted by the delegation gate.
+    1. Read the IDs and nonempty source question from the task header.
     Failure cases:
-    - An empty question, missing prefix or foreign rule has no follow-up identity.
+    - An invalid header, a foreign ID or a repeated ID returns no binding.
     Side effects:
-    - Pure parsing; the parsed rule grants no evidence or decision authority.
+    - Pure parsing; a binding grants no evidence or decision authority.
     """
-    # Rule IDs contain a colon without whitespace. Only the brief separator includes a space.
+    # Rule IDs can contain colons; only a colon followed by whitespace separates the brief.
     header, _, question = description.strip().partition(": ")
-    rule_id = header.removeprefix("Follow up ")
-    if header.startswith("Follow up ") and question.strip() and rule_id in selected_rule_ids:
-        return rule_id
-    return None
+    if not header.startswith(prefix) or not question.strip():
+        return ()
+    rule_ids = tuple(value.strip() for value in header[len(prefix):].split(","))
+    if len(set(rule_ids)) != len(rule_ids) or not set(rule_ids).issubset(selected_rule_ids):
+        return ()
+    return rule_ids
 
 
 class ResearchTaskSchema(TaskToolSchema):
-    # One registered subagent: expose it as a single-value enum so the model cannot guess another name.
+    # Expose the two read-only delegates without changing the native tool arguments.
     subagent_type: str = Field(
         default=RESEARCHER_NAME,
-        json_schema_extra={"enum": [RESEARCHER_NAME]},
+        json_schema_extra={"enum": [RESEARCHER_NAME, TREE_RESEARCHER_NAME]},
     )
 
 
@@ -137,7 +139,8 @@ class DelegationMiddleware(AgentMiddleware):
         """
         scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
         messages = (getattr(request, "state", None) or {}).get("messages", ())
-        rule_id = focused_followup_rule(description, (self.run.audit_request or {}).get("selectedRuleIds") or ())
+        selected = (self.run.audit_request or {}).get("selectedRuleIds") or ()
+        rule_ids = research_brief_rules(description, selected, "Follow up ") or research_brief_rules(description, selected, "Research ")
         matching_reports = []
         recent_reports = []
         seen = set()
@@ -154,12 +157,12 @@ class DelegationMiddleware(AgentMiddleware):
                 report["path"] = path
             # A recent sibling report must not displace this rule's completed
             # source work. The stable native metadata is used only for ranking.
-            related = rule_id is not None and rule_id in message.artifact.get("lcsp_research_rule_ids", ())
+            related = bool(set(rule_ids).intersection(message.artifact.get("lcsp_research_rule_ids", ())))
             bucket = matching_reports if related else recent_reports
             if len(bucket) < 3:
                 bucket.append(report)
             seen.add(message.tool_call_id)
-            if len(matching_reports) == 3 or (rule_id is None and len(recent_reports) == 3):
+            if len(matching_reports) == 3 or (not rule_ids and len(recent_reports) == 3):
                 break
         reports = (matching_reports + recent_reports)[:3]
         if not reports:
@@ -174,7 +177,7 @@ class DelegationMiddleware(AgentMiddleware):
         Business rules:
         - Nothing caps how many researchers run or how deep they nest; the agent calling ``task`` decides.
         - Identity comes from the runtime, never from model arguments; a stale ``quota`` is dropped.
-        - Every delegation runs the repository researcher, the only subagent; a guessed type name is corrected.
+        - Explicit tree delegation selects the coordinator; unsupported names fall back to the repository researcher.
         Execution flow:
         1. Attach bounded same-audit candidate reports and bind the child's lineage under the caller.
         2. Restore the caller's lineage when the call ends, including on error or interrupt.
@@ -189,9 +192,16 @@ class DelegationMiddleware(AgentMiddleware):
         description = args.get("description")
         if isinstance(description, str):
             args["description"] = self._reuse_research_context(request, description)
-        # The only registered subagent is the researcher; a model-guessed name such as
-        # "researcher" would be rejected and waste a whole model turn.
-        args["subagent_type"] = RESEARCHER_NAME
+        # Preserve explicit coordination and normalize unsupported names for old checkpoints.
+        if args.get("subagent_type") == TREE_RESEARCHER_NAME:
+            if isinstance(description, str):
+                args["description"] += (
+                    "\n\nFor independent source questions, delegate distinct bounded checks "
+                    "to repository-researcher in one parallel task turn, then verify and merge "
+                    "the reports. Investigate a single source surface directly."
+                )
+        else:
+            args["subagent_type"] = RESEARCHER_NAME
         token = _current.set(Allocation(str(uuid.uuid4()), _current.get() or self.root))
         try:
             yield request.override(tool_call={**call, "args": args}), None
@@ -275,11 +285,10 @@ class DelegationMiddleware(AgentMiddleware):
         # assign their own report to a rule by returning a claim in the body.
         selected = (self.run.audit_request or {}).get("selectedRuleIds") or ()
         brief = str(call["args"].get("description", ""))
-        header, _, question = brief.strip().partition(": ")
-        artifact["lcsp_research_rule_ids"] = [
-            rule_id for rule_id in selected
-            if question.strip() and header in (f"Research {rule_id}", f"Follow up {rule_id}")
-        ]
+        artifact["lcsp_research_rule_ids"] = list(
+            research_brief_rules(brief, selected, "Research ")
+            or research_brief_rules(brief, selected, "Follow up ")
+        )
         if report_path is not None:
             artifact["lcsp_research_report_path"] = report_path
         marked = message.model_copy(update={"artifact": artifact, "name": "task"})
