@@ -909,6 +909,29 @@ class DecisionReference(_Args):
     id: str = Field(description="evidenceId or factId returned by the governed tools.")
 
 
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_reference_id(cls, value: Any) -> Any:
+        """Business purpose: Resolve tool references without losing the cited evidence identity.
+
+        Business rules:
+        - Accept the matching typed ID spelling only when canonical id is absent.
+        Execution flow:
+        1. Translate the matching alias before strict reference validation.
+        Failure cases:
+        - Reject competing ID fields and aliases for a different reference type through strict validation.
+        Side effects:
+        - Return normalized tool arguments without modifying the input or writing evidence.
+        """
+        if not isinstance(value, dict) or "id" in value:
+            return value
+        # Keep the model-facing schema canonical while accepting the ID labels seen in tool replies.
+        alias = {"ASSESSMENT_EVIDENCE": "evidence_id", "CONFIRMED_FACT": "fact_id"}.get(str(value.get("type")))
+        if alias is None or alias not in value:
+            return value
+        return {**{key: val for key, val in value.items() if key != alias}, "id": value[alias]}
+
+
 # Gap text is trimmed and non-empty like the server contract, so a blank entry is corrected before submission. The
 # 2000-character cap is deliberately tighter than the server's 10000: a gap names missing information, it is not a report.
 _GapText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -1036,7 +1059,12 @@ class FindingRiskProposalArgs(_Args):
 class SubmitDecisionArgs(_Args):
     assessment_rule_id: str
     applicability: Literal["APPLICABLE", "NOT_APPLICABLE"] | None = None
-    rationale: str | None = Field(default=None, min_length=1)
+    # The initial call needs a rule-level explanation; patches may omit a retained one.
+    rationale: str | None = Field(
+        default=None, min_length=1,
+        description="Required on the first submission: rule-level rationale, separate from each criterion rationale. "
+                    "Omit only when patching a rejected draft that already included it.",
+    )
     legal_context_ids: list[str] | None = Field(default=None, description="LegalRequirement IDs for a full audit. Selected audits bind these IDs directly from the pinned rule.")
     references: list[DecisionReference] | None = Field(default=None, min_length=1)
     applicability_basis: list[ApplicabilityBasisArgs] | None = Field(
@@ -4977,6 +5005,8 @@ def build_root_tools(
              "If the cited evidence does not settle that question and it could change the result, investigate "
              "the concrete lead or use NOT_DETERMINED with a gap. A span receipt only proves what was read. "
              # The transport example prevents prose applicability and bare IDs from consuming a repair turn.
+             "On the first call include top-level applicability, rationale and references, even when criteria "
+             "already contain their own rationale and references. Use id on each reference at every level. "
              "Use the JSON shapes below and substitute accepted IDs and actual findings. For facts use type "
              "CONFIRMED_FACT with the factId in id. On INVALID_TOOL_ARGUMENTS, correct the payload using the "
              "same accepted inputs when only the shape is wrong. Omit compliance to derive it from criterion outcomes. "
