@@ -51,11 +51,44 @@ const EV_1 = "8e2f7e65-a76e-5c71-ad7d-f08a911315b1";
 const EV_2 = "53a7be93-29ea-5024-b050-415676a42739";
 const EV_3 = "fae494cc-90d3-5ce0-8924-675938801514";
 
+const REPO_URL = "https://github.com/serengil/deepface";
+const COMMIT_SHA = "a".repeat(40);
+const SNAPSHOT_ID = ready.case.repositorySnapshotId as string;
+
 let stub: ReturnType<typeof installFetch> | null = null;
 
 async function renderFinding(
   turn: DecisionTurn,
   acceptedEvidence = baseProvenance.acceptedEvidence,
+  repositorySetup: Record<string, unknown> | null = {
+    assessmentId: ASSESSMENT_ID,
+    lifecycle: { state: "ACTIVE", assessmentRevision: 3 },
+    connection: {
+      connectionId: "conn-1",
+      provider: "GITHUB",
+      repositoryId: "repo-1",
+      repositoryFullName: "serengil/deepface",
+      canonicalRepositoryUrl: REPO_URL,
+      defaultBranch: "main",
+      status: "ACTIVE",
+    },
+    snapshot: {
+      id: SNAPSHOT_ID,
+      assessmentId: ASSESSMENT_ID,
+      connectionId: "conn-1",
+      provider: "GITHUB",
+      repositoryFullName: "serengil/deepface",
+      branch: "main",
+      commitSha: COMMIT_SHA,
+      sourcePathPrefix: null,
+      createdAt: "2026-10-11T10:00:00.000Z",
+    },
+    scanJob: null,
+    repositories: [],
+    repositorySetDigest: null,
+    repositoryLimit: 1,
+    setupCompleted: true,
+  },
 ) {
   stub?.restore();
   stub = installFetch({
@@ -64,6 +97,9 @@ async function renderFinding(
       ...baseProvenance,
       acceptedEvidence,
     },
+    ...(repositorySetup
+      ? { [`GET /api/assessments/${ASSESSMENT_ID}/repository-setup`]: repositorySetup }
+      : {}),
   });
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -173,7 +209,7 @@ describe("LCSP-456 findings UI clarity", () => {
         assessmentId: ASSESSMENT_ID,
         type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE,
         state: "ACCEPTED",
-        repositoryCommit: "a".repeat(40),
+        repositoryCommit: COMMIT_SHA,
         contentSha256: `sha256:${"a".repeat(64)}`,
         payload: {
           path: ".github/workflows/pr-check.yml",
@@ -187,7 +223,7 @@ describe("LCSP-456 findings UI clarity", () => {
         assessmentId: ASSESSMENT_ID,
         type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE,
         state: "ACCEPTED",
-        repositoryCommit: "a".repeat(40),
+        repositoryCommit: COMMIT_SHA,
         contentSha256: `sha256:${"b".repeat(64)}`,
         payload: {
           path: ".github/workflows/test-unit.yml",
@@ -201,7 +237,7 @@ describe("LCSP-456 findings UI clarity", () => {
         assessmentId: ASSESSMENT_ID,
         type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE,
         state: "ACCEPTED",
-        repositoryCommit: "a".repeat(40),
+        repositoryCommit: COMMIT_SHA,
         contentSha256: `sha256:${"c".repeat(64)}`,
         payload: {
           path: "tests/benchmark_runner.py",
@@ -227,5 +263,94 @@ describe("LCSP-456 findings UI clarity", () => {
     assert.match(text, /ngoài mã nguồn được kiểm tra/);
     assert.match(text, /tiêu chí có thể Đạt/);
     assert.match(text, /tiêu chí có thể Không đạt/);
+
+    // E1, E2, E3 inline citations must be clickable hyperlinks to the pinned repository files.
+    const inlineLinks = [...view.querySelectorAll('[data-slot="finding-conclusion"] a')].map(
+      (a) => a.getAttribute("href"),
+    );
+    assert.ok(
+      inlineLinks.includes(
+        `${REPO_URL}/blob/${COMMIT_SHA}/.github/workflows/pr-check.yml#L15-L43`,
+      ),
+    );
+    assert.ok(
+      inlineLinks.includes(
+        `${REPO_URL}/blob/${COMMIT_SHA}/.github/workflows/test-unit.yml#L10-L28`,
+      ),
+    );
+    assert.ok(
+      inlineLinks.includes(
+        `${REPO_URL}/blob/${COMMIT_SHA}/tests/benchmark_runner.py#L1-L60`,
+      ),
+    );
+  });
+
+  it("links inline file paths in future runs even without UUIDs and fails closed without repo URL", async () => {
+    const base = structuredClone(ready.case.decisions[0]);
+    base.decision.compliance =
+      RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE;
+    base.decision.rationale =
+      "Đã rà soát tệp .github/workflows/pr-check.yml:15-43 nhưng thiếu lưu trữ lịch sử.";
+    base.decision.references = [
+      { type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE, evidenceId: EV_1 },
+    ];
+    base.decision.criteria = [
+      {
+        criterionId: "C-1",
+        outcome: RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED,
+        rationale: "Kiểm tra .github/workflows/pr-check.yml:15-43 chưa cho thấy cơ chế lưu.",
+        references: base.decision.references,
+        gap: {
+          kind: RULE_DECISION_GAP_KINDS.NOT_OBSERVABLE,
+          missingInformation: "Cần xác nhận lịch sử chạy.",
+          attempts: ["Đã đọc .github/workflows/pr-check.yml:15-43."],
+        },
+      },
+    ];
+    const turn: DecisionTurn = {
+      kind: "DECISION",
+      id: "decision:Rule-3",
+      sequence: 1,
+      at: "2026-10-11T10:00:40.000Z",
+      decisionId: base.decisionId,
+      assessmentRuleId: base.assessmentRuleId,
+      concept: "Kiểm tra phát triển",
+      record: base,
+    };
+    const acceptedEvidence = [
+      {
+        evidenceId: EV_1,
+        assessmentId: ASSESSMENT_ID,
+        type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE,
+        state: "ACCEPTED",
+        repositoryCommit: COMMIT_SHA,
+        contentSha256: `sha256:${"a".repeat(64)}`,
+        payload: {
+          path: ".github/workflows/pr-check.yml",
+          startLine: 15,
+          endLine: 43,
+        },
+        createdAt: "2026-10-11T10:00:20.000Z",
+      },
+    ];
+
+    const withSetup = await renderFinding(turn, acceptedEvidence);
+    const links = [
+      ...withSetup.querySelectorAll('[data-slot="finding-conclusion"] a'),
+    ].map((a) => a.getAttribute("href"));
+    assert.ok(
+      links.every(
+        (href) =>
+          href ===
+          `${REPO_URL}/blob/${COMMIT_SHA}/.github/workflows/pr-check.yml#L15-L43`,
+      ) && links.length >= 2,
+    );
+
+    const withoutSetup = await renderFinding(turn, acceptedEvidence, null);
+    assert.equal(
+      withoutSetup.querySelectorAll('[data-slot="finding-conclusion"] a').length,
+      0,
+      "no external link is fabricated when repository setup provenance is absent",
+    );
   });
 });

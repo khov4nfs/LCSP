@@ -16,6 +16,8 @@ import {
 } from "@/components/atoms/status-badge";
 
 import { copy } from "../../utils/conversation-copy";
+import type { FindingNarrativeContext } from "../../utils/finding-narrative";
+import { FindingNarrativeText } from "./finding-narrative-text";
 
 /**
  * Business purpose: Map a canonical risk severity level to a semantic StatusBadge tone.
@@ -61,9 +63,13 @@ function riskLevelTone(level: string | null | undefined): StatusBadgeTone {
 export function FindingRiskSummary({
   decision,
   formatRationale,
+  narrativeContext,
+  onSelectEvidence,
 }: {
   decision: RuleDecision;
   formatRationale?: (text: string) => string;
+  narrativeContext?: FindingNarrativeContext;
+  onSelectEvidence?: (evidenceId: string) => void;
 }) {
   if (
     decision.applicability !== RULE_DECISION_APPLICABILITIES.APPLICABLE ||
@@ -124,7 +130,15 @@ export function FindingRiskSummary({
                   </StatusBadge>
                 </div>
                 <p className="text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
-                  {revealHiddenText(displayRationale)}
+                  {narrativeContext ? (
+                    <FindingNarrativeText
+                      text={rawRationale}
+                      context={narrativeContext}
+                      onSelectEvidence={onSelectEvidence}
+                    />
+                  ) : (
+                    revealHiddenText(displayRationale)
+                  )}
                 </p>
               </div>
             );

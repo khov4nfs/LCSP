@@ -76,6 +76,10 @@ test("en: no raw message key, tool name or generic artifact label; source path l
   );
   assert.doesNotMatch(text, /View original file/);
   assert.doesNotMatch(text, /Jump to obligation/);
+  assert.doesNotMatch(text, /Repository Code/);
+  assert.doesNotMatch(text, /Location:/);
+  assert.doesNotMatch(text, /Copy file path/);
+  assert.equal(view.querySelector('[data-slot="evidence-repository"]'), null);
   assert.doesNotMatch(text, /pages\.assessmentConversation/);
   assert.doesNotMatch(text, /grep/);
   assert.doesNotMatch(text, /Technical Evidence/);
@@ -118,6 +122,10 @@ test("vi: copy is localized and removes View original file and Jump to obligatio
     const text = view.textContent ?? "";
     assert.doesNotMatch(text, /Xem tệp gốc/);
     assert.doesNotMatch(text, /Chuyển tới nghĩa vụ/);
+    assert.doesNotMatch(text, /Mã nguồn/);
+    assert.doesNotMatch(text, /Vị trí:/);
+    assert.doesNotMatch(text, /Sao chép đường dẫn tệp/);
+    assert.equal(view.querySelector('[data-slot="evidence-repository"]'), null);
     assert.ok(
       view.querySelector('a[href*="/apps/web/components/video/video-create-form.tsx"]'),
       "file path remains clickable in Vietnamese locale",
@@ -322,4 +330,56 @@ test("document evidence uses original page locator and links only to its pinned 
   assert.doesNotMatch(view.textContent ?? "", /View original file/);
   const wrong = render(<EvidenceRelationshipViewer evidenceList={[evidence]} hasEvidenceGap={false} sourceContext={{ ...SOURCE_CONTEXT, snapshotId: "wrong" }} />);
   assert.equal(wrong.querySelector("a"), null);
+});
+
+test("multi-repository evidence links each item to its matching repository snapshot", () => {
+  act(() => setAppLocale("en"));
+  const webItem: LegalRuleEvidenceItem = {
+    ...SOURCE,
+    evidenceId: "55555555-5555-4555-8555-555555555551",
+    repositoryKey: "web",
+    repositoryCommit: "b".repeat(40),
+    path: "apps/web/src/app.tsx",
+    startLine: 10,
+    endLine: 20,
+  };
+  const apiItem: LegalRuleEvidenceItem = {
+    ...SOURCE,
+    evidenceId: "55555555-5555-4555-8555-555555555552",
+    repositoryKey: "api",
+    repositoryCommit: "c".repeat(40),
+    path: "apps/api/src/main.ts",
+    startLine: 5,
+    endLine: 12,
+  };
+  const sourceContextsByKey = new Map([
+    [
+      "web",
+      {
+        provider: "GITHUB" as const,
+        canonicalRepositoryUrl: "https://github.com/acme/web-app",
+        commitSha: "b".repeat(40),
+      },
+    ],
+    [
+      "api",
+      {
+        provider: "GITHUB" as const,
+        canonicalRepositoryUrl: "https://github.com/acme/api-srv",
+        commitSha: "c".repeat(40),
+      },
+    ],
+  ]);
+  const view = render(
+    <EvidenceRelationshipViewer
+      evidenceList={[webItem, apiItem]}
+      hasEvidenceGap={false}
+      sourceContextsByKey={sourceContextsByKey}
+    />,
+  );
+  const links = [...view.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+  assert.deepEqual(links, [
+    `https://github.com/acme/web-app/blob/${"b".repeat(40)}/apps/web/src/app.tsx#L10-L20`,
+    `https://github.com/acme/api-srv/blob/${"c".repeat(40)}/apps/api/src/main.ts#L5-L12`,
+  ]);
 });
