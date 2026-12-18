@@ -92,9 +92,7 @@ describe("ApproveChangeEventHandler", () => {
 
   it("returns the same reassessment when the event already executes (second approval)", async () => {
     const h = approveHarness({
-      events: [
-        { id: EVENT, state: "EXECUTING", reassessmentId: REASSESSMENT },
-      ],
+      events: [{ id: EVENT, state: "EXECUTING", reassessmentId: REASSESSMENT }],
     });
     await expect(h.handler.execute(h.command())).resolves.toMatchObject({
       reassessmentId: REASSESSMENT,
@@ -103,14 +101,14 @@ describe("ApproveChangeEventHandler", () => {
 
   it("treats another owner's event as not found and never reaches the executor", async () => {
     const h = approveHarness();
-    await expect(
-      h.handler.execute(h.command("owner-2")),
-    ).rejects.toMatchObject({
-      status: 404,
-      response: {
-        problem: { code: COMPLIANCE_MONITORING_ERROR_CODES.EVENT_NOT_FOUND },
+    await expect(h.handler.execute(h.command("owner-2"))).rejects.toMatchObject(
+      {
+        status: 404,
+        response: {
+          problem: { code: COMPLIANCE_MONITORING_ERROR_CODES.EVENT_NOT_FOUND },
+        },
       },
-    });
+    );
     expect(h.execute).not.toHaveBeenCalled();
   });
 
@@ -124,7 +122,13 @@ describe("ApproveChangeEventHandler", () => {
   });
 
   it("refuses events that are not awaiting approval with 409 EVENT_NOT_APPROVABLE", async () => {
-    for (const state of ["COALESCING", "READY", "DISMISSED", "FAILED", "SUPERSEDED"]) {
+    for (const state of [
+      "COALESCING",
+      "READY",
+      "DISMISSED",
+      "FAILED",
+      "SUPERSEDED",
+    ]) {
       const h = approveHarness({ events: [{ id: EVENT, state }] });
       await expect(h.handler.execute(h.command())).rejects.toMatchObject({
         status: 409,
@@ -182,9 +186,11 @@ describe("DismissChangeEventHandler", () => {
 
   it("treats another owner's event as not found and leaves it open", async () => {
     const h = dismissHarness();
-    await expect(h.handler.execute(h.command("owner-2"))).rejects.toMatchObject({
-      status: 404,
-    });
+    await expect(h.handler.execute(h.command("owner-2"))).rejects.toMatchObject(
+      {
+        status: 404,
+      },
+    );
     expect(h.event(EVENT).state).toBe("AWAITING_APPROVAL");
   });
 

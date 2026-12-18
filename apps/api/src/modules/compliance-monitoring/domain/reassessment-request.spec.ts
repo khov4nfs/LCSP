@@ -21,7 +21,9 @@ const PINS = [
 ];
 const codeEvent = (targetCommit: string, key = "api") => ({
   kind: COMPLIANCE_CHANGE_EVENT_KINDS.REPOSITORY_VERSION_CHANGED,
-  payload: { repositories: { [key]: { baseCommit: COMMIT_OLD, targetCommit } } },
+  payload: {
+    repositories: { [key]: { baseCommit: COMMIT_OLD, targetCommit } },
+  },
 });
 const legalEvent = {
   kind: COMPLIANCE_CHANGE_EVENT_KINDS.LEGAL_RULE_SET_ACTIVATED,
@@ -59,8 +61,10 @@ describe("reassessment request of a monitored change", () => {
 
   it("keeps the baseline rule set for code events and takes the latest approved one for legal events", () => {
     expect(
-      buildReassessmentPreviewRequest(PINS, scopeOfEvents([codeEvent(COMMIT_NEW)]))
-        .legalVersion,
+      buildReassessmentPreviewRequest(
+        PINS,
+        scopeOfEvents([codeEvent(COMMIT_NEW)]),
+      ).legalVersion,
     ).toEqual({ type: REASSESSMENT_LEGAL_VERSION_TYPES.SAME_RULE_SET });
     expect(
       buildReassessmentPreviewRequest(PINS, scopeOfEvents([legalEvent]))
@@ -90,7 +94,9 @@ describe("reassessment request of a monitored change", () => {
     expect(request.scope.type).toBe(
       REASSESSMENT_SCOPE_TYPES.PREVIOUS_SELECTED_RULES,
     );
-    expect(request.executionMode).toBe(REASSESSMENT_EXECUTION_MODES.INCREMENTAL);
+    expect(request.executionMode).toBe(
+      REASSESSMENT_EXECUTION_MODES.INCREMENTAL,
+    );
     expect(reassessmentPreviewRequestSchema.safeParse(request).success).toBe(
       true,
     );

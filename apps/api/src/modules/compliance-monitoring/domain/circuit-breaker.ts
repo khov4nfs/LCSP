@@ -35,7 +35,7 @@ export function isCircuitOpen(
  * 1. Increment the failure count.
  * 2. Evaluate the circuit for the new count.
  * Failure cases:
- * - None.
+ * - None; a failure is only ever counted, never rejected.
  * Side effects:
  * - Pure; the caller persists the new count and the pause.
  */
@@ -56,9 +56,9 @@ export function recordFailure(
  * Business rules:
  * - Any success resets the counter to zero.
  * Execution flow:
- * 1. Return zero.
+ * 1. Return zero as the new consecutive failure count.
  * Failure cases:
- * - None.
+ * - None; a success cannot be rejected and nothing can fail here.
  * Side effects:
  * - Pure; the caller persists the reset.
  */

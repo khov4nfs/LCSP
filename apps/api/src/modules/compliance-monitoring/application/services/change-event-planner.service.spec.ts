@@ -65,7 +65,9 @@ function harness(
   const preview = jest.fn<
     (input: Record<string, unknown>) => Promise<ReassessmentPreviewResponse>
   >(options.preview ?? (() => Promise.resolve(previewResponse())));
-  const estimate = jest.fn(() =>
+  const estimate = jest.fn<
+    (input: Record<string, unknown>) => Promise<number | null>
+  >(() =>
     Promise.resolve(options.estimate === undefined ? 10 : options.estimate),
   );
   const execute = jest.fn(() =>
@@ -95,7 +97,7 @@ describe("ChangeEventPlannerService", () => {
 
     expect(result.outcome).toBe(PLAN_OUTCOMES.NOTIFIED);
     expect(h.preview).toHaveBeenCalledTimes(1);
-    const input = h.preview.mock.calls[0]![0] as {
+    const input = h.preview.mock.calls[0][0] as {
       persist: boolean;
       monitored: boolean;
       ownerId: string;
@@ -202,8 +204,9 @@ describe("ChangeEventPlannerService", () => {
 
     await h.planner.plan(EVENT_ID, NOW);
 
-    const request = (h.preview.mock.calls[0]![0] as { request: Record<string, unknown> })
-      .request;
+    const request = (
+      h.preview.mock.calls[0][0] as { request: Record<string, unknown> }
+    ).request;
     expect(request.legalVersion).toEqual({
       type: REASSESSMENT_LEGAL_VERSION_TYPES.LATEST_APPROVED,
     });
@@ -415,7 +418,9 @@ describe("ChangeEventPlannerService", () => {
       outcome: PLAN_OUTCOMES.SKIPPED,
     });
     expect(
-      [notReady, reserved, paused].every((h) => h.preview.mock.calls.length === 0),
+      [notReady, reserved, paused].every(
+        (h) => h.preview.mock.calls.length === 0,
+      ),
     ).toBe(true);
   });
 

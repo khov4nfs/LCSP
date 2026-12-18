@@ -45,7 +45,7 @@ const LEGAL_KINDS: readonly ComplianceChangeEventKind[] = [
  * Execution flow:
  * 1. Check the kind against the plannable sets.
  * Failure cases:
- * - None.
+ * - None; an unknown or reserved kind is simply not plannable.
  * Side effects:
  * - Pure; no persistence.
  */
@@ -64,7 +64,7 @@ export function isPlannableKind(kind: ComplianceChangeEventKind): boolean {
  * Execution flow:
  * 1. Walk the events, collecting target commits and the legal flag.
  * Failure cases:
- * - None.
+ * - None; an unparsable payload is skipped instead of failing the whole merge.
  * Side effects:
  * - Pure; no persistence.
  */

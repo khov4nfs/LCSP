@@ -87,7 +87,8 @@ export function fakeChangeEventPrisma(seed: FakeChangeEventSeed = {}) {
     planSummary: event.planSummary ?? null,
     reassessmentId: event.reassessmentId ?? null,
     settleAt: null,
-    createdAt: event.createdAt ?? new Date(Date.UTC(2026, 11, 1, 0, 0, (clock += 1))),
+    createdAt:
+      event.createdAt ?? new Date(Date.UTC(2026, 11, 1, 0, 0, (clock += 1))),
     updatedAt: new Date(0),
   }));
   const runs: Row[] = [];
@@ -104,7 +105,11 @@ export function fakeChangeEventPrisma(seed: FakeChangeEventSeed = {}) {
         return (expected as Row[]).some((branch) => matches(row, branch));
       }
       const actual = row[key];
-      if (expected && typeof expected === "object" && !(expected instanceof Date)) {
+      if (
+        expected &&
+        typeof expected === "object" &&
+        !(expected instanceof Date)
+      ) {
         const operators = expected as Record<string, unknown>;
         if ("in" in operators) {
           return (operators.in as unknown[]).includes(actual);

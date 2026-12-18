@@ -24,8 +24,14 @@ const COMMIT_B = "b".repeat(40);
 /** Only the parts of a preview response the summary reads. */
 function response(overrides: {
   rulePlan?: ReturnType<typeof entry>[];
-  reviewRules?: Array<{ assessmentRuleId: string; assessmentRuleVersion: string }>;
-  unmappedRules?: Array<{ assessmentRuleId: string; assessmentRuleVersion: string }>;
+  reviewRules?: Array<{
+    assessmentRuleId: string;
+    assessmentRuleVersion: string;
+  }>;
+  unmappedRules?: Array<{
+    assessmentRuleId: string;
+    assessmentRuleVersion: string;
+  }>;
   changes?: Array<{
     documentId: string;
     locator: string;
@@ -134,7 +140,9 @@ describe("summarizePlan", () => {
       summarizePlan({
         response: response({
           rulePlan: [entry("r1", "REVALIDATE")],
-          unmappedRules: [{ assessmentRuleId: "r8", assessmentRuleVersion: "1" }],
+          unmappedRules: [
+            { assessmentRuleId: "r8", assessmentRuleVersion: "1" },
+          ],
         }),
         estimatedCredits: 1,
       }).hasReviewOrUnmappedRules,
@@ -193,7 +201,10 @@ describe("summarizePlan", () => {
   it("treats every selected rule of a plan without legal impact as potentially affected", () => {
     const summary = summarizePlan({
       response: {
-        ...response({ rulePlan: [entry("r1", "REVALIDATE")], withoutImpact: true }),
+        ...response({
+          rulePlan: [entry("r1", "REVALIDATE")],
+          withoutImpact: true,
+        }),
         selectedRuleCount: 1,
       },
       estimatedCredits: 0,

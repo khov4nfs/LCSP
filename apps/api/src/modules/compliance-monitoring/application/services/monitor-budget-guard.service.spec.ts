@@ -17,16 +17,13 @@ function stateOf(
   fake: ReturnType<typeof fakeChangeEventPrisma>,
   consecutiveFailures = 0,
 ) {
-  return new MonitorBudgetGuardService(OPTIONS).budgetState(
-    fake.prisma as never,
-    {
-      ownerId: "owner-1",
-      monitorId: fake.monitor.id as string,
-      consecutiveFailures,
-      correlationId: "cid",
-      now: NOW,
-    },
-  );
+  return new MonitorBudgetGuardService(OPTIONS).budgetState(fake.prisma, {
+    ownerId: "owner-1",
+    monitorId: fake.monitor.id as string,
+    consecutiveFailures,
+    correlationId: "cid",
+    now: NOW,
+  });
 }
 
 const run = (status: string, estimatedCredits: number, startedAt: string) => ({
@@ -100,7 +97,7 @@ describe("MonitorBudgetGuardService", () => {
       budgetPolicy: { monthlyCreditCap: -5 },
     });
     const monitor = await new MonitorBudgetGuardService(OPTIONS).loadMonitor(
-      fake.prisma as never,
+      fake.prisma,
       { ownerId: "owner-1", monitorId: fake.monitor.id as string },
     );
     expect(monitor?.budgetPolicy).toBeNull();

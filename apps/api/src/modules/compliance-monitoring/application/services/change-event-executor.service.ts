@@ -31,10 +31,7 @@ import {
   type ComplianceMonitoringOptions,
 } from "../../config/compliance-monitoring.config.js";
 import { recordFailure } from "../../domain/circuit-breaker.js";
-import {
-  decide,
-  EXECUTION_DECISIONS,
-} from "../../domain/execution-policy.js";
+import { decide, EXECUTION_DECISIONS } from "../../domain/execution-policy.js";
 import { summarizePlan } from "../../domain/plan-summary.js";
 import {
   buildReassessmentPreviewRequest,
@@ -87,7 +84,7 @@ export const EXECUTION_OUTCOMES = {
   /** The monthly cap would be exceeded: the monitor was paused. */
   PAUSED: "PAUSED",
   /** The start failed; events are FAILED and the failure counted. */
-  FAILED: "FAILED",
+  START_FAILED: "START_FAILED",
   /** Nothing to do: the events or the monitor are no longer eligible. */
   SKIPPED: "SKIPPED",
 } as const;
@@ -401,7 +398,7 @@ export class ChangeEventExecutorService {
    * Failure cases:
    * - Returns null when the events do not all run yet; database errors propagate.
    * Side effects:
-   * - Read-only.
+   * - Read-only: reads the owner's change events and one reassessment row; nothing is written or billed.
    */
   private async replayOf(
     actor: ExecutionActor,
@@ -426,7 +423,10 @@ export class ChangeEventExecutorService {
         select: { id: true },
       }),
       this.prisma.assessmentReassessment.findFirst({
-        where: { id: reassessmentId, baseAssessment: { ownerId: actor.ownerId } },
+        where: {
+          id: reassessmentId,
+          baseAssessment: { ownerId: actor.ownerId },
+        },
         select: { targetAssessmentId: true },
       }),
     ]);
@@ -454,7 +454,7 @@ export class ChangeEventExecutorService {
    * Failure cases:
    * - Database errors propagate.
    * Side effects:
-   * - Read-only.
+   * - Read-only: reads the owner's pending change events; nothing is written.
    */
   private async withMergeableEvents(
     actor: ExecutionActor,
@@ -532,7 +532,7 @@ export class ChangeEventExecutorService {
       });
       const decision = decide(
         monitor,
-        { kind: fromPrismaComplianceChangeEventKind(requested[0]!.kind) },
+        { kind: fromPrismaComplianceChangeEventKind(requested[0].kind) },
         {
           estimatedCredits: summary.estimatedCredits,
           hasReviewOrUnmappedRules: summary.hasReviewOrUnmappedRules,
@@ -594,7 +594,7 @@ export class ChangeEventExecutorService {
       await tx.complianceMonitorRun.create({
         data: {
           monitorId: monitor.id,
-          changeEventId: requested[0]!.id,
+          changeEventId: requested[0].id,
           reassessmentId: started.reassessmentId,
           estimatedCredits: started.estimatedCredits,
           status: toPrismaComplianceMonitorRunStatus(
@@ -712,7 +712,7 @@ export class ChangeEventExecutorService {
     const { actor, requested } = attempt;
     const summary = compliancePlanSummarySchema.parse({
       ...(isSummary(requested[0]?.planSummary)
-        ? requested[0]!.planSummary
+        ? requested[0].planSummary
         : emptySummary()),
       hasReviewOrUnmappedRules: true,
       failureCode,
@@ -809,7 +809,7 @@ export class ChangeEventExecutorService {
       });
     });
     return {
-      outcome: EXECUTION_OUTCOMES.FAILED,
+      outcome: EXECUTION_OUTCOMES.START_FAILED,
       reassessmentId: null,
       targetAssessmentId: null,
       mergedEventIds: merged.map((event) => event.id),
@@ -828,7 +828,7 @@ export class ChangeEventExecutorService {
    * Failure cases:
    * - Throws the monitoring problem for the customer.
    * Side effects:
-   * - None.
+   * - None: nothing is persisted, billed or sent; the only effect is the thrown problem or the skipped result.
    */
   private unavailable(
     actor: ExecutionActor,
@@ -845,11 +845,11 @@ export class ChangeEventExecutorService {
    * Business rules:
    * - No state changes; the events keep whatever state another worker gave them.
    * Execution flow:
-   * 1. Build the skipped result.
+   * 1. Build the skipped result listing the events that were looked at.
    * Failure cases:
-   * - None.
+   * - None; this only builds a result and never rejects an event.
    * Side effects:
-   * - None.
+   * - None: nothing is persisted, billed or sent.
    */
   private skipped(events: ReadonlyArray<{ id: string }>): ExecutionResult {
     return {
@@ -861,21 +861,69 @@ export class ChangeEventExecutorService {
   }
 }
 
-/** Keep the requested events first, then the rest in their given order. */
+/**
+ * Business purpose: List the events of one reassessment with the ones the owner asked about first, so a repeated
+ * approval shows the approved event before the events that were merged into it.
+ * Business rules:
+ * - Every event appears exactly once; requested events keep their given order, the rest follow in stored order.
+ * Execution flow:
+ * 1. Keep the requested ids, then append the remaining ids that were not requested.
+ * Failure cases:
+ * - None; empty lists give an empty result.
+ * Side effects:
+ * - Pure ordering; nothing is persisted.
+ */
 function orderedIds(first: string[], all: string[]): string[] {
   return [...first, ...all.filter((id) => !first.includes(id))];
 }
 
-/** The estimate stored on the primary event's summary, or zero when none was stored. */
+/**
+ * Business purpose: Recover the credit estimate the planner stored for an event, so an adopted reassessment is still
+ * recorded in the run ledger with a figure that counts against the monthly budget.
+ * Business rules:
+ * - Only a stored summary that satisfies the plan summary contract is trusted; anything else counts as zero credits.
+ * - An unknown estimate (null) also counts as zero, because the ledger stores whole credits and the base had no history.
+ * Execution flow:
+ * 1. Validate the first event's stored summary.
+ * 2. Return its estimate or zero.
+ * Failure cases:
+ * - None; malformed summaries degrade to zero.
+ * Side effects:
+ * - Pure; nothing is persisted.
+ */
 function storedEstimate(events: EventRow[]): number {
   const summary = events[0]?.planSummary;
   return isSummary(summary) ? (summary.estimatedCredits ?? 0) : 0;
 }
 
+/**
+ * Business purpose: Tell whether a stored JSON value is a valid advisory plan summary, so the executor never builds on
+ * a malformed one.
+ * Business rules:
+ * - Validity is exactly the shared plan summary contract.
+ * Execution flow:
+ * 1. Parse the value with the contract schema.
+ * Failure cases:
+ * - Returns false for any value that does not satisfy the contract; never throws.
+ * Side effects:
+ * - Pure; nothing is persisted.
+ */
 function isSummary(value: unknown): value is CompliancePlanSummary {
   return compliancePlanSummarySchema.safeParse(value).success;
 }
 
+/**
+ * Business purpose: Provide the summary of an event that was never planned, so a parked event always carries a valid
+ * summary that tells the owner a review is required.
+ * Business rules:
+ * - The empty summary counts nothing, has no estimate and demands review, so it can never authorise automatic work.
+ * Execution flow:
+ * 1. Return the zeroed summary.
+ * Failure cases:
+ * - None; the empty summary always satisfies the plan summary contract.
+ * Side effects:
+ * - Pure; nothing is persisted.
+ */
 function emptySummary(): CompliancePlanSummary {
   return {
     potentiallyAffected: 0,

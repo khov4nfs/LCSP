@@ -214,7 +214,8 @@ describe("ComplianceMonitorController", () => {
       ok: true,
       data: { eventId, reassessmentId: "r-1" },
     });
-    const command = commandExecute.mock.calls[0][0] as ApproveChangeEventCommand;
+    const command = commandExecute.mock
+      .calls[0][0] as ApproveChangeEventCommand;
     expect(command).toBeInstanceOf(ApproveChangeEventCommand);
     expect(command.ownerId).toBe("session-owner");
     expect(command.monitorId).toBe(MONITOR);
@@ -244,7 +245,10 @@ describe("ComplianceMonitorController", () => {
       .post(`/compliance-monitors/${MONITOR}/events/${eventId}/approve`)
       .send({})
       .expect(HttpStatus.CONFLICT);
-    const body = res.body as { ok: boolean; problem: { code: string; status: number } };
+    const body = res.body as {
+      ok: boolean;
+      problem: { code: string; status: number };
+    };
     expect(body.ok).toBe(false);
     expect(body.problem).toMatchObject({
       code: COMPLIANCE_MONITORING_ERROR_CODES.EVENT_NOT_APPROVABLE,
@@ -262,7 +266,8 @@ describe("ComplianceMonitorController", () => {
       ok: true,
       data: { id: eventId, state: "DISMISSED" },
     });
-    const command = commandExecute.mock.calls[0][0] as DismissChangeEventCommand;
+    const command = commandExecute.mock
+      .calls[0][0] as DismissChangeEventCommand;
     expect(command).toBeInstanceOf(DismissChangeEventCommand);
     expect(command.ownerId).toBe("session-owner");
 

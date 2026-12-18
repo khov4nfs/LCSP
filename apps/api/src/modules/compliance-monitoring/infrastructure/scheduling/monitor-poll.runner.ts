@@ -272,7 +272,10 @@ export class MonitorPollRunner implements OnModuleInit, OnModuleDestroy {
         await this.planner.plan(event.id, now);
         planned += 1;
       } catch (error: unknown) {
-        this.logger.error(`Planning failed for change event ${event.id}`, error);
+        this.logger.error(
+          `Planning failed for change event ${event.id}`,
+          error,
+        );
       }
     }
     return planned;

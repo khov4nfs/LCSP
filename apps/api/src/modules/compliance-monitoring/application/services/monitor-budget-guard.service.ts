@@ -1,9 +1,10 @@
+import { BILLING_ERROR_CODES } from "@lcsp/contracts/billing";
 import {
   COMPLIANCE_MONITOR_RUN_STATUSES,
   budgetPolicySchema,
   type ComplianceMonitorPauseReason,
 } from "@lcsp/contracts/compliance-monitoring";
-import { HttpException, HttpStatus, Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 
 import {
@@ -26,6 +27,7 @@ import type {
   PolicyBudgetState,
   PolicyMonitor,
 } from "../../domain/execution-policy.js";
+import { problemCodeOf } from "../shared/problem-code.js";
 
 /** The monitor as stored, reduced to what the guard and the execution policy read. */
 export interface GuardedMonitor extends PolicyMonitor {
@@ -37,13 +39,10 @@ export interface GuardedMonitor extends PolicyMonitor {
   baselineAssessmentId: string;
 }
 
-type Db = Pick<
-  Prisma.TransactionClient,
-  | "complianceMonitor"
-  | "complianceMonitorRun"
-  | "user"
-  | "billingWallet"
->;
+type Db = Pick<Prisma.TransactionClient, "complianceMonitor"> &
+  Pick<Prisma.TransactionClient, "complianceMonitorRun"> &
+  Pick<Prisma.TransactionClient, "user"> &
+  Pick<Prisma.TransactionClient, "billingWallet">;
 
 @Injectable()
 export class MonitorBudgetGuardService {
@@ -64,7 +63,7 @@ export class MonitorBudgetGuardService {
    * Failure cases:
    * - Returns null when there is no such monitor; database errors propagate.
    * Side effects:
-   * - Read-only.
+   * - Read-only: reads one monitor row of the owner; nothing is written.
    */
   async loadMonitor(
     db: Pick<Db, "complianceMonitor">,
@@ -183,10 +182,7 @@ export class MonitorBudgetGuardService {
       );
       return true;
     } catch (error: unknown) {
-      if (
-        error instanceof HttpException &&
-        error.getStatus() === HttpStatus.PAYMENT_REQUIRED
-      ) {
+      if (problemCodeOf(error) === BILLING_ERROR_CODES.paymentRequired) {
         return false;
       }
       throw error;

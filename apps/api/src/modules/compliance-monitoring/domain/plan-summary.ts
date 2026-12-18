@@ -87,7 +87,7 @@ export function summarizePlan(input: {
  * 1. Collect the distinct affected rule ids per document and locator.
  * 2. Attach the document facts when known.
  * Failure cases:
- * - None.
+ * - None; an empty change list gives an empty result.
  * Side effects:
  * - Pure; no persistence.
  */

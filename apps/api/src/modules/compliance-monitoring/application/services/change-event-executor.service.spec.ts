@@ -123,7 +123,7 @@ describe("ChangeEventExecutorService", () => {
         mergedEventIds: [CODE_EVENT],
       });
       expect(h.preview).toHaveBeenCalledTimes(1);
-      const previewInput = h.preview.mock.calls[0]![0] as {
+      const previewInput = h.preview.mock.calls[0][0] as {
         persist: boolean;
         monitored: boolean;
         request: { repositories: unknown[] };
@@ -138,7 +138,7 @@ describe("ChangeEventExecutorService", () => {
         },
       });
       expect(h.confirm).toHaveBeenCalledTimes(1);
-      expect(h.confirm.mock.calls[0]![0]).toMatchObject({
+      expect(h.confirm.mock.calls[0][0]).toMatchObject({
         baseAssessmentId: "baseline-1",
         ownerId: "owner-1",
         request: {
@@ -177,7 +177,7 @@ describe("ChangeEventExecutorService", () => {
         }),
         NOW,
       );
-      expect(h.confirm.mock.calls[0]![0]).toMatchObject({
+      expect(h.confirm.mock.calls[0][0]).toMatchObject({
         request: {
           acknowledgedUnmappedRuleIds: ["u1"],
           acknowledgedReviewRuleIds: ["v1", "v2"],
@@ -205,11 +205,7 @@ describe("ChangeEventExecutorService", () => {
     it("looks another owner's event up as not found and touches nothing", async () => {
       const h = harness();
       await expect(
-        h.executor.execute(
-          [CODE_EVENT],
-          customer({ ownerId: "owner-2" }),
-          NOW,
-        ),
+        h.executor.execute([CODE_EVENT], customer({ ownerId: "owner-2" }), NOW),
       ).rejects.toMatchObject({
         status: 404,
         response: {
@@ -278,7 +274,7 @@ describe("ChangeEventExecutorService", () => {
 
       expect(h.preview).toHaveBeenCalledTimes(1);
       const request = (
-        h.preview.mock.calls[0]![0] as {
+        h.preview.mock.calls[0][0] as {
           request: { legalVersion: unknown; repositories: unknown[] };
         }
       ).request;
@@ -301,7 +297,7 @@ describe("ChangeEventExecutorService", () => {
       }
       // The key comes from the event the customer approved.
       expect(
-        (h.confirm.mock.calls[0]![0] as { request: { idempotencyKey: string } })
+        (h.confirm.mock.calls[0][0] as { request: { idempotencyKey: string } })
           .request.idempotencyKey,
       ).toBe(deterministicUuid(`monitor:${CODE_EVENT}`));
     });
@@ -322,7 +318,7 @@ describe("ChangeEventExecutorService", () => {
       expect(h.event(LEGAL_EVENT).state).toBe("READY");
       expect(
         (
-          h.preview.mock.calls[0]![0] as {
+          h.preview.mock.calls[0][0] as {
             request: { legalVersion: { type: string } };
           }
         ).request.legalVersion.type,
@@ -505,7 +501,7 @@ describe("ChangeEventExecutorService", () => {
       const h = harness(autoSeed());
       const result = await h.executor.execute([CODE_EVENT], system(), NOW);
       expect(result.outcome).toBe(EXECUTION_OUTCOMES.STARTED);
-      expect(h.confirm.mock.calls[0]![0]).toMatchObject({
+      expect(h.confirm.mock.calls[0][0]).toMatchObject({
         request: {
           acknowledgedUnmappedRuleIds: [],
           acknowledgedReviewRuleIds: [],
@@ -574,7 +570,7 @@ describe("ChangeEventExecutorService", () => {
         confirm: () => Promise.reject(new Error("provider exploded")),
       });
       const result = await h.executor.execute([CODE_EVENT], system(), NOW);
-      expect(result.outcome).toBe(EXECUTION_OUTCOMES.FAILED);
+      expect(result.outcome).toBe(EXECUTION_OUTCOMES.START_FAILED);
       expect(h.event(CODE_EVENT).state).toBe("FAILED");
       expect(h.monitor.consecutiveFailures).toBe(1);
       expect(h.confirm).toHaveBeenCalledTimes(1);

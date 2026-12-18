@@ -6,7 +6,6 @@ import {
 } from "@lcsp/contracts/compliance-monitoring";
 import type { ReassessmentPreviewResponse } from "@lcsp/contracts/assessment-domain";
 import { Injectable, Logger } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
 
 import {
   fromPrismaComplianceChangeEventKind,
@@ -14,10 +13,7 @@ import {
 } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { ReassessmentPlanService } from "../../../assessment/application/services/reassessment-plan.service.js";
-import {
-  decide,
-  EXECUTION_DECISIONS,
-} from "../../domain/execution-policy.js";
+import { decide, EXECUTION_DECISIONS } from "../../domain/execution-policy.js";
 import { summarizePlan } from "../../domain/plan-summary.js";
 import {
   buildReassessmentPreviewRequest,
@@ -193,9 +189,7 @@ export class ChangeEventPlannerService {
             ),
           },
           data: {
-            planSummary: compliancePlanSummarySchema.parse(
-              summary,
-            ) as Prisma.InputJsonValue,
+            planSummary: compliancePlanSummarySchema.parse(summary),
           },
         });
         return stored.count === 1 ? chosen : null;

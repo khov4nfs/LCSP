@@ -33,7 +33,7 @@ const SPENDING_STATUSES: readonly ComplianceMonitorRunStatus[] = [
  * Execution flow:
  * 1. Build the month start and the next month start from the UTC year and month.
  * Failure cases:
- * - None.
+ * - None; every valid date has a month window, so nothing is rejected.
  * Side effects:
  * - Pure; no persistence.
  */

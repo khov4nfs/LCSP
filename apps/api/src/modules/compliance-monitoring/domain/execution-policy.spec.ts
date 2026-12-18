@@ -11,7 +11,9 @@ import {
   type PolicyPlan,
 } from "./execution-policy.js";
 
-const event = { kind: COMPLIANCE_CHANGE_EVENT_KINDS.REPOSITORY_VERSION_CHANGED };
+const event = {
+  kind: COMPLIANCE_CHANGE_EVENT_KINDS.REPOSITORY_VERSION_CHANGED,
+};
 const consentedAuto: PolicyMonitor = {
   executionPolicy: COMPLIANCE_EXECUTION_POLICIES.AUTO_REASSESS,
   autoReassessConsentedAt: new Date("2026-12-01T00:00:00.000Z"),
@@ -88,7 +90,12 @@ describe("execution policy", () => {
 
   it("never executes without a budget policy", () => {
     expect(
-      decide({ ...consentedAuto, budgetPolicy: null }, event, cleanPlan, healthy),
+      decide(
+        { ...consentedAuto, budgetPolicy: null },
+        event,
+        cleanPlan,
+        healthy,
+      ),
     ).toBe(EXECUTION_DECISIONS.AWAIT_APPROVAL);
   });
 
@@ -148,7 +155,10 @@ describe("execution policy", () => {
       decide(
         {
           ...consentedAuto,
-          budgetPolicy: { monthlyCreditCap: 100, maxConcurrentReassessments: 2 },
+          budgetPolicy: {
+            monthlyCreditCap: 100,
+            maxConcurrentReassessments: 2,
+          },
         },
         event,
         cleanPlan,
@@ -159,7 +169,10 @@ describe("execution policy", () => {
 
   it("downgrades to approval when the circuit is open or the wallet is empty", () => {
     expect(
-      decide(consentedAuto, event, cleanPlan, { ...healthy, circuitOpen: true }),
+      decide(consentedAuto, event, cleanPlan, {
+        ...healthy,
+        circuitOpen: true,
+      }),
     ).toBe(EXECUTION_DECISIONS.AWAIT_APPROVAL);
     expect(
       decide(consentedAuto, event, cleanPlan, {

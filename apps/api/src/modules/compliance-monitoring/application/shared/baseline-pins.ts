@@ -14,7 +14,7 @@ import type { BaselinePin } from "../../domain/reassessment-request.js";
  * Failure cases:
  * - Returns an empty list when the baseline or its case is missing; database errors propagate.
  * Side effects:
- * - Read-only.
+ * - Read-only: reads the owner's baseline assessment and its case repositories; nothing is written.
  */
 export async function loadBaselinePins(
   db: Pick<Prisma.TransactionClient, "assessment">,

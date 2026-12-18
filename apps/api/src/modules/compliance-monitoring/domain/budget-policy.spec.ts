@@ -49,7 +49,10 @@ describe("budget policy", () => {
 
   it("counts a run still RUNNING from last month for concurrency but not for spend", () => {
     expect(
-      summarizeBudgetUsage([run("RUNNING", 40, "2026-11-29T00:00:00.000Z")], NOW),
+      summarizeBudgetUsage(
+        [run("RUNNING", 40, "2026-11-29T00:00:00.000Z")],
+        NOW,
+      ),
     ).toEqual({ monthSpendCredits: 0, runningRuns: 1 });
   });
 

@@ -75,9 +75,7 @@ export async function applyPlanDecision(
     },
     data: {
       state: toPrismaComplianceChangeEventState(state),
-      planSummary: compliancePlanSummarySchema.parse(
-        input.planSummary,
-      ) as Prisma.InputJsonValue,
+      planSummary: compliancePlanSummarySchema.parse(input.planSummary),
     },
   });
   if (input.decision === EXECUTION_DECISIONS.PAUSE) {

@@ -894,10 +894,7 @@ export function config(): AppConfig {
         env.COMPLIANCE_MONITORING_SETTLE_MS,
         600_000,
       ),
-      batchSize: parsePositiveInteger(
-        env.COMPLIANCE_MONITORING_BATCH_SIZE,
-        20,
-      ),
+      batchSize: parsePositiveInteger(env.COMPLIANCE_MONITORING_BATCH_SIZE, 20),
       failureThreshold: parsePositiveInteger(
         env.COMPLIANCE_MONITORING_FAILURE_THRESHOLD,
         5,
