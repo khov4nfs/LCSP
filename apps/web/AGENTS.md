@@ -12,6 +12,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Payment-decision verification: require a current exact-code recipient preview before crediting; invalidate it when the code changes; require full external-refund acknowledgement/reference; verify closed receipts are read-only on desktop/mobile. A refund record never claims to initiate a bank transfer.
 
+- For a TanStack Query key with active and cache-only observers, share the same fetchable query options and disable automatic fetching for cache-only observers. Verify that invalidation still refetches when both observers are mounted.
+
 ## 1. Role & Scope
 `apps/web` contains the Next.js App Router frontend. It enforces Atomic Design boundaries, isolated feature modules, Zod-validated forms, and strict Server/Client boundary separation.
 
