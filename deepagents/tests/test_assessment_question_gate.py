@@ -118,3 +118,40 @@ def test_bulk_external_document_requests_are_rejected(question):
 def test_live_operational_questions_are_outside_scope(question):
     result = _evaluate(question, PUBLIC_SERVICE)
     assert (result.allow_hitl, result.code) == (False, "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE")
+
+@pytest.mark.parametrize(
+    ("criterion", "impacts", "allowed"),
+    [
+        ("system-log-effective-retention", ["MET: effective retention meets the pinned minimum", "NOT_MET: effective retention is below the pinned minimum"], True),
+        ("system-log-effective-retention", ["MET: effective retention meets the pinned minimum"], False),
+        ("system-log-effective-retention", ["MET: same result", "NOT_MET: same result"], False),
+        ("system-log-retention-legal-basis", ["MET: above minimum", "NOT_MET: below minimum"], False),
+        ("system-log-repository-controls", ["MET: above minimum", "NOT_MET: below minimum"], False),
+    ],
+)
+@pytest.mark.parametrize("question", [
+    "What is the effective log retention in days for the live deployment?",
+    "Trong vận hành thực tế, luồng nhật ký hệ thống được cấu hình thời hạn lưu bao nhiêu ngày?",
+])
+def test_retention_hitl_only_for_decisive_effective_configuration(criterion, impacts, allowed, question):
+    result = evaluate_hitl_necessity(
+        question=question,
+        unresolved_fact="Effective retention days for the audited system log stream.",
+        decision_impact=impacts,
+        resolution_attempts=["Pinned repository config exposes an override but not its effective value."],
+        assessment_rule_id="src-test:check-system-log-retention",
+        criterion_ids=[criterion],
+    )
+    assert result.allow_hitl is allowed
+
+
+def test_retention_harness_does_not_authorize_bulk_document_requests():
+    result = evaluate_hitl_necessity(
+        question="Please upload all log retention documents for the live deployment.",
+        unresolved_fact="Effective retention of the audited log stream.",
+        decision_impact=["MET: sufficient retention", "NOT_MET: insufficient retention"],
+        resolution_attempts=["Inspected the pinned repository defaults."],
+        assessment_rule_id="src-test:check-system-log-retention",
+        criterion_ids=["system-log-effective-retention"],
+    )
+    assert result.code == "OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE"

@@ -1124,3 +1124,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The shared extractor applied a default 20,000-entry ceiling to files and directories. The pinned archive has 23,906 entries.
 - **Resolution & Invariant**: Apply an entry ceiling only when a caller configures one. Keep path validation, explicit caps, byte budgets, compression checks, and pinned ZIP path verification.
 - **Verification**: A 25,001-entry TAR failed with the ceiling and passed after removing the default. The focused hydration, archive, and link suite passed 93 tests.
+
+### [2026-12-19] [ASSESSMENT/LOG-RETENTION] Separate observed controls, legal duration and effective settings
+- **Context / Symptom**: The Dify audit saved an insufficient-evidence decision after locating configurable workflow cleanup and opened no human request.
+- **Root Cause**: The rule grouped repository controls, the legal retention period and effective deployment settings. The default source-only HITL gate excludes deployment questions.
+- **Resolution & Invariant**: Keep those three criteria distinct. Root owns the pinned legal threshold. Only the dedicated effective-retention criterion can ask a scoped factual deployment question after investigation with distinct decision consequences.
+- **Verification**: A targeted regression reproduced the scope rejection. The revised gate admits the scoped question and continues to block bulk documents and incomplete or equivalent impacts.

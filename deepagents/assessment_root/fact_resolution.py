@@ -723,10 +723,6 @@ _OUTSIDE_REPOSITORY_QUESTION = re.compile(
     r"(?:[\w/-]+\s+){0,5}(?:dossiers?|records?|documents?|paperwork|filings?)\b"
     r"|\b(?:gửi|nộp|cung cấp|tải lên)\s+(?:toàn bộ|tất cả|đầy đủ)\s+"
     r"(?:hồ sơ|giấy tờ|tài liệu|văn bản)\b"
-    r"|\b(?:been deployed|live deployment|actual deployment|production deployment|deployed in production)\b"
-    r"|\b(?:đã|đang|được) triển khai\b"
-    r"|\b(?:hiện có được dùng|trong hoạt động hiện tại|trong vận hành thực tế)\b"
-    r"|\bhiện tại\b[^?.!]{0,140}\b(?:có xử lý|có sử dụng|có được dùng|có vận hành)\b"
     # Internal deletion procedures are external operating facts, even when a source rule concerns erasure.
     r"|\b(?:tổ chức|doanh nghiệp|công ty|đơn vị)\b[^?.!]{0,80}\bquy trình\b"
     r"[^?.!]{0,80}\b(?:xóa|xoá|hủy)\b"
@@ -736,6 +732,21 @@ _OUTSIDE_REPOSITORY_QUESTION = re.compile(
     r"|\b(?:sự cố|vi phạm)\b[^?.!]{0,60}\b(?:đã|được) báo cáo\b"
     r"|\b(?:notice|letter|decision|document)\s+(?:already\s+)?issued\b"
     r"|\b(?:văn bản|thông báo|quyết định)\b[^?.!]{0,45}\b(?:đã ban hành|đã gửi)\b",
+    re.IGNORECASE,
+)
+
+_DEPLOYMENT_QUESTION = re.compile(
+    r"\b(?:been deployed|live deployment|actual deployment|production deployment|deployed in production)\b"
+    r"|\b(?:đã|đang|được) triển khai\b"
+    r"|\b(?:hiện có được dùng|trong hoạt động hiện tại|trong vận hành thực tế)\b"
+    r"|\bhiện tại\b[^?.!]{0,140}\b(?:có xử lý|có sử dụng|có được dùng|có vận hành)\b",
+    re.IGNORECASE,
+)
+
+# The retention rule may ask for the effective configuration of the specific
+# log stream under assessment. Other deployment questions retain the default scope.
+_LOG_RETENTION_QUESTION = re.compile(
+    r"\b(?:log retention|retention (?:period|days)|thời hạn lưu|số ngày lưu)\b",
     re.IGNORECASE,
 )
 
@@ -845,6 +856,7 @@ def evaluate_hitl_necessity(
     repository_view: dict[str, Any] | None = None,
     pinned_commit: str | None = None,
     expected_case_revision: int | None = None,
+    assessment_rule_id: str = "",
     authoritative_anchors: tuple[str, ...] = (),
     skip_duplicate_check: bool = False,
 ) -> HITLNecessityResult:
@@ -858,7 +870,8 @@ def evaluate_hitl_necessity(
       (4) material & unresolved external facts.
     - Root owns applicability, compliance, and risk judgments. A decisive, answerable
       missing intended-use fact can qualify. Deployment, reported incidents and issued records
-      are outside the source assessment.
+      are outside the source assessment, except a bounded effective log-retention
+      fact that can change the dedicated deployment criterion.
 
     Execution flow:
     1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
@@ -907,8 +920,37 @@ def evaluate_hitl_necessity(
             ),
         )
 
+    # Require distinct outcomes for the effective setting before allowing a
+    # deployment question. Source controls and legal thresholds stay with Root.
+    effective_retention = (
+        assessment_rule_id.endswith(":check-system-log-retention")
+        and set(criterion_ids or ()) == {"system-log-effective-retention"}
+        and not condition_ref
+    )
+    if effective_retention:
+        consequences = {}
+        for impact in decision_impact:
+            outcome, _, consequence = impact.partition(":")
+            if consequence.strip():
+                consequences[outcome.strip().upper()] = consequence.strip().casefold()
+        if (
+            not _LOG_RETENTION_QUESTION.search(normalized_question)
+            or not _DEPLOYMENT_QUESTION.search(normalized_question)
+            or not any(attempt.strip() for attempt in resolution_attempts)
+            or not {"MET", "NOT_MET"} <= consequences.keys()
+            or consequences["MET"] == consequences["NOT_MET"]
+        ):
+            return HITLNecessityResult(
+                allow_hitl=False,
+                disposition="CONTINUE_ASSESSMENT",
+                code="NON_MATERIAL_HUMAN_REQUEST",
+                reason="Ask for the effective retention of the audited log stream only after investigating and identifying distinct MET and NOT_MET consequences under the pinned legal threshold.",
+            )
+
     # Classify the requested action, not incidental words in the agent-authored fact label.
-    if _OUTSIDE_REPOSITORY_QUESTION.search(normalized_question):
+    if _OUTSIDE_REPOSITORY_QUESTION.search(normalized_question) or (
+        _DEPLOYMENT_QUESTION.search(normalized_question) and not effective_retention
+    ):
         return HITLNecessityResult(
             allow_hitl=False,
             disposition="CONTINUE_ASSESSMENT",
@@ -921,7 +963,7 @@ def evaluate_hitl_necessity(
             ),
         )
 
-    if is_repository_observable_question(question, unresolved_fact, resolution_attempts):
+    if not effective_retention and is_repository_observable_question(question, unresolved_fact, resolution_attempts):
         return HITLNecessityResult(
             allow_hitl=False,
             disposition="INVESTIGATE_FURTHER",
@@ -1015,6 +1057,7 @@ def evaluate_hitl_necessity(
     )
     if (
         has_complete_coverage
+        and not effective_retention
         and category == FACT_CATEGORIES["TECHNICAL"]
         and not any(m in combined.lower() for m in _EXTERNAL_ONLY_MARKERS)
     ):

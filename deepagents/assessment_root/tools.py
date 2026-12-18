@@ -4610,6 +4610,8 @@ def build_root_tools(
             repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
             pinned_commit=run.pins.get("repositoryCommit"),
             expected_case_revision=pre_context.get("caseRevision"),
+            # The retention exception requires the server-validated rule identity.
+            assessment_rule_id=assessment_rule_id,
             authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
             # Typed FactNeed metadata must NOT bypass duplicate accepted-fact / FactNeed checks;
             # only explicit source_request_id sharing skips duplicate detection.
@@ -4719,6 +4721,8 @@ def build_root_tools(
                 repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
                 pinned_commit=run.pins.get("repositoryCommit"),
                 expected_case_revision=pre_context.get("caseRevision"),
+                # The retention exception requires the server-validated rule identity.
+                assessment_rule_id=item.assessment_rule_id,
                 authoritative_anchors=_necessity_anchors(item.assessment_rule_id, item.criterion_ids, item.condition_ref),
                 skip_duplicate_check=bool(item.source_request_id),
             )
@@ -4843,6 +4847,8 @@ def build_root_tools(
             repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
             pinned_commit=run.pins.get("repositoryCommit"),
             expected_case_revision=pre_context.get("caseRevision"),
+            # The retention exception requires the server-validated rule identity.
+            assessment_rule_id=assessment_rule_id,
             authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
             # Typed FactNeed metadata must NOT bypass duplicate accepted-fact / FactNeed checks;
             # only explicit source_request_id sharing skips duplicate detection.
