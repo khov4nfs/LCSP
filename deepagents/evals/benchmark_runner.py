@@ -1422,13 +1422,18 @@ def _build_scripted_model_for_case(
             - Pure AIMessage construction.
             """
             refs = _collect_evidence_refs(messages)
+            # The scripted case cites its observed defect, never the coverage receipt.
+            source_refs = _collect_evidence_refs([
+                msg for msg in messages if getattr(msg, "name", None) == "cite_repository_source"
+            ])
             return _call("submit_rule_decision", {
                 "assessment_rule_id": rule_id,
                 "applicability": "APPLICABLE",
                 "rationale": "Observed gap in pinned repository source.",
                 "legal_context_ids": [case.rule_definitions[0].legal_requirement_id],
                 "references": refs,
-                "criteria": [{"criterion_id": "C-1", "outcome": "NOT_MET", "rationale": "Gap observed.", "references": refs}],
+                "criteria": [{"criterion_id": "C-1", "outcome": "NOT_MET", "rationale": "Gap observed.", "references": refs,
+                              "observed_violation_evidence_id": source_refs[0]["id"]}],
                 "compliance": "NON_COMPLIANT",
             }, "decide-nc")
 

@@ -611,13 +611,15 @@ export function RuleAuditPicker({
                   disabled={
                     !canStart || selectedIds.length !== 1 || submit.isPending
                   }
-                  onClick={form.handleSubmit(({ selectedRuleIds }) =>
-                    start(
-                      RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
-                      selectedRuleIds,
-                      true,
-                    ),
-                  )}
+                  onClick={() =>
+                    form.handleSubmit(({ selectedRuleIds }) =>
+                      start(
+                        RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
+                        selectedRuleIds,
+                        true,
+                      ),
+                    )()
+                  }
                 >
                   {resolveAppMessage(
                     "pages.assessmentWorkspace.selectedAudit.runFresh",

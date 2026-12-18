@@ -1,4 +1,6 @@
 "CiteRepositorySourceArgs.start_line": "First line of the cited range (1-based).",
+  "CriterionDecisionArgs.observed_violation_evidence_id": "For span-only coverage, cite the evidence ID directly proving the decisive failure for this criterion.",
+  "SubmitDecisionArgs.rationale": "Include the rule rationale on the first submission; omit it only when patching a draft that already has it.",
   "CriterionDecisionArgs.gap": "Required exactly when outcome is NOT_DETERMINED, and forbidden otherwise.",
   "CriterionDecisionArgs.outcome": "MET or NOT_MET only with affirmative evidence you cite. NOT_DETERMINED is your conclusion that bounded investigation cannot settle this criterion either way: cite the complete SEARCH_COVERAGE in references and name the gap. Never use NOT_DETERMINED when the cited material already settles the criterion.",
   "CriterionGapArgs.attempts": "What you already tried, one short entry each: searches run, source read, accepted facts consulted, questions asked.",

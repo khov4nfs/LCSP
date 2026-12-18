@@ -814,7 +814,7 @@ it.each([false, true])(
     const body = {
       ...submission(forceFresh ? ["Rule-3"] : ["Rule-3", "Rule-9"]),
       expectedAuditRevision: 1,
-      ...(forceFresh ? { forceFresh: true } : {}),
+      ...(forceFresh ? { forceFresh: true as const } : {}),
     };
 
     await f.service.submit(ASSESSMENT, OWNER, randomUUID(), body);
