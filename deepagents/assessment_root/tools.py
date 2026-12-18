@@ -2483,6 +2483,38 @@ def _rule_detail_view(
     return _rule_detail_fragment(serialized, pointer, offset, max_chars, byte_limit, "JSON_FRAGMENT")
 
 
+def _required_condition_anchors(
+    authority: dict[str, Any],
+) -> set[tuple[str, str, int]]:
+    """Business purpose: Identify the exact pinned conditions an applicable decision must establish.
+
+    Business rules:
+    - ALL requires every condition; ANY requires its material conditions and leaves branch selection to Root.
+    - Without a connector, material conditions are required when declared; otherwise every condition is required.
+    Execution flow:
+    1. Read the linked requirement logic and collect applicable condition anchors from the pinned element list.
+    Failure cases:
+    - Legacy packets without requirement rows retain the separate per-requirement condition-presence check.
+    Side effects:
+    - Read-only projection. Creates no findings or references.
+    """
+    logic_by_id = {
+        row["legalRequirementId"]: row.get("applicabilityLogic") or {}
+        for row in authority.get("legalRequirements", [])
+    }
+    required = set()
+    for row in authority["applicabilityElements"]:
+        requirement_id, kind, index = row["legalRequirementId"], row["kind"], row["index"]
+        if kind != "APPLICABILITY_CONDITION" or requirement_id not in logic_by_id:
+            continue
+        logic = logic_by_id[requirement_id]
+        connector = logic.get("conditionLogic")
+        material = logic.get("materialConditionIndices") or []
+        if index in material or connector == "ALL" or (connector != "ANY" and not material):
+            required.add((requirement_id, kind, index))
+    return required
+
+
 def _pinned_decision_shape_errors(
     decision: dict[str, Any], authority: dict[str, Any],
 ) -> dict[str, list[Any]]:
@@ -2490,7 +2522,7 @@ def _pinned_decision_shape_errors(
 
     Business rules:
     - The pinned rule determines criterion and applicability identities; Root determines findings.
-    - An applicable proposal must establish each operative scope with a cited reference.
+    - An applicable proposal must establish each operative scope and each mandatory condition with cited references.
     Execution flow:
     1. Compare submitted identities with the pinned criteria and applicability elements.
     2. Report missing findings when the decision claims applicability.
@@ -2510,8 +2542,8 @@ def _pinned_decision_shape_errors(
         if row["finding"] == "ESTABLISHED" and row["references"]
     }
     applicable = decision["applicability"] == "APPLICABLE"
-    # Every connector requires at least one supported condition when a duty
-    # declares conditions. Leave connector-specific validation to the API.
+    # Match pinned mandatory identities locally so the repair can name each row.
+    # The API still owns validation of contradictions, exceptions and evidence.
     conditioned = {row[0] for row in elements if row[1] == "APPLICABILITY_CONDITION"}
     established_conditions = {row[0] for row in established & elements if row[1] == "APPLICABILITY_CONDITION"}
     errors = {
@@ -2519,6 +2551,7 @@ def _pinned_decision_shape_errors(
         "missingCriterionIds": sorted(expected - submitted) if applicable else [],
         "unknownApplicabilityElements": sorted(addressed - elements),
         "requirementsWithoutEstablishedConditions": sorted(conditioned - established_conditions) if applicable else [],
+        "missingRequiredConditionAnchors": sorted(_required_condition_anchors(authority) - established) if applicable else [],
         "missingOperativeScopes": sorted(
             element for element in elements - established if element[1] == "OPERATIVE_SCOPE"
         ) if applicable else [],
@@ -2534,7 +2567,7 @@ def _rule_decision_context(payload: dict[str, Any]) -> dict[str, Any]:
     - Full provisions and source provenance remain available through the original detail paths.
 
     Execution flow:
-    1. Copy pinned criteria and verdict guidance, applicability elements, requirement logic, related context and the legal gate.
+    1. Copy pinned criteria and verdict guidance, applicability elements, required condition anchors, requirement logic, related context and the legal gate.
     2. Leave reply sizing and pagination to the existing detail reader.
 
     Failure cases:
@@ -2550,6 +2583,7 @@ def _rule_decision_context(payload: dict[str, Any]) -> dict[str, Any]:
         "criteria": [dict(criterion) for criterion in rule.get("criteria", [])],
         **({"investigationGoals": rule["investigationGoals"]} if "investigationGoals" in rule else {}),
         "applicabilityElements": payload["applicabilityElements"],
+        "requiredConditionAnchors": sorted(_required_condition_anchors(payload)),
         "requirements": [
             {key: requirement[key] for key in (
                 "legalRequirementId", "applicabilityMode", "applicabilityLogic", "nonRepositoryDuty",
@@ -2614,7 +2648,21 @@ def _rule_detail_response(
                                  if isinstance(c, dict) and c.get("criterionId")],
             }
             if len(json.dumps(decision_binding, ensure_ascii=False).encode("utf-8")) <= reply_max_bytes // 3:
-                reply["decisionBinding"] = decision_binding
+                # Keep machine-addressable submission keys beside the rule ID. If
+                # the complete list cannot fit, the pinned detail pointer retains it.
+                binding_with_anchors = {
+                    **decision_binding,
+                    "applicabilityBasisKeys": [
+                        {"legal_requirement_id": e["legalRequirementId"], "kind": e["kind"], "index": e["index"]}
+                        for e in payload["applicabilityElements"]
+                    ],
+                    "requiredConditionAnchors": sorted(_required_condition_anchors(payload)),
+                }
+                reply["decisionBinding"] = (
+                    binding_with_anchors if len(json.dumps(
+                        binding_with_anchors, ensure_ascii=False,
+                    ).encode("utf-8")) <= reply_max_bytes // 3 else decision_binding
+                )
             goals = [goal[:400] for goal in (rule.get("investigationGoals") or [])[:2]
                      if isinstance(goal, str) and goal.strip()]
             if not goals:
@@ -3877,9 +3925,10 @@ def build_root_tools(
                     # would silently attach Root's finding to a different legal proposition.
                     return {
                         "ok": False, "code": "PINNED_DECISION_SHAPE_INVALID", **errors,
-                        "hint": "Read the pinned decision context. Copy exact IDs and establish operative scope "
-                                "and applicable conditions using evidence of the regulated actor and activity; evaluate control implementation "
-                                "separately in each criterion.",
+                        "hint": "Use the exact pinned (legalRequirementId, kind, index) keys. An operative-scope "
+                                "finding cannot satisfy a condition: submit a separate supported row for each missing "
+                                "mandatory condition. Evaluate criterion evidence independently; keep NOT_DETERMINED "
+                                "with a gap when a material capability remains unverified.",
                     }
             # The pinned rule read includes legal requirements, connectors,
             # applicability elements and exceptions, not the investigator's summary.
