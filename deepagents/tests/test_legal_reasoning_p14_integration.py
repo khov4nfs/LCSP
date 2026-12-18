@@ -230,6 +230,19 @@ def test_saved_p14_offline_run_validates_and_remains_not_scored(saved_p14_run):
     assert first["humanReviewedQualityMetrics"] == "NOT_SCORED"
     assert first["reviewedGoldDenominator"] == 0
     assert len(first["normalizedObservedOutputs"]) == 6
+    # Check both adverse trials actually searched before recording coverage
+    # and reached an accepted decision through the governed tool.
+    adverse_traces = sorted((saved_p14_run / "traces").glob("CASE-17_t*_INITIAL.json"))
+    assert len(adverse_traces) == 2
+    for trace_path in adverse_traces:
+        calls = json.loads(trace_path.read_text(encoding="utf-8"))["toolCalls"]
+        calls_by_tool = {call["tool"]: call for call in calls}
+        search = calls_by_tool["grep"]
+        coverage = calls_by_tool["record_search_coverage"]
+        decision = calls_by_tool["submit_rule_decision"]
+        assert search["status"] == coverage["status"] == decision["status"] == "OK"
+        assert not search["truncated"]
+        assert search["stepIndex"] < coverage["stepIndex"] < decision["stepIndex"]
     hitl_predictions = [
         row
         for row in first["normalizedObservedOutputs"]
