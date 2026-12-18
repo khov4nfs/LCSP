@@ -995,7 +995,7 @@ def test_root_backend_factory_does_not_wait_for_graphify(tmp_path, monkeypatch) 
 
 
 
-def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_tools(tmp_path) -> None:
+def test_root_graph_only_registers_read_only_research_delegates(tmp_path) -> None:
     client = FakeClient()
     run = _run(tmp_path, client)
     model = RootScriptedModel(
@@ -1014,7 +1014,7 @@ def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_t
     root_tools = set(model.bound_tool_names[0])
     child_tools = set(model.bound_tool_names[1])
     assert set(ROOT_TOOL_NAMES) <= root_tools and "task" in root_tools
-    # The researcher is the only task target and holds no governed assessment tool at all.
+    # Research delegates share the read-only tool configuration.
     assert not (child_tools & set(ROOT_TOOL_NAMES))
     # Researchers may split their own work, so they are offered the same task tool.
     assert "task" in child_tools
@@ -1025,7 +1025,7 @@ def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_t
     task_tool = agent.get_graph().nodes["tools"].data.tools_by_name["task"]
     agent_types = task_tool.description.split("Available agent types", 1)[1].split("Specify subagent_type", 1)[0]
     listed = [line[2:].split(":")[0] for line in agent_types.splitlines() if line.startswith("- ")]
-    assert listed == [RESEARCHER_NAME]  # no general-purpose delegate
+    assert listed == [RESEARCHER_NAME, "tree-researcher"]
     # The pinned repository is read-only for Root and researcher alike; only scratch is writable.
     rules = [(p.operations, p.paths, p.mode) for p in root_permissions()]
     assert rules[-1] == (["write"], ["/.lcsp/**", "/**"], "deny")
