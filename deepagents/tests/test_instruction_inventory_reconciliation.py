@@ -42,3 +42,15 @@ def test_source_consumer_cannot_be_faked_with_a_comment_or_docstring(tmp_path):
     path.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(RuntimeInstructionBundleError, match="CONSUMER_MISSING"):
         validate_inventory(ROOT, path)
+
+
+@pytest.mark.parametrize("locale, required", [
+    ("en", ("scope of the observed defect", "first submit_rule_decision", "risk_basis", "NOT_DETERMINED")),
+    ("vi", ("phạm vi của khiếm khuyết quan sát được", "lần gọi submit_rule_decision đầu tiên", "risk_basis", "NOT_DETERMINED")),
+])
+def test_root_selected_decision_preflight_is_in_system_instructions(locale, required):
+    # Keep first-call guidance available to Root in both supported languages.
+    folder = ROOT / "instructions" / "modules" / locale / "assessment-root.system"
+    guidance = "\n".join(p.read_text(encoding="utf-8") for p in folder.glob("*.md"))
+    for phrase in required:
+        assert phrase in guidance

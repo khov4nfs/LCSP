@@ -1286,25 +1286,54 @@ describe("unknown response review on the existing native thread", () => {
     const audit = {
       requestId: auditRequestId,
       assessmentId: f.assessmentId,
-      status: RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER,
+      status:
+        RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER as (typeof RULE_AUDIT_STATUSES)[keyof typeof RULE_AUDIT_STATUSES],
     };
     const membership = jest
       .fn<() => Promise<Array<{ assessmentRuleId: string }>>>()
       .mockResolvedValue([{ assessmentRuleId: "RULE-A" }]);
+    const auditRequest = {
+      findUnique: jest
+        .fn<() => Promise<typeof audit>>()
+        .mockResolvedValue(audit),
+      findUniqueOrThrow: jest
+        .fn<() => Promise<typeof audit>>()
+        .mockResolvedValue(audit),
+      update: jest.fn<() => Promise<typeof audit>>().mockResolvedValue(audit),
+    };
     Object.assign(f.tx, {
       assessmentRuleAuditItem: { findMany: membership },
-      assessmentRuleAuditRequest: {
-        findUnique: jest
-          .fn<() => Promise<typeof audit>>()
-          .mockResolvedValue(audit),
-        findUniqueOrThrow: jest
-          .fn<() => Promise<typeof audit>>()
-          .mockResolvedValue(audit),
-        update: jest.fn<() => Promise<typeof audit>>().mockResolvedValue(audit),
-      },
+      assessmentRuleAuditRequest: auditRequest,
     });
-    return { ...f, auditRequestId, membership };
+    return { ...f, auditRequestId, membership, audit, auditRequest };
   }
+
+  it("parks the same selected audit when payment stops Root at a checkpoint", async () => {
+    // A payment stop is customer-recoverable even after Root has made progress.
+    const f = selectedReviewFixture();
+    const claim = await f.authority.claimRoot({
+      assessmentId: f.assessmentId,
+      correlationId: randomUUID(),
+    });
+    f.row.lifecycleState = Lifecycle.ACTIVE;
+    f.auditRequest.findUniqueOrThrow.mockResolvedValue({
+      ...f.audit,
+      status: RULE_AUDIT_STATUSES.RUNNING,
+    });
+    const checkpointId = randomUUID();
+    await f.authority.finishExecution({
+      assessmentId: f.assessmentId,
+      leaseToken: claim.leaseToken,
+      correlationId: randomUUID(),
+      toState: Execution.PAUSED,
+      checkpointId,
+      reason: ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
+    });
+    expect(f.auditRequest.update).toHaveBeenLastCalledWith({
+      where: { requestId: f.auditRequestId },
+      data: { status: RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER },
+    });
+  });
 
   it("preserves selected audit thread identity through UNKNOWN review and the next wait", async () => {
     const f = selectedReviewFixture();
