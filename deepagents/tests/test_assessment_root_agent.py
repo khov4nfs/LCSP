@@ -4184,3 +4184,31 @@ def test_a_null_clears_a_kept_scalar_so_a_broken_value_can_be_removed(tmp_path) 
 
     repaired = json.loads(tools["submit_rule_decision"].invoke({"assessment_rule_id": "ER-1", "compliance": None}))
     assert repaired["ok"] is True, repaired
+
+
+def test_selected_proposal_rejects_unknown_anchors_and_incomplete_scope():
+    from assessment_root.tools import _pinned_decision_shape_errors
+
+    authority = {
+        "assessmentRule": {"criteria": [{"criterionId": "development-traceability"}]},
+        "applicabilityElements": [
+            {"legalRequirementId": "canonical", "kind": "OPERATIVE_SCOPE", "index": 0}
+        ],
+    }
+    decision = {
+        "applicability": "APPLICABLE",
+        "criteria": [{"criterionId": "audit-logging"}],
+        "applicabilityBasis": [
+            {"legalRequirementId": "rule-req-1", "kind": "OPERATIVE_SCOPE",
+             "index": 0, "finding": "ESTABLISHED", "references": [{}]}
+        ],
+    }
+    assert _pinned_decision_shape_errors(decision, authority) == {
+        "unknownCriterionIds": ["audit-logging"],
+        "missingCriterionIds": ["development-traceability"],
+        "unknownApplicabilityElements": [("rule-req-1", "OPERATIVE_SCOPE", 0)],
+        "missingOperativeScopes": [("canonical", "OPERATIVE_SCOPE", 0)],
+    }
+    decision["criteria"][0]["criterionId"] = "development-traceability"
+    decision["applicabilityBasis"][0]["legalRequirementId"] = "canonical"
+    assert _pinned_decision_shape_errors(decision, authority) == {}
