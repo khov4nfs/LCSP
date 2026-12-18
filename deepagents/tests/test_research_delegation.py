@@ -306,10 +306,22 @@ def test_nested_tasks_are_reported_under_the_researcher_that_spawned_them(tmp_pa
         plan={"lead": [_task("leaf", "t-leaf"), _task("config", "t-config")]},
     )
 
-    result = run_assessment_root(
-        client, ASSESSMENT, model=model, governance=(),
-        backend_factory=lambda *_: (FilesystemBackend(root_dir=_repo(tmp_path), virtual_mode=True), None),
-    )
+    from orchestration.workflow_monitor import WorkflowCallbacks, WorkflowMonitor, active_workflow_callback
+
+    monitor = WorkflowMonitor()
+    boundary = monitor.start("ASSESSMENT_RUN")
+    token = active_workflow_callback.set(WorkflowCallbacks(monitor, boundary))
+    try:
+        result = run_assessment_root(
+            client, ASSESSMENT, model=model, governance=(),
+            backend_factory=lambda *_: (FilesystemBackend(root_dir=_repo(tmp_path), virtual_mode=True), None),
+        )
+    finally:
+        active_workflow_callback.reset(token)
+    nodes = monitor.snapshot()["nodes"]
+    coordinator = next(node for node in nodes if node.get("delegateKind") == "tree-researcher")
+    assert sum(node["parentId"] == coordinator["id"] for node in nodes) == 2
+    assert not monitor.snapshot()["truncated"]
 
     assert result["state"] == "SUCCEEDED"
     started = {event["taskId"]: event for kind, event in client.calls

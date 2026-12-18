@@ -425,14 +425,14 @@ export async function resetAuthWorkspaceDatabase(
   prisma: PrismaClient,
 ): Promise<void> {
   await prisma.adminAccountCommandReceipt.deleteMany();
-  await prisma.repositoryScanJob.deleteMany();
-  await prisma.repositorySnapshot.deleteMany();
-  await prisma.repositoryConnection.deleteMany();
   // Billing suites leave usage rows tied to the assessment and owner in this disposable database.
   await prisma.modelUsageReceipt.deleteMany({
     where: { recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY },
   });
+  // Assessment deletion cascades through both evidence and repository pins in one statement.
   await prisma.assessment.deleteMany();
+  // Unattached repository connections still belong to fixture users.
+  await prisma.repositoryConnection.deleteMany();
   await prisma.outboxMessage.deleteMany();
   await prisma.auditEvent.deleteMany();
   await prisma.auditExportRequest.deleteMany();

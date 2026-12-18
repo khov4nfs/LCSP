@@ -4375,6 +4375,10 @@ export type PagesMessages = {
       activeAgents: string;
       observedAgents: string;
       failedAgents: string;
+      rootAgent: string;
+      treeResearcher: string;
+      parentAgent: string;
+      directDelegates: string;
       activeResearchers: string;
       waitingResearchers: string;
       showRecent: string;

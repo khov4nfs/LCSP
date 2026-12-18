@@ -149,9 +149,12 @@ def test_root_graph_binds_locale_to_root_researcher_and_compaction(monkeypatch, 
     expected_root = runtime_instruction("assessment-root.system")
     expected_child = runtime_instruction("repository-researcher.system")
     assert captured["system_prompt"] == expected_root
-    assert len(captured["subagents"]) == 1
-    assert captured["subagents"][0]["system_prompt"] == expected_child
-    assert all(t.name not in ROOT_TOOL_NAMES for t in captured["subagents"][0]["tools"])
+    assert {child["name"] for child in captured["subagents"]} == {
+        "repository-researcher", "tree-researcher",
+    }
+    for child in captured["subagents"]:
+        assert child["system_prompt"] == expected_child
+        assert all(t.name not in ROOT_TOOL_NAMES for t in child["tools"])
 
 
 def test_scoped_development_rules_are_not_legal_exemptions() -> None:

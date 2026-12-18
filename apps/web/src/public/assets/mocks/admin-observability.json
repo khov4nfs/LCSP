@@ -42,6 +42,7 @@
           "rootId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
           "parentId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
           "role": "RESEARCH_AGENT",
+        "delegateKind": "tree-researcher",
           "status": "RUNNING",
           "startedAt": "2026-12-06T21:30:00.000Z",
           "endedAt": null,

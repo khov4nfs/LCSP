@@ -27,7 +27,7 @@ from langgraph.types import Command, interrupt
 from pydantic import Field
 
 from assessment_root.researcher import RESEARCHER_NAME, TREE_RESEARCHER_NAME
-from orchestration.workflow_monitor import record_queue_wait
+from orchestration.workflow_monitor import observe_native_delegation, record_queue_wait
 from tools.common.capabilities.platform.logging import get_logger
 
 # Matches the API's per-wallet in-flight limit (PILOT_MAX_IN_FLIGHT_INVOCATIONS_PER_WALLET).
@@ -338,7 +338,9 @@ class DelegationMiddleware(AgentMiddleware):
             return handler(request)
         with self._delegation(request) as (allowed, _):
             try:
-                result = handler(allowed)
+                # Observe the native task before a step-limit error becomes a tool message.
+                with observe_native_delegation(allowed.tool_call["args"]["subagent_type"]):
+                    result = handler(allowed)
             except GraphRecursionError:
                 return self._runaway(request.tool_call)
             report_path = self._remember(request.tool_call, result)
@@ -360,7 +362,9 @@ class DelegationMiddleware(AgentMiddleware):
             return await handler(request)
         with self._delegation(request) as (allowed, _):
             try:
-                result = await handler(allowed)
+                # Match synchronous monitoring and preserve native error and interrupt handling.
+                with observe_native_delegation(allowed.tool_call["args"]["subagent_type"]):
+                    result = await handler(allowed)
             except GraphRecursionError:
                 return self._runaway(request.tool_call)
             report_path = await asyncio.to_thread(self._remember, request.tool_call, result)

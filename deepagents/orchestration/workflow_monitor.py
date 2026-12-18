@@ -8,6 +8,7 @@ from __future__ import annotations
 from asyncio import CancelledError
 from collections import OrderedDict, deque
 from contextvars import ContextVar
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from threading import RLock
 from time import monotonic
@@ -25,6 +26,7 @@ AGENT_NAMES = {
     "lcsp-assessment-root": "ASSESSMENT_AGENT",
     "lcsp-rule-set-preparation": "RULE_PREPARATION_AGENT",
     "repository-researcher": "RESEARCH_AGENT",
+    "tree-researcher": "RESEARCH_AGENT",
     "claim-author": "CLAIM_AUTHOR",
     "general-purpose": "GENERAL_PURPOSE_AGENT",
 }
@@ -197,7 +199,7 @@ class WorkflowMonitor:
                 "events": [{"kind": "STARTED", "at": now}],
             }
             observation = delegation_observation.get()
-            if role == AGENT_NAMES["repository-researcher"] and observation:
+            if role == AGENT_NAMES["repository-researcher"] and observation and "quota" in observation:
                 self.nodes[node_id]["quota"] = observation["quota"]
                 observation.update(registry=self, node=node_id)
             if parent is None:
@@ -375,10 +377,14 @@ class WorkflowCallbacks(BaseCallbackHandler):
                 with self.registry.lock:
                     self.registry.truncated = True
                 return None
+            # A native delegation owns researcher identity even when callback
+            # ancestry is detached by framework streaming or a thread handoff.
+            observation = delegation_observation.get() or {}
+            observed_node = observation.get("node")
+            if observed_node and observation.get("registry") is self.registry:
+                self.parents[key] = observed_node
+                return observed_node
             if parent_run_id is not None and str(parent_run_id) not in self.parents:
-                # A missing callback parent is a telemetry limit; never invent a direct edge.
-                with self.registry.lock:
-                    self.registry.truncated = True
                 return None
             parent = self.root if parent_run_id is None else self.parents[str(parent_run_id)]
             if role and parent is not None:
@@ -619,6 +625,56 @@ class WorkflowCallbacks(BaseCallbackHandler):
         - Closes the tool callback and records its failure marker.
         """
         self._tool_finished(run_id, "TOOL_FAILED")
+
+
+@contextmanager
+def observe_native_delegation(kind: str):
+    """Business purpose: Observe the real delegation tree independently of intermediate framework callbacks.
+
+    Business rules:
+    - Only the current dispatch observer and an existing parent can create a child.
+    - Save only the trusted delegate kind and lifecycle, never the task description.
+    Execution flow:
+    1. Attach the child under the current delegate or the observed Assessment Agent.
+    2. Record its terminal state and restore the parent observation.
+    Failure cases:
+    - Missing monitoring context leaves execution alone; native errors propagate unchanged.
+    Side effects:
+    - Updates only process-local monitoring data.
+    """
+    callback = active_workflow_callback.get()
+    if callback is None or kind not in {"repository-researcher", "tree-researcher"}:
+        yield
+        return
+    registry = callback.registry
+    previous = delegation_observation.get()
+    with registry.lock:
+        # A dropped coordinator leaves its subtree unobserved, never reparented to Root.
+        parent = previous.get("node") if previous is not None else next(
+            (node["id"] for node in registry.nodes.values()
+             if node["rootId"] == callback.root and node["role"] == "ASSESSMENT_AGENT"),
+            callback.root,
+        )
+        node = registry.start("RESEARCH_AGENT", parent) if parent else None
+        if node:
+            registry.nodes[node]["delegateKind"] = kind
+    observation = {"registry": registry, "node": node} if node else {}
+    token = delegation_observation.set(observation)
+    try:
+        yield
+    except (GraphBubbleUp, CancelledError):
+        if node:
+            registry.finish(node, "WAITING")
+        raise
+    except Exception as error:
+        if node:
+            registry.finish(node, "FAILED", _failure_reason(error))
+        raise
+    else:
+        if node:
+            registry.finish(node, "COMPLETED")
+    finally:
+        delegation_observation.reset(token)
 
 
 def workflow_callbacks() -> list[BaseCallbackHandler]:
