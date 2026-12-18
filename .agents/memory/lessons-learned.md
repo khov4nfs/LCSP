@@ -1142,3 +1142,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: One criterion combined the applicable standard, repository safeguards and possible compensating controls. The default deployment scope gate did not distinguish a bounded control setting from a broad operational question.
 - **Resolution & Invariant**: Separate the three evidence requirements. Root resolves the pinned legal basis. A factual HITL request for an effective control must name its path, follow repository investigation, and state distinct material consequences.
 - **Verification**: Focused regressions reproduced a blocked effective-control question and an allowed question asking the customer to determine the legal standard.
+
+### [2026-12-19] [ASSESSMENT/LICENSE-EVIDENCE] Ask for the terms of an identified distributed component
+- **Context / Symptom**: OpenVoice saved an insufficient-evidence finding after reviewing project licensing while some checkpoint and asset terms remained unresolved.
+- **Root Cause**: Repository evidence did not establish component-specific provenance or terms, and the generic question gate admitted unanchored legal or incomplete-impact questions.
+- **Resolution & Invariant**: Require a source investigation, identified component, one relevant criterion, and distinct decision consequences before asking for factual license evidence. Root interprets the verified terms against distribution.
+- **Verification**: Targeted cases cover a checkpoint permission question, missing impact, unspecified inventory, a legal judgment and a bulk request.

@@ -779,6 +779,24 @@ _AI_PATH_QUESTION = re.compile(
 )
 
 
+# A license question must identify a distributed component rather than request
+# a blanket inventory. Accept artifact names, source coordinates and pinned dependencies.
+_LICENSE_COMPONENT = re.compile(
+    r"(?<!\w)(?:[\w.-]+/[\w./-]+|[\w.-]+(?:@|==)\d[\w.-]*|"
+    r"[\w.-]+\.(?:zip|tar|gz|pt|pth|onnx|safetensors|mp3|wav|png|jpe?g|py|js|ts|bin))\b",
+    re.IGNORECASE,
+)
+_LICENSE_FACT_QUESTION = re.compile(
+    r"\b(?:licen[cs]e|permission|provenance|attribution|source commit|giấy phép|nguồn gốc|ghi nhận tác giả)\b",
+    re.IGNORECASE,
+)
+_LICENSE_JUDGMENT_QUESTION = re.compile(
+    r"\b(?:legally compliant|legal(?:ly)? required|license compatibility|tuân thủ pháp luật|"
+    r"tương thích giấy phép|vi phạm bản quyền)\b",
+    re.IGNORECASE,
+)
+
+
 # shortcut: catches explicit verdict phrasing, extend with reviewed examples when paraphrases escape.
 _AUDIT_JUDGMENT_QUESTION = re.compile(
     r"\b(?:has|is|was) (?:this|the|your) (?:ai )?system (?:been )?"
@@ -900,6 +918,7 @@ def evaluate_hitl_necessity(
       missing intended-use fact can qualify. Deployment, reported incidents and issued records
       are outside the source assessment, except a bounded effective log-retention
       fact, phase-specific auditability record, or effective AI control that can change its anchored criterion.
+    - License HITL requires a named component, factual provenance or terms, and distinct outcomes.
 
     Execution flow:
     1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
@@ -983,7 +1002,18 @@ def evaluate_hitl_necessity(
             and bool(_AI_CONTROL_QUESTION.search(normalized_question))
             and bool(_AI_PATH_QUESTION.search(normalized_question))
         )
-    if effective_retention or auditability or ai_security:
+    licensing = assessment_rule_id.endswith(":check-ip-compliance") and not condition_ref
+    if licensing:
+        # Ask for the actual provenance or terms. Compatibility and infringement
+        # remain judgments based on those terms and the evidenced distribution.
+        external_fact_question = (
+            anchors in ({"third-party-license-compatibility"}, {"attribution-and-license-terms"})
+            and not deployment_question
+            and bool(_LICENSE_COMPONENT.search(normalized_question))
+            and bool(_LICENSE_FACT_QUESTION.search(normalized_question))
+            and not _LICENSE_JUDGMENT_QUESTION.search(normalized_question)
+        )
+    if effective_retention or auditability or ai_security or licensing:
         consequences = {}
         for impact in decision_impact:
             outcome, _, consequence = impact.partition(":")

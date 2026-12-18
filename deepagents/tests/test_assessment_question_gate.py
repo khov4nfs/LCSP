@@ -200,3 +200,25 @@ def test_ai_security_hitl_only_for_material_effective_control(criterion, questio
         criterion_ids=[criterion],
     )
     assert result.allow_hitl is allowed
+
+
+@pytest.mark.parametrize(
+    ("question", "impacts", "allowed"),
+    [
+        ("Which license or permission accompanies checkpoint checkpoints_v2_0417.zip?", ["MET: permission covers this distribution", "NOT_MET: the terms prohibit this distribution"], True),
+        ("Which license or permission accompanies checkpoint checkpoints_v2_0417.zip?", ["MET: permission covers this distribution"], False),
+        ("Which license applies to the released checkpoints?", ["MET: permission covers distribution", "NOT_MET: terms prohibit distribution"], False),
+        ("Which license makes our distribution legally compliant?", ["MET: terms met", "NOT_MET: terms not met"], False),
+        ("Vui lòng gửi toàn bộ tài liệu giấy phép cho checkpoint checkpoints_v2_0417.zip.", ["MET: permission covers distribution", "NOT_MET: terms prohibit distribution"], False),
+    ],
+)
+def test_license_hitl_requires_one_identified_component_and_material_outcomes(question, impacts, allowed):
+    result = evaluate_hitl_necessity(
+        question=question,
+        unresolved_fact="Missing provenance or terms for the specific distributed component.",
+        decision_impact=impacts,
+        resolution_attempts=["Checked the pinned LICENSE, package metadata, and release README."],
+        assessment_rule_id="src-test:check-ip-compliance",
+        criterion_ids=["third-party-license-compatibility"],
+    )
+    assert result.allow_hitl is allowed
