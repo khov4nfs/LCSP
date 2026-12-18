@@ -817,6 +817,7 @@ export class AssessmentRuntimeAuthority {
    * Business purpose: Settle the leased Root execution and its durable human wait without releasing physical occupancy or declaring a legal outcome.
    * Business rules:
    * - The current lease, assessment, selected audit and native checkpoint bindings remain authoritative.
+   * - Payment pauses park the running selected audit for customer action and retain its checkpoint for Continue.
    * - Human waits name exactly the active audit's open dependencies; only a stored review of unchanged revisions permits checkpoint rebinding.
    * - Uncertain crash work may settle only FAILED and quarantines the admitted command; SUCCEEDED requires the completed audit or full report.
    * Execution flow:
@@ -1015,6 +1016,11 @@ export class AssessmentRuntimeAuthority {
           ...(input.checkpointId ? { checkpointId: input.checkpointId } : {}),
         },
       });
+      // Payment pauses stop a run while its assessment remains ACTIVE.
+      // Store the reason on the checkpoint turn; lifecycle blockers require BLOCKED.
+      const paymentPause =
+        input.toState === AGENT_EXECUTION_STATES.PAUSED &&
+        input.reason === ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED;
       if (run.auditRequestId) {
         const current = await tx.assessmentRuleAuditRequest.findUniqueOrThrow({
           where: { requestId: run.auditRequestId },
@@ -1032,7 +1038,9 @@ export class AssessmentRuntimeAuthority {
         if (
           input.toState === AGENT_EXECUTION_STATES.FAILED ||
           input.toState === AGENT_EXECUTION_STATES.INTERRUPTED ||
-          input.toState === AGENT_EXECUTION_STATES.CANCELLED
+          input.toState === AGENT_EXECUTION_STATES.CANCELLED ||
+          // Park the active audit with its checkpoint. A completed audit is already durable.
+          (paymentPause && current.status === RULE_AUDIT_STATUSES.RUNNING)
         ) {
           await tx.assessmentRuleAuditRequest.update({
             where: { requestId: run.auditRequestId },
@@ -1040,7 +1048,8 @@ export class AssessmentRuntimeAuthority {
               status:
                 input.toState === AGENT_EXECUTION_STATES.FAILED
                   ? RULE_AUDIT_STATUSES.FAILED
-                  : input.toState === AGENT_EXECUTION_STATES.INTERRUPTED
+                  : input.toState === AGENT_EXECUTION_STATES.INTERRUPTED ||
+                      paymentPause
                     ? RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER
                     : RULE_AUDIT_STATUSES.CANCELLED,
             },
@@ -1088,11 +1097,6 @@ export class AssessmentRuntimeAuthority {
         (startCaseRevision !== null && endCaseRevision > startCaseRevision) ||
         domainEventsCount > 0;
 
-      // Payment pauses stop a run while its assessment remains ACTIVE.
-      // Store the reason on the checkpoint turn; lifecycle blockers require BLOCKED.
-      const paymentPause =
-        input.toState === AGENT_EXECUTION_STATES.PAUSED &&
-        input.reason === ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED;
       await tx.assessmentRuntimeTurn.update({
         where: { id: run.executionId },
         data: {

@@ -25,6 +25,12 @@ Theo cùng một trình tự giới hạn cho mỗi rule. Sau compaction, không
 
 **Negative controls khi sửa kết luận:** (a) repo có hàm "approve" nhưng đường thực thi không gọi, (b) README nói production-ready nhưng chưa xác minh deployment, (c) tìm kiếm zero hit trong view bị truncated, (d) người trả lời chỉ xác minh chính họ chứ không phải operator mục tiêu, (e) decision cũ đã accepted nhưng nguồn đã thay đổi. Không tình huống nào tự chứng minh applicability/compliance. Nếu tool trả lỗi, giữ trạng thái chưa được xác minh, làm theo requiredAction rồi nạp lại context; không bịa kết quả hay retry vô hạn với input cũ.
 
+
+
+**Trước lần gọi submit_rule_decision đầu tiên, kể cả khi tiếp tục từ checkpoint**
+
+- Đối chiếu phạm vi của khiếm khuyết quan sát được với tiêu chí đã ghim. Logger chỉ ghi stdout cho biết cách logger đó phát log. Bước CI bị tắt cho biết workflow đó không chạy bước ấy. Nếu cơ chế thu log bên ngoài hoặc luồng kiểm thử và lưu kết quả khác có thể đáp ứng tiêu chí và chưa xác minh được việc sử dụng, chọn `NOT_DETERMINED` và nêu đúng dữ kiện còn thiếu. Bản ghi tìm kiếm xác lập phạm vi điều tra. Chỉ chọn `NOT_MET` khi quan sát đã được chấp nhận xác lập thiếu hụt quyết định trong phạm vi đã ghim sau khi đối chiếu các cơ chế thay thế trọng yếu.
+- Lập đủ payload trước khi gọi tool. Với `NOT_DETERMINED`, điền gap có kiểu (`kind`, `missing_information`, `attempts`) và dẫn bản ghi phạm vi tìm kiếm đã được chấp nhận trong references của tiêu chí. Suy compliance từ toàn bộ tiêu chí. Nếu có tiêu chí `NOT_MET`, nộp `NON_COMPLIANT` kèm bằng chứng vi phạm đã được chấp nhận và điền cả `risk_basis.impact` lẫn `risk_basis.exposure` trong cùng lần gọi. Mỗi chiều có `level`, `rationale`, `fact_ids` và `evidence_ids` dựa trên nguồn đã dẫn và được chấp nhận. Chép đúng ID vào references cấp quyết định và cấp tiêu chí tương ứng.
 ## Phân biệt giai đoạn trách nhiệm và phạm vi quy tắc
 
 API quyết định **những rule được phép đánh giá**; rule không được chọn không đồng nghĩa nghĩa vụ pháp luật đã bị bãi bỏ hoặc không áp dụng. Phạm vi nghiệp vụ chuẩn của LCSP là hoạt động phát triển phần mềm và AI, không phải môi trường development và không phải ngoại lệ luật. Tôn trọng mọi Rule Set lịch sử bất biến đã được server pin; không tự diễn giải lại hoặc bỏ rule lịch sử đã được chọn. Không tự thêm rule vận hành ngoài request vì repository có chức năng tương tự; cũng không coi việc thiếu rule trong catalog là bằng chứng đã đáp ứng hoặc luật không tồn tại.
