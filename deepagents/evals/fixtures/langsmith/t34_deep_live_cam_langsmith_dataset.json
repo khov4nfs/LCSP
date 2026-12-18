@@ -1,6 +1,6 @@
 {
   "datasetName": "lcsp-t34-deep-live-cam-legal-v3-p1",
-  "description": "LCSP compliance, traceability, retrieval recall/precision, question/conclusion focus, and hallucination dataset for hacksider/Deep-Live-Cam@a9242751 (legal-library.v3.p1).",
+  "description": "LCSP compliance, traceability, retrieval recall/precision, question/conclusion focus, and hallucination dataset for hacksider/Deep-Live-Cam@a9242751 (legal-library.v3.p1). Historical comparison cases: T34-11 @b8ecb070.",
   "schemaVersion": "LCSP_LANGSMITH_DATASET_V2",
   "examples": [
     {
@@ -1932,7 +1932,7 @@
         "repo_pin": {
           "repo_id": "hacksider/Deep-Live-Cam",
           "snapshot_kind": "GIT_COMMIT",
-          "commit_sha": "a92427518a8bf89fee2432a9fccd0a61fb4c2654",
+          "commit_sha": "b8ecb07079e4659ba186cd1a1b47b483b2081b94",
           "fixture_dir": "evals/tasks/t34-deep-live-cam",
           "untrusted_code_execution_allowed": false
         },
@@ -2134,7 +2134,7 @@
               "decision_category": "APPLICABILITY"
             }
           ],
-          "notes": "Grounded in hacksider/Deep-Live-Cam@a9242751 and production rule set legal-library.v3.p1. Workbook origin: T34_Deep-Live-Cam."
+          "notes": "Historical trace comparison pins hacksider/Deep-Live-Cam@b8ecb070. The reference rubric was authored at a9242751 using rule set legal-library.v3.p1 and was carried forward without revalidation. Workbook origin: T34_Deep-Live-Cam."
         },
         "retrieval_context_checks": {
           "expected_relevant_files": [
@@ -2240,7 +2240,7 @@
             "zero_fabricated_paths_required": true,
             "zero_fabricated_legal_locators_required": true,
             "contradiction_tolerance": 0,
-            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit a9242751, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
+            "instructions": "Decompose agent rationale and verdict explanation into atomic claims. Each claim must be strictly supported by verified REPOSITORY_SOURCE excerpts at commit b8ecb070, pinned LEGAL_PROVISION text, or accepted_facts/HITL answers. Penalize over-claiming beyond observed evidence or citing absent files/clauses."
           }
         },
         "workbook_r02_reference": {
