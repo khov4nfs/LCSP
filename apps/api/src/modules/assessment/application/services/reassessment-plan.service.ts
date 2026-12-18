@@ -197,6 +197,7 @@ export class ReassessmentPlanService {
             ownerId: input.ownerId,
             baseAssessmentId: base.id,
             correlationId: input.correlationId,
+            assessmentRepositoryCount: base.pins.length,
             repositories: codeImpactRequests(base.pins, repositories),
           })
         : null;

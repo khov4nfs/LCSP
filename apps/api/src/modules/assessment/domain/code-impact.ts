@@ -69,7 +69,13 @@ export interface CodeImpactRepositoryInput {
 }
 
 export interface CodeImpactInput {
+  /** The changed repositories of the assessment. */
   repositories: CodeImpactRepositoryInput[];
+  /**
+   * Number of repositories of the whole assessment, changed or not. More than one disables graph narrowing (R9): the
+   * graph worker cannot see calls across repositories. Absent means the listed repositories are all of them.
+   */
+  assessmentRepositoryCount?: number;
   /** By assessmentRuleId, only rules that have a base decision. */
   manifests: Map<string, DecisionTechnicalManifest>;
   selectedRuleIds: string[];
@@ -703,8 +709,10 @@ function capabilitySignals(
  *   repository impacts every rule while no graph scopes it).
  * - Each selected rule gets exactly one verdict; see classifyRule for the ordered decision table.
  * - Verdicts are sorted by rule id and repositories keep the input order, so equal inputs give equal output.
+ * - A dependency graph narrows verdicts only in a single-repository assessment; with more repositories every graph is
+ *   ignored (R9), so a behavioural change keeps impacting every rule (CODE_IMPACT_UNSCOPED).
  * Execution flow:
- * 1. Collect every touched file of every repository.
+ * 1. Drop the graphs the graph worker cannot vouch for, then collect every touched file of every repository.
  * 2. Classify each selected rule against its manifest.
  * 3. Summarise each repository and collect advisory capability signals.
  * Failure cases:
@@ -713,20 +721,47 @@ function capabilitySignals(
  * - Pure function: no persistence or external actions.
  */
 export function analyzeCodeImpact(input: CodeImpactInput): CodeImpactAnalysis {
-  const files = input.repositories.flatMap(touchedFiles);
+  const repositories = usableGraphRepositories(input);
+  const files = repositories.flatMap(touchedFiles);
   const ruleIds = [...new Set(input.selectedRuleIds)].sort(compareText);
   return {
     verdicts: ruleIds.map((ruleId) =>
-      classifyRule(
-        ruleId,
-        input.manifests.get(ruleId),
-        input.repositories,
-        files,
-      ),
+      classifyRule(ruleId, input.manifests.get(ruleId), repositories, files),
     ),
-    repositories: input.repositories.map(repositoryBlock),
-    newCapabilitySignals: capabilitySignals(input.repositories),
+    repositories: repositories.map(repositoryBlock),
+    newCapabilitySignals: capabilitySignals(repositories),
   };
+}
+
+/**
+ * Business purpose: Keep a dependency graph from narrowing a verdict when it cannot see the whole assessment, so a rule
+ * is never carried over only because the graph of one repository misses code of another repository that depends on it
+ * (Ruling R9).
+ * Business rules:
+ * - The graph worker analyses one repository per command and cannot follow call edges across repositories, so graphs are
+ *   used only when the assessment has exactly one repository.
+ * - The assessment's repository count includes unchanged repositories; the input list only holds changed ones, so the
+ *   larger of the declared count and the listed repositories decides, and a missing count never hides a second
+ *   repository that is listed.
+ * - Ignored graphs are reported as NOT_REQUESTED, so the plan never pins a graph digest that did not decide anything.
+ * Execution flow:
+ * 1. Compare the assessment repository count with one.
+ * 2. Return the repositories unchanged for a single-repository assessment, otherwise the same repositories without graphs.
+ * Failure cases:
+ * - None: ignoring a graph only makes the Stage A policy (every rule IMPACTED) apply to behavioural changes.
+ * Side effects:
+ * - Pure function.
+ */
+function usableGraphRepositories(
+  input: CodeImpactInput,
+): readonly CodeImpactRepositoryInput[] {
+  const repositoryCount = Math.max(
+    input.assessmentRepositoryCount ?? 0,
+    input.repositories.length,
+  );
+  return repositoryCount > 1
+    ? input.repositories.map((repository) => ({ ...repository, graph: null }))
+    : input.repositories;
 }
 
 /**

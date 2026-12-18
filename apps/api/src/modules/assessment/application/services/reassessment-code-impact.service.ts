@@ -67,6 +67,8 @@ export interface CodeImpactRepositoryRequest {
 /** Provider-side result of a plan's code analysis, gathered outside any database transaction. */
 export interface CollectedCodeChanges {
   repositories: CodeImpactRepositoryInput[];
+  /** Repositories of the whole base assessment, changed or not; more than one disables graph narrowing (R9). */
+  assessmentRepositoryCount: number;
 }
 
 export interface CodeImpactResult {
@@ -268,12 +270,15 @@ function decidedWithoutContent(
  * Business purpose: Ask the graph worker only for the repositories whose analysis can change a verdict, so no worker
  * run (and no customer source download) is spent on changes that already impact every rule.
  * Business rules:
+ * - Nothing is requested in an assessment with more than one repository: the graph worker analyses one repository per
+ *   command and cannot see calls across repositories, so its result could never narrow a verdict (R9).
  * - Nothing is requested when any repository's change set is incomplete (every rule is UNKNOWN) or when an
  *   infrastructure, configuration or dependency change anywhere impacts every rule (D3 steps 1 and 2).
  * - Otherwise a repository is a candidate when its change set is complete and it changed a behavioural (SOURCE) or not
  *   yet provable (UNKNOWN) file; docs/tests/assets, cosmetic and identical-rename changes need no graph.
  * Execution flow:
- * 1. Reject the whole plan for incomplete or broad changes, then keep the behavioural repositories.
+ * 1. Reject the whole plan for a multi-repository assessment, incomplete or broad changes, then keep the behavioural
+ *    repositories.
  * Failure cases:
  * - None: an empty list means no graph is requested.
  * Side effects:
@@ -284,7 +289,8 @@ function graphCandidates<
     changeSet: RepositoryChangeSet;
     files: ReadonlyArray<{ preliminary: ClassifiedFile }>;
   },
->(repositories: readonly T[]): T[] {
+>(repositories: readonly T[], assessmentRepositoryCount: number): T[] {
+  if (assessmentRepositoryCount > 1) return [];
   if (
     repositories.some(
       (repository) =>
@@ -442,7 +448,8 @@ export class ReassessmentCodeImpactService {
    *   files stay UNKNOWN.
    * - No text is read for cosmetic proofs when other changes already decide every rule.
    * - A dependency graph is asked for only where it can narrow a verdict: a repository with a complete change set and
-   *   a behavioural (or not yet provable) file, and only when no repository is incomplete and no infrastructure,
+   *   a behavioural (or not yet provable) file, only when the assessment has a single repository (the graph worker
+   *   cannot see calls across repositories, R9), and only when no repository is incomplete and no infrastructure,
    *   configuration or dependency change already impacts every rule. A graph that is still PENDING keeps the
    *   conservative policy for this preview; the request is enqueued so a later preview gets the narrowed plan.
    * Execution flow:
@@ -463,8 +470,14 @@ export class ReassessmentCodeImpactService {
     /** The base assessment being reassessed; graph requests are attributed to it. */
     baseAssessmentId: string;
     correlationId: string;
+    /** Repositories of the whole base assessment, changed or not (the request list holds only the changed ones). */
+    assessmentRepositoryCount: number;
     repositories: readonly CodeImpactRepositoryRequest[];
   }): Promise<CollectedCodeChanges> {
+    const assessmentRepositoryCount = Math.max(
+      input.assessmentRepositoryCount,
+      input.repositories.length,
+    );
     const detected: Array<Omit<DetectedRepository, "graph">> = [];
     for (const request of input.repositories) {
       const changeSet = await this.detect(input, request);
@@ -481,15 +494,17 @@ export class ReassessmentCodeImpactService {
       ownerId: input.ownerId,
       assessmentId: input.baseAssessmentId,
       correlationId: input.correlationId,
-      repositories: graphCandidates(detected).map(({ request, changeSet }) => ({
-        repositoryKey: changeSet.repositoryKey,
-        baseCommit: changeSet.baseCommit,
-        targetCommit: changeSet.targetCommit,
-        changeSet,
-        connectionId: request.connectionId,
-        repositoryFullName: request.repositoryFullName,
-        sourcePathPrefix: request.sourcePathPrefix,
-      })),
+      repositories: graphCandidates(detected, assessmentRepositoryCount).map(
+        ({ request, changeSet }) => ({
+          repositoryKey: changeSet.repositoryKey,
+          baseCommit: changeSet.baseCommit,
+          targetCommit: changeSet.targetCommit,
+          changeSet,
+          connectionId: request.connectionId,
+          repositoryFullName: request.repositoryFullName,
+          sourcePathPrefix: request.sourcePathPrefix,
+        }),
+      ),
     });
     const repositories: DetectedRepository[] = detected.map((entry) => ({
       ...entry,
@@ -533,7 +548,7 @@ export class ReassessmentCodeImpactService {
       );
       result.push(this.finish(repository, requests, contents));
     }
-    return { repositories: result };
+    return { repositories: result, assessmentRepositoryCount };
   }
 
   /**
@@ -584,6 +599,7 @@ export class ReassessmentCodeImpactService {
     );
     const analysis = analyzeCodeImpact({
       repositories: input.collected.repositories,
+      assessmentRepositoryCount: input.collected.assessmentRepositoryCount,
       manifests,
       selectedRuleIds: [...input.ruleIds],
     });

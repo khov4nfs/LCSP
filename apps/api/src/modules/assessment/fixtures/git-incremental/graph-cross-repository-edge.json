@@ -1,7 +1,7 @@
 {
   "id": "graph-cross-repository-edge",
   "row": "Graph: cross-repository call edge",
-  "description": "The worker repository changes a job that calls the consent service of the app repository. The graph of the multi-repository workspace reaches the app file, so the consent rule is impacted even though the app repository stays on its commit; the retention rule is not reachable and is reused.",
+  "description": "The worker repository changes a job that calls the consent service of the app repository. The production graph worker analyses one repository per command and cannot see cross-repository edges (R9), so the assessment has two repositories and every graph is ignored: both rules are impacted without narrowing (CODE_IMPACT_UNSCOPED), including the retention rule that a graph could have proven unreached.",
   "repositories": [
     {
       "key": "app",
@@ -152,7 +152,7 @@
       "R-CONSENT": {
         "verdict": "IMPACTED",
         "reasons": [
-          "CODE_GRAPH_AFFECTED"
+          "CODE_IMPACT_UNSCOPED"
         ],
         "action": "REINVESTIGATE",
         "rebindRequired": false,
@@ -160,17 +160,19 @@
         "truthImpacted": true
       },
       "R-RETENTION": {
-        "verdict": "CLEAN",
-        "reasons": [],
-        "action": "REVALIDATE",
+        "verdict": "IMPACTED",
+        "reasons": [
+          "CODE_IMPACT_UNSCOPED"
+        ],
+        "action": "REINVESTIGATE",
         "rebindRequired": false,
-        "reuse": true,
-        "truthImpacted": false,
-        "rebinding": []
+        "reuse": false,
+        "truthImpacted": false
       }
     },
     "mustNotReuse": [
       "R-CONSENT"
     ]
-  }
+  },
+  "notes": "Multi-repository assessments get no graph narrowing (Ruling R9, D3/V17). The hand-written graph is kept to prove it is ignored; the retention rule is flagged although the change cannot alter it (conservative fallback)."
 }

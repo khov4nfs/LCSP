@@ -580,6 +580,8 @@ export function evaluateCase(
   );
   const analysis = analyzeCodeImpact({
     repositories: inputs,
+    // Every repository of the assessment counts, changed or not: a graph cannot see across them (R9).
+    assessmentRepositoryCount: gold.repositories.length,
     manifests,
     selectedRuleIds: gold.decisions.map(({ ruleId }) => ruleId),
   });

@@ -495,6 +495,92 @@ describe("analyzeCodeImpact (D3, Stage A)", () => {
     });
   });
 
+  describe("graph narrowing in multi-repository assessments (R9)", () => {
+    const resolvedBackend: GraphImpactResult = {
+      status: GRAPH_IMPACT_STATUSES.RESOLVED,
+      affectedFiles: [{ repositoryKey: "backend", path: "src/orders/api.ts" }],
+      unresolvedFiles: [],
+      digest: "sha256:graph",
+    };
+    // Rule C cites code of a second repository that the backend graph cannot see.
+    const ruleC = manifest("C", {
+      evidence: [["frontend", "src/checkout.ts"]],
+    });
+    const options = {
+      manifests: new Map([
+        ["A", ruleA],
+        ["C", ruleC],
+      ]),
+      ruleIds: ["A", "C"],
+    };
+
+    it("ignores a RESOLVED graph of one changed repository when the assessment has two repositories", () => {
+      const result = analyzeCodeImpact({
+        repositories: [
+          repository([["src/orders/total.ts", C.SOURCE]], {
+            graph: resolvedBackend,
+          }),
+        ],
+        assessmentRepositoryCount: 2,
+        manifests: options.manifests,
+        selectedRuleIds: options.ruleIds,
+      });
+      expect(verdictsOf(result)).toEqual({
+        A: [V.IMPACTED, [R.CODE_IMPACT_UNSCOPED]],
+        C: [V.IMPACTED, [R.CODE_IMPACT_UNSCOPED]],
+      });
+      expect(result.repositories[0]).toMatchObject({
+        graphImpactStatus: GRAPH_IMPACT_STATUSES.NOT_REQUESTED,
+        graphImpactDigest: null,
+      });
+    });
+
+    it("ignores the graphs when two changed repositories are analysed", () => {
+      const result = analyze([
+        repository([["src/orders/total.ts", C.SOURCE]], {
+          graph: resolvedBackend,
+        }),
+        repository([["docs/a.md", C.NON_EXECUTABLE]], {
+          repositoryKey: "frontend",
+        }),
+      ]);
+      expect(verdictsOf(result)).toEqual({
+        A: [V.IMPACTED, [R.CODE_IMPACT_UNSCOPED]],
+        B: [V.IMPACTED, [R.CODE_IMPACT_UNSCOPED]],
+      });
+    });
+
+    it("keeps narrowing for a single-repository assessment", () => {
+      const result = analyzeCodeImpact({
+        repositories: [
+          repository([["src/orders/total.ts", C.SOURCE]], {
+            graph: resolvedBackend,
+          }),
+        ],
+        assessmentRepositoryCount: 1,
+        manifests: options.manifests,
+        selectedRuleIds: options.ruleIds,
+      });
+      expect(verdictsOf(result)).toEqual({
+        A: [V.CLEAN, []],
+        C: [V.CLEAN, []],
+      });
+    });
+
+    it("does not touch non-behavioural changes of a multi-repository assessment", () => {
+      const result = analyzeCodeImpact({
+        repositories: [repository([["docs/changelog.md", C.NON_EXECUTABLE]])],
+        assessmentRepositoryCount: 2,
+        manifests: options.manifests,
+        selectedRuleIds: options.ruleIds,
+      });
+      expect(verdictsOf(result)).toEqual({
+        A: [V.CLEAN, []],
+        C: [V.CLEAN, []],
+      });
+    });
+  });
+
   it("makes a rule without a manifest, or with an incomplete one, UNKNOWN", () => {
     const result = analyze(
       [repository([["docs/changelog.md", C.NON_EXECUTABLE]])],

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  CODE_IMPACT_REASONS,
   CODE_REUSE_MODES,
   CODE_RULE_VERDICTS,
   DECISION_REUSE_FAILURE_CODES,
@@ -50,6 +51,7 @@ const GRAPH_ROWS = [
   "Graph: unsupported language",
   "Graph: unresolved files in a resolved result",
   "Graph: coverage at the repository root",
+  "Graph: multi-repository graph is ignored",
 ];
 
 interface CorpusMetrics {
@@ -158,6 +160,24 @@ describe("git incremental gold corpus (Stage A, ENFORCED)", () => {
         ({ reuse }) => reuse,
       ),
     ).toBe(true);
+    // A multi-repository assessment gets no graph narrowing (R9): a RESOLVED graph of one repository that misses the
+    // evidence of another repository must not carry that rule over, and no other rule either.
+    for (const id of [
+      "graph-multi-repository-graph-miss",
+      "graph-cross-repository-edge",
+    ]) {
+      expect(
+        Object.values(outcomes[id].perRule).map(
+          ({ verdict, reasons, reuse }) => [verdict, reasons, reuse],
+        ),
+      ).toEqual(
+        Object.values(outcomes[id].perRule).map(() => [
+          CODE_RULE_VERDICTS.IMPACTED,
+          [CODE_IMPACT_REASONS.CODE_IMPACT_UNSCOPED],
+          false,
+        ]),
+      );
+    }
     // Unresolved analyses (dynamic dispatch, unsupported language) send every rule to Root.
     for (const id of ["graph-dynamic-dispatch", "graph-unsupported-language"]) {
       expect(

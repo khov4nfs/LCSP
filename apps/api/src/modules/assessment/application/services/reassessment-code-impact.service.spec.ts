@@ -140,11 +140,12 @@ function harness(
     expander,
     config as never,
   );
-  const collect = () =>
+  const collect = (assessmentRepositoryCount = 1) =>
     service.collect({
       ownerId: OWNER,
       baseAssessmentId: "base-1",
       correlationId: "cid",
+      assessmentRepositoryCount,
       repositories: [request],
     });
   const classes = async () => {
@@ -393,6 +394,22 @@ describe("ReassessmentCodeImpactService.collect", () => {
       const h = harness({ changeSet: set });
       await h.collect();
       expect(requested(h)?.repositories).toEqual([]);
+    });
+
+    it("asks for no graph in a multi-repository assessment, whatever the change (R9)", async () => {
+      const h = harness({
+        expander: fixedGraph(resolved),
+        changeSet: changeSet({ modifiedFiles: ["src/a.ts", "app.py"] }),
+        files: {
+          [`${OLD}:src/a.ts`]: "const a = 1;\n",
+          [`${NEW}:src/a.ts`]: "const a  =  1;\n",
+        },
+      });
+      const [repository] = (await h.collect(2)).repositories;
+      expect(requested(h)?.repositories).toEqual([]);
+      expect(repository?.graph).toBeNull();
+      // No graph can scope the source change, so no cosmetic proof is read either.
+      expect(h.readTextFile).not.toHaveBeenCalled();
     });
 
     it("keeps a PENDING graph conservative: no cosmetic reads while a source change is unscoped", async () => {

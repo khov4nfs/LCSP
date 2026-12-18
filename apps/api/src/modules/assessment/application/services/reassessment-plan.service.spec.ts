@@ -228,6 +228,7 @@ function harness(options: Options = {}) {
         graph: null,
       },
     ],
+    assessmentRepositoryCount: 1,
   };
   const reuseMode = jest.fn(() => options.reuseMode ?? CODE_REUSE_MODES.SHADOW);
   const collect = jest.fn((..._args: unknown[]) => {
@@ -860,6 +861,8 @@ describe("ReassessmentPlanService.preview code impact", () => {
       // Graph requests are attributed to the base assessment being reassessed.
       baseAssessmentId: BASE_ID,
       correlationId: "cid",
+      // Every repository of the base assessment counts for the graph policy, not only the changed ones (R9).
+      assessmentRepositoryCount: 1,
       repositories: [
         {
           repositoryKey: "backend",

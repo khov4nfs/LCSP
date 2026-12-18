@@ -190,6 +190,7 @@ describe("code impact verdicts narrowed by the graph (preview)", () => {
       ownerId: OWNER,
       baseAssessmentId: CODE_IMPACT_SOURCE.assessmentId,
       correlationId: "corr-p",
+      assessmentRepositoryCount: 1,
       repositories: [
         {
           repositoryKey: "repo-1",

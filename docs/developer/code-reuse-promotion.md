@@ -50,7 +50,8 @@ the gate.
 The TypeScript graph cases carry a hand-written graph result per case (the scenarios: a bypass added in an uncited route
 whose callee is the cited middleware, an unrelated module, a changed caller, a changed callee, a call path present only
 in the new graph, a dependency present only in the old graph, dynamic dispatch, a cross-repository edge, an unsupported
-language, and coverage recorded at the repository root). The Python cases are the same scenarios as real graph pairs.
+language, coverage recorded at the repository root, and a RESOLVED graph of one repository in a multi-repository
+assessment that is ignored). The Python cases are the same scenarios as real graph pairs.
 The two corpora are authored separately, so the Python result is not fed into the TypeScript cases.
 
 ## Reading `GET admin/reassessments/shadow-metrics`
@@ -99,10 +100,16 @@ than production will behave.
 - **Documents are not re-bindable.** A decision that cited a repository document is not carried across a code change
   (`EVIDENCE_REBIND_FAILED`), even when the document is untouched.
 - **Compare is capped at 300 files.** A change list that reaches the cap makes every rule `UNKNOWN`, whatever the files.
-- **The graph analysis is per repository.** The worker hydrates and extracts one repository per analysis, and the
-  changed-file command carries no repository key, so a call edge from a changed repository into another repository is not
-  visible in production. The pure analysis supports a multi-repository graph (and the corpus tests it), but the worker
-  does not build one. For assessments with several repositories treat the shadow figures as the evidence.
+- **Multi-repository assessments get no graph narrowing.** The graph worker hydrates and extracts one repository per
+  analysis, and the changed-file command carries no repository key, so a call edge from a changed repository into another
+  repository is not visible in production. Without a guard, a RESOLVED graph of repository A could clear a rule whose
+  evidence sits in repository B that calls the changed code of A. Therefore, when the base assessment has more than one
+  repository (changed or not), `analyzeCodeImpact` ignores every graph: a behavioural change in any repository impacts
+  every rule (`CODE_IMPACT_UNSCOPED`), the plan reports the graph status as `NOT_REQUESTED`, and no graph request is
+  enqueued. Single-repository assessments keep the narrowing. The pure analysis and the Python corpus still support a
+  multi-repository graph, but production never uses one until the worker builds a cross-repository graph; the TypeScript
+  cases `graph-cross-repository-edge` and `graph-multi-repository-graph-miss` pin the policy. Expect a high
+  `conservativeFallbackRate` for multi-repository customers and treat the shadow figures as the evidence there.
 - **Unsupported languages are unresolved.** A changed file whose extension is not a covered source language (for example
   COBOL, SQL, shell, templates) cannot be followed and makes the analysis `UNRESOLVED` (every rule `UNKNOWN`); only
   documentation and image suffixes are ignored. Before this was added the analysis reported such a file as resolved
