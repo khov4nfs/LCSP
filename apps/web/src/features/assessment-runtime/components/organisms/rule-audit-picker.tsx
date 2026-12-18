@@ -332,7 +332,7 @@ export function RuleAuditPicker({
 
   /**
    * Business purpose: Freeze a selected or full scope with one stable retry identity.
-   * Business rules: The client sends exact current pins and selected versions; the server validates all membership.
+   * Business rules: The client sends exact current pins and selected versions; the server validates all membership. The customer can request fresh investigation for one selected rule.
    * Execution flow:
    * 1. Build payload from the complete catalog and preserve an idempotency key for identical retries.
    * 2. Submit, then clear the form only after server acceptance.
@@ -342,9 +342,11 @@ export function RuleAuditPicker({
   async function start(
     scopeMode: (typeof RULE_AUDIT_SCOPE_MODES)[keyof typeof RULE_AUDIT_SCOPE_MODES],
     ids: string[],
+    forceFresh = false,
   ) {
     // Native form submission must honor the same admission gate as the visible button.
-    if (!canStart || submit.isPending) return;
+    if (!canStart || submit.isPending || (forceFresh && ids.length !== 1))
+      return;
     const balanceCheck = await verifySpendableBalanceBeforeSubmit();
     if (!balanceCheck.allowed) return;
     const chosen = data!.rules
@@ -364,6 +366,8 @@ export function RuleAuditPicker({
         ? { repositorySetDigest: data!.repositorySetDigest }
         : {}),
       scopeMode,
+      // Include fresh intent in the existing idempotency payload.
+      ...(forceFresh ? { forceFresh: true as const } : {}),
       rules: scopeMode === RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET ? [] : chosen,
     };
     const digest = JSON.stringify(body);
@@ -599,17 +603,38 @@ export function RuleAuditPicker({
                 </Button>
               ) : null
             ) : (
-              <Button
-                type="submit"
-                form={formId}
-                disabled={
-                  !canStart || selectedIds.length === 0 || submit.isPending
-                }
-              >
-                {resolveAppMessage(
-                  "pages.assessmentWorkspace.selectedAudit.runSelected",
-                )}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {/* Fresh investigation is a separate action for exactly one selected rule. */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={
+                    !canStart || selectedIds.length !== 1 || submit.isPending
+                  }
+                  onClick={form.handleSubmit(({ selectedRuleIds }) =>
+                    start(
+                      RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
+                      selectedRuleIds,
+                      true,
+                    ),
+                  )}
+                >
+                  {resolveAppMessage(
+                    "pages.assessmentWorkspace.selectedAudit.runFresh",
+                  )}
+                </Button>
+                <Button
+                  type="submit"
+                  form={formId}
+                  disabled={
+                    !canStart || selectedIds.length === 0 || submit.isPending
+                  }
+                >
+                  {resolveAppMessage(
+                    "pages.assessmentWorkspace.selectedAudit.runSelected",
+                  )}
+                </Button>
+              </div>
             )
           }
         />

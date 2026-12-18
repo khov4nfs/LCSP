@@ -126,6 +126,9 @@ function submitFixture(manifests?: LegalDependencyManifestService) {
       update: jest.fn<() => Promise<unknown>>().mockResolvedValue({}),
     },
     assessmentDecisionCoverage: {
+      updateMany: jest
+        .fn<(input: unknown) => Promise<unknown>>()
+        .mockResolvedValue({ count: 1 }),
       findMany: jest.fn<() => Promise<unknown>>().mockResolvedValue([]),
       createMany: coverageCreated,
     },
@@ -773,68 +776,101 @@ it.each([false, true])(
   },
 );
 
-it("versions a later Rule 9 request and reuses an unchanged accepted Rule 3 decision", async () => {
-  const f = submitFixture();
-  f.tx.assessment.findUnique.mockResolvedValue({
-    id: ASSESSMENT,
-    ownerId: OWNER,
-    lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
-    domainCase: {
-      assessmentId: ASSESSMENT,
-      auditMode: ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED,
-      auditRequestRevision: 1,
-      caseRevision: 0,
-      ruleSetVersionId: RULE_SET,
-      repositorySnapshotId: SNAPSHOT,
-      repositoryCommit: COMMIT,
-    },
-  });
-  f.tx.assessmentRuleAuditRequest.findFirst.mockResolvedValue({
-    status: RULE_AUDIT_STATUSES.COMPLETED,
-  });
-  f.tx.assessmentDecisionCoverage.findMany.mockResolvedValue([
-    {
-      assessmentRuleId: "Rule-3",
-      assessmentRuleVersion: "v1",
-      resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
-      currentDecision: {
-        decisionId: DECISION,
-        state: ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED,
+it.each([false, true])(
+  "versions a later rule request with forceFresh=%s",
+  async (forceFresh) => {
+    const f = submitFixture();
+    f.tx.assessment.findUnique.mockResolvedValue({
+      id: ASSESSMENT,
+      ownerId: OWNER,
+      lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
+      domainCase: {
+        assessmentId: ASSESSMENT,
+        auditMode: ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED,
+        auditRequestRevision: 1,
         caseRevision: 0,
-        repositoryCommit: COMMIT,
         ruleSetVersionId: RULE_SET,
+        repositorySnapshotId: SNAPSHOT,
+        repositoryCommit: COMMIT,
       },
-    },
-  ]);
-  const body = {
-    ...submission(["Rule-3", "Rule-9"]),
-    expectedAuditRevision: 1,
-  };
+    });
+    f.tx.assessmentRuleAuditRequest.findFirst.mockResolvedValue({
+      status: RULE_AUDIT_STATUSES.COMPLETED,
+    });
+    f.tx.assessmentDecisionCoverage.findMany.mockResolvedValue([
+      {
+        assessmentRuleId: "Rule-3",
+        assessmentRuleVersion: "v1",
+        resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
+        currentDecision: {
+          decisionId: DECISION,
+          state: ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED,
+          caseRevision: 0,
+          repositoryCommit: COMMIT,
+          ruleSetVersionId: RULE_SET,
+        },
+      },
+    ]);
+    const body = {
+      ...submission(forceFresh ? ["Rule-3"] : ["Rule-3", "Rule-9"]),
+      expectedAuditRevision: 1,
+      ...(forceFresh ? { forceFresh: true } : {}),
+    };
 
-  await f.service.submit(ASSESSMENT, OWNER, randomUUID(), body);
+    await f.service.submit(ASSESSMENT, OWNER, randomUUID(), body);
 
-  const created = f.created.mock.calls[0][0] as {
-    data: {
-      requestRevision: number;
-      rules: {
-        create: Array<{
-          assessmentRuleId: string;
-          reusedDecisionId: string | null;
-        }>;
+    const created = f.created.mock.calls[0][0] as {
+      data: {
+        requestRevision: number;
+        rules: {
+          create: Array<{
+            assessmentRuleId: string;
+            reusedDecisionId: string | null;
+          }>;
+        };
       };
     };
-  };
-  expect(created.data.requestRevision).toBe(2);
-  expect(
-    created.data.rules.create.map((rule) => [
-      rule.assessmentRuleId,
-      rule.reusedDecisionId,
-    ]),
-  ).toEqual([
-    ["Rule-3", DECISION],
-    ["Rule-9", null],
-  ]);
-  expect(f.enqueued).toHaveBeenCalledTimes(1);
+    expect(created.data.requestRevision).toBe(2);
+    expect(
+      created.data.rules.create.map((rule) => [
+        rule.assessmentRuleId,
+        rule.reusedDecisionId,
+      ]),
+    ).toEqual(
+      forceFresh
+        ? [["Rule-3", null]]
+        : [
+            ["Rule-3", DECISION],
+            ["Rule-9", null],
+          ],
+    );
+    if (forceFresh) {
+      expect(f.tx.assessmentDecisionCoverage.updateMany).toHaveBeenCalledWith({
+        where: {
+          assessmentId: ASSESSMENT,
+          assessmentRuleId: "Rule-3",
+          resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
+        },
+        data: { resolutionState: DECISION_RESOLUTION_STATES.PENDING },
+      });
+    }
+    expect(f.enqueued).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each([
+  submission(["Rule-3", "Rule-9"]),
+  { ...submission([]), scopeMode: RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET },
+])("rejects fresh intent outside a single selected rule", async (body) => {
+  const f = submitFixture();
+  await expect(
+    f.service.submit(ASSESSMENT, OWNER, randomUUID(), {
+      ...body,
+      forceFresh: true,
+    }),
+  ).rejects.toMatchObject({ status: 422 });
+  expect(f.created).not.toHaveBeenCalled();
+  expect(f.enqueued).not.toHaveBeenCalled();
 });
 
 /** A fixture whose assessment already holds revision 1 and whose latest request has `status`. */
