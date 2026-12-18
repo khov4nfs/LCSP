@@ -4233,3 +4233,55 @@ def test_structural_rejection_does_not_tell_root_to_replace_accepted_evidence():
     hint = _failure(error)["hint"]
     assert "derived" in hint
     assert "Replace report-local references" not in hint
+
+
+@pytest.mark.parametrize("logic, material, required", [
+    ("ALL", [0], [0, 1]),
+    ("ANY", [1], [1]),
+    ("ANY", [], []),
+])
+def test_selected_decision_reports_exact_mandatory_condition_anchors(logic, material, required):
+    from assessment_root.tools import _pinned_decision_shape_errors
+
+    # The production proposal included a cited operative scope and omitted
+    # the separately pinned territorial condition.
+    requirement_id = "auditability"
+    authority = {
+        "assessmentRule": {"criteria": [{"criterionId": "development-traceability"}]},
+        "legalRequirements": [{
+            "legalRequirementId": requirement_id,
+            "applicabilityLogic": {"conditionLogic": logic, "materialConditionIndices": material},
+        }],
+        "applicabilityElements": [
+            {"legalRequirementId": requirement_id, "kind": kind, "index": index}
+            for kind, index in [
+                ("OPERATIVE_SCOPE", 0), ("APPLICABILITY_CONDITION", 0), ("APPLICABILITY_CONDITION", 1),
+            ]
+        ],
+    }
+    decision = {
+        "applicability": "APPLICABLE",
+        "criteria": [{"criterionId": "development-traceability", "outcome": "NOT_DETERMINED"}],
+        "applicabilityBasis": [{
+            "legalRequirementId": requirement_id, "kind": "OPERATIVE_SCOPE",
+            "index": 0, "finding": "ESTABLISHED", "references": [{}],
+        }],
+    }
+    from assessment_root.tools import _rule_decision_context
+    context = _rule_decision_context({**authority, "contextRelations": []})
+    assert context["requiredConditionAnchors"] == [
+        (requirement_id, "APPLICABILITY_CONDITION", index) for index in required
+    ]
+    assert context["applicabilityElements"] == authority["applicabilityElements"]
+
+    errors = _pinned_decision_shape_errors(decision, authority)
+    assert errors["requirementsWithoutEstablishedConditions"] == [requirement_id]
+    assert errors.get("missingRequiredConditionAnchors", []) == [
+        (requirement_id, "APPLICABILITY_CONDITION", index) for index in required
+    ]
+    decision["applicabilityBasis"].extend({
+        "legalRequirementId": requirement_id, "kind": "APPLICABILITY_CONDITION",
+        "index": index, "finding": "ESTABLISHED", "references": [{}],
+    } for index in required or [0])
+    assert _pinned_decision_shape_errors(decision, authority) == {}
+    assert decision["criteria"][0]["outcome"] == "NOT_DETERMINED"

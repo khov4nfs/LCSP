@@ -1100,3 +1100,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The patch schema makes aggregate references optional, and the scope guard accepted a typed repository citation as a substitute for recorded query coverage.
 - **Resolution & Invariant**: Project omitted aggregate references from explicit, validated findings. A repository witness label cannot expand span coverage. Retain Root's authored outcomes and the API's evidence validation.
 - **Verification**: Local regressions replay the missing aggregate references and span witness bypass. A scripted benchmark records a bounded query before adverse proposals. Live model behavior requires a deployed trace.
+
+### [2026-12-18] [ASSESSMENT/APPLICABILITY-ANCHORS] Separate scope from pinned conditions
+- **Context / Symptom**: T38-24 read the territorial condition and operative scope, then submitted only the scope row.
+- **Root Cause**: The compact decision binding exposed rule and criterion IDs, while the shape guard reported only a requirement ID for the missing condition.
+- **Resolution & Invariant**: Expose exact applicability basis keys and mandatory condition anchors and use the same pinned logic in local feedback. Applicability findings, citations and criterion outcomes remain authored by Root.
+- **Verification**: Local coverage checks ALL and material ANY anchors and retains a NOT_DETERMINED criterion after applicability is complete. Live first-call behavior remains a deployment check.
