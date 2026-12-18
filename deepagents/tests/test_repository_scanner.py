@@ -812,3 +812,49 @@ def test_ensure_repository_profile_fails_on_invalid_profile_schema() -> None:
     assert "Docker sandbox repository pre-scan produced invalid profile" in str(exc_info.value)
 
 
+def test_source_ai_signals_detect_missing_manifest_imports_rest_endpoints_and_xai_sdk(tmp_path):
+    (tmp_path / "ScriptToImages").mkdir()
+    (tmp_path / "ScriptToImages" / "requirements.txt").write_text("xai-sdk\n", encoding="utf-8")
+
+    (tmp_path / "Chatbot").mkdir()
+    (tmp_path / "Chatbot" / "app.py").write_text(
+        "from langchain_openai import ChatOpenAI\n", encoding="utf-8"
+    )
+
+    (tmp_path / "TheConstruct" / "src" / "utils").mkdir(parents=True)
+    (tmp_path / "TheConstruct" / "src" / "utils" / "aiService.js").write_text(
+        'const url = "https://api.openai.com/v1/chat/completions";\n', encoding="utf-8"
+    )
+
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "detector.onnx").write_bytes(b"fake-onnx")
+
+    (tmp_path / ".env.example").write_text("OPENAI_API_KEY=\n", encoding="utf-8")
+
+    profile = scan_repository_workspace(tmp_path, "repo-ai-signals", "a" * 40)
+    fact_paths = {f["evidence"]["path"] for f in profile["candidateFacts"]}
+
+    assert "ScriptToImages/requirements.txt" in fact_paths
+    assert "Chatbot/app.py" in fact_paths
+    assert "TheConstruct/src/utils/aiService.js" in fact_paths
+    assert "models/detector.onnx" in fact_paths
+    assert ".env.example" in fact_paths
+
+
+def test_non_code_assets_do_not_consume_scanned_file_budget(tmp_path):
+    (tmp_path / "assets").mkdir()
+    for i in range(5):
+        (tmp_path / "assets" / f"icon_{i}.png").write_bytes(b"png")
+        (tmp_path / "assets" / f"style_{i}.css").write_text("body {}", encoding="utf-8")
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "llm.py").write_text("import openai\n", encoding="utf-8")
+
+    profile = scan_repository_workspace(
+        tmp_path, "repo-budget-filter", "b" * 40, max_scanned_files=2
+    )
+    fact_paths = {f["evidence"]["path"] for f in profile["candidateFacts"]}
+    assert "api/llm.py" in fact_paths
+    assert profile["scannedFileCount"] == 1
+    assert not any(g["reason"] == "FILE_COUNT_LIMIT_REACHED" for g in profile["knownGaps"])
+
+
