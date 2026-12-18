@@ -49,7 +49,9 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
 
 SCANNER_VERSION = "LCSP_PRE_SCAN_V1"
-DEFAULT_MAX_SCANNED_FILES = 10_000
+# Default None removes the 10,000-file cutoff so large monorepos (e.g. Dify) are scanned
+# completely; callers may still pass an explicit integer cap when bounded execution is required.
+DEFAULT_MAX_SCANNED_FILES: int | None = None
 DEFAULT_MAX_MANIFEST_SIZE_BYTES = 2 * 1024 * 1024  # 2 MB
 DEFAULT_MAX_PATH_DEPTH = 25
 REPOSITORY_PROFILE_PATH = "/workspace/runtime/repository_profile.json"
@@ -163,6 +165,9 @@ EXCLUDED_DIR_NAMES = frozenset({
     ".turbo",
     ".idea",
     ".vscode",
+    "i18n",
+    "locales",
+    "locale",
 })
 
 LANGUAGE_EXTENSIONS: Mapping[str, str] = {
@@ -274,6 +279,7 @@ NPM_AI_FRAMEWORK_CATALOG: Mapping[str, tuple[str, str]] = {
 
 PYTHON_AI_FRAMEWORK_CATALOG: Mapping[str, tuple[str, str]] = {
     "openai": ("OpenAI SDK", "AI_PROVIDER_SDK"),
+    "xai-sdk": ("xAI SDK", "AI_PROVIDER_SDK"),
     "anthropic": ("Anthropic SDK", "AI_PROVIDER_SDK"),
     "google-generativeai": ("Google Generative AI SDK", "AI_PROVIDER_SDK"),
     "google-genai": ("Google Gen AI SDK", "AI_PROVIDER_SDK"),
@@ -281,17 +287,102 @@ PYTHON_AI_FRAMEWORK_CATALOG: Mapping[str, tuple[str, str]] = {
     "langchain-core": ("LangChain Core", "AI_ORCHESTRATION"),
     "langchain-openai": ("LangChain OpenAI", "AI_ORCHESTRATION"),
     "langchain-anthropic": ("LangChain Anthropic", "AI_ORCHESTRATION"),
+    "langchain-google-genai": ("LangChain Google GenAI", "AI_ORCHESTRATION"),
     "llama-index": ("LlamaIndex", "AI_ORCHESTRATION"),
     "tensorflow": ("TensorFlow", "ML_FRAMEWORK"),
+    "keras": ("Keras", "ML_FRAMEWORK"),
     "torch": ("PyTorch", "ML_FRAMEWORK"),
+    "torchvision": ("TorchVision", "ML_FRAMEWORK"),
+    "torchaudio": ("TorchAudio", "ML_FRAMEWORK"),
     "transformers": ("Hugging Face Transformers", "ML_FRAMEWORK"),
+    "diffusers": ("Hugging Face Diffusers", "ML_FRAMEWORK"),
     "scikit-learn": ("scikit-learn", "ML_FRAMEWORK"),
+    "xgboost": ("XGBoost", "ML_FRAMEWORK"),
+    "lightgbm": ("LightGBM", "ML_FRAMEWORK"),
+    "onnxruntime": ("ONNX Runtime", "ML_FRAMEWORK"),
+    "onnxruntime-gpu": ("ONNX Runtime GPU", "ML_FRAMEWORK"),
+    "insightface": ("InsightFace", "ML_FRAMEWORK"),
+    "dlib": ("dlib", "ML_FRAMEWORK"),
+    "face-recognition": ("face_recognition", "ML_FRAMEWORK"),
+    "deepface": ("DeepFace", "ML_FRAMEWORK"),
+    "mediapipe": ("MediaPipe", "ML_FRAMEWORK"),
+    "mtcnn": ("MTCNN", "ML_FRAMEWORK"),
+    "retina-face": ("RetinaFace", "ML_FRAMEWORK"),
+    "opennsfw2": ("OpenNSFW2", "ML_FRAMEWORK"),
+    "gfpgan": ("GFPGAN", "ML_FRAMEWORK"),
+    "ultralytics": ("Ultralytics YOLO", "ML_FRAMEWORK"),
+    "openai-whisper": ("OpenAI Whisper", "ML_FRAMEWORK"),
+    "faster-whisper": ("Faster Whisper", "ML_FRAMEWORK"),
+    "librosa": ("Librosa Audio ML", "ML_FRAMEWORK"),
 }
 
 AI_DEPENDENCY_CATEGORIES = frozenset({
     "AI_PROVIDER_SDK",
     "AI_ORCHESTRATION",
     "ML_FRAMEWORK",
+})
+
+# Static source-level AI signal detectors catch AI usage that manifests alone miss
+# (missing requirements.txt, direct REST calls via axios/fetch, local model weights, AI env keys).
+LOCAL_MODEL_WEIGHT_EXTENSIONS = frozenset({
+    ".onnx", ".pt", ".pth", ".safetensors", ".gguf", ".tflite", ".h5",
+})
+
+AI_SOURCE_EXTENSIONS = frozenset({
+    ".py", ".ipynb", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".go", ".java", ".rb", ".php", ".cs",
+})
+
+AI_ENV_CONFIG_FILENAMES = frozenset({
+    ".env.example", ".env.sample", ".env.template",
+})
+
+AI_SOURCE_SIGNAL_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
+    ("OpenAI REST API", "AI_REST_ENDPOINT", re.compile(r"api\.openai\.com", re.IGNORECASE)),
+    ("Anthropic REST API", "AI_REST_ENDPOINT", re.compile(r"api\.anthropic\.com", re.IGNORECASE)),
+    ("xAI Grok REST API", "AI_REST_ENDPOINT", re.compile(r"api\.x\.ai", re.IGNORECASE)),
+    ("Google Gemini REST API", "AI_REST_ENDPOINT", re.compile(r"generativelanguage\.googleapis\.com", re.IGNORECASE)),
+    ("Ollama Local LLM Endpoint", "AI_REST_ENDPOINT", re.compile(r"(?:localhost|127\.0\.0\.1):11434", re.IGNORECASE)),
+    ("LangChain OpenAI Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langchain_openai\b")),
+    ("LangChain Anthropic Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langchain_anthropic\b")),
+    ("LangChain Google GenAI Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langchain_google_genai\b")),
+    ("OpenAI SDK Import", "AI_PROVIDER_SDK", re.compile(r"\b(?:from\s+openai\s+import|import\s+openai\b|require\(['\"]openai['\"]\))")),
+    ("Anthropic SDK Import", "AI_PROVIDER_SDK", re.compile(r"\b(?:from\s+anthropic\s+import|import\s+anthropic\b|require\(['\"]@anthropic-ai/sdk['\"]\))")),
+    ("AWS Bedrock Runtime", "AI_PROVIDER_SDK", re.compile(r"\bbedrock-runtime\b")),
+    ("Google Vertex AI", "AI_PROVIDER_SDK", re.compile(r"\b(?:vertexai|@google-cloud/vertexai)\b")),
+    ("ONNX Runtime Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+onnxruntime\b")),
+    ("InsightFace Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+insightface\b")),
+    ("dlib Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+dlib\b")),
+    ("face_recognition Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+face_recognition\b")),
+    ("DeepFace Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+deepface\b")),
+    ("scikit-learn Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+sklearn\b")),
+    ("PyTorch Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:torch|torchaudio|torchvision)\b")),
+    ("TensorFlow/Keras Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:tensorflow|keras)\b")),
+    ("Transformers Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+transformers\b")),
+    ("Whisper Audio AI Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:whisper|faster_whisper)\b")),
+    ("MediaPipe Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+mediapipe\b")),
+    ("XGBoost/LightGBM Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:xgboost|lightgbm)\b")),
+    ("ML Model Deserialization", "ML_FRAMEWORK", re.compile(r"\b(?:pickle|joblib)\.load\s*\(")),
+)
+
+AI_ENV_KEY_PATTERN = re.compile(
+    r"\b(OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|XAI_API_KEY|OLLAMA_HOST|HUGGINGFACE_TOKEN)\b"
+)
+
+# Non-code static assets never contain AI logic and should not consume max_scanned_files budget
+# on large monorepos (e.g. T40 Dify).
+NON_SCANNABLE_ASSET_EXTENSIONS = frozenset({
+    ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp", ".bmp", ".tiff",
+    ".woff", ".woff2", ".ttf", ".eot", ".otf",
+    ".mp3", ".wav", ".ogg", ".ogv", ".mp4", ".mov", ".webm",
+    ".pdf", ".zip", ".tar", ".gz", ".7z", ".rar",
+    ".css", ".scss", ".sass", ".less", ".map", ".po", ".mo",
+    ".import", ".uid",
+})
+
+# Path segments belonging to tests, examples, or benchmarks are separated from core production AI code.
+TEST_OR_EXAMPLE_SEGMENTS = frozenset({
+    "tests", "test", "__tests__", "examples", "example", "benchmarks", "benchmark", "fixtures",
+    "demos", "demo", "docs", "doc",
 })
 
 SECRET_PATTERNS = [
@@ -499,7 +590,7 @@ class RepositoryScanner:
         repository_id: str,
         commit_sha: str,
         source_path_prefix: str | None = None,
-        max_scanned_files: int = DEFAULT_MAX_SCANNED_FILES,
+        max_scanned_files: int | None = DEFAULT_MAX_SCANNED_FILES,
         max_manifest_size_bytes: int = DEFAULT_MAX_MANIFEST_SIZE_BYTES,
         max_path_depth: int = DEFAULT_MAX_PATH_DEPTH,
     ) -> None:
@@ -574,7 +665,12 @@ class RepositoryScanner:
                     continue
 
                 for filename in sorted(files):
-                    if self.scanned_file_count >= self.max_scanned_files:
+                    # Skip non-code static assets (images, fonts, media, stylesheets) before consuming
+                    # the max_scanned_files budget so large monorepos reach backend code.
+                    if Path(filename).suffix.lower() in NON_SCANNABLE_ASSET_EXTENSIONS:
+                        continue
+
+                    if self.max_scanned_files is not None and self.scanned_file_count >= self.max_scanned_files:
                         self.known_gaps.append({
                             "path": (rel_root / filename).as_posix(),
                             "reason": "FILE_COUNT_LIMIT_REACHED",
@@ -596,7 +692,7 @@ class RepositoryScanner:
                     self.scanned_file_count += 1
                     self._inspect_file(full_path, rel_path)
 
-                if self.scanned_file_count >= self.max_scanned_files:
+                if self.max_scanned_files is not None and self.scanned_file_count >= self.max_scanned_files:
                     break
 
         languages_list = [
@@ -720,6 +816,29 @@ class RepositoryScanner:
             self._parse_docker_compose(full_path, rel_path)
             return
 
+        # Local ML model weights are recorded by path without reading large binary contents.
+        if suffix in LOCAL_MODEL_WEIGHT_EXTENSIONS:
+            digest = _excerpt_sha256(rel_path)
+            self.frameworks.append({
+                "name": f"Local Model Weight ({suffix})",
+                "category": "LOCAL_MODEL_WEIGHT",
+                "path": rel_path,
+                "line": 1,
+                "evidenceExcerpt": rel_path,
+            })
+            self.candidate_facts.append({
+                "statement": f"Local ML model weight file detected at {rel_path} (LOCAL_MODEL_WEIGHT).",
+                "kind": "FACT",
+                "authority": "EVIDENCE_CITED",
+                "evidence": {
+                    "path": rel_path,
+                    "startLine": 1,
+                    "endLine": 1,
+                    "excerptSha256": digest,
+                },
+            })
+            return
+
         # Check file size before reading manifests
         try:
             stat = full_path.stat()
@@ -766,6 +885,152 @@ class RepositoryScanner:
                 rel_path,
                 f"Infrastructure/deployment configuration detected at {rel_path} (does not prove live production deployment).",
             )
+        else:
+            self._scan_source_ai_signals(full_path, rel_path, suffix, filename)
+
+    def _scan_source_ai_signals(
+        self, full_path: Path, rel_path: str, suffix: str, filename: str
+    ) -> None:
+        """Business purpose: Detect static AI imports, REST endpoints, and AI env keys in source/config files.
+
+        Business rules:
+        - Strictly read-only, deterministic, and bounded to files already within max_manifest_size_bytes.
+        - Emit at most one observation per (signal_name, rel_path) to keep profiles concise.
+        - Redact any secret-like text before storing excerpts or computing hashes.
+        Execution flow:
+        1. Filter to supported source code or env/config files.
+        2. Read lines and match compiled AI import, REST endpoint, or env key patterns.
+        3. Record framework and candidateFact entries with exact 1-indexed line citations.
+        Failure cases:
+        - Unreadable or non-UTF8 files are skipped without aborting the scan.
+        Side effects:
+        - Appends discovered AI signals to self.frameworks and self.candidate_facts.
+        """
+        is_source = suffix in AI_SOURCE_EXTENSIONS
+        is_ci_workflow = ".github/workflows" in rel_path.lower()
+        is_env_config = (
+            not is_ci_workflow
+            and (filename in AI_ENV_CONFIG_FILENAMES or suffix in {".yml", ".yaml"})
+        )
+        rel_parts_lower = [part.lower() for part in Path(rel_path).parts]
+        is_agent_config_file = (
+            suffix == ".prompt"
+            or filename in {"agents.yaml", "agents.yml"}
+            or (filename.startswith("system_") and filename.endswith(".txt"))
+            or ("prompts" in rel_parts_lower[:-1] and suffix in {".md", ".txt", ".yaml", ".yml"})
+        )
+        if not is_source and not is_env_config and not is_agent_config_file:
+            return
+        # Exclude test/example/benchmark paths from core AI signal emission to avoid inflating
+        # AI inventories on ML libraries (e.g. DeepFace, InsightFace).
+        if any(part in TEST_OR_EXAMPLE_SEGMENTS for part in rel_parts_lower[:-1]):
+            return
+        if is_agent_config_file:
+            self.frameworks.append({
+                "name": "AI Agent Config",
+                "category": "AI_AGENT_CONFIG",
+                "path": rel_path,
+                "line": 1,
+                "evidenceExcerpt": rel_path,
+            })
+            self.candidate_facts.append({
+                "statement": f"Agent configuration file detected at {rel_path} (AI_AGENT_CONFIG).",
+                "kind": "FACT",
+                "authority": "EVIDENCE_CITED",
+                "evidence": {
+                    "path": rel_path,
+                    "startLine": 1,
+                    "endLine": 1,
+                    "excerptSha256": _excerpt_sha256(rel_path),
+                },
+            })
+            if not is_source and not is_env_config:
+                return
+        try:
+            text = full_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return
+
+        seen_signals: set[str] = set()
+        for line_no, raw_line in enumerate(text.splitlines(), start=1):
+            line = raw_line.strip()
+            if not line:
+                continue
+            if is_source:
+                if filename == "setup.py":
+                    # Match quoted dependency declarations in setup.py against PYTHON_AI_FRAMEWORK_CATALOG.
+                    for pkg_key, (fw_name, fw_cat) in PYTHON_AI_FRAMEWORK_CATALOG.items():
+                        if fw_name in seen_signals:
+                            continue
+                        if re.search(rf"['\"]{re.escape(pkg_key)}(?:[<>=!~;\s'\"]|$)", line, re.IGNORECASE):
+                            seen_signals.add(fw_name)
+                            redacted = _redact_secret_text(line)[:200]
+                            self.frameworks.append({
+                                "name": fw_name,
+                                "category": fw_cat,
+                                "path": rel_path,
+                                "line": line_no,
+                                "evidenceExcerpt": redacted,
+                            })
+                            self.candidate_facts.append({
+                                "statement": f"Manifest setup.py declares {fw_name} ({fw_cat}) at {rel_path}:{line_no}.",
+                                "kind": "FACT",
+                                "authority": "EVIDENCE_CITED",
+                                "evidence": {
+                                    "path": rel_path,
+                                    "startLine": line_no,
+                                    "endLine": line_no,
+                                    "excerptSha256": _excerpt_sha256(redacted),
+                                },
+                            })
+                for signal_name, category, pattern in AI_SOURCE_SIGNAL_PATTERNS:
+                    if signal_name in seen_signals:
+                        continue
+                    if pattern.search(line):
+                        seen_signals.add(signal_name)
+                        redacted = _redact_secret_text(line)[:200]
+                        self.frameworks.append({
+                            "name": signal_name,
+                            "category": category,
+                            "path": rel_path,
+                            "line": line_no,
+                            "evidenceExcerpt": redacted,
+                        })
+                        self.candidate_facts.append({
+                            "statement": f"Source code references {signal_name} ({category}) at {rel_path}:{line_no}.",
+                            "kind": "FACT",
+                            "authority": "EVIDENCE_CITED",
+                            "evidence": {
+                                "path": rel_path,
+                                "startLine": line_no,
+                                "endLine": line_no,
+                                "excerptSha256": _excerpt_sha256(redacted),
+                            },
+                        })
+            if is_env_config and "AI_ENV_KEY" not in seen_signals:
+                env_match = AI_ENV_KEY_PATTERN.search(line)
+                if env_match:
+                    seen_signals.add("AI_ENV_KEY")
+                    key_name = env_match.group(1)
+                    redacted = _redact_secret_text(line)[:200]
+                    self.frameworks.append({
+                        "name": f"AI Env Config ({key_name})",
+                        "category": "AI_ENV_CONFIG",
+                        "path": rel_path,
+                        "line": line_no,
+                        "evidenceExcerpt": redacted,
+                    })
+                    self.candidate_facts.append({
+                        "statement": f"Configuration declares AI environment variable {key_name} (AI_ENV_CONFIG) at {rel_path}:{line_no}.",
+                        "kind": "FACT",
+                        "authority": "EVIDENCE_CITED",
+                        "evidence": {
+                            "path": rel_path,
+                            "startLine": line_no,
+                            "endLine": line_no,
+                            "excerptSha256": _excerpt_sha256(redacted),
+                        },
+                    })
 
     def _record_technical_signal_fact(
         self, full_path: Path, rel_path: str, statement: str
@@ -1468,6 +1733,74 @@ class RepositoryScanner:
             if object_depth <= 0:
                 break
         return 1
+
+
+def build_ai_inventory(profile: Mapping[str, Any]) -> dict[str, Any]:
+    """Business purpose: Build a prioritized, checkpointable Stage-1 AI inventory from a repository profile.
+
+    Business rules:
+    - Tier 1 contains core AI source code and prompt/agent config files, ranked by signal density.
+    - Tier 2 contains manifests, local ML model weights, and AI environment configurations.
+    - Non-AI frameworks (e.g. React) are excluded from the AI inventory.
+    Execution flow:
+    1. Group AI framework signals by file path and classify each file into Tier 1 or Tier 2.
+    2. Sort each tier by descending signal count then path for deterministic output.
+    3. Return a compact checkpoint dict ready for Stage-2 legal rule matching.
+    Failure cases:
+    - Profiles with no AI signals return empty tier lists with zero counts.
+    Side effects:
+    - Pure projection over an existing profile dictionary.
+    """
+    ai_categories = {
+        "AI_PROVIDER_SDK",
+        "AI_ORCHESTRATION",
+        "ML_FRAMEWORK",
+        "AI_REST_ENDPOINT",
+        "LOCAL_MODEL_WEIGHT",
+        "AI_ENV_CONFIG",
+        "AI_AGENT_CONFIG",
+    }
+    tier2_filenames = {"package.json", "requirements.txt", "pyproject.toml", "setup.py", "cargo.toml", "go.mod"}
+    tier2_categories = {"LOCAL_MODEL_WEIGHT", "AI_ENV_CONFIG"}
+
+    by_path: dict[str, list[dict[str, Any]]] = {}
+    for fw in profile.get("frameworks", []):
+        if fw.get("category") in ai_categories:
+            by_path.setdefault(fw["path"], []).append(fw)
+
+    tier1: list[dict[str, Any]] = []
+    tier2: list[dict[str, Any]] = []
+    for path, signals in by_path.items():
+        entry = {
+            "path": path,
+            "signalCount": len(signals),
+            "categories": sorted({s["category"] for s in signals}),
+            "signals": [{"name": s["name"], "category": s["category"], "line": s["line"]} for s in signals],
+        }
+        fname = Path(path).name.lower()
+        is_tier2 = fname in tier2_filenames or all(s["category"] in tier2_categories for s in signals)
+        if is_tier2:
+            tier2.append(entry)
+        else:
+            tier1.append(entry)
+
+    tier1.sort(key=lambda item: (-item["signalCount"], item["path"]))
+    tier2.sort(key=lambda item: (-item["signalCount"], item["path"]))
+    gaps = profile.get("knownGaps", [])
+    return {
+        "repositoryId": profile.get("repositoryId"),
+        "commitSha": profile.get("commitSha"),
+        "scannerVersion": profile.get("scannerVersion"),
+        "scannedFileCount": profile.get("scannedFileCount", 0),
+        "hitFileLimit": any(g.get("reason") == "FILE_COUNT_LIMIT_REACHED" for g in gaps),
+        "tier1CoreAiFiles": tier1,
+        "tier2ConfigAndWeights": tier2,
+        "summary": {
+            "tier1Count": len(tier1),
+            "tier2Count": len(tier2),
+            "totalAiFiles": len(tier1) + len(tier2),
+        },
+    }
 
 
 def scan_repository_workspace(
