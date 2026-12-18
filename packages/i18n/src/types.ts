@@ -5863,6 +5863,7 @@ export type PagesMessages = {
       selectionOverview: string;
       noneSelected: string;
       runSelected: string;
+      runFresh: string;
       clearSelection: string;
       selectAllMatching: string;
       selectedHint: string;

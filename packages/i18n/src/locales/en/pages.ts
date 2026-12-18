@@ -6638,6 +6638,7 @@ export const enPages = {
       scopeSummary:
         "{total} rules in scope · {ready} have an applicable result · {pending} unresolved or not requested",
       runSelected: "Run selected rules",
+      runFresh: "Run selected rule again without reusing its result",
       clearSelection: "Clear selection",
       selectAllMatching: "Select all matching",
       colRule: "Select · Legal obligation",

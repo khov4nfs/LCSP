@@ -6662,6 +6662,7 @@ export const viPages = {
       scopeSummary:
         "{total} quy tắc trong phạm vi · {ready} có kết quả áp dụng · {pending} chưa giải quyết hoặc chưa yêu cầu",
       runSelected: "Chạy các quy tắc đã chọn",
+      runFresh: "Chạy mới quy tắc, bỏ qua kết quả cũ",
       clearSelection: "Bỏ chọn",
       selectAllMatching: "Chọn tất cả",
       colRule: "Chọn · Nghĩa vụ pháp lý",

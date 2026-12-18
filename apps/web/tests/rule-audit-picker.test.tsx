@@ -37,8 +37,13 @@ const request = JSON.parse(
 );
 setAppLocale("en");
 
-for (const locale of ["en", "vi"] as const) {
-  test(`${locale}: paginates original rules and submits canonical IDs without translation data`, async () => {
+for (const [locale, forceFresh] of [
+  ["en", false],
+  ["vi", false],
+  ["en", true],
+  ["vi", true],
+] as const) {
+  test(`${locale}: submits canonical IDs with fresh intent ${forceFresh}`, async () => {
     const id = catalog.assessmentId as string;
     const originalFetch = globalThis.fetch;
     const offsets: number[] = [];
@@ -94,10 +99,17 @@ for (const locale of ["en", "vi"] as const) {
           "pages.assessmentWorkspace.selectedAudit.runSelected",
         ),
       );
+      const fresh = byText<HTMLButtonElement>(
+        view,
+        "button",
+        resolveAppMessage("pages.assessmentWorkspace.selectedAudit.runFresh"),
+      );
+      assert.equal(fresh?.disabled, true);
       assert.equal(start?.disabled, true);
       act(() => selectAll.click());
       await settle();
       assert.equal(selectAll.getAttribute("aria-checked"), "true");
+      assert.equal(fresh?.disabled, true);
       assert.equal(start?.disabled, false);
       act(() => selectAll.click());
       await settle();
@@ -111,9 +123,14 @@ for (const locale of ["en", "vi"] as const) {
           .click(),
       );
       await settle();
-      click(start);
+      assert.equal(fresh?.disabled, false);
+      click(forceFresh ? fresh : start);
       await settle();
       assert.equal(submissions.length, 1);
+      assert.equal(
+        (submissions[0] as { forceFresh?: true }).forceFresh,
+        forceFresh ? true : undefined,
+      );
       assert.deepEqual((submissions[0] as { rules: unknown[] }).rules, [
         { assessmentRuleId: "Rule-3", assessmentRuleVersion: "v1" },
       ]);
