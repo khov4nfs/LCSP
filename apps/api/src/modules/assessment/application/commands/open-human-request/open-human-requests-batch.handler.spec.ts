@@ -7,6 +7,7 @@ import {
 import {
   HUMAN_RESOLUTION_CONTROL_TYPES,
   type OpenAssessmentHumanRequest,
+  type OpenAssessmentHumanRequestResult,
 } from "@lcsp/contracts/assessment-domain";
 import type { NotificationLifecycleService } from "../../../../notifications/application/services/notification-lifecycle.service.js";
 import type { RecordHumanRequestBatchInput } from "../../../../notifications/application/ports/persistence/notifications.repository.port.js";
@@ -295,7 +296,7 @@ describe("OpenHumanRequestsBatchHandler", () => {
       expect(f.requests).toHaveLength(0);
       expect(f.transitions).toHaveLength(0);
 
-      const receipts = [];
+      const receipts: OpenAssessmentHumanRequestResult[] = [];
       for (const request of requests) {
         const result = await f.handler.execute(
           new OpenHumanRequestsBatchCommand(
