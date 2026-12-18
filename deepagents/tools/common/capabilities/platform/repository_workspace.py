@@ -21,7 +21,6 @@ from tools.common.capabilities.platform.repository_snapshot_client import (
 
 DEFAULT_MAX_TOTAL_SIZE_BYTES = 500 * 1024 * 1024
 DEFAULT_MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
-DEFAULT_MAX_MEMBER_COUNT = 20_000
 DEFAULT_MAX_PATH_DEPTH = 20
 DEFAULT_MAX_EXPANSION_RATIO = 100
 FILE_SIZE_LIMIT = "FILE_SIZE_LIMIT"
@@ -63,9 +62,9 @@ class MaterializationResult:
 class RepositoryWorkspace:
     """Materialize repository archives into bounded, isolated temporary workspaces.
 
-    TAR.GZ and ZIP inputs share the same path, member-count, file-size, total-size,
-    and expansion-ratio budgets. Links and special files are never created; they
-    are recorded as coverage limitations, as are files exceeding the file budget.
+    TAR.GZ and ZIP inputs share the same path, file-size, total-size and
+    expansion-ratio budgets and support an explicit member-count cap. Links, special
+    files and files exceeding the file budget are recorded as coverage limitations.
     """
 
     def __init__(
@@ -73,7 +72,7 @@ class RepositoryWorkspace:
         root_path: str | Path | None = None,
         max_total_size_bytes: int = DEFAULT_MAX_TOTAL_SIZE_BYTES,
         max_file_size_bytes: int = DEFAULT_MAX_FILE_SIZE_BYTES,
-        max_member_count: int = DEFAULT_MAX_MEMBER_COUNT,
+        max_member_count: int | None = None,
         max_path_depth: int = DEFAULT_MAX_PATH_DEPTH,
         max_expansion_ratio: int = DEFAULT_MAX_EXPANSION_RATIO,
         case_sensitive: bool = False,
@@ -82,7 +81,7 @@ class RepositoryWorkspace:
         Configure the temporary workspace root, resource budgets, and path-casing policy for repository archive extraction.
 
         Business rules:
-        - Resource limits enforce bounded member counts, depth, file size, total size, and compression ratio.
+        - Source size, path depth and expansion budgets always apply. A count cap applies only when the caller sets one.
         - Case-folding remains the default for cross-platform safety unless a caller explicitly opts into case-sensitive extraction.
 
         Execution flow:
@@ -100,6 +99,8 @@ class RepositoryWorkspace:
         ) / "lcsp-repositories"
         self._max_total_size_bytes = max_total_size_bytes
         self._max_file_size_bytes = max_file_size_bytes
+        # Repository layout alone must not reject large snapshots such as Dify.
+        # Explicit caps and all size and path controls remain available to callers.
         self._max_member_count = max_member_count
         self._max_path_depth = max_path_depth
         self._max_expansion_ratio = max_expansion_ratio
@@ -263,7 +264,7 @@ class RepositoryWorkspace:
                 )
                 total_size_bytes = self._validate_resource_budgets(
                     (member.size for member in members if member.isfile()),
-                    len(members), archive_size_bytes,
+                    archive_size_bytes,
                 )
 
                 extracted_files = 0
@@ -377,7 +378,7 @@ class RepositoryWorkspace:
                 total_size_bytes = self._validate_resource_budgets(
                     (member.file_size for member, description in zip(members, descriptions)
                      if description[2]),
-                    len(members), archive_size_bytes,
+                    archive_size_bytes,
                 )
 
                 extracted_files = 0
@@ -426,6 +427,7 @@ class RepositoryWorkspace:
         - A rootless archive and one exact common wrapper are the only candidates.
         - File paths are compared byte-exactly, with no case folding, normalization, or subset allowance.
         - A declared wrapper must itself match the complete pinned path set.
+        - Match the manifest file count to the actual ZIP paths after member preflight.
 
         Execution flow:
         1. Validate manifest identity fields and collect every non-directory ZIP entry path.
@@ -438,12 +440,13 @@ class RepositoryWorkspace:
         Side effects:
         - Reads ZIP central-directory metadata only; it creates no extracted files and performs no decompression.
         """
+        # An explicit cap was already checked against the ZIP members in preflight.
         if (
             manifest.version != 1
             or not re.fullmatch(r"[0-9a-f]{40}", manifest.commit_sha)
             or not re.fullmatch(r"[0-9a-f]{40}", manifest.tree_id)
             or not re.fullmatch(r"[0-9a-f]{64}", manifest.path_sha256)
-            or not 0 <= manifest.file_count <= self._max_member_count
+            or manifest.file_count < 0
         ):
             raise ArchiveMaterializationError("pinned tree manifest is invalid")
         file_paths = [
@@ -522,7 +525,8 @@ class RepositoryWorkspace:
             self._case_sensitive if case_sensitive is None else case_sensitive
         )
         paths: dict[str, tuple[str, bool]] = {}
-        if len(members) > self._max_member_count:
+        # This shared preflight honors explicit caps before any TAR or ZIP path is written.
+        if self._max_member_count is not None and len(members) > self._max_member_count:
             raise ArchiveMaterializationError("archive exceeds the maximum member count")
         for name, is_directory, is_regular_file, size in members:
             if size < 0:
@@ -642,18 +646,17 @@ class RepositoryWorkspace:
     def _validate_resource_budgets(
         self,
         file_sizes,
-        member_count: int,
         archive_size_bytes: int,
     ) -> int:
         """Business purpose:
         Bound the total source data that an archive can add to the runtime workspace.
 
         Business rules:
-        - Member count, aggregate regular-file bytes and compressed expansion ratio stay within configured limits.
+        - Aggregate regular-file bytes and compressed expansion ratio stay within configured limits.
 
         Execution flow:
-        1. Reject an excessive member count.
-        2. Sum declared regular-file bytes and enforce total-size and expansion limits.
+        1. Sum declared regular-file sizes.
+        2. Enforce the workspace size and expansion limits.
 
         Failure cases:
         - Any exceeded budget rejects the archive before extraction begins.
@@ -661,8 +664,7 @@ class RepositoryWorkspace:
         Side effects:
         - Pure accounting and validation; performs no filesystem writes.
         """
-        if member_count > self._max_member_count:
-            raise ArchiveMaterializationError("archive exceeds the maximum member count")
+        # Charge every regular file against the byte budget regardless of entry count.
         total_size_bytes = sum(file_sizes)
         if total_size_bytes > self._max_total_size_bytes:
             raise ArchiveMaterializationError("archive exceeds the maximum total workspace size")
