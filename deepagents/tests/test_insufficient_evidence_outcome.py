@@ -760,3 +760,16 @@ def test_span_receipt_is_not_a_direct_violation_reference():
     assert "SPAN_COVERAGE_CANNOT_ESTABLISH_ABSENCE:C-1" in rejected.issues
     accepted = _verify(proposal, evidence=evidence, observed_violation_evidence={"C-1": "ev-src"})
     assert accepted.verified, accepted.issues
+
+
+def test_decision_tool_accepts_evidence_id_spelling_from_runtime_trace():
+    client = _fake_client()
+    args = _submit_args()
+    for refs in (args["references"], args["criteria"][0]["references"]):
+        for ref in refs:
+            ref["evidence_id"] = ref.pop("id")
+    result = json.loads(_submit_tool(client).invoke(args))
+    assert result["ok"], result
+    assert client.post_decision.call_args.args[0]["decision"]["criteria"][0]["references"] == [
+        {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+    ]
