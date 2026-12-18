@@ -3379,6 +3379,47 @@ def test_native_pii_redaction_keeps_governed_authority_recoverable(asynchronous)
         recover_authoritative_offloads([forged], object())
 
 
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.parametrize("encoded_address", [False, True])
+def test_citation_email_redaction_preserves_json_for_compaction(asynchronous, encoded_address):
+    from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
+    from middleware.working_context_policy import (
+        arecover_authoritative_offloads, recover_authoritative_offloads,
+        stamp_authoritative_tool_result,
+    )
+
+    # Serialized newlines precede a Python decorator and an actual address.
+    # Exercise the production email hook, receipt binding and summary recovery.
+    excerpt = "from celery import shared_task\n@celery.task\ndef clean():\n    pass\nowner@example.com"
+    # Include an encoded address character to exercise both ends of the offset mapping.
+    body = json.dumps({"ok": True, "path": "api/schedule/cleanup.py", "excerpt": excerpt})
+    if encoded_address:
+        body = body.replace("owner@example.com", r"\u006fwner@example.com")
+    original = ToolMessage(
+        name="cite_repository_source", tool_call_id="cite-1",
+        content=body,
+    )
+    stamped = stamp_authoritative_tool_result(original, tool_name=original.name, tool_call_id=original.tool_call_id)
+    email = next(middleware for middleware in MODEL_GOVERNANCE_MIDDLEWARE
+                 if getattr(middleware, "pii_type", None) == "email")
+    state = {"messages": [AIMessage(content=""), stamped]}
+    update = (asyncio.run(email.abefore_model(state, None)) if asynchronous
+              else email.before_model(state, None))
+    redacted = update["messages"][-1]
+
+    def recover(message):
+        if asynchronous:
+            return asyncio.run(arecover_authoritative_offloads([message], object()))
+        return recover_authoritative_offloads([message], object())
+
+    assert recover(redacted) == [redacted]
+    assert json.loads(redacted.content)["excerpt"] == excerpt.replace("owner@example.com", "[REDACTED_EMAIL]")
+    # Rebinding a trusted redaction must not authorize an unrelated content edit.
+    forged = redacted.model_copy(update={"content": '{"ok": true, "excerpt": "changed"}'})
+    with pytest.raises(AssertionError, match="AUTHORITY_OFFLOAD_IDENTITY_MISMATCH"):
+        recover(forged)
+
+
 def test_compaction_keeps_only_scoped_research_report_pointers():
     study = ToolMessage(
         "UNVERIFIED report contents", name="task", tool_call_id="research-A",

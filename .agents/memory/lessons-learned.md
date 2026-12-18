@@ -23,6 +23,12 @@
 - **Root Cause**: Native privacy middleware can replace inline tool-result bytes after stamping while preserving its artifact.
 - **Resolution & Invariant**: Rebind only when the old receipt verifies exact inline bytes and the trusted native privacy hook produced the replacement. Preserve fail-closed verification for native eviction, mutable artifacts and tampered input.
 
+### [2026-12-18] [ASSESSMENT/JSON-CITATION-REDACTION] Detect emails across complete JSON escapes
+- **Context / Symptom**: The Dify assessment stopped in compaction with `AUTHORITY_OFFLOAD_IDENTITY_MISMATCH` for `cite_repository_source`.
+- **Root Cause**: The native email detector interpreted the newline escape before a Python decorator as part of an email. Replacement left an invalid escape, so the trusted hook could not rebind the authority receipt to the resulting JSON.
+- **Resolution & Invariant**: Detect emails on JSON characters and map the match back to complete serialized spans. Keep receipt verification and forged-payload rejection in place.
+- **Verification**: The synchronous and asynchronous regression reproduced the mismatch before the fix and verified recovery, real email redaction, and rejection of a changed payload after it.
+
 
 ### [2026-12-13] [ASSESSMENT/SOURCE-ONLY-HITL] Keep operational history out of customer questions
 - **Context / Symptom**: Repository-only runs asked about present operation and then recorded insufficient evidence.

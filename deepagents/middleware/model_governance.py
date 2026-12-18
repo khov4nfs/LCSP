@@ -53,7 +53,7 @@ from middleware.redaction import (
     GITHUB_TOKEN_PATTERN,
 )
 from middleware.additional_privacy import detect_additional_private_values, detect_numeric_personal_values
-from middleware.source_pii import detect_credential_values, detect_phone_numbers
+from middleware.source_pii import detect_credential_values, detect_emails_preserving_json, detect_phone_numbers
 
 
 _PYDANTIC_INPUT_VALUE = re.compile(r", input_value=.*?, input_type=", re.DOTALL)
@@ -403,7 +403,8 @@ MODEL_GOVERNANCE_MIDDLEWARE = (
     # Check numbers before generic card redaction can replace them with invalid unquoted JSON markers.
     PIIMiddleware("numeric_personal_data", detector=detect_numeric_personal_values,
                   strategy="block", apply_to_output=True, apply_to_tool_results=True),
-    _redacting_pii("email"),
+    # Source excerpts arrive as JSON. Email redaction must keep escapes intact for receipt rebinding.
+    _redacting_pii("email", detect_emails_preserving_json),
     _redacting_pii("credit_card"),
     # Phone values are redacted at the same model boundary as email, including delegated research.
     _redacting_pii("phone_number", detect_phone_numbers),
