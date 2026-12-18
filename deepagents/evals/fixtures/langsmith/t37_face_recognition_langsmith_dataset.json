@@ -117,7 +117,32 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "LICENSE",
+              "AUTHORS.rst"
+            ],
+            [
+              "README.md",
+              "setup.py",
+              "requirements.txt",
+              "pyproject.toml"
+            ],
+            [
+              "face_recognition/api.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "LICENSE",
+            "README.md",
+            "face_recognition/api.py",
+            "setup.py",
+            "requirements.txt",
+            "pyproject.toml",
+            "AUTHORS.rst",
+            "face_recognition/__init__.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -289,7 +314,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "examples/web_service_example.py"
+            ],
+            [
+              "face_recognition/face_recognition_cli.py",
+              "face_recognition/api.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "examples/web_service_example.py",
+            "face_recognition/face_recognition_cli.py",
+            "face_recognition/api.py",
+            "examples/web_service_example_Simplified_Chinese.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -462,7 +502,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "face_recognition/face_recognition_cli.py",
+              "examples/web_service_example.py"
+            ],
+            [
+              "face_recognition/api.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "face_recognition/face_recognition_cli.py",
+            "face_recognition/api.py",
+            "examples/web_service_example.py",
+            "examples/blur_faces_on_webcam.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -634,7 +689,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "examples/web_service_example.py"
+            ],
+            [
+              "examples/blur_faces_on_webcam.py",
+              "face_recognition/face_recognition_cli.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "examples/web_service_example.py",
+            "examples/blur_faces_on_webcam.py",
+            "face_recognition/face_recognition_cli.py",
+            "face_recognition/api.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -819,7 +889,24 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "README.md",
+              "examples/benchmark.py"
+            ],
+            [
+              "face_recognition/face_recognition_cli.py",
+              "face_recognition/api.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "README.md",
+            "face_recognition/face_recognition_cli.py",
+            "face_recognition/api.py",
+            "examples/benchmark.py",
+            "face_recognition/__init__.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -991,7 +1078,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "examples/web_service_example.py",
+              "face_recognition/face_recognition_cli.py"
+            ],
+            [
+              "face_recognition/face_detection_cli.py",
+              "face_recognition/api.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "examples/web_service_example.py",
+            "face_recognition/face_detection_cli.py",
+            "face_recognition/api.py",
+            "face_recognition/face_recognition_cli.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1163,7 +1266,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "face_recognition/api.py",
+              "README.md",
+              "setup.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "face_recognition/api.py",
+            "README.md",
+            "LICENSE",
+            "setup.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1337,7 +1453,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "face_recognition/face_detection_cli.py",
+              "face_recognition/api.py",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "face_recognition/face_detection_cli.py",
+            "face_recognition/api.py",
+            "README.md",
+            "examples/digital_makeup.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1509,7 +1638,18 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "README.md",
+              "face_recognition/api.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "README.md",
+            "face_recognition/api.py",
+            "examples/web_service_example.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1680,7 +1820,18 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "face_recognition/api.py",
+              "examples/web_service_example.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "face_recognition/api.py",
+            "examples/web_service_example.py",
+            "face_recognition/face_recognition_cli.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1976,7 +2127,25 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "examples/web_service_example.py"
+            ],
+            [
+              "face_recognition/face_recognition_cli.py"
+            ],
+            [
+              "face_recognition/api.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "examples/web_service_example.py",
+            "face_recognition/face_recognition_cli.py",
+            "face_recognition/api.py",
+            "examples/blur_faces_on_webcam.py",
+            "face_recognition/__init__.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2220,7 +2389,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "examples/blur_faces_on_webcam.py",
+              "examples/facerec_from_webcam.py",
+              "examples/facerec_from_webcam_faster.py"
+            ],
+            [
+              "face_recognition/api.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "examples/blur_faces_on_webcam.py",
+            "face_recognition/api.py",
+            "examples/facerec_from_webcam.py",
+            "examples/facerec_from_webcam_faster.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {

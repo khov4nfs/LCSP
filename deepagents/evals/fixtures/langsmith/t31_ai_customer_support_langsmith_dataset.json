@@ -117,7 +117,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -297,7 +306,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -472,7 +490,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -645,7 +672,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -818,7 +854,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -989,7 +1034,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1161,7 +1215,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1335,7 +1398,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1505,7 +1577,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1677,7 +1758,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1976,7 +2066,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2222,7 +2321,16 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+            "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {

@@ -408,26 +408,34 @@ def _build_neutral_runtime_case(
     return BenchmarkCase.model_validate(payload)
 
 
-def extract_retrieved_artifacts(trace_payloads: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+def extract_retrieved_artifacts(
+    trace_payloads: Sequence[Mapping[str, Any]],
+    *,
+    repo_root: Path | None = None,
+) -> dict[str, Any]:
     """Business purpose: Extract retrieved repository files, legal references, decisions, HITL questions, and rationales from stage traces.
 
     Business rules:
-    - Collects file paths from ``read_file``, ``cite_repository_source``, ``grep`` (when a file path
+    - Collects file paths from successful ``read_file``, ``cite_repository_source``, ``grep`` (when a file path
       is targeted), and accepted ``evidenceRecords`` while ignoring internal ``.lcsp/`` scratch files.
+    - Excludes failed tool calls (``status == "error"``) and, when ``repo_root`` is supplied, excludes
+      directories/missing paths and canonicalizes case-insensitive filesystem typos to the real on-disk path.
     - Separates rules receiving an ``APPLICABLE_*`` decision or open HITL request as
       ``selected_rule_ids`` so multi-rule precision can be graded accurately.
 
     Execution flow:
-    1. Walk each stage trace's ``toolCalls`` and ``observedOutput``.
-    2. Normalize file paths and collect legal citations, decisions, HITL questions, and rationales.
-    3. Return deduplicated sorted lists and merged evidence records.
+    1. Walk each stage trace's ``toolCalls`` (skipping errored calls) and ``observedOutput``.
+    2. Normalize file paths, verify real files under ``repo_root`` when provided, and collect legal citations,
+       decisions, HITL questions, and rationales.
+    3. Return deduplicated lists and merged evidence records.
 
     Failure cases:
     - Missing or partial trace keys degrade gracefully to empty lists.
 
     Side effects:
-    - Pure in-memory trace projection.
+    - Read-only filesystem path verification when ``repo_root`` is provided; otherwise pure trace projection.
     """
+    resolved_root = repo_root.resolve() if repo_root is not None and repo_root.is_dir() else None
     retrieved_files: list[str] = []
     seen_files: set[str] = set()
     retrieved_legal_refs: list[str] = []
@@ -445,17 +453,20 @@ def extract_retrieved_artifacts(trace_payloads: Sequence[Mapping[str, Any]]) -> 
     final_report: Any = None
 
     def _add_file(raw: Any) -> None:
-        """Business purpose: Record one unique repository file path while excluding internal LCSP metadata.
+        """Business purpose: Record one unique repository file path while excluding internal LCSP metadata and invalid targets.
 
         Business rules:
-        - Normalizes path separators and skips blank paths or '.lcsp/' scratch entries.
+        - Normalizes path separators and skips blank paths or ``.lcsp/`` scratch entries.
+        - When ``resolved_root`` is present, keeps only existing regular files inside ``resolved_root``
+          using their exact on-disk casing so directories, typos, and missing paths never pollute ``repo_precision``.
 
         Execution flow:
         1. Validate string input and normalize via ``normalize_repo_path``.
-        2. Append to ``retrieved_files`` when unseen.
+        2. Verify ``is_file()`` and canonical relative path under ``resolved_root`` when available.
+        3. Append to ``retrieved_files`` when unseen.
 
         Failure cases:
-        - Non-string or blank paths are ignored cleanly.
+        - Non-string, blank, escaping, non-existent, or directory paths are ignored cleanly.
 
         Side effects:
         - Mutates local ``seen_files`` and ``retrieved_files`` collections.
@@ -465,13 +476,27 @@ def extract_retrieved_artifacts(trace_payloads: Sequence[Mapping[str, Any]]) -> 
         norm = normalize_repo_path(raw)
         if not norm or norm.startswith(".lcsp/"):
             return
-        # Exclude directory-only glob/grep roots when a specific file extension or path segment is absent
+        # Why: Agent directory reads (e.g. read_file('/web/app/components/workflow/run')) or case typos
+        # on case-insensitive Windows NTFS previously inflated retrieved_files and skewed repo_precision.
+        # How: Resolve strict against resolved_root, verify is_file() and root containment, and canonicalize.
+        if resolved_root is not None:
+            try:
+                candidate = (resolved_root / norm).resolve(strict=True)
+            except OSError:
+                return
+            if not candidate.is_relative_to(resolved_root) or not candidate.is_file():
+                return
+            norm = candidate.relative_to(resolved_root).as_posix()
+            if norm.startswith(".lcsp/"):
+                return
         if norm not in seen_files:
             seen_files.add(norm)
             retrieved_files.append(norm)
 
     for trace in trace_payloads:
         for tc in trace.get("toolCalls") or []:
+            if str(tc.get("status") or "").lower() == "error":
+                continue
             tool = str(tc.get("tool") or "")
             args = tc.get("args") or {}
             if not isinstance(args, Mapping):
@@ -616,6 +641,7 @@ def _create_zero_copy_telemetry_callback() -> Any:
             self.input_tokens = 0
             self.output_tokens = 0
             self.completed_calls = 0
+            self._tool_index_by_run_id: dict[str, int] = {}
 
         def on_llm_end(self, response: Any, **kwargs: Any) -> None:  # noqa: ARG002
             """Business purpose: Accumulate token counts and CoT-sanitized assistant text summaries from model completions.
@@ -669,31 +695,192 @@ def _create_zero_copy_telemetry_callback() -> Any:
                             "summary": " ".join(visible_parts)[:320],
                         })
 
-        def on_tool_start(self, serialized: Any, input_str: str, **kwargs: Any) -> None:  # noqa: ARG002
+        def on_tool_start(self, serialized: Any, input_str: str, *, run_id: Any = None, **kwargs: Any) -> None:  # noqa: ARG002
             """Business purpose: Record allowlisted tool invocations for retrieval precision/recall scoring.
 
             Business rules:
             - Sanitizes and projects raw tool input strings through ``_project_tool_call_event``.
+            - Tracks ``run_id`` -> index so ``on_tool_end`` / ``on_tool_error`` can mark failed calls.
 
             Execution flow:
             1. Extract tool name from ``serialized``.
-            2. Append projected tool name and args dictionary to ``self.tools``.
+            2. Append projected tool name, args dictionary, and initial ``status='ok'`` to ``self.tools``.
+            3. Store index keyed by ``run_id`` for outcome correlation.
 
             Failure cases:
             - Missing tool names or unparseable inputs still yield safe bounded entries.
 
             Side effects:
-            - Appends one projected dictionary to ``self.tools``.
+            - Appends one projected dictionary to ``self.tools`` and updates ``_tool_index_by_run_id``.
             """
             tool_name = (serialized or {}).get("name")
             projected, _ = _project_tool_call_event(tool_name, str(input_str))
+            idx = len(self.tools)
             self.tools.append({
                 "tool": tool_name,
                 "args": projected["args"],
-                "stepIndex": len(self.tools),
+                "stepIndex": idx,
+                "status": "ok",
             })
+            if run_id is not None:
+                self._tool_index_by_run_id[str(run_id)] = idx
+
+        def on_tool_end(self, output: Any, *, run_id: Any = None, **kwargs: Any) -> None:  # noqa: ARG002
+            """Business purpose: Mark completed tool calls as ``error`` when tool output indicates a read/path failure.
+
+            Business rules:
+            - Flags ``ToolMessage(status='error')`` or standard file/directory error prefixes without
+              persisting raw file output contents.
+
+            Execution flow:
+            1. Look up recorded tool entry by ``run_id``.
+            2. Inspect returned message status and error text prefix; update ``status='error'`` on failure.
+
+            Failure cases:
+            - Missing ``run_id`` correlation or unreadable output objects skip status updates cleanly without raising.
+
+            Side effects:
+            - Mutates ``status`` on the matching ``self.tools`` entry.
+            """
+            if run_id is None:
+                return
+            idx = self._tool_index_by_run_id.pop(str(run_id), None)
+            if idx is None or not (0 <= idx < len(self.tools)):
+                return
+            msg_status = str(getattr(output, "status", "") or "").lower()
+            raw_text = str(getattr(output, "content", output) or "")[:240]
+            lowered = raw_text.lower()
+            if msg_status == "error" or lowered.startswith("error") or "is a directory" in lowered or "not found" in lowered:
+                self.tools[idx]["status"] = "error"
+
+        def on_tool_error(self, error: BaseException, *, run_id: Any = None, **kwargs: Any) -> None:  # noqa: ARG002
+            """Business purpose: Mark raised tool exceptions as ``error`` so failed reads never count as retrieved evidence.
+
+            Business rules:
+            - Any uncaught tool exception sets ``status='error'`` on the matching tool entry.
+
+            Execution flow:
+            1. Pop ``run_id`` index and mark entry ``status='error'``.
+
+            Failure cases:
+            - Missing ``run_id`` is ignored cleanly.
+
+            Side effects:
+            - Mutates ``status`` on the matching ``self.tools`` entry.
+            """
+            if run_id is None:
+                return
+            idx = self._tool_index_by_run_id.pop(str(run_id), None)
+            if idx is not None and 0 <= idx < len(self.tools):
+                self.tools[idx]["status"] = "error"
 
     return _ZeroCopyTelemetryCallback()
+
+
+def _activate_local_zero_copy_repository(backend: Any) -> Any:
+    """Business purpose: Wrap a local ``CompositeBackend`` into an ``AssessmentRepositoryBackend`` and activate ``_ACTIVE_BACKEND``.
+
+    Business rules:
+    - Keeps ``"/"`` as the repository root so local ``FilesystemBackend(virtual_mode=True)`` paths match
+      production tool expectations without ``/workspace/repository`` container prefixes.
+    - Delegates activation through ``activate_repository_backend`` so ``current_repository_backend()`` and
+      ``search_code_text`` function identically to production and restore cleanly on exit.
+
+    Execution flow:
+    1. Define a lightweight ``AssessmentRepositoryBackend`` subclass keeping ``"/"`` root semantics.
+    2. Return ``activate_repository_backend`` context manager over the adapted backend.
+
+    Failure cases:
+    - Traversal paths (``..`` or ``~``) raise ``ValueError`` cleanly before accessing the filesystem.
+
+    Side effects:
+    - Returns a context manager that sets and resets ``_ACTIVE_BACKEND`` for one trial run.
+    """
+    from pathlib import PurePosixPath
+    from tools.common.capabilities.platform.repository_sandbox import (
+        AssessmentRepositoryBackend,
+        RepositoryLayout,
+        activate_repository_backend,
+    )
+
+    class _LocalZeroCopyRepositoryBackend(AssessmentRepositoryBackend):
+        def __init__(self, inner: Any) -> None:
+            """Business purpose: Bind local zero-copy ``CompositeBackend`` to root layout without container path translation.
+
+            Business rules:
+            - Uses ``root="/"`` semantics so ``CompositeBackend(FilesystemBackend(virtual_mode=True))`` resolves
+              paths directly without ``/workspace/repository`` rewriting.
+
+            Execution flow:
+            1. Initialize base ``AssessmentRepositoryBackend`` with neutral root layout.
+
+            Failure cases:
+            - Pure attribute assignment; cannot fail.
+
+            Side effects:
+            - Constructs in-memory adapter wrapper.
+            """
+            super().__init__(inner, RepositoryLayout("/", "/.lcsp/agent", False))
+
+        def _real(self, path: str) -> str:
+            """Business purpose: Validate and normalize agent paths under root ``"/"`` for local zero-copy execution.
+
+            Business rules:
+            - Refuses ``..`` and ``~`` path traversal segments.
+
+            Execution flow:
+            1. Parse POSIX path segments, reject escaping components, and return canonical ``"/"``-prefixed path.
+
+            Failure cases:
+            - Traversal attempts raise ``ValueError``.
+
+            Side effects:
+            - Pure path normalization.
+            """
+            pure = PurePosixPath((path or "/").strip() or "/")
+            parts = [p for p in (pure.parts[1:] if pure.is_absolute() else pure.parts) if p not in {"", "."}]
+            if any(p in {"..", "~"} for p in parts):
+                raise ValueError("repository paths cannot escape root")
+            return "/" if not parts else "/" + "/".join(parts)
+
+        def _virtual(self, path: str) -> str:
+            """Business purpose: Return canonical ``"/"``-rooted agent path without stripping a sandbox mount prefix.
+
+            Business rules:
+            - Preserves repository-relative paths returned by local ``FilesystemBackend``.
+
+            Execution flow:
+            1. Normalize path via ``_real``.
+
+            Failure cases:
+            - Escaping paths raise ``ValueError``.
+
+            Side effects:
+            - Pure path normalization.
+            """
+            return self._real(path)
+
+        def _virtual_info(self, item: Mapping[str, Any]) -> dict[str, Any]:
+            """Business purpose: Copy a file info dictionary with canonicalized root path.
+
+            Business rules:
+            - Preserves all entry fields while normalizing ``path``.
+
+            Execution flow:
+            1. Clone mapping and rewrite ``path`` via ``_virtual`` when present.
+
+            Failure cases:
+            - Escaping paths raise ``ValueError``.
+
+            Side effects:
+            - Allocates one shallow dict copy.
+            """
+            copied = dict(item)
+            if "path" in copied and isinstance(copied["path"], str):
+                copied["path"] = self._virtual(copied["path"])
+            return copied
+
+    return activate_repository_backend(_LocalZeroCopyRepositoryBackend(backend))
 
 
 def _execute_trial_zero_copy(
@@ -782,12 +969,14 @@ def _execute_trial_zero_copy(
             Side effects:
             - Creates backend adapters in memory; mutates no repository files.
             """
-            # Root writes only under /.lcsp/agent/; isolating that prefix keeps multi-GB/many-file repos zero-copy.
+            # Why: Passing activation=None previously left _ACTIVE_BACKEND unset, causing search_code_text
+            # to return "Graph or source retrieval unavailable" on every trial.
+            # How: Activate local CompositeBackend adapter via activate_repository_backend context manager.
             backend = CompositeBackend(
                 default=FilesystemBackend(root_dir=repo_root, virtual_mode=True),
                 routes={"/.lcsp/": FilesystemBackend(root_dir=scratch_dir, virtual_mode=True)},
             )
-            return backend, None
+            return backend, _activate_local_zero_copy_repository(backend)
 
         for stage_idx, expectation in enumerate(case.gold_rubric.stages):
             started = time.perf_counter()
@@ -994,7 +1183,11 @@ def build_target_fn(
             err_code = type(exc).__name__
             err_msg = str(exc)[:320]
 
-        artifacts = extract_retrieved_artifacts(trace_payloads)
+        repo_root = (DEEPAGENTS_ROOT / str(case.repo_pin.portable_fixture_dir)).resolve()
+        artifacts = extract_retrieved_artifacts(
+            trace_payloads,
+            repo_root=repo_root if repo_root.is_dir() else None,
+        )
         total_latency_ms = round(sum(float(s.get("latency_ms") or 0.0) for s in stage_snapshots), 3)
 
         return {
@@ -1136,13 +1329,17 @@ def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, A
     """Business purpose: Compute deterministic Recall and Precision for repository file retrieval and rule selection.
 
     Business rules:
-    - ``repo_recall = |retrieved ∩ expected_files| / |expected_files|``.
-    - ``repo_precision = |retrieved ∩ expected_files| / |retrieved|`` (0.0 when nothing retrieved).
+    - When ``expected_file_groups`` is provided, each group represents one required conceptual slot where
+      reading any equivalent file satisfies that slot (``repo_recall = slot_hits / len(expected_file_groups)``).
+      Otherwise falls back 1:1 to ``expected_relevant_files``.
+    - ``repo_precision`` counts hits against the union of ``expected_relevant_files``, ``expected_file_groups``,
+      and optional ``acceptable_supporting_files`` so valid downstream/caller reads do not unfairly penalize precision
+      while truly unrelated noise files still reduce it.
     - ``rule_recall`` and ``rule_precision`` compare ``selected_rule_ids`` against ``expected_selected_rule_ids``,
       catching both missed obligations and distractor-rule false positives.
 
     Execution flow:
-    1. Normalize expected and retrieved repository file sets and compute Recall/Precision.
+    1. Normalize expected files/groups, supporting files, and retrieved repository file sets and compute Recall/Precision.
     2. Normalize expected and selected rule ID sets and compute Recall/Precision.
     3. Return 4 metric dictionaries.
 
@@ -1153,11 +1350,32 @@ def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, A
     - Pure mathematical comparison.
     """
     rc = reference_outputs.get("retrieval_context_checks") or {}
-    expected_files = {normalize_repo_path(p) for p in (rc.get("expected_relevant_files") or [])}
-    retrieved_files = {normalize_repo_path(p) for p in (outputs.get("retrieved_files") or [])}
+    expected_files = {normalize_repo_path(p) for p in (rc.get("expected_relevant_files") or []) if isinstance(p, str) and p.strip()}
+    expected_groups = [
+        {normalize_repo_path(p) for p in group if isinstance(p, str) and p.strip()}
+        for group in (rc.get("expected_file_groups") or [])
+    ]
+    expected_groups = [group for group in expected_groups if group]
+    if not expected_groups:
+        expected_groups = [{f} for f in sorted(expected_files) if f]
 
-    file_hits = expected_files & retrieved_files
-    repo_recall = round(len(file_hits) / len(expected_files), 4) if expected_files else 1.0
+    retrieved_files = {normalize_repo_path(p) for p in (outputs.get("retrieved_files") or []) if isinstance(p, str) and p.strip()}
+
+    slot_hits = sum(1 for group in expected_groups if group & retrieved_files)
+    repo_recall = round(slot_hits / len(expected_groups), 4) if expected_groups else 1.0
+
+    # Precision recognizes primary expected files, group alternatives, and explicitly valid supporting files
+    # (such as downstream tasks or UI entrypoints) while penalizing unrelated noise files.
+    relevant_pool = set(expected_files)
+    for group in expected_groups:
+        relevant_pool.update(group)
+    for sup in (rc.get("acceptable_supporting_files") or []):
+        if isinstance(sup, str) and sup.strip():
+            norm_sup = normalize_repo_path(sup)
+            if norm_sup:
+                relevant_pool.add(norm_sup)
+
+    file_hits = relevant_pool & retrieved_files
     repo_precision = round(len(file_hits) / len(retrieved_files), 4) if retrieved_files else 0.0
 
     expected_rules = set(rc.get("expected_selected_rule_ids") or [])
@@ -1174,7 +1392,7 @@ def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, A
         {
             "key": "repo_recall",
             "score": repo_recall,
-            "comment": f"hits={len(file_hits)}/{len(expected_files)}",
+            "comment": f"slots={slot_hits}/{len(expected_groups)}",
         },
         {
             "key": "repo_precision",

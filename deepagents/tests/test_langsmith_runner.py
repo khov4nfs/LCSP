@@ -343,3 +343,102 @@ def test_build_target_fn_zero_copy_scripted(monkeypatch, tmp_path: Path) -> None
     assert result["error_code"] is None
     assert result["lifecycle_state"] == "COMPLETE"
     assert not (repo_dir / ".lcsp").exists()
+
+
+def test_execute_trial_zero_copy_activates_repository_backend_for_search_code_text(monkeypatch, tmp_path: Path) -> None:
+    import copy
+    from tools.common.capabilities.platform.repository_sandbox import current_repository_backend
+    from tools.common.graphify_graph.code import search_code_text
+
+    dataset_path = Path(__file__).resolve().parents[1] / "evals" / "fixtures" / "langsmith" / "t40_dify_langsmith_dataset.json"
+    spec = runner.load_langsmith_dataset_spec(dataset_path, case_ids=["DIFY-03"])
+    ex = spec.examples[0]
+    inputs = copy.deepcopy(ex["inputs"])
+    meta = copy.deepcopy(ex.get("metadata") or {})
+
+    repo_dir = tmp_path / "repo"
+    (repo_dir / "api" / "core").mkdir(parents=True)
+    (repo_dir / "api" / "core" / "rbac.py").write_text("def check_rbac():\n    return True\n", encoding="utf-8")
+    inputs["repo_pin"]["fixture_dir"] = "repo"
+
+    observed: dict[str, str] = {}
+
+    def _fake_run_assessment_root(client, assessment_id, *, backend_factory, **_kwargs):  # noqa: ANN001, ANN003
+        _backend, activation = backend_factory({}, {})
+        assert activation is not None, "zero-copy harness must activate repository backend"
+        with activation:
+            assert current_repository_backend() is not None
+            observed["search_output"] = search_code_text.invoke({"pattern": "check_rbac", "limit": 5})
+        client.lifecycle_state = "COMPLETE"
+        return {"lifecycleState": "COMPLETE"}
+
+    import assessment_root.runner as ar_runner
+
+    monkeypatch.setattr(ar_runner, "run_assessment_root", _fake_run_assessment_root)
+    monkeypatch.setattr(runner, "DEEPAGENTS_ROOT", tmp_path)
+
+    case = runner._build_neutral_runtime_case(inputs, metadata=meta)
+    runner._execute_trial_zero_copy(case=case, mode="SCRIPTED", delegation_enabled=False)
+    assert "Graph or source retrieval unavailable" not in observed["search_output"]
+    assert "rbac.py" in observed["search_output"]
+
+
+def test_extract_retrieved_artifacts_excludes_errors_directories_and_case_duplicates(tmp_path: Path) -> None:
+    repo_dir = tmp_path / "repo"
+    (repo_dir / "api" / "services" / "account").mkdir(parents=True)
+    (repo_dir / "api" / "services" / "account" / "adapters.py").write_text("class Adapter:\n    pass\n", encoding="utf-8")
+    (repo_dir / "api" / "controllers").mkdir(parents=True)
+    (repo_dir / "api" / "controllers" / "app.py").write_text("app = 1\n", encoding="utf-8")
+
+    traces = [
+        {
+            "toolCalls": [
+                {"tool": "read_file", "args": {"file_path": "/api/controllers"}, "status": "error"},
+                {"tool": "read_file", "args": {"file_path": "/api/services/account/missing_file.py"}, "status": "error"},
+                {"tool": "read_file", "args": {"file_path": "/api/services/account/adapterS.py"}, "status": "ok"},
+                {"tool": "read_file", "args": {"file_path": "/api/services/account/adapters.py"}, "status": "ok"},
+                {"tool": "read_file", "args": {"file_path": "/api/controllers/app.py"}, "status": "ok"},
+            ],
+            "observedOutput": {"evidenceRecords": {}, "assessmentDecisions": [], "hitl": {"requests": []}},
+            "summaryRationales": [],
+        }
+    ]
+    artifacts = runner.extract_retrieved_artifacts(traces, repo_root=repo_dir)
+    assert artifacts["retrieved_files"] == [
+        "api/services/account/adapters.py",
+        "api/controllers/app.py",
+    ]
+
+
+def test_eval_retrieval_recall_precision_supports_equivalent_file_groups_and_supporting_files() -> None:
+    outputs = {
+        "retrieved_files": [
+            "api/services/retention/workflow_run/clear_free_plan_expired_workflow_run_logs.py",
+            "api/tasks/delete_account_task.py",
+            "api/services/unrelated_billing.py",
+        ],
+        "selected_rule_ids": ["r1"],
+        "evaluated_rule_ids": ["r1"],
+    }
+    ref = {
+        "retrieval_context_checks": {
+            "expected_relevant_files": [
+                "api/services/clear_free_plan_tenant_expired_logs.py",
+            ],
+            "expected_file_groups": [
+                [
+                    "api/services/clear_free_plan_tenant_expired_logs.py",
+                    "api/services/retention/workflow_run/clear_free_plan_expired_workflow_run_logs.py",
+                ],
+            ],
+            "acceptable_supporting_files": [
+                "api/tasks/delete_account_task.py",
+            ],
+            "expected_selected_rule_ids": ["r1"],
+            "distractor_rule_ids": [],
+        }
+    }
+    metrics = {m["key"]: m["score"] for m in runner.eval_retrieval_recall_precision({}, outputs, ref)}
+    assert metrics["repo_recall"] == 1.0
+    assert metrics["repo_precision"] == round(2 / 3, 4)
+

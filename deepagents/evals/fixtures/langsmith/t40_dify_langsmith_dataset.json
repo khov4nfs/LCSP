@@ -119,7 +119,29 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "LICENSE",
+              "AUTHORS"
+            ],
+            [
+              "package.json",
+              "web/package.json"
+            ],
+            [
+              "api/pyproject.toml"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "LICENSE",
+            "AUTHORS",
+            "package.json",
+            "api/pyproject.toml",
+            "web/package.json",
+            "pnpm-lock.yaml",
+            "api/uv.lock"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -306,7 +328,24 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/controllers/console/app/app.py"
+            ],
+            [
+              "api/controllers/console/app/app_import.py",
+              "api/services/app_dsl_service.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/controllers/console/app/app.py",
+            "api/controllers/console/app/app_import.py",
+            "api/services/app_dsl_service.py",
+            "api/controllers/console/datasets/datasets_document.py",
+            "api/controllers/console/datasets/rag_pipeline/rag_pipeline_import.py",
+            "api/services/knowledge/dataset_service.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -498,7 +537,30 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/controllers/console/workspace/rbac/roles.py",
+              "api/controllers/console/workspace/rbac/members.py",
+              "api/controllers/common/rbac/checks.py",
+              "api/core/rbac/entities.py"
+            ],
+            [
+              "api/controllers/console/datasets/datasets.py",
+              "api/controllers/console/datasets/datasets_document.py",
+              "api/controllers/console/flask_admission.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/controllers/console/workspace/rbac/roles.py",
+            "api/controllers/console/workspace/rbac/members.py",
+            "api/controllers/console/datasets/datasets.py",
+            "api/controllers/common/rbac/checks.py",
+            "api/core/rbac/entities.py",
+            "api/controllers/console/datasets/datasets_document.py",
+            "api/controllers/console/datasets/datasets_segments.py",
+            "api/controllers/console/flask_admission.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -690,7 +752,32 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/controllers/console/workspace/account.py"
+            ],
+            [
+              "api/services/account_deletion_service.py",
+              "api/tasks/delete_account_task.py"
+            ],
+            [
+              "api/services/account_ports.py",
+              "api/services/account/adapters.py",
+              "api/core/ops/ops_trace_manager.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/controllers/console/workspace/account.py",
+            "api/services/account_deletion_service.py",
+            "api/services/account_ports.py",
+            "api/core/ops/ops_trace_manager.py",
+            "api/tasks/delete_account_task.py",
+            "api/services/account/adapters.py",
+            "api/extensions/application_services/account.py",
+            "api/models/account.py",
+            "api/repositories/account/repository.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -886,7 +973,25 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/services/clear_free_plan_tenant_expired_logs.py",
+              "api/services/retention/conversation/messages_clean_service.py",
+              "api/services/retention/conversation/messages_clean_policy.py"
+            ],
+            [
+              "api/services/dataset_storage_cleanup_service.py",
+              "api/commands/retention.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/services/clear_free_plan_tenant_expired_logs.py",
+            "api/services/dataset_storage_cleanup_service.py",
+            "api/services/retention/conversation/messages_clean_service.py",
+            "api/services/retention/conversation/messages_clean_policy.py",
+            "api/commands/retention.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1070,7 +1175,25 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/core/helper/encrypter.py",
+              "api/core/helper/provider_encryption.py",
+              "api/libs/encryption.py"
+            ],
+            [
+              "api/extensions/ext_key_provider.py",
+              "api/libs/rsa.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/core/helper/encrypter.py",
+            "api/core/helper/provider_encryption.py",
+            "api/extensions/ext_key_provider.py",
+            "api/libs/encryption.py",
+            "api/libs/rsa.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1261,7 +1384,30 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/core/moderation/input_moderation.py"
+            ],
+            [
+              "api/core/moderation/output_moderation.py",
+              "api/core/moderation/factory.py"
+            ],
+            [
+              "api/controllers/console/auth/login.py",
+              "api/core/app/features/rate_limiting/rate_limit.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/core/moderation/input_moderation.py",
+            "api/core/moderation/output_moderation.py",
+            "api/core/moderation/factory.py",
+            "api/controllers/console/auth/login.py",
+            "api/core/app/features/rate_limiting/rate_limit.py",
+            "api/core/app/apps/advanced_chat/app_runner.py",
+            "api/core/app/apps/base_app_runner.py",
+            "api/services/app_generate_service.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1441,7 +1587,27 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/services/workflow_node_execution_trace_service.py",
+              "api/services/workflow_app_log_query_service.py"
+            ],
+            [
+              "api/core/ops/ops_trace_manager.py",
+              "api/controllers/console/app/workflow_app_log.py",
+              "api/controllers/console/app/workflow_run.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/services/workflow_node_execution_trace_service.py",
+            "api/services/workflow_app_log_query_service.py",
+            "api/core/ops/ops_trace_manager.py",
+            "api/controllers/console/app/workflow_app_log.py",
+            "api/controllers/console/app/workflow_run.py",
+            "web/app/components/app/workflow-log/detail.tsx",
+            "web/app/components/workflow/run/index.tsx"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1618,7 +1784,25 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/services/workflow_node_execution_trace_service.py",
+              "api/core/app/workflow/layers/persistence.py"
+            ],
+            [
+              "api/services/workflow_app_log_query_service.py",
+              "api/models/workflow.py",
+              "api/controllers/console/app/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/services/workflow_node_execution_trace_service.py",
+            "api/services/workflow_app_log_query_service.py",
+            "api/controllers/console/app/app.py",
+            "api/models/workflow.py",
+            "api/core/app/workflow/layers/persistence.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1797,7 +1981,31 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/controllers/console/app/site.py",
+              "api/controllers/web/site.py",
+              "web/app/components/share/text-generation/info-modal.tsx",
+              "web/app/components/app/overview/settings/index.tsx",
+              "web/app/components/base/chat/embedded-chatbot/chat-wrapper.tsx"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/controllers/console/app/site.py",
+            "api/controllers/web/site.py",
+            "web/app/components/app/overview/settings/index.tsx",
+            "web/app/components/share/text-generation/info-modal.tsx",
+            "web/app/components/share/text-generation/menu-dropdown.tsx",
+            "web/app/components/share/text-generation/index.tsx",
+            "web/app/components/share/text-generation/text-generation-sidebar.tsx",
+            "web/app/components/app-sidebar/app-info/app-info-modals.tsx",
+            "web/app/components/app-sidebar/app-info/index.tsx",
+            "web/app/components/base/chat/chat-with-history/sidebar/index.tsx",
+            "web/app/components/base/chat/embedded-chatbot/chat-wrapper.tsx",
+            "web/app/components/base/chat/embedded-chatbot/header/index.tsx",
+            "web/app/components/base/chat/embedded-chatbot/index.tsx"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1972,7 +2180,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/core/workflow/nodes/human_input/boundary.py",
+              "api/core/workflow/nodes/human_input/entities.py",
+              "api/core/workflow/nodes/human_input/constants.py",
+              "api/core/workflow/nodes/human_input/callback.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/core/workflow/nodes/human_input/boundary.py",
+            "api/core/workflow/nodes/human_input/entities.py",
+            "api/core/workflow/nodes/human_input/constants.py",
+            "api/core/workflow/nodes/human_input/callback.py",
+            "api/core/app/apps/advanced_chat/generate_task_pipeline.py",
+            "api/controllers/console/app/workflow.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2156,7 +2380,18 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/core/ops/ops_trace_manager.py",
+              "api/core/ops/entities/config_entity.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/core/ops/ops_trace_manager.py",
+            "api/core/ops/entities/config_entity.py",
+            "api/configs/app_config.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2331,7 +2566,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/services/clear_free_plan_tenant_expired_logs.py",
+              "api/services/retention/workflow_run/clear_free_plan_expired_workflow_run_logs.py"
+            ],
+            [
+              "api/services/workflow_app_log_query_service.py",
+              "api/extensions/logstore/repositories/logstore_workflow_execution_repository.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/services/clear_free_plan_tenant_expired_logs.py",
+            "api/services/workflow_app_log_query_service.py",
+            "api/services/retention/workflow_run/clear_free_plan_expired_workflow_run_logs.py",
+            "api/extensions/logstore/repositories/logstore_workflow_execution_repository.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2516,7 +2767,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/controllers/console/app/app.py",
+              "api/controllers/console/app/workflow.py",
+              "api/services/app_dsl_service.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/controllers/console/app/app.py",
+            "api/services/app_dsl_service.py",
+            "api/controllers/console/app/workflow.py",
+            "README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2700,7 +2964,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/controllers/console/auth/login.py",
+              "api/controllers/console/auth/oauth.py",
+              "api/pyproject.toml",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/controllers/console/auth/login.py",
+            "api/controllers/console/auth/oauth.py",
+            "api/pyproject.toml",
+            "README.md",
+            "api/controllers/console/app/audio.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2879,7 +3158,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/controllers/console/app/site.py",
+              "api/controllers/web/site.py",
+              "api/controllers/console/app/audio.py",
+              "api/controllers/common/audio_response.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/controllers/console/app/site.py",
+            "api/controllers/web/site.py",
+            "api/controllers/console/app/audio.py",
+            "api/controllers/common/audio_response.py",
+            "api/controllers/console/explore/audio.py",
+            "api/controllers/console/explore/trial.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -3211,7 +3506,38 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/controllers/console/workspace/rbac/roles.py",
+              "api/controllers/console/datasets/datasets.py",
+              "api/controllers/console/flask_admission.py"
+            ],
+            [
+              "api/core/helper/encrypter.py",
+              "api/core/helper/provider_encryption.py",
+              "api/libs/encryption.py"
+            ],
+            [
+              "api/controllers/console/workspace/account.py",
+              "api/services/account_deletion_service.py",
+              "api/tasks/delete_account_task.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/controllers/console/workspace/rbac/roles.py",
+            "api/controllers/console/datasets/datasets.py",
+            "api/core/helper/encrypter.py",
+            "api/core/helper/provider_encryption.py",
+            "api/controllers/console/workspace/account.py",
+            "api/services/account_deletion_service.py",
+            "api/controllers/console/flask_admission.py",
+            "api/libs/encryption.py",
+            "api/tasks/delete_account_task.py",
+            "api/services/account/adapters.py",
+            "api/models/account.py",
+            "api/extensions/application_services/account.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -3567,7 +3893,39 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/core/moderation/input_moderation.py",
+              "api/core/moderation/output_moderation.py",
+              "api/core/moderation/factory.py"
+            ],
+            [
+              "api/services/workflow_node_execution_trace_service.py",
+              "api/core/ops/ops_trace_manager.py",
+              "api/services/workflow_app_log_query_service.py"
+            ],
+            [
+              "api/controllers/console/app/site.py",
+              "api/controllers/web/site.py",
+              "web/app/components/base/chat/embedded-chatbot/chat-wrapper.tsx"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/core/moderation/input_moderation.py",
+            "api/core/moderation/output_moderation.py",
+            "api/services/workflow_node_execution_trace_service.py",
+            "api/controllers/console/app/site.py",
+            "api/controllers/web/site.py",
+            "api/core/moderation/factory.py",
+            "api/core/ops/ops_trace_manager.py",
+            "api/services/workflow_app_log_query_service.py",
+            "web/app/components/base/chat/embedded-chatbot/chat-wrapper.tsx",
+            "api/core/app/apps/agent_chat/app_runner.py",
+            "api/core/app/apps/advanced_chat/app_runner.py",
+            "api/core/app/apps/chat/app_runner.py",
+            "api/services/app_generate_service.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -3811,7 +4169,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/controllers/console/app/site.py",
+              "api/controllers/web/site.py",
+              "web/app/components/base/chat/embedded-chatbot/chat-wrapper.tsx",
+              "web/app/components/share/text-generation/info-modal.tsx"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/controllers/console/app/site.py",
+            "api/controllers/web/site.py",
+            "web/app/components/base/chat/embedded-chatbot/chat-wrapper.tsx",
+            "web/app/components/base/chat/embedded-chatbot/header/index.tsx",
+            "web/app/components/base/chat/embedded-chatbot/index.tsx",
+            "web/app/components/share/text-generation/info-modal.tsx"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -4042,7 +4416,18 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "api/core/ops/ops_trace_manager.py",
+              "api/core/ops/entities/config_entity.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "api/core/ops/ops_trace_manager.py",
+            "api/core/ops/entities/config_entity.py",
+            "api/configs/app_config.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {

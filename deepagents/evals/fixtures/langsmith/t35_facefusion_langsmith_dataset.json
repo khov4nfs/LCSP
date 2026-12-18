@@ -128,7 +128,26 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "LICENSE.md",
+              "README.md"
+            ],
+            [
+              "facefusion/face_recognizer.py",
+              "requirements.txt",
+              "facefusion/metadata.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "LICENSE.md",
+            "facefusion/face_recognizer.py",
+            "README.md",
+            "requirements.txt",
+            "facefusion/metadata.py",
+            "facefusion/model_helper.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -301,7 +320,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "facefusion/content_analyser.py"
+            ],
+            [
+              "facefusion/core.py",
+              "facefusion/program.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "facefusion/content_analyser.py",
+            "facefusion/core.py",
+            "facefusion/program.py",
+            "facefusion.py",
+            "facefusion/args.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -474,7 +509,24 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "facefusion/face_store.py",
+              "facefusion/frame_store.py"
+            ],
+            [
+              "facefusion/filesystem.py",
+              "facefusion/temp_helper.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "facefusion/face_store.py",
+            "facefusion/filesystem.py",
+            "facefusion/temp_helper.py",
+            "facefusion/frame_store.py",
+            "facefusion/core.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -648,7 +700,24 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "facefusion/ffmpeg.py",
+              "facefusion/ffmpeg_builder.py"
+            ],
+            [
+              "facefusion/core.py",
+              "facefusion/metadata.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "facefusion/ffmpeg.py",
+            "facefusion/core.py",
+            "facefusion/ffmpeg_builder.py",
+            "facefusion/ffprobe.py",
+            "facefusion/metadata.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -821,7 +890,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "facefusion/face_store.py",
+              "facefusion/face_recognizer.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "facefusion/face_store.py",
+            "facefusion/face_recognizer.py",
+            "facefusion/face_detector.py",
+            "facefusion/face_selector.py",
+            "facefusion/state_manager.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -993,7 +1075,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "facefusion/core.py",
+              "facefusion/temp_helper.py"
+            ],
+            [
+              "facefusion/face_store.py",
+              "facefusion/filesystem.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "facefusion/core.py",
+            "facefusion/face_store.py",
+            "facefusion/temp_helper.py",
+            "facefusion/filesystem.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1164,7 +1262,21 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "LICENSE.md",
+              "facefusion/core.py",
+              "facefusion/metadata.py",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "LICENSE.md",
+            "facefusion/core.py",
+            "README.md",
+            "facefusion/metadata.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1336,7 +1448,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "facefusion/core.py",
+              "LICENSE.md",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "facefusion/core.py",
+            "LICENSE.md",
+            "README.md",
+            "facefusion/metadata.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1506,7 +1631,18 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "facefusion/core.py",
+              "facefusion/logger.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "facefusion/core.py",
+            "facefusion/logger.py",
+            "facefusion.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1677,7 +1813,21 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "facefusion/face_recognizer.py",
+              "facefusion/content_analyser.py",
+              "facefusion/core.py",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "facefusion/face_recognizer.py",
+            "facefusion/content_analyser.py",
+            "facefusion/core.py",
+            "README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1979,7 +2129,29 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "facefusion/face_recognizer.py",
+              "requirements.txt"
+            ],
+            [
+              "facefusion/content_analyser.py"
+            ],
+            [
+              "facefusion/ffmpeg.py",
+              "facefusion/ffmpeg_builder.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "facefusion/face_recognizer.py",
+            "facefusion/content_analyser.py",
+            "facefusion/ffmpeg.py",
+            "LICENSE.md",
+            "requirements.txt",
+            "facefusion/ffmpeg_builder.py",
+            "facefusion/core.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2219,7 +2391,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "facefusion/ffmpeg.py",
+              "facefusion/ffmpeg_builder.py"
+            ],
+            [
+              "facefusion/core.py",
+              "facefusion/metadata.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "facefusion/ffmpeg.py",
+            "facefusion/core.py",
+            "facefusion/ffmpeg_builder.py",
+            "facefusion/metadata.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {

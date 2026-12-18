@@ -130,7 +130,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "LICENSE"
+            ],
+            [
+              "README.md",
+              "requirements.txt",
+              "setup.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "LICENSE",
+            "README.md",
+            "requirements.txt",
+            "setup.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -306,7 +322,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "openvoice/api.py"
+            ],
+            [
+              "requirements.txt",
+              "setup.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "openvoice/api.py",
+            "requirements.txt",
+            "setup.py",
+            "openvoice/openvoice_app.py",
+            "README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -485,7 +517,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "openvoice/api.py"
+            ],
+            [
+              "openvoice/openvoice_app.py",
+              "docs/USAGE.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "openvoice/api.py",
+            "openvoice/openvoice_app.py",
+            "docs/USAGE.md",
+            "README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -663,7 +710,19 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "openvoice/openvoice_app.py",
+              "openvoice/se_extractor.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "openvoice/openvoice_app.py",
+            "openvoice/se_extractor.py",
+            "openvoice/api.py",
+            "docs/USAGE.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -855,7 +914,18 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "openvoice/openvoice_app.py",
+              "openvoice/se_extractor.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "openvoice/openvoice_app.py",
+            "openvoice/se_extractor.py",
+            "openvoice/api.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1027,7 +1097,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "openvoice/openvoice_app.py"
+            ],
+            [
+              "openvoice/api.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "openvoice/openvoice_app.py",
+            "openvoice/api.py",
+            "README.md",
+            "docs/USAGE.md",
+            "docs/QA.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1199,7 +1284,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "README.md",
+              "openvoice/api.py",
+              "setup.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "README.md",
+            "openvoice/api.py",
+            "LICENSE",
+            "setup.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1370,7 +1468,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "LICENSE",
+              "README.md",
+              "openvoice/api.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "LICENSE",
+            "README.md",
+            "openvoice/api.py",
+            "openvoice/openvoice_app.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1542,7 +1653,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "openvoice/api.py",
+              "README.md",
+              "docs/USAGE.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "openvoice/api.py",
+            "README.md",
+            "docs/USAGE.md",
+            "openvoice/openvoice_app.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1719,7 +1843,18 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "openvoice/openvoice_app.py",
+              "openvoice/se_extractor.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "openvoice/openvoice_app.py",
+            "openvoice/se_extractor.py",
+            "openvoice/api.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2024,7 +2159,26 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "openvoice/api.py"
+            ],
+            [
+              "LICENSE",
+              "README.md",
+              "setup.py",
+              "requirements.txt"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "openvoice/api.py",
+            "LICENSE",
+            "README.md",
+            "setup.py",
+            "requirements.txt",
+            "openvoice/openvoice_app.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2264,7 +2418,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "openvoice/api.py"
+            ],
+            [
+              "requirements.txt",
+              "setup.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "openvoice/api.py",
+            "requirements.txt",
+            "setup.py",
+            "openvoice/openvoice_app.py"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {

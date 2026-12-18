@@ -116,7 +116,24 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/libraries/Jwt_library.php",
+              "README.md"
+            ],
+            [
+              "application/config/config.php",
+              "application/config/autoload.php"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/libraries/Jwt_library.php",
+            "application/config/config.php",
+            "README.md",
+            "application/config/autoload.php",
+            "application/libraries/Recaptcha.php"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -311,7 +328,25 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/helpers/security_helper.php",
+              "application/libraries/Jwt_library.php"
+            ],
+            [
+              "application/config/config.php",
+              "application/config/database.php"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/helpers/security_helper.php",
+            "application/config/config.php",
+            "application/libraries/Jwt_library.php",
+            "application/controllers/Sign.php",
+            "application/models/Sign_model.php",
+            "application/config/database.php"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -484,7 +519,26 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/libraries/Jwt_library.php",
+              "application/helpers/auth_helper.php"
+            ],
+            [
+              "application/controllers/Cronlist.php",
+              "application/controllers/Sign.php"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/libraries/Jwt_library.php",
+            "application/helpers/auth_helper.php",
+            "application/controllers/Cronlist.php",
+            "application/controllers/Sign.php",
+            "application/models/Sign_model.php",
+            "application/modules/exam-lite/controllers/Exam0_Init.php",
+            "application/config/routes.php"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -677,7 +731,27 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/helpers/auth_helper.php",
+              "application/models/Sign_model.php"
+            ],
+            [
+              "application/modules/exam-lite/controllers/Exam0_Init.php",
+              "application/modules/exam-lite/controllers/Exam1_Test.php"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/helpers/auth_helper.php",
+            "application/modules/exam-lite/controllers/Exam0_Init.php",
+            "application/modules/exam-lite/controllers/Exam1_Test.php",
+            "application/modules/exam-lite/models/Exam0Init_model.php",
+            "application/modules/exam-lite/models/Exam1Test_model.php",
+            "application/modules/portal/controllers/Bio0_Validate.php",
+            "application/modules/portal/controllers/Legality0_Agree.php",
+            "application/models/Sign_model.php"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -851,7 +925,24 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/controllers/Cronlist.php",
+              "application/models/Crud_model.php"
+            ],
+            [
+              "application/modules/exam-lite/controllers/Exam2_End.php",
+              "application/modules/exam-lite/models/Exam1Test_model.php"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/controllers/Cronlist.php",
+            "application/modules/exam-lite/controllers/Exam2_End.php",
+            "application/models/Crud_model.php",
+            "application/modules/exam-lite/models/Exam0Init_model.php",
+            "application/modules/exam-lite/models/Exam1Test_model.php"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1037,7 +1128,24 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/controllers/Sign.php",
+              "application/models/Sign_model.php"
+            ],
+            [
+              "application/modules/exam-lite/controllers/Exam2_End.php",
+              "application/modules/exam-lite/models/Exam1Test_model.php"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/controllers/Sign.php",
+            "application/modules/exam-lite/controllers/Exam2_End.php",
+            "application/models/Sign_model.php",
+            "application/modules/exam-lite/models/Exam1Test_model.php",
+            "application/helpers/sys_helper.php"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1210,7 +1318,21 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/modules/exam-lite/controllers/Exam0_Init.php",
+              "application/modules/exam-lite/controllers/Exam1_Test.php",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/modules/exam-lite/controllers/Exam0_Init.php",
+            "application/modules/exam-lite/controllers/Exam1_Test.php",
+            "application/modules/exam-lite/models/Exam0Init_model.php",
+            "application/modules/exam-lite/models/Exam1Test_model.php",
+            "README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1383,7 +1505,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/modules/exam-lite/controllers/Exam1_Test.php",
+              "application/modules/portal/controllers/Bio0_Validate.php",
+              "application/modules/portal/controllers/Bio1_Verify.php"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/modules/exam-lite/controllers/Exam1_Test.php",
+            "application/modules/portal/controllers/Bio0_Validate.php",
+            "application/modules/portal/controllers/Bio1_Verify.php",
+            "README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1554,7 +1689,19 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/modules/exam-lite/controllers/Exam1_Test.php",
+              "application/modules/exam-lite/controllers/Exam0_Init.php",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/modules/exam-lite/controllers/Exam1_Test.php",
+            "application/modules/exam-lite/controllers/Exam0_Init.php",
+            "README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1725,7 +1872,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/controllers/Sign.php",
+              "application/helpers/sys_helper.php",
+              "application/models/Sign_model.php"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/controllers/Sign.php",
+            "application/helpers/sys_helper.php",
+            "application/models/Sign_model.php",
+            "application/config/config.php"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2030,7 +2190,27 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/config/config.php",
+              "application/helpers/security_helper.php",
+              "application/libraries/Jwt_library.php"
+            ],
+            [
+              "application/controllers/Cronlist.php",
+              "application/modules/exam-lite/controllers/Exam2_End.php"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/config/config.php",
+            "application/helpers/security_helper.php",
+            "application/libraries/Jwt_library.php",
+            "application/controllers/Cronlist.php",
+            "application/helpers/auth_helper.php",
+            "application/modules/exam-lite/controllers/Exam2_End.php",
+            "application/models/Sign_model.php"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2271,7 +2451,18 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "application/config/database.php",
+              "application/config/config.php"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "application/config/database.php",
+            "application/config/config.php",
+            "README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {

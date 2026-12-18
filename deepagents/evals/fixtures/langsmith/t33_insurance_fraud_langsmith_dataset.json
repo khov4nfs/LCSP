@@ -117,7 +117,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "LICENSE"
+            ],
+            [
+              "insurance_fraud/flask/app.py",
+              "insurance_fraud/InsuranceFraud.ipynb",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "LICENSE",
+            "README.md",
+            "insurance_fraud/flask/app.py",
+            "insurance_fraud/InsuranceFraud.ipynb"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -289,7 +305,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/InsuranceFraud.ipynb"
+            ],
+            [
+              "insurance_fraud/flask/app.py",
+              "insurance_fraud/flask/templates/predict.html"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/InsuranceFraud.ipynb",
+            "insurance_fraud/flask/app.py",
+            "insurance_fraud/flask/templates/predict.html",
+            "insurance_fraud/flask/templates/result.html"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -461,7 +492,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/flask/app.py"
+            ],
+            [
+              "insurance_fraud/flask/templates/result.html",
+              "insurance_fraud/InsuranceFraud.ipynb"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/flask/app.py",
+            "insurance_fraud/flask/templates/result.html",
+            "insurance_fraud/InsuranceFraud.ipynb",
+            "insurance_fraud/flask/templates/predict.html"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -633,7 +679,22 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/flask/app.py"
+            ],
+            [
+              "insurance_fraud/flask/templates/predict.html",
+              "insurance_fraud/flask/templates/home.html"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/flask/app.py",
+            "insurance_fraud/flask/templates/predict.html",
+            "insurance_fraud/flask/templates/home.html",
+            "insurance_fraud/flask/templates/result.html"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -808,7 +869,23 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/flask/templates/predict.html",
+              "insurance_fraud/flask/templates/home.html"
+            ],
+            [
+              "insurance_fraud/flask/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/flask/templates/predict.html",
+            "insurance_fraud/flask/app.py",
+            "insurance_fraud/flask/templates/home.html",
+            "insurance_fraud/flask/templates/about.html",
+            "insurance_fraud/InsuranceFraud.ipynb"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -980,7 +1057,21 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/flask/app.py"
+            ],
+            [
+              "insurance_fraud/InsuranceFraud.ipynb",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/flask/app.py",
+            "insurance_fraud/InsuranceFraud.ipynb",
+            "README.md"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1153,7 +1244,20 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/flask/templates/predict.html",
+              "insurance_fraud/flask/app.py",
+              "insurance_fraud/InsuranceFraud.ipynb"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/flask/templates/predict.html",
+            "insurance_fraud/flask/app.py",
+            "insurance_fraud/InsuranceFraud.ipynb",
+            "insurance_fraud/flask/templates/home.html"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1327,7 +1431,19 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/flask/app.py",
+              "insurance_fraud/flask/templates/result.html"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/flask/app.py",
+            "insurance_fraud/flask/templates/result.html",
+            "insurance_fraud/flask/templates/home.html",
+            "insurance_fraud/flask/templates/predict.html"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1499,7 +1615,19 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/flask/app.py",
+              "insurance_fraud/InsuranceFraud.ipynb",
+              "README.md"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/flask/app.py",
+            "README.md",
+            "insurance_fraud/InsuranceFraud.ipynb"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1670,7 +1798,17 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/flask/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/flask/app.py",
+            "README.md",
+            "insurance_fraud/flask/templates/result.html"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -1966,7 +2104,21 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/flask/app.py"
+            ],
+            [
+              "insurance_fraud/InsuranceFraud.ipynb"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/flask/app.py",
+            "insurance_fraud/InsuranceFraud.ipynb",
+            "insurance_fraud/flask/templates/predict.html",
+            "insurance_fraud/flask/templates/result.html"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
@@ -2206,7 +2358,19 @@
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
           "min_rule_precision": 1.0,
-          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules."
+          "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
+          "expected_file_groups": [
+            [
+              "insurance_fraud/flask/templates/result.html",
+              "insurance_fraud/flask/app.py"
+            ]
+          ],
+          "acceptable_supporting_files": [
+            "insurance_fraud/flask/templates/result.html",
+            "insurance_fraud/flask/app.py",
+            "insurance_fraud/flask/templates/home.html",
+            "insurance_fraud/flask/templates/predict.html"
+          ]
         },
         "focus_and_relevance_checks": {
           "question_focus_rubric": {
