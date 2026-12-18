@@ -28,6 +28,7 @@ import { ResumeComplianceMonitorCommand } from "./commands/resume-compliance-mon
 import { ResumeComplianceMonitorHandler } from "./commands/resume-compliance-monitor/resume-compliance-monitor.handler.js";
 import { UpdateComplianceMonitorCommand } from "./commands/update-compliance-monitor/update-compliance-monitor.command.js";
 import { UpdateComplianceMonitorHandler } from "./commands/update-compliance-monitor/update-compliance-monitor.handler.js";
+import { FreshnessProjectorService } from "./services/freshness-projector.service.js";
 import { GetComplianceMonitorHandler } from "./queries/get-compliance-monitor/get-compliance-monitor.handler.js";
 import { GetComplianceMonitorQuery } from "./queries/get-compliance-monitor/get-compliance-monitor.query.js";
 import { ListComplianceMonitorsHandler } from "./queries/list-compliance-monitors/list-compliance-monitors.handler.js";
@@ -224,7 +225,10 @@ async function problemOf(
           ),
         );
       const resume = () =>
-        new ResumeComplianceMonitorHandler(prisma).execute(
+        new ResumeComplianceMonitorHandler(
+          prisma,
+          new FreshnessProjectorService(),
+        ).execute(
           new ResumeComplianceMonitorCommand(
             fixture.ownerId,
             monitor.id,

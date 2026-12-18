@@ -12,12 +12,16 @@ import {
   MONITOR_INCLUDE,
   toComplianceMonitorView,
 } from "../../shared/compliance-monitor.mapper.js";
+import { FreshnessProjectorService } from "../../services/freshness-projector.service.js";
 import { monitoringProblem } from "../../shared/monitor-problems.js";
 import { ResumeComplianceMonitorCommand } from "./resume-compliance-monitor.command.js";
 
 @CommandHandler(ResumeComplianceMonitorCommand)
 export class ResumeComplianceMonitorHandler implements ICommandHandler<ResumeComplianceMonitorCommand> {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly freshness: FreshnessProjectorService,
+  ) {}
 
   /**
    * Business purpose: Let a customer turn monitoring back on after a pause, whether they paused it or the system did
@@ -28,15 +32,18 @@ export class ResumeComplianceMonitorHandler implements ICommandHandler<ResumeCom
    * - The baseline must still be a valid reassessment base; otherwise the monitor stays paused (409).
    * - Resuming clears the pause reason and the failure counter and schedules every paused, access-lost or
    *   branch-deleted repository for an immediate check; the next check decides whether the problem is really fixed.
-   * - Freshness is not rewritten here: the projection recomputes it from what the next checks observe.
+   * - Freshness is re-projected in the same transaction, so a monitor that was unavailable stops saying so at once; the
+   *   next checks then confirm or contradict it.
    * Execution flow:
    * 1. Load the owner's monitor; return it as is when already enabled.
    * 2. Re-check that the baseline is still an eligible reassessment base.
-   * 3. Enable the monitor, reset failures and re-activate its repositories, then return it.
+   * 3. Enable the monitor, reset failures and re-activate its repositories.
+   * 4. Re-project freshness (monitoring tables only) and return the monitor.
    * Failure cases:
    * - MONITOR_NOT_FOUND (404); BASELINE_NOT_ELIGIBLE (409).
    * Side effects:
-   * - Updates the monitor and its repository rows in one transaction; no provider is contacted here.
+   * - Updates the monitor (including its stored freshness) and its repository rows in one transaction; no provider is
+   *   contacted and no assessment table is touched.
    */
   async execute(
     command: ResumeComplianceMonitorCommand,
@@ -98,6 +105,7 @@ export class ResumeComplianceMonitorHandler implements ICommandHandler<ResumeCom
           nextCheckAt: now,
         },
       });
+      await this.freshness.project(tx, { ownerId, monitorId, now });
       const resumed = await tx.complianceMonitor.findFirstOrThrow({
         where: { id: monitorId, ownerId },
         include: MONITOR_INCLUDE,

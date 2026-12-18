@@ -125,6 +125,18 @@ export function fakeMonitoringPrisma(baselines: FakeBaseline[]) {
   };
 
   const complianceMonitorRepository = {
+    findMany: ({
+      where,
+    }: {
+      where: { monitorId: string } & Record<string, unknown>;
+    }) => {
+      const { monitorId, ...rest } = where;
+      return Promise.resolve(
+        (monitors.get(monitorId)?.repositories ?? []).filter((repository) =>
+          matches(repository, rest),
+        ),
+      );
+    },
     updateMany: ({
       where,
       data,
@@ -187,6 +199,7 @@ export function fakeMonitoringPrisma(baselines: FakeBaseline[]) {
     complianceMonitor,
     complianceMonitorRepository,
     complianceChangeEvent,
+    complianceMonitorRun: { count: () => Promise.resolve(0) },
   };
   const prisma = {
     ...tx,

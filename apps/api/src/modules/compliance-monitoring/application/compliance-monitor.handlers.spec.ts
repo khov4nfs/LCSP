@@ -27,6 +27,7 @@ import { ResumeComplianceMonitorCommand } from "./commands/resume-compliance-mon
 import { ResumeComplianceMonitorHandler } from "./commands/resume-compliance-monitor/resume-compliance-monitor.handler.js";
 import { UpdateComplianceMonitorCommand } from "./commands/update-compliance-monitor/update-compliance-monitor.command.js";
 import { UpdateComplianceMonitorHandler } from "./commands/update-compliance-monitor/update-compliance-monitor.handler.js";
+import { FreshnessProjectorService } from "./services/freshness-projector.service.js";
 import { GetComplianceMonitorHandler } from "./queries/get-compliance-monitor/get-compliance-monitor.handler.js";
 import { GetComplianceMonitorQuery } from "./queries/get-compliance-monitor/get-compliance-monitor.query.js";
 import { ListChangeEventsHandler } from "./queries/list-change-events/list-change-events.handler.js";
@@ -97,9 +98,10 @@ function harness(baselines: FakeBaseline[] = [baseline()]) {
         new PauseComplianceMonitorCommand(ownerId, monitorId, CID),
       ),
     resume: (monitorId: string, ownerId = OWNER) =>
-      new ResumeComplianceMonitorHandler(fake.prisma).execute(
-        new ResumeComplianceMonitorCommand(ownerId, monitorId, CID),
-      ),
+      new ResumeComplianceMonitorHandler(
+        fake.prisma,
+        new FreshnessProjectorService(),
+      ).execute(new ResumeComplianceMonitorCommand(ownerId, monitorId, CID)),
     get: (monitorId: string, ownerId = OWNER) =>
       new GetComplianceMonitorHandler(fake.prisma).execute(
         new GetComplianceMonitorQuery(ownerId, monitorId, CID),
@@ -409,6 +411,27 @@ describe("pause and resume", () => {
       COMPLIANCE_MONITOR_REPOSITORY_STATES.ACTIVE,
     ]);
     expect(await resume(created.id)).toEqual(resumed);
+  });
+
+  it("re-projects freshness on resume instead of keeping a stale monitoring-unavailable status", async () => {
+    const { create, pause, resume, monitors } = harness();
+    const created = await create();
+    await pause(created.id);
+    const stored = monitors.get(created.id);
+    if (!stored) throw new Error("monitor missing");
+    // The system once paused this monitor for lost access and projected it as unavailable.
+    stored.freshnessStatus =
+      COMPLIANCE_FRESHNESS_STATUSES.MONITORING_UNAVAILABLE;
+    stored.freshnessReasons = [
+      COMPLIANCE_FRESHNESS_REASONS.REPOSITORY_ACCESS_LOST,
+    ];
+
+    const resumed = await resume(created.id);
+
+    expect(resumed.freshness).toMatchObject({
+      status: COMPLIANCE_FRESHNESS_STATUSES.CURRENT,
+      reasons: [COMPLIANCE_FRESHNESS_REASONS.NO_MATERIAL_CHANGE_OBSERVED],
+    });
   });
 
   it("does not let another owner pause or resume a monitor", async () => {

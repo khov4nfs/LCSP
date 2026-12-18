@@ -6,6 +6,7 @@ import { CreateComplianceMonitorHandler } from "./application/commands/create-co
 import { PauseComplianceMonitorHandler } from "./application/commands/pause-compliance-monitor/pause-compliance-monitor.handler.js";
 import { ResumeComplianceMonitorHandler } from "./application/commands/resume-compliance-monitor/resume-compliance-monitor.handler.js";
 import { UpdateComplianceMonitorHandler } from "./application/commands/update-compliance-monitor/update-compliance-monitor.handler.js";
+import { FreshnessProjectorService } from "./application/services/freshness-projector.service.js";
 import { GetComplianceMonitorHandler } from "./application/queries/get-compliance-monitor/get-compliance-monitor.handler.js";
 import { ListChangeEventsHandler } from "./application/queries/list-change-events/list-change-events.handler.js";
 import { ListComplianceMonitorsHandler } from "./application/queries/list-compliance-monitors/list-compliance-monitors.handler.js";
@@ -26,6 +27,7 @@ import { ComplianceMonitorController } from "./presentation/http/compliance-moni
     GetComplianceMonitorHandler,
     ListComplianceMonitorsHandler,
     ListChangeEventsHandler,
+    FreshnessProjectorService,
   ],
 })
 export class ComplianceMonitoringModule {}
