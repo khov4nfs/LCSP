@@ -334,6 +334,12 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
       .min(1)
       .max(200)
       .default(20),
+    // Consecutive failed monitor operations (provider polls, rejected reassessment starts) that open the circuit breaker.
+    COMPLIANCE_MONITORING_FAILURE_THRESHOLD: Joi.number()
+      .integer()
+      .min(1)
+      .max(100)
+      .default(5),
     LCSP_ARTIFACT_STORAGE_PATH: Joi.string().trim().allow("").default(""),
     LCSP_SNAPSHOT_ARCHIVE_CACHE_DIR: Joi.string().trim().allow("").default(""),
     // Local debit trials require ON; the object validator below also checks the
@@ -891,6 +897,10 @@ export function config(): AppConfig {
       batchSize: parsePositiveInteger(
         env.COMPLIANCE_MONITORING_BATCH_SIZE,
         20,
+      ),
+      failureThreshold: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_FAILURE_THRESHOLD,
+        5,
       ),
     },
     modelUsageDebit: {

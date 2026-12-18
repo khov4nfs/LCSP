@@ -358,6 +358,7 @@ describe("configValidationSchema", () => {
         pollIntervalMs: 900_000,
         settleMs: 600_000,
         batchSize: 20,
+        failureThreshold: 5,
       });
       process.env = {
         ...VALID_ENV,
@@ -365,12 +366,14 @@ describe("configValidationSchema", () => {
         COMPLIANCE_MONITORING_POLL_INTERVAL_MS: "60000",
         COMPLIANCE_MONITORING_SETTLE_MS: "120000",
         COMPLIANCE_MONITORING_BATCH_SIZE: "5",
+        COMPLIANCE_MONITORING_FAILURE_THRESHOLD: "3",
       };
       expect(config().complianceMonitoring).toEqual({
         enabled: true,
         pollIntervalMs: 60_000,
         settleMs: 120_000,
         batchSize: 5,
+        failureThreshold: 3,
       });
     } finally {
       process.env = previous;
@@ -567,6 +570,7 @@ describe("config()", () => {
         pollIntervalMs: 900_000,
         settleMs: 600_000,
         batchSize: 20,
+        failureThreshold: 5,
       },
       legalDiscovery: {
         enabled: false,

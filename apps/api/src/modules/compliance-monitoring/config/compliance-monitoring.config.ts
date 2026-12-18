@@ -12,6 +12,8 @@ export interface ComplianceMonitoringOptions {
   settleMs: number;
   /** Repositories claimed per poll tick. */
   batchSize: number;
+  /** Consecutive failures that open the monitor's circuit breaker (resume is a customer action). */
+  failureThreshold: number;
 }
 
 /** Configuration key of the monitoring options in the Nest config tree. */

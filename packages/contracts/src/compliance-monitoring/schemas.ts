@@ -198,3 +198,74 @@ export const complianceChangeEventListSchema = z.strictObject({
 export type ComplianceChangeEventList = z.infer<
   typeof complianceChangeEventListSchema
 >;
+
+/** The commit pair a repository moved over, as shown in a plan summary. */
+export const compliancePlanSummaryRepositorySchema = z.strictObject({
+  repositoryKey: z.string(),
+  repositoryFullName: z.string(),
+  previousCommit: z.string(),
+  targetCommit: z.string(),
+});
+export type CompliancePlanSummaryRepository = z.infer<
+  typeof compliancePlanSummaryRepositorySchema
+>;
+
+/** One changed legal provision group. Document number and effective date are null when no read API resolves them. */
+export const compliancePlanSummaryLegalSchema = z.strictObject({
+  documentNumberRef: z.string().nullable(),
+  locator: z.string(),
+  effectiveDate: z.string().nullable(),
+  affectedRuleCount: z.number().int().min(0),
+});
+export type CompliancePlanSummaryLegal = z.infer<
+  typeof compliancePlanSummaryLegalSchema
+>;
+
+/**
+ * Advisory summary of what a change could cost to reassess. The counts are candidates, never a guarantee about the
+ * final reassessment: rebinding and the decision gate can still send a candidate to re-investigation.
+ */
+export const compliancePlanSummarySchema = z.strictObject({
+  /** Rules whose planned action is anything but a plain revalidation. */
+  potentiallyAffected: z.number().int().min(0),
+  /** Rules that are only revalidation candidates (may be reused). */
+  unchangedCandidates: z.number().int().min(0),
+  estimatedRulesToExecute: z.number().int().min(0),
+  /** True when the plan holds review-required or unmapped rules a human must acknowledge. */
+  hasReviewOrUnmappedRules: z.boolean(),
+  /** Null when the base assessment has no settled usage to extrapolate from. */
+  estimatedCredits: z.number().int().min(0).nullable(),
+  repositories: z.array(compliancePlanSummaryRepositorySchema),
+  legal: z.array(compliancePlanSummaryLegalSchema).optional(),
+  /** Set when the plan could not be built; the owner must review before anything runs. */
+  failureCode: z.string().optional(),
+});
+export type CompliancePlanSummary = z.infer<typeof compliancePlanSummarySchema>;
+
+/** Body of the customer approval of a change event. Acknowledgements are only ever supplied by the customer. */
+export const approveChangeEventRequestSchema = z.strictObject({
+  acknowledgedUnmappedRuleIds: z
+    .array(z.string().min(1))
+    .max(10000)
+    .default([]),
+  acknowledgedReviewRuleIds: z.array(z.string().min(1)).max(10000).default([]),
+  /** Optional caller-chosen reassessment idempotency key; defaults to one derived from the event id. */
+  idempotencyKey: z.uuid().optional(),
+});
+export type ApproveChangeEventRequest = z.input<
+  typeof approveChangeEventRequestSchema
+>;
+export type ApproveChangeEventInput = z.output<
+  typeof approveChangeEventRequestSchema
+>;
+
+export const approveChangeEventResponseSchema = z.strictObject({
+  eventId: z.uuid(),
+  reassessmentId: z.uuid(),
+  targetAssessmentId: z.string().nullable(),
+  /** Every event folded into the one reassessment, the approved one included. */
+  mergedEventIds: z.array(z.uuid()),
+});
+export type ApproveChangeEventResponse = z.infer<
+  typeof approveChangeEventResponseSchema
+>;

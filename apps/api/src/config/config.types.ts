@@ -99,6 +99,8 @@ export interface ComplianceMonitoringConfig {
   settleMs: number;
   /** Repositories claimed per poll tick. */
   batchSize: number;
+  /** Consecutive failures that open the monitor's circuit breaker (resume is a customer action). */
+  failureThreshold: number;
 }
 
 /** Automated legal discovery schedule. Off by default; each job has its own switch and interval. */
