@@ -30,7 +30,7 @@ from assessment_root.delegation import (
     Allocation,
     DelegationMiddleware,
     ResearcherDelegationMiddleware,
-    focused_followup_rule,
+    research_brief_rules,
     nested_task_tool,
 )
 from assessment_root.researcher import RESEARCHER_NAME, TREE_RESEARCHER_NAME, researcher_prompt_for_locale, researcher_subagent
@@ -272,7 +272,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Reject the whole tool turn when it would ask multiple questions, start more researchers than the assessment pool holds or mix delegated research with other calls.
         - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
         - In production, repository exploration belongs to researchers. Root reconciliation requires a completed task from this audit.
-        - The first multi-rule research turn must contain distinct parallel briefs when two slots are available.
+        - The first multi-rule research turn uses distinct briefs or one shared source check bound to all selected rules.
         - Selected-rule follow-ups name concrete gaps and may share a rule when their briefs differ.
         - Reopening every selected scope requires a checkpointed reconciliation tool result after the latest report.
         Execution flow:
@@ -321,11 +321,16 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                             for call in task_calls}
             # First research for a multi-rule audit must expose two independent
             # briefs to the native parallel tool node. Follow-up gaps may be serial.
-            if task_calls and not has_report and len(selected) >= 2 and len(descriptions - {""}) < 2:
+            # A source dependency shared by all selected rules needs one investigation.
+            shared_rules = research_brief_rules(
+                str(task_calls[0]["args"].get("description", "")), selected, "Research "
+            ) if len(task_calls) == 1 else ()
+            if (task_calls and not has_report and len(selected) >= 2
+                    and len(descriptions - {""}) < 2 and set(shared_rules) != set(selected)):
                 feedback = json.dumps({
                     "ok": False,
                     "code": "PARALLEL_RESEARCH_REQUIRED",
-                    "hint": "Send at least two distinct task calls together. Split by independent rule or source question and assign any shared investigation only once.",
+                    "hint": "Send independent source questions together, or use Research <ruleId1>,<ruleId2>: <shared source question> when one source dependency serves the whole selection.",
                 })
                 return {
                     "messages": [ToolMessage(content=feedback, tool_call_id=call["id"],
@@ -335,16 +340,16 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             if task_calls and has_report and selected and (self.run.audit_request or {}).get("scopeMode") != "FULL_RULE_SET":
                 # In scope, Root may investigate multiple distinct gaps for one rule.
                 followup_rules = [
-                    focused_followup_rule(str(call["args"].get("description", "")), selected)
+                    research_brief_rules(str(call["args"].get("description", "")), selected, "Follow up ")
                     for call in task_calls
                 ]
-                if None in followup_rules:
+                if not all(followup_rules):
                     code = "RESEARCH_RECONCILIATION_REQUIRED"
                     hint = "Use Follow up <selectedRuleId>: <unresolved criterion and exact source check> for each material gap already identified in the same-audit reports."
                 elif len(descriptions) != len(task_calls):
                     code = "DUPLICATE_RESEARCH_BRIEF"
                     hint = "Give each task a distinct unresolved source check. Reuse completed reports for checks already performed."
-                elif len(selected) > 1 and set(followup_rules) == set(selected) and not any(
+                elif len(selected) > 1 and {rule for brief in followup_rules for rule in brief} == set(selected) and not any(
                     isinstance(message, ToolMessage) and message.status == "success" and message.name in {
                         "cite_repository_source", "cite_repository_document",
                         "record_search_coverage", "submit_rule_decision",

@@ -3953,7 +3953,7 @@ def test_production_root_requires_completed_task_before_repository_verification(
     assert json.loads(rejected["messages"][0].content)["code"] == "REPOSITORY_RESEARCH_REQUIRED"
 
 
-def test_first_research_for_two_rules_rejects_serial_or_duplicate_tasks(tmp_path):
+def test_first_research_for_two_rules_accepts_shared_brief_but_rejects_unbound_or_duplicate_tasks(tmp_path):
     from assessment_root.agent import AssessmentCompletionMiddleware
 
     run = _run(tmp_path, FakeClient())
@@ -3961,6 +3961,16 @@ def test_first_research_for_two_rules_rejects_serial_or_duplicate_tasks(tmp_path
     middleware = AssessmentCompletionMiddleware(run, require_delegated_research=True)
     first = {"name": "task", "args": {"description": "Inspect source area A", "subagent_type": RESEARCHER_NAME}, "id": "a"}
     second = {**first, "id": "b"}
+    shared = _call("task", {
+        "description": "Research rule-a,rule-b: inspect the shared decision entrypoint",
+        "subagent_type": RESEARCHER_NAME,
+    }, "shared")
+    assert middleware.after_model({"messages": [shared]}, None) is None
+    foreign = _call("task", {
+        "description": "Research rule-a,rule-b,foreign: inspect the shared decision entrypoint",
+        "subagent_type": RESEARCHER_NAME,
+    }, "foreign")
+    assert middleware.after_model({"messages": [foreign]}, None)["jump_to"] == "model"
     for calls in ([first], [first, second]):
         response = AIMessage(content="", tool_calls=calls)
         feedback = middleware.after_model({"messages": [response]}, None)
