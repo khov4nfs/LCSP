@@ -317,6 +317,23 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
       .integer()
       .min(60_000)
       .default(86_400_000),
+    // Why: Continuous compliance monitoring polls customers' repositories, so the background runners are opt-in.
+    // How: A master switch (default off) gates only the runners; the subscription API is always available.
+    // Invariants: poll 15 min, settle (debounce) 10 min, 20 repositories per claim batch; intervals are floors of one second.
+    COMPLIANCE_MONITORING_ENABLED: Joi.boolean().default(false),
+    COMPLIANCE_MONITORING_POLL_INTERVAL_MS: Joi.number()
+      .integer()
+      .min(1000)
+      .default(900_000),
+    COMPLIANCE_MONITORING_SETTLE_MS: Joi.number()
+      .integer()
+      .min(0)
+      .default(600_000),
+    COMPLIANCE_MONITORING_BATCH_SIZE: Joi.number()
+      .integer()
+      .min(1)
+      .max(200)
+      .default(20),
     LCSP_ARTIFACT_STORAGE_PATH: Joi.string().trim().allow("").default(""),
     LCSP_SNAPSHOT_ARCHIVE_CACHE_DIR: Joi.string().trim().allow("").default(""),
     // Local debit trials require ON; the object validator below also checks the
@@ -860,6 +877,21 @@ export function config(): AppConfig {
           ),
         },
       },
+    },
+    complianceMonitoring: {
+      enabled: parseBoolean(env.COMPLIANCE_MONITORING_ENABLED, false),
+      pollIntervalMs: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_POLL_INTERVAL_MS,
+        900_000,
+      ),
+      settleMs: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_SETTLE_MS,
+        600_000,
+      ),
+      batchSize: parsePositiveInteger(
+        env.COMPLIANCE_MONITORING_BATCH_SIZE,
+        20,
+      ),
     },
     modelUsageDebit: {
       mode: parseModelUsageDebitMode(env.MODEL_USAGE_DEBIT),

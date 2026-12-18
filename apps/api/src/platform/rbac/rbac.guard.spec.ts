@@ -13,6 +13,8 @@ import type {
 } from "./authorization-decision.repository.js";
 import { Session } from "../../modules/auth/domain/entities/session.entity.js";
 import { User } from "../../modules/auth/domain/entities/user.entity.js";
+import { COMPLIANCE_MONITORING_ACTIONS } from "@lcsp/contracts/compliance-monitoring";
+import { RequireActions } from "./decorators/require-actions.decorator.js";
 import { RequireRoles } from "./decorators/require-roles.decorator.js";
 import { RequireSession } from "./decorators/require-session.decorator.js";
 import type { RbacRequestContext } from "./interfaces/rbac-request.interface.js";
@@ -32,6 +34,14 @@ class DummyController {
 
   @RequireRoles(AUTH_USER_ROLES.customer, AUTH_USER_ROLES.admin)
   shared(this: void): void {}
+
+  @RequireRoles(AUTH_USER_ROLES.customer)
+  @RequireActions(COMPLIANCE_MONITORING_ACTIONS.manage)
+  monitoringManage(this: void): void {}
+
+  @RequireRoles(AUTH_USER_ROLES.customer, AUTH_USER_ROLES.admin)
+  @RequireActions(COMPLIANCE_MONITORING_ACTIONS.manage)
+  monitoringManageShared(this: void): void {}
 
   @RequireSession()
   sessionOnly(this: void): void {}
@@ -142,6 +152,37 @@ describe("RbacGuard", () => {
       sessionId: "session-1",
       role: AUTH_USER_ROLES.customer,
     });
+  });
+
+  it("grants a customer the continuous-monitoring action by default and not the billing actions", async () => {
+    const { guard } = makeGuard();
+    const { context, request } = makeContext({
+      handler: DummyController.prototype.monitoringManage,
+      authorization: "Bearer valid-token",
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(
+      (request as { rbacContext?: RbacRequestContext }).rbacContext
+        ?.permissions,
+    ).toEqual([COMPLIANCE_MONITORING_ACTIONS.manage]);
+  });
+
+  it("denies the monitoring action to an administrator who holds only the billing actions", async () => {
+    const { guard } = makeGuard({
+      loadResult: {
+        ok: true,
+        session: makeSession(),
+        user: makeUser(AUTH_USER_ROLES.admin),
+      },
+    });
+    const { context } = makeContext({
+      handler: DummyController.prototype.monitoringManageShared,
+      authorization: "Bearer valid-token",
+    });
+
+    const error = await captureError(guard.canActivate(context));
+    expect(error.getStatus()).toBe(HttpStatus.FORBIDDEN);
   });
 
   it("replaces an unsafe client correlation ID before audit persistence", async () => {

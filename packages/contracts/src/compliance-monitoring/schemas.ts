@@ -66,7 +66,12 @@ export const createComplianceMonitorRequestSchema = z.strictObject({
   monitorGitChanges: z.boolean().default(true),
   monitorLegalChanges: z.boolean().default(true),
 });
+/** What a client sends (defaults optional). */
 export type CreateComplianceMonitorRequest = z.input<
+  typeof createComplianceMonitorRequestSchema
+>;
+/** The validated request with defaults applied; what handlers receive. */
+export type CreateComplianceMonitorInput = z.output<
   typeof createComplianceMonitorRequestSchema
 >;
 

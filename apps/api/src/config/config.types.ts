@@ -87,6 +87,20 @@ interface LegalDiscoveryJobConfig {
   intervalMs: number;
 }
 
+/**
+ * Continuous compliance monitoring. `enabled` gates only the background runners (polling, legal checks);
+ * the subscription API stays available regardless.
+ */
+export interface ComplianceMonitoringConfig {
+  enabled: boolean;
+  /** Per-repository branch-head poll interval. */
+  pollIntervalMs: number;
+  /** Quiet window before a burst of changes becomes one ready event. */
+  settleMs: number;
+  /** Repositories claimed per poll tick. */
+  batchSize: number;
+}
+
 /** Automated legal discovery schedule. Off by default; each job has its own switch and interval. */
 export interface LegalDiscoveryConfig {
   enabled: boolean;
@@ -181,6 +195,7 @@ export interface AppConfig {
   orchestration: OrchestrationConfig;
   billing: BillingConfig;
   legalDiscovery: LegalDiscoveryConfig;
+  complianceMonitoring: ComplianceMonitoringConfig;
   modelUsageDebit: ModelUsageDebitConfig;
   reassessment: ReassessmentConfig;
   mfa: MfaConfig;

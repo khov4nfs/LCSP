@@ -349,6 +349,34 @@ describe("configValidationSchema", () => {
     }
   });
 
+  it("keeps compliance monitoring runners off by default and reads their tuning", () => {
+    const previous = process.env;
+    try {
+      process.env = { ...VALID_ENV };
+      expect(config().complianceMonitoring).toEqual({
+        enabled: false,
+        pollIntervalMs: 900_000,
+        settleMs: 600_000,
+        batchSize: 20,
+      });
+      process.env = {
+        ...VALID_ENV,
+        COMPLIANCE_MONITORING_ENABLED: "true",
+        COMPLIANCE_MONITORING_POLL_INTERVAL_MS: "60000",
+        COMPLIANCE_MONITORING_SETTLE_MS: "120000",
+        COMPLIANCE_MONITORING_BATCH_SIZE: "5",
+      };
+      expect(config().complianceMonitoring).toEqual({
+        enabled: true,
+        pollIntervalMs: 60_000,
+        settleMs: 120_000,
+        batchSize: 5,
+      });
+    } finally {
+      process.env = previous;
+    }
+  });
+
   it("rejects a legal discovery interval below one minute", () => {
     const result = validate({
       ...VALID_ENV,
@@ -533,6 +561,12 @@ describe("config()", () => {
         sePayAccountHolder: "LCSP TEST",
         sePayQrUrlTemplate:
           "https://payments.test/qr?amount={amountVnd}&content={paymentCode}",
+      },
+      complianceMonitoring: {
+        enabled: false,
+        pollIntervalMs: 900_000,
+        settleMs: 600_000,
+        batchSize: 20,
       },
       legalDiscovery: {
         enabled: false,
