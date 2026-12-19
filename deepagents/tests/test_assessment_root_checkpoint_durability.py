@@ -166,8 +166,11 @@ def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, con
                 self.fail = False
                 error = APIStatusError(
                     "provider unavailable",
-                    response=httpx.Response(529, request=httpx.Request("POST", "https://provider.invalid")),
-                    body={"error": {"type": "overloaded_error"}},
+                    response=httpx.Response(503, request=httpx.Request("POST", "https://provider.invalid")),
+                    body={"error": {
+                        "type": "new_api_error",
+                        "message": "system cpu overloaded (current: 91.2%, threshold: 90%)",
+                    }},
                 )
                 mark_paid_retry_safety(error, confirmed_no_usage=confirmed_no_usage)
                 raise error

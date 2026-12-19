@@ -14,7 +14,9 @@ from langchain_core.messages import AIMessage, AIMessageChunk
 from langchain_core.outputs import ChatGenerationChunk
 
 from anthropic_stream_usage import anthropic_async_client_scope, anthropic_first_output_timeout, init_chat_model, _first_output_timeout, _stream_usage
-from middleware.failure_policy import ProviderFirstOutputTimeout, retry_model_error
+from middleware.failure_policy import (
+    ProviderFirstOutputTimeout, is_retryable_provider_interruption, mark_paid_retry_safety, retry_model_error,
+)
 from middleware.provider_fallback import ProviderFallbackMiddleware
 from middleware.token_fallback import TokenFallbackMiddleware
 from model_policy import resolve_agent_model
@@ -22,6 +24,22 @@ from model_policy import resolve_agent_model
 
 def overloaded():
     return APIStatusError("gateway overloaded", response=httpx.Response(200, request=httpx.Request("POST", "https://provider.invalid/v1/messages")), body={"error": {"type": "overloaded_error"}})
+
+
+@pytest.mark.parametrize(("confirmed", "message", "expected"), [
+    (True, "system cpu overloaded (current: 91.2%, threshold: 90%)", True),
+    (False, "system cpu overloaded (current: 91.2%, threshold: 90%)", False),
+    (True, "No provider capacity right now; retry.", False),
+])
+def test_gateway_cpu_overload_requires_confirmed_no_usage_for_paid_retry(confirmed, message, expected):
+    # Match the gateway's CPU admission rejection without treating every 503 as retryable.
+    error = APIStatusError(
+        "Error code: 503",
+        response=httpx.Response(503, request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
+        body={"error": {"type": "new_api_error", "message": message}},
+    )
+    mark_paid_retry_safety(error, confirmed_no_usage=confirmed)
+    assert is_retryable_provider_interruption(error) is expected
 
 
 @pytest.mark.parametrize("asynchronous", [False, True])

@@ -320,6 +320,7 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
     Business rules:
     - Authentication and quota failures do not qualify; HTTP 529 and structured overloaded_error qualify.
     - A gateway HTTP 503 with bad_response_status_code qualifies as an upstream interruption.
+    - A New API CPU overload 503 qualifies only with confirmed no usage and a released slot.
     - A Cloudflare HTTP 524 proxy read timeout or a gateway stream_timeout qualifies: the proxy stopped waiting on a slow turn, which is not a credential failure.
     - A selected-rule first-output timeout qualifies without treating every credential exhaustion as recoverable.
     - Anthropic connection failures and raw stream transport drops (peer closed the body early, read/connect/write errors) qualify; SDK request timeouts retain their existing treatment.
@@ -350,6 +351,14 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
     current: BaseException | None = error
     while current is not None and id(current) not in seen:
         seen.add(id(current))
+        # The gateway CPU error identifies a temporary interruption, never a billing receipt.
+        body = getattr(current, "body", None)
+        if getattr(current, "status_code", None) == 503 and isinstance(body, dict):
+            payload = body.get("error", body)
+            if isinstance(payload, dict) and payload.get("type") == "new_api_error":
+                message = payload.get("message")
+                if isinstance(message, str) and message.startswith("system cpu overloaded (current:"):
+                    return paid_retry_is_safe(error)
         if isinstance(current, ProviderFirstOutputTimeout):
             return True
         if isinstance(current, AnthropicAPITimeoutError):
