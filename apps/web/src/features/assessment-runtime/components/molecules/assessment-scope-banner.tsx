@@ -17,15 +17,16 @@ interface ScopeMetric {
 }
 
 /**
- * Business purpose: Render the dark `Assessment scope` banner of Figma `78 Selected-Rule Audit · Result Detail` (`1691:4521`) so the customer sees, before reading any finding, how many pinned rules already have a compliance result and how the rest split.
+ * Business purpose: Render the dark `Assessment scope` banner so the customer sees how many evaluated rules already have a compliance result and how all selected rules split across outcomes.
  * Business rules:
- * - Counts come only from the pinned rule catalog summary; the banner never infers a verdict for a rule without one.
+ * - Counts come only from the supplied rule summary; the banner never infers a verdict for a rule without one.
+ * - The headline displays only the count of rules that already have a result (never an `a / b` ratio).
  * - `Needs information` is flagged beside the headline only when at least one rule is waiting on the customer.
  * - An optional runtime-control slot uses the caller’s existing execution permissions.
- * - With zero rules the banner shows `0 / 0` and an empty bar instead of dividing by zero.
+ * - With zero rules the banner shows `0` and an empty bar instead of dividing by zero.
  * Execution flow:
- * 1. Show `rules with a compliance result / total rules` as the headline.
- * 2. Show compliant, non-compliant, insufficient-evidence (only when present), needs-information and not-requested counts in separate columns.
+ * 1. Show `summary.withResult` as the headline count beside `scopeBannerLabel`.
+ * 2. Show compliant, non-compliant, insufficient-evidence (only when present), other-results (only when present), needs-information and pending-results counts in separate columns.
  * 3. Draw one proportional bar segment per non-empty outcome.
  * Failure cases:
  * - A zero total renders no bar segments.
@@ -101,9 +102,9 @@ export function AssessmentScopeBanner({
       <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
         <div className="min-w-44 shrink-0">
           <div className="flex items-center gap-3">
+            {/* Why: The label already reads "rules with an assessment result", so show the exact ready count rather than an a/b denominator ratio. */}
             <p className="text-3xl leading-tight font-semibold text-bento-heading">
-              {summary.withResult.toLocaleString(appLocale)} /{" "}
-              {summary.total.toLocaleString(appLocale)}
+              {summary.withResult.toLocaleString(appLocale)}
             </p>
             {summary.needsInformation > 0 ? (
               <StatusBadge tone={STATUS_BADGE_TONES.warning}>

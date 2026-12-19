@@ -107,3 +107,36 @@ test("summarizePreviousResults of no rules is all zeros", () => {
     notRequested: 0,
   });
 });
+
+test("summarizePreviousResults with selectedOnly excludes unselected rules without a decision so bucket counts sum to selected rules", () => {
+  const summary = summarizePreviousResults(
+    [
+      { progress: P.RESULT_READY, previousCompliance: C.COMPLIANT, decisionId: "d1" },
+      { progress: P.RESULT_READY, previousCompliance: null, decisionId: "d2" },
+      { progress: P.QUEUED, previousCompliance: null, decisionId: null },
+      { progress: P.NOT_SELECTED, previousCompliance: null, decisionId: null },
+      { progress: P.NOT_SELECTED, previousCompliance: null, decisionId: null },
+      { progress: P.NOT_SELECTED, previousCompliance: null, decisionId: null },
+    ],
+    { includeOtherResults: true, selectedOnly: true },
+  );
+
+  assert.deepEqual(summary, {
+    total: 3,
+    withResult: 2,
+    compliant: 1,
+    nonCompliant: 0,
+    insufficientEvidence: 0,
+    otherResults: 1,
+    needsInformation: 0,
+    notRequested: 1,
+  });
+  const bucketSum =
+    summary.compliant +
+    summary.nonCompliant +
+    summary.insufficientEvidence +
+    (summary.otherResults ?? 0) +
+    summary.needsInformation +
+    summary.notRequested;
+  assert.equal(bucketSum, 3);
+});

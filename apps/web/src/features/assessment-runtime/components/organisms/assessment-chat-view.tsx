@@ -284,6 +284,8 @@ export function AssessmentChatView({
   const scopeSubtitle = repositoryName ?? "";
   // Use current durable decisions when the catalog and assessment detail arrive at different times.
   const findingsByRule = new Map(decisionTurns.map((turn) => [turn.assessmentRuleId, turn.record]));
+  // Why: Scope banner outcome cells must sum to the rules selected for evaluation instead of counting unselected catalog entries as pending.
+  // How: Merge live decision turns into the pinned catalog rules and summarize with selectedOnly: true.
   const ruleOutcomeSummary = ruleCatalog.data
     ? summarizePreviousResults(ruleCatalog.data.rules.map((rule) => {
         const finding = findingsByRule.get(rule.assessmentRuleId);
@@ -292,7 +294,7 @@ export function AssessmentChatView({
           previousCompliance: finding ? finding.decision.compliance : rule.previousCompliance,
           decisionId: finding?.decisionId ?? rule.decisionId,
         };
-      }), { includeOtherResults: true })
+      }), { includeOtherResults: true, selectedOnly: true })
     : null;
   const hasRun = Boolean(ruleCatalog.data?.latestRequestId);
   // Rule names and legal references for the information request list come from the pinned rule catalog.
