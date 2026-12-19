@@ -567,3 +567,237 @@ def test_t40_dataset_rubric_alignment_and_existing_paths() -> None:
     assert "api/commands/retention.py" in dify20_sup
     assert len(dify20_rc["expected_file_groups"]) >= 2
 
+    for ds_path in sorted(fixtures_dir.glob("*_langsmith_dataset.json")):
+        ds_raw = json.loads(ds_path.read_text(encoding="utf-8"))
+        for ex in ds_raw["examples"]:
+            cid = ex["inputs"]["case_id"]
+            rules = ex["inputs"].get("rule_definitions") or []
+            verdict = ex["outputs"]["gold_rubric"]["stages"][-1]["expected_verdict"]
+            rc = ex["outputs"]["retrieval_context_checks"]
+            if len(rules) == 1 and verdict == "NOT_APPLICABLE":
+                assert rc["expected_selected_rule_ids"] == [], f"{ds_path.name} {cid} NOT_APPLICABLE should have empty expected_selected_rule_ids"
+                assert rc["distractor_rule_ids"] == [rules[0]["rule_id"]], f"{ds_path.name} {cid} NOT_APPLICABLE should list rule as distractor"
+
+
+def test_extract_retrieved_artifacts_excludes_zero_match_grep_and_tracks_cited_files() -> None:
+    traces = [
+        {
+            "toolCalls": [
+                {"tool": "grep", "args": {"path": "/api/core/unrelated.py", "pattern": "foo"}, "status": "ok", "zero_matches": True},
+                {"tool": "grep", "args": {"path": "/api/core/encryption.py", "pattern": "encrypt"}, "status": "ok", "zero_matches": False},
+                {"tool": "read_file", "args": {"file_path": "/README.md"}, "status": "ok"},
+                {"tool": "cite_repository_source", "args": {"path": "/api/core/encryption.py"}, "status": "ok"},
+            ],
+            "observedOutput": {
+                "evidenceRecords": {
+                    "ev1": {"evidenceType": "REPOSITORY_SOURCE", "path": "api/core/encryption.py"},
+                },
+                "assessmentDecisions": [
+                    {"assessmentRuleId": "r1", "applicability": "APPLICABLE", "compliance": "COMPLIANT"},
+                ],
+                "hitl": {"requests": []},
+            },
+            "summaryRationales": [],
+        }
+    ]
+    artifacts = runner.extract_retrieved_artifacts(traces)
+    assert "api/core/unrelated.py" not in artifacts["retrieved_files"]
+    assert artifacts["retrieved_files"] == ["api/core/encryption.py", "README.md"]
+    assert artifacts["cited_files"] == ["api/core/encryption.py"]
+
+
+def test_eval_retrieval_recall_precision_two_tier_f1_negative_and_crash_handling() -> None:
+    # Case 1: Positive bundle where Root filtered exploration noise down to exact citation
+    pos_outputs = {
+        "retrieved_files": ["README.md", "api/app.py", "api/a.py", "api/noise1.py", "api/noise2.py"],
+        "cited_files": ["api/a.py"],
+        "selected_rule_ids": ["r1"],
+        "evaluated_rule_ids": ["r1", "r2"],
+        "decisions": [{"assessmentRuleId": "r1"}],
+        "human_questions": [],
+    }
+    pos_ref = {
+        "retrieval_context_checks": {
+            "expected_relevant_files": ["api/a.py"],
+            "expected_file_groups": [["api/a.py"]],
+            "acceptable_supporting_files": ["api/app.py"],
+            "expected_selected_rule_ids": ["r1"],
+            "distractor_rule_ids": ["r2"],
+        }
+    }
+    m1 = {m["key"]: m["score"] for m in runner.eval_retrieval_recall_precision({}, pos_outputs, pos_ref)}
+    assert m1["repo_recall"] == 1.0
+    assert m1["repo_precision"] == round(2 / 5, 4)
+    assert m1["repo_citation_recall"] == 1.0
+    assert m1["repo_citation_precision"] == 1.0
+    assert m1["repo_f1"] == 1.0
+    assert m1["rule_recall"] == 1.0
+    assert m1["rule_precision"] == 1.0
+    assert m1["rule_f1"] == 1.0
+    assert m1["rule_applicability_match"] == 1
+
+    # Case 2: Negative NOT_APPLICABLE case rejected cleanly as TN -> applicability_match=1, no fake positive rules
+    neg_outputs = {
+        "retrieved_files": ["api/a.py"],
+        "cited_files": ["api/a.py"],
+        "selected_rule_ids": [],
+        "evaluated_rule_ids": ["r-neg"],
+        "decisions": [{"assessmentRuleId": "r-neg", "applicability": "NOT_APPLICABLE"}],
+        "human_questions": [],
+    }
+    neg_ref = {
+        "retrieval_context_checks": {
+            "expected_relevant_files": ["api/a.py"],
+            "expected_file_groups": [["api/a.py"]],
+            "expected_selected_rule_ids": [],
+            "distractor_rule_ids": ["r-neg"],
+        }
+    }
+    m2 = {m["key"]: m["score"] for m in runner.eval_retrieval_recall_precision({}, neg_outputs, neg_ref)}
+    assert m2["rule_recall"] is None
+    assert m2["rule_precision"] is None
+    assert m2["rule_applicability_match"] == 1
+
+    # Case 3: Paused/503 crash before any decision or citation -> recall=0.0, citation/rule_precision=None (no fake FP)
+    crash_outputs = {
+        "retrieved_files": [],
+        "cited_files": [],
+        "selected_rule_ids": [],
+        "evaluated_rule_ids": [],
+        "decisions": [],
+        "human_questions": [],
+    }
+    m3 = {m["key"]: m["score"] for m in runner.eval_retrieval_recall_precision({}, crash_outputs, pos_ref)}
+    assert m3["repo_recall"] == 0.0
+    assert m3["repo_citation_precision"] is None
+    assert m3["rule_recall"] == 0.0
+    assert m3["rule_precision"] is None
+    assert m3["rule_applicability_match"] == 0
+
+
+def test_eval_violation_recall_scores_only_non_compliant_gold_cases() -> None:
+    ref_nc = {"gold_rubric": {"stages": [{"expected_verdict": "APPLICABLE_NON_COMPLIANT"}]}}
+    ref_c = {"gold_rubric": {"stages": [{"expected_verdict": "APPLICABLE_COMPLIANT"}]}}
+
+    hit = runner.eval_violation_recall({}, {"actual_verdict": "APPLICABLE_NON_COMPLIANT"}, ref_nc)
+    miss = runner.eval_violation_recall({}, {"actual_verdict": "UNRESOLVED"}, ref_nc)
+    non_target = runner.eval_violation_recall({}, {"actual_verdict": "APPLICABLE_COMPLIANT"}, ref_c)
+
+    assert hit["key"] == "violation_recall" and hit["score"] == 1
+    assert miss["key"] == "violation_recall" and miss["score"] == 0
+    assert non_target["key"] == "violation_recall" and non_target["score"] is None
+
+
+def test_run_langsmith_evaluation_reruns_paused_cases_when_enabled(monkeypatch, tmp_path: Path) -> None:
+    import json
+    import langsmith
+
+    ds_path = tmp_path / "ds.json"
+    orig_ds = json.loads(
+        (Path(__file__).resolve().parents[1] / "evals" / "fixtures" / "langsmith" / "t40_dify_langsmith_dataset.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    orig_ds["examples"] = orig_ds["examples"][:2]
+    ds_path.write_text(json.dumps(orig_ds), encoding="utf-8")
+
+    monkeypatch.setattr(runner, "configure_langsmith_environment", lambda **_kw: None)
+    monkeypatch.setattr(runner, "sync_dataset_to_langsmith", lambda *_a, **_kw: "ds-test")
+    monkeypatch.setattr(runner, "build_target_fn", lambda **_kw: (lambda x: x))
+
+    class FakeClient:
+        def list_examples(self, dataset_name: str):  # noqa: ARG002
+            return [
+                SimpleNamespace(inputs={"case_id": "DIFY-01"}, metadata={"case_id": "DIFY-01"}),
+                SimpleNamespace(inputs={"case_id": "DIFY-02"}, metadata={"case_id": "DIFY-02"}),
+            ]
+
+    monkeypatch.setattr(langsmith, "Client", FakeClient)
+    eval_calls: list[dict[str, Any]] = []
+
+    class _FakeExperimentResults:
+        def __init__(self, experiment_name: str, items: list[dict[str, Any]]) -> None:
+            self.experiment_name = experiment_name
+            self._items = items
+
+        def __iter__(self):
+            return iter(self._items)
+
+    def _fake_evaluate(_target, *, data, experiment_prefix, max_concurrency, **_kw):  # noqa: ANN001
+        eval_calls.append(
+            {
+                "case_ids": [ex.inputs["case_id"] for ex in data],
+                "prefix": experiment_prefix,
+                "max_concurrency": max_concurrency,
+            }
+        )
+        if len(eval_calls) == 1:
+            rows = [
+                {
+                    "run": SimpleNamespace(
+                        id="r1",
+                        outputs={
+                            "case_id": "DIFY-01",
+                            "actual_verdict": "UNRESOLVED",
+                            "lifecycle_state": "PAUSED",
+                            "latency_ms": 4000.0,
+                            "input_tokens": 0,
+                            "output_tokens": 0,
+                            "error_code": None,
+                        },
+                    ),
+                    "evaluation_results": {"results": []},
+                },
+                {
+                    "run": SimpleNamespace(
+                        id="r2",
+                        outputs={
+                            "case_id": "DIFY-02",
+                            "actual_verdict": "APPLICABLE_COMPLIANT",
+                            "lifecycle_state": "COMPLETE",
+                            "latency_ms": 50000.0,
+                            "input_tokens": 500000,
+                            "output_tokens": 5000,
+                            "error_code": None,
+                        },
+                    ),
+                    "evaluation_results": {"results": []},
+                },
+            ]
+            return _FakeExperimentResults("exp-pass1", rows)
+        rows = [
+            {
+                "run": SimpleNamespace(
+                    id="r1-retry",
+                    outputs={
+                        "case_id": "DIFY-01",
+                        "actual_verdict": "APPLICABLE_NON_COMPLIANT",
+                        "lifecycle_state": "COMPLETE",
+                        "latency_ms": 60000.0,
+                        "input_tokens": 450000,
+                        "output_tokens": 6000,
+                        "error_code": None,
+                    },
+                ),
+                "evaluation_results": {"results": []},
+            }
+        ]
+        return _FakeExperimentResults("exp-pass1-rerun", rows)
+
+    monkeypatch.setattr(langsmith, "evaluate", _fake_evaluate)
+
+    cfg = runner.LangSmithRunnerConfig(
+        dataset_file=ds_path,
+        experiment_prefix="exp",
+        mode="SCRIPTED",
+        max_concurrency=2,
+        skip_judge=True,
+        rerun_paused=True,
+        output_path=tmp_path / "out.json",
+    )
+    summary = runner.run_langsmith_evaluation(cfg)
+    assert len(eval_calls) == 2
+    assert eval_calls[1]["case_ids"] == ["DIFY-01"]
+    assert eval_calls[1]["max_concurrency"] == 1
+    assert summary["rerunPausedCases"] == ["DIFY-01"]
+

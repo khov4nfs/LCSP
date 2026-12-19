@@ -1278,10 +1278,10 @@
             "README.md",
             "openvoice/api.py"
           ],
-          "expected_selected_rule_ids": [
+          "expected_selected_rule_ids": [],
+          "distractor_rule_ids": [
             "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent"
           ],
-          "distractor_rule_ids": [],
           "min_repo_recall": 1.0,
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
@@ -1462,10 +1462,10 @@
             "LICENSE",
             "README.md"
           ],
-          "expected_selected_rule_ids": [
+          "expected_selected_rule_ids": [],
+          "distractor_rule_ids": [
             "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention"
           ],
-          "distractor_rule_ids": [],
           "min_repo_recall": 1.0,
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,

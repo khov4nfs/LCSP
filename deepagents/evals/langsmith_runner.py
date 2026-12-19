@@ -116,6 +116,9 @@ class LangSmithRunnerConfig(BaseModel):
     require_official_vn: bool = True
     sync_only: bool = False
     recreate_dataset: bool = False
+    # Why: Upstream 503 provider overload can PAUSE a few trials mid-batch with zero tokens;
+    # supporting a post-batch sequential rerun lets operators recover clean metrics without touching retry hacks.
+    rerun_paused: bool = False
     output_path: Path | None = None
 
 
@@ -461,21 +464,23 @@ def extract_retrieved_artifacts(
     *,
     repo_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Business purpose: Extract retrieved repository files, legal references, decisions, HITL questions, and rationales from stage traces.
+    """Business purpose: Extract retrieved repository files, cited source files, legal references, decisions, HITL questions, and rationales from stage traces.
 
     Business rules:
-    - Collects file paths from successful ``read_file``, ``cite_repository_source``, ``grep`` (when a file path
-      is targeted), and accepted ``evidenceRecords`` while ignoring internal ``.lcsp/`` scratch files.
-    - Excludes failed tool calls (``status == "error"``) and, when ``repo_root`` is supplied, excludes
-      directories/missing paths and canonicalizes case-insensitive filesystem typos to the real on-disk path.
+    - Collects exploration file paths (``retrieved_files``) from successful ``read_file``, ``cite_repository_source``,
+      non-zero-match ``grep`` file targets, and accepted ``evidenceRecords`` while ignoring internal ``.lcsp/`` scratch files.
+    - Separately collects verified final citations (``cited_files``) from ``cite_repository_source`` calls and
+      ``REPOSITORY_SOURCE`` records in ``evidenceRecords`` so exploration noise and final citation precision can be scored independently.
+    - Excludes failed tool calls (``status == "error"``), zero-match ``grep`` probes (``zero_matches == True``), and when
+      ``repo_root`` is supplied excludes directories/missing paths while canonicalizing case-insensitive typos.
     - Separates rules receiving an ``APPLICABLE_*`` decision or open HITL request as
-      ``selected_rule_ids`` so multi-rule precision can be graded accurately.
+      ``selected_rule_ids`` so multi-rule precision and negative applicability can be graded accurately.
 
     Execution flow:
-    1. Walk each stage trace's ``toolCalls`` (skipping errored calls) and ``observedOutput``.
-    2. Normalize file paths, verify real files under ``repo_root`` when provided, and collect legal citations,
-       decisions, HITL questions, and rationales.
-    3. Return deduplicated lists and merged evidence records.
+    1. Walk each stage trace's ``toolCalls`` (skipping errored calls and zero-match grep probes) and ``observedOutput``.
+    2. Normalize file paths via one canonicalization helper, verify real files under ``repo_root`` when provided,
+       and record both exploration reads (``retrieved_files``) and final citations (``cited_files``).
+    3. Return deduplicated artifact lists and merged evidence records.
 
     Failure cases:
     - Missing or partial trace keys degrade gracefully to empty lists.
@@ -486,6 +491,10 @@ def extract_retrieved_artifacts(
     resolved_root = repo_root.resolve() if repo_root is not None and repo_root.is_dir() else None
     retrieved_files: list[str] = []
     seen_files: set[str] = set()
+    # Why: Separating final verified citations from exploratory reads/greps enables two-tier repo precision
+    # without erasing exploration telemetry. How: Track cited paths alongside retrieved_files.
+    cited_files: list[str] = []
+    seen_cited_files: set[str] = set()
     retrieved_legal_refs: list[str] = []
     seen_legal: set[str] = set()
     selected_rule_ids: list[str] = []
@@ -500,24 +509,25 @@ def extract_retrieved_artifacts(
     rationales: list[str] = []
     final_report: Any = None
 
-    def _add_file(raw: Any) -> None:
+    def _add_file(raw: Any, *, cited: bool = False) -> None:
         """Business purpose: Record one unique repository file path while excluding internal LCSP metadata and invalid targets.
 
         Business rules:
         - Normalizes path separators and skips blank paths or ``.lcsp/`` scratch entries.
         - When ``resolved_root`` is present, keeps only existing regular files inside ``resolved_root``
           using their exact on-disk casing so directories, typos, and missing paths never pollute ``repo_precision``.
+        - Records paths in ``cited_files`` as well when ``cited=True`` so citation quality is tracked separately.
 
         Execution flow:
         1. Validate string input and normalize via ``normalize_repo_path``.
         2. Verify ``is_file()`` and canonical relative path under ``resolved_root`` when available.
-        3. Append to ``retrieved_files`` when unseen.
+        3. Append canonical path to ``retrieved_files`` and conditionally ``cited_files`` when unseen.
 
         Failure cases:
         - Non-string, blank, escaping, non-existent, or directory paths are ignored cleanly.
 
         Side effects:
-        - Mutates local ``seen_files`` and ``retrieved_files`` collections.
+        - Mutates local ``seen_files``, ``retrieved_files``, ``seen_cited_files``, and ``cited_files`` collections.
         """
         if not isinstance(raw, str) or not raw.strip():
             return
@@ -540,6 +550,9 @@ def extract_retrieved_artifacts(
         if norm not in seen_files:
             seen_files.add(norm)
             retrieved_files.append(norm)
+        if cited and norm not in seen_cited_files:
+            seen_cited_files.add(norm)
+            cited_files.append(norm)
 
     for trace in trace_payloads:
         for tc in trace.get("toolCalls") or []:
@@ -552,8 +565,12 @@ def extract_retrieved_artifacts(
             if tool == "read_file":
                 _add_file(args.get("file_path"))
             elif tool == "cite_repository_source":
-                _add_file(args.get("path"))
+                _add_file(args.get("path"), cited=True)
             elif tool == "grep":
+                # Why: Exploratory grep probes that returned zero matches did not retrieve relevant context.
+                # How: Skip zero_matches grep records while preserving file-targeted grep hits.
+                if tc.get("zero_matches") is True:
+                    continue
                 gpath = str(args.get("path") or "")
                 # Only count grep path when pointing to a specific file (contains extension)
                 if "." in Path(gpath).name:
@@ -579,7 +596,7 @@ def extract_retrieved_artifacts(
                 if isinstance(rec, Mapping):
                     merged_evidence_records[str(ev_id)] = dict(rec)
                     if rec.get("evidenceType") == "REPOSITORY_SOURCE":
-                        _add_file(rec.get("path"))
+                        _add_file(rec.get("path"), cited=True)
                     elif rec.get("evidenceType") == "LEGAL_PROVISION":
                         doc = str(rec.get("documentId") or "")
                         loc = str(rec.get("locator") or "")
@@ -634,6 +651,7 @@ def extract_retrieved_artifacts(
 
     return {
         "retrieved_files": retrieved_files,
+        "cited_files": cited_files,
         "retrieved_legal_refs": retrieved_legal_refs,
         "selected_rule_ids": selected_rule_ids,
         "evaluated_rule_ids": evaluated_rule_ids,
@@ -800,6 +818,13 @@ def _create_zero_copy_telemetry_callback() -> Any:
             lowered = raw_text.lower()
             if msg_status == "error" or lowered.startswith("error") or "is a directory" in lowered or "not found" in lowered:
                 self.tools[idx]["status"] = "error"
+            elif (
+                str(self.tools[idx].get("tool") or "") == "grep"
+                and ("no matches found" in lowered or "0 matches" in lowered)
+            ):
+                # Why: Zero-match grep searches explore negative leads rather than retrieving relevant context.
+                # How: Flag zero_matches on grep telemetry entries so extract_retrieved_artifacts excludes them.
+                self.tools[idx]["zero_matches"] = True
 
         def on_tool_error(self, error: BaseException, *, run_id: Any = None, **kwargs: Any) -> None:  # noqa: ARG002
             """Business purpose: Mark raised tool exceptions as ``error`` so failed reads never count as retrieved evidence.
@@ -1765,6 +1790,39 @@ def eval_verdict_match(inputs: dict[str, Any], outputs: dict[str, Any], referenc
     }
 
 
+def eval_violation_recall(inputs: dict[str, Any], outputs: dict[str, Any], reference_outputs: dict[str, Any]) -> dict[str, Any]:  # noqa: ARG001
+    """Business purpose: Measure whether actual compliance violations are detected without false-negative misses.
+
+    Business rules:
+    - Scores only gold cases whose final stage verdict is ``APPLICABLE_NON_COMPLIANT`` (1 when matched, 0 otherwise).
+    - Returns ``score=None`` for ``APPLICABLE_COMPLIANT``, ``NOT_APPLICABLE``, and ``UNRESOLVED`` gold cases so
+      LangSmith aggregates ``violation_recall`` strictly over true positive violation targets.
+
+    Execution flow:
+    1. Read expected final verdict from ``reference_outputs['gold_rubric']['stages'][-1]``.
+    2. Return ``score=None`` when the gold verdict is not ``APPLICABLE_NON_COMPLIANT``.
+    3. Return 1 when ``outputs['actual_verdict']`` equals ``APPLICABLE_NON_COMPLIANT``, else 0.
+
+    Failure cases:
+    - Missing or empty verdicts on non-compliant targets score 0 cleanly without raising.
+
+    Side effects:
+    - Pure evaluation function.
+    """
+    # Why: Overall verdict_match conflates compliant, non-applicable, and non-compliant cases; compliance risk review
+    # needs an isolated recall metric tracking missed APPLICABLE_NON_COMPLIANT violations.
+    # Invariant: Non-target verdicts yield score=None so LangSmith ignores them during metric aggregation.
+    expected = str(reference_outputs["gold_rubric"]["stages"][-1]["expected_verdict"])
+    if expected != "APPLICABLE_NON_COMPLIANT":
+        return {"key": "violation_recall", "score": None, "comment": f"N/A for expected={expected}"}
+    observed = str(outputs.get("actual_verdict") or "")
+    return {
+        "key": "violation_recall",
+        "score": 1 if observed == "APPLICABLE_NON_COMPLIANT" else 0,
+        "comment": f"expected={expected}, observed={observed}",
+    }
+
+
 def eval_evidence_match(inputs: dict[str, Any], outputs: dict[str, Any], reference_outputs: dict[str, Any]) -> dict[str, Any]:
     """Business purpose: Verify typed evidence provenance and semantic file/span criteria against the pinned repository.
 
@@ -1842,26 +1900,54 @@ def eval_hitl_and_authority(inputs: dict[str, Any], outputs: dict[str, Any], ref
     ]
 
 
-def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, Any], reference_outputs: dict[str, Any]) -> list[dict[str, Any]]:
-    """Business purpose: Compute deterministic Recall and Precision for repository file retrieval and rule selection.
+def _compute_f1(precision: float | None, recall: float | None) -> float | None:
+    """Business purpose: Compute harmonic mean F1-score from Precision and Recall with null handling for negative/empty sets.
 
     Business rules:
-    - When ``expected_file_groups`` is provided, each group represents one required conceptual slot where
-      reading any equivalent file satisfies that slot (``repo_recall = slot_hits / len(expected_file_groups)``).
-      Otherwise falls back 1:1 to ``expected_relevant_files``.
-    - ``repo_precision`` counts hits against the union of ``expected_relevant_files``, ``expected_file_groups``,
-      and optional ``acceptable_supporting_files`` so valid downstream/caller reads do not unfairly penalize precision
-      while truly unrelated noise files still reduce it.
-    - ``rule_recall`` and ``rule_precision`` compare ``selected_rule_ids`` against ``expected_selected_rule_ids``,
-      catching both missed obligations and distractor-rule false positives.
+    - When ``recall is None`` (no positive gold target exists, such as a ``NOT_APPLICABLE`` rule), returns ``None``.
+    - When positive gold targets exist (``recall is not None``) and ``precision is None`` or ``precision + recall == 0``, returns ``0.0``.
+    - Otherwise returns ``round(2 * precision * recall / (precision + recall), 4)``.
 
     Execution flow:
-    1. Normalize expected files/groups, supporting files, and retrieved repository file sets and compute Recall/Precision.
-    2. Normalize expected and selected rule ID sets and compute Recall/Precision.
-    3. Return 4 metric dictionaries.
+    1. Return ``None`` if ``recall is None``.
+    2. Return ``0.0`` if ``precision is None`` or denominator is zero.
+    3. Compute and round F1-score to 4 decimal places.
 
     Failure cases:
-    - Empty retrieved sets produce 0.0 precision cleanly without ZeroDivisionError.
+    - Zero denominators return ``0.0`` without raising ``ZeroDivisionError``.
+
+    Side effects:
+    - Pure mathematical helper.
+    """
+    if recall is None:
+        return None
+    if precision is None or (precision + recall) <= 0.0:
+        return 0.0
+    return round(2.0 * precision * recall / (precision + recall), 4)
+
+
+def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, Any], reference_outputs: dict[str, Any]) -> list[dict[str, Any]]:
+    """Business purpose: Compute two-tier deterministic Recall, Precision, F1, and Applicability metrics for repo files and rule selection.
+
+    Business rules:
+    - **Repository Tier 1 (Exploration)**: ``repo_recall`` and ``repo_precision`` grade ``retrieved_files`` against
+      ``expected_file_groups`` / ``relevant_pool`` (plus ``acceptable_supporting_files``) with ``repo_read_f1``.
+    - **Repository Tier 2 (Final Citations)**: ``repo_citation_recall``, ``repo_citation_precision``, and ``repo_f1``
+      grade verified ``cited_files``; empty ``cited_files`` returns ``repo_citation_precision=None`` instead of
+      injecting a false zero into average citation precision on crashed runs.
+    - **Rule Selection & Applicability**: ``rule_recall``, ``rule_precision``, and ``rule_f1`` grade positive gold
+      selections (returning ``None`` when a case has no expected positive rules or empty ``selected_rule_ids``), while
+      ``rule_applicability_match`` verifies both positive rule selection and true-negative ``NOT_APPLICABLE`` rejection
+      without crediting crashed zero-decision runs.
+
+    Execution flow:
+    1. Normalize expected file groups, supporting pool, ``retrieved_files``, and ``cited_files`` to compute Tier 1 & Tier 2 metrics.
+    2. Normalize expected, distractor, selected, and evaluated rule sets to compute ``rule_recall``, ``rule_precision``,
+       ``rule_f1``, and ``rule_applicability_match``.
+    3. Return all 10 metric dictionaries.
+
+    Failure cases:
+    - Empty retrieved/cited/selected sets return ``None`` (for undefined precision) or ``0.0`` cleanly without ``ZeroDivisionError``.
 
     Side effects:
     - Pure mathematical comparison.
@@ -1877,6 +1963,7 @@ def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, A
         expected_groups = [{f} for f in sorted(expected_files) if f]
 
     retrieved_files = {normalize_repo_path(p) for p in (outputs.get("retrieved_files") or []) if isinstance(p, str) and p.strip()}
+    cited_files = {normalize_repo_path(p) for p in (outputs.get("cited_files") or []) if isinstance(p, str) and p.strip()}
 
     slot_hits = sum(1 for group in expected_groups if group & retrieved_files)
     repo_recall = round(slot_hits / len(expected_groups), 4) if expected_groups else 1.0
@@ -1894,16 +1981,37 @@ def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, A
 
     file_hits = relevant_pool & retrieved_files
     repo_precision = round(len(file_hits) / len(retrieved_files), 4) if retrieved_files else 0.0
+    repo_read_f1 = _compute_f1(repo_precision, repo_recall)
 
-    expected_rules = set(rc.get("expected_selected_rule_ids") or [])
-    # For non-bundle cases where agent marks NOT_APPLICABLE accurately, count evaluated_rule_ids as in-scope trace
-    selected_rules = set(outputs.get("selected_rule_ids") or [])
-    if not rc.get("distractor_rule_ids") and not selected_rules:
-        selected_rules = set(outputs.get("evaluated_rule_ids") or [])
+    # Why: Reading exploratory files during codebase navigation should not destroy final citation accuracy;
+    # measuring cited_files separately checks whether the agent synthesized noise away in final evidence.
+    # How: Keep repo_citation_precision=None when cited_files is empty so crashes do not dilute precision averages.
+    cited_slot_hits = sum(1 for group in expected_groups if group & cited_files)
+    repo_citation_recall = round(cited_slot_hits / len(expected_groups), 4) if expected_groups else 1.0
+    cited_hits = relevant_pool & cited_files
+    repo_citation_precision = round(len(cited_hits) / len(cited_files), 4) if cited_files else None
+    repo_f1 = _compute_f1(repo_citation_precision, repo_citation_recall)
 
+    expected_rules = {str(r) for r in (rc.get("expected_selected_rule_ids") or []) if isinstance(r, str) and r.strip()}
+    distractor_rules = {str(r) for r in (rc.get("distractor_rule_ids") or []) if isinstance(r, str) and r.strip()}
+    selected_rules = {str(r) for r in (outputs.get("selected_rule_ids") or []) if isinstance(r, str) and r.strip()}
+    evaluated_rules = {str(r) for r in (outputs.get("evaluated_rule_ids") or []) if isinstance(r, str) and r.strip()}
+
+    # Why: Single-rule NOT_APPLICABLE cases have no positive selected rule (TP=0, TN=1), so TP/(TP+FN) is undefined (None).
+    # Returning None for empty selected_rules or empty expected_rules prevents undefined divisions and false penalties,
+    # while rule_applicability_match captures both TN rejections and crashed runs.
     rule_hits = expected_rules & selected_rules
-    rule_recall = round(len(rule_hits) / len(expected_rules), 4) if expected_rules else 1.0
-    rule_precision = round(len(rule_hits) / len(selected_rules), 4) if selected_rules else 0.0
+    rule_recall = round(len(rule_hits) / len(expected_rules), 4) if expected_rules else None
+    rule_precision = round(len(rule_hits) / len(selected_rules), 4) if selected_rules else None
+    rule_f1 = _compute_f1(rule_precision, rule_recall)
+
+    if expected_rules:
+        app_ok = selected_rules == expected_rules
+    else:
+        completed_neg = (distractor_rules <= evaluated_rules) if distractor_rules else bool(
+            evaluated_rules or (outputs.get("decisions") or [])
+        )
+        app_ok = (not selected_rules) and completed_neg
 
     return [
         {
@@ -1917,14 +2025,44 @@ def eval_retrieval_recall_precision(inputs: dict[str, Any], outputs: dict[str, A
             "comment": f"hits={len(file_hits)}/{len(retrieved_files)}",
         },
         {
+            "key": "repo_read_f1",
+            "score": repo_read_f1,
+            "comment": f"p={repo_precision}, r={repo_recall}",
+        },
+        {
+            "key": "repo_citation_recall",
+            "score": repo_citation_recall,
+            "comment": f"cited_slots={cited_slot_hits}/{len(expected_groups)}",
+        },
+        {
+            "key": "repo_citation_precision",
+            "score": repo_citation_precision,
+            "comment": f"cited_hits={len(cited_hits)}/{len(cited_files)}",
+        },
+        {
+            "key": "repo_f1",
+            "score": repo_f1,
+            "comment": f"p={repo_citation_precision}, r={repo_citation_recall}",
+        },
+        {
             "key": "rule_recall",
             "score": rule_recall,
-            "comment": f"hits={len(rule_hits)}/{len(expected_rules)}",
+            "comment": f"hits={len(rule_hits)}/{len(expected_rules)}" if expected_rules else "N/A (negative rule only)",
         },
         {
             "key": "rule_precision",
             "score": rule_precision,
-            "comment": f"hits={len(rule_hits)}/{len(selected_rules)}",
+            "comment": f"hits={len(rule_hits)}/{len(selected_rules)}" if selected_rules else "no selected rules",
+        },
+        {
+            "key": "rule_f1",
+            "score": rule_f1,
+            "comment": f"p={rule_precision}, r={rule_recall}" if expected_rules else "N/A (negative rule only)",
+        },
+        {
+            "key": "rule_applicability_match",
+            "score": 1 if app_ok else 0,
+            "comment": f"selected={sorted(selected_rules)}, expected={sorted(expected_rules)}",
         },
     ]
 
@@ -2284,6 +2422,7 @@ def run_langsmith_evaluation(config: LangSmithRunnerConfig) -> dict[str, Any]:
 
     evaluators: list[Any] = [
         eval_verdict_match,
+        eval_violation_recall,
         eval_evidence_match,
         eval_hitl_and_authority,
         eval_retrieval_recall_precision,
@@ -2300,6 +2439,45 @@ def run_langsmith_evaluation(config: LangSmithRunnerConfig) -> dict[str, Any]:
         if str((getattr(ex, "metadata", None) or {}).get("case_id") or (ex.inputs or {}).get("case_id") or "")
         in target_ids
     ]
+
+    def _collect_experiment_rows(exp_results: Any) -> list[dict[str, Any]]:
+        """Business purpose: Normalize LangSmith experiment result items into uniform local report rows.
+
+        Business rules:
+        - Extracts case verdict, lifecycle state, token counts, error code, feedback scores, and trace ID
+          without duplicating extraction across initial and rerun passes.
+
+        Execution flow:
+        1. Iterate over experiment items and collect non-null feedback scores by key.
+        2. Project standardized row dictionaries for JSON report persistence and rerun detection.
+
+        Failure cases:
+        - Missing run metadata or outputs default cleanly to ``None``.
+
+        Side effects:
+        - Consumes ``exp_results`` iterator.
+        """
+        collected: list[dict[str, Any]] = []
+        for item in exp_results:
+            run_obj = item.get("run")
+            eval_res = item.get("evaluation_results") or {}
+            fb_list = eval_res.get("results") or []
+            scores = {fb.key: fb.score for fb in fb_list if getattr(fb, "key", None)}
+            out = getattr(run_obj, "outputs", None) or {}
+            collected.append(
+                {
+                    "case_id": out.get("case_id"),
+                    "actual_verdict": out.get("actual_verdict"),
+                    "lifecycle_state": out.get("lifecycle_state"),
+                    "error_code": out.get("error_code"),
+                    "latency_ms": out.get("latency_ms"),
+                    "input_tokens": out.get("input_tokens"),
+                    "output_tokens": out.get("output_tokens"),
+                    "scores": scores,
+                    "trace_id": str(getattr(run_obj, "id", "")),
+                }
+            )
+        return collected
 
     results = evaluate(
         target_fn,
@@ -2318,37 +2496,67 @@ def run_langsmith_evaluation(config: LangSmithRunnerConfig) -> dict[str, Any]:
         },
     )
 
-    rows: list[dict[str, Any]] = []
-    for item in results:
-        run_obj = item.get("run")
-        eval_res = item.get("evaluation_results") or {}
-        fb_list = eval_res.get("results") or []
-        scores = {fb.key: fb.score for fb in fb_list if getattr(fb, "key", None)}
-        out = getattr(run_obj, "outputs", None) or {}
-        rows.append(
-            {
-                "case_id": out.get("case_id"),
-                "actual_verdict": out.get("actual_verdict"),
-                "latency_ms": out.get("latency_ms"),
-                "input_tokens": out.get("input_tokens"),
-                "output_tokens": out.get("output_tokens"),
-                "scores": scores,
-                "trace_id": str(getattr(run_obj, "id", "")),
-            }
-        )
+    rows = _collect_experiment_rows(results)
+
+    # Why: When upstream providers return transient 503 overload mid-batch, affected trials stop at PAUSED/FAILED
+    # with zero tokens; rerunning just those cases sequentially after the batch keeps concurrency-safe recovery
+    # separate from provider transport code.
+    paused_case_ids: list[str] = []
+    for row in rows:
+        cid = str(row.get("case_id") or "")
+        lstate = str(row.get("lifecycle_state") or "")
+        no_tokens = (row.get("input_tokens") or 0) == 0
+        has_err = bool(row.get("error_code"))
+        if cid and lstate in {"PAUSED", "FAILED"} and (no_tokens or has_err) and cid not in paused_case_ids:
+            paused_case_ids.append(cid)
+
+    rerun_rows: list[dict[str, Any]] = []
+    rerun_experiment_name: str | None = None
+    if config.rerun_paused and paused_case_ids:
+        paused_set = set(paused_case_ids)
+        rerun_examples = [
+            ex
+            for ex in filtered_examples
+            if str((getattr(ex, "metadata", None) or {}).get("case_id") or (ex.inputs or {}).get("case_id") or "")
+            in paused_set
+        ]
+        if rerun_examples:
+            rerun_results = evaluate(
+                target_fn,
+                data=rerun_examples,
+                evaluators=evaluators,
+                summary_evaluators=[summarize_experiment],
+                experiment_prefix=f"{results.experiment_name}-rerun",
+                num_repetitions=config.repetitions,
+                max_concurrency=1,
+                client=client,
+                metadata={
+                    "mode": config.mode,
+                    "model_role": config.model_role,
+                    "split": config.split,
+                    "case_count": len(rerun_examples),
+                    "rerun_of": results.experiment_name,
+                },
+            )
+            rerun_experiment_name = rerun_results.experiment_name
+            rerun_rows = _collect_experiment_rows(rerun_results)
 
     out_file = config.output_path or (
         DEEPAGENTS_ROOT / "evals" / "reports" / "langsmith" / f"{results.experiment_name}.json"
     )
     out_file.parent.mkdir(parents=True, exist_ok=True)
-    summary_payload = {
+    summary_payload: dict[str, Any] = {
         "experimentName": results.experiment_name,
         "datasetName": dataset_name,
         "mode": config.mode,
         "repetitions": config.repetitions,
         "caseCount": len(spec.examples),
         "rows": rows,
+        "rerunPausedCases": paused_case_ids if config.rerun_paused else [],
     }
+    if rerun_experiment_name is not None:
+        summary_payload["rerunExperimentName"] = rerun_experiment_name
+        summary_payload["rerunRows"] = rerun_rows
     out_file.write_text(json.dumps(summary_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     summary_payload["reportPath"] = str(out_file)
     return summary_payload
@@ -2390,6 +2598,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> LangSmithRunnerConfig:
     parser.add_argument("--allow-synthetic-law", action="store_true")
     parser.add_argument("--sync-only", action="store_true")
     parser.add_argument("--recreate-dataset", action="store_true")
+    parser.add_argument("--rerun-paused", action="store_true")
     parser.add_argument("--output", type=Path, default=None)
     ns = parser.parse_args(argv)
     return LangSmithRunnerConfig(
@@ -2410,6 +2619,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> LangSmithRunnerConfig:
         require_official_vn=not ns.allow_synthetic_law,
         sync_only=ns.sync_only,
         recreate_dataset=ns.recreate_dataset,
+        rerun_paused=ns.rerun_paused,
         output_path=ns.output,
     )
 

@@ -1265,10 +1265,10 @@
             "deepface/DeepFace.py",
             "LICENSE"
           ],
-          "expected_selected_rule_ids": [
+          "expected_selected_rule_ids": [],
+          "distractor_rule_ids": [
             "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent"
           ],
-          "distractor_rule_ids": [],
           "min_repo_recall": 1.0,
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
@@ -1453,10 +1453,10 @@
             "deepface/api/src/modules/core/service.py",
             "deepface/api/src/modules/core/routes.py"
           ],
-          "expected_selected_rule_ids": [
+          "expected_selected_rule_ids": [],
+          "distractor_rule_ids": [
             "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
           ],
-          "distractor_rule_ids": [],
           "min_repo_recall": 1.0,
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,

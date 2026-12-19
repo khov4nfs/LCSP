@@ -1207,10 +1207,10 @@
           "expected_relevant_files": [
             "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
           ],
-          "expected_selected_rule_ids": [
+          "expected_selected_rule_ids": [],
+          "distractor_rule_ids": [
             "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access"
           ],
-          "distractor_rule_ids": [],
           "min_repo_recall": 1.0,
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
@@ -1390,10 +1390,10 @@
             "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
             "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/README.md"
           ],
-          "expected_selected_rule_ids": [
+          "expected_selected_rule_ids": [],
+          "distractor_rule_ids": [
             "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking"
           ],
-          "distractor_rule_ids": [],
           "min_repo_recall": 1.0,
           "min_repo_precision": 0.6,
           "min_rule_recall": 1.0,
