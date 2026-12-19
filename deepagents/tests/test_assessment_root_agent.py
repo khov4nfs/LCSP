@@ -3702,8 +3702,12 @@ def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_revie
 
 
 @pytest.mark.parametrize("source_state", ["ACCEPTED", None])
-@pytest.mark.parametrize("independent_review", [False, True])
-def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monkeypatch, source_state, independent_review):
+@pytest.mark.parametrize("independent_review, gap_issue", [
+    (False, None), (True, None),
+    (False, "ABSTENTION_ASK_CUSTOMER_FIRST"),
+    (False, "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED"),
+])
+def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monkeypatch, source_state, independent_review, gap_issue):
     from langchain.agents.middleware import AgentMiddleware
 
     from assessment_root import semantic_verifier
@@ -3717,7 +3721,7 @@ def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monk
 
     def review(_model, payload):
         reviewed.append(payload)
-        return {"status": "ENTAILS"}
+        return {"status": "CONTRADICTS", "issueCode": gap_issue} if gap_issue else {"status": "ENTAILS"}
 
     monkeypatch.setattr(semantic_verifier, "run_independent_semantic_verifier", review)
     evidence_id = "99999999-9999-4999-8999-999999999999"
@@ -3747,6 +3751,13 @@ def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monk
     body = {"applicability": "APPLICABLE", "rationale": "Retention is configured.", "compliance": "COMPLIANT",
             "legal_context_ids": ["LR-1"], "references": refs,
             "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "keep_days = 7", "references": refs}]}
+    if gap_issue:
+        body["compliance"] = "INSUFFICIENT_EVIDENCE"
+        body["criteria"][0].update(
+            outcome="NOT_DETERMINED",
+            gap={"kind": "NOT_OBSERVABLE", "missing_information": "Configured external retention",
+                 "attempts": ["Read source and recorded search coverage"]},
+        )
     calls = [{"name": "submit_rule_decision", "id": rule_id, "args": {"assessment_rule_id": rule_id, **body}}
              for rule_id in ("ER-1", "ER-2")]
     client = MultiRuleClient()
@@ -3757,7 +3768,11 @@ def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monk
     result = agent.invoke({"messages": [{"role": "user", "content": "Assess both selected rules"}]},
                           config={"configurable": {"thread_id": THREAD}})
     decisions = [data["decision"] for kind, data in client.calls if kind == "decision"]
-    if source_state == "ACCEPTED":
+    if source_state == "ACCEPTED" and gap_issue:
+        assert not decisions
+        assert len(reviewed) == 2
+        assert any(gap_issue in message.text for message in result["messages"] if isinstance(message, ToolMessage))
+    elif source_state == "ACCEPTED":
         assert {entry["assessmentRuleId"] for entry in decisions} == {"ER-1", "ER-2"}
         if independent_review:
             assert {row["pins"]["assessmentRuleId"] for row in reviewed} == {"ER-1", "ER-2"}

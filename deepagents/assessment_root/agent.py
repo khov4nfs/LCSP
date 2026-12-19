@@ -683,11 +683,10 @@ def create_assessment_root_agent(
         tool for tool in tools
         if tool.name not in _RESEARCH_BATCH_TOOLS or tool.name in approved_tool_names
     ]
-    # Metering controls admission and strict evidence validation. Keep the extra
-    # semantic model call opt-in so one Root turn can decide multiple rules directly.
+    # Production reviews unresolved criteria before committing a deferral; full review remains opt-in.
     semantic_judge = None
     metered_run = any(isinstance(item, UsageMeteringMiddleware) for item in governance)
-    if semantic_verification:
+    if semantic_verification or metered_run:
         from assessment_root.semantic_verifier import run_independent_semantic_verifier
         from langgraph.func import task
         from langgraph.types import interrupt
@@ -726,9 +725,11 @@ def create_assessment_root_agent(
                 interrupt({"reason": "PAYMENT_REQUIRED", "targetExecutionId": run.execution_id})
             return result
 
-        # Only explicitly opted-in evaluations can attach this independent model gate.
         semantic_judge = _judge
-    root_tools = build_root_tools(run, semantic_judge=semantic_judge, require_authoritative_context=metered_run)
+    root_tools = build_root_tools(
+        run, semantic_judge=semantic_judge, require_authoritative_context=metered_run,
+        semantic_review_gaps_only=not semantic_verification,
+    )
     # Fingerprint only the prompts and tools actually enabled for this arm so delegation-on vs
     # delegation-off manifests differ in both toolDescriptionsSha256 and promptsSha256.
     manifest_prompts = {

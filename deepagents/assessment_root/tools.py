@@ -2713,13 +2713,14 @@ def _rule_detail_response(
 def build_root_tools(
     run: RootRun, *, semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     require_authoritative_context: bool = False,
+    semantic_review_gaps_only: bool = False,
 ) -> list[StructuredTool]:
     """Business purpose: Expose the governed investigation and reporting operations of one customer Assessment Root.
 
     Business rules:
     - All tools share this Root run and its authoritative case pins; the model owns semantic conclusions.
     - Schema validation and API failure feedback must not fabricate accepted evidence or positive verdicts.
-    - Metered assessments require authoritative decision context even when no evaluation judge is injected.
+    - Metered assessments require authoritative context and target semantic review at unresolved criteria.
     Execution flow:
     1. Bind context, legal-source, repository-evidence, decision, human-resolution and report functions to this run.
     2. Wrap the named functions with concise model instructions, typed schemas and API problem feedback.
@@ -3971,6 +3972,11 @@ def build_root_tools(
                     "code": "DUPLICATE_REJECTED_DECISION_PROPOSAL",
                     "repairHints": ["Apply the coverage fix below before resubmitting this proposal.", *cached["repairHints"]],
                 }
+            # Keep supported verdicts on the direct path; review gaps even on a mixed NON_COMPLIANT rule.
+            decision_judge = semantic_judge if (
+                not semantic_review_gaps_only
+                or any(row["outcome"] == "NOT_DETERMINED" for row in decision["criteria"])
+            ) else None
             verification = verify_rule_decision_proposal(
                 decision,
                 evidence_by_id=ev_map,
@@ -3984,7 +3990,7 @@ def build_root_tools(
                     criterion.criterion_id: criterion.observed_violation_evidence_id
                     for criterion in args.criteria if criterion.observed_violation_evidence_id is not None
                 },
-                semantic_judge=semantic_judge,
+                semantic_judge=decision_judge,
             )
             if not verification.verified:
                 convergence = _convergence_guidance(
@@ -4007,7 +4013,7 @@ def build_root_tools(
                     ),
                     **({"convergenceGuidance": convergence} if convergence else {}),
                 }
-                if semantic_judge is None or any(
+                if decision_judge is None or any(
                     issue == "COUNTEREVIDENCE_NOT_CHECKED" or issue.startswith("ABSTENTION_COVERAGE_REQUIRED:")
                     for issue in verification.issues
                 ):
