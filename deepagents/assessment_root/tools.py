@@ -3991,6 +3991,8 @@ def build_root_tools(
                     for criterion in args.criteria if criterion.observed_violation_evidence_id is not None
                 },
                 semantic_judge=decision_judge,
+                # Production deferrals require an explicit exhaustion verdict, in addition to entailment.
+                require_gap_disposition=semantic_review_gaps_only and decision_judge is not None,
             )
             if not verification.verified:
                 convergence = _convergence_guidance(
