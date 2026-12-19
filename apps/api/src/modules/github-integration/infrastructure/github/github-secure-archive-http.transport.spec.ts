@@ -85,6 +85,8 @@ describe("GitHubSecureArchiveHttpTransport", () => {
   // that contains the correct hash while the terminal commit fragment is wrong.
   it.each([
     ["ageitgey-face_recognition-v1.2.2-128-g9f3061a", true],
+    ["ageitgey-face_recognition-v1.2.2-128-g9f3061aa", true],
+    ["ageitgey-face_recognition-v1.2.2-128-g9f3061ab", false],
     ["ageitgey-face_recognition-v1.2.2-128-g9f3061b", false],
     ["ageitgey-face_recognition-9f3061a-128-g9f3061b", false],
     ["ageitgey-face_recognition-v1.2.2-128-g9f3061a-extra", false],
