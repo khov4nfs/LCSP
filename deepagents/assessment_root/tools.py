@@ -3662,7 +3662,7 @@ def build_root_tools(
         - Selected audits bind legal references from the pinned rule and reject IDs not accepted for the current case.
         - An omitted aggregate is derived from the investigator's explicit criterion outcomes. Explicit contradictions still reach validation.
         - Use current pins, case revision and expected decision revision; an exact retry keeps a stable payload digest.
-        - A criterion the investigation could not settle is NOT_DETERMINED with a named gap and the cited search coverage; the rule then ends INSUFFICIENT_EVIDENCE (NON_COMPLIANT when another criterion is NOT_MET). This is the investigator's own conclusion, never a question to the customer.
+        - A criterion the investigation could not settle is NOT_DETERMINED with a named gap and the cited search coverage; the rule then ends INSUFFICIENT_EVIDENCE (NON_COMPLIANT when another criterion is NOT_MET). Before deferring, resolve any decisive, answerable external fact through the existing human request path. Root owns the conclusion.
         Execution flow:
         1. Refresh run authority when the rule version is not known and validate the supplied decision arguments.
         2. Derive any omitted aggregate and bind the decision to pinned rule and repository authority.
@@ -3998,7 +3998,9 @@ def build_root_tools(
                     "repairHints": list(verification.repair_hints),
                     "recoveryOptions": list(verification.recovery_options),
                     "recoveryGuidance": (
-                        "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
+                        "Resolve the cited gap with one anchored human fact request before resubmitting this deferral."
+                        if "ABSTENTION_ASK_CUSTOMER_FIRST" in verification.issues
+                        else "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
                         "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_EVIDENCE) before considering HITL; "
                         "if material evidence remains insufficient, investigate further or ask for a decisive missing business fact, "
                         "or, when the investigation is exhausted, mark the unsettled criterion NOT_DETERMINED with its gap."

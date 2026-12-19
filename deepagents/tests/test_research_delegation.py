@@ -380,3 +380,14 @@ def test_every_researcher_is_offered_delegation(tmp_path):
     _invoke(tmp_path, model)
 
     assert "task" in model.bound_tool_names[0] and "task" in model.bound_tool_names[1]
+
+
+def test_task_schema_explains_when_to_delegate_a_tree():
+    # The model should see the trade-off at the tool selection point.
+    from assessment_root.delegation import ResearchTaskSchema
+
+    schema = ResearchTaskSchema.model_json_schema()["properties"]
+    guidance = schema["subagent_type"]["description"]
+    assert "tree-researcher" in guidance and "merge" in guidance
+    assert "repository-researcher" in guidance and "focused" in guidance
+    assert "quota" not in schema
