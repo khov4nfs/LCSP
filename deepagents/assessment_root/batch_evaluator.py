@@ -609,18 +609,22 @@ def commit_confirmed_not_applicable_decisions(
     confirmed_items: tuple[ExcludedRuleVerification, ...] | list[ExcludedRuleVerification],
     rule_versions: dict[str, str],
     confirmed_fact_ids: list[str],
+    search_coverage_evidence_ids: list[str] | None = None,
+    applicability_basis_by_rule: dict[str, list[dict[str, Any]]] | None = None,
 ) -> tuple[list[str], list[tuple[str, str]]]:
     """Business purpose: Persist P1-confirmed NOT_APPLICABLE decisions through the governed runtime API.
 
     Business rules:
     - Never bypasses API validation: every decision is submitted via client.post_decision with current pins,
-      caseRevision, legalContextRefs, and grounded CONFIRMED_FACT references.
+      caseRevision, legalContextRefs, grounded CONFIRMED_FACT references, and optional real SEARCH_COVERAGE evidence.
     - Requires at least one accepted CONFIRMED_FACT ID; otherwise skips fast-path submission fail-safe.
-    - Any rule rejected by the API is recorded in failed_rules and left for assessment-root deep review.
+    - Any rule rejected by the API (for example missing SEARCH_COVERAGE or applicabilityBasis) is recorded in
+      failed_rules and left for assessment-root deep review; this helper never fabricates provenance evidence.
 
     Execution flow:
-    1. Validate confirmed_fact_ids and build deterministic reference payloads.
-    2. For each P1-confirmed NOT_APPLICABLE rule, construct the canonical decision packet and submit via POST /decisions.
+    1. Validate confirmed_fact_ids and build deterministic reference payloads (facts + optional real SEARCH_COVERAGE IDs).
+    2. For each P1-confirmed NOT_APPLICABLE rule, construct the canonical decision packet (including applicabilityBasis
+       when provided by the caller) and submit via POST /decisions.
     3. Track accepted rule IDs and per-rule rejection reasons without aborting the batch.
 
     Failure cases:
@@ -637,11 +641,13 @@ def commit_confirmed_not_applicable_decisions(
 
     accepted_ids: list[str] = []
     failed_rules: list[tuple[str, str]] = []
-    # Match tools.py _reference() canonical wire shape for CONFIRMED_FACT references.
-    refs = [
+    # Match tools.py _reference() canonical wire shape for CONFIRMED_FACT and optional real SEARCH_COVERAGE evidence.
+    refs: list[dict[str, Any]] = [
         {"type": "CONFIRMED_FACT", "factId": fid, "caseRevision": run.case_revision}
         for fid in confirmed_fact_ids[:8]
     ]
+    for eid in (search_coverage_evidence_ids or [])[:4]:
+        refs.append({"type": "ASSESSMENT_EVIDENCE", "evidenceId": eid})
     thread_id = getattr(run, "thread_id", "phase2-fast-path")
 
     for item in confirmed_items:
@@ -650,7 +656,8 @@ def commit_confirmed_not_applicable_decisions(
         if not version or not item.legal_context_ids:
             failed_rules.append((rid, "MISSING_RULE_VERSION_OR_LEGAL_CONTEXT"))
             continue
-        decision_payload = {
+        basis = (applicability_basis_by_rule or {}).get(rid)
+        decision_payload: dict[str, Any] = {
             "assessmentRuleId": rid,
             "assessmentRuleVersion": version,
             "scopeId": "ASSESSMENT",
@@ -664,6 +671,7 @@ def commit_confirmed_not_applicable_decisions(
             "references": refs,
             "criteria": [],
             "compliance": None,
+            **({"applicabilityBasis": basis} if basis else {}),
         }
         digest = hashlib.sha256(
             json.dumps(decision_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")

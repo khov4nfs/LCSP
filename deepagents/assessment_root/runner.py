@@ -688,6 +688,16 @@ def run_assessment_root(
                         failed_groups=list(gate_result.failed_groups),
                         duration_ms=gate_ms,
                     )
+                    # Publish live Phase-2 Gate progress to the UI Progress tab without blocking execution on telemetry errors.
+                    try:
+                        client.post_activity({
+                            "executionId": run.execution_id,
+                            "actorType": "ROOT",
+                            "kind": "PHASE2_GROUP_GATE",
+                            "labelKey": f"phase2.gate.completed:total={len(gate_result.decisions)},excluded={len(gate_result.excluded_rules)},kept={len(gate_result.kept_rules)}",
+                        })
+                    except Exception:
+                        pass
                     ckpt_dir = os.getenv("LCSP_SAVE_GATE_CHECKPOINT_DIR", "").strip()
                     if ckpt_dir:
                         save_stage2_gate_checkpoint(
@@ -725,6 +735,15 @@ def run_assessment_root(
                             failed_shards=list(p2_summary.failed_shards),
                             duration_ms=p2_ms,
                         )
+                        try:
+                            client.post_activity({
+                                "executionId": run.execution_id,
+                                "actorType": "ROOT",
+                                "kind": "PHASE2_PARALLEL_EVAL",
+                                "labelKey": f"phase2.parallel.completed:confirmedNa={len(p2_summary.confirmed_not_applicable)},evaluated={len(p2_summary.evaluated_items)},escalated={len(p2_summary.escalated_to_opus)}",
+                            })
+                        except Exception:
+                            pass
                         if ckpt_dir:
                             save_parallel_eval_checkpoint(
                                 Path(ckpt_dir) / assessment_id / "stage2_parallel_eval.json",
