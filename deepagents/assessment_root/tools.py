@@ -31,6 +31,7 @@ from assessment_root.fact_resolution import (
 )
 from assessment_root.legal_context_gate import inspect_legal_context
 from assessment_root.instruction_phase import RootInstructionPhase
+from assessment_root.rule_selector import build_intake_scope_questions
 from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.search_matches import match_locations
@@ -576,6 +577,10 @@ class RootRun:
     instruction_phase: RootInstructionPhase = RootInstructionPhase.RECOVERY
     human_answer_review_checkpoint_id: str | None = None
     human_answer_review_request_ids: set[str] = field(default_factory=set)
+    # Optional Phase-2 Group-Level Applicability Gate pre-triage result (informational hints only; never hides authorized rules).
+    phase2_gate_result: Any | None = None
+    # Optional P1/P2 parallel Sonnet pre-evaluation summary (confirmed NOT_APPLICABLE + shard hints + Opus escalations).
+    phase2_parallel_eval: Any | None = None
 
     def authorize_human_answer_review(self, claim: dict[str, Any], context: dict[str, Any]) -> bool:
         """Business purpose: Permit investigation of unknown human responses without accepting them as case facts.
@@ -2804,6 +2809,12 @@ def build_root_tools(
         return {
             "ok": True,
             "caseRevision": context["caseRevision"],
+            **({"assessmentName": context["assessmentName"]} if context.get("assessmentName") else {}),
+            **(
+                {"assessmentDescription": context["assessmentDescription"]}
+                if context.get("assessmentDescription")
+                else {}
+            ),
             "pins": run.pins,
             "sourcePathPrefix": run.source_path_prefix,
             **({"repositories": _repository_summary(run), "repositoryGuidance": MULTI_REPOSITORY_GUIDANCE}
@@ -2827,6 +2838,60 @@ def build_root_tools(
                 "maxPageSize": _CONTEXT_MAX_PAGE_SIZE,
                 "counts": {name: len(items) for name, items in context_collections.items()},
             },
+            **(
+                {
+                    # Expose Phase-2 Group-Level Applicability Gate pre-triage summary so assessment-root
+                    # prioritizes INCLUDE/UNKNOWN rules, asks consolidated Intake HITL when UNKNOWN is high,
+                    # and rapidly processes clearly out-of-scope EXCLUDE rules.
+                    "phase2ApplicabilityGate": {
+                        "totalRules": len(run.phase2_gate_result.decisions),
+                        "candidateRuleCount": len(run.phase2_gate_result.kept_rules),
+                        "excludedRuleCount": len(run.phase2_gate_result.excluded_rules),
+                        "failedGroupCount": len(run.phase2_gate_result.failed_groups),
+                        "candidateRuleIds": [
+                            str(r.get("assessmentRuleId"))
+                            for r in run.phase2_gate_result.kept_rules
+                            if r.get("assessmentRuleId")
+                        ],
+                        "excludedRuleIds": [
+                            str(r.get("assessmentRuleId"))
+                            for r in run.phase2_gate_result.excluded_rules
+                            if r.get("assessmentRuleId")
+                        ],
+                        **(
+                            {
+                                "recommendedIntakeQuestions": build_intake_scope_questions(
+                                    run.phase2_gate_result
+                                )
+                            }
+                            if len(run.phase2_gate_result.kept_rules) >= 20
+                            else {}
+                        ),
+                        **(
+                            {
+                                "parallelEvalSummary": {
+                                    "confirmedNotApplicableCount": len(
+                                        run.phase2_parallel_eval.confirmed_not_applicable
+                                    ),
+                                    "evaluatedItemCount": len(
+                                        run.phase2_parallel_eval.evaluated_items
+                                    ),
+                                    "escalatedToOpusCount": len(
+                                        run.phase2_parallel_eval.escalated_to_opus
+                                    ),
+                                    "escalatedToOpusRuleIds": list(
+                                        run.phase2_parallel_eval.escalated_to_opus
+                                    ),
+                                }
+                            }
+                            if run.phase2_parallel_eval is not None
+                            else {}
+                        ),
+                    }
+                }
+                if run.phase2_gate_result is not None
+                else {}
+            ),
         }
 
     def get_assessment_context_page(
@@ -2990,6 +3055,19 @@ def build_root_tools(
         selected = set(run.audit_request["selectedRuleIds"]) if run.audit_request is not None else None
         visible_rules = [rule for rule in rule_set["assessmentRules"]
                          if selected is None or rule["assessmentRuleId"] in selected]
+        # When Phase-2 Group-Level Gate ran, order INCLUDE/UNKNOWN candidates ahead of EXCLUDE hints
+        # without hiding any authorized rule from API coverage.
+        gate_decisions = (
+            run.phase2_gate_result.decisions
+            if run.phase2_gate_result is not None and hasattr(run.phase2_gate_result, "decisions")
+            else None
+        )
+        if gate_decisions:
+            priority = {"INCLUDE": 0, "UNKNOWN": 1, "EXCLUDE": 2}
+            visible_rules = sorted(
+                visible_rules,
+                key=lambda r: priority.get(gate_decisions.get(r["assessmentRuleId"], "UNKNOWN"), 1),
+            )
         for rule in visible_rules:
             run.rule_versions[rule["assessmentRuleId"]] = rule["assessmentRuleVersion"]
             run.rule_criteria[rule["assessmentRuleId"]] = [
@@ -3014,6 +3092,11 @@ def build_root_tools(
                 "concept": rule["concept"],
                 "legalRequirementIds": rule["legalRequirementIds"],
                 "criterionIds": [c["criterionId"] for c in rule.get("criteria", [])],
+                **(
+                    {"gateHint": gate_decisions.get(rule["assessmentRuleId"], "UNKNOWN")}
+                    if gate_decisions
+                    else {}
+                ),
             }
             end = offset + len(result["assessmentRules"]) + 1
             candidate = {**result, "assessmentRules": [*result["assessmentRules"], row],

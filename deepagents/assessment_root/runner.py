@@ -6,6 +6,7 @@ import contextlib
 from collections.abc import Mapping
 from dataclasses import replace
 import threading
+import time
 import traceback
 import uuid
 from typing import Any, Callable
@@ -637,6 +638,133 @@ def run_assessment_root(
             response_language=response_language,
         )
         run.adopt_context(context)
+        # Why: Run the lightweight Phase-2 Group-Level Applicability Gate once per live multi-rule run
+        # so assessment-root receives pre-triaged INCLUDE/UNKNOWN vs EXCLUDE hints (~15-20s via Haiku)
+        # instead of blindly inspecting all 194 rules sequentially on Opus.
+        # How: Guarded to live runs (model is None) with >= 15 authorized rules and wrapped fail-safe;
+        # never drops or hides any authorized rule from API coverage.
+        if model is None and os.getenv("LCSP_PHASE2_GROUP_GATE", "1").strip() != "0":
+            try:
+                selected_ids_raw = (run.audit_request or {}).get("selectedRuleIds")
+                selected_ids = set(selected_ids_raw) if isinstance(selected_ids_raw, list) and selected_ids_raw else None
+                rule_set_payload = client.rule_set()
+                total_authorized = (
+                    len(selected_ids)
+                    if selected_ids is not None
+                    else len(rule_set_payload.get("assessmentRules") or [])
+                )
+                if total_authorized >= 15:
+                    from assessment_root.rule_selector import (
+                        build_phase2_context_summary,
+                        evaluate_rule_set_gate,
+                        save_stage2_gate_checkpoint,
+                    )
+
+                    gate_t0 = time.monotonic()
+                    # Feed both the API business context (assessmentName/Description + confirmed facts)
+                    # and the Phase-1 repository_scanner AI inventory into the Haiku Group-Level Gate.
+                    gate_summary = build_phase2_context_summary(
+                        context,
+                        code_inventory=getattr(backend, "ai_inventory", None),
+                    )
+                    gate_result = evaluate_rule_set_gate(
+                        rule_set=rule_set_payload,
+                        selected_rule_ids=selected_ids,
+                        context_summary=gate_summary,
+                    )
+                    run.phase2_gate_result = gate_result
+                    gate_ms = int((time.monotonic() - gate_t0) * 1000)
+                    logger.info(
+                        "PHASE2_GROUP_GATE_COMPLETED",
+                        assessment_id=assessment_id,
+                        total_rules=len(gate_result.decisions),
+                        kept_count=len(gate_result.kept_rules),
+                        excluded_count=len(gate_result.excluded_rules),
+                        failed_groups=list(gate_result.failed_groups),
+                        duration_ms=gate_ms,
+                    )
+                    ckpt_dir = os.getenv("LCSP_SAVE_GATE_CHECKPOINT_DIR", "").strip()
+                    if ckpt_dir:
+                        save_stage2_gate_checkpoint(
+                            Path(ckpt_dir) / assessment_id / "stage2_live_gate.json",
+                            gate_result,
+                            metadata={
+                                "assessmentId": assessment_id,
+                                "executionId": run.execution_id,
+                                "ruleSetVersionId": run.pins.get("ruleSetVersionId"),
+                                "repositoryCommit": run.pins.get("repositoryCommit"),
+                                "durationMs": gate_ms,
+                            },
+                        )
+                    # P1/P2 opt-in parallel Sonnet pre-evaluation over the shared code AI inventory & context.
+                    if os.getenv("LCSP_PHASE2_PARALLEL_EVAL", "0").strip() == "1":
+                        from assessment_root.batch_evaluator import (
+                            run_parallel_rule_group_evaluation,
+                            save_parallel_eval_checkpoint,
+                        )
+
+                        p2_t0 = time.monotonic()
+                        p2_summary = run_parallel_rule_group_evaluation(
+                            candidate_rules=list(gate_result.kept_rules),
+                            excluded_rules=list(gate_result.excluded_rules),
+                            context_summary=gate_summary,
+                        )
+                        run.phase2_parallel_eval = p2_summary
+                        p2_ms = int((time.monotonic() - p2_t0) * 1000)
+                        logger.info(
+                            "PHASE2_PARALLEL_EVAL_COMPLETED",
+                            assessment_id=assessment_id,
+                            confirmed_na=len(p2_summary.confirmed_not_applicable),
+                            evaluated_items=len(p2_summary.evaluated_items),
+                            escalated_to_opus=len(p2_summary.escalated_to_opus),
+                            failed_shards=list(p2_summary.failed_shards),
+                            duration_ms=p2_ms,
+                        )
+                        if ckpt_dir:
+                            save_parallel_eval_checkpoint(
+                                Path(ckpt_dir) / assessment_id / "stage2_parallel_eval.json",
+                                p2_summary,
+                                metadata={
+                                    "assessmentId": assessment_id,
+                                    "executionId": run.execution_id,
+                                    "durationMs": p2_ms,
+                                },
+                            )
+                        # Opt-in governed fast-path: persist P1-confirmed NOT_APPLICABLE decisions via POST /decisions
+                        # when accepted CONFIRMED_FACT records already exist in context.
+                        if os.getenv("LCSP_PHASE2_FAST_PATH_COMMIT", "0").strip() == "1":
+                            from assessment_root.batch_evaluator import commit_confirmed_not_applicable_decisions
+
+                            rule_versions = {
+                                str(r.get("assessmentRuleId")): str(r.get("assessmentRuleVersion") or "")
+                                for r in (rule_set_payload.get("assessmentRules") or [])
+                                if isinstance(r, dict) and r.get("assessmentRuleId")
+                            }
+                            fact_ids = [
+                                str(f.get("factId"))
+                                for f in (context.get("facts") or [])
+                                if isinstance(f, dict) and f.get("factId") and f.get("state") == "ACCEPTED"
+                            ]
+                            accepted_na, failed_na = commit_confirmed_not_applicable_decisions(
+                                client=client,
+                                run=run,
+                                confirmed_items=p2_summary.confirmed_not_applicable,
+                                rule_versions=rule_versions,
+                                confirmed_fact_ids=fact_ids,
+                            )
+                            logger.info(
+                                "PHASE2_FAST_PATH_NA_COMMITTED",
+                                assessment_id=assessment_id,
+                                accepted_count=len(accepted_na),
+                                failed_count=len(failed_na),
+                            )
+            except Exception as gate_exc:
+                # Fail-safe invariant: transient gate failure must never block or fail the assessment.
+                logger.warning(
+                    "PHASE2_GROUP_GATE_SKIPPED",
+                    assessment_id=assessment_id,
+                    error_type=type(gate_exc).__name__,
+                )
         claim_tenant = claim.get("tenantId") or claim.get("workspaceId") or claim.get("ownerId")
         if claim_tenant is not None:
             if not isinstance(claim_tenant, str) or not claim_tenant.strip():

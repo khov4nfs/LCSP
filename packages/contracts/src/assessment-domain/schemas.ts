@@ -767,6 +767,9 @@ export type AssessmentRootClaim = z.infer<typeof assessmentRootClaimSchema>;
 /** What the Root loads at (re)start. Everything is server state: pins, revisions, coverage. */
 export const assessmentRootContextSchema = z.strictObject({
   assessmentId: uuidSchema,
+  // Optional customer-provided system title and business scenario description entered at Assessment creation.
+  assessmentName: z.string().max(255).optional(),
+  assessmentDescription: z.string().max(10000).nullable().optional(),
   threadId: uuidSchema,
   lifecycleState: assessmentLifecycleStateSchema,
   lifecycleRevision: revisionSchema,
