@@ -2,8 +2,14 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { ASSESSMENT_ERROR_CODES } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_COMPARISON_ERROR_CODES,
+  COMPARISON_SNAPSHOT_SOURCES,
   RULE_COMPARISON_VERDICTS as V,
 } from "@lcsp/contracts/assessment-domain";
+import {
+  AssessmentDecisionRecordState,
+  RuleDecisionApplicability,
+  RuleDecisionComplianceOutcome,
+} from "@prisma/client";
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import type { RuleSetRuleInputsLoader } from "../../../compliance-rule-set/infrastructure/persistence/rule-set-rule-inputs.loader.js";
 import { AssessmentComparisonSnapshotLoader } from "./assessment-comparison-snapshot.loader.js";
@@ -41,11 +47,18 @@ function fixture() {
     .fn<() => Promise<unknown>>()
     .mockResolvedValue(artifact);
   const load = jest.fn<() => Promise<unknown>>().mockResolvedValue(report);
+  const findCase = jest
+    .fn<() => Promise<unknown>>()
+    .mockResolvedValue(null);
+  const findCoverage = jest
+    .fn<() => Promise<unknown>>()
+    .mockResolvedValue([{ assessmentRuleId: "r1" }]);
   const prisma = {
     assessment: { findFirst },
+    assessmentCase: { findFirst: findCase },
     assessmentArtifact: { findFirst: findArtifact },
     assessmentDecisionCoverage: {
-      findMany: () => Promise.resolve([{ assessmentRuleId: "r1" }]),
+      findMany: findCoverage,
     },
     assessmentRuleAuditRequest: { findFirst: () => Promise.resolve(null) },
     modelUsageReceipt: {
@@ -71,7 +84,7 @@ function fixture() {
       load: () => Promise.resolve(inputs),
     } as unknown as RuleSetRuleInputsLoader,
   );
-  return { loader, findFirst, findArtifact, load };
+  return { loader, findFirst, findArtifact, findCase, findCoverage, load };
 }
 
 describe("comparison report snapshot", () => {
@@ -89,7 +102,7 @@ describe("comparison report snapshot", () => {
     expect(findArtifact).not.toHaveBeenCalled();
   });
 
-  it("requires a supported active artifact", async () => {
+  it("requires a supported active artifact or a pinned assessment case", async () => {
     const { loader, findArtifact, load } = fixture();
     const problem = {
       response: {
@@ -103,6 +116,46 @@ describe("comparison report snapshot", () => {
     await expect(loader.load(request)).rejects.toMatchObject(problem);
     load.mockResolvedValueOnce({ ...report, comparisonReport: null });
     await expect(loader.load(request)).rejects.toMatchObject(problem);
+  });
+
+  it("falls back to live accepted decisions when no final report exists yet", async () => {
+    const { loader, findArtifact, findCase, findCoverage } = fixture();
+    findArtifact.mockResolvedValueOnce(null);
+    findCase.mockResolvedValueOnce({
+      ruleSetVersionId: "set",
+      repositoryCommit: "commit-live",
+      repositorySetDigest: null,
+      ruleSet: {
+        version: "2",
+        ruleSetDigest: "set-digest",
+        legalSourceVersionId: "law",
+      },
+    });
+    findCoverage.mockResolvedValueOnce([
+      {
+        assessmentRuleId: "r1",
+        currentDecision: {
+          state: AssessmentDecisionRecordState.ACCEPTED,
+          applicability: RuleDecisionApplicability.APPLICABLE,
+          compliance: RuleDecisionComplianceOutcome.COMPLIANT,
+        },
+      },
+      {
+        assessmentRuleId: "r2",
+        currentDecision: null,
+      },
+    ]);
+    const snapshot = await loader.load(request);
+    expect(snapshot).toMatchObject({
+      snapshotSource: COMPARISON_SNAPSHOT_SOURCES.LIVE_DECISIONS,
+      reportArtifactId: null,
+      reportDigest: null,
+      rules: [
+        { assessmentRuleId: "r1", verdict: V.COMPLIANT, inScope: true },
+        { assessmentRuleId: "r2", verdict: V.NOT_RUN, inScope: true },
+      ],
+    });
+    expect(snapshot.snapshotDigest).toMatch(/^[a-f0-9]{64}$/u);
   });
 
   it("pins the original digest and never counts missing decisions as compliant", async () => {

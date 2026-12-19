@@ -73,7 +73,7 @@ export function attributeChanges(
       base.ruleSetDigest === target.ruleSetDigest
         ? S.UNCHANGED
         : S.CHANGED,
-    [F.BUSINESS_FACTS]: same(
+    [F.BUSINESS_FACTS]: sameKnown(
       base.businessFactsDigest,
       target.businessFactsDigest,
     ),

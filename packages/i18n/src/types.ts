@@ -6079,6 +6079,23 @@ export type AssessmentMessages = {
       current: string;
       lineage: string;
       comparison: string;
+      unpublished: string;
+    };
+    provisionalNotice: string;
+    refresh: string;
+    sourceLive: string;
+    sourceReport: string;
+    selector: {
+      heading: string;
+      baseLabel: string;
+      targetLabel: string;
+      placeholder: string;
+      swap: string;
+      submit: string;
+      sameWarning: string;
+      emptyList: string;
+      openPicker: string;
+      pickerSubtitle: string;
     };
     export: string;
     compareAction: string;
@@ -6182,7 +6199,14 @@ export type AssessmentMessages = {
       confirm: string;
       confirmHint: string;
     };
-    execution: { heading: string; full: string; fullHint: string };
+    execution: {
+      heading: string;
+      description: string;
+      incremental: string;
+      incrementalHint: string;
+      full: string;
+      fullHint: string;
+    };
     actions: {
       preview: string;
       previewing: string;

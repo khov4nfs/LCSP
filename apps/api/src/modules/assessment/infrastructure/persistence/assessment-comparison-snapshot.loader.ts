@@ -4,13 +4,22 @@ import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { effectiveRuntimeModelSchema } from "@lcsp/contracts/billing";
 import {
   ASSESSMENT_COMPARISON_ERROR_CODES,
+  COMPARISON_SNAPSHOT_SOURCES,
   RULE_COMPARISON_VERDICTS,
+  type RuleComparisonVerdict,
 } from "@lcsp/contracts/assessment-domain";
-import { ArtifactLifecycleState, AssessmentArtifactKind } from "@prisma/client";
+import {
+  ArtifactLifecycleState,
+  AssessmentArtifactKind,
+  AssessmentDecisionRecordState,
+  RuleDecisionApplicability,
+  RuleDecisionComplianceOutcome,
+} from "@prisma/client";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { redactAssessmentPublicValue } from "../../../../platform/text/assessment-public-redaction.js";
 import { RuleSetRuleInputsLoader } from "../../../compliance-rule-set/infrastructure/persistence/rule-set-rule-inputs.loader.js";
+import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
 import type { ComparisonSnapshot } from "../../domain/assessment-comparison/types.js";
 import { AssessmentReportLoader } from "./assessment-report.loader.js";
 
@@ -100,7 +109,13 @@ export class AssessmentComparisonSnapshotLoader {
         createdAt: true,
       },
     });
-    if (!artifact) throw unavailable();
+    if (!artifact) {
+      return this.loadLiveDecisionSnapshot({
+        assessment,
+        ownerId,
+        unavailable,
+      });
+    }
 
     const loaded = await this.reports
       .load({
@@ -119,7 +134,13 @@ export class AssessmentComparisonSnapshotLoader {
           throw unavailable();
         throw error;
       });
-    if (!loaded.comparisonReport) throw unavailable();
+    if (!loaded.comparisonReport) {
+      return this.loadLiveDecisionSnapshot({
+        assessment,
+        ownerId,
+        unavailable,
+      });
+    }
     const { verdicts, businessFactsDigest, ...pins } = loaded.comparisonReport;
     const publishedAt = artifact.activatedAt ?? artifact.createdAt;
 
@@ -161,21 +182,15 @@ export class AssessmentComparisonSnapshotLoader {
       ...(audit?.rules ?? coverage).map((row) => row.assessmentRuleId),
       ...verdicts.keys(),
     ]);
-    const models = new Set<string>();
-    for (const receipt of receipts) {
-      const effective = effectiveRuntimeModelSchema.safeParse(
-        receipt.effectiveRuntimeModel,
-      );
-      const identity = effective.success ? effective.data : receipt;
-      if (identity.provider && identity.model)
-        models.add(canonicalModelIdentity(identity.provider, identity.model));
-    }
+    const models = extractModels(receipts);
     return {
       assessmentId,
       name: redactAssessmentPublicValue(assessment.name),
       createdAt: assessment.createdAt.toISOString(),
+      snapshotSource: COMPARISON_SNAPSHOT_SOURCES.FINAL_REPORT,
       reportArtifactId: artifact.artifactId,
       reportDigest: loaded.sourceArtifactSha256,
+      snapshotDigest: loaded.sourceArtifactSha256,
       ...pins,
       repositorySetDigest: artifact.repositorySetDigest,
       scopeMode: audit?.scopeMode ?? UNKNOWN_SCOPE,
@@ -185,7 +200,7 @@ export class AssessmentComparisonSnapshotLoader {
         ruleSetVersionId: pins.ruleSetVersionId,
         ruleSetDigest: pins.ruleSetDigest,
         businessFactsDigest,
-        models: models.size ? [...models].sort() : null,
+        models,
         rootAgentVersion: runtime?.rootAgentVersion ?? null,
       },
       rules: rules.map((rule) => ({
@@ -198,6 +213,193 @@ export class AssessmentComparisonSnapshotLoader {
       })),
     };
   }
+
+  /**
+   * Business purpose: Build a provisional comparison snapshot from accepted rule decisions when no published FINAL_REPORT exists yet.
+   * Business rules:
+   * - Owner-scoped via AssessmentCase -> Assessment. Requires a pinned ruleSetVersionId on the case.
+   * - Only ACCEPTED current decisions count as evaluated verdicts; pending/missing decisions map to NOT_RUN.
+   * Execution flow:
+   * 1. Load the owner-scoped AssessmentCase and its pinned rule set metadata.
+   * 2. Load rule inputs, decision coverage with current decisions, latest audit request scope, model receipts, and runtime version.
+   * 3. Translate Prisma decision enums to contract RULE_COMPARISON_VERDICTS and hash a deterministic snapshot digest.
+   * Failure cases:
+   * - Throws REPORT_UNAVAILABLE (409) when the assessment has not yet pinned a rule set case.
+   * Side effects:
+   * - Read-only database queries.
+   */
+  private async loadLiveDecisionSnapshot(input: {
+    assessment: { id: string; name: string; createdAt: Date };
+    ownerId: string;
+    unavailable: () => HttpException;
+  }): Promise<ComparisonSnapshot> {
+    const { assessment, ownerId, unavailable } = input;
+    const assessmentId = assessment.id;
+    // Why: Even without a FINAL_REPORT, comparison needs the case's pinned rule set and repository commit
+    // so both sides align on a well-defined rule set version and commit pin.
+    const assessmentCase = await this.prisma.assessmentCase.findFirst({
+      where: { assessmentId, assessment: { ownerId } },
+      select: {
+        ruleSetVersionId: true,
+        repositoryCommit: true,
+        repositorySetDigest: true,
+        ruleSet: {
+          select: {
+            version: true,
+            ruleSetDigest: true,
+            legalSourceVersionId: true,
+          },
+        },
+      },
+    });
+    if (
+      !assessmentCase ||
+      !assessmentCase.ruleSetVersionId ||
+      !assessmentCase.ruleSet
+    ) {
+      throw unavailable();
+    }
+    const ruleSetVersionId = assessmentCase.ruleSetVersionId;
+    const [rules, coverage, audit, receipts, runtime] = await Promise.all([
+      this.rules.load(ruleSetVersionId),
+      this.prisma.assessmentDecisionCoverage.findMany({
+        where: { assessmentId, assessmentCase: { assessment: { ownerId } } },
+        select: {
+          assessmentRuleId: true,
+          currentDecision: {
+            select: {
+              state: true,
+              applicability: true,
+              compliance: true,
+            },
+          },
+        },
+      }),
+      this.prisma.assessmentRuleAuditRequest.findFirst({
+        where: {
+          assessmentId,
+          ruleSetVersionId,
+          assessmentCase: { assessment: { ownerId } },
+        },
+        orderBy: { requestRevision: "desc" },
+        select: {
+          scopeMode: true,
+          rules: { select: { assessmentRuleId: true } },
+        },
+      }),
+      this.prisma.modelUsageReceipt.findMany({
+        where: {
+          assessmentId,
+          assessment: { ownerId },
+        },
+        select: { provider: true, model: true, effectiveRuntimeModel: true },
+        distinct: ["provider", "model", "effectiveRuntimeModel"],
+      }),
+      this.prisma.assessmentRuntime.findFirst({
+        where: { assessmentId, assessment: { ownerId } },
+        select: { rootAgentVersion: true },
+      }),
+    ]);
+
+    const verdicts = new Map<string, RuleComparisonVerdict>();
+    for (const row of coverage) {
+      if (row.currentDecision?.state === AssessmentDecisionRecordState.ACCEPTED) {
+        verdicts.set(
+          row.assessmentRuleId,
+          mapPrismaDecisionToVerdict(row.currentDecision),
+        );
+      }
+    }
+    const inScope = new Set([
+      ...(audit?.rules ?? coverage).map((row) => row.assessmentRuleId),
+      ...verdicts.keys(),
+    ]);
+    const repositoryCommit = assessmentCase.repositoryCommit ?? "";
+    const snapshotDigest = sha256Hex(
+      canonicalJson({
+        assessmentId,
+        ruleSetVersionId,
+        repositoryCommit,
+        verdicts: [...verdicts.entries()].sort(([a], [b]) =>
+          a.localeCompare(b),
+        ),
+      }),
+    );
+
+    return {
+      assessmentId,
+      name: redactAssessmentPublicValue(assessment.name),
+      createdAt: assessment.createdAt.toISOString(),
+      snapshotSource: COMPARISON_SNAPSHOT_SOURCES.LIVE_DECISIONS,
+      reportArtifactId: null,
+      reportDigest: null,
+      snapshotDigest,
+      ruleSetVersionId,
+      ruleSetVersion: assessmentCase.ruleSet.version,
+      ruleSetDigest: assessmentCase.ruleSet.ruleSetDigest,
+      legalSourceVersionId: assessmentCase.ruleSet.legalSourceVersionId,
+      repositoryCommit,
+      repositorySetDigest: assessmentCase.repositorySetDigest,
+      scopeMode: audit?.scopeMode ?? UNKNOWN_SCOPE,
+      attribution: {
+        repositoryPin: assessmentCase.repositorySetDigest ?? repositoryCommit,
+        legalSourceVersionId: assessmentCase.ruleSet.legalSourceVersionId,
+        ruleSetVersionId,
+        ruleSetDigest: assessmentCase.ruleSet.ruleSetDigest,
+        businessFactsDigest: null,
+        models: extractModels(receipts),
+        rootAgentVersion: runtime?.rootAgentVersion ?? null,
+      },
+      rules: rules.map((rule) => ({
+        ...rule,
+        concept: redactAssessmentPublicValue(rule.concept),
+        inScope: inScope.has(rule.assessmentRuleId),
+        verdict:
+          verdicts.get(rule.assessmentRuleId) ??
+          RULE_COMPARISON_VERDICTS.NOT_RUN,
+      })),
+    };
+  }
+}
+
+// Translate Prisma persistence enums to canonical contract verdicts at the loader boundary.
+function mapPrismaDecisionToVerdict(decision: {
+  applicability: RuleDecisionApplicability;
+  compliance: RuleDecisionComplianceOutcome | null;
+}): RuleComparisonVerdict {
+  if (decision.applicability === RuleDecisionApplicability.NOT_APPLICABLE) {
+    return RULE_COMPARISON_VERDICTS.NOT_APPLICABLE;
+  }
+  switch (decision.compliance) {
+    case RuleDecisionComplianceOutcome.COMPLIANT:
+      return RULE_COMPARISON_VERDICTS.COMPLIANT;
+    case RuleDecisionComplianceOutcome.NON_COMPLIANT:
+      return RULE_COMPARISON_VERDICTS.NON_COMPLIANT;
+    case RuleDecisionComplianceOutcome.INSUFFICIENT_EVIDENCE:
+      return RULE_COMPARISON_VERDICTS.INSUFFICIENT_EVIDENCE;
+    default:
+      return RULE_COMPARISON_VERDICTS.NOT_RUN;
+  }
+}
+
+function extractModels(
+  receipts: readonly {
+    provider: string | null;
+    model: string | null;
+    effectiveRuntimeModel: unknown;
+  }[],
+): string[] | null {
+  const models = new Set<string>();
+  for (const receipt of receipts) {
+    const effective = effectiveRuntimeModelSchema.safeParse(
+      receipt.effectiveRuntimeModel,
+    );
+    const identity = effective.success ? effective.data : receipt;
+    if (identity.provider && identity.model) {
+      models.add(canonicalModelIdentity(identity.provider, identity.model));
+    }
+  }
+  return models.size ? [...models].sort() : null;
 }
 
 // Encode provider and model independently to avoid ambiguity when either contains a slash.

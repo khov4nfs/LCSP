@@ -101,6 +101,14 @@ export const CHANGE_FACTOR_STATES = {
 export type ChangeFactorState =
   (typeof CHANGE_FACTOR_STATES)[keyof typeof CHANGE_FACTOR_STATES];
 
+/** Identifies whether a comparison side was loaded from a published report or live rule decisions. */
+export const COMPARISON_SNAPSHOT_SOURCES = {
+  FINAL_REPORT: "FINAL_REPORT",
+  LIVE_DECISIONS: "LIVE_DECISIONS",
+} as const;
+export type ComparisonSnapshotSource =
+  (typeof COMPARISON_SNAPSHOT_SOURCES)[keyof typeof COMPARISON_SNAPSHOT_SOURCES];
+
 export const ASSESSMENT_COMPARISON_ERROR_CODES = {
   REPORT_UNAVAILABLE: "ASSESSMENT_COMPARISON_REPORT_UNAVAILABLE",
   SAME_ASSESSMENT: "ASSESSMENT_COMPARISON_SAME_ASSESSMENT",
@@ -133,8 +141,12 @@ const comparisonSideSchema = z.strictObject({
   assessmentId: idSchema,
   name: z.string(),
   createdAt: z.string(),
-  reportArtifactId: z.string().uuid(),
-  reportDigest: sha256Schema,
+  // Live-decision comparisons are allowed before a FINAL_REPORT exists, so report pins are nullable.
+  snapshotSource: z
+    .enum(COMPARISON_SNAPSHOT_SOURCES)
+    .default(COMPARISON_SNAPSHOT_SOURCES.FINAL_REPORT),
+  reportArtifactId: z.string().uuid().nullable(),
+  reportDigest: sha256Schema.nullable(),
   ruleSetVersionId: idSchema,
   ruleSetVersion: z.string(),
   ruleSetDigest: z.string(),
@@ -153,6 +165,8 @@ const verdictCountsSchema = z.strictObject({
 
 export const assessmentComparisonSchema = z.strictObject({
   schemaVersion: z.literal(ASSESSMENT_COMPARISON_SCHEMA_VERSION),
+  // True when at least one side comes from LIVE_DECISIONS rather than a published FINAL_REPORT.
+  isProvisional: z.boolean().default(false),
   base: comparisonSideSchema,
   target: comparisonSideSchema,
   scope: z.strictObject({

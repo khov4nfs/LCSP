@@ -116,6 +116,25 @@ export const viAssessment: AssessmentMessages = {
       current: "Báo cáo hiện tại",
       lineage: "Liên kết quy tắc",
       comparison: "Bản so sánh",
+      unpublished: "Chưa phát hành báo cáo (kết quả trực tiếp)",
+    },
+    provisionalNotice:
+      "So sánh tạm thời: một hoặc cả hai đánh giá chưa phát hành báo cáo cuối cùng. Kết quả phản ánh các quy tắc đã chạy đến hiện tại; các quy tắc chưa chạy được hiển thị là Chưa chạy.",
+    refresh: "Làm mới",
+    sourceLive: "Kết quả chạy rule trực tiếp (chưa có báo cáo cuối)",
+    sourceReport: "Báo cáo cuối đã phát hành",
+    selector: {
+      heading: "Chọn bản so sánh",
+      baseLabel: "Bản gốc",
+      targetLabel: "Bản đối chiếu",
+      placeholder: "Chọn một đánh giá",
+      swap: "Đổi chiều",
+      submit: "So sánh",
+      sameWarning: "Vui lòng chọn hai đánh giá khác nhau để so sánh.",
+      emptyList: "Chưa có đánh giá nào để so sánh.",
+      openPicker: "So sánh các bản",
+      pickerSubtitle:
+        "Chọn hai đánh giá bất kỳ—kể cả khi chưa hoàn tất báo cáo—để so sánh kết quả chạy từng quy tắc.",
     },
     export: "Tải JSON",
     compareAction: "So sánh",
@@ -229,10 +248,15 @@ export const viAssessment: AssessmentMessages = {
         "Các câu trả lời trước được gợi ý lại. Không có gì được chấp nhận cho đến khi bạn xác nhận trong đánh giá mới.",
     },
     execution: {
-      heading: "Loại lượt chạy",
-      full: "Đánh giá đầy đủ",
+      heading: "Chế độ chạy & kế thừa kết quả",
+      description:
+        "Chọn giữ lại kết quả các quy tắc còn hợp lệ từ phiên bản trước hoặc đánh giá lại toàn bộ từ đầu.",
+      incremental: "Mang theo kết quả hợp lệ từ bản trước (Khuyên dùng)",
+      incrementalHint:
+        "Các quy tắc không bị ảnh hưởng giữ nguyên kết quả đã duyệt từ phiên bản trước; chỉ chạy lại các quy tắc bị ảnh hưởng hoặc chưa chạy.",
+      full: "Đánh giá lại toàn bộ",
       fullHint:
-        "Mọi quy tắc đã chọn đều được đánh giá lại. Các quyết định trước đó không được tái sử dụng giữa các phiên bản.",
+        "Mọi quy tắc đã chọn đều được đánh giá lại từ đầu. Không tái sử dụng kết quả từ phiên bản trước.",
     },
     actions: {
       preview: "Xem trước đánh giá lại",

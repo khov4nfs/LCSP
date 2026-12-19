@@ -98,6 +98,10 @@ type Options = {
   facts?: unknown[];
   reuseMode?: (typeof CODE_REUSE_MODES)[keyof typeof CODE_REUSE_MODES];
   codeFiles?: Array<[string, CodeChangeClass]>;
+  decidedCoverage?: Array<{
+    assessmentRuleId: string;
+    assessmentRuleVersion: string;
+  }>;
 };
 
 function harness(options: Options = {}) {
@@ -132,6 +136,9 @@ function harness(options: Options = {}) {
             : { rules: options.previousRules ?? oldCatalog },
         ),
       ),
+    },
+    assessmentDecisionCoverage: {
+      findMany: jest.fn(() => Promise.resolve(options.decidedCoverage ?? [])),
     },
     assessmentRule: {
       findMany: jest.fn(() =>
@@ -986,5 +993,19 @@ describe("ReassessmentPlanService.preview code impact", () => {
     expect(response.planDigest).toBe(
       `sha256:${sha256Hex(canonicalJson(response.plan))}`,
     );
+  });
+
+  it("includes all decided rules across earlier audit runs when scope is PREVIOUS_SELECTED_RULES", async () => {
+    const h = harness({
+      previousRules: [{ assessmentRuleId: "R2", assessmentRuleVersion: "1" }],
+      decidedCoverage: [
+        { assessmentRuleId: "R1", assessmentRuleVersion: "1" },
+        { assessmentRuleId: "R2", assessmentRuleVersion: "1" },
+      ],
+    });
+    const response = await preview(h.service, request());
+    expect(
+      response.plan.selectedRules.map((rule) => rule.assessmentRuleId),
+    ).toEqual(["R1", "R2"]);
   });
 });

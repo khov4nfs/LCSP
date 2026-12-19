@@ -16,11 +16,13 @@ export function ComparisonDigestFooter({
   const digests = [
     [
       copy("assessment.comparison.digest.previous"),
-      comparison.base.reportDigest,
+      comparison.base.reportDigest ??
+        copy("assessment.comparison.digest.unpublished"),
     ],
     [
       copy("assessment.comparison.digest.current"),
-      comparison.target.reportDigest,
+      comparison.target.reportDigest ??
+        copy("assessment.comparison.digest.unpublished"),
     ],
     [copy("assessment.comparison.digest.lineage"), comparison.lineage.digest],
     [

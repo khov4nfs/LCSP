@@ -1,12 +1,19 @@
 "use client";
 
 import { REASSESSMENT_STATUSES } from "@lcsp/contracts/assessment-domain";
-import { ArrowRightIcon, GitBranchIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  GitBranchIcon,
+  GitCompareArrowsIcon,
+  PlayIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import Link from "next/link";
 
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { assessmentComparisonHref } from "@/features/assessment-comparison/utils/comparison-href";
 import {
   useReassessmentOriginQuery,
   useRunDeferredReassessmentMutation,
@@ -71,13 +78,25 @@ export function ReassessmentOriginBanner({
             })}
           </p>
         </div>
-        <Link
-          href={`/assessments/${encodeURIComponent(origin.baseAssessmentId)}/report`}
-          className={buttonVariants({ size: "sm", variant: "outline" })}
-        >
-          <ArrowRightIcon aria-hidden="true" />
-          {reassessmentCopy(locale, "assessment.reassessment.origin.openOriginal")}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/assessments/${encodeURIComponent(origin.baseAssessmentId)}/report`}
+            className={buttonVariants({ size: "sm", variant: "outline" })}
+          >
+            <ArrowRightIcon aria-hidden="true" />
+            {reassessmentCopy(locale, "assessment.reassessment.origin.openOriginal")}
+          </Link>
+          <Link
+            href={assessmentComparisonHref(
+              origin.baseAssessmentId,
+              assessmentId,
+            )}
+            className={buttonVariants({ size: "sm", variant: "outline" })}
+          >
+            <GitCompareArrowsIcon aria-hidden="true" />
+            {reassessmentCopy(locale, "assessment.comparison.compareAction")}
+          </Link>
+        </div>
       </div>
       {changed.length > 0 ? (
         <ul className="space-y-1 text-sm">

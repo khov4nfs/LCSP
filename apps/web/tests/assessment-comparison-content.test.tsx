@@ -7,6 +7,7 @@ import {
   assessmentComparisonSchema,
   CHANGE_FACTORS as F,
   CHANGE_FACTOR_STATES as S,
+  COMPARISON_SNAPSHOT_SOURCES,
 } from "@lcsp/contracts/assessment-domain";
 import { resolveMessage } from "@lcsp/i18n";
 import { AssessmentComparisonContent } from "../src/features/assessment-comparison/components/organisms/assessment-comparison-view";
@@ -115,4 +116,29 @@ test("equivalent scope hides the scope notice and only an observed sole candidat
       }),
     ),
   );
+});
+
+test("shows provisional notice and live-decision fallback labels when a side lacks a final report", () => {
+  const provisional = assessmentComparisonSchema.parse({
+    ...comparison,
+    isProvisional: true,
+    target: {
+      ...comparison.target,
+      snapshotSource: COMPARISON_SNAPSHOT_SOURCES.LIVE_DECISIONS,
+      reportArtifactId: null,
+      reportDigest: null,
+    },
+  });
+  const markup = renderToStaticMarkup(
+    React.createElement(AssessmentComparisonContent, {
+      comparison: provisional,
+      copy,
+      locale: "en",
+      onRefresh: () => {},
+    }),
+  );
+  assert(markup.includes(copy("assessment.comparison.provisionalNotice")));
+  assert(markup.includes(copy("assessment.comparison.sourceLive")));
+  assert(markup.includes(copy("assessment.comparison.digest.unpublished")));
+  assert(markup.includes(copy("assessment.comparison.refresh")));
 });

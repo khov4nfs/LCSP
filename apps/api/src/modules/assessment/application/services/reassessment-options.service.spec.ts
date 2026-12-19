@@ -94,6 +94,9 @@ function harness(
         Promise.resolve({ rules: [{ assessmentRuleId: "R2" }] }),
       ),
     },
+    assessmentDecisionCoverage: {
+      findMany: jest.fn((..._a: unknown[]) => Promise.resolve([])),
+    },
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
@@ -225,6 +228,17 @@ describe("ReassessmentOptionsService.getOptions", () => {
     );
     await expect(get(service)).resolves.toMatchObject({
       previousSelectedRuleIds: [],
+    });
+  });
+
+  it("includes all decided rules across earlier audit runs in previousSelectedRuleIds", async () => {
+    const { service, tx } = harness();
+    tx.assessmentDecisionCoverage.findMany.mockResolvedValueOnce([
+      { assessmentRuleId: "R1" },
+      { assessmentRuleId: "R2" },
+    ] as never);
+    await expect(get(service)).resolves.toMatchObject({
+      previousSelectedRuleIds: ["R1", "R2"],
     });
   });
 });

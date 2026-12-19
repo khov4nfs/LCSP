@@ -60,6 +60,12 @@ export function buildReassessmentDefaults(
         : REASSESSMENT_SCOPE_TYPES.FULL_CATALOG,
     customRuleIds: options.previousSelectedRuleIds,
     businessContextMode: REASSESSMENT_BUSINESS_CONTEXT_MODES.COLLECT_AGAIN,
+    // Why: When rerunning previously evaluated rules, default to INCREMENTAL so valid base
+    // decisions are carried over into the new version instead of starting empty.
+    executionMode:
+      options.previousSelectedRuleIds.length > 0
+        ? REASSESSMENT_EXECUTION_MODES.INCREMENTAL
+        : REASSESSMENT_EXECUTION_MODES.FULL,
   };
 }
 
@@ -68,7 +74,7 @@ export function buildReassessmentDefaults(
  * Business rules:
  * - Typed text is trimmed; a revision is sent as the kind the customer chose and never guessed.
  * - A custom scope sends exact rule identities (id and version) taken from the base catalog, never ids alone.
- * - The run type is always the full run.
+ * - The execution mode (INCREMENTAL or FULL) matches what the customer selected on the form.
  * Execution flow:
  * 1. Map each repository choice to its selector.
  * 2. Map the legal choice, resolving a specific version to its id.
@@ -102,7 +108,7 @@ export function toPreviewRequest(
           : [],
     },
     businessContextMode: values.businessContextMode,
-    executionMode: REASSESSMENT_EXECUTION_MODES.FULL,
+    executionMode: values.executionMode,
   };
 }
 

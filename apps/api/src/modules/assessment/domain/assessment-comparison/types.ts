@@ -1,5 +1,6 @@
 import type {
   ChangeFactor,
+  ComparisonSnapshotSource,
   RuleComparisonVerdict,
   RuleLineageRelationship,
   RuleLineageVerificationState,
@@ -25,7 +26,7 @@ export interface AttributionSide {
   legalSourceVersionId: string;
   ruleSetVersionId: string;
   ruleSetDigest: string;
-  businessFactsDigest: string;
+  businessFactsDigest: string | null;
   models: readonly string[] | null; // sorted "provider/model"; null = unknown
   rootAgentVersion: string | null; // null = unknown
 }
@@ -34,8 +35,11 @@ export interface ComparisonSnapshot {
   assessmentId: string;
   name: string;
   createdAt: string;
-  reportArtifactId: string;
-  reportDigest: string;
+  snapshotSource: ComparisonSnapshotSource;
+  reportArtifactId: string | null;
+  reportDigest: string | null;
+  /** Canonical digest used to pin the comparison: reportDigest for FINAL_REPORT, or live verdicts hash for LIVE_DECISIONS. */
+  snapshotDigest: string;
   ruleSetVersionId: string;
   ruleSetVersion: string;
   ruleSetDigest: string;

@@ -120,16 +120,31 @@ export class ReassessmentOptionsService {
           concept: true,
         },
       });
-      const latestAudit = await tx.assessmentRuleAuditRequest.findFirst({
-        where: { assessmentId: baseAssessmentId },
-        orderBy: { requestRevision: "desc" },
-        select: {
-          rules: {
-            orderBy: { ordinal: "asc" },
-            select: { assessmentRuleId: true },
+      const [latestAudit, decidedCoverage] = await Promise.all([
+        tx.assessmentRuleAuditRequest.findFirst({
+          where: { assessmentId: baseAssessmentId },
+          orderBy: { requestRevision: "desc" },
+          select: {
+            rules: {
+              orderBy: { ordinal: "asc" },
+              select: { assessmentRuleId: true },
+            },
           },
-        },
-      });
+        }),
+        // Why: A customer-selected assessment can evaluate rules across multiple audit requests;
+        // reading only the latest request would drop rules evaluated in earlier revisions.
+        tx.assessmentDecisionCoverage.findMany({
+          where: {
+            assessmentId: baseAssessmentId,
+            currentDecisionId: { not: null },
+          },
+          select: { assessmentRuleId: true },
+        }),
+      ]);
+      const previouslyEvaluatedIds = new Set<string>([
+        ...(latestAudit?.rules.map((rule) => rule.assessmentRuleId) ?? []),
+        ...decidedCoverage.map((row) => row.assessmentRuleId),
+      ]);
 
       return reassessmentOptionsSchema.parse({
         assessmentName: base.name,
@@ -145,8 +160,9 @@ export class ReassessmentOptionsService {
         currentRuleSet,
         historicalRuleSets,
         rules,
-        previousSelectedRuleIds:
-          latestAudit?.rules.map((rule) => rule.assessmentRuleId) ?? [],
+        previousSelectedRuleIds: rules
+          .map((rule) => rule.assessmentRuleId)
+          .filter((id) => previouslyEvaluatedIds.has(id)),
       });
     });
   }

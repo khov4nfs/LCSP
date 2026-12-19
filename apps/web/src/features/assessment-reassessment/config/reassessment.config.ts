@@ -2,6 +2,7 @@ import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
   REASSESSMENT_BUSINESS_CONTEXT_MODES,
   REASSESSMENT_ERROR_CODES,
+  REASSESSMENT_EXECUTION_MODES,
   REASSESSMENT_LEGAL_VERSION_TYPES,
   REASSESSMENT_SCOPE_TYPES,
   REASSESSMENT_SELECTOR_TYPES,
@@ -116,6 +117,23 @@ export const REASSESSMENT_LEGAL_VALUES = {
   specific: REASSESSMENT_LEGAL_VERSION_TYPES.SPECIFIC_RULE_SET,
 } as const;
 
+export const REASSESSMENT_EXECUTION_OPTIONS = [
+  {
+    value: REASSESSMENT_EXECUTION_MODES.INCREMENTAL,
+    labelKey: "assessment.reassessment.execution.incremental",
+    descriptionKey: "assessment.reassessment.execution.incrementalHint",
+  },
+  {
+    value: REASSESSMENT_EXECUTION_MODES.FULL,
+    labelKey: "assessment.reassessment.execution.full",
+    descriptionKey: "assessment.reassessment.execution.fullHint",
+  },
+] as const satisfies ReadonlyArray<{
+  value: string;
+  labelKey: MessageKey;
+  descriptionKey: MessageKey;
+}>;
+
 /** Names of the form fields that more than one component reads or writes. */
 export const REASSESSMENT_FIELDS = {
   repositories: "repositories",
@@ -124,6 +142,7 @@ export const REASSESSMENT_FIELDS = {
   scopeType: "scopeType",
   customRuleIds: "customRuleIds",
   businessContextMode: "businessContextMode",
+  executionMode: "executionMode",
 } as const;
 
 /** Validation message keys used by the form schema, so the schema file holds no display text. */

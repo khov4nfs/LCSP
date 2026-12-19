@@ -1,4 +1,8 @@
-import type { AssessmentComparison } from "@lcsp/contracts/assessment-domain";
+import {
+  COMPARISON_SNAPSHOT_SOURCES,
+  type AssessmentComparison,
+} from "@lcsp/contracts/assessment-domain";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -36,11 +40,25 @@ export function ComparisonProgressCard({
               <h3>{side.name}</h3>
             </CardTitle>
             <time
-              className="text-sm text-muted-foreground"
+              className="block text-sm text-muted-foreground"
               dateTime={side.createdAt}
             >
               {formatReassessmentDay(locale, side.createdAt)}
             </time>
+            <Badge
+              variant={
+                side.snapshotSource === COMPARISON_SNAPSHOT_SOURCES.LIVE_DECISIONS
+                  ? "secondary"
+                  : "outline"
+              }
+            >
+              {copy(
+                side.snapshotSource ===
+                  COMPARISON_SNAPSHOT_SOURCES.LIVE_DECISIONS
+                  ? "assessment.comparison.sourceLive"
+                  : "assessment.comparison.sourceReport",
+              )}
+            </Badge>
           </div>
           {total > 0 ? (
             <div className="text-end">

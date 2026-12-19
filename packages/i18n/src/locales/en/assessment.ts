@@ -118,6 +118,25 @@ export const enAssessment: AssessmentMessages = {
       current: "Current report",
       lineage: "Rule lineage",
       comparison: "Comparison",
+      unpublished: "Not yet published (live decisions)",
+    },
+    provisionalNotice:
+      "Provisional comparison: one or both assessments do not have a published final report yet. Results reflect rule verdicts accepted so far; rules not yet evaluated appear as Not run.",
+    refresh: "Refresh",
+    sourceLive: "Live rule decisions (no final report yet)",
+    sourceReport: "Published final report",
+    selector: {
+      heading: "Compare versions",
+      baseLabel: "Base version",
+      targetLabel: "Target version",
+      placeholder: "Select an assessment",
+      swap: "Swap",
+      submit: "Compare selected",
+      sameWarning: "Select two different assessments to compare.",
+      emptyList: "No assessments available to compare yet.",
+      openPicker: "Compare versions",
+      pickerSubtitle:
+        "Choose any two assessments—even while rules are still running—to compare their rule verdicts side by side.",
     },
     export: "Download JSON",
     compareAction: "Compare",
@@ -232,6 +251,11 @@ export const enAssessment: AssessmentMessages = {
     },
     execution: {
       heading: "Type of run",
+      description:
+        "Choose whether to carry over valid rule results from the previous assessment or evaluate every selected rule again.",
+      incremental: "Carry over valid results (Incremental)",
+      incrementalHint:
+        "Unchanged rules keep their accepted results from the previous version; only affected or unrun rules need re-evaluation.",
       full: "Full assessment",
       fullHint:
         "Every selected rule is assessed again. Earlier decisions are not reused across versions.",

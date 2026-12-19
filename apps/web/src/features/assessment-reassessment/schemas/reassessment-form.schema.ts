@@ -1,5 +1,6 @@
 import {
   REASSESSMENT_BUSINESS_CONTEXT_MODES,
+  REASSESSMENT_EXECUTION_MODES,
   REASSESSMENT_LEGAL_VERSION_TYPES,
   REASSESSMENT_RUN_TIMINGS,
   REASSESSMENT_SCOPE_TYPES,
@@ -49,6 +50,7 @@ export const reassessmentFormSchema = z
     scopeType: z.enum(REASSESSMENT_SCOPE_TYPES),
     customRuleIds: z.array(z.string()),
     businessContextMode: z.enum(REASSESSMENT_BUSINESS_CONTEXT_MODES),
+    executionMode: z.enum(REASSESSMENT_EXECUTION_MODES),
   })
   .superRefine((form, context) => {
     if (
