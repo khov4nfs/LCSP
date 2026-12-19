@@ -904,7 +904,14 @@ def verify_rule_decision_proposal(
         )
     )
     recovery_options: tuple[str, ...] = ()
-    if "ABSTENTION_ASK_CUSTOMER_FIRST" in issues:
+    if "APPLICABILITY_REFUTED_BY_SOURCE" in issues:
+        # Reassess the legal trigger before asking about a safeguard that may not apply.
+        repair_hints.append(
+            "Re-evaluate the full applicability predicate. If the cited source refutes a required condition, "
+            "bind REFUTED to its exact applicability element with those references and submit NOT_APPLICABLE "
+            "with empty criteria when no alternative trigger remains."
+        )
+    elif "ABSTENTION_ASK_CUSTOMER_FIRST" in issues:
         # Offering the same abstention again lets Root skip an answerable material dependency.
         repair_hints.append(
             "Reuse any matching accepted fact or prior request. Otherwise call open_human_request once "

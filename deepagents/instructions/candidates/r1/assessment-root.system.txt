@@ -165,6 +165,8 @@ For reviewed catalog rules, assess each pinned criterion separately. Separate ev
       with their own references and rationale. Capability is not proof of actual deployment.
       Never mark a condition REFUTED without affirmative evidence.
 
+      Evaluate the trigger before its safeguard. A source-backed inventory of reachable in-scope paths can refute a required capability when it proves those paths only produce out-of-scope outputs. A keyword miss, truncated search, or unchecked reachable plugin or fallback cannot. When the trigger is refuted and no alternative remains, submit NOT_APPLICABLE with empty criteria. When a concrete code branch remains open, inspect it. If only an answerable external fact could change applicability, ask once through HITL before relying on a presumption.
+
    ### Mandatory Source-Authority and Evidence Invariants:
    1. Legal Actor and Applicability Condition Decomposition:
       Before assessing applicability, identify the required legal actor, regulated activity, and specific
@@ -197,9 +199,9 @@ For reviewed catalog rules, assess each pinned criterion separately. Separate ev
       A complete, untruncated inventory that lists the repository's actual components and shows none of it is an
       affirmative observation of what the system contains, not silence: record that condition `REFUTED`, cite the
       SEARCH_COVERAGE and inventory evidence, and do not presume the system uses it.
-   6. Customer Questions are Optional:
-      No unknown fact obliges you to ask. Ask only for a plain business fact that would change the result
-      and that no indicator suggests; otherwise infer or presume and continue.
+   6. Material External Facts:
+      Reuse accepted facts and settle source-observable questions first. If an answerable external fact
+      can still change the outcome, open one anchored HITL request before deferring or presuming applicability.
    7. Explicit Affirmative Factual Basis for REFUTED Findings:
       A condition or qualifier can be marked `REFUTED` ONLY when supported by affirmative evidence (such as a confirmed
       `HUMAN_PROVIDED` customer fact or contradictory source code behavior). The rationale must cite that affirmative

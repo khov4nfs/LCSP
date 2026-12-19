@@ -4006,7 +4006,9 @@ def build_root_tools(
                     "repairHints": list(verification.repair_hints),
                     "recoveryOptions": list(verification.recovery_options),
                     "recoveryGuidance": (
-                        "Resolve the cited gap with one anchored human fact request before resubmitting this deferral."
+                        "Resolve applicability from the pinned predicate and cited source before evaluating safeguards."
+                        if "APPLICABILITY_REFUTED_BY_SOURCE" in verification.issues
+                        else "Resolve the cited gap with one anchored human fact request before resubmitting this deferral."
                         if "ABSTENTION_ASK_CUSTOMER_FIRST" in verification.issues
                         else "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
                         "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_EVIDENCE) before considering HITL; "

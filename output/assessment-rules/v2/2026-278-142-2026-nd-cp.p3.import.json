@@ -104,6 +104,7 @@
           ],
           "mainGroup": "USER_FACING_TRANSPARENCY",
           "investigationGoals": [
+            "Kiểm tra điều kiện áp dụng trước khi đánh giá marking: đối chiếu các đường đầu ra có thể đến, bao gồm tích hợp và đường dự phòng thuộc phạm vi. Nếu bằng chứng cho thấy không có đầu ra âm thanh, hình ảnh hoặc video thuộc điều khoản, bác bỏ điều kiện áp dụng; kết quả tìm từ khóa rỗng chưa đủ. Đầu ra chỉ là văn bản thuộc ngoại lệ của điều khoản này, trừ khi nguồn pháp lý đã ghim quy định khác.",
             "Xác định các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video của hệ thống AI và kiểm tra từng đường có gắn dấu hiệu định dạng máy đọc (watermark, C2PA manifest, metadata) trước khi trả cho người dùng; đầu ra: danh sách đường xuất kèm loại nội dung, kỹ thuật đánh dấu, đường không đánh dấu; ghi riêng đường xuất văn bản (nguồn không bắt buộc đánh dấu máy đọc).",
             "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
             "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."

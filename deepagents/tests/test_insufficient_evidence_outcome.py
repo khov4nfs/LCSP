@@ -816,3 +816,19 @@ def test_external_marking_gap_rejection_routes_root_to_one_anchored_question():
     assert not result.verified
     assert any("open_human_request" in hint and "criterion_ids" in hint for hint in result.repair_hints)
     assert not any(option.startswith("INSUFFICIENT_EVIDENCE:") for option in result.recovery_options)
+
+
+def test_review_refuting_operating_scope_requires_a_new_applicability_decision():
+    # A complete inventory can disprove the trigger while saying nothing about the safeguard.
+    result = _verify(
+        _decision("INSUFFICIENT_EVIDENCE", [_undetermined()]),
+        judge=lambda _: {
+            "status": "CONTRADICTS",
+            "issueCode": "APPLICABILITY_REFUTED_BY_SOURCE",
+            "reason": "All reachable delivery paths return only text.",
+        },
+    )
+
+    assert not result.verified
+    assert any("NOT_APPLICABLE" in hint and "REFUTED" in hint for hint in result.repair_hints)
+    assert not any(option.startswith("INSUFFICIENT_EVIDENCE:") for option in result.recovery_options)

@@ -47,4 +47,6 @@
       with their own references and rationale. Capability is not proof of actual deployment.
       Never mark a condition REFUTED without affirmative evidence.
 
+      Evaluate the trigger before its safeguard. A source-backed inventory of reachable in-scope paths can refute a required capability when it proves those paths only produce out-of-scope outputs. A keyword miss, truncated search, or unchecked reachable plugin or fallback cannot. When the trigger is refuted and no alternative remains, submit NOT_APPLICABLE with empty criteria. When a concrete code branch remains open, inspect it. If only an answerable external fact could change applicability, ask once through HITL before relying on a presumption.
+
    ### Mandatory Source-Authority and Evidence Invariants:
