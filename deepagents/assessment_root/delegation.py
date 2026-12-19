@@ -88,6 +88,11 @@ class ResearchTaskSchema(TaskToolSchema):
     # Expose the two read-only delegates without changing the native tool arguments.
     subagent_type: str = Field(
         default=RESEARCHER_NAME,
+        description=(
+            "Choose repository-researcher for one focused source question. Choose tree-researcher "
+            "when independent source branches need a lead to delegate them in parallel and merge "
+            "their findings, counterevidence, and coverage into one candidate report."
+        ),
         json_schema_extra={"enum": [RESEARCHER_NAME, TREE_RESEARCHER_NAME]},
     )
 

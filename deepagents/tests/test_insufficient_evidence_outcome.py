@@ -801,3 +801,18 @@ def test_reference_projection_preserves_explicit_rule_level_citations():
     assert client.post_decision.call_args.args[0]["decision"]["references"] == [
         {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-src"},
     ]
+
+
+def test_external_marking_gap_rejection_routes_root_to_one_anchored_question():
+    # A byte-preserving source path cannot settle what an external provider does.
+    def judge(_payload):
+        return {
+            "status": "CONTRADICTS",
+            "issueCode": "ABSTENTION_ASK_CUSTOMER_FIRST",
+            "reason": "The operator can identify whether the deployed TTS provider or serving layer marks outputs.",
+        }
+
+    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_undetermined()]), judge=judge)
+    assert not result.verified
+    assert any("open_human_request" in hint and "criterion_ids" in hint for hint in result.repair_hints)
+    assert not any(option.startswith("INSUFFICIENT_EVIDENCE:") for option in result.recovery_options)

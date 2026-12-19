@@ -892,13 +892,20 @@ def verify_rule_decision_proposal(
         )
     )
     recovery_options: tuple[str, ...] = ()
-    if not verified:
+    if "ABSTENTION_ASK_CUSTOMER_FIRST" in issues:
+        # Offering the same abstention again lets Root skip an answerable material dependency.
+        repair_hints.append(
+            "Reuse any matching accepted fact or prior request. Otherwise call open_human_request once "
+            "with the affected criterion_ids, the bounded checks, and how each answer changes the criterion. "
+            "Ask about the actual external arrangement in everyday language; keep the legal decision with Root."
+        )
+    elif not verified:
         recovery_options = tuple([
             "COMPLIANT: when cited evidence and accepted facts support every applicable pinned criterion.",
             "NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.",
             "NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).",
             "INSUFFICIENT_EVIDENCE: only when bounded investigation could not settle a criterion and no plain customer fact would; mark that criterion NOT_DETERMINED with its gap (what is missing, what you tried) and cite the complete SEARCH_COVERAGE.",
-            "RECOVER_EVIDENCE: reuse accepted facts and investigate only the missing material lead. A stated assumption may support applicability, never a criterion outcome. Ask only for decisive missing business fact about intended users, workflow or use of the output.",
+            "RECOVER_EVIDENCE: reuse accepted facts and investigate only the missing material lead. A stated assumption may support applicability, never a criterion outcome. Ask only for decisive missing business fact about the real workflow, enabled external integration or use of the output.",
         ])
     return SemanticVerificationResult(
         verified=verified,

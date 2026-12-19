@@ -476,9 +476,25 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     "jump_to": "model",
                 }
             return None
+        # A standalone schema echo is neither a native tool invocation nor an assessment result.
+        # Replace its graph message so resume and compaction cannot repeat it as working context.
+        text = response.text.strip()
+        if text.startswith("```") and text.endswith("```") and "\n" in text:
+            text = text.split("\n", 1)[1][:-3].strip()
+        schema_echo = []
+        if text.startswith("{") and len(text) <= 65_536:
+            try:
+                payload = json.loads(text)
+            except (ValueError, RecursionError):
+                payload = None
+            if isinstance(payload, dict) and (
+                "$schema" in payload
+                or (payload.get("type") == "object" and isinstance(payload.get("properties"), dict))
+            ):
+                schema_echo = [response.model_copy(update={"content": ""})]
         context = self.run.client.context()
         if context["lifecycleState"] in {"COMPLETE", "PAUSED", "FAILED"} or (context.get("auditRequest") or {}).get("status") == "COMPLETED":
-            return None
+            return {"messages": schema_echo} if schema_echo else None
         if context["openHumanRequestIds"]:
             raise RuntimeError("open human blockers without a native interrupt")
         logger.info("ASSESSMENT_ROOT_CONTINUING", assessment_id=self.run.assessment_id,
@@ -504,8 +520,13 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         if self._stagnant_turns >= 6:
             logger.warning("ASSESSMENT_ROOT_STAGNANT_TERMINATION", assessment_id=self.run.assessment_id,
                            stagnant_turns=self._stagnant_turns, total_continuations=self._total_continuations)
-            return None
+            return {"messages": schema_echo} if schema_echo else None
         base_msg = runtime_instruction("assessment-root.continuation")
+        if schema_echo:
+            base_msg += (
+                "\n\nUse a native tool call for the next step. If an answerable external fact can change "
+                "the outcome, use open_human_request for that fact before submitting a deferral."
+            )
         recent_tool_text = " ".join(
             str(getattr(m, "content", ""))
             for m in state["messages"][-4:]
@@ -535,7 +556,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "NOT_DETERMINED with its gap and cite the complete search coverage rather than looping or forcing a verdict."
             )
         return {
-            "messages": [HumanMessage(content=base_msg)],
+            "messages": [*schema_echo, HumanMessage(content=base_msg)],
             "jump_to": "model",
         }
 

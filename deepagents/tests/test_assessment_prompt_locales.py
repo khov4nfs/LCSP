@@ -117,6 +117,11 @@ def test_root_tool_schema_remains_same_but_locale_guidance_changes(tmp_path, loc
     run.response_language = locale
     tools = {t.name: t for t in build_root_tools(run)}
     assert set(tools) == set(ROOT_TOOL_NAMES)
+    assert all(tool.description.strip() for tool in tools.values())
+    assert "open_human_request once before submitting" in tools["submit_rule_decision"].description
+    assert "arguments for a native tool call" in tools["submit_rule_decision"].description
+    human_request = tools["open_human_request"].description
+    assert all(field in human_request for field in ("criterion_ids", "resolution_attempts", "decision_impact"))
     skills = json.loads(tools["list_assessment_skills"].invoke({}))
     assert skills["locale"] == locale
     assert skills["skills"][0]["name"] in ALLOWED

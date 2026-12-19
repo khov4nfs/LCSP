@@ -4321,3 +4321,18 @@ def test_reviewed_pinned_rule_blocks_one_sided_hitl_before_persistence(tmp_path,
     assert result["code"] == "NON_MATERIAL_HUMAN_REQUEST"
     assert "REFUTED:" in result["hint"]
     assert not any(kind == "human" for kind, _ in client.calls)
+
+
+def test_schema_echo_is_removed_and_root_is_sent_back_to_native_tools(tmp_path):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    completion = AssessmentCompletionMiddleware(_run(tmp_path, FakeClient()))
+    schema = AIMessage(
+        id="schema-echo",
+        content=' ```json\n{"type":"object","properties":{"question":{"type":"string"}}}\n``` ',
+    )
+    update = completion.after_model({"messages": [schema]}, None)
+    assert update["jump_to"] == "model"
+    assert update["messages"][0].id == schema.id
+    assert update["messages"][0].content == ""
+    assert "native tool call" in update["messages"][1].content

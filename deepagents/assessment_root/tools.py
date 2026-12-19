@@ -3662,7 +3662,7 @@ def build_root_tools(
         - Selected audits bind legal references from the pinned rule and reject IDs not accepted for the current case.
         - An omitted aggregate is derived from the investigator's explicit criterion outcomes. Explicit contradictions still reach validation.
         - Use current pins, case revision and expected decision revision; an exact retry keeps a stable payload digest.
-        - A criterion the investigation could not settle is NOT_DETERMINED with a named gap and the cited search coverage; the rule then ends INSUFFICIENT_EVIDENCE (NON_COMPLIANT when another criterion is NOT_MET). This is the investigator's own conclusion, never a question to the customer.
+        - A criterion the investigation could not settle is NOT_DETERMINED with a named gap and the cited search coverage; the rule then ends INSUFFICIENT_EVIDENCE (NON_COMPLIANT when another criterion is NOT_MET). Before deferring, resolve any decisive, answerable external fact through the existing human request path. Root owns the conclusion.
         Execution flow:
         1. Refresh run authority when the rule version is not known and validate the supplied decision arguments.
         2. Derive any omitted aggregate and bind the decision to pinned rule and repository authority.
@@ -3998,7 +3998,9 @@ def build_root_tools(
                     "repairHints": list(verification.repair_hints),
                     "recoveryOptions": list(verification.recovery_options),
                     "recoveryGuidance": (
-                        "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
+                        "Resolve the cited gap with one anchored human fact request before resubmitting this deferral."
+                        if "ABSTENTION_ASK_CUSTOMER_FIRST" in verification.issues
+                        else "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
                         "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_EVIDENCE) before considering HITL; "
                         "if material evidence remains insufficient, investigate further or ask for a decisive missing business fact, "
                         "or, when the investigation is exhausted, mark the unsettled criterion NOT_DETERMINED with its gap."
@@ -5090,19 +5092,24 @@ def build_root_tools(
              # Ask for the capability comparison before Root chooses a verdict, not after rejection.
              "Before choosing NOT_MET, distinguish a failed required capability from an unverified mechanism. "
              "Ask whether a plausible alternative could still provide the same required effect in scope. "
-             "If the cited evidence does not settle that question and it could change the result, investigate "
-             "the concrete lead or use NOT_DETERMINED with a gap. A span receipt only proves what was read. "
+             "If the answer could change the criterion, inspect remaining repository-owned branches and reuse accepted facts. "
+             "If one factual question about the enabled external service or deployment remains answerable, call "
+             "open_human_request once before submitting the affected rule. Use NOT_DETERMINED only for a remaining "
+             "gap with no eligible unanswered human fact. A span receipt only proves what was read. "
              # The transport example prevents prose applicability and bare IDs from consuming a repair turn.
              "On the first call include top-level applicability, rationale and references, even when criteria "
              "already contain their own rationale and references. Use id on each reference at every level. "
-             "Use the JSON shapes below and substitute accepted IDs and actual findings. For facts use type "
+             "The examples below are arguments for a native tool call. Substitute accepted IDs and actual findings. For facts use type "
              "CONFIRMED_FACT with the factId in id. On INVALID_TOOL_ARGUMENTS, correct the payload using the "
              "same accepted inputs when only the shape is wrong. Omit compliance to derive it from criterion outcomes. "
              "For SELECTED_RULES, legal_context_ids are bound from the pinned rule. A NOT_DETERMINED criterion "
              "needs gap.kind NOT_FOUND or NOT_OBSERVABLE plus complete cited search coverage. "
              + DECISION_ARGUMENTS_EXAMPLE),
         tool(open_human_request, OpenHumanRequestArgs, "open_human_request",
-             "Ask for a material missing fact after investigating sources and accepted facts. Anchor it to a criterion or legal element, using customer-safe wording and no requested legal verdict. The governed request pauses natively; explicit source sharing needs server validation."),
+             "Ask one factual question after checking the pinned source and reusing accepted facts and existing requests. "
+             "Ask about the enabled provider or deployment when the operator can answer and either answer would change the criterion. "
+             "Anchor to criterion_ids or condition_ref, provide resolution_attempts and decision_impact, and use customer-safe wording. "
+             "Call alone, then pause natively and reassess after the answer. Root makes the legal decision."),
         tool(open_human_requests_batch, OpenHumanRequestsBatchArgs, "open_human_requests_batch",
              "Legacy checkpoint replay only. Use open_human_request for one new question and reassess after resolution."),
         tool(report_human_fact_unresolvable, ReportUnresolvableHumanFactArgs, "report_human_fact_unresolvable",
