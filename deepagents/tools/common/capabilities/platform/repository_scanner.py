@@ -185,8 +185,9 @@ NON_PRODUCTION_DIR_NAMES = frozenset({
     "examples",
     "example",
     "challenges",
+    "evaluation",
     "_evaluation_",
-    "boosted",
+    "evals",
     "docs",
     "doc",
     "docker",
@@ -388,6 +389,12 @@ PYTHON_AI_FRAMEWORK_CATALOG: Mapping[str, tuple[str, str]] = {
     "faiss-cpu": ("FAISS Vector Store", "AI_VECTOR_STORE"),
     "faiss-gpu": ("FAISS Vector Store", "AI_VECTOR_STORE"),
     "pinecone": ("Pinecone Vector Store", "AI_VECTOR_STORE"),
+    # Standard enterprise cloud AI and LLM observability SDKs declared in production manifests
+    # when model providers are accessed through managed cloud gateways or tracing pipelines.
+    "google-cloud-aiplatform": ("Google Vertex AI SDK", "AI_PROVIDER_SDK"),
+    "azure-ai-inference": ("Azure AI Inference SDK", "AI_PROVIDER_SDK"),
+    "langfuse": ("Langfuse LLM Observability", "AI_ORCHESTRATION"),
+    "langsmith": ("LangSmith LLM Observability", "AI_ORCHESTRATION"),
 }
 
 AI_DEPENDENCY_CATEGORIES = frozenset({
@@ -448,20 +455,36 @@ AI_SOURCE_SIGNAL_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ("MediaPipe Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+mediapipe\b")),
     ("XGBoost/LightGBM Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:xgboost|lightgbm)\b")),
     ("ML Model Deserialization", "ML_FRAMEWORK", re.compile(r"\b(?:pickle|joblib)\.load\s*\(")),
+    # Why: Production AI systems frequently configure ONNX hardware execution providers, download remote model
+    # weights from ML hubs, or use standard cross-framework LLM/RAG/Agent interfaces without a top-level SDK import.
+    # How: Match only unambiguous, cross-framework industry standard identifiers (never repo-specific class names).
+    # Invariant: Generalizes across arbitrary production repositories with zero false positives on plain web/CRUD code.
+    ("ONNX Execution Provider", "ML_FRAMEWORK", re.compile(r"\b(?:CUDAExecutionProvider|CoreMLExecutionProvider|TensorrtExecutionProvider|DmlExecutionProvider|OpenVINOExecutionProvider|ROCMExecutionProvider)\b")),
+    ("ONNX Inference Session", "ML_FRAMEWORK", re.compile(r"\bInferenceSession\s*\(")),
+    ("HuggingFace Model Hub", "ML_FRAMEWORK", re.compile(r"(?:huggingface\.co/[^\s'\"]+/(?:resolve|blob)/|\bhf_hub_download\s*\()")),
+    ("Remote Model Weight URL", "ML_FRAMEWORK", re.compile(r"https?://[^\s'\"]+\.(?:onnx|safetensors|gguf|pth|tflite)\b", re.IGNORECASE)),
+    ("LLM Prompt Template", "AI_ORCHESTRATION", re.compile(r"\b(?:ChatPromptTemplate|PromptTemplate)\b")),
+    ("AI Agent Executor", "AI_ORCHESTRATION", re.compile(r"\b(?:AgentExecutor|ReActAgent|ToolCallingAgent)\b")),
+    ("RAG Vector Retriever", "AI_ORCHESTRATION", re.compile(r"\b(?:VectorStoreRetriever|BaseRetriever|OpenAIEmbeddings|HuggingFaceEmbeddings)\b")),
 )
 
 # Lightweight import extractors for 1-hop local AI caller propagation (zero extra disk reads).
 _PY_FROM_IMPORT_RE = re.compile(r"^\s*from\s+(\.{0,3}[a-zA-Z0-9_\.]*)\s+import\s+(.+)$")
 _PY_IMPORT_RE = re.compile(r"^\s*import\s+([a-zA-Z0-9_\.]+)")
 _JS_IMPORT_RE = re.compile(r"""(?:from\s+|require\s*\(\s*)['"](\.\.?/[^'"]+)['"]""")
-# Generic module stems that are too ambiguous to use as standalone 1-hop AI caller anchors.
+# Generic module stems and shared data/DTO suffixes that never represent executable AI engines
+# and must not anchor 1-hop caller propagation (prevents pulling in pure UI/HTTP layers).
 _GENERIC_MODULE_STEMS = frozenset({
     "__init__", "index", "utils", "util", "types", "typing", "config", "configs",
     "constants", "const", "helpers", "helper", "common", "base", "main", "app",
     "errors", "exceptions", "schemas", "schema", "client", "service", "api",
     "run", "cli", "setup", "settings", "version", "globals", "state", "logger",
-    "logging", "context", "metadata", "enums", "entities", "fields",
+    "logging", "context", "metadata", "enums", "entities", "fields", "choices",
+    "options", "dto", "dtos",
 })
+_SHARED_DATA_STEM_SUFFIXES = (
+    "_types", "_entities", "_schemas", "_constants", "_enums", "_dto", "_dtos", "_choices", "_options",
+)
 
 AI_ENV_KEY_PATTERN = re.compile(
     r"\b(OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|XAI_API_KEY|OLLAMA_HOST|HUGGINGFACE_TOKEN)\b"
@@ -1247,9 +1270,10 @@ class RepositoryScanner:
             p_obj = Path(p)
             if p_obj.suffix.lower() not in {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}:
                 continue
-            # Never anchor 1-hop caller propagation on shared type/barrel/utility modules (e.g. types.py, __init__.py)
-            # because non-AI UI and routing modules routinely import shared type definitions from them.
-            if p_obj.stem.lower() in _GENERIC_MODULE_STEMS:
+            # Never anchor 1-hop caller propagation on shared type/barrel/constant/DTO modules
+            # because non-AI UI and HTTP routing layers routinely import shared contracts from them.
+            stem_lower = p_obj.stem.lower()
+            if stem_lower in _GENERIC_MODULE_STEMS or stem_lower.endswith(_SHARED_DATA_STEM_SUFFIXES):
                 continue
             no_ext = p_obj.with_suffix("").as_posix()
             anchor_posix[no_ext] = p
@@ -2181,6 +2205,74 @@ def build_ai_inventory(profile: Mapping[str, Any]) -> dict[str, Any]:
             "totalAiFiles": len(tier1) + len(tier2),
         },
     }
+
+
+def format_ai_inventory_compact(
+    inventory: Mapping[str, Any] | None,
+    *,
+    max_chars: int = 1500,
+) -> str:
+    """Business purpose: Render a Stage-1 AI inventory into a compact, high-density text summary for downstream LLM context budgets.
+
+    Business rules:
+    - Omits verbose JSON metadata (repositoryId, commitSha, scannerVersion, line numbers) so the same character budget fits 4-5x more AI modules.
+    - Lists Tier-1 core production AI files first (preserving module-diverse Top-K order), followed by Tier-2 manifests/weights.
+    - Strictly enforces `max_chars` without mid-entry JSON truncation.
+
+    Execution flow:
+    1. Emit a concise header with scannedFileCount and total AI file counts.
+    2. Format each Tier-1 and Tier-2 entry as `- <path> [<categories>: <signal names>]` until the character budget is reached.
+    3. Append a single truncation summary line when additional files exist beyond `max_chars`.
+
+    Failure cases:
+    - Empty or malformed inventory inputs return a safe explicit no-AI-signals string.
+
+    Side effects:
+    - Pure string formatting; no filesystem or network access.
+    """
+    # Why: Raw `json.dumps(code_inventory)[:1500]` only fits ~4-5 files before cutting off mid-JSON,
+    # limiting Phase-2 LLM visibility to Recall@5 instead of Recall@20+.
+    # How: Emit compact 1-line-per-file `path [categories: signals]` bullets respecting max_chars cleanly.
+    # Invariant: Never exceeds max_chars, preserves deterministic ranking, and never invents files.
+    if not isinstance(inventory, Mapping):
+        return "No AI signals detected."
+    tier1 = list(inventory.get("tier1CoreAiFiles") or [])
+    tier2 = list(inventory.get("tier2ConfigAndWeights") or [])
+    scanned = int(inventory.get("scannedFileCount") or 0)
+    if not tier1 and not tier2:
+        return f"Scanned {scanned} files; no AI signals detected."
+
+    limit = max(200, int(max_chars))
+    lines: list[str] = [
+        f"Scanned {scanned} files | AI files: {len(tier1)} core, {len(tier2)} config/manifest"
+    ]
+    used = len(lines[0])
+    combined = tier1 + tier2
+    shown = 0
+    for item in combined:
+        if not isinstance(item, Mapping) or not item.get("path"):
+            continue
+        cats = ",".join(str(c) for c in (item.get("categories") or [])[:3])
+        sig_names = list(dict.fromkeys(
+            str(s.get("name") or "").replace(" Import", "")
+            for s in (item.get("signals") or [])
+            if isinstance(s, Mapping) and s.get("name")
+        ))[:3]
+        detail = ", ".join(sig_names) if sig_names else cats
+        bullet = f"- {item['path']} [{detail}]"
+        # Reserve room for an optional overflow footer line.
+        if used + 1 + len(bullet) > limit - 40:
+            break
+        lines.append(bullet)
+        used += 1 + len(bullet)
+        shown += 1
+
+    remaining = len(combined) - shown
+    if remaining > 0:
+        footer = f"... (+{remaining} more AI files)"
+        if used + 1 + len(footer) <= limit:
+            lines.append(footer)
+    return "\n".join(lines)[:limit]
 
 
 def scan_repository_workspace(
