@@ -1,4 +1,8 @@
-import { findUnresolvedRootInvocation } from "./assessment-root-retry-billing.js";
+import {
+  findUnresolvedRootInvocation,
+  unresolvedRootInvocationWhere,
+} from "./assessment-root-retry-billing.js";
+import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 
@@ -17,6 +21,8 @@ import {
 } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_AUDIT_MODES,
+  ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES,
+  adminCheckpointRetryOverrideSchema,
   ASSESSMENT_BUDGET_REASONS,
   ASSESSMENT_DOMAIN_ERROR_CODES,
   RULE_AUDIT_STATUSES,
@@ -28,10 +34,15 @@ import {
 } from "@lcsp/contracts/assessment-domain";
 import {
   AUDIT_ACTOR_IDS,
+  AUDIT_DECISIONS,
+  AUDIT_RESOURCE_TYPES,
   AUDIT_ACTOR_TYPES,
   AUDIT_REDACTION_STATUSES,
 } from "@lcsp/contracts/audit";
-import { ADMISSION_STATES } from "@lcsp/contracts/billing";
+import {
+  ADMISSION_STATES,
+  RECONCILIATION_CASE_STATES,
+} from "@lcsp/contracts/billing";
 import {
   buildOutboxMessageInput,
   OUTBOX_AGGREGATE_TYPES,
@@ -176,7 +187,171 @@ export class AssessmentRuntimeAuthority {
     private readonly coordinator: AssessmentLifecycleCoordinator,
     private readonly capacity: AssessmentRootCapacityService,
     private readonly outbox: OutboxRepository = new OutboxRepository(prisma),
+    private readonly audit: AuditWriterService = new AuditWriterService(prisma),
   ) {}
+
+  /**
+   * Business purpose: Authorize a one-time, delayed continuation of a failed selected audit with explicitly accepted duplicate-usage risk.
+   * Business rules:
+   * - The admin route supplies the authenticated operator. The exact failed execution, selected audit, checkpoint and entire unresolved set must match.
+   * Execution flow:
+   * 1. Lock the assessment and verify the released Root turn and unknown-only billing set.
+   * 2. Record the bounded exception and enqueue an audit-bound command no earlier than 30 seconds.
+   * 3. Persist operator consent in the same transaction.
+   * Failure cases:
+   * - Active leases, stale inputs, changed billing, terminal audits and duplicate scheduling reject without side effects.
+   * Side effects:
+   * - Writes audit, turn and outbox state. Leaves billing admissions and reconciliation untouched.
+   */
+  async overrideCheckpointRetry(input: {
+    assessmentId: string;
+    checkpointId: string;
+    invocationIds: string[];
+    actorId: string;
+    correlationId: string;
+  }) {
+    return this.prisma.$transaction(async (tx) => {
+      const row = await lockAssessmentAndRuntime(tx, input.assessmentId);
+      /**
+       * Business purpose: Report a stale or ineligible checkpoint override.
+       * Business rules:
+       * - All precondition conflicts use the checkpoint problem code.
+       * Execution flow: 1. Build the scoped conflict with the current correlation ID.
+       * Failure cases:
+       * - The caller throws the result before scheduling any retry.
+       * Side effects:
+       * - Creates an error only.
+       */
+      const reject = () =>
+        problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.CHECKPOINT_INVALID,
+          input.correlationId,
+          {
+            status: HttpStatus.CONFLICT,
+          },
+        );
+      if (
+        !row ||
+        row.checkpointId !== input.checkpointId ||
+        !row.currentExecutionId ||
+        !row.currentAuditRequestId ||
+        row.leaseToken ||
+        row.leaseExpiresAt ||
+        row.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.ACTIVE ||
+        row.executionState !== AGENT_EXECUTION_STATES.FAILED
+      )
+        throw reject();
+
+      const [turn, request, held] = await Promise.all([
+        tx.assessmentRuntimeTurn.findUnique({
+          where: { id: row.currentExecutionId },
+        }),
+        tx.assessmentRuleAuditRequest.findUnique({
+          where: { requestId: row.currentAuditRequestId },
+        }),
+        tx.assessmentRootExecutionSlot.count({
+          where: { assessmentId: input.assessmentId, releasedAt: null },
+        }),
+      ]);
+      const context = turn?.contextJson as Prisma.JsonObject | undefined;
+      if (
+        !turn ||
+        !context ||
+        context.checkpointRetryOverride ||
+        held ||
+        request?.assessmentId !== input.assessmentId ||
+        request.status !== RULE_AUDIT_STATUSES.FAILED ||
+        turn.state !== Controls.completed ||
+        (turn.checkpointJson as Prisma.JsonObject | null)?.checkpointId !==
+          input.checkpointId ||
+        !rootTurnMatchesScope(turn, {
+          ...input,
+          threadId: row.threadId,
+          auditRequestId: row.currentAuditRequestId,
+        }) ||
+        !(await matchesOverrideInvocations(
+          tx,
+          input.assessmentId,
+          row.currentExecutionId,
+          input.invocationIds,
+        ))
+      )
+        throw reject();
+
+      // Persist the exact consent scope before publishing any work.
+      const dueAt = new Date(Date.now() + 30_000);
+      const receipt = {
+        checkpointId: input.checkpointId,
+        invocationIds: input.invocationIds,
+        acceptDuplicateCharges: true as const,
+      };
+      const commandId = await this.outbox.enqueue(
+        buildOutboxMessageInput({
+          aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
+          aggregateId: input.assessmentId,
+          assessmentId: input.assessmentId,
+          eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+          correlationId: input.correlationId,
+          causationId: input.correlationId,
+          actor: ROOT_ACTOR,
+          result: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+          redactionStatus: AUDIT_REDACTION_STATUSES.none,
+          idempotencyKey: `rule-audit:${request.requestId}:admin-override:${turn.id}`,
+          payload: {
+            assessmentId: input.assessmentId,
+            auditRequestId: request.requestId,
+          },
+        }),
+        tx,
+      );
+      await tx.outboxMessage.update({
+        where: { id: commandId },
+        data: { status: OutboxStatus.FAILED, nextAttemptAt: dueAt },
+      });
+      await tx.assessmentRuntimeTurn.update({
+        where: { id: turn.id },
+        data: {
+          contextJson: {
+            ...context,
+            checkpointRetryOverride: receipt,
+            checkpointRetryDueAt: dueAt.toISOString(),
+            checkpointRetryCommandId: commandId,
+          },
+        },
+      });
+      await tx.assessmentRuleAuditRequest.update({
+        where: { requestId: request.requestId },
+        data: {
+          status: RULE_AUDIT_STATUSES.QUEUED,
+          retryAttempt: { increment: 1 },
+        },
+      });
+      await this.audit.writeInTx(
+        {
+          eventType:
+            ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES.CHECKPOINT_RETRY_OVERRIDE_AUTHORIZED,
+          actorId: input.actorId,
+          resourceType: AUDIT_RESOURCE_TYPES.assessment,
+          resourceId: input.assessmentId,
+          decision: AUDIT_DECISIONS.allow,
+          correlationId: input.correlationId,
+          payload: {
+            ...receipt,
+            commandId,
+            executionId: turn.id,
+            auditRequestId: request.requestId,
+            dueAt: dueAt.toISOString(),
+          },
+        },
+        tx,
+      );
+      return {
+        commandId,
+        checkpointId: input.checkpointId,
+        dueAt: dueAt.toISOString(),
+      };
+    });
+  }
 
   /**
    * Business purpose: Claim the one authorized Root execution for an assessment retry or continuation.
@@ -308,6 +483,46 @@ export class AssessmentRuntimeAuthority {
         failedCheckpointJson?.checkpointId === row.checkpointId
           ? row.checkpointId
           : null;
+      const override = previousContextJson?.checkpointRetryOverride;
+      if (override !== undefined) {
+        // Revalidate the receipt before issuing a lease, even if a command reaches the worker early.
+        const receipt = adminCheckpointRetryOverrideSchema.safeParse(override);
+        const dueAt = Date.parse(
+          String(previousContextJson?.checkpointRetryDueAt),
+        );
+        if (
+          !receipt.success ||
+          !previousTurn ||
+          !input.runtimeRunId ||
+          !Number.isFinite(dueAt) ||
+          dueAt > Date.now() ||
+          failedCheckpointId !== receipt.data.checkpointId ||
+          !(await matchesOverrideInvocations(
+            tx,
+            input.assessmentId,
+            previousTurn.id,
+            receipt.data.invocationIds,
+          )) ||
+          typeof previousContextJson?.checkpointRetryCommandId !== "string" ||
+          !(await tx.assessmentRootExecutionSlot.findFirst({
+            where: {
+              runId: input.runtimeRunId,
+              assessmentId: input.assessmentId,
+              commandId: previousContextJson.checkpointRetryCommandId,
+              releasedAt: null,
+            },
+            select: { commandId: true },
+          }))
+        ) {
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.CHECKPOINT_INVALID,
+            input.correlationId,
+            {
+              status: HttpStatus.CONFLICT,
+            },
+          );
+        }
+      }
       // A scheduled retry must never fall through to a fresh graph or outrun billing reconciliation.
       if (
         typeof previousContextJson?.autoRetryCheckpointId === "string" &&
@@ -596,6 +811,10 @@ export class AssessmentRuntimeAuthority {
           state: Controls.running,
           contextJson: {
             startCaseRevision: caseRow?.caseRevision ?? 0,
+            // Duplicate-charge consent applies to a single continuation, never an automatic chain.
+            ...(override !== undefined
+              ? { operatorCheckpointRetry: true }
+              : {}),
             ...(input.runtimeRunId ? { runtimeRunId: input.runtimeRunId } : {}),
             ...(row.currentAuditRequestId
               ? {
@@ -625,6 +844,10 @@ export class AssessmentRuntimeAuthority {
               previousTurn?.contextJson as Record<string, unknown> | null
             )?.startCaseRevision !== "number"
               ? { startCaseRevision: caseRow?.caseRevision ?? 0 }
+              : {}),
+            // Duplicate-charge consent applies to a single continuation, never an automatic chain.
+            ...(override !== undefined
+              ? { operatorCheckpointRetry: true }
               : {}),
             ...(input.runtimeRunId ? { runtimeRunId: input.runtimeRunId } : {}),
             ...(row.currentAuditRequestId
@@ -697,6 +920,7 @@ export class AssessmentRuntimeAuthority {
         resumeCheckpointId: resumesSameExecution
           ? row.checkpointId
           : resumedCheckpointId,
+        ...(override !== undefined ? { checkpointRetryOverride: true } : {}),
         lifecycleState: safePauseResume
           ? ASSESSMENT_LIFECYCLE_STATES.ACTIVE
           : row.lifecycleState!,
@@ -1072,6 +1296,8 @@ export class AssessmentRuntimeAuthority {
           current.status === RULE_AUDIT_STATUSES.RUNNING &&
           run.lifecycleState === ASSESSMENT_LIFECYCLE_STATES.ACTIVE &&
           turn?.state !== Controls.stopRequested &&
+          !(turn?.contextJson as Prisma.JsonObject | undefined)
+            ?.operatorCheckpointRetry &&
           rootTurnMatchesScope(turn, run) &&
           !(await findUnresolvedRootInvocation(
             tx,
@@ -1249,6 +1475,40 @@ export class AssessmentRuntimeAuthority {
       return { executionState: input.toState };
     });
   }
+}
+
+/**
+ * Business purpose: Verify the entire unresolved billing set matches the admin's consent.
+ * Business rules:
+ * - Only the explicitly named OUTCOME_UNKNOWN attempts qualify.
+ * Execution flow: 1. Read blockers on the failed execution. 2. Compare exact distinct invocation IDs and states.
+ * Failure cases:
+ * - Missing, newly unsettled, or different invocations invalidate consent.
+ * Side effects:
+ * - Read-only; does not release exposure, close reconciliation or settle receipts.
+ */
+async function matchesOverrideInvocations(
+  tx: Prisma.TransactionClient,
+  assessmentId: string,
+  executionId: string,
+  invocationIds: string[],
+) {
+  const blockers = await tx.billableInvocationAdmission.findMany({
+    where: unresolvedRootInvocationWhere(assessmentId, executionId),
+    select: { invocationId: true, state: true, reconciliationState: true },
+    take: invocationIds.length + 1,
+  });
+  const ids = new Set(invocationIds);
+  return (
+    ids.size > 0 &&
+    ids.size === blockers.length &&
+    blockers.every(
+      ({ invocationId, state, reconciliationState }) =>
+        ids.has(invocationId) &&
+        state === ADMISSION_STATES.OUTCOME_UNKNOWN &&
+        reconciliationState === RECONCILIATION_CASE_STATES.OPEN,
+    )
+  );
 }
 
 interface LockedRuntimeRow {

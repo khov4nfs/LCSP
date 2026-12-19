@@ -828,6 +828,14 @@ def run_assessment_root(
                     if not checkpoint_authorized:
                         raise NativeCheckpointAuthorizationError("server checkpoint binding missing for native pending work")
                     packet = None
+            if claim.get("checkpointRetryOverride") and not (
+                checkpoint_authorized
+                and starting_checkpoint_id == claim.get("resumeCheckpointId")
+                and packet is None
+                and final_state not in {EXECUTION_INTERRUPTED, EXECUTION_PAUSED}
+            ):
+                # Operator consent covers native pending work only, never a fresh turn or human answer.
+                raise NativeRootRecoveryRequired("Override has no runnable work at the authorized checkpoint")
             if final_state not in {EXECUTION_INTERRUPTED, EXECUTION_PAUSED}:
                 if claim.get("recoveredExecution") and not human_wait_recovery:
                     raise NativeRootRecoveryRequired("Uncertain native work retained for audited operator replay")

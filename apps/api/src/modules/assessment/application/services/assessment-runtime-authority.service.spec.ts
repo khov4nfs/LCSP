@@ -1,3 +1,8 @@
+import { ASSESSMENT_RUNTIME_CONTROL_STATES } from "@lcsp/contracts/evidence";
+import {
+  ADMISSION_STATES,
+  RECONCILIATION_CASE_STATES,
+} from "@lcsp/contracts/billing";
 import { HttpException } from "@nestjs/common";
 import {
   ASSESSMENT_ROOT_BOUNDARY,
@@ -350,3 +355,144 @@ it.each(["safe", "OUTCOME_UNKNOWN", "missing receipt", "missing checkpoint"])(
     }
   },
 );
+
+// An override must prove a stale or mistyped checkpoint cannot enqueue production work.
+it("rejects an admin override whose checkpoint is no longer current", async () => {
+  const tx = {
+    $queryRaw: jest
+      .fn<() => Promise<unknown[]>>()
+      .mockResolvedValueOnce([
+        { lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE },
+      ])
+      .mockResolvedValueOnce([{ checkpointId: randomUUID() }]),
+  };
+  const authority = new AssessmentRuntimeAuthority(
+    {
+      $transaction: (work: (client: typeof tx) => unknown) => work(tx),
+    } as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
+  await expect(
+    authority.overrideCheckpointRetry({
+      assessmentId: randomUUID(),
+      checkpointId: randomUUID(),
+      actorId: randomUUID(),
+      correlationId: randomUUID(),
+      invocationIds: [randomUUID()],
+    }),
+  ).rejects.toMatchObject({ status: 409 });
+});
+
+// Consent is committed alongside the delayed command and leaves each unresolved receipt intact.
+it("schedules and audits an exact unknown set without settling billing", async () => {
+  const [
+    assessmentId,
+    requestId,
+    checkpointId,
+    threadId,
+    executionId,
+    actorId,
+    commandId,
+    correlationId,
+    first,
+    second,
+  ] = Array.from({ length: 10 }, () => randomUUID()) as [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
+  const invocationIds = [first, second];
+  const findMany = jest.fn(async () =>
+    invocationIds.map((invocationId) => ({
+      invocationId,
+      state: ADMISSION_STATES.OUTCOME_UNKNOWN,
+      reconciliationState: RECONCILIATION_CASE_STATES.OPEN,
+    })),
+  );
+  const tx = {
+    $queryRaw: jest
+      .fn<() => Promise<unknown[]>>()
+      .mockResolvedValueOnce([
+        { lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE },
+      ])
+      .mockResolvedValueOnce([
+        {
+          checkpointId,
+          threadId,
+          currentExecutionId: executionId,
+          currentAuditRequestId: requestId,
+          executionState: AGENT_EXECUTION_STATES.FAILED,
+        },
+      ]),
+    assessmentRuntimeTurn: {
+      findUnique: async () => ({
+        id: executionId,
+        assessmentId,
+        threadId,
+        boundary: ASSESSMENT_ROOT_BOUNDARY,
+        state: ASSESSMENT_RUNTIME_CONTROL_STATES.completed,
+        checkpointJson: { checkpointId },
+        contextJson: {
+          auditRequestId: requestId,
+          checkpointThreadId: requestId,
+        },
+      }),
+      update: jest.fn(),
+    },
+    assessmentRuleAuditRequest: {
+      findUnique: async () => ({
+        assessmentId,
+        requestId,
+        status: RULE_AUDIT_STATUSES.FAILED,
+      }),
+      update: jest.fn(),
+    },
+    assessmentRootExecutionSlot: { count: async () => 0 },
+    billableInvocationAdmission: { findMany },
+    outboxMessage: { update: jest.fn() },
+  };
+  const writeInTx = jest.fn();
+  const authority = new AssessmentRuntimeAuthority(
+    {
+      $transaction: (work: (client: typeof tx) => unknown) => work(tx),
+    } as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    { enqueue: async () => commandId } as never,
+    { writeInTx } as never,
+  );
+  const before = Date.now();
+  const scheduled = await authority.overrideCheckpointRetry({
+    assessmentId,
+    checkpointId,
+    actorId,
+    correlationId,
+    invocationIds,
+  });
+  expect(Date.parse(scheduled.dueAt)).toBeGreaterThanOrEqual(before + 30_000);
+  expect(scheduled.checkpointId).toBe(checkpointId);
+  expect(writeInTx).toHaveBeenCalledWith(
+    expect.objectContaining({
+      actorId,
+      resourceId: assessmentId,
+      payload: expect.objectContaining({
+        checkpointId,
+        invocationIds,
+        acceptDuplicateCharges: true,
+        commandId,
+      }),
+    }),
+    tx,
+  );
+  expect(findMany).toHaveBeenCalledTimes(1);
+});

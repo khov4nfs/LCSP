@@ -9,6 +9,8 @@ import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
 import { ZodValidationPipe } from "../../../../platform/http/pipes/zod-validation.pipe.js";
 import {
   claimAssessmentRootRequestSchema,
+  adminCheckpointRetryOverrideSchema,
+  type AdminCheckpointRetryOverride,
   ASSESSMENT_DOMAIN_ERROR_CODES,
 } from "@lcsp/contracts/assessment-domain";
 import {
@@ -16,6 +18,8 @@ import {
   type AdminBudgetExtensionRequest,
 } from "@lcsp/contracts/evidence";
 import { ControlAssessmentRuntimeCommand } from "../../application/commands/control-assessment-runtime/control-assessment-runtime.command.js";
+
+import { AssessmentRuntimeAuthority } from "../../application/services/assessment-runtime-authority.service.js";
 
 function idPipe() {
   return new ZodValidationPipe(
@@ -40,7 +44,45 @@ function adminExtensionPipe() {
 @UseGuards(RbacGuard)
 @RequireRoles(AUTH_USER_ROLES.admin)
 export class AdminAssessmentBudgetController {
-  constructor(private readonly commands: CommandBus) {}
+  constructor(
+    private readonly commands: CommandBus,
+    private readonly authority: AssessmentRuntimeAuthority,
+  ) {}
+
+  /**
+   * Business purpose: Allow an authenticated administrator to acknowledge duplicate-charge risk for a delayed checkpoint retry.
+   * Business rules:
+   * - The route requires the admin role and an explicit acknowledgement for the exact invocation IDs.
+   * Execution flow: 1. Validate the scoped receipt. 2. Delegate atomic audit and scheduling to Root authority.
+   * Failure cases:
+   * - Unauthorized or stale requests issue no work.
+   * Side effects:
+   * - Schedules one Root command through the existing outbox and records the operator.
+   */
+  @Post("checkpoint-retry-override")
+  async overrideCheckpointRetry(
+    @Param("assessmentId", idPipe()) assessmentId: string,
+    @Req() req: AuthenticatedRequest,
+    @Body(
+      new ZodValidationPipe(
+        adminCheckpointRetryOverrideSchema,
+        ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+        422,
+      ),
+    )
+    body: AdminCheckpointRetryOverride,
+  ) {
+    // Derive the audit actor from the authenticated session, never the request body.
+    return resultEnvelope(
+      await this.authority.overrideCheckpointRetry({
+        assessmentId,
+        checkpointId: body.checkpointId,
+        invocationIds: body.invocationIds,
+        actorId: req.rbacContext.userId,
+        correlationId: req.correlationId ?? assessmentId,
+      }),
+    );
+  }
 
   @Post("budget-extension")
   async extendBudget(
