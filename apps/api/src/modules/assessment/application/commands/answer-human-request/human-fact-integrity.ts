@@ -61,8 +61,9 @@ export function inspectHumanFactAnswer(
     .replace(/’/gu, "'");
   // Conservatively hold hedged operational assertions for review rather than
   // promote them to accepted facts; this is not general semantic verification.
+  // A statement about missing confirmation does not establish the requested fact.
   const explicitlyUnknown =
-    /\b(?:(?:i )?(?:do not|don't) know|i am not sure|i'm not sure|unknown|not sure|khong biet|khong ro|chua xac dinh|chua ro)\b/u.test(
+    /\b(?:(?:i )?(?:do not|don't) know|i am not sure|i'm not sure|unknown|not sure|(?:khong|chua) (?:biet|ro)|chua xac dinh|chua co xac nhan tu)\b/u.test(
       normalized,
     );
   // In this phrase, “có thể” describes the reviewer's ability, not uncertainty.

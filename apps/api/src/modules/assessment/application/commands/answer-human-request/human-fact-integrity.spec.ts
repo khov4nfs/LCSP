@@ -120,6 +120,8 @@ it.each([
   "Tôi không biết",
   "Không rõ",
   "Chưa xác định",
+  "Tôi chỉ có tài liệu của dự án. Vì vậy tôi chưa biết dữ liệu thực tế được lưu ở đâu.",
+  "Tôi chưa có xác nhận từ nhà cung cấp về vị trí lưu dữ liệu.",
 ])("keeps ordinary free-text uncertainty non-factual: %s", (answer) => {
   expect(
     inspectHumanFactAnswer("Where are customer records hosted?", answer, []),
