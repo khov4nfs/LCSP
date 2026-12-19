@@ -78,6 +78,7 @@ def sandbox_backend_factory(
         logging.getLogger(__name__).warning("Assessment Graphify warmup unavailable: %s", type(error).__name__)
         graph_receipt = None
     from tools.common.capabilities.platform.repository_scanner import (
+        build_ai_inventory,
         ensure_repository_profile,
     )
 
@@ -122,6 +123,9 @@ def sandbox_backend_factory(
         """
         return f"/workspace/runtime/{pin.key}/{name}" if layout.multi else f"/workspace/runtime/{name}"
 
+    # Capture the Phase-1 AI inventory from each hydrated repository profile so Phase-2 Gate
+    # receives verified code-level capabilities (< 1ms in-memory projection) before evaluating rules.
+    inventories: list[dict[str, Any]] = []
     for pin in pins:
         profile_arguments: dict[str, Any] = {}
         if layout.multi:
@@ -129,14 +133,22 @@ def sandbox_backend_factory(
                 "workspace_path": pin.root,
                 "profile_path": runtime_path(pin, "repository_profile.json"),
             }
-        ensure_repository_profile(
+        profile = ensure_repository_profile(
             thread_backend,
             repository_id=repository_id_of(pin),
             commit_sha=pin.commit_sha,
             source_path_prefix=pin.source_path_prefix,
             **profile_arguments,
         )
-    return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_graphify_index(graph_receipt, thread_backend, layout)
+        if isinstance(profile, dict):
+            try:
+                inventories.append(build_ai_inventory(profile))
+            except Exception:
+                pass
+    repo_backend = RuntimeRepositoryFilesystemBackend(read_only_repository=True)
+    if inventories:
+        repo_backend.ai_inventory = inventories[0] if len(inventories) == 1 else {"repositories": inventories}
+    return repo_backend, activate_graphify_index(graph_receipt, thread_backend, layout)
 
 
 @contextlib.contextmanager

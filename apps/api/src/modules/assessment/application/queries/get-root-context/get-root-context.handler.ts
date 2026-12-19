@@ -165,7 +165,11 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
       // provider admission, source pins, lease checks and usage recording remain unchanged.
       const assessment = await tx.assessment.findUnique({
         where: { id: input.assessmentId },
-        select: { owner: { select: { role: true, accessStatus: true } } },
+        select: {
+          name: true,
+          description: true,
+          owner: { select: { role: true, accessStatus: true } },
+        },
       });
       const adminMetered =
         assessment?.owner.role === AUTH_USER_ROLES.admin &&
@@ -242,6 +246,9 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
 
       return assessmentRootContextSchema.parse({
         assessmentId: input.assessmentId,
+        // Surface the customer's initial system name & business description to Phase-2 Gate and assessment-root.
+        ...(assessment?.name ? { assessmentName: assessment.name } : {}),
+        assessmentDescription: assessment?.description ?? null,
         threadId: run.threadId,
         lifecycleState: run.lifecycleState,
         lifecycleRevision: run.lifecycleRevision,
