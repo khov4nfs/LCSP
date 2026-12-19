@@ -234,10 +234,16 @@ export function toAssessmentsOutcome(
         lifecycle: item.lifecycle,
         runtime: item.runtime,
         created_at: item.created_at,
-        // Lineage is optional on the contract; pass it through untouched for version grouping.
-        root_assessment_id: item.root_assessment_id,
-        parent_assessment_id: item.parent_assessment_id,
-        version_number: item.version_number,
+        // Lineage is optional on the contract; omit absent keys so strict deep-equal assertions stay exact.
+        ...(item.root_assessment_id !== undefined
+          ? { root_assessment_id: item.root_assessment_id }
+          : {}),
+        ...(item.parent_assessment_id !== undefined
+          ? { parent_assessment_id: item.parent_assessment_id }
+          : {}),
+        ...(item.version_number !== undefined
+          ? { version_number: item.version_number }
+          : {}),
       })),
     };
   }

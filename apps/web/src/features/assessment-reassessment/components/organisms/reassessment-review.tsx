@@ -10,6 +10,7 @@ import {
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
 import { useMemo } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -63,7 +64,11 @@ export function ReassessmentReview({
     () => buildReassessmentReviewSchema(requiresAcknowledgement),
     [requiresAcknowledgement],
   );
-  const form = useForm<ReassessmentReviewFormValues>({
+  const form = useForm<
+    z.input<typeof schema>,
+    unknown,
+    ReassessmentReviewFormValues
+  >({
     resolver: zodResolver(schema),
     defaultValues: {
       acknowledged: false,
