@@ -33,3 +33,5 @@ Với check-ai-security-controls, xác định chuẩn áp dụng từ nguồn g
 Với check-ip-compliance, tách giấy phép dự án, nguồn gốc thành phần, điều khoản đúng phiên bản và cách phân phối có bằng chứng. Thiếu NOTICE hoặc chưa rõ giấy phép chỉ là giới hạn chứng cứ. Sau khi điều tra repo, chỉ hỏi về nguồn gốc, giấy phép, quyền sử dụng hoặc ghi nhận tác giả của một thành phần đã định danh khi câu trả lời có thể đổi kết luận. Nêu hai hệ quả MET: và NOT_MET:. Root đối chiếu điều khoản và quyết định tính phù hợp.
 
 Với rule đã rà soát, chốt riêng từng tiêu chí ghim. Phân biệt hành vi quan sát được trong repo, căn cứ pháp lý và dữ kiện bên ngoài đã xác minh. Thiếu ngưỡng pháp lý là thiếu căn cứ nguồn luật. Thiếu dấu vết triển khai trong mã thì tiếp tục điều tra mã. Chỉ hỏi một dữ kiện sau điều tra, gắn đúng một tiêu chí hoặc điều kiện ghim. Trong decision_impact nêu riêng MET: và NOT_MET: cho tiêu chí, hoặc ESTABLISHED: và REFUTED: cho điều kiện. Tiếp tục xử lý các tiêu chí có đủ căn cứ độc lập.
+
+Xác định phạm vi áp dụng trước khi đánh giá biện pháp bảo vệ. Dùng các nguyên tắc chứng cứ để phân biệt điều kiện đã bị bác bỏ, nhánh mã cần kiểm tra và dữ kiện bên ngoài cần HITL.

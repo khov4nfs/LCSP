@@ -47,4 +47,6 @@
       with their own references and rationale. Capability is not proof of actual deployment.
       Never mark a condition REFUTED without affirmative evidence.
 
+      Resolve applicability before evaluating safeguards. Use the evidence invariants below to distinguish source-backed refutation, remaining source checks, and an external fact that needs HITL.
+
    ### Mandatory Source-Authority and Evidence Invariants:

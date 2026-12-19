@@ -106,8 +106,7 @@
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
             "Xác định chức năng quản trị khóa, đình chỉ hoặc thu hồi quyền dùng dịch vụ của một tài khoản/đối tượng cụ thể và hiệu lực trên mọi kênh truy cập (đăng nhập, API key, token/phiên, ứng dụng di động, lời gọi ra ngoài); đầu ra: danh sách vị trí mã khóa/đình chỉ, cách vô hiệu hóa phiên và khóa API, và kênh vẫn truy cập được khi tài khoản đã bị đình chỉ.",
-            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa."
           ],
           "keywords": [
             "suspend_user",
@@ -256,8 +255,7 @@
           "investigationGoals": [
             "Xác định mô hình dữ liệu và nơi hệ thống ghi nhận tên tài khoản, thời gian sử dụng dịch vụ, thông tin thanh toán phí và địa chỉ IP truy cập (bảng, trường, nhật ký truy cập); đầu ra: danh sách bảng/trường/nhật ký tương ứng kèm nơi ghi dữ liệu.",
             "Xác định quy trình đóng tài khoản, xóa dữ liệu và tác vụ dọn dẹp định kỳ tác động lên các dữ liệu trên sau khi người dùng ngừng sử dụng, kèm thời hạn lưu được cấu hình để đối chiếu với thời gian pháp luật quy định; đầu ra: danh sách đoạn mã xóa/purge, giá trị thời hạn lưu quan sát được trong repo và dữ liệu bị xóa ngay khi đóng tài khoản.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "account_closure",
@@ -395,8 +393,7 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định các chức năng tạo, biến đổi hoặc mô phỏng hình ảnh, video, giọng nói của người thật (deepfake, face swap, voice clone, TTS theo mẫu giọng) và biện pháp ngăn dùng để mạo danh; đầu ra: danh sách vị trí mã/API/mô hình thực hiện các chức năng đó, các bước xác minh quyền hoặc sự đồng ý của người được mô phỏng, bộ lọc mục đích và dấu hiệu gắn nhãn nội dung tổng hợp.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các chức năng tạo, biến đổi hoặc mô phỏng hình ảnh, video, giọng nói của người thật (deepfake, face swap, voice clone, TTS theo mẫu giọng) và biện pháp ngăn dùng để mạo danh; đầu ra: danh sách vị trí mã/API/mô hình thực hiện các chức năng đó, các bước xác minh quyền hoặc sự đồng ý của người được mô phỏng, bộ lọc mục đích và dấu hiệu gắn nhãn nội dung tổng hợp."
           ],
           "keywords": [
             "deepfake",
@@ -536,8 +533,7 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định biện pháp kỹ thuật bảo đảm an ninh mạng trên từng luồng thu thập, lưu trữ, truy cập, truyền đưa và xóa dữ liệu, đặc biệt dữ liệu cá nhân: kiểm soát truy cập theo vai trò, mã hóa lưu trữ và truyền, ghi nhật ký truy cập dữ liệu; đầu ra: danh sách vị trí mã/cấu hình theo từng luồng kèm biện pháp áp dụng và luồng dữ liệu cá nhân chưa có biện pháp.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "rbac",
@@ -658,8 +654,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định biện pháp phòng ngừa, phát hiện, ngăn chặn mã độc trên các đường nhận tệp, mã và phụ thuộc bên ngoài: quét tệp tải lên, quét phụ thuộc/gói bên thứ ba và hình ảnh container, kiểm tra tính toàn vẹn (lockfile, checksum); đầu ra: danh sách cấu hình CI, công cụ quét và mã xử lý tệp, kèm các đường nhận tệp/phụ thuộc chưa được quét.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định biện pháp phòng ngừa, phát hiện, ngăn chặn mã độc trên các đường nhận tệp, mã và phụ thuộc bên ngoài: quét tệp tải lên, quét phụ thuộc/gói bên thứ ba và hình ảnh container, kiểm tra tính toàn vẹn (lockfile, checksum); đầu ra: danh sách cấu hình CI, công cụ quét và mã xử lý tệp, kèm các đường nhận tệp/phụ thuộc chưa được quét."
           ],
           "keywords": [
             "dependency_scan",
@@ -862,8 +857,7 @@
           "investigationGoals": [
             "Xác định chức năng chặn chia sẻ và xóa một thông tin cụ thể trên mọi đường chia sẻ, hiển thị, lưu trữ nội dung người dùng (API, bản sao, cache, tìm kiếm); đầu ra: danh sách vị trí mã xóa/chặn chia sẻ và các kênh còn lưu hoặc phục vụ nội dung sau khi xóa.",
             "Xác định chức năng gỡ bỏ một dịch vụ hoặc ứng dụng khỏi các kênh phân phối do hệ thống vận hành (danh mục dịch vụ, cờ vô hiệu hóa); đầu ra: danh sách vị trí mã/cấu hình gỡ hoặc vô hiệu hóa dịch vụ/ứng dụng.",
-            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa."
           ],
           "keywords": [
             "takedown",
@@ -962,9 +956,8 @@
           "mainGroup": "AUDIT_TRACEABILITY_ACCOUNTABILITY",
           "investigationGoals": [
             "Từ snapshot, lập bản đồ nơi sinh, lưu và chuyển tiếp nhật ký hệ thống, cùng cấu hình mặc định, cơ chế xoay vòng và job xóa. Phân biệt workflow run logs với nhật ký thuộc phạm vi nghĩa vụ và ghi rõ các override chưa quan sát được.",
-            "Root xác định thời hạn từ nguồn luật ghim trước khi so sánh với cấu hình có hiệu lực. Chỉ HITL cho system-log-effective-retention nếu một dữ kiện có thể đổi MET thành NOT_MET. Ghi decision_impact theo hai dòng MET: và NOT_MET: và nêu lần kiểm tra repo.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Nếu đã xác định ngưỡng pháp lý và mã nguồn chỉ cho thấy mặc định hoặc override, kiểm tra thời hạn đang áp dụng cho đúng nơi lưu nhật ký thuộc phạm vi.",
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "audit_log",

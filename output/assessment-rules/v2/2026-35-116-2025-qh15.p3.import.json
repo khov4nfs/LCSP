@@ -146,8 +146,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định luồng đăng ký tài khoản và mọi kênh tạo tài khoản mà dự án cung cấp (web, mobile, API, đăng nhập mạng xã hội, quản trị tạo hộ) cùng bước xác thực thông tin người dùng cung cấp (OTP số điện thoại, xác minh email, định danh) trước khi kích hoạt; đầu ra: danh sách kênh đăng ký kèm bước xác thực, và kênh kích hoạt tài khoản mà không qua xác thực.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định luồng đăng ký tài khoản và mọi kênh tạo tài khoản mà dự án cung cấp (web, mobile, API, đăng nhập mạng xã hội, quản trị tạo hộ) cùng bước xác thực thông tin người dùng cung cấp (OTP số điện thoại, xác minh email, định danh) trước khi kích hoạt; đầu ra: danh sách kênh đăng ký kèm bước xác thực, và kênh kích hoạt tài khoản mà không qua xác thực."
           ],
           "keywords": [
             "email_verification",
@@ -237,8 +236,7 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định nơi lưu trữ và xác thực thông tin đăng nhập của tài khoản (băm mật khẩu, không ghi rõ trong log/mã, bảo vệ tài khoản trên luồng xác thực); đầu ra: danh sách vị trí mã/cấu hình băm mật khẩu (thuật toán, tham số), quản lý phiên/token và điểm ghi thông tin đăng nhập dạng rõ.",
-            "Xác định các đường xử lý đọc, trả hoặc xuất thông tin người dùng cùng việc kiểm tra quyền, mã hóa khi lưu trữ/truyền; đầu ra: danh sách điểm vào, hàm trả thông tin người dùng kèm kiểm tra quyền và các đường không kiểm tra.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các đường xử lý đọc, trả hoặc xuất thông tin người dùng cùng việc kiểm tra quyền, mã hóa khi lưu trữ/truyền; đầu ra: danh sách điểm vào, hàm trả thông tin người dùng kèm kiểm tra quyền và các đường không kiểm tra."
           ],
           "keywords": [
             "password_hash",
@@ -379,8 +377,7 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định cơ chế kiểm soát nội dung (kiểm duyệt, lọc, phân loại, giới hạn truy cập) trên các luồng người dùng đăng tải, hiển thị hoặc chia sẻ nội dung của hệ thống nhằm ngăn nội dung gây nguy hại cho trẻ em; đầu ra: danh sách vị trí mã/cấu hình kiểm soát và các luồng nội dung không đi qua kiểm soát.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định cơ chế kiểm soát nội dung (kiểm duyệt, lọc, phân loại, giới hạn truy cập) trên các luồng người dùng đăng tải, hiển thị hoặc chia sẻ nội dung của hệ thống nhằm ngăn nội dung gây nguy hại cho trẻ em; đầu ra: danh sách vị trí mã/cấu hình kiểm soát và các luồng nội dung không đi qua kiểm soát."
           ],
           "keywords": [
             "content_moderation",
@@ -562,8 +559,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định ghi nhật ký, giám sát và cảnh báo phát hiện truy cập, trích xuất hoặc truyền dữ liệu bất thường trên hệ thống; đầu ra: danh sách vị trí mã/cấu hình log truy cập dữ liệu, quy tắc cảnh báo và ngưỡng bất thường được cấu hình.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định ghi nhật ký, giám sát và cảnh báo phát hiện truy cập, trích xuất hoặc truyền dữ liệu bất thường trên hệ thống; đầu ra: danh sách vị trí mã/cấu hình log truy cập dữ liệu, quy tắc cảnh báo và ngưỡng bất thường được cấu hình."
           ],
           "keywords": [
             "data_exfiltration",
@@ -703,8 +699,7 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định đường xử lý khi nhận yêu cầu hoặc phản ánh về thông tin có nội dung bị cấm: người có thẩm quyền gỡ, chặn, lưu vết thao tác và việc thao tác được ghi nhận (audit); đầu ra: danh sách điểm vào, chức năng quản trị xử lý và nơi ghi nhận thao tác.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định đường xử lý khi nhận yêu cầu hoặc phản ánh về thông tin có nội dung bị cấm: người có thẩm quyền gỡ, chặn, lưu vết thao tác và việc thao tác được ghi nhận (audit); đầu ra: danh sách điểm vào, chức năng quản trị xử lý và nơi ghi nhận thao tác."
           ],
           "keywords": [
             "content_moderation",

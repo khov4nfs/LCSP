@@ -3706,6 +3706,8 @@ def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_revie
     (False, None), (True, None),
     (False, "ABSTENTION_ASK_CUSTOMER_FIRST"),
     (False, "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED"),
+    (False, "GAP_REVIEW_REQUIRED"),
+    (False, "ABSTENTION_EXHAUSTED"),
 ])
 def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monkeypatch, source_state, independent_review, gap_issue):
     from langchain.agents.middleware import AgentMiddleware
@@ -3721,6 +3723,10 @@ def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monk
 
     def review(_model, payload):
         reviewed.append(payload)
+        if gap_issue == "ABSTENTION_EXHAUSTED":
+            return {"status": "ENTAILS", "issueCode": gap_issue, "reason": "No eligible source check or external fact remains."}
+        if gap_issue == "GAP_REVIEW_REQUIRED":
+            return {"status": "ENTAILS"}
         return {"status": "CONTRADICTS", "issueCode": gap_issue} if gap_issue else {"status": "ENTAILS"}
 
     monkeypatch.setattr(semantic_verifier, "run_independent_semantic_verifier", review)
@@ -3768,7 +3774,11 @@ def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monk
     result = agent.invoke({"messages": [{"role": "user", "content": "Assess both selected rules"}]},
                           config={"configurable": {"thread_id": THREAD}})
     decisions = [data["decision"] for kind, data in client.calls if kind == "decision"]
-    if source_state == "ACCEPTED" and gap_issue:
+    if source_state == "ACCEPTED" and gap_issue == "ABSTENTION_EXHAUSTED":
+        assert len(reviewed) == 2
+        assert len(decisions) == 2
+        assert all(row["compliance"] == "INSUFFICIENT_EVIDENCE" for row in decisions)
+    elif source_state == "ACCEPTED" and gap_issue:
         assert not decisions
         assert len(reviewed) == 2
         assert any(gap_issue in message.text for message in result["messages"] if isinstance(message, ToolMessage))

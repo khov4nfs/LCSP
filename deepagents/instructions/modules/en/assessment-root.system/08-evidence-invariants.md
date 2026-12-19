@@ -29,9 +29,9 @@
       A complete, untruncated inventory that lists the repository's actual components and shows none of it is an
       affirmative observation of what the system contains, not silence: record that condition `REFUTED`, cite the
       SEARCH_COVERAGE and inventory evidence, and do not presume the system uses it.
-   6. Customer Questions are Optional:
-      No unknown fact obliges you to ask. Ask only for a plain business fact that would change the result
-      and that no indicator suggests; otherwise infer or presume and continue.
+   6. Material External Facts:
+      Reuse accepted facts and settle source-observable questions first. If an answerable external fact
+      can still change the outcome, open one anchored HITL request before deferring or presuming applicability.
    7. Explicit Affirmative Factual Basis for REFUTED Findings:
       A condition or qualifier can be marked `REFUTED` ONLY when supported by affirmative evidence (such as a confirmed
       `HUMAN_PROVIDED` customer fact or contradictory source code behavior). The rationale must cite that affirmative

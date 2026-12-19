@@ -194,6 +194,7 @@ def verify_rule_decision_proposal(
     observed_violation_evidence_by_criterion: dict[str, str] | None = None,
     require_authoritative_evidence: bool = False,
     semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    require_gap_disposition: bool = False,
 ) -> SemanticVerificationResult:
     """Business purpose: Independently verify a proposed RuleDecision before server submission.
 
@@ -859,7 +860,18 @@ def verify_rule_decision_proposal(
         # The only accepting response is an explicit ENTAILS. Unknown or invalid
         # dispositions must not turn a failed semantic check into AUTO_ACCEPT.
         status = verdict.get("status") if isinstance(verdict, dict) else None
-        if status != "ENTAILS":
+        # ENTAILS alone can approve a deferral without checking actionable gaps.
+        if require_gap_disposition and status == "ENTAILS" and (
+            verdict.get("issueCode") != "ABSTENTION_EXHAUSTED"
+            or not isinstance(verdict.get("reason"), str)
+            or not verdict["reason"].strip()
+        ):
+            issues.append("GAP_REVIEW_REQUIRED")
+            repair_hints.append(
+                "The review did not establish that all material source checks and answerable external facts "
+                "are exhausted. Check the remaining source lead or ask one eligible factual question before deferring."
+            )
+        elif status != "ENTAILS":
             issue_code = (
                 str(verdict.get("issueCode") or f"SEMANTIC_VERIFIER_{status}")
                 if isinstance(verdict, dict) and status in ("CONTRADICTS", "INSUFFICIENT_EVIDENCE")
@@ -892,7 +904,14 @@ def verify_rule_decision_proposal(
         )
     )
     recovery_options: tuple[str, ...] = ()
-    if "ABSTENTION_ASK_CUSTOMER_FIRST" in issues:
+    if "APPLICABILITY_REFUTED_BY_SOURCE" in issues:
+        # Reassess the legal trigger before asking about a safeguard that may not apply.
+        repair_hints.append(
+            "Re-evaluate the full applicability predicate. If the cited source refutes a required condition, "
+            "bind REFUTED to its exact applicability element with those references and submit NOT_APPLICABLE "
+            "with empty criteria when no alternative trigger remains."
+        )
+    elif "ABSTENTION_ASK_CUSTOMER_FIRST" in issues:
         # Offering the same abstention again lets Root skip an answerable material dependency.
         repair_hints.append(
             "Reuse any matching accepted fact or prior request. Otherwise call open_human_request once "

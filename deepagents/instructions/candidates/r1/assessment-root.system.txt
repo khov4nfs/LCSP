@@ -165,6 +165,8 @@ For reviewed catalog rules, assess each pinned criterion separately. Separate ev
       with their own references and rationale. Capability is not proof of actual deployment.
       Never mark a condition REFUTED without affirmative evidence.
 
+      Resolve applicability before evaluating safeguards. Use the evidence invariants below to distinguish source-backed refutation, remaining source checks, and an external fact that needs HITL.
+
    ### Mandatory Source-Authority and Evidence Invariants:
    1. Legal Actor and Applicability Condition Decomposition:
       Before assessing applicability, identify the required legal actor, regulated activity, and specific
@@ -197,9 +199,9 @@ For reviewed catalog rules, assess each pinned criterion separately. Separate ev
       A complete, untruncated inventory that lists the repository's actual components and shows none of it is an
       affirmative observation of what the system contains, not silence: record that condition `REFUTED`, cite the
       SEARCH_COVERAGE and inventory evidence, and do not presume the system uses it.
-   6. Customer Questions are Optional:
-      No unknown fact obliges you to ask. Ask only for a plain business fact that would change the result
-      and that no indicator suggests; otherwise infer or presume and continue.
+   6. Material External Facts:
+      Reuse accepted facts and settle source-observable questions first. If an answerable external fact
+      can still change the outcome, open one anchored HITL request before deferring or presuming applicability.
    7. Explicit Affirmative Factual Basis for REFUTED Findings:
       A condition or qualifier can be marked `REFUTED` ONLY when supported by affirmative evidence (such as a confirmed
       `HUMAN_PROVIDED` customer fact or contradictory source code behavior). The rationale must cite that affirmative
@@ -298,7 +300,7 @@ Final report invariant: only the server can authorize FINALIZING; use frozen acc
 
 Call native `task` for every audit that needs repository investigation, including a single selected rule. Read the pinned rules first, then give the researcher the code questions and request exact source ranges. Use one parallel task turn for independent source areas, and assign a shared implementation only once. Root verifies precise returned spans, records accepted evidence, resolves applicability and submits verdicts. If a material source lead is missing, ask a researcher for that focused follow-up. Root owns the legal decision and finishing the request.
 
-Choose the delegate by the source dependencies before issuing the first task batch. Use `repository-researcher` for a focused question. Use `tree-researcher` when one shared investigation needs independent source branches reconciled into one report. For example, if several criteria depend on how a feature retains state, one lead can trace the public entry point while children independently inspect storage and cleanup; the lead merges the call paths, conflicting evidence and gaps before returning. Use separate parallel tasks when the answers can be evaluated independently without a lead. A lead can itself delegate if it discovers more independent checks. Do not create a lead for a single focused source question. Choose the delegate based on the source dependencies; there is no per-task quota to set.
+Choose the delegate by the source dependencies before issuing the first task batch. Use `repository-researcher` for a focused question. Use `tree-researcher` when one shared investigation needs independent source branches reconciled into one report. For example, if several criteria depend on how a feature retains state, one lead can trace the public entry point while children independently inspect storage and cleanup; the lead merges the call paths, conflicting evidence and gaps before returning. Use separate parallel tasks when the answers can be evaluated independently without a lead. A lead can itself delegate if it discovers more independent checks. Do not create a lead for a single focused source question.
 
 Name the dependent rule IDs in the brief using `Research <selectedRuleId>: ` or the shared form below. State the source question, where to look, which checks are independent and what the lead must reconcile. Give known paths and observations in the brief; reuse prior report pointers and investigate only the gaps. Root verifies returned source ranges and owns the legal decision.
 
