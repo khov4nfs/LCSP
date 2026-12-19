@@ -3707,6 +3707,7 @@ def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_revie
     (False, "ABSTENTION_ASK_CUSTOMER_FIRST"),
     (False, "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED"),
     (False, "GAP_REVIEW_REQUIRED"),
+    (True, "GAP_REVIEW_REQUIRED"),
     (False, "ABSTENTION_EXHAUSTED"),
 ])
 def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monkeypatch, source_state, independent_review, gap_issue):
