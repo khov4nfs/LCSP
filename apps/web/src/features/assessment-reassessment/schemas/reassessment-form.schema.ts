@@ -1,8 +1,10 @@
 import {
   REASSESSMENT_BUSINESS_CONTEXT_MODES,
   REASSESSMENT_LEGAL_VERSION_TYPES,
+  REASSESSMENT_RUN_TIMINGS,
   REASSESSMENT_SCOPE_TYPES,
   REASSESSMENT_SELECTOR_TYPES,
+  type ReassessmentRunTiming,
 } from "@lcsp/contracts/assessment-domain";
 import { z } from "zod";
 
@@ -87,10 +89,18 @@ export type ReassessmentFormValues = z.infer<typeof reassessmentFormSchema>;
  */
 export function buildReassessmentReviewSchema(requiresAcknowledgement: boolean) {
   return z
-    .object({ acknowledged: z.boolean() })
+    .object({
+      acknowledged: z.boolean(),
+      runTiming: z
+        .enum(REASSESSMENT_RUN_TIMINGS)
+        .default(REASSESSMENT_RUN_TIMINGS.DEFERRED),
+    })
     .refine((review) => !requiresAcknowledgement || review.acknowledged, {
       path: ["acknowledged"],
       message: REASSESSMENT_VALIDATION_KEYS.unmappedNotAcknowledged,
     });
 }
-export type ReassessmentReviewFormValues = { acknowledged: boolean };
+export type ReassessmentReviewFormValues = {
+  acknowledged: boolean;
+  runTiming: ReassessmentRunTiming;
+};

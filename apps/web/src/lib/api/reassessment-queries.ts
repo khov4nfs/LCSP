@@ -254,3 +254,58 @@ export function useConfirmReassessmentMutation(id: string) {
     onSuccess: () => client.invalidateQueries({ queryKey: ["assessments"] }),
   });
 }
+
+/**
+ * Business purpose: Start the audit for the pending/affected rules of a deferred reassessment.
+ * Business rules:
+ * - Only runs when the customer explicitly clicks "Run affected rules" on a READY_FOR_AUDIT reassessment.
+ * - Refreshes origin, rule-audit, and assessment caches so progress updates immediately.
+ * Execution flow:
+ * 1. Post to `/api/assessments/[id]/reassessment-run-affected`.
+ * 2. Invalidate affected query caches on success.
+ * Failure cases:
+ * - 402 PAYMENT_REQUIRED or admission errors reject so the UI can surface the problem or billing prompt.
+ * Side effects:
+ * - Queues Root upstream and invalidates React Query caches.
+ */
+export function useRunDeferredReassessmentMutation(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    /**
+     * Business purpose: Post a deferred-run trigger for the target reassessment.
+     * Business rules:
+     * - Validates the returned outcome against reassessmentOutcomeSchema.
+     * Execution flow:
+     * 1. Send POST to `/api/assessments/[id]/reassessment-run-affected`.
+     * Failure cases:
+     * - Rejects on network or upstream problem envelopes (402/404/409/422).
+     * Side effects:
+     * - Queues Root upstream.
+     */
+    mutationFn: () =>
+      apiValidated(
+        `/api/assessments/${encodeURIComponent(id)}/reassessment-run-affected`,
+        reassessmentOutcomeSchema,
+        { method: "POST" },
+      ),
+    /**
+     * Business purpose: Refresh assessment lists and origin status after starting affected rules.
+     * Business rules:
+     * - Invalidates both `assessments` and the target assessment's `origin` query.
+     * Execution flow:
+     * 1. Invalidate React Query caches in parallel.
+     * Failure cases:
+     * - None; cache invalidation errors do not roll back the upstream start.
+     * Side effects:
+     * - Triggers React Query refetches.
+     */
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["assessments"] }),
+        client.invalidateQueries({
+          queryKey: reassessmentQueryKey(id, REASSESSMENT_QUERY_VIEWS.origin),
+        }),
+      ]);
+    },
+  });
+}

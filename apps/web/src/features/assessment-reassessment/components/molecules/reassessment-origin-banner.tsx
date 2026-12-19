@@ -1,12 +1,16 @@
 "use client";
 
-import { ArrowRightIcon, GitBranchIcon, TriangleAlertIcon } from "lucide-react";
+import { REASSESSMENT_STATUSES } from "@lcsp/contracts/assessment-domain";
+import { ArrowRightIcon, GitBranchIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { buttonVariants } from "@/components/ui/button";
-import { useReassessmentOriginQuery } from "@/lib/api/reassessment-queries";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  useReassessmentOriginQuery,
+  useRunDeferredReassessmentMutation,
+} from "@/lib/api/reassessment-queries";
 
 import { REASSESSMENT_TRIGGER_MESSAGE_KEYS } from "../../config/reassessment.config";
 import {
@@ -37,8 +41,12 @@ export function ReassessmentOriginBanner({
 }) {
   const locale = useAppLocale();
   const origin = useReassessmentOriginQuery(assessmentId).data;
+  const runAffected = useRunDeferredReassessmentMutation(assessmentId);
   if (!origin) return null;
   const changed = origin.repositories.filter((repository) => repository.changed);
+  const awaitingAffectedRun =
+    Boolean(origin.deferAudit) &&
+    origin.status === REASSESSMENT_STATUSES.READY_FOR_AUDIT;
   return (
     <section
       aria-labelledby="reassessment-origin-heading"
@@ -93,6 +101,40 @@ export function ReassessmentOriginBanner({
           <AlertDescription>
             {reassessmentCopy(locale, "assessment.reassessment.review.historicalBody")}
           </AlertDescription>
+        </Alert>
+      ) : null}
+      {awaitingAffectedRun ? (
+        <Alert>
+          <PlayIcon aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <AlertTitle>
+                {reassessmentCopy(locale, "assessment.reassessment.origin.deferredTitle")}
+              </AlertTitle>
+              <AlertDescription>
+                {reassessmentCopy(locale, "assessment.reassessment.origin.deferredBody")}
+              </AlertDescription>
+              {runAffected.isError ? (
+                <p className="mt-1 text-xs text-destructive">
+                  {reassessmentCopy(locale, "assessment.reassessment.origin.runAffectedError")}
+                </p>
+              ) : null}
+            </div>
+            <Button
+              size="sm"
+              disabled={runAffected.isPending}
+              aria-busy={runAffected.isPending}
+              onClick={() => void runAffected.mutateAsync().catch(() => {})}
+            >
+              <PlayIcon aria-hidden="true" />
+              {reassessmentCopy(
+                locale,
+                runAffected.isPending
+                  ? "assessment.reassessment.origin.runningAffected"
+                  : "assessment.reassessment.origin.runAffected",
+              )}
+            </Button>
+          </div>
         </Alert>
       ) : null}
     </section>

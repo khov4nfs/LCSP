@@ -1,15 +1,18 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  ASSESSMENT_ERROR_CODES,
   ASSESSMENT_EVENT_TYPES,
   ASSESSMENT_LIFECYCLE_STATES,
   ASSESSMENT_NAME_MAX_LENGTH,
+  DECISION_RESOLUTION_STATES,
 } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
   REASSESSMENT_ERROR_CODES,
   REASSESSMENT_EXECUTION_MODES,
   REASSESSMENT_PLAN_STATUSES,
+  REASSESSMENT_RUN_TIMINGS,
   REASSESSMENT_SELECTOR_TYPES,
   REASSESSMENT_STATUSES,
   RULE_AUDIT_SCOPE_MODES,
@@ -77,7 +80,9 @@ import {
   ReassessmentLegalImpactService,
 } from "./reassessment-legal-impact.service.js";
 
-const REASSESSMENT_NAME_SUFFIX = " (reassessment)";
+// Legacy marker kept only for stripping when naming a new version from an older reassessment.
+const LEGACY_REASSESSMENT_NAME_SUFFIX = " (reassessment)";
+const VERSION_SUFFIX_PATTERN = /\s+-\s+v\d+$/iu;
 
 export interface ReassessmentOutcome {
   reassessmentId: string;
@@ -494,10 +499,13 @@ export class ReassessmentConfirmService {
       });
     }
     // A stale legal plan requires a new preview before the owner is asked to fund it.
-    await assertOwnerHasSpendableBillingBalanceInTx(tx, {
-      ownerId: input.ownerId,
-      correlationId: input.correlationId,
-    });
+    // Deferred reassessments skip the upfront balance check; credits are verified when the user runs affected rules.
+    if (input.request.runTiming !== REASSESSMENT_RUN_TIMINGS.DEFERRED) {
+      await assertOwnerHasSpendableBillingBalanceInTx(tx, {
+        ownerId: input.ownerId,
+        correlationId: input.correlationId,
+      });
+    }
     const pinBySnapshot = new Map(
       baseCase.repositories.map((pin) => [pin.repositorySnapshotId, pin]),
     );
@@ -520,9 +528,14 @@ export class ReassessmentConfirmService {
       );
     }
 
+    const versionNumber = await nextVersionNumberInTx(
+      tx,
+      input.baseAssessmentId,
+      input.ownerId,
+    );
     const assessment = Assessment.create({
       ownerId: input.ownerId,
-      name: reassessmentName(base.name),
+      name: reassessmentName(base.name, versionNumber),
       description: undefined,
     });
     const targetId = assessment.id;
@@ -658,6 +671,7 @@ export class ReassessmentConfirmService {
           computeRepositorySetDigest(baseCase.repositories),
         legalEvaluationDate: new Date(payload.legalEvaluationDate),
         historicalLegalBasis: payload.historicalLegalBasis,
+        deferAudit: input.request.runTiming === REASSESSMENT_RUN_TIMINGS.DEFERRED,
         idempotencyKey: input.request.idempotencyKey,
         status: REASSESSMENT_STATUSES.PREPARING,
         repositories: { create: pinMap },
@@ -809,6 +823,7 @@ export class ReassessmentConfirmService {
       select: {
         id: true,
         status: true,
+        deferAudit: true,
         failureCode: true,
         targetAssessmentId: true,
         baseRuleSetVersionId: true,
@@ -832,9 +847,196 @@ export class ReassessmentConfirmService {
     }
 
     const payload = reassessmentPlanPayloadSchema.parse(lineage.plan.payload);
+    const idempotencyKey = deterministicUuid(`reassessment:${reassessmentId}`);
+    try {
+      if (payload.executionMode === REASSESSMENT_EXECUTION_MODES.INCREMENTAL) {
+        if (lineage.deferAudit) {
+          // Deferred mode carries over every still-valid/rebindable decision and leaves affected
+          // rules pending for the customer to trigger manually.
+          await this.reuse.seed({
+            reassessmentId,
+            ...input,
+            enforceCodeReuse: true,
+          });
+        } else {
+          // SHADOW only: remember what code reuse would have carried. It seeds nothing, so Root runs every rule.
+          await this.shadow?.recordWouldReuse({ reassessmentId, ...input });
+          await this.reuse.seed({ reassessmentId, ...input });
+        }
+      }
+      if (lineage.deferAudit) {
+        return {
+          reassessmentId,
+          targetAssessmentId: targetId,
+          status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
+          failureCode: null,
+        };
+      }
+      return await this.submitAuditForLineage(
+        lineage,
+        targetId,
+        payload,
+        input,
+      );
+    } catch (error: unknown) {
+      return this.handleAuditStartError(
+        error,
+        reassessmentId,
+        targetId,
+        idempotencyKey,
+        input,
+      );
+    }
+  }
+
+  /**
+   * Business purpose: Let the customer manually trigger the audit for affected/pending rules of
+   * a deferred reassessment whenever they are ready (and pay credits only at that moment).
+   * Business rules:
+   * - Owner-only on the target assessment; only READY_FOR_AUDIT lineages may start.
+   * - Rules already resolved by decision reuse are excluded so only affected/pending rules run.
+   * - If every planned rule was already carried over, the lineage transitions directly to AUDIT_SUBMITTED.
+   * Execution flow:
+   * 1. Load the owner-scoped lineage by targetAssessmentId and return immediately if already finished.
+   * 2. Determine the planned rules that are not yet RESOLVED in AssessmentDecisionCoverage.
+   * 3. Submit only those pending rules with the frozen legal basis and pins, then mark AUDIT_SUBMITTED.
+   * Failure cases:
+   * - Missing/foreign target returns 404 (ASSESSMENT_NOT_FOUND).
+   * - Transient failures (e.g. 402 PAYMENT_REQUIRED) leave READY_FOR_AUDIT so the customer can retry.
+   * Side effects:
+   * - Enqueues Root via AssessmentRuleAuditService and updates AssessmentReassessment.status.
+   */
+  async runDeferredAudit(input: {
+    targetAssessmentId: string;
+    ownerId: string;
+    correlationId: string;
+  }): Promise<ReassessmentOutcome> {
+    const lineage = await this.prisma.assessmentReassessment.findFirst({
+      where: {
+        targetAssessmentId: input.targetAssessmentId,
+        baseAssessment: { ownerId: input.ownerId },
+        targetAssessment: { ownerId: input.ownerId },
+      },
+      select: {
+        id: true,
+        status: true,
+        failureCode: true,
+        targetAssessmentId: true,
+        baseRuleSetVersionId: true,
+        targetRuleSetVersionId: true,
+        plan: { select: { payload: true } },
+        targetRuleSet: { select: { ruleSetDigest: true } },
+      },
+    });
+    if (!lineage?.targetAssessmentId) {
+      throw problemException(
+        ASSESSMENT_ERROR_CODES.notFound,
+        input.correlationId,
+        { status: HttpStatus.NOT_FOUND },
+      );
+    }
+    if (
+      lineage.status === REASSESSMENT_STATUSES.AUDIT_SUBMITTED ||
+      lineage.status === REASSESSMENT_STATUSES.FAILED
+    ) {
+      return {
+        reassessmentId: lineage.id,
+        targetAssessmentId: lineage.targetAssessmentId,
+        status: lineage.status,
+        failureCode: lineage.failureCode,
+      };
+    }
+
+    const payload = reassessmentPlanPayloadSchema.parse(lineage.plan.payload);
+    const resolvedRows = await this.prisma.assessmentDecisionCoverage.findMany({
+      where: {
+        assessmentId: lineage.targetAssessmentId,
+        resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
+        currentDecisionId: { not: null },
+      },
+      select: { assessmentRuleId: true },
+    });
+    const resolvedIds = new Set(resolvedRows.map((row) => row.assessmentRuleId));
+    const plannedRules =
+      payload.scopeMode === RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET
+        ? await this.prisma.assessmentRule.findMany({
+            where: { ruleSetVersionId: lineage.targetRuleSetVersionId },
+            orderBy: [{ ordinal: "asc" }, { assessmentRuleId: "asc" }],
+            select: { assessmentRuleId: true, assessmentRuleVersion: true },
+          })
+        : payload.selectedRules;
+    const pendingRules = plannedRules.filter(
+      (rule) => !resolvedIds.has(rule.assessmentRuleId),
+    );
+    if (pendingRules.length === 0) {
+      await this.prisma.assessmentReassessment.update({
+        where: {
+          id: lineage.id,
+          baseAssessment: { ownerId: input.ownerId },
+        },
+        data: { status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED },
+      });
+      return {
+        reassessmentId: lineage.id,
+        targetAssessmentId: lineage.targetAssessmentId,
+        status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED,
+        failureCode: null,
+      };
+    }
+
+    const idempotencyKey = deterministicUuid(`reassessment:${lineage.id}`);
+    try {
+      return await this.submitAuditForLineage(
+        lineage,
+        lineage.targetAssessmentId,
+        {
+          ...payload,
+          scopeMode: RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
+          selectedRules: pendingRules,
+        },
+        input,
+      );
+    } catch (error: unknown) {
+      return this.handleAuditStartError(
+        error,
+        lineage.id,
+        lineage.targetAssessmentId,
+        idempotencyKey,
+        input,
+      );
+    }
+  }
+
+  /**
+   * Business purpose: Submit the frozen or pending reassessment scope to the rule-audit service and mark the lineage AUDIT_SUBMITTED.
+   * Business rules:
+   * - Uses deterministic idempotency key derived from reassessmentId so retries never enqueue duplicate runs.
+   * - Passes frozen legal evaluation date, projection digest, and lineage digest to guard against drift.
+   * Execution flow:
+   * 1. Load target case pins and audit revision.
+   * 2. Submit audit request via AssessmentRuleAuditService.
+   * 3. Update AssessmentReassessment.status to AUDIT_SUBMITTED.
+   * Failure cases:
+   * - Throws on billing, lease, or admission failures for caller error handling.
+   * Side effects:
+   * - Enqueues Root audit work and updates AssessmentReassessment.status.
+   */
+  private async submitAuditForLineage(
+    lineage: {
+      id: string;
+      baseRuleSetVersionId: string;
+      targetRuleSetVersionId: string;
+      targetRuleSet: { ruleSetDigest: string };
+    },
+    targetId: string,
+    payload: ReassessmentPlanPayload,
+    input: { ownerId: string; correlationId: string },
+  ): Promise<ReassessmentOutcome> {
+    const reassessmentId = lineage.id;
     const targetCase = await this.prisma.assessmentCase.findUniqueOrThrow({
       where: { assessmentId: targetId, assessment: { ownerId: input.ownerId } },
       select: {
+        auditRequestRevision: true,
         repositorySnapshotId: true,
         repositoryCommit: true,
         repositorySetDigest: true,
@@ -842,8 +1044,7 @@ export class ReassessmentConfirmService {
     });
     const body: SubmitRuleAudit = {
       idempotencyKey: deterministicUuid(`reassessment:${reassessmentId}`),
-      // A reassessment's assessment is new, so its first audit request is always revision zero.
-      expectedAuditRevision: 0,
+      expectedAuditRevision: targetCase.auditRequestRevision ?? 0,
       ruleSetVersionId: lineage.targetRuleSetVersionId,
       ruleSetDigest: lineage.targetRuleSet.ruleSetDigest,
       repositorySnapshotId: targetCase.repositorySnapshotId ?? "",
@@ -857,67 +1058,91 @@ export class ReassessmentConfirmService {
           ? []
           : payload.selectedRules,
     };
-    try {
-      if (payload.executionMode === REASSESSMENT_EXECUTION_MODES.INCREMENTAL) {
-        // SHADOW only: remember what code reuse would have carried. It seeds nothing, so Root runs every rule.
-        await this.shadow?.recordWouldReuse({ reassessmentId, ...input });
-        await this.reuse.seed({ reassessmentId, ...input });
-      }
-      // Persist the frozen legal day and guard any reviewed legal projection within audit admission.
-      await this.audits.submit(
-        targetId,
-        input.ownerId,
-        input.correlationId,
-        body,
-        {
-          legalEvaluationDate: payload.legalEvaluationDate,
-          expectedLegalProjectionDigest:
-            payload.legalImpact?.legalProjectionDigest,
-          ...(payload.legalImpact?.ruleLineageDigest
-            ? {
-                expectedLegalLineage: {
-                  baseRuleSetVersionId: lineage.baseRuleSetVersionId,
-                  digest: payload.legalImpact.ruleLineageDigest,
-                },
-              }
-            : {}),
+    // Persist the frozen legal day and guard any reviewed legal projection within audit admission.
+    await this.audits.submit(
+      targetId,
+      input.ownerId,
+      input.correlationId,
+      body,
+      {
+        legalEvaluationDate: payload.legalEvaluationDate,
+        expectedLegalProjectionDigest:
+          payload.legalImpact?.legalProjectionDigest,
+        ...(payload.legalImpact?.ruleLineageDigest
+          ? {
+              expectedLegalLineage: {
+                baseRuleSetVersionId: lineage.baseRuleSetVersionId,
+                digest: payload.legalImpact.ruleLineageDigest,
+              },
+            }
+          : {}),
+      },
+    );
+    await this.prisma.assessmentReassessment.update({
+      where: { id: reassessmentId, baseAssessment: { ownerId: input.ownerId } },
+      data: { status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED },
+    });
+    return {
+      reassessmentId,
+      targetAssessmentId: targetId,
+      status: REASSESSMENT_STATUSES.AUDIT_SUBMITTED,
+      failureCode: null,
+    };
+  }
+
+  /**
+   * Business purpose: Classify an audit-start error into a transient retryable exception or a terminal FAILED lineage outcome.
+   * Business rules:
+   * - Transient errors (402, 5xx, lease held) are rethrown leaving READY_FOR_AUDIT for safe replay.
+   * - Legal drift checks if a concurrent request already committed the audit before marking FAILED.
+   * Execution flow:
+   * 1. Rethrow transient errors.
+   * 2. Check for already-committed audit on legal drift; otherwise mark lineage FAILED.
+   * Failure cases:
+   * - Rethrows transient or legal-drift errors; returns FAILED outcome for permanent errors.
+   * Side effects:
+   * - Updates AssessmentReassessment.status on terminal failure or concurrent recovery.
+   */
+  private async handleAuditStartError(
+    error: unknown,
+    reassessmentId: string,
+    targetId: string,
+    idempotencyKey: string,
+    input: { ownerId: string },
+  ): Promise<ReassessmentOutcome> {
+    if (isTransient(error)) throw error;
+    const failureCode =
+      problemCodeOf(error) ?? "REASSESSMENT_AUDIT_START_FAILED";
+    const legalDrift =
+      failureCode === REASSESSMENT_ERROR_CODES.LEGAL_PROJECTION_CHANGED;
+    // A parallel confirm can commit the audit before the lineage status advances. Its committed request wins.
+    const alreadySubmitted =
+      legalDrift &&
+      (await this.prisma.assessmentRuleAuditRequest.findUnique({
+        where: {
+          assessmentId_idempotencyKey: {
+            assessmentId: targetId,
+            idempotencyKey,
+          },
+          assessmentCase: { assessment: { ownerId: input.ownerId } },
         },
-      );
-    } catch (error: unknown) {
-      if (isTransient(error)) throw error;
-      const failureCode =
-        problemCodeOf(error) ?? "REASSESSMENT_AUDIT_START_FAILED";
-      const legalDrift =
-        failureCode === REASSESSMENT_ERROR_CODES.LEGAL_PROJECTION_CHANGED;
-      // A parallel confirm can commit the audit before the lineage status advances. Its committed request wins.
-      const alreadySubmitted =
-        legalDrift &&
-        (await this.prisma.assessmentRuleAuditRequest.findUnique({
-          where: {
-            assessmentId_idempotencyKey: {
-              assessmentId: targetId,
-              idempotencyKey: body.idempotencyKey,
-            },
-            assessmentCase: { assessment: { ownerId: input.ownerId } },
-          },
-          select: { requestId: true },
-        }));
-      if (!alreadySubmitted) {
-        await this.prisma.assessmentReassessment.update({
-          where: {
-            id: reassessmentId,
-            baseAssessment: { ownerId: input.ownerId },
-          },
-          data: { status: REASSESSMENT_STATUSES.FAILED, failureCode },
-        });
-        if (legalDrift) throw error;
-        return {
-          reassessmentId,
-          targetAssessmentId: targetId,
-          status: REASSESSMENT_STATUSES.FAILED,
-          failureCode,
-        };
-      }
+        select: { requestId: true },
+      }));
+    if (!alreadySubmitted) {
+      await this.prisma.assessmentReassessment.update({
+        where: {
+          id: reassessmentId,
+          baseAssessment: { ownerId: input.ownerId },
+        },
+        data: { status: REASSESSMENT_STATUSES.FAILED, failureCode },
+      });
+      if (legalDrift) throw error;
+      return {
+        reassessmentId,
+        targetAssessmentId: targetId,
+        status: REASSESSMENT_STATUSES.FAILED,
+        failureCode,
+      };
     }
     await this.prisma.assessmentReassessment.update({
       where: { id: reassessmentId, baseAssessment: { ownerId: input.ownerId } },
@@ -952,22 +1177,98 @@ export class ReassessmentConfirmService {
 }
 
 /**
- * Business purpose: Name the new assessment after its origin so the customer can tell the two apart in their list.
+ * Business purpose: Compute the next sequential version number (2, 3, ...) within the owner's
+ * reassessment chain so new assessments are named `<name> - v2`, `<name> - v3`, etc.
  * Business rules:
- * - The suffix is appended after shortening the base name so the result never exceeds the assessment name limit.
+ * - Only owner-scoped edges are traversed (BOLA).
+ * - Walks up to the chain root, then counts all existing descendants under that root; defaults to 2.
  * Execution flow:
- * 1. Trim the base name, cut it to the space left by the suffix, then append the suffix.
+ * 1. Walk up `targetAssessmentId` -> `baseAssessmentId` up to a bounded depth.
+ * 2. Breadth-first count all descendants of the root.
+ * 3. Return `visited.size + 1`.
+ * Failure cases:
+ * - Cycles or missing mock methods degrade safely to version 2.
+ * Side effects:
+ * - Read-only queries inside the creation transaction.
+ */
+async function nextVersionNumberInTx(
+  tx: Prisma.TransactionClient,
+  baseAssessmentId: string,
+  ownerId: string,
+): Promise<number> {
+  if (
+    typeof tx.assessmentReassessment?.findFirst !== "function" ||
+    typeof tx.assessmentReassessment?.findMany !== "function"
+  ) {
+    return 2;
+  }
+  const ownership = {
+    baseAssessment: { ownerId },
+    targetAssessment: { ownerId },
+  };
+  let root = baseAssessmentId;
+  const ancestors = new Set([root]);
+  for (let depth = 0; depth < 200; depth += 1) {
+    const parent = await tx.assessmentReassessment.findFirst({
+      where: { targetAssessmentId: root, ...ownership },
+      select: { baseAssessmentId: true },
+    });
+    if (!parent || ancestors.has(parent.baseAssessmentId)) break;
+    root = parent.baseAssessmentId;
+    ancestors.add(root);
+  }
+  const visited = new Set([root]);
+  let frontier = [root];
+  while (frontier.length > 0 && visited.size < 200) {
+    const children = await tx.assessmentReassessment.findMany({
+      where: {
+        baseAssessmentId: { in: frontier },
+        targetAssessmentId: { not: null },
+        ...ownership,
+      },
+      select: { targetAssessmentId: true },
+      take: 200,
+    });
+    frontier = [];
+    for (const child of children) {
+      if (!child.targetAssessmentId || visited.has(child.targetAssessmentId)) {
+        continue;
+      }
+      visited.add(child.targetAssessmentId);
+      frontier.push(child.targetAssessmentId);
+    }
+  }
+  // Root is v1; every existing descendant already took v2..v(visited.size), so the next is visited.size + 1.
+  return visited.size + 1;
+}
+
+/**
+ * Business purpose: Name the new assessment after its origin and version (`<name> - v2`) so the
+ * customer can tell versions apart in their list and headers.
+ * Business rules:
+ * - Strips any existing ` - v<N>` or legacy ` (reassessment)` marker before appending ` - v<versionNumber>`.
+ * - Shortens the clean base name if needed so the result never exceeds `ASSESSMENT_NAME_MAX_LENGTH`.
+ * Execution flow:
+ * 1. Strip trailing version/reassessment markers from `baseName`.
+ * 2. Cut to the space left by ` - v<versionNumber>` and append it.
  * Failure cases:
  * - None; any base name produces a valid name.
  * Side effects:
  * - Pure string calculation with no persistence.
  */
-function reassessmentName(baseName: string): string {
-  const room = Math.max(
-    1,
-    ASSESSMENT_NAME_MAX_LENGTH - REASSESSMENT_NAME_SUFFIX.length,
-  );
-  return `${baseName.trim().slice(0, room)}${REASSESSMENT_NAME_SUFFIX}`;
+function reassessmentName(baseName: string, versionNumber: number): string {
+  let clean = baseName.trim();
+  while (
+    clean.endsWith(LEGACY_REASSESSMENT_NAME_SUFFIX) ||
+    VERSION_SUFFIX_PATTERN.test(clean)
+  ) {
+    clean = clean.endsWith(LEGACY_REASSESSMENT_NAME_SUFFIX)
+      ? clean.slice(0, -LEGACY_REASSESSMENT_NAME_SUFFIX.length).trimEnd()
+      : clean.replace(VERSION_SUFFIX_PATTERN, "").trimEnd();
+  }
+  const suffix = ` - v${versionNumber}`;
+  const room = Math.max(1, ASSESSMENT_NAME_MAX_LENGTH - suffix.length);
+  return `${clean.slice(0, room)}${suffix}`;
 }
 
 /**

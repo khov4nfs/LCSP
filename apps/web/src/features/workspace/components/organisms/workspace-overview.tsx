@@ -24,6 +24,7 @@ import { formatAssessmentDisplayName } from "@/lib/format-assessment-name";
 import { appLocale } from "@/lib/locale";
 import type { WorkspaceOverviewProps } from "../../types/workspace-overview.types";
 import { OverviewMetricCard } from "../molecules/overview-metric-card";
+import { groupAssessmentVersions } from "../../utils/group-assessment-versions";
 import { canonicalLifecycleLabel } from "../../utils/assessment-runtime-formatter";
 import {
   WORKSPACE_RUNTIME_CONNECTION_STATES,
@@ -49,9 +50,11 @@ export function WorkspaceOverview({
       canonicalAssessments[assessment.id]?.lifecycle?.state ===
       ASSESSMENT_LIFECYCLE_STATES.COMPLETE,
   ).length;
-  const recent = [...assessments]
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .slice(0, 3);
+  // Versions of one assessment collapse into a single entry that links to the newest version.
+  const recentGroups = groupAssessmentVersions(
+    [...assessments].sort((a, b) => b.created_at.localeCompare(a.created_at)),
+  );
+  const recent = recentGroups.slice(0, 3);
 
   return (
     <>
@@ -61,7 +64,7 @@ export function WorkspaceOverview({
       >
         <OverviewMetricCard
           labelKey="pages.workspace.totalAssessments"
-          value={assessments.length}
+          value={recentGroups.length}
         />
         <OverviewMetricCard
           labelKey="pages.workspace.needsAttention"
@@ -96,18 +99,18 @@ export function WorkspaceOverview({
             {resolveMessage(appLocale, "pages.workspace.openAssessments")}
           </Button>
           {recent.length ? (
-            recent.map((assessment) => (
+            recent.map((group) => (
               <Link
-                key={assessment.id}
-                href={getAssessmentActiveHref(assessment)}
+                key={group.rootId}
+                href={getAssessmentActiveHref(group.latest)}
                 className="flex items-center justify-between gap-4 rounded-lg border p-3 transition-colors hover:bg-muted"
               >
                 <span className="font-medium">
-                  {formatAssessmentDisplayName(assessment.name)}
+                  {formatAssessmentDisplayName(group.title)}
                 </span>
                 <Badge variant="outline">
                   {canonicalLifecycleDisplay(
-                    canonicalAssessments[assessment.id] ?? null,
+                    canonicalAssessments[group.latest.id] ?? null,
                     connectionState,
                   )}
                 </Badge>

@@ -378,7 +378,8 @@ test("assessment app shell mounts the single shared AppSidebar through the left 
     sidebarSource,
     /WorkspaceSwitcher|SidebarAssessmentList|SidebarProvider/,
   );
-  assert.match(sidebarSource, /RecentAssessmentItem/);
+  // The sidebar renders recents through the group molecule, which composes RecentAssessmentItem.
+  assert.match(sidebarSource, /RecentAssessmentGroup/);
   assert.match(sidebarSource, /RecentFilterPopover/);
   assert.match(sidebarSource, /SidebarAccountMount/);
   assert.match(sidebarSource, /SidebarHeaderControls/);
@@ -694,7 +695,7 @@ test("sidebar is split into feature atomic files", async () => {
     readFile(recentFilterUtilsPath, "utf8"),
   ]);
 
-  assert.match(sidebarSource, /\.\.\/molecules\/recent-assessment-item/);
+  assert.match(sidebarSource, /\.\.\/molecules\/recent-assessment-group/);
   assert.match(sidebarSource, /\.\.\/molecules\/recent-filter-popover/);
   assert.match(sidebarSource, /\.\.\/molecules\/sidebar-nav-item/);
   assert.doesNotMatch(

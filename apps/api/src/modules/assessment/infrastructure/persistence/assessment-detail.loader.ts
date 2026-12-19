@@ -20,6 +20,9 @@ import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { projectCanonicalAssessment } from "../../../../platform/runtime-events/canonical-assessment-projection.js";
 
+// Upper bound for the lineage edge read; keeps the list query O(owner edges) and cycle-safe.
+const MAX_LINEAGE_EDGES = 5000;
+
 type AssessmentDetailLoadInput = {
   assessmentId: string;
   sessionUserId: string;
@@ -118,6 +121,10 @@ export class AssessmentDetailLoader {
           }),
           tx.assessment.count({ where }),
         ]);
+        const lineage = await this.loadReassessmentLineage(
+          tx,
+          input.sessionUserId,
+        );
         return assessmentListSchema.parse({
           assessments: rows.map((row) => {
             const projection = projectCanonicalAssessment(
@@ -132,6 +139,7 @@ export class AssessmentDetailLoader {
               runtime: projection.runtime,
               created_at: row.createdAt.toISOString(),
               updated_at: row.updatedAt.toISOString(),
+              ...lineage(row.id),
             };
           }),
           total,
@@ -142,6 +150,83 @@ export class AssessmentDetailLoader {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
+  }
+
+  /**
+   * Business purpose: Let the customer list present reassessments as versions of one assessment.
+   * Business rules:
+   * - Both ends of every edge must be owned by the caller (BOLA); foreign edges never surface.
+   * - The root (no incoming edge) is version 1; other versions are ranked chronologically
+   *   by their reassessment creation time within the same root, so branches stay distinct.
+   * Execution flow:
+   * 1. Read the owner's reassessment edges (bounded) in the same transaction.
+   * 2. Walk each assessment up to its root with a cycle/depth guard.
+   * 3. Rank members of each root chronologically to produce version numbers.
+   * Failure cases:
+   * - A cycle or over-deep chain degrades to a standalone version 1 instead of failing the list.
+   * Side effects:
+   * - Read-only database access.
+   */
+  private async loadReassessmentLineage(
+    tx: Prisma.TransactionClient,
+    ownerId: string,
+  ) {
+    const edges = await tx.assessmentReassessment.findMany({
+      where: {
+        targetAssessmentId: { not: null },
+        baseAssessment: { ownerId },
+        targetAssessment: { ownerId },
+      },
+      select: {
+        baseAssessmentId: true,
+        targetAssessmentId: true,
+        createdAt: true,
+      },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      take: MAX_LINEAGE_EDGES,
+    });
+    const parentOf = new Map<string, string>();
+    const createdAtOf = new Map<string, number>();
+    for (const edge of edges) {
+      if (!edge.targetAssessmentId) continue;
+      parentOf.set(edge.targetAssessmentId, edge.baseAssessmentId);
+      createdAtOf.set(edge.targetAssessmentId, edge.createdAt.getTime());
+    }
+    const rootOf = (id: string) => {
+      let current = id;
+      for (let depth = 0; depth < MAX_LINEAGE_EDGES; depth += 1) {
+        const parent = parentOf.get(current);
+        if (!parent) return current;
+        current = parent;
+        if (current === id) return id; // cycle guard
+      }
+      return id;
+    };
+    // Members of each root ordered by reassessment time; the root itself is always version 1.
+    const membersByRoot = new Map<string, string[]>();
+    for (const target of parentOf.keys()) {
+      const root = rootOf(target);
+      if (root === target) continue;
+      membersByRoot.set(root, [...(membersByRoot.get(root) ?? []), target]);
+    }
+    const versionOf = new Map<string, number>();
+    for (const members of membersByRoot.values()) {
+      members
+        .sort(
+          (left, right) =>
+            (createdAtOf.get(left) ?? 0) - (createdAtOf.get(right) ?? 0) ||
+            left.localeCompare(right),
+        )
+        .forEach((member, index) => versionOf.set(member, index + 2));
+    }
+    return (id: string) => {
+      const root = rootOf(id);
+      return {
+        root_assessment_id: root,
+        parent_assessment_id: root === id ? null : (parentOf.get(id) ?? null),
+        version_number: root === id ? 1 : (versionOf.get(id) ?? 1),
+      };
+    };
   }
 
   /**

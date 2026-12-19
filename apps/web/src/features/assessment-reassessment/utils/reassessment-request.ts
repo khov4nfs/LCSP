@@ -2,6 +2,7 @@ import {
   REASSESSMENT_BUSINESS_CONTEXT_MODES,
   REASSESSMENT_EXECUTION_MODES,
   REASSESSMENT_LEGAL_VERSION_TYPES,
+  REASSESSMENT_RUN_TIMINGS,
   REASSESSMENT_SCOPE_TYPES,
   REASSESSMENT_SELECTOR_TYPES,
   type ReassessmentConfirmRequest,
@@ -9,6 +10,7 @@ import {
   type ReassessmentOptions,
   type ReassessmentPlanPayload,
   type ReassessmentPreviewRequest,
+  type ReassessmentRunTiming,
   type ReassessmentSelector,
 } from "@lcsp/contracts/assessment-domain";
 
@@ -121,12 +123,14 @@ export function toConfirmRequest(input: {
   planDigest: string;
   idempotencyKey: string;
   acknowledged: boolean;
+  runTiming?: ReassessmentRunTiming;
   plan: ReassessmentPlanPayload;
 }): ReassessmentConfirmRequest {
   return {
     planId: input.planId,
     planDigest: input.planDigest,
     idempotencyKey: input.idempotencyKey,
+    runTiming: input.runTiming ?? REASSESSMENT_RUN_TIMINGS.DEFERRED,
     acknowledgedUnmappedRuleIds: input.acknowledged
       ? input.plan.unmappedRules.map((rule) => rule.assessmentRuleId)
       : [],

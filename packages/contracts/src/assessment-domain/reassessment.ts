@@ -238,10 +238,27 @@ export type ReassessmentPreviewRequest = z.infer<
   typeof reassessmentPreviewRequestSchema
 >;
 
+/**
+ * When the audit of a new reassessment starts. IMMEDIATE keeps the original behavior (confirm
+ * submits the audit at once). DEFERRED carries over every still-valid result and leaves the
+ * affected rules to be run when the customer chooses; credits are checked at that moment.
+ */
+export const REASSESSMENT_RUN_TIMINGS = {
+  IMMEDIATE: "IMMEDIATE",
+  DEFERRED: "DEFERRED",
+} as const;
+export type ReassessmentRunTiming =
+  (typeof REASSESSMENT_RUN_TIMINGS)[keyof typeof REASSESSMENT_RUN_TIMINGS];
+
 export const reassessmentConfirmRequestSchema = z.strictObject({
   planId: z.uuid(),
   planDigest: repositorySetDigestSchema,
   idempotencyKey: z.uuid(),
+  // Omitted by older clients or internal callers, which keep the immediate-run behavior.
+  runTiming: z
+    .enum(REASSESSMENT_RUN_TIMINGS)
+    .default(REASSESSMENT_RUN_TIMINGS.IMMEDIATE)
+    .optional(),
   /** Unmapped rules must be named here before the customer can start; they are never dropped silently. */
   acknowledgedUnmappedRuleIds: z
     .array(z.string().min(1))
@@ -373,6 +390,8 @@ export const reassessmentLineageEntrySchema = z.strictObject({
   targetRuleSetVersionId: z.string().min(1),
   /** True when the target used a no-longer-current Rule Set: its report is not the current legal position. */
   historicalLegalBasis: z.boolean(),
+  /** True when the customer chose to carry over valid results and run affected rules later. */
+  deferAudit: z.boolean().optional(),
   legalEvaluationDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
   createdAt: z.iso.datetime(),
   repositories: z.array(

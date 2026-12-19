@@ -197,6 +197,81 @@ it("[RED][ASM-ADMIN-01] lists metadata for ADMIN without owner impersonation", a
   });
 });
 
+// Reassessment grouping: each reassessment is a separate Assessment row, so the customer list
+// must expose the lineage (root, parent, version) for the UI to nest versions under one assessment.
+it("[RED][ASM-VERSIONS-01] projects root, parent and version for reassessment chains", async () => {
+  const { loader, row, findMany } = fixture();
+  const rootId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const midId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const leafId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const soloId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  // The page deliberately omits the root/mid rows: lineage must come from the edge table,
+  // not from whatever happens to be on the current page.
+  findMany.mockResolvedValue([
+    { ...row, id: leafId },
+    { ...row, id: soloId },
+  ]);
+  const edgeFindMany = jest
+    .fn<(...args: unknown[]) => Promise<unknown[]>>()
+    .mockResolvedValue([
+      {
+        baseAssessmentId: rootId,
+        targetAssessmentId: midId,
+        createdAt: new Date("2026-01-02T00:00:00Z"),
+      },
+      {
+        baseAssessmentId: midId,
+        targetAssessmentId: leafId,
+        createdAt: new Date("2026-01-03T00:00:00Z"),
+      },
+    ]);
+  const prisma = {
+    $transaction: (work: (tx: unknown) => unknown) =>
+      Promise.resolve(
+        work({
+          assessment: { findMany, count: jest.fn(() => Promise.resolve(2)) },
+          assessmentReassessment: { findMany: edgeFindMany },
+        }),
+      ),
+  } as unknown as PrismaService;
+
+  const result = await new AssessmentDetailLoader(prisma).list({
+    sessionUserId: input.sessionUserId,
+    subjectRole: AUTH_USER_ROLES.customer,
+    page: 1,
+    pageSize: 20,
+    correlationId: "versions",
+  });
+
+  const items = (result as { assessments: Record<string, unknown>[] })
+    .assessments;
+  expect(items[0]).toEqual(
+    expect.objectContaining({
+      assessment_id: leafId,
+      root_assessment_id: rootId,
+      parent_assessment_id: midId,
+      version_number: 3,
+    }),
+  );
+  expect(items[1]).toEqual(
+    expect.objectContaining({
+      assessment_id: soloId,
+      root_assessment_id: soloId,
+      parent_assessment_id: null,
+      version_number: 1,
+    }),
+  );
+  // BOLA: both ends of every edge must belong to the caller.
+  expect(edgeFindMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        baseAssessment: { ownerId: input.sessionUserId },
+        targetAssessment: { ownerId: input.sessionUserId },
+      }),
+    }),
+  );
+});
+
 it("[RED][ASM-ADMIN-02] returns only safe assessment metadata to ADMIN", async () => {
   const { loader, row, findUnique, aggregate } = fixture();
 

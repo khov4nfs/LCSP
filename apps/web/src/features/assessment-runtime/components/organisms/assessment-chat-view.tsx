@@ -50,7 +50,8 @@ import { AssessmentWorkspaceReportPanel } from "./assessment-workspace-report-pa
 import { FindingList } from "./finding-list";
 import { SourceEvidenceDetail } from "./source-evidence-detail";
 import { InformationRequestsPanel } from "./information-requests-panel";
-import { RULE_AUDIT_PICKER_MODES, RuleAuditPicker } from "./rule-audit-picker";
+import { RuleAuditPicker, RULE_AUDIT_PICKER_MODES } from "./rule-audit-picker";
+import { ReassessmentOriginBanner } from "@/features/assessment-reassessment/components/molecules/reassessment-origin-banner";
 
 /**
  * Business purpose: Coordinate the customer Assessment Decision Workspace tabs, URL location synchronization, and runtime status panels for one assessment.
@@ -367,20 +368,23 @@ export function AssessmentChatView({
       | typeof RULE_AUDIT_PICKER_MODES.PROGRESS,
   ) => (
     // The progress view renders run cards directly beneath its progress summary.
-    <RuleAuditPicker
-      assessmentId={assessmentId}
-      mode={mode}
-      paused={state === CUSTOMER_ASSESSMENT_STATES.PAUSED}
-      runtimeControls={undefined}
-      awaitingContinuation={awaitingContinuation}
-      onRunStarted={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.progress)}
-      // An open audit shows its frozen selection and can link to its live status.
-      onViewProgress={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.progress)}
-      onViewFindings={(ruleId) => {
-        setFocusRuleId(ruleId ?? null);
-        navigate({ tab: ASSESSMENT_WORKSPACE_TABS.findings });
-      }}
-    />
+    <div className="space-y-4">
+      <ReassessmentOriginBanner assessmentId={assessmentId} />
+      <RuleAuditPicker
+        assessmentId={assessmentId}
+        mode={mode}
+        paused={state === CUSTOMER_ASSESSMENT_STATES.PAUSED}
+        runtimeControls={undefined}
+        awaitingContinuation={awaitingContinuation}
+        onRunStarted={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.progress)}
+        // An open audit shows its frozen selection and can link to its live status.
+        onViewProgress={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.progress)}
+        onViewFindings={(ruleId) => {
+          setFocusRuleId(ruleId ?? null);
+          navigate({ tab: ASSESSMENT_WORKSPACE_TABS.findings });
+        }}
+      />
+    </div>
   );
 
   return (

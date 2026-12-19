@@ -208,6 +208,18 @@ export function toWorkspaceOutcome(
   };
 }
 
+/**
+ * Business purpose: Map the assessments list API response into a typed customer outcome.
+ * Business rules:
+ * - Validates the payload against `assessmentListSchema` and forwards optional reassessment lineage fields.
+ * Execution flow:
+ * 1. Parse the payload when `ok` is true.
+ * 2. Map each item to `AssessmentSummary`, or return a standard error outcome on failure.
+ * Failure cases:
+ * - Invalid payloads or non-ok responses return `assessmentsUnavailableTitle`/`assessmentsUnavailableDetail`.
+ * Side effects:
+ * - Pure data mapping; no persistence or network calls.
+ */
 export function toAssessmentsOutcome(
   payload: unknown,
   ok: boolean,
@@ -222,6 +234,10 @@ export function toAssessmentsOutcome(
         lifecycle: item.lifecycle,
         runtime: item.runtime,
         created_at: item.created_at,
+        // Lineage is optional on the contract; pass it through untouched for version grouping.
+        root_assessment_id: item.root_assessment_id,
+        parent_assessment_id: item.parent_assessment_id,
+        version_number: item.version_number,
       })),
     };
   }

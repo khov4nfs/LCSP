@@ -1,13 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import type {
-  ReassessmentOptions,
-  ReassessmentPreviewResponse,
+import {
+  REASSESSMENT_RUN_TIMINGS,
+  type ReassessmentOptions,
+  type ReassessmentPreviewResponse,
+  type ReassessmentRunTiming,
 } from "@lcsp/contracts/assessment-domain";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
 import { useMemo } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -53,7 +55,7 @@ export function ReassessmentReview({
   planUnusable: boolean;
   onEdit: () => void;
   onPreviewAgain: () => Promise<void>;
-  onConfirm: (acknowledged: boolean) => Promise<void>;
+  onConfirm: (acknowledged: boolean, runTiming: ReassessmentRunTiming) => Promise<void>;
 }) {
   const locale = useAppLocale();
   const requiresAcknowledgement = response.plan.unmappedRules.length > 0;
@@ -63,7 +65,11 @@ export function ReassessmentReview({
   );
   const form = useForm<ReassessmentReviewFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { acknowledged: false },
+    defaultValues: {
+      acknowledged: false,
+      // Default to deferred execution so unchanged results carry over and affected rules wait for user action.
+      runTiming: REASSESSMENT_RUN_TIMINGS.DEFERRED,
+    },
   });
   const busy = form.formState.isSubmitting;
 
@@ -72,7 +78,9 @@ export function ReassessmentReview({
       <form
         noValidate
         onSubmit={(event) =>
-          void form.handleSubmit((values) => onConfirm(values.acknowledged))(event)
+          void form.handleSubmit((values) =>
+            onConfirm(values.acknowledged, values.runTiming),
+          )(event)
         }
         className="space-y-5"
       >
@@ -87,6 +95,54 @@ export function ReassessmentReview({
 
         <ReassessmentPlanSummary response={response} options={options} />
         <ReassessmentUnmappedRules plan={response.plan} options={options} />
+
+        <Controller
+          control={form.control}
+          name="runTiming"
+          render={({ field }) => (
+            <fieldset className="space-y-2 rounded-lg border border-border bg-card p-4">
+              <legend className="px-1 text-sm font-semibold">
+                {reassessmentCopy(locale, "assessment.reassessment.review.runTimingHeading")}
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[
+                  {
+                    value: REASSESSMENT_RUN_TIMINGS.DEFERRED,
+                    labelKey: "assessment.reassessment.review.runTimingDeferredLabel" as const,
+                    bodyKey: "assessment.reassessment.review.runTimingDeferredBody" as const,
+                  },
+                  {
+                    value: REASSESSMENT_RUN_TIMINGS.IMMEDIATE,
+                    labelKey: "assessment.reassessment.review.runTimingImmediateLabel" as const,
+                    bodyKey: "assessment.reassessment.review.runTimingImmediateBody" as const,
+                  },
+                ].map((option) => (
+                  <label
+                    key={option.value}
+                    className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border p-3 transition-colors hover:bg-muted/50 has-[:checked]:border-primary has-[:checked]:bg-muted/40"
+                  >
+                    <input
+                      type="radio"
+                      name={field.name}
+                      value={option.value}
+                      checked={field.value === option.value}
+                      onChange={() => field.onChange(option.value)}
+                      className="mt-1 size-4 accent-primary"
+                    />
+                    <span className="space-y-0.5 text-sm">
+                      <span className="block font-medium">
+                        {reassessmentCopy(locale, option.labelKey)}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {reassessmentCopy(locale, option.bodyKey)}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        />
 
         {errorKey ? (
           <Alert variant="destructive">

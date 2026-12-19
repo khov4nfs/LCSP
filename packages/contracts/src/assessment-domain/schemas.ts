@@ -1200,12 +1200,25 @@ export const assessmentListQuerySchema = z.strictObject({
 export type AssessmentListQuery = z.infer<typeof assessmentListQuerySchema>;
 export const assessmentListSchema = z.strictObject({
   assessments: z.array(
-    assessmentDetailSchema.omit({
-      owner_id: true,
-      case: true,
-      usage: true,
-      correlationId: true,
-    }),
+    assessmentDetailSchema
+      .omit({
+        owner_id: true,
+        case: true,
+        usage: true,
+        correlationId: true,
+      })
+      .extend({
+        // Why: every reassessment is persisted as its own Assessment row, but the customer sees
+        // them as versions of ONE assessment. How: the list projects the reassessment lineage
+        // (root = version 1, parent = the base it was reassessed from) so clients can nest
+        // versions under their root. Optional so older producers/fixtures stay valid; an absent
+        // lineage means "standalone assessment, version 1".
+        root_assessment_id: assessmentDetailSchema.shape.assessment_id.optional(),
+        parent_assessment_id: assessmentDetailSchema.shape.assessment_id
+          .nullable()
+          .optional(),
+        version_number: z.number().int().positive().optional(),
+      }),
   ),
   total: z.number().int().nonnegative(),
   page: z.number().int().positive(),

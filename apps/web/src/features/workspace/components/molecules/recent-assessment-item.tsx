@@ -17,6 +17,10 @@ import { AssessmentActionsMenu } from "./assessment-actions-menu";
 type RecentAssessmentItemProps = {
   active?: boolean;
   assessment: AssessmentSummary;
+  /** Overrides the visible name (used for "Version N" rows nested under an assessment). */
+  label?: string;
+  /** Indents the row under its parent assessment group. */
+  nested?: boolean;
   onNavigate?: () => void;
   suppressHover?: boolean;
 };
@@ -24,15 +28,17 @@ type RecentAssessmentItemProps = {
 export function RecentAssessmentItem({
   active = false,
   assessment,
+  label,
+  nested = false,
   onNavigate,
   suppressHover = false,
 }: RecentAssessmentItemProps) {
   const href = getAssessmentActiveHref(assessment);
-  const displayName = formatAssessmentDisplayName(assessment.name);
+  const displayName = label ?? formatAssessmentDisplayName(assessment.name);
 
   return (
     <div
-      className="group relative w-full"
+      className={cn("group relative w-full", nested ? "pl-4" : null)}
       data-component="RecentAssessmentItem"
     >
       <Tooltip>

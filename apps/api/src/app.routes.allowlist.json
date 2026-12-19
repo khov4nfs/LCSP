@@ -212,6 +212,7 @@
   "POST /assessments/:assessmentId/human-requests/:requestId/answers",
   "POST /assessments/:assessmentId/reconcile-orphaned",
   "POST /assessments/:assessmentId/repository-connection",
+  "POST /assessments/:assessmentId/reassessment-run-affected",
   "POST /assessments/:assessmentId/reassessments",
   "POST /assessments/:assessmentId/reassessments/preview",
   "POST /assessments/:assessmentId/repository-setup/complete",

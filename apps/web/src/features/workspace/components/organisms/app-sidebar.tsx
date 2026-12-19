@@ -19,7 +19,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getAssessmentActiveHref } from "@/lib/api/workspace-client";
 import {
   SETTINGS_SECTION_IDS,
   type SettingsSectionId,
@@ -39,7 +38,8 @@ import {
 } from "../../types/recent-filter.types";
 import type { AssessmentSummary } from "../../types/workspace.types";
 import { getVisibleRecentAssessments } from "../../utils/recent-filter-utils";
-import { RecentAssessmentItem } from "../molecules/recent-assessment-item";
+import { groupAssessmentVersions } from "../../utils/group-assessment-versions";
+import { RecentAssessmentGroup } from "../molecules/recent-assessment-group";
 import { RecentEmptyMessage } from "../molecules/recent-empty-message";
 import { RecentFilterPopover } from "../molecules/recent-filter-popover";
 import { SidebarAccountMount } from "../molecules/sidebar-account-mount";
@@ -87,6 +87,11 @@ export function AppSidebar({
   const recentAssessments = useMemo(
     () => getVisibleRecentAssessments(assessments, filters),
     [assessments, filters],
+  );
+  // One entry per assessment, with its reassessment versions nested beneath it.
+  const recentGroups = useMemo(
+    () => groupAssessmentVersions(recentAssessments),
+    [recentAssessments],
   );
   const newActive = pathname === "/assessments/new";
   const platformSectionCollapsed = useWorkspaceUiStore(
@@ -259,11 +264,11 @@ export function AppSidebar({
             data-slot="sidebar-recents-scroll"
             className="mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain"
           >
-            {recentAssessments.map((assessment) => (
-              <RecentAssessmentItem
-                key={assessment.id}
-                active={pathname === getAssessmentActiveHref(assessment)}
-                assessment={assessment}
+            {recentGroups.map((group) => (
+              <RecentAssessmentGroup
+                key={group.rootId}
+                group={group}
+                pathname={pathname}
                 onNavigate={onNavigate}
                 suppressHover={filterOpen}
               />

@@ -18,6 +18,23 @@ export type AssessmentSummary = {
   lifecycle: AssessmentLifecycle | null;
   runtime: import("@lcsp/contracts/evidence").AssessmentRuntime | null;
   created_at: string;
+  /**
+   * Reassessment lineage projected by the API list. Each reassessment is stored as its own
+   * Assessment row; these fields let the UI nest it as a version of its root. Absent = standalone.
+   */
+  root_assessment_id?: string;
+  parent_assessment_id?: string | null;
+  version_number?: number;
+};
+
+/** One assessment with all of its loaded versions (ascending), as shown in the sidebar. */
+export type AssessmentVersionGroup = {
+  rootId: string;
+  /** Display title: the root's name, or the earliest loaded version's name without the marker. */
+  title: string;
+  versions: AssessmentSummary[];
+  /** Newest version; the group's primary link opens it. */
+  latest: AssessmentSummary;
 };
 
 type WorkspaceRedirectOutcome = {

@@ -1613,6 +1613,10 @@ export type PagesMessages = {
     assessments: string;
     new: string;
     recents: string;
+    /** Label of one reassessment version nested under its assessment; `{version}` is the number. */
+    versionLabel: string;
+    /** Accessible label of the control that shows/hides an assessment's versions. */
+    versionsToggle: string;
     connectors: string;
     accountMenu: string;
     accountLabel: string;
@@ -6211,12 +6215,22 @@ export type AssessmentMessages = {
       contextHeading: string;
       contextBody: string;
       expires: string;
+      runTimingHeading: string;
+      runTimingDeferredLabel: string;
+      runTimingDeferredBody: string;
+      runTimingImmediateLabel: string;
+      runTimingImmediateBody: string;
     };
     origin: {
       heading: string;
       description: string;
       commitChange: string;
       openOriginal: string;
+      deferredTitle: string;
+      deferredBody: string;
+      runAffected: string;
+      runningAffected: string;
+      runAffectedError: string;
       historyHeading: string;
       historyItem: string;
       historyOpen: string;
