@@ -260,6 +260,9 @@ def test_the_judge_can_refuse_an_abstention_that_is_not_honest(issue_code: str, 
     assert result.verified is False
     assert issue_code in result.issues
     assert reason in result.repair_hints
+    if issue_code == "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED":
+        assert result.recovery_options == ()
+        assert any("cite the verified source" in hint for hint in result.repair_hints)
 
 
 def test_the_judge_is_not_asked_while_the_abstention_is_still_malformed() -> None:
@@ -479,8 +482,8 @@ def test_an_abstention_without_recorded_coverage_is_corrected_before_the_api_is_
     assert out["code"] == "SEMANTIC_VERIFICATION_FAILED"
     assert "ABSTENTION_COVERAGE_REQUIRED:C-1" in out["issues"]
     assert any("record_search_coverage" in hint for hint in out["repairHints"])
-    # The guidance lists the abstention among the valid outcomes, so the model is not pushed to guess a verdict.
-    assert "INSUFFICIENT_EVIDENCE" in out["recoveryGuidance"] and "NOT_DETERMINED" in out["recoveryGuidance"]
+    assert out["recoveryOptions"] == []
+    assert "criterion" in out["recoveryGuidance"] and "coverage" in out["recoveryGuidance"]
     client.post_decision.assert_not_called()
 
 

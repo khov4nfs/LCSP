@@ -3972,10 +3972,10 @@ def build_root_tools(
                     "code": "DUPLICATE_REJECTED_DECISION_PROPOSAL",
                     "repairHints": ["Apply the coverage fix below before resubmitting this proposal.", *cached["repairHints"]],
                 }
-            # Keep supported verdicts on the direct path; review gaps even on a mixed NON_COMPLIANT rule.
+            # Require exhaustion for every unresolved criterion in either review mode, including mixed outcomes.
+            has_undetermined_criterion = any(row["outcome"] == "NOT_DETERMINED" for row in decision["criteria"])
             decision_judge = semantic_judge if (
-                not semantic_review_gaps_only
-                or any(row["outcome"] == "NOT_DETERMINED" for row in decision["criteria"])
+                not semantic_review_gaps_only or has_undetermined_criterion
             ) else None
             verification = verify_rule_decision_proposal(
                 decision,
@@ -3992,7 +3992,7 @@ def build_root_tools(
                 },
                 semantic_judge=decision_judge,
                 # Production deferrals require an explicit exhaustion verdict, in addition to entailment.
-                require_gap_disposition=semantic_review_gaps_only and decision_judge is not None,
+                require_gap_disposition=has_undetermined_criterion and decision_judge is not None,
             )
             if not verification.verified:
                 convergence = _convergence_guidance(
@@ -4005,11 +4005,16 @@ def build_root_tools(
                     "issues": list(verification.issues),
                     "repairHints": list(verification.repair_hints),
                     "recoveryOptions": list(verification.recovery_options),
+                    # Source and coverage rejections carry the next required action, not an invitation to guess a verdict.
                     "recoveryGuidance": (
                         "Resolve applicability from the pinned predicate and cited source before evaluating safeguards."
                         if "APPLICABILITY_REFUTED_BY_SOURCE" in verification.issues
                         else "Resolve the cited gap with one anchored human fact request before resubmitting this deferral."
                         if "ABSTENTION_ASK_CUSTOMER_FIRST" in verification.issues
+                        else "Verify the named source lead and update the affected criterion before resubmitting."
+                        if "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED" in verification.issues
+                        else "Attach relevant recorded coverage to each named criterion. Reuse a complete matching receipt if available."
+                        if any(issue.startswith("ABSTENTION_COVERAGE_REQUIRED:") for issue in verification.issues)
                         else "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
                         "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_EVIDENCE) before considering HITL; "
                         "if material evidence remains insufficient, investigate further or ask for a decisive missing business fact, "

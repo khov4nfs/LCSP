@@ -418,8 +418,9 @@ def verify_rule_decision_proposal(
                 if not cites_coverage and not any(ref.get("evidenceId") in missing_ev for ref in crit_refs):
                     issues.append(f"ABSTENTION_COVERAGE_REQUIRED:{crit_id}")
                     repair_hints.append(
-                        f"Criterion {crit_id} is NOT_DETERMINED but cites no recorded search coverage. Run the searches that bear on it, "
-                        "call record_search_coverage with known_gaps=[] and no truncated query, and add the returned evidenceId to this criterion's references."
+                        f"Criterion {crit_id} is NOT_DETERMINED but cites no recorded search coverage. Add an existing relevant "
+                        "complete coverage evidenceId to this criterion's references. If none exists, run the searches that bear "
+                        "on it and call record_search_coverage with known_gaps=[] and no truncated query."
                     )
             if not strict_evidence and crit_outcome == "MET" and any(
                 m in crit_rationale.lower() for m in _NEGATIVE_RATIONALE_MARKERS
@@ -918,7 +919,14 @@ def verify_rule_decision_proposal(
             "with the affected criterion_ids, the bounded checks, and how each answer changes the criterion. "
             "Ask about the actual external arrangement in everyday language; keep the legal decision with Root."
         )
-    elif not verified:
+    elif "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED" in issues:
+        # Keep the verifier's concrete lead ahead of general outcome advice.
+        repair_hints.append(
+            "Check only the material pinned source lead named above, cite the verified source, and update "
+            "the affected criterion. If the referenced path was already checked, attach its evidence and "
+            "explain the remaining boundary before resubmitting."
+        )
+    elif not verified and not any(issue.startswith("ABSTENTION_COVERAGE_REQUIRED:") for issue in issues):
         recovery_options = tuple([
             "COMPLIANT: when cited evidence and accepted facts support every applicable pinned criterion.",
             "NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.",
