@@ -170,6 +170,54 @@ EXCLUDED_DIR_NAMES = frozenset({
     "locale",
 })
 
+# Non-production directories (tests, experiments, benchmarks, examples, docs) are separated
+# out of Tier-1/Tier-2 production AI inventories so they never crowd Top-K ranking or inflate FPs.
+NON_PRODUCTION_DIR_NAMES = frozenset({
+    "tests",
+    "test",
+    "__tests__",
+    "spec",
+    "specs",
+    "experiments",
+    "experiment",
+    "benchmarks",
+    "benchmark",
+    "examples",
+    "example",
+    "challenges",
+    "_evaluation_",
+    "boosted",
+    "docs",
+    "doc",
+    "docker",
+})
+
+
+def _is_non_production_path(rel_path: str) -> bool:
+    """Business purpose: Classify whether a repository path belongs to non-production test, benchmark, example, or documentation folders.
+
+    Business rules:
+    - Any path containing a directory segment in NON_PRODUCTION_DIR_NAMES or a filename starting with test_/benchmark_ is non-production.
+    - Pure path inspection; never hides files from full filesystem traversal or auditability.
+
+    Execution flow:
+    1. Split normalized POSIX path into lowercase directory segments and filename.
+    2. Return True if any parent segment is in NON_PRODUCTION_DIR_NAMES or filename has a test/benchmark prefix.
+
+    Failure cases:
+    - Empty or root-level paths return False safely.
+
+    Side effects:
+    - Pure in-memory string check.
+    """
+    parts = [p.lower() for p in Path(rel_path).parts]
+    if not parts:
+        return False
+    if any(seg in NON_PRODUCTION_DIR_NAMES for seg in parts[:-1]):
+        return True
+    fname = parts[-1]
+    return fname.startswith(("test_", "benchmark_")) or fname.endswith((".test.ts", ".test.tsx", ".test.js", ".spec.ts", ".spec.js"))
+
 LANGUAGE_EXTENSIONS: Mapping[str, str] = {
     ".ts": "TypeScript",
     ".tsx": "TypeScript",
@@ -314,12 +362,39 @@ PYTHON_AI_FRAMEWORK_CATALOG: Mapping[str, tuple[str, str]] = {
     "openai-whisper": ("OpenAI Whisper", "ML_FRAMEWORK"),
     "faster-whisper": ("Faster Whisper", "ML_FRAMEWORK"),
     "librosa": ("Librosa Audio ML", "ML_FRAMEWORK"),
+    "tiktoken": ("Tiktoken Tokenizer", "AI_ORCHESTRATION"),
+    "litellm": ("LiteLLM", "AI_ORCHESTRATION"),
+    "langgraph": ("LangGraph", "AI_ORCHESTRATION"),
+    "dify-plugin": ("Dify AI Plugin SDK", "AI_ORCHESTRATION"),
+    "pydantic-ai": ("Pydantic AI", "AI_ORCHESTRATION"),
+    "crewai": ("CrewAI", "AI_ORCHESTRATION"),
+    "mcp": ("Model Context Protocol", "AI_ORCHESTRATION"),
+    "cohere": ("Cohere SDK", "AI_PROVIDER_SDK"),
+    "mistralai": ("Mistral AI SDK", "AI_PROVIDER_SDK"),
+    "groq": ("Groq SDK", "AI_PROVIDER_SDK"),
+    "together": ("Together AI SDK", "AI_PROVIDER_SDK"),
+    "replicate": ("Replicate SDK", "AI_PROVIDER_SDK"),
+    "ollama": ("Ollama SDK", "AI_PROVIDER_SDK"),
+    "vllm": ("vLLM", "ML_FRAMEWORK"),
+    "sentence-transformers": ("Sentence Transformers", "ML_FRAMEWORK"),
+    "spacy": ("spaCy NLP", "ML_FRAMEWORK"),
+    "mxnet": ("Apache MXNet", "ML_FRAMEWORK"),
+    "facenet-pytorch": ("FaceNet PyTorch", "ML_FRAMEWORK"),
+    "qdrant-client": ("Qdrant Vector Store", "AI_VECTOR_STORE"),
+    "weaviate-client": ("Weaviate Vector Store", "AI_VECTOR_STORE"),
+    "pymilvus": ("Milvus Vector Store", "AI_VECTOR_STORE"),
+    "pgvector": ("pgvector Vector Store", "AI_VECTOR_STORE"),
+    "chromadb": ("ChromaDB Vector Store", "AI_VECTOR_STORE"),
+    "faiss-cpu": ("FAISS Vector Store", "AI_VECTOR_STORE"),
+    "faiss-gpu": ("FAISS Vector Store", "AI_VECTOR_STORE"),
+    "pinecone": ("Pinecone Vector Store", "AI_VECTOR_STORE"),
 }
 
 AI_DEPENDENCY_CATEGORIES = frozenset({
     "AI_PROVIDER_SDK",
     "AI_ORCHESTRATION",
     "ML_FRAMEWORK",
+    "AI_VECTOR_STORE",
 })
 
 # Static source-level AI signal detectors catch AI usage that manifests alone miss
@@ -345,24 +420,48 @@ AI_SOURCE_SIGNAL_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ("LangChain OpenAI Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langchain_openai\b")),
     ("LangChain Anthropic Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langchain_anthropic\b")),
     ("LangChain Google GenAI Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langchain_google_genai\b")),
-    ("OpenAI SDK Import", "AI_PROVIDER_SDK", re.compile(r"\b(?:from\s+openai\s+import|import\s+openai\b|require\(['\"]openai['\"]\))")),
-    ("Anthropic SDK Import", "AI_PROVIDER_SDK", re.compile(r"\b(?:from\s+anthropic\s+import|import\s+anthropic\b|require\(['\"]@anthropic-ai/sdk['\"]\))")),
+    ("LangChain Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langchain(?:_core|_community)?\b")),
+    ("LangGraph Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langgraph\b")),
+    ("LlamaIndex Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+llama_index\b")),
+    ("Tiktoken Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+tiktoken\b")),
+    ("LiteLLM Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+litellm\b")),
+    ("Dify Plugin AI Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+dify_plugin\b")),
+    ("MCP Protocol Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+mcp\b")),
+    ("OpenAI SDK Import", "AI_PROVIDER_SDK", re.compile(r"\b(?:from\s+openai\s+import|import\s+openai\b|require\(['\"]openai['\"]\)|from\s+['\"]openai['\"])")),
+    ("Anthropic SDK Import", "AI_PROVIDER_SDK", re.compile(r"\b(?:from\s+anthropic\s+import|import\s+anthropic\b|require\(['\"]@anthropic-ai/sdk['\"]\)|from\s+['\"]@anthropic-ai/sdk['\"])")),
+    ("Cohere/Mistral/Groq SDK Import", "AI_PROVIDER_SDK", re.compile(r"\b(?:from|import)\s+(?:cohere|mistralai|groq|ollama)\b")),
     ("AWS Bedrock Runtime", "AI_PROVIDER_SDK", re.compile(r"\bbedrock-runtime\b")),
     ("Google Vertex AI", "AI_PROVIDER_SDK", re.compile(r"\b(?:vertexai|@google-cloud/vertexai)\b")),
+    ("Vector Store Import", "AI_VECTOR_STORE", re.compile(r"\b(?:from|import)\s+(?:qdrant_client|weaviate|pymilvus|pgvector|chromadb|faiss|pinecone)\b")),
     ("ONNX Runtime Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+onnxruntime\b")),
     ("InsightFace Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+insightface\b")),
+    ("OpenNSFW2 Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+opennsfw2\b")),
     ("dlib Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+dlib\b")),
     ("face_recognition Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+face_recognition\b")),
     ("DeepFace Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+deepface\b")),
     ("scikit-learn Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+sklearn\b")),
     ("PyTorch Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:torch|torchaudio|torchvision)\b")),
     ("TensorFlow/Keras Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:tensorflow|keras)\b")),
-    ("Transformers Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+transformers\b")),
+    ("MXNet Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+mxnet\b")),
+    ("Transformers Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:transformers|sentence_transformers)\b")),
     ("Whisper Audio AI Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:whisper|faster_whisper)\b")),
     ("MediaPipe Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+mediapipe\b")),
     ("XGBoost/LightGBM Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:xgboost|lightgbm)\b")),
     ("ML Model Deserialization", "ML_FRAMEWORK", re.compile(r"\b(?:pickle|joblib)\.load\s*\(")),
 )
+
+# Lightweight import extractors for 1-hop local AI caller propagation (zero extra disk reads).
+_PY_FROM_IMPORT_RE = re.compile(r"^\s*from\s+(\.{0,3}[a-zA-Z0-9_\.]*)\s+import\s+(.+)$")
+_PY_IMPORT_RE = re.compile(r"^\s*import\s+([a-zA-Z0-9_\.]+)")
+_JS_IMPORT_RE = re.compile(r"""(?:from\s+|require\s*\(\s*)['"](\.\.?/[^'"]+)['"]""")
+# Generic module stems that are too ambiguous to use as standalone 1-hop AI caller anchors.
+_GENERIC_MODULE_STEMS = frozenset({
+    "__init__", "index", "utils", "util", "types", "typing", "config", "configs",
+    "constants", "const", "helpers", "helper", "common", "base", "main", "app",
+    "errors", "exceptions", "schemas", "schema", "client", "service", "api",
+    "run", "cli", "setup", "settings", "version", "globals", "state", "logger",
+    "logging", "context", "metadata", "enums", "entities", "fields",
+})
 
 AI_ENV_KEY_PATTERN = re.compile(
     r"\b(OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|XAI_API_KEY|OLLAMA_HOST|HUGGINGFACE_TOKEN)\b"
@@ -611,6 +710,9 @@ class RepositoryScanner:
         self.candidate_facts: list[dict[str, Any]] = []
         self.known_gaps: list[dict[str, Any]] = []
         self.scanned_file_count = 0
+        # Lightweight per-file local import index populated during single-pass source scanning
+        # so 1-hop AI caller propagation incurs zero additional filesystem reads.
+        self._local_imports: dict[str, list[tuple[int, str, str]]] = {}
 
     def scan(self) -> dict[str, Any]:
         """Business purpose:
@@ -694,6 +796,9 @@ class RepositoryScanner:
 
                 if self.max_scanned_files is not None and self.scanned_file_count >= self.max_scanned_files:
                     break
+
+            # Propagate 1-hop local AI callers from directly detected AI core modules.
+            self._propagate_local_ai_callers()
 
         languages_list = [
             {
@@ -1007,6 +1112,9 @@ class RepositoryScanner:
                                 "excerptSha256": _excerpt_sha256(redacted),
                             },
                         })
+                # Capture local Python/JS/TS imports in-memory for 1-hop AI caller propagation.
+                if suffix in {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"} and not _is_non_production_path(rel_path):
+                    self._capture_local_import_line(rel_path, suffix, line_no, line)
             if is_env_config and "AI_ENV_KEY" not in seen_signals:
                 env_match = AI_ENV_KEY_PATTERN.search(line)
                 if env_match:
@@ -1031,6 +1139,191 @@ class RepositoryScanner:
                             "excerptSha256": _excerpt_sha256(redacted),
                         },
                     })
+
+    def _capture_local_import_line(
+        self,
+        rel_path: str,
+        suffix: str,
+        line_no: int,
+        line: str,
+    ) -> None:
+        """Business purpose: Record local Python or JS/TS import targets from one source line for 1-hop AI caller propagation.
+
+        Business rules:
+        - Captures only lightweight syntactic import statements without executing or AST-parsing untrusted code.
+        - Resolves relative JS/TS paths against the importing file's POSIX directory.
+
+        Execution flow:
+        1. Match Python `from ... import ...` / `import ...` or JS/TS relative `from` / `require(...)`.
+        2. Normalize matched module tokens and append `(line_no, line, target)` to `self._local_imports[rel_path]`.
+
+        Failure cases:
+        - Non-import lines are ignored with zero overhead.
+
+        Side effects:
+        - Mutates `self._local_imports` in memory only.
+        """
+        if suffix == ".py":
+            m_from = _PY_FROM_IMPORT_RE.match(line)
+            if m_from:
+                mod = m_from.group(1).strip()
+                imported = m_from.group(2).split("#", 1)[0].strip()
+                targets: list[str] = []
+                if mod and mod.lstrip("."):
+                    targets.append(mod.lstrip("."))
+                # Also capture `from pkg import inference_manager` where inference_manager is a submodule file.
+                for part in imported.strip("()").split(","):
+                    sym = part.strip().split(" as ", 1)[0].strip()
+                    if sym and sym != "*" and sym.isidentifier():
+                        if mod and mod.lstrip("."):
+                            targets.append(f"{mod.lstrip('.')}.{sym}")
+                        else:
+                            targets.append(sym)
+                if targets:
+                    bucket = self._local_imports.setdefault(rel_path, [])
+                    for target in targets:
+                        bucket.append((line_no, line, target))
+                return
+            m_imp = _PY_IMPORT_RE.match(line)
+            if m_imp:
+                mod = m_imp.group(1).strip()
+                if mod:
+                    self._local_imports.setdefault(rel_path, []).append((line_no, line, mod))
+                return
+        else:
+            for rel_target in _JS_IMPORT_RE.findall(line):
+                parent = Path(rel_path).parent
+                resolved = os.path.normpath((parent / rel_target).as_posix()).replace("\\", "/")
+                if resolved.startswith("./"):
+                    resolved = resolved[2:]
+                self._local_imports.setdefault(rel_path, []).append((line_no, line, resolved))
+
+    def _propagate_local_ai_callers(self) -> None:
+        """Business purpose: Identify production source files that directly import locally detected AI core modules (1-hop propagation).
+
+        Business rules:
+        - Runs strictly 1 hop from production files with direct AI signals (SDK, orchestration, ML framework, REST endpoint, vector store).
+        - Excludes generic module stems (e.g. utils, types, config, index) from standalone stem matching to preserve high precision.
+        - Never promotes non-production test/benchmark/example files.
+
+        Execution flow:
+        1. Collect all production paths that already have direct AI framework signals and build dotted/path anchor keys.
+        2. Scan `self._local_imports` for production files without direct AI signals that import any anchor key.
+        3. Append one `AI_INDIRECT_CALLER` framework entry and candidate fact per matched caller file.
+
+        Failure cases:
+        - Repositories with zero direct AI files or zero matching imports are safe no-ops.
+
+        Side effects:
+        - Appends `AI_INDIRECT_CALLER` observations to `self.frameworks` and `self.candidate_facts`.
+        """
+        # Why: Modular repos centralize SDK/runtime imports in 1-2 wrapper files (e.g. inference_manager.py, aiService.js,
+        # model_runtime/*); 1-hop local import propagation recovers their direct AI callers without extra file I/O.
+        # How: Index direct AI production paths by normalized POSIX path and dotted module path, then match caller imports.
+        # Invariant: Strictly 1 hop, excludes generic stems, and skips non-production paths so precision stays high.
+        direct_ai_categories = {
+            "AI_PROVIDER_SDK",
+            "AI_ORCHESTRATION",
+            "ML_FRAMEWORK",
+            "AI_REST_ENDPOINT",
+            "AI_VECTOR_STORE",
+        }
+        direct_ai_paths = {
+            fw["path"]
+            for fw in self.frameworks
+            if fw.get("category") in direct_ai_categories
+            and fw.get("path")
+            and not _is_non_production_path(fw["path"])
+        }
+        if not direct_ai_paths:
+            return
+
+        # Build lookup maps: exact POSIX no-ext path, dotted module suffixes (2+ segments), and unique non-generic stems.
+        anchor_posix: dict[str, str] = {}
+        anchor_dotted: dict[str, str] = {}
+        stem_to_paths: dict[str, set[str]] = {}
+
+        for p in direct_ai_paths:
+            p_obj = Path(p)
+            if p_obj.suffix.lower() not in {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}:
+                continue
+            # Never anchor 1-hop caller propagation on shared type/barrel/utility modules (e.g. types.py, __init__.py)
+            # because non-AI UI and routing modules routinely import shared type definitions from them.
+            if p_obj.stem.lower() in _GENERIC_MODULE_STEMS:
+                continue
+            no_ext = p_obj.with_suffix("").as_posix()
+            anchor_posix[no_ext] = p
+            parts = [seg for seg in Path(no_ext).parts if seg]
+            if not parts:
+                continue
+            # Register full dotted path and suffixes of length >= 2 (e.g. facefusion.inference_manager, core.rag.splitter)
+            for start in range(len(parts)):
+                suffix_parts = parts[start:]
+                if len(suffix_parts) >= 2:
+                    anchor_dotted[".".join(suffix_parts)] = p
+            stem = parts[-1]
+            if len(stem) >= 4:
+                stem_to_paths.setdefault(stem, set()).add(p)
+
+        # Only keep unambiguous stems (mapping to a single AI file) to prevent false positives.
+        unique_stems = {
+            stem: next(iter(paths))
+            for stem, paths in stem_to_paths.items()
+            if len(paths) == 1
+        }
+
+        for caller_path, imports in sorted(self._local_imports.items()):
+            if caller_path in direct_ai_paths or _is_non_production_path(caller_path):
+                continue
+            matched: tuple[int, str, str] | None = None
+            for line_no, raw_line, target in imports:
+                target_clean = target.strip().rstrip("/")
+                if not target_clean:
+                    continue
+                target_no_ext = re.sub(r"\.(?:py|js|jsx|ts|tsx|mjs|cjs)$", "", target_clean)
+                if target_no_ext in anchor_posix:
+                    matched = (line_no, raw_line, anchor_posix[target_no_ext])
+                    break
+                if target_clean in anchor_dotted:
+                    matched = (line_no, raw_line, anchor_dotted[target_clean])
+                    break
+                # Check dotted suffix match (e.g. `core.model_runtime.foo` matching `api/core/model_runtime/foo.py`)
+                t_parts = target_clean.split(".")
+                if len(t_parts) >= 2:
+                    found_suffix = None
+                    for i in range(len(t_parts) - 1):
+                        cand = ".".join(t_parts[i:])
+                        if cand in anchor_dotted:
+                            found_suffix = anchor_dotted[cand]
+                            break
+                    if found_suffix:
+                        matched = (line_no, raw_line, found_suffix)
+                        break
+                elif target_clean in unique_stems:
+                    matched = (line_no, raw_line, unique_stems[target_clean])
+                    break
+
+            if matched is not None:
+                line_no, raw_line, target_ai_path = matched
+                redacted = _redact_secret_text(raw_line)[:200]
+                self.frameworks.append({
+                    "name": f"Local AI Caller ({Path(target_ai_path).name})",
+                    "category": "AI_INDIRECT_CALLER",
+                    "path": caller_path,
+                    "line": line_no,
+                    "evidenceExcerpt": redacted,
+                })
+                self.candidate_facts.append({
+                    "statement": f"Source code imports local AI module {target_ai_path} (AI_INDIRECT_CALLER) at {caller_path}:{line_no}.",
+                    "kind": "FACT",
+                    "authority": "EVIDENCE_CITED",
+                    "evidence": {
+                        "path": caller_path,
+                        "startLine": line_no,
+                        "endLine": line_no,
+                        "excerptSha256": _excerpt_sha256(redacted),
+                    },
+                })
 
     def _record_technical_signal_fact(
         self, full_path: Path, rel_path: str, statement: str
@@ -1423,6 +1716,11 @@ class RepositoryScanner:
                 optional_group = re.match(r"^[a-zA-Z0-9_-]+\s*=\s*\[", stripped)
                 if optional_group:
                     active_array_kind = "OPTIONAL"
+            elif current_section == "dependency-groups":
+                dep_group = re.match(r"^([a-zA-Z0-9_-]+)\s*=\s*\[", stripped)
+                if dep_group:
+                    group_name = dep_group.group(1).lower()
+                    active_array_kind = "DEVELOPMENT" if group_name in {"dev", "test", "lint"} else "OPTIONAL"
 
             if active_array_kind is None:
                 continue
@@ -1442,7 +1740,12 @@ class RepositoryScanner:
                     evidence_excerpt=stripped,
                 )
 
-            if "]" in stripped:
+            # Why: Extras like "pydantic[email]" contain ']' inside quotes; checking `"]" in stripped`
+            # previously aborted the dependency array prematurely and missed AI dependencies listed below.
+            # How: Strip quoted strings before testing for the closing array bracket ']'.
+            # Invariant: Preserves single-line arrays (`dependencies = ["openai"]`) and multi-line arrays with extras.
+            unquoted = re.sub(r"['\"][^'\"]*['\"]", "", stripped)
+            if "]" in unquoted:
                 active_array_kind = None
 
         self.manifests.append({
@@ -1735,16 +2038,84 @@ class RepositoryScanner:
         return 1
 
 
+def _rank_tier1_diverse(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Business purpose: Rank Tier-1 AI source files so Top-K positions prioritize direct production AI modules with directory diversity.
+
+    Business rules:
+    - Direct production AI source code ranks above notebooks (.ipynb) and indirect-only callers.
+    - Round-robin interleaving across module prefixes prevents one large subdirectory from monopolizing Top-5/Top-10.
+    - Deterministic tie-breaking by descending signalCount, shallower path depth, and lexicographical path.
+
+    Execution flow:
+    1. Partition entries into priority buckets (0: direct source code, 1: indirect callers / notebooks).
+    2. Within each bucket, group by module key (first two path segments) and sort each group by signal density.
+    3. Interleave one top item per module in deterministic round-robin order until all entries are emitted.
+
+    Failure cases:
+    - Empty input returns an empty list cleanly.
+
+    Side effects:
+    - Pure in-memory sorting and interleaving.
+    """
+    if not entries:
+        return []
+
+    # Inline priority classification (0: direct production code, 1: indirect caller, 2: notebook)
+    # and 2-segment module key so round-robin interleaving spreads Top-K across subsystems.
+    buckets: dict[int, list[dict[str, Any]]] = {0: [], 1: [], 2: []}
+    for entry in entries:
+        path = str(entry.get("path") or "")
+        cats = set(entry.get("categories") or [])
+        bucket_id = 2 if path.lower().endswith(".ipynb") else (1 if cats == {"AI_INDIRECT_CALLER"} else 0)
+        buckets[bucket_id].append(entry)
+
+    result: list[dict[str, Any]] = []
+    for bucket_id in (0, 1, 2):
+        bucket_items = buckets[bucket_id]
+        if not bucket_items:
+            continue
+        by_mod: dict[str, list[dict[str, Any]]] = {}
+        for item in bucket_items:
+            parts = Path(item["path"]).parts
+            mod_key = "." if len(parts) <= 1 else (parts[0] if len(parts) == 2 else f"{parts[0]}/{parts[1]}")
+            by_mod.setdefault(mod_key, []).append(item)
+        for mod_items in by_mod.values():
+            mod_items.sort(
+                key=lambda x: (-x["signalCount"], len(Path(x["path"]).parts), x["path"])
+            )
+        # Order module queues by their strongest file first so core modules surface immediately at Top-K.
+        ordered_mods = sorted(
+            by_mod.keys(),
+            key=lambda m: (
+                -by_mod[m][0]["signalCount"],
+                len(Path(by_mod[m][0]["path"]).parts),
+                by_mod[m][0]["path"],
+            ),
+        )
+        idx = 0
+        while True:
+            added = False
+            for m in ordered_mods:
+                if idx < len(by_mod[m]):
+                    result.append(by_mod[m][idx])
+                    added = True
+            if not added:
+                break
+            idx += 1
+    return result
+
+
 def build_ai_inventory(profile: Mapping[str, Any]) -> dict[str, Any]:
     """Business purpose: Build a prioritized, checkpointable Stage-1 AI inventory from a repository profile.
 
     Business rules:
-    - Tier 1 contains core AI source code and prompt/agent config files, ranked by signal density.
-    - Tier 2 contains manifests, local ML model weights, and AI environment configurations.
+    - Tier 1 contains core production AI source code and prompt/agent config files, ranked with module diversity.
+    - Tier 2 contains production manifests, local ML model weights, and AI environment configurations.
+    - Non-production paths (tests, benchmarks, experiments, examples, docs) are separated into `nonProductionAiFiles` so they never pollute Tier-1/Tier-2 precision or Top-K ranking.
     - Non-AI frameworks (e.g. React) are excluded from the AI inventory.
     Execution flow:
-    1. Group AI framework signals by file path and classify each file into Tier 1 or Tier 2.
-    2. Sort each tier by descending signal count then path for deterministic output.
+    1. Group AI framework signals by file path and classify each file into Tier 1, Tier 2, or Non-production.
+    2. Rank Tier 1 with `_rank_tier1_diverse` and sort Tier 2 / Non-production deterministically.
     3. Return a compact checkpoint dict ready for Stage-2 legal rule matching.
     Failure cases:
     - Profiles with no AI signals return empty tier lists with zero counts.
@@ -1756,6 +2127,8 @@ def build_ai_inventory(profile: Mapping[str, Any]) -> dict[str, Any]:
         "AI_ORCHESTRATION",
         "ML_FRAMEWORK",
         "AI_REST_ENDPOINT",
+        "AI_VECTOR_STORE",
+        "AI_INDIRECT_CALLER",
         "LOCAL_MODEL_WEIGHT",
         "AI_ENV_CONFIG",
         "AI_AGENT_CONFIG",
@@ -1770,6 +2143,7 @@ def build_ai_inventory(profile: Mapping[str, Any]) -> dict[str, Any]:
 
     tier1: list[dict[str, Any]] = []
     tier2: list[dict[str, Any]] = []
+    non_prod: list[dict[str, Any]] = []
     for path, signals in by_path.items():
         entry = {
             "path": path,
@@ -1777,6 +2151,9 @@ def build_ai_inventory(profile: Mapping[str, Any]) -> dict[str, Any]:
             "categories": sorted({s["category"] for s in signals}),
             "signals": [{"name": s["name"], "category": s["category"], "line": s["line"]} for s in signals],
         }
+        if _is_non_production_path(path):
+            non_prod.append(entry)
+            continue
         fname = Path(path).name.lower()
         is_tier2 = fname in tier2_filenames or all(s["category"] in tier2_categories for s in signals)
         if is_tier2:
@@ -1784,8 +2161,9 @@ def build_ai_inventory(profile: Mapping[str, Any]) -> dict[str, Any]:
         else:
             tier1.append(entry)
 
-    tier1.sort(key=lambda item: (-item["signalCount"], item["path"]))
+    tier1 = _rank_tier1_diverse(tier1)
     tier2.sort(key=lambda item: (-item["signalCount"], item["path"]))
+    non_prod.sort(key=lambda item: (-item["signalCount"], item["path"]))
     gaps = profile.get("knownGaps", [])
     return {
         "repositoryId": profile.get("repositoryId"),
@@ -1795,9 +2173,11 @@ def build_ai_inventory(profile: Mapping[str, Any]) -> dict[str, Any]:
         "hitFileLimit": any(g.get("reason") == "FILE_COUNT_LIMIT_REACHED" for g in gaps),
         "tier1CoreAiFiles": tier1,
         "tier2ConfigAndWeights": tier2,
+        "nonProductionAiFiles": non_prod,
         "summary": {
             "tier1Count": len(tier1),
             "tier2Count": len(tier2),
+            "nonProductionCount": len(non_prod),
             "totalAiFiles": len(tier1) + len(tier2),
         },
     }

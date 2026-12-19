@@ -886,3 +886,50 @@ def test_prompt_files_i18n_exclusion_and_build_ai_inventory(tmp_path):
     assert profile["scannedFileCount"] == 3
 
 
+def test_pyproject_extras_brackets_do_not_truncate_ai_dependencies(tmp_path):
+    from tools.common.capabilities.platform.repository_scanner import build_ai_inventory
+
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "pyproject.toml").write_text(
+        '[project]\n'
+        'name = "demo-llm"\n'
+        'dependencies = [\n'
+        '    "pydantic[email]>=2.0",\n'
+        '    "tiktoken>=0.7.0",\n'
+        '    "qdrant-client>=1.9.0",\n'
+        ']\n',
+        encoding="utf-8",
+    )
+    profile = scan_repository_workspace(tmp_path, "repo-pyproject-extras", "d" * 40)
+    inv = build_ai_inventory(profile)
+    tier2_paths = [x["path"] for x in inv["tier2ConfigAndWeights"]]
+    assert "api/pyproject.toml" in tier2_paths
+    sig_names = {s["name"] for x in inv["tier2ConfigAndWeights"] for s in x["signals"]}
+    assert "Tiktoken Tokenizer" in sig_names
+    assert "Qdrant Vector Store" in sig_names
+
+
+def test_one_hop_local_ai_caller_propagation_and_non_production_separation(tmp_path):
+    from tools.common.capabilities.platform.repository_scanner import build_ai_inventory
+
+    (tmp_path / "core").mkdir()
+    (tmp_path / "core" / "inference_manager.py").write_text("import onnxruntime\n", encoding="utf-8")
+    (tmp_path / "core" / "face_analyser.py").write_text("from core import inference_manager\n", encoding="utf-8")
+    (tmp_path / "experiments").mkdir()
+    (tmp_path / "experiments" / "benchmark.py").write_text(
+        "import torch\nimport tensorflow\nimport onnxruntime\n", encoding="utf-8"
+    )
+
+    profile = scan_repository_workspace(tmp_path, "repo-1hop", "e" * 40)
+    inv = build_ai_inventory(profile)
+    t1_paths = [x["path"] for x in inv["tier1CoreAiFiles"]]
+    non_prod_paths = [x["path"] for x in inv["nonProductionAiFiles"]]
+
+    assert "core/inference_manager.py" in t1_paths
+    assert "core/face_analyser.py" in t1_paths
+    # Benchmark experiment must be separated out of Tier-1 production files.
+    assert "experiments/benchmark.py" not in t1_paths
+    assert "experiments/benchmark.py" in non_prod_paths
+
+
+
