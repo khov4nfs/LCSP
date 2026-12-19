@@ -801,3 +801,130 @@ def test_run_langsmith_evaluation_reruns_paused_cases_when_enabled(monkeypatch, 
     assert eval_calls[1]["max_concurrency"] == 1
     assert summary["rerunPausedCases"] == ["DIFY-01"]
 
+
+def test_project_tool_call_event_preserves_batch_source_ranges_document_citations_and_search_path() -> None:
+    import json
+    from evals.benchmark_runner import _project_tool_call_event
+
+    batch_event, red_batch = _project_tool_call_event(
+        "read_source_ranges_batch",
+        json.dumps(
+            {
+                "ranges": [
+                    {"path": "facefusion/core.py", "start_line": 1, "end_line": 20},
+                    {"path": "facefusion/ffmpeg.py", "start_line": 40, "end_line": 65},
+                ],
+                "secret_token": "should_strip",
+            }
+        ),
+    )
+    assert red_batch == 0
+    assert batch_event["argProjectionStatus"] == "ALLOWLISTED"
+    assert batch_event["args"]["ranges"] == [
+        {"path": "facefusion/core.py", "start_line": 1, "end_line": 20},
+        {"path": "facefusion/ffmpeg.py", "start_line": 40, "end_line": 65},
+    ]
+    assert "secret_token" not in batch_event["args"]
+
+    doc_event, red_doc = _project_tool_call_event(
+        "cite_repository_document",
+        json.dumps({"path": "docs/policy.pdf", "locator": {"kind": "PDF_PAGE", "page": 2}}),
+    )
+    assert red_doc == 0
+    assert doc_event["argProjectionStatus"] == "ALLOWLISTED"
+    assert doc_event["args"]["path"] == "docs/policy.pdf"
+    assert doc_event["args"]["locator"] == {"kind": "PDF_PAGE", "page": 2}
+
+    search_event, red_search = _project_tool_call_event(
+        "search_code_text",
+        json.dumps({"pattern": "content_analyser", "path": "/facefusion", "limit": 10}),
+    )
+    assert red_search == 0
+    assert search_event["argProjectionStatus"] == "ALLOWLISTED"
+    assert search_event["args"] == {"pattern": "content_analyser", "path": "/facefusion", "limit": 10}
+
+
+def test_extract_retrieved_artifacts_includes_batch_ranges_and_document_citations() -> None:
+    traces = [
+        {
+            "toolCalls": [
+                {
+                    "tool": "read_source_ranges_batch",
+                    "args": {
+                        "ranges": [
+                            {"path": "facefusion/core.py", "start_line": 1, "end_line": 10},
+                            {"path": "facefusion/ffmpeg.py", "start_line": 50, "end_line": 60},
+                        ]
+                    },
+                    "status": "ok",
+                },
+                {
+                    "tool": "cite_repository_document",
+                    "args": {"path": "docs/policy.pdf", "locator": {"kind": "PDF_PAGE", "page": 1}},
+                    "status": "ok",
+                },
+                {
+                    "tool": "search_code_text",
+                    "args": {"pattern": "missing", "path": "/facefusion/unused.py"},
+                    "status": "ok",
+                    "zero_matches": True,
+                },
+                {
+                    "tool": "search_code_text",
+                    "args": {"pattern": "run_ffmpeg", "path": "/facefusion/ffmpeg.py"},
+                    "status": "ok",
+                    "zero_matches": False,
+                },
+                {
+                    "tool": "search_code_text",
+                    "args": {"pattern": "logger", "path": "/facefusion"},
+                    "status": "ok",
+                    "zero_matches": False,
+                },
+            ],
+            "observedOutput": {"evidenceRecords": {}, "assessmentDecisions": [], "hitl": {"requests": []}},
+            "summaryRationales": [],
+        }
+    ]
+    artifacts = runner.extract_retrieved_artifacts(traces)
+    assert artifacts["retrieved_files"] == [
+        "facefusion/core.py",
+        "facefusion/ffmpeg.py",
+        "docs/policy.pdf",
+    ]
+    assert artifacts["cited_files"] == ["docs/policy.pdf"]
+
+
+def test_t35_dataset_rubric_alignment_and_refined_supporting_files() -> None:
+    import json
+
+    fixtures_dir = Path(__file__).resolve().parents[1] / "evals" / "fixtures" / "langsmith"
+    t35_path = fixtures_dir / "t35_facefusion_langsmith_dataset.json"
+    t35_raw = json.loads(t35_path.read_text(encoding="utf-8"))
+    by_id = {ex["inputs"]["case_id"]: ex for ex in t35_raw["examples"]}
+
+    assert len(by_id) == 12
+    t35_01_sup = set(by_id["T35-01"]["outputs"]["retrieval_context_checks"]["acceptable_supporting_files"])
+    assert "facefusion/processors/modules/face_swapper/core.py" in t35_01_sup
+    assert "facefusion/download.py" in t35_01_sup
+
+    t35_02_sup = set(by_id["T35-02"]["outputs"]["retrieval_context_checks"]["acceptable_supporting_files"])
+    assert "facefusion/hash_helper.py" in t35_02_sup
+    assert "facefusion/sanitizer.py" in t35_02_sup
+
+    for cid in ("T35-03", "T35-06"):
+        sup = set(by_id[cid]["outputs"]["retrieval_context_checks"]["acceptable_supporting_files"])
+        assert "facefusion/jobs/job_manager.py" in sup
+        assert "facefusion/jobs/job_runner.py" in sup
+
+    for cid in ("T35-04", "T35-12"):
+        sup = set(by_id[cid]["outputs"]["retrieval_context_checks"]["acceptable_supporting_files"])
+        assert "facefusion/workflows/to_video.py" in sup
+        assert "facefusion/ffprobe.py" in sup
+
+    for cid in ("T35-07", "T35-08"):
+        grp0 = set(by_id[cid]["outputs"]["retrieval_context_checks"]["expected_file_groups"][0])
+        assert {"LICENSE.md", "README.md", "facefusion.py", "facefusion/core.py", "facefusion/metadata.py"}.issubset(grp0)
+
+
+
