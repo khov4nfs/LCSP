@@ -65,24 +65,40 @@ export interface PreviousResultSummary {
 }
 
 /**
- * Business purpose: Summarise how many pinned rules are compliant, non-compliant, undetermined for lack of evidence, waiting on the customer or not yet requested, for the dark "Assessment scope" banner (Figma 78) and the selection footer.
+ * Business purpose: Summarise how many rules are compliant, non-compliant, undetermined for lack of evidence, waiting on the customer or without a result yet, for the dark "Assessment scope" banner and overview surfaces.
  * Business rules:
- * - Counts come only from the rules supplied, which are the complete pinned catalog; rules are never double counted.
- * - Aggregate views may include other accepted decisions in the ready total, without assigning a compliance verdict.
+ * - When `selectedOnly` is enabled, unselected catalog rules (`NOT_SELECTED`) that have no decision or compliance verdict are excluded so bucket counts sum strictly to the rules selected for evaluation.
+ * - Counts come only from the supplied rules without double counting.
+ * - Aggregate views may include other accepted decisions (such as non-applicable findings) in the ready total via `includeOtherResults`, without assigning a compliance verdict.
  * Execution flow:
- * 1. Classify each rule with its previous result.
- * 2. Count each class and the rules that carry a verdict.
+ * 1. Narrow the input to selected/evaluated rules when `selectedOnly` is enabled.
+ * 2. Classify each rule with `previousResultOf` and increment its bucket and `withResult`.
  * Failure cases:
- * - An empty rule list yields all zeros; the banner then renders `0 / 0` without dividing.
+ * - An empty (or wholly unselected when `selectedOnly` is true) rule list yields all zeros without dividing.
  * Side effects:
  * - Read-only: counts the supplied rules and neither persists nor mutates anything.
  */
 export function summarizePreviousResults(
   rules: readonly PreviousResultInput[],
-  { includeOtherResults = false } = {},
+  {
+    includeOtherResults = false,
+    selectedOnly = false,
+  }: { includeOtherResults?: boolean; selectedOnly?: boolean } = {},
 ): PreviousResultSummary {
+  // Why: The workspace banner must reconcile outcome cells with only the rules chosen for assessment rather than inflating "not requested" with unselected catalog entries.
+  // How: When selectedOnly is set, keep rules that left NOT_SELECTED or already carry a durable decision/verdict.
+  // Invariant: Unselected rules without recorded decisions are omitted while legacy callers without selectedOnly keep counting the full list.
+  const scopedRules = selectedOnly
+    ? rules.filter(
+        (rule) =>
+          rule.progress !== RULE_AUDIT_PROGRESS_STATES.NOT_SELECTED ||
+          Boolean(rule.decisionId) ||
+          (rule.previousCompliance !== null &&
+            rule.previousCompliance !== undefined),
+      )
+    : rules;
   const summary: PreviousResultSummary = {
-    total: rules.length,
+    total: scopedRules.length,
     withResult: 0,
     compliant: 0,
     nonCompliant: 0,
@@ -90,7 +106,7 @@ export function summarizePreviousResults(
     needsInformation: 0,
     notRequested: 0,
   };
-  for (const rule of rules) {
+  for (const rule of scopedRules) {
     const kind = previousResultOf(rule);
     if (kind === PREVIOUS_RESULT_KINDS.COMPLIANT) {
       summary.compliant += 1;
