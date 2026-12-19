@@ -2727,6 +2727,9 @@ model AssessmentReassessment {
   planDigest             String
   legalEvaluationDate    DateTime                           @db.Date
   historicalLegalBasis   Boolean
+  /// True when the customer chose to run the affected rules later: confirm only carries results over
+  /// and the audit is submitted by an explicit "run affected rules" action.
+  deferAudit             Boolean                            @default(false)
   idempotencyKey         String
   status                 ReassessmentStatus                 @default(PREPARING)
   failureCode            String?

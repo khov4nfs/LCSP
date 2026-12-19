@@ -272,12 +272,25 @@ export const enAssessment: AssessmentMessages = {
       contextBody:
         "{count} earlier answers will be offered as suggestions in the new assessment. You still confirm each one there.",
       expires: "This preview is valid until {time}.",
+      runTimingHeading: "When to run affected rules",
+      runTimingDeferredLabel: "Carry over valid results now, run affected rules later (Default)",
+      runTimingDeferredBody:
+        "Unchanged rules keep their previous results. Affected rules stay pending until you click to run them.",
+      runTimingImmediateLabel: "Run affected rules immediately",
+      runTimingImmediateBody:
+        "Creates the new version and immediately starts evaluating all affected rules.",
     },
     origin: {
       heading: "Created from an earlier assessment",
       description: "{trigger}. Assessed as of {date}.",
       commitChange: "{repository}: {previous} to {target}",
       openOriginal: "Open the original report",
+      deferredTitle: "Pending affected rules",
+      deferredBody:
+        "Valid results from the previous version have been carried over. Run the affected rules whenever you are ready.",
+      runAffected: "Run affected rules",
+      runningAffected: "Starting affected rules...",
+      runAffectedError: "Could not start the affected rules. Please try again.",
       historyHeading: "Reassessments made from this assessment",
       historyItem: "{trigger}, {date}",
       historyOpen: "Open",

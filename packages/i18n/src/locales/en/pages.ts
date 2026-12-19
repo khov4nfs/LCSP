@@ -1731,6 +1731,8 @@ export const enPages = {
     assessments: "Assessments",
     new: "New",
     recents: "Recents",
+    versionLabel: "Version {version}",
+    versionsToggle: "Show or hide versions",
     connectors: "Connectors",
     accountMenu: "Account menu",
     accountLabel: "Account",

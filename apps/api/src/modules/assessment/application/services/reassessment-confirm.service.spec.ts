@@ -139,12 +139,15 @@ function harness(
     auditAlreadyCommitted?: boolean;
     storedChangeSet?: unknown;
     storedAnalysis?: unknown;
+    deferAudit?: boolean;
   } = {},
 ) {
   const order: string[] = [];
+  let createdDeferAudit = options.deferAudit ?? false;
   const lineageRow = {
     id: "lineage-1",
     status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
+    deferAudit: createdDeferAudit,
     failureCode: null,
     targetAssessmentId: "target-1",
     baseRuleSetVersionId: RS_OLD,
@@ -213,8 +216,20 @@ function harness(
       createMany: jest.fn(record("createContextCandidates")),
     },
     assessmentReassessment: {
-      create: jest.fn(record("createLineage")),
+      findFirst: jest.fn(() => Promise.resolve(null)),
+      findMany: jest.fn(() => Promise.resolve([])),
+      create: jest.fn((arg: { data?: { deferAudit?: boolean } }) => {
+        createdDeferAudit = arg?.data?.deferAudit ?? false;
+        txCalls.push(["createLineage", arg]);
+        return Promise.resolve(undefined);
+      }),
       update: jest.fn(record("lineageReady")),
+    },
+    assessmentRule: {
+      findMany: jest.fn(() => Promise.resolve([])),
+    },
+    assessmentDecisionCoverage: {
+      findMany: jest.fn<() => Promise<unknown[]>>(() => Promise.resolve([])),
     },
     assessmentCase: {
       findUniqueOrThrow: jest.fn(() =>
@@ -245,9 +260,18 @@ function harness(
     },
     assessmentReassessment: {
       findUnique: jest.fn(() => Promise.resolve(options.existing ?? null)),
+      findFirst: jest.fn((arg: { where: { targetAssessmentId?: string } }) =>
+        Promise.resolve({
+          ...lineageRow,
+          deferAudit: createdDeferAudit,
+          targetAssessmentId:
+            arg.where.targetAssessmentId ?? lineageRow.targetAssessmentId,
+        }),
+      ),
       findUniqueOrThrow: jest.fn((arg: { where: { id: string } }) =>
         Promise.resolve({
           ...lineageRow,
+          deferAudit: createdDeferAudit,
           id: arg.where.id,
           status: options.existing?.status ?? lineageRow.status,
           failureCode: options.existing?.failureCode ?? null,
@@ -286,11 +310,18 @@ function harness(
     assessmentCase: {
       findUniqueOrThrow: jest.fn(() =>
         Promise.resolve({
+          auditRequestRevision: 0,
           repositorySnapshotId: "snap-target",
           repositoryCommit: NEW_SHA,
           repositorySetDigest: `sha256:${"e".repeat(64)}`,
         }),
       ),
+    },
+    assessmentDecisionCoverage: {
+      findMany: jest.fn<() => Promise<unknown[]>>(() => Promise.resolve([])),
+    },
+    assessmentRule: {
+      findMany: jest.fn(() => Promise.resolve([])),
     },
   };
   const assessments = {
@@ -345,7 +376,8 @@ function harness(
     ),
   };
   const reuse = {
-    seed: jest.fn(async () => {
+    seed: jest.fn(async (..._args: unknown[]) => {
+      void _args;
       order.push("seed");
       await options.seed?.();
     }),
@@ -743,6 +775,12 @@ describe("ReassessmentConfirmService creation", () => {
       targetAssessmentId: "target-1",
       failureCode: null,
     });
+    expect(h.assessments.saveInTx).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Checkout audit - v2",
+      }),
+      h.tx,
+    );
     expect(h.order).toEqual([
       "saveAssessment",
       "initialize",
@@ -1042,6 +1080,7 @@ describe("ReassessmentConfirmService audit start", () => {
         Promise.resolve({
           id: arg.where.id,
           status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
+          deferAudit: false,
           failureCode: null,
           targetAssessmentId: "target-1",
           baseRuleSetVersionId: RS_OLD,
@@ -1086,6 +1125,79 @@ describe("ReassessmentConfirmService audit start", () => {
         failureCode: ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
       },
     });
+  });
+});
+
+describe("ReassessmentConfirmService deferred audit", () => {
+  it("[RED][ASM-DEFER-01] carries over valid decisions without submitting the audit or requiring wallet balance", async () => {
+    const planPayload = {
+      ...payload,
+      legalImpact,
+      executionMode: "INCREMENTAL",
+    };
+    const h = harness({
+      planPayload,
+      planDigest: digestOf(planPayload),
+      wallet: { availableCredits: 0n },
+    });
+
+    const outcome = await confirm(
+      h.service,
+      request({
+        planDigest: digestOf(planPayload),
+        runTiming: "DEFERRED",
+      }),
+    );
+
+    expect(outcome).toEqual({
+      reassessmentId: expect.any(String),
+      targetAssessmentId: "target-1",
+      status: REASSESSMENT_STATUSES.READY_FOR_AUDIT,
+      failureCode: null,
+    });
+    expect(h.reuse.seed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ownerId: OWNER,
+        enforceCodeReuse: true,
+      }),
+    );
+    expect(h.audits.submit).not.toHaveBeenCalled();
+  });
+
+  it("runDeferredAudit submits only unresolved affected rules and skips already-reused ones", async () => {
+    const twoRulesPayload = {
+      ...payload,
+      selectedRules: [
+        { assessmentRuleId: "R-REUSED", assessmentRuleVersion: "1" },
+        { assessmentRuleId: "R-AFFECTED", assessmentRuleVersion: "1" },
+      ],
+    };
+    const h = harness({
+      planPayload: twoRulesPayload,
+      planDigest: digestOf(twoRulesPayload),
+      deferAudit: true,
+    });
+    h.prisma.assessmentDecisionCoverage.findMany.mockResolvedValue([
+      { assessmentRuleId: "R-REUSED" },
+    ]);
+
+    const outcome = await h.service.runDeferredAudit({
+      targetAssessmentId: "target-1",
+      ownerId: OWNER,
+      correlationId: "cid",
+    });
+
+    expect(outcome.status).toBe(REASSESSMENT_STATUSES.AUDIT_SUBMITTED);
+    expect(h.audits.submit).toHaveBeenCalledWith(
+      "target-1",
+      OWNER,
+      "cid",
+      expect.objectContaining({
+        scopeMode: RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
+        rules: [{ assessmentRuleId: "R-AFFECTED", assessmentRuleVersion: "1" }],
+      }),
+      expect.any(Object),
+    );
   });
 });
 

@@ -10,6 +10,7 @@ import {
 } from "@lcsp/contracts/compliance-monitoring";
 import {
   REASSESSMENT_ERROR_CODES,
+  REASSESSMENT_RUN_TIMINGS,
   REASSESSMENT_STATUSES,
   type ReassessmentPreviewResponse,
 } from "@lcsp/contracts/assessment-domain";
@@ -358,6 +359,8 @@ export class ChangeEventExecutorService {
           planId: preview.planId,
           planDigest: preview.planDigest,
           idempotencyKey: attempt.idempotencyKey,
+          // Automated/monitored reassessments always run immediately rather than waiting for manual trigger.
+          runTiming: REASSESSMENT_RUN_TIMINGS.IMMEDIATE,
           acknowledgedUnmappedRuleIds: [
             ...(actor.acknowledgedUnmappedRuleIds ?? []),
           ],

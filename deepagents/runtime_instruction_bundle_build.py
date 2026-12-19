@@ -105,5 +105,10 @@ def compile_candidate(source_root: Path, inventory_path: Path, output_path: Path
         "entries": entries,
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    # Write LF explicitly so compiled manifests are byte-identical on Windows and Linux.
+    output_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
     return payload

@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  REASSESSMENT_RUN_TIMINGS,
   REASSESSMENT_STATUSES,
   type ReassessmentOutcomeDto,
   type ReassessmentPreviewResponse,
+  type ReassessmentRunTiming,
 } from "@lcsp/contracts/assessment-domain";
 import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
@@ -151,7 +153,10 @@ export function ReassessmentWorkspace({
   }
 
   /** Create the reassessment from the reviewed plan and open it, or explain why it could not start. */
-  async function handleConfirm(acknowledged: boolean) {
+  async function handleConfirm(
+    acknowledged: boolean,
+    runTiming: ReassessmentRunTiming = REASSESSMENT_RUN_TIMINGS.DEFERRED,
+  ) {
     if (!plan || !confirmationKey) return;
     try {
       const outcome = await confirmMutation.mutateAsync(
@@ -160,6 +165,7 @@ export function ReassessmentWorkspace({
           planDigest: plan.planDigest,
           idempotencyKey: confirmationKey,
           acknowledged,
+          runTiming,
           plan: plan.plan,
         }),
       );

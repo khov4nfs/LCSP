@@ -94,6 +94,12 @@ interface SeedInput {
   reassessmentId: string;
   ownerId: string;
   correlationId: string;
+  /**
+   * Why: Deferred reassessments carry over every valid/rebindable decision instead of running
+   * all rules immediately; when true, SHADOW code-reuse plans are upgraded to ENFORCED for
+   * seeding (OFF remains disabled).
+   */
+  enforceCodeReuse?: boolean;
 }
 /** One rule a SHADOW dry run says incremental code reuse would have carried. */
 export interface ShadowDryRunEntry {
@@ -241,6 +247,7 @@ export class ReassessmentDecisionReuseService {
       lineage.targetAssessmentId,
       input.ownerId,
       input.correlationId,
+      input.enforceCodeReuse,
     );
     const eligible = await eligibleEntries(this.prisma, {
       baseAssessmentId: lineage.baseAssessmentId,
@@ -329,6 +336,7 @@ export class ReassessmentDecisionReuseService {
       lineage.targetAssessmentId,
       input.ownerId,
       input.correlationId,
+      input.enforceCodeReuse,
     );
     for (const entry of impact.rulePlan) {
       if (
@@ -421,8 +429,15 @@ export class ReassessmentDecisionReuseService {
     targetAssessmentId: string,
     ownerId: string,
     correlationId: string,
+    enforceCodeReuse?: boolean,
   ): Promise<CodeChangeContext> {
-    const reuseMode = payload.codeImpact?.reuseMode;
+    const pinnedMode = payload.codeImpact?.reuseMode;
+    // Deferred runs rely on carrying over unchanged/rebindable decisions across commits even when
+    // the environment defaults to SHADOW rollout.
+    const reuseMode =
+      enforceCodeReuse && pinnedMode === CODE_REUSE_MODES.SHADOW
+        ? CODE_REUSE_MODES.ENFORCED
+        : pinnedMode;
     const unchanged: CodeChangeContext = {
       reuseMode,
       repositories: payload.repositories,

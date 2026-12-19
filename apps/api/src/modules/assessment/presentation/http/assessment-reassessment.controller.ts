@@ -116,6 +116,28 @@ export class AssessmentReassessmentController {
   }
 
   /**
+   * Business purpose: Start the audit for the pending/affected rules of a deferred reassessment.
+   * Business rules: Owner-only; excludes rules already resolved by decision reuse.
+   * Execution flow: 1. Delegate to the confirm service's runDeferredAudit.
+   * Failure cases: ASSESSMENT_NOT_FOUND (404), PAYMENT_REQUIRED (402), or audit admission problems.
+   * Side effects: Queues Root for pending rules and transitions the lineage to AUDIT_SUBMITTED.
+   */
+  @Post("reassessment-run-affected")
+  @RequireRoles(AUTH_USER_ROLES.customer)
+  async runAffected(
+    @Param("assessmentId", pipe(z.uuid())) assessmentId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.confirmation.runDeferredAudit({
+        targetAssessmentId: assessmentId,
+        ownerId: req.rbacContext.userId,
+        correlationId: req.correlationId || randomUUID(),
+      }),
+    );
+  }
+
+  /**
    * Business purpose: List the reassessments started from one assessment.
    * Business rules: Owner-only; a foreign assessment looks like a missing one.
    * Execution flow: 1. Delegate to the lineage service.

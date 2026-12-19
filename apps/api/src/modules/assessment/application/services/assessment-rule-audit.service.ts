@@ -548,7 +548,13 @@ export class AssessmentRuleAuditService {
             progress: progressOf({
               selected:
                 domainCase.auditMode === ASSESSMENT_AUDIT_MODES.LEGACY_FULL ||
-                selected.has(rule.assessmentRuleId),
+                selected.has(rule.assessmentRuleId) ||
+                // Deferred reassessments seed reused decisions before any rule-audit request exists,
+                // so a resolved accepted decision must appear as RESULT_READY rather than NOT_SELECTED.
+                (row?.resolutionState === DECISION_RESOLUTION_STATES.RESOLVED &&
+                  Boolean(row?.currentDecisionId) &&
+                  row?.currentDecision?.state ===
+                    ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED),
               resolutionState: row?.resolutionState,
               decisionId: row?.currentDecisionId,
               decisionState: row?.currentDecision?.state,

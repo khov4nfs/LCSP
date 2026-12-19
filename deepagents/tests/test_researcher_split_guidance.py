@@ -29,14 +29,16 @@ def test_the_researcher_is_told_to_split_independent_surfaces_in_one_parallel_tu
 
 def test_no_per_task_quota_is_asked_of_the_model() -> None:
     en = _text("en/assessment-root.system/10-delegation.md")
-    assert "there is no per-task quota to set" in en
+    assert "quota" not in en.lower()
+    assert "Choose the delegate by the source dependencies" in en
     assert "quota" not in _text("en/repository-researcher.system/03-delegation.md")
     vi = _text("vi/assessment-root.system/14-delegation.md")
-    assert "không có quota theo từng task để đặt" in vi
+    assert "quota" not in vi.lower()
+    assert "Chọn loại researcher theo phụ thuộc mã nguồn" in vi
     assert "quota" not in _text("vi/repository-researcher.system/05-delegation.md")
 
 
 def test_the_guidance_reaches_the_generated_mirrors() -> None:
     assert "từ hai bề mặt source độc lập trở lên" in (ROOT / "assessment_root/researcher.vi.md").read_text()
     assert "two or more independent source surfaces" in (ROOT / "instructions/candidates/r1/repository-researcher.system.txt").read_text()
-    assert "không có quota theo từng task để đặt" in (ROOT / "assessment_root/instructions.vi.md").read_text()
+    assert "Chọn loại researcher theo phụ thuộc mã nguồn" in (ROOT / "assessment_root/instructions.vi.md").read_text()

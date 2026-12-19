@@ -270,12 +270,25 @@ export const viAssessment: AssessmentMessages = {
       contextBody:
         "{count} câu trả lời trước sẽ được gợi ý lại trong đánh giá mới. Bạn vẫn xác nhận từng câu ở đó.",
       expires: "Bản xem trước này có hiệu lực đến {time}.",
+      runTimingHeading: "Thời điểm chạy các quy tắc bị ảnh hưởng",
+      runTimingDeferredLabel: "Mang kết quả hợp lệ sang ngay, chạy các quy tắc bị ảnh hưởng sau (Mặc định)",
+      runTimingDeferredBody:
+        "Các quy tắc không đổi giữ nguyên kết quả trước đó. Các quy tắc bị ảnh hưởng sẽ chờ bạn nhấn chạy khi cần.",
+      runTimingImmediateLabel: "Chạy các quy tắc bị ảnh hưởng ngay",
+      runTimingImmediateBody:
+        "Tạo phiên bản mới và bắt đầu đánh giá các quy tắc bị ảnh hưởng ngay lập tức.",
     },
     origin: {
       heading: "Được tạo từ một đánh giá trước đó",
       description: "{trigger}. Đánh giá tại ngày {date}.",
       commitChange: "{repository}: {previous} sang {target}",
       openOriginal: "Mở báo cáo gốc",
+      deferredTitle: "Các quy tắc bị ảnh hưởng đang chờ chạy",
+      deferredBody:
+        "Các kết quả hợp lệ từ phiên bản trước đã được mang sang. Bạn có thể chạy lại các quy tắc bị ảnh hưởng bất cứ lúc nào.",
+      runAffected: "Chạy các quy tắc bị ảnh hưởng",
+      runningAffected: "Đang bắt đầu chạy...",
+      runAffectedError: "Không thể bắt đầu chạy các quy tắc bị ảnh hưởng. Vui lòng thử lại.",
       historyHeading: "Các lần đánh giá lại từ đánh giá này",
       historyItem: "{trigger}, {date}",
       historyOpen: "Mở",

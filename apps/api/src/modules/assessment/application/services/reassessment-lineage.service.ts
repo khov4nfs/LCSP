@@ -19,6 +19,7 @@ const LINEAGE_SELECT = {
   baseRuleSetVersionId: true,
   targetRuleSetVersionId: true,
   historicalLegalBasis: true,
+  deferAudit: true,
   legalEvaluationDate: true,
   createdAt: true,
   repositories: {
@@ -173,6 +174,7 @@ function toEntry(row: {
   baseRuleSetVersionId: string;
   targetRuleSetVersionId: string;
   historicalLegalBasis: boolean;
+  deferAudit?: boolean;
   legalEvaluationDate: Date;
   createdAt: Date;
   repositories: Array<{
@@ -192,6 +194,7 @@ function toEntry(row: {
     baseRuleSetVersionId: row.baseRuleSetVersionId,
     targetRuleSetVersionId: row.targetRuleSetVersionId,
     historicalLegalBasis: row.historicalLegalBasis,
+    deferAudit: row.deferAudit ?? false,
     legalEvaluationDate: row.legalEvaluationDate.toISOString().slice(0, 10),
     createdAt: row.createdAt.toISOString(),
     repositories: row.repositories,

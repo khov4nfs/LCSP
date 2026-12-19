@@ -1733,6 +1733,8 @@ export const viPages = {
     assessments: "Đánh giá",
     new: "Mới",
     recents: "Gần đây",
+    versionLabel: "Phiên bản {version}",
+    versionsToggle: "Hiện hoặc ẩn các phiên bản",
     connectors: "Connectors",
     accountMenu: "Menu tài khoản",
     accountLabel: "Tài khoản",
