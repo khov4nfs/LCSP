@@ -671,7 +671,8 @@ export class ReassessmentConfirmService {
           computeRepositorySetDigest(baseCase.repositories),
         legalEvaluationDate: new Date(payload.legalEvaluationDate),
         historicalLegalBasis: payload.historicalLegalBasis,
-        deferAudit: input.request.runTiming === REASSESSMENT_RUN_TIMINGS.DEFERRED,
+        deferAudit:
+          input.request.runTiming === REASSESSMENT_RUN_TIMINGS.DEFERRED,
         idempotencyKey: input.request.idempotencyKey,
         status: REASSESSMENT_STATUSES.PREPARING,
         repositories: { create: pinMap },
@@ -956,7 +957,9 @@ export class ReassessmentConfirmService {
       },
       select: { assessmentRuleId: true },
     });
-    const resolvedIds = new Set(resolvedRows.map((row) => row.assessmentRuleId));
+    const resolvedIds = new Set(
+      resolvedRows.map((row) => row.assessmentRuleId),
+    );
     const plannedRules =
       payload.scopeMode === RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET
         ? await this.prisma.assessmentRule.findMany({

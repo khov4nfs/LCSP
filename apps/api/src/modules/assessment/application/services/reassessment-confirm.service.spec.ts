@@ -1178,7 +1178,7 @@ describe("ReassessmentConfirmService deferred audit", () => {
       deferAudit: true,
     });
     h.prisma.assessmentDecisionCoverage.findMany.mockResolvedValue([
-      { assessmentRuleId: "R-REUSED" } as never,
+      { assessmentRuleId: "R-REUSED" },
     ]);
 
     const outcome = await h.service.runDeferredAudit({
