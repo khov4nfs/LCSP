@@ -5092,19 +5092,24 @@ def build_root_tools(
              # Ask for the capability comparison before Root chooses a verdict, not after rejection.
              "Before choosing NOT_MET, distinguish a failed required capability from an unverified mechanism. "
              "Ask whether a plausible alternative could still provide the same required effect in scope. "
-             "If the cited evidence does not settle that question and it could change the result, investigate "
-             "the concrete lead or use NOT_DETERMINED with a gap. A span receipt only proves what was read. "
+             "If the answer could change the criterion, inspect remaining repository-owned branches and reuse accepted facts. "
+             "If one factual question about the enabled external service or deployment remains answerable, call "
+             "open_human_request once before submitting the affected rule. Use NOT_DETERMINED only for a remaining "
+             "gap with no eligible unanswered human fact. A span receipt only proves what was read. "
              # The transport example prevents prose applicability and bare IDs from consuming a repair turn.
              "On the first call include top-level applicability, rationale and references, even when criteria "
              "already contain their own rationale and references. Use id on each reference at every level. "
-             "Use the JSON shapes below and substitute accepted IDs and actual findings. For facts use type "
+             "The examples below are arguments for a native tool call. Substitute accepted IDs and actual findings. For facts use type "
              "CONFIRMED_FACT with the factId in id. On INVALID_TOOL_ARGUMENTS, correct the payload using the "
              "same accepted inputs when only the shape is wrong. Omit compliance to derive it from criterion outcomes. "
              "For SELECTED_RULES, legal_context_ids are bound from the pinned rule. A NOT_DETERMINED criterion "
              "needs gap.kind NOT_FOUND or NOT_OBSERVABLE plus complete cited search coverage. "
              + DECISION_ARGUMENTS_EXAMPLE),
         tool(open_human_request, OpenHumanRequestArgs, "open_human_request",
-             "Ask for a material missing fact after investigating sources and accepted facts. Anchor it to a criterion or legal element, using customer-safe wording and no requested legal verdict. The governed request pauses natively; explicit source sharing needs server validation."),
+             "Ask one factual question after checking the pinned source and reusing accepted facts and existing requests. "
+             "Ask about the enabled provider or deployment when the operator can answer and either answer would change the criterion. "
+             "Anchor to criterion_ids or condition_ref, provide resolution_attempts and decision_impact, and use customer-safe wording. "
+             "Call alone, then pause natively and reassess after the answer. Root makes the legal decision."),
         tool(open_human_requests_batch, OpenHumanRequestsBatchArgs, "open_human_requests_batch",
              "Legacy checkpoint replay only. Use open_human_request for one new question and reassess after resolution."),
         tool(report_human_fact_unresolvable, ReportUnresolvableHumanFactArgs, "report_human_fact_unresolvable",
