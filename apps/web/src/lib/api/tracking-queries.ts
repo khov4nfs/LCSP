@@ -81,17 +81,26 @@ function queryString(
  * Business purpose: Subscribe the workspace dashboard to its customer tracking overview.
  * Business rules:
  * - Search, locale, and offset identify the cache entry; the overview requests a recent 30-day change window.
+ * - Callers may disable eager execution when a narrower lineage query already supplies the needed options.
  * Execution flow:
- * 1. Register a query keyed by search, locale, and offset with its overview loader.
+ * 1. Register a query keyed by search, locale, and offset with its overview loader, honoring `options.enabled`.
  * Failure cases:
  * - Request and schema failures surface as query errors rather than empty dashboard data.
  * Side effects:
- * - Registers a React Query subscription; the loader performs a read-only BFF request.
+ * - Registers a React Query subscription; the loader performs a read-only BFF request when enabled.
  */
-export function useCustomerTrackingOverviewQuery(search = "", offset = 0) {
+export function useCustomerTrackingOverviewQuery(
+  search = "",
+  offset = 0,
+  options?: { enabled?: boolean },
+) {
   const locale = getAppLocaleSnapshot();
   return useQuery({
     queryKey: [...trackingKeys.overview(search), offset],
+    // Why: Standalone comparison picker only needs global overview when no anchored assessment lineage is present.
+    // How: Honor optional `enabled` flag, defaulting to `true` for all existing dashboard callers.
+    // Invariants: Existing callers passing `(search, offset)` retain identical caching and fetch behavior.
+    enabled: options?.enabled ?? true,
     /**
      * Business purpose: Load the current page of customer actions, changes, and assessment status.
      * Business rules:

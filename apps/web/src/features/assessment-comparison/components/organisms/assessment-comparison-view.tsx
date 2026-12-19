@@ -142,7 +142,9 @@ export function AssessmentComparisonView({
           {copy("assessment.comparison.subtitle")}
         </p>
       </header>
+      {/* Why: Keying by the ordered pair resets controlled selector state whenever the route pair updates. */}
       <ComparisonVersionSelector
+        key={`${baseId}:${targetId}`}
         initialBaseId={baseId}
         initialTargetId={targetId}
       />
