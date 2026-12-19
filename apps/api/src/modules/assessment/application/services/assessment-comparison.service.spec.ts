@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import {
+  COMPARISON_SNAPSHOT_SOURCES,
   RULE_CHANGE_SIGNALS,
   RULE_COMPARISON_VERDICTS as V,
   RULE_LINEAGE_RELATIONSHIPS as R,
@@ -27,12 +28,17 @@ const snapshot = (
   ruleId: string,
   verdict: ComparisonSnapshot["rules"][number]["verdict"],
   set = "set",
+  live = false,
 ): ComparisonSnapshot => ({
   assessmentId: id,
   name: id,
   createdAt: new Date(0).toISOString(),
-  reportArtifactId: "49b68a54-2502-4a79-b705-a3756344b5ef",
-  reportDigest: sha256Hex(id),
+  snapshotSource: live
+    ? COMPARISON_SNAPSHOT_SOURCES.LIVE_DECISIONS
+    : COMPARISON_SNAPSHOT_SOURCES.FINAL_REPORT,
+  reportArtifactId: live ? null : "49b68a54-2502-4a79-b705-a3756344b5ef",
+  reportDigest: live ? null : sha256Hex(id),
+  snapshotDigest: sha256Hex(id),
   ruleSetVersionId: set,
   ruleSetVersion: "1",
   ruleSetDigest: set,

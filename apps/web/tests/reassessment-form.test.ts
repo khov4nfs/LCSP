@@ -166,7 +166,10 @@ test("an earlier legal version must be named and a custom scope needs at least o
   );
 });
 
-test("the preview request carries exactly what was chosen and always the full run", () => {
+test("the preview request carries exactly what was chosen including executionMode", () => {
+  const defaultRequest = toPreviewRequest(form(), options);
+  assert.equal(defaultRequest.executionMode, "INCREMENTAL");
+
   const request = toPreviewRequest(
     form({
       repositories: [
@@ -178,6 +181,7 @@ test("the preview request carries exactly what was chosen and always the full ru
       scopeType: REASSESSMENT_SCOPE_TYPES.CUSTOM,
       customRuleIds: ["R3", "R1"],
       businessContextMode: REASSESSMENT_BUSINESS_CONTEXT_MODES.CONFIRM_PREVIOUS,
+      executionMode: "FULL",
     }),
     options,
   );

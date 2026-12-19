@@ -1,11 +1,15 @@
 "use client";
 
 import { useDeferredValue, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { GitCompareArrows } from "lucide-react";
 
 import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
-import { Button } from "@/components/ui/button";
+import { useAppLocale } from "@/components/providers/locale-provider";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { reassessmentCopy } from "@/features/assessment-reassessment/utils/reassessment-copy";
 import { useCustomerTrackingOverviewQuery } from "@/lib/api/tracking-queries";
 import { canCreateAssessment } from "@/lib/api/workspace-client";
 import { useWorkspaceQuery } from "@/lib/api/workspace-queries";
@@ -43,6 +47,7 @@ import { AssessmentList } from "./assessment-list";
  */
 export function TrackingAssessmentsPage() {
   const router = useRouter();
+  const locale = useAppLocale();
   const workspaceQuery = useWorkspaceQuery();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<AssessmentListStatusFilter>(
@@ -84,15 +89,24 @@ export function TrackingAssessmentsPage() {
           </p>
         </div>
 
-        {workspace && canCreateAssessment(workspace.user.role) ? (
-          <Button
-            type="button"
-            className="shrink-0 bg-primary text-primary-foreground"
-            onClick={() => router.push("/assessments/new")}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Link
+            href="/assessments/compare"
+            className={buttonVariants({ variant: "outline" })}
           >
-            {trackingMessage("newAssessment")}
-          </Button>
-        ) : null}
+            <GitCompareArrows aria-hidden="true" />
+            {reassessmentCopy(locale, "assessment.comparison.selector.openPicker")}
+          </Link>
+          {workspace && canCreateAssessment(workspace.user.role) ? (
+            <Button
+              type="button"
+              className="shrink-0 bg-primary text-primary-foreground"
+              onClick={() => router.push("/assessments/new")}
+            >
+              {trackingMessage("newAssessment")}
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       {query.isError ? (

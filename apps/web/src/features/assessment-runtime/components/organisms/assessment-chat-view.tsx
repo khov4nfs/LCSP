@@ -30,6 +30,7 @@ import {
   CUSTOMER_ASSESSMENT_STATES,
   RUN_IN_PROGRESS_STATES,
 } from "../../config/customer-assessment-states";
+import { CompareAssessmentLink } from "@/features/assessment-comparison/components/molecules/compare-assessment-link";
 import { canOfferReassessOnAssessmentPage } from "@/features/assessment-reassessment/utils/reassessment-eligibility";
 import { ReassessLink } from "../molecules/assessment-report-actions";
 import { copy } from "../../utils/conversation-copy";
@@ -430,6 +431,7 @@ export function AssessmentChatView({
             ) : (
               runtimeControls
             )}
+            <CompareAssessmentLink assessmentId={assessmentId} />
             {/* Reassess on every tab: a customer-selected assessment stays active between rule runs, so it would
                 otherwise never offer a rerun on a new commit or legal version. The Report tab already shows it
                 for a finished assessment, so it is not repeated there. */}

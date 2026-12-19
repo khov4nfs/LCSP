@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import {
   ASSESSMENT_COMPARISON_ERROR_CODES,
   ASSESSMENT_COMPARISON_SCHEMA_VERSION,
+  COMPARISON_SNAPSHOT_SOURCES,
   RULE_LINEAGE_VERIFICATION_STATES,
   assessmentComparisonSchema,
   type AssessmentComparison,
@@ -49,6 +50,7 @@ function comparisonSide(
     assessmentId: snapshot.assessmentId,
     name: snapshot.name,
     createdAt: snapshot.createdAt,
+    snapshotSource: snapshot.snapshotSource,
     reportArtifactId: snapshot.reportArtifactId,
     reportDigest: snapshot.reportDigest,
     ruleSetVersionId: snapshot.ruleSetVersionId,
@@ -126,6 +128,10 @@ export class AssessmentComparisonService {
     const lineageDigest = computeLineageDigest(edges);
     return assessmentComparisonSchema.parse({
       schemaVersion: ASSESSMENT_COMPARISON_SCHEMA_VERSION,
+      // Mark comparison provisional whenever either side lacks a published FINAL_REPORT.
+      isProvisional:
+        base.snapshotSource !== COMPARISON_SNAPSHOT_SOURCES.FINAL_REPORT ||
+        target.snapshotSource !== COMPARISON_SNAPSHOT_SOURCES.FINAL_REPORT,
       base: comparisonSide(base),
       target: comparisonSide(target),
       scope: computeScopeDifference(
@@ -146,8 +152,8 @@ export class AssessmentComparisonService {
       },
       rules,
       comparisonDigest: computeComparisonDigest({
-        baseReportDigest: base.reportDigest,
-        targetReportDigest: target.reportDigest,
+        baseReportDigest: base.snapshotDigest,
+        targetReportDigest: target.snapshotDigest,
         lineageDigest,
       }),
     });

@@ -533,38 +533,63 @@ export class ReassessmentPlanService {
   }
 
   /**
-   * Business purpose: Recover which rules the base assessment's latest audit actually covered, so 'previous selection' means what the customer ran.
+   * Business purpose: Recover all rules evaluated across the base assessment (plus its latest audit request), so 'previous selection' reflects every rule the customer already assessed.
    * Business rules:
-   * - The latest audit request by revision defines the previous scope; a base that never ran an audit has none.
+   * - Combine decided coverage across all earlier audit requests with the latest audit request; a base with neither is ineligible.
    * Execution flow:
-   * 1. Read the newest audit request of the base with its rules in order.
+   * 1. Read the newest audit request and all decided coverage rows for the base assessment.
+   * 2. Merge and deduplicate while preserving rule order.
    * Failure cases:
-   * - REASSESSMENT_BASE_NOT_ELIGIBLE (409) when the base never requested an audit.
+   * - REASSESSMENT_BASE_NOT_ELIGIBLE (409) when the base never requested an audit and has no decided coverage.
    * Side effects:
-   * - Reads audit request rows; nothing is written.
+   * - Reads audit request and decision coverage rows; nothing is written.
    */
   private async previousSelectedRulesInTx(
     tx: Prisma.TransactionClient,
     input: { baseAssessmentId: string; correlationId: string },
   ) {
-    const latest = await tx.assessmentRuleAuditRequest.findFirst({
-      where: { assessmentId: input.baseAssessmentId },
-      orderBy: { requestRevision: "desc" },
-      select: {
-        rules: {
-          orderBy: { ordinal: "asc" },
-          select: { assessmentRuleId: true, assessmentRuleVersion: true },
+    const [latest, decidedCoverage] = await Promise.all([
+      tx.assessmentRuleAuditRequest.findFirst({
+        where: { assessmentId: input.baseAssessmentId },
+        orderBy: { requestRevision: "desc" },
+        select: {
+          rules: {
+            orderBy: { ordinal: "asc" },
+            select: { assessmentRuleId: true, assessmentRuleVersion: true },
+          },
         },
-      },
-    });
-    if (!latest) {
+      }),
+      // Why: Rules evaluated in earlier audit revisions must remain part of PREVIOUS_SELECTED_RULES
+      // even when a later revision audited only a subset of rules.
+      tx.assessmentDecisionCoverage.findMany({
+        where: {
+          assessmentId: input.baseAssessmentId,
+          currentDecisionId: { not: null },
+        },
+        orderBy: [{ assessmentRule: { ordinal: "asc" } }, { assessmentRuleId: "asc" }],
+        select: { assessmentRuleId: true, assessmentRuleVersion: true },
+      }),
+    ]);
+    if (!latest && decidedCoverage.length === 0) {
       throw problemException(
         REASSESSMENT_ERROR_CODES.BASE_NOT_ELIGIBLE,
         input.correlationId,
         { status: HttpStatus.CONFLICT },
       );
     }
-    return latest.rules;
+    const merged = new Map<
+      string,
+      { assessmentRuleId: string; assessmentRuleVersion: string }
+    >();
+    for (const row of decidedCoverage) {
+      merged.set(row.assessmentRuleId, row);
+    }
+    for (const row of latest?.rules ?? []) {
+      if (!merged.has(row.assessmentRuleId)) {
+        merged.set(row.assessmentRuleId, row);
+      }
+    }
+    return [...merged.values()];
   }
 
   /**

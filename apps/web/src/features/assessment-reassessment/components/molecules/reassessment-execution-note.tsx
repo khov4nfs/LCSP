@@ -1,37 +1,38 @@
 "use client";
 
-import { useAppLocale } from "@/components/providers/locale-provider";
+import { FormRadioField } from "@/components/molecules/form-radio-field";
 
-import { reassessmentCopy } from "../../utils/reassessment-copy";
+import {
+  REASSESSMENT_EXECUTION_OPTIONS,
+  REASSESSMENT_FIELDS,
+} from "../../config/reassessment.config";
+import type { ReassessmentFormValues } from "../../schemas/reassessment-form.schema";
 
 /**
- * Business purpose: Make clear that a reassessment is always a full run, so no one expects earlier decisions to be
- * silently reused across legal versions.
+ * Business purpose: Let the customer choose whether to carry over valid rule results from the previous
+ * assessment (INCREMENTAL) or evaluate every selected rule from scratch (FULL).
  * Business rules:
- * - Informational only; the run type is not a choice in this version.
+ * - Defaults to INCREMENTAL when previously evaluated rules exist so valid decisions are reused.
  * Execution flow:
- * 1. Show the run type and what it means.
+ * 1. Render the radio options bound to `executionMode` in react-hook-form context.
  * Failure cases:
- * - None.
+ * - None; both modes are always valid.
  * Side effects:
- * - Presentational only.
+ * - Updates form state only; nothing is submitted until preview.
  */
 export function ReassessmentExecutionNote() {
-  const locale = useAppLocale();
   return (
     <section
       aria-labelledby="reassessment-execution-heading"
-      className="rounded-lg border border-border bg-muted/40 p-4"
+      className="rounded-lg border border-border bg-card p-4"
     >
-      <h2 id="reassessment-execution-heading" className="text-sm font-semibold">
-        {reassessmentCopy(locale, "assessment.reassessment.execution.heading")}
-      </h2>
-      <p className="mt-1 text-sm font-medium">
-        {reassessmentCopy(locale, "assessment.reassessment.execution.full")}
-      </p>
-      <p className="mt-0.5 text-sm text-muted-foreground">
-        {reassessmentCopy(locale, "assessment.reassessment.execution.fullHint")}
-      </p>
+      <FormRadioField<ReassessmentFormValues>
+        name={REASSESSMENT_FIELDS.executionMode}
+        id="reassessment-execution"
+        legendKey="assessment.reassessment.execution.heading"
+        descriptionKey="assessment.reassessment.execution.description"
+        options={REASSESSMENT_EXECUTION_OPTIONS}
+      />
     </section>
   );
 }

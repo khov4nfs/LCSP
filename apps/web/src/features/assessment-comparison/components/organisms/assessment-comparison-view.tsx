@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import {
   ASSESSMENT_COMPARISON_ERROR_CODES,
   type AssessmentComparison,
@@ -24,6 +24,7 @@ import { ComparisonGroupBreakdown } from "../molecules/comparison-group-breakdow
 import { ComparisonProgressCard } from "../molecules/comparison-progress-card";
 import { ComparisonScopeNotice } from "../molecules/comparison-scope-notice";
 import { ComparisonSummaryStrip } from "../molecules/comparison-summary-strip";
+import { ComparisonVersionSelector } from "../molecules/comparison-version-selector";
 import { ComparisonRuleList } from "./comparison-rule-list";
 
 // The data view accepts a validated comparison so all sections render from the same set of source pins.
@@ -31,10 +32,35 @@ export function AssessmentComparisonContent({
   comparison,
   copy,
   locale,
-}: ComparisonPresentation & { comparison: AssessmentComparison }) {
+  onRefresh,
+  isRefreshing = false,
+}: ComparisonPresentation & {
+  comparison: AssessmentComparison;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
+}) {
   const total = comparison.summary.commonRuleCount;
   return (
     <>
+      {comparison.isProvisional ? (
+        <Alert className="flex flex-wrap items-center justify-between gap-3">
+          <AlertDescription>
+            {copy("assessment.comparison.provisionalNotice")}
+          </AlertDescription>
+          {onRefresh ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onRefresh}
+              disabled={isRefreshing}
+            >
+              <RefreshCw aria-hidden="true" />
+              {copy("assessment.comparison.refresh")}
+            </Button>
+          ) : null}
+        </Alert>
+      ) : null}
       <ComparisonScopeNotice scope={comparison.scope} copy={copy} />
       <section className="space-y-3" aria-labelledby="comparison-progress">
         <h2 id="comparison-progress" className="font-semibold">
@@ -104,7 +130,7 @@ export function AssessmentComparisonView({
     <WorkspaceScrollFrame>
       <header className="space-y-3">
         <Link
-          href={`/assessments/${encodeURIComponent(baseId)}/report`}
+          href={`/assessments/${encodeURIComponent(baseId)}`}
           className={buttonVariants({ size: "sm", variant: "ghost" })}
         >
           <ArrowLeft aria-hidden="true" /> {copy("assessment.comparison.back")}
@@ -116,6 +142,10 @@ export function AssessmentComparisonView({
           {copy("assessment.comparison.subtitle")}
         </p>
       </header>
+      <ComparisonVersionSelector
+        initialBaseId={baseId}
+        initialTargetId={targetId}
+      />
       {query.isPending ? (
         <p
           role="status"
@@ -153,6 +183,8 @@ export function AssessmentComparisonView({
           comparison={query.data}
           copy={copy}
           locale={locale}
+          onRefresh={() => void query.refetch()}
+          isRefreshing={query.isFetching}
         />
       ) : null}
     </WorkspaceScrollFrame>
