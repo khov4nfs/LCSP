@@ -296,6 +296,8 @@ export const ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES = {
   // audit event persists with the owner, artifact and correlation boundary.
   RULE_AUDIT_EXPORT_DOWNLOADED: "ASSESSMENT_RULE_AUDIT_EXPORT_DOWNLOADED",
   // Admin runtime budget override is committed atomically with this canonical audit event.
+  // Operator consent and delayed delivery are recorded in one transaction.
+  CHECKPOINT_RETRY_OVERRIDE_AUTHORIZED: "ASSESSMENT_CHECKPOINT_RETRY_OVERRIDE_AUTHORIZED",
   BUDGET_OVERRIDE_AUTHORIZED: "ASSESSMENT_BUDGET_OVERRIDE_AUTHORIZED",
 } as const;
 export type AssessmentDomainAuditEventType =

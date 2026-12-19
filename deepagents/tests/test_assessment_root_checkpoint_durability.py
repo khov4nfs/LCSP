@@ -175,9 +175,14 @@ def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, con
 
     class CaptureFinish(FakeClient):
         resume_checkpoint = None
+        checkpoint_override = False
 
         def claim(self, assessment_id):
-            return {**super().claim(assessment_id), "resumeCheckpointId": self.resume_checkpoint}
+            return {
+                **super().claim(assessment_id),
+                "resumeCheckpointId": self.resume_checkpoint,
+                "checkpointRetryOverride": self.checkpoint_override,
+            }
 
         def finish(self, state, **metadata):
             self.finish_metadata = metadata
@@ -199,5 +204,13 @@ def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, con
     assert client.finish_metadata.get("retry_from_checkpoint", False) is confirmed_no_usage
     if confirmed_no_usage:
         client.resume_checkpoint = failure["checkpointId"]
+        resumed = run_assessment_root(client, ASSESSMENT, **options)
+        assert resumed["state"] == "SUCCEEDED"
+
+
+    # An administrator may continue the unknown branch only from its runnable checkpoint.
+    if not confirmed_no_usage:
+        client.resume_checkpoint = failure["checkpointId"]
+        client.checkpoint_override = True
         resumed = run_assessment_root(client, ASSESSMENT, **options)
         assert resumed["state"] == "SUCCEEDED"

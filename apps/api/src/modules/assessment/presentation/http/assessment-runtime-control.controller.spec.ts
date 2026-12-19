@@ -29,6 +29,7 @@ import { HttpExceptionFilter } from "../../../../platform/http/filters/http-exce
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
 import { AssessmentRuntimeControlController } from "./assessment-runtime-control.controller.js";
+import { AssessmentRuntimeAuthority } from "../../application/services/assessment-runtime-authority.service.js";
 import { AdminAssessmentBudgetController } from "./admin-assessment-budget.controller.js";
 
 describe("AssessmentRuntimeControl Controllers RBAC and Workflows", () => {
@@ -66,6 +67,8 @@ describe("AssessmentRuntimeControl Controllers RBAC and Workflows", () => {
         AdminAssessmentBudgetController,
       ],
       providers: [
+        // Runtime override is independent of the budget command exercised here.
+        { provide: AssessmentRuntimeAuthority, useValue: {} },
         { provide: CommandBus, useValue: commandBusMock },
         { provide: QueryBus, useValue: queryBusMock },
       ],

@@ -685,6 +685,14 @@ export const claimAssessmentRootExecutionRequestSchema =
 export type ClaimAssessmentRootExecutionRequest = z.infer<
   typeof claimAssessmentRootExecutionRequestSchema
 >;
+// An admin must name the exact checkpoint and acknowledge replay of each unknown invocation.
+export const adminCheckpointRetryOverrideSchema = z.strictObject({
+  checkpointId: uuidSchema,
+  invocationIds: z.array(uuidSchema).min(1).max(25).refine((ids) => new Set(ids).size === ids.length),
+  acceptDuplicateCharges: z.literal(true),
+});
+export type AdminCheckpointRetryOverride = z.infer<typeof adminCheckpointRetryOverrideSchema>;
+
 export const finishAssessmentRootRequestSchema = z
   .object({
     state: agentExecutionStateSchema,
@@ -769,6 +777,8 @@ export const assessmentRootClaimSchema = z.strictObject({
   checkpointNamespace: z.string().min(1),
   executionState: agentExecutionStateSchema,
   resumeCheckpointId: uuidSchema.nullable(),
+  // Operator overrides must resume runnable native work at the pinned checkpoint.
+  checkpointRetryOverride: z.boolean().optional(),
   lifecycleState: assessmentLifecycleStateSchema,
   recoveredExecution: z.boolean(),
   humanAnswerReviewRequired: z.boolean().default(false),
