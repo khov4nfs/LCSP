@@ -224,7 +224,7 @@ export class GitHubSecureArchiveHttpTransport implements GitHubArchiveTransportP
 /**
  * Business purpose: Remove the exact GitHub-generated wrapper from repository-relative source paths.
  * Business rules: Only a codeload response filename tied to the requested owner, repository, and immutable SHA prefix establishes the wrapper; missing or contradictory metadata is rejected.
- * Execution flow: 1. Require one safe attachment filename. 2. Require the owner and repository prefix. 3. Extract a bare SHA or the terminal SHA from a GitHub tag-distance suffix and verify it against the pinned commit. 4. Derive the expected TAR wrapper from the verified owner, repository and SHA fragment.
+ * Execution flow: 1. Require one safe attachment filename. 2. Require the owner and repository prefix. 3. Extract a bare SHA or the terminal SHA from a GitHub tag-distance suffix and verify it against the pinned commit. 4. Derive the expected TAR wrapper, using seven SHA characters for a legacy git-describe filename.
  * Failure cases: Missing, ambiguous, path-like, or mismatched response metadata raises a provider-response error before archive delivery.
  * Side effects: Pure metadata validation; does not alter or disclose archive contents.
  */
@@ -278,9 +278,10 @@ function parsePinnedArchiveRoot(
   const commitLabel = archiveRoot.slice(expectedPrefix.length);
   // Legacy codeload can embed git-describe metadata. Only its terminal SHA
   // identifies the commit; the tag and distance are display metadata.
-  const shaPrefix =
-    /^[a-z0-9_.-]+-\d+-g([0-9a-f]{7,40})$/iu.exec(commitLabel)?.[1] ??
-    commitLabel;
+  const describedSha = /^[a-z0-9_.-]+-\d+-g([0-9a-f]{7,40})$/iu.exec(
+    commitLabel,
+  )?.[1];
+  const shaPrefix = describedSha ?? commitLabel;
   if (
     archiveRoot.length > 255 ||
     !archiveRoot.toLowerCase().startsWith(expectedPrefix.toLowerCase()) ||
@@ -293,9 +294,12 @@ function parsePinnedArchiveRoot(
     );
   }
   // The legacy attachment can include a tag and distance, but the TAR root
-  // uses only the provider's owner/repo spelling and verified SHA fragment.
+  // uses seven SHA characters even when git-describe needs a longer abbreviation.
   // The worker still checks that the actual archive is wholly inside this root.
-  return archiveRoot.slice(0, expectedPrefix.length) + shaPrefix;
+  return (
+    archiveRoot.slice(0, expectedPrefix.length) +
+    (describedSha ? shaPrefix.slice(0, 7) : shaPrefix)
+  );
 }
 
 function parseApprovedRedirect(location: string | null, baseUrl: URL): URL {

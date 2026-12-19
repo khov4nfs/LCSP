@@ -361,8 +361,9 @@ class ArchiveCacheTee extends Transform {
 }
 
 function cacheKey(lookup: SnapshotArchiveCacheLookup): string {
+  // Skip cached metadata generated with the old GitHub TAR root convention.
   return createHash("sha256")
-    .update(`${lookup.snapshotId}:${lookup.commitSha}`)
+    .update(`v2:${lookup.snapshotId}:${lookup.commitSha}`)
     .digest("hex");
 }
 

@@ -188,7 +188,7 @@ describe("SnapshotArchiveCache", () => {
     await capture.completion;
 
     const key = createHash("sha256")
-      .update(`${snapshotId}:${commitSha}`)
+      .update(`v2:${snapshotId}:${commitSha}`)
       .digest("hex");
     const [instanceDirectory] = await readdir(directory);
     const metadataPath = join(directory, instanceDirectory, `${key}.json`);
