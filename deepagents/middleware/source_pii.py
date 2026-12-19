@@ -9,6 +9,7 @@ from middleware.redaction import GENERIC_ASSIGNMENT_PATTERN
 # Match complete JSON escape tokens, including escaped backslashes, so detection
 # can read the decoded text while returning offsets into the original envelope.
 _JSON_ESCAPE = re.compile(r'\\(?:["\\/bfnrt]|u[0-9A-Fa-f]{4})')
+_JSON_STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
 
 
 def detect_emails_preserving_json(text: str) -> list[PIIMatch]:
@@ -110,12 +111,24 @@ def detect_credential_values(text: str) -> list[PIIMatch]:
     - Match explicit credential families in plain source, environment assignments and JSON excerpts.
     - Redact only the captured value and preserve its surrounding field and separators.
     Execution flow:
-    1. Find credential assignments. 2. Return native PII spans for their value group.
+    1. Locate JSON string boundaries when the input is a serialized envelope.
+    2. Find credential assignments and return native PII spans for their value group.
     Failure cases:
     - Dynamic expressions, unknown aliases and complex escaped literal contents remain outside the detector.
     Side effects:
     - Pure detection with no changes to evidence, source files or credential storage.
     """
+    # A source excerpt ending in `token:` must not turn the closing JSON quote
+    # into the opening quote of a credential that spans the next field separator.
+    json_strings = None
+    if text.lstrip().startswith(("{", "[", '"')):
+        try:
+            json.loads(text)
+        except ValueError:
+            pass
+        else:
+            json_strings = [match.span() for match in _JSON_STRING.finditer(text)]
+
     # Both representations may detect one assignment; emit each value span once.
     matches = {
         match.span("value"): match.group("value")
@@ -126,6 +139,10 @@ def detect_credential_values(text: str) -> list[PIIMatch]:
     for match in (match for pattern in (_CREDENTIAL_LITERAL, _CREDENTIAL_UNQUOTED) for match in pattern.finditer(text)):
         field = re.sub(r"[_-]", "", match.group("field"))
         if _CREDENTIAL_EXACT.fullmatch(field) or _CREDENTIAL_SUFFIX.search(field):
+            if json_strings is not None and "quote" in match.groupdict() and not any(
+                start < match.start("value") <= match.end("value") < end for start, end in json_strings
+            ):
+                continue
             matches[match.span("value")] = match.group("value")
     # A legacy pattern can match the prefix of a quoted cookie. Keep the enclosing span only.
     ordered = sorted(matches.items(), key=lambda item: (item[0][0], -item[0][1]))

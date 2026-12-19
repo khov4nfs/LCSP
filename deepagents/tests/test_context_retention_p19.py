@@ -3420,6 +3420,30 @@ def test_citation_email_redaction_preserves_json_for_compaction(asynchronous, en
         recover(forged)
 
 
+def test_citation_credential_redaction_does_not_consume_json_separator():
+    from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
+    from middleware.working_context_policy import recover_authoritative_offloads, stamp_authoritative_tool_result
+
+    # A source line ending in a credential label sits immediately before the JSON delimiter.
+    # A real credential earlier in the same excerpt must still be hidden.
+    excerpt = 'password = "example-secret"\nif supplied != token:'
+    original = ToolMessage(
+        name="cite_repository_source", tool_call_id="cite-credential",
+        content=json.dumps({"ok": True, "excerpt": excerpt, "evidenceId": "evidence-1"}),
+    )
+    stamped = stamp_authoritative_tool_result(original, tool_name=original.name, tool_call_id=original.tool_call_id)
+    middleware = next(item for item in MODEL_GOVERNANCE_MIDDLEWARE
+                      if getattr(item, "pii_type", None) == "credential_assignment")
+    update = middleware.before_model({"messages": [AIMessage(content=""), stamped]}, None)
+    redacted = update["messages"][-1]
+
+    assert recover_authoritative_offloads([redacted], object()) == [redacted]
+    assert json.loads(redacted.content) == {
+        "ok": True, "excerpt": excerpt.replace("example-secret", "[REDACTED_CREDENTIAL_ASSIGNMENT]"),
+        "evidenceId": "evidence-1",
+    }
+
+
 def test_compaction_keeps_only_scoped_research_report_pointers():
     study = ToolMessage(
         "UNVERIFIED report contents", name="task", tool_call_id="research-A",

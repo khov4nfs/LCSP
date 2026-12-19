@@ -201,7 +201,7 @@ def _authority_recovery_path(message: Any, backend: Any, *, artifacts_root: str 
         raise AssertionError(
             f"AUTHORITY_OFFLOAD_IDENTITY_MISMATCH: not a native eviction notice tool={message.name} "
             f"content_type={type(message.content).__name__} content_len={len(message.content)} "
-            f"has_tool_call_id={bool(message.tool_call_id)} head={first_line[:80]!r}"
+            f"has_tool_call_id={bool(message.tool_call_id)}"
         )
     # Threads checkpointed before the artifact root was configured evicted under "/"; both roots are trusted runtime
     # configuration, and the notice must still name exactly the path derived from this native tool-call identity.
@@ -210,8 +210,7 @@ def _authority_recovery_path(message: Any, backend: Any, *, artifacts_root: str 
         if first_line.endswith(f"was saved in the filesystem at this path: {path}"):
             return path, digest
     raise AssertionError(
-        f"AUTHORITY_OFFLOAD_IDENTITY_MISMATCH: notice names a different path tool={message.name} "
-        f"roots={[root, '/']} head={first_line[-120:]!r}"
+        f"AUTHORITY_OFFLOAD_IDENTITY_MISMATCH: notice names a different path tool={message.name}"
     )
 
 
