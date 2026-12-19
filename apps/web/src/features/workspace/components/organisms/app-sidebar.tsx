@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { ChevronDownIcon, PlusIcon, SettingsIcon } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type UIEvent,
+} from "react";
 
 import { LCSPLogo } from "@/components/atoms/lcsp-logo";
 import {
@@ -100,11 +107,34 @@ export function AppSidebar({
   const setPlatformSectionCollapsed = useWorkspaceUiStore(
     (state) => state.setPlatformSectionCollapsed,
   );
+  const setRecentScrollTop = useWorkspaceUiStore(
+    (state) => state.setRecentScrollTop,
+  );
+  const recentsScrollRef = useRef<HTMLDivElement | null>(null);
+  const hasRestoredScrollRef = useRef(false);
   const platformToggleLabel = resolveAppMessage(
     platformSectionCollapsed
       ? "pages.appShell.platformExpand"
       : "pages.appShell.platformCollapse",
   );
+
+  // Why: `AppShell` keys `AssessmentAppShell` by route/assessmentId, which unmounts and remounts `AppSidebar` when opening an assessment workspace.
+  // How: Restore `recentScrollTop` synchronously before paint once the scrollable recents container mounts with assessment items, and track subsequent user scroll offsets.
+  // Invariant: Restoration runs at most once per mounted sidebar instance so subsequent user scrolls or list updates are never overwritten.
+  useLayoutEffect(() => {
+    const scroller = recentsScrollRef.current;
+    if (!scroller || hasRestoredScrollRef.current) return;
+    hasRestoredScrollRef.current = true;
+    const savedScrollTop = useWorkspaceUiStore.getState().recentScrollTop;
+    if (savedScrollTop > 0) {
+      scroller.scrollTop = savedScrollTop;
+    }
+  }, [recentLoadState, recentAssessments.length]);
+
+  function handleRecentsScroll(event: UIEvent<HTMLDivElement>) {
+    if (!hasRestoredScrollRef.current) return;
+    setRecentScrollTop(event.currentTarget.scrollTop);
+  }
 
   function updateFilter<Value extends string>(
     key: RecentFilterKey,
@@ -261,7 +291,9 @@ export function AppSidebar({
           />
         ) : recentAssessments.length > 0 ? (
           <div
+            ref={recentsScrollRef}
             data-slot="sidebar-recents-scroll"
+            onScroll={handleRecentsScroll}
             className="mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain"
           >
             {recentGroups.map((group) => (
