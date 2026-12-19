@@ -16,6 +16,8 @@ export class FinishAssessmentRootCommand extends Command<
     public readonly controlRequestId?: string,
     public readonly recoveryRequired?: boolean,
     public readonly reason?: string,
+    // Settlement validates this worker hint against billing and the native turn.
+    public readonly retryFromCheckpoint?: boolean,
   ) {
     super();
   }

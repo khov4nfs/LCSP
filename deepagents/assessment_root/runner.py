@@ -28,7 +28,11 @@ import os
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
 from assessment_root.tools import RootRun, SearchTrace, is_reviewable_human_answer
 from assessment_root.runtime_control import RootRuntimeControl
-from middleware.failure_policy import AgentRunBudgetExceeded
+from middleware.failure_policy import (
+    AgentRunBudgetExceeded,
+    is_retryable_provider_interruption,
+    paid_retry_is_safe,
+)
 from middleware.usage_metering import active_agent_run_state, activate_agent_run_state
 from tools.common.capabilities.platform.api_client import WorkerCallbackError
 from orchestration.agent_stream import (
@@ -603,6 +607,7 @@ def run_assessment_root(
     graph_config: dict[str, Any] | None = None
     checkpoint_id: str | None = None
     starting_checkpoint_id: str | None = None
+    retry_from_checkpoint = False
     checkpoint_authorized = False
     human_wait_recovery = False
     graph_invoke_started = False
@@ -910,6 +915,8 @@ def run_assessment_root(
         final_state = EXECUTION_FAILED
         error_type = type(error).__name__
         failure_reason = classify_runtime_failure(error)
+        # A transient error alone never authorizes replay of a paid attempt.
+        safe_provider_failure = paid_retry_is_safe(error) and is_retryable_provider_interruption(error)
         # Why: A denied wallet admission is customer-recoverable, but arbitrary worker failures must stay failures.
         # How: Match both the billing HTTP status and canonical problem code before considering a native pause.
         # Invariant: Only a durably captured checkpoint can authorize later customer Continue; no provider call is retried here.
@@ -936,6 +943,12 @@ def run_assessment_root(
                     or current != starting_checkpoint_id
                 ):
                     checkpoint_id = current
+                    # Resume only pending graph work; a completed graph would need a new input.
+                    retry_from_checkpoint = (
+                        safe_provider_failure
+                        and bool(saved.next)
+                        and not any(task.interrupts for task in saved.tasks)
+                    )
             except Exception as checkpoint_error:  # preserve the original run failure
                 logger.warning(
                     "ASSESSMENT_ROOT_FAILURE_CHECKPOINT_CAPTURE_FAILED",
@@ -980,6 +993,10 @@ def run_assessment_root(
         )
     elif error_type == NativeRootRecoveryRequired.__name__:
         client.finish(EXECUTION_FAILED, checkpoint_id=checkpoint_id, recovery_required=True, reason=failure_reason)
+    elif final_state == EXECUTION_FAILED and checkpoint_id and retry_from_checkpoint:
+        client.finish(
+            final_state, checkpoint_id=checkpoint_id, reason=failure_reason, retry_from_checkpoint=True
+        )
     elif final_state == EXECUTION_FAILED and checkpoint_id:
         client.finish(final_state, checkpoint_id=checkpoint_id, reason=failure_reason)
     else:

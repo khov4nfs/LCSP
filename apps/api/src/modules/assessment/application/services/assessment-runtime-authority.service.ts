@@ -1,3 +1,4 @@
+import { findUnresolvedRootInvocation } from "./assessment-root-retry-billing.js";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 
@@ -21,10 +22,21 @@ import {
   RULE_AUDIT_STATUSES,
   ASSESSMENT_DOMAIN_LIMITS,
   ASSESSMENT_ROOT_BOUNDARY,
+  ASSESSMENT_ROOT_COMMAND_TYPES,
   ROOT_CAPACITY_REASONS,
   type AssessmentRootClaim,
 } from "@lcsp/contracts/assessment-domain";
-import { AUDIT_ACTOR_IDS, AUDIT_ACTOR_TYPES } from "@lcsp/contracts/audit";
+import {
+  AUDIT_ACTOR_IDS,
+  AUDIT_ACTOR_TYPES,
+  AUDIT_REDACTION_STATUSES,
+} from "@lcsp/contracts/audit";
+import { ADMISSION_STATES } from "@lcsp/contracts/billing";
+import {
+  buildOutboxMessageInput,
+  OUTBOX_AGGREGATE_TYPES,
+} from "@lcsp/contracts/outbox";
+import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma, OutboxStatus } from "@prisma/client";
 
@@ -163,6 +175,7 @@ export class AssessmentRuntimeAuthority {
     private readonly events: AssessmentEventAppender,
     private readonly coordinator: AssessmentLifecycleCoordinator,
     private readonly capacity: AssessmentRootCapacityService,
+    private readonly outbox: OutboxRepository = new OutboxRepository(prisma),
   ) {}
 
   /**
@@ -295,6 +308,25 @@ export class AssessmentRuntimeAuthority {
         failedCheckpointJson?.checkpointId === row.checkpointId
           ? row.checkpointId
           : null;
+      // A scheduled retry must never fall through to a fresh graph or outrun billing reconciliation.
+      if (
+        typeof previousContextJson?.autoRetryCheckpointId === "string" &&
+        (failedCheckpointId !== previousContextJson.autoRetryCheckpointId ||
+          (previousTurn &&
+            (await findUnresolvedRootInvocation(
+              tx,
+              input.assessmentId,
+              previousTurn.id,
+            ))))
+      ) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.CHECKPOINT_INVALID,
+          input.correlationId,
+          {
+            status: HttpStatus.CONFLICT,
+          },
+        );
+      }
       const caseRow = tx.assessmentCase
         ? await tx.assessmentCase.findUnique({
             where: { assessmentId: input.assessmentId },
@@ -817,6 +849,7 @@ export class AssessmentRuntimeAuthority {
    * Business purpose: Settle the leased Root execution and its durable human wait without releasing physical occupancy or declaring a legal outcome.
    * Business rules:
    * - The current lease, assessment, selected audit and native checkpoint bindings remain authoritative.
+   * - Automatic retry requires a transient worker receipt, settled billing and the same audit checkpoint.
    * - Payment pauses park the running selected audit for customer action and retain its checkpoint for Continue.
    * - Human waits name exactly the active audit's open dependencies; only a stored review of unchanged revisions permits checkpoint rebinding.
    * - Uncertain crash work may settle only FAILED and quarantines the admitted command; SUCCEEDED requires the completed audit or full report.
@@ -840,6 +873,7 @@ export class AssessmentRuntimeAuthority {
     requestIds?: string[];
     controlRequestId?: string;
     recoveryRequired?: boolean;
+    retryFromCheckpoint?: boolean;
     reason?: string;
   }): Promise<{ executionState: AgentExecutionState }> {
     return this.prisma.$transaction(async (tx) => {
@@ -1021,10 +1055,39 @@ export class AssessmentRuntimeAuthority {
       const paymentPause =
         input.toState === AGENT_EXECUTION_STATES.PAUSED &&
         input.reason === ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED;
+      const turn = await tx.assessmentRuntimeTurn.findUnique({
+        where: { id: run.executionId },
+      });
+      let autoRetry = false;
       if (run.auditRequestId) {
         const current = await tx.assessmentRuleAuditRequest.findUniqueOrThrow({
           where: { requestId: run.auditRequestId },
         });
+        // Worker classification is necessary, and the durable ledger can still veto it.
+        autoRetry = Boolean(
+          input.retryFromCheckpoint &&
+          input.toState === AGENT_EXECUTION_STATES.FAILED &&
+          !input.recoveryRequired &&
+          input.checkpointId &&
+          current.status === RULE_AUDIT_STATUSES.RUNNING &&
+          run.lifecycleState === ASSESSMENT_LIFECYCLE_STATES.ACTIVE &&
+          turn?.state !== Controls.stopRequested &&
+          rootTurnMatchesScope(turn, run) &&
+          !(await findUnresolvedRootInvocation(
+            tx,
+            input.assessmentId,
+            run.executionId,
+          )) &&
+          (await tx.billableInvocationAdmission.findFirst({
+            where: {
+              assessmentId: input.assessmentId,
+              runId: run.executionId,
+              state: ADMISSION_STATES.CONFIRMED_NO_USAGE,
+              settlementFingerprint: { not: null },
+            },
+            select: { id: true },
+          })),
+        );
         if (
           input.toState === AGENT_EXECUTION_STATES.SUCCEEDED &&
           current.status !== RULE_AUDIT_STATUSES.COMPLETED
@@ -1047,7 +1110,9 @@ export class AssessmentRuntimeAuthority {
             data: {
               status:
                 input.toState === AGENT_EXECUTION_STATES.FAILED
-                  ? RULE_AUDIT_STATUSES.FAILED
+                  ? autoRetry
+                    ? RULE_AUDIT_STATUSES.QUEUED
+                    : RULE_AUDIT_STATUSES.FAILED
                   : input.toState === AGENT_EXECUTION_STATES.INTERRUPTED ||
                       paymentPause
                     ? RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER
@@ -1056,10 +1121,6 @@ export class AssessmentRuntimeAuthority {
           });
         }
       }
-      const turn = await tx.assessmentRuntimeTurn.findUnique({
-        where: { id: run.executionId },
-        select: { contextJson: true },
-      });
       const previousCtx =
         turn?.contextJson &&
         typeof turn.contextJson === "object" &&
@@ -1112,6 +1173,7 @@ export class AssessmentRuntimeAuthority {
             : {}),
           contextJson: {
             ...previousCtx,
+            ...(autoRetry ? { autoRetryCheckpointId: input.checkpointId } : {}),
             ...(paymentPause ? { pauseReason: input.reason } : {}),
             ...(startCaseRevision !== null ? { startCaseRevision } : {}),
             endCaseRevision,
@@ -1119,6 +1181,35 @@ export class AssessmentRuntimeAuthority {
           },
         },
       });
+      // Keep the retry durable across restarts and invisible to publishers until due.
+      if (autoRetry && run.auditRequestId) {
+        const id = await this.outbox.enqueue(
+          buildOutboxMessageInput({
+            aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
+            aggregateId: input.assessmentId,
+            assessmentId: input.assessmentId,
+            eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+            correlationId: input.correlationId,
+            causationId: input.correlationId,
+            actor: ROOT_ACTOR,
+            result: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+            redactionStatus: AUDIT_REDACTION_STATUSES.none,
+            idempotencyKey: `rule-audit:${run.auditRequestId}:auto-retry:${run.executionId}`,
+            payload: {
+              assessmentId: input.assessmentId,
+              auditRequestId: run.auditRequestId,
+            },
+          }),
+          tx,
+        );
+        await tx.outboxMessage.update({
+          where: { id },
+          data: {
+            status: OutboxStatus.FAILED,
+            nextAttemptAt: new Date(Date.now() + 30_000),
+          },
+        });
+      }
       if (input.toState === AGENT_EXECUTION_STATES.PAUSED) {
         if (input.reason && !paymentPause) {
           await tx.assessment.update({

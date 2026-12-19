@@ -263,11 +263,12 @@ class AssessmentRuntimeClient:
     def heartbeat(self) -> dict[str, Any]:
         return self._call("POST", "/heartbeat")
 
-    def finish(self, state: str, *, checkpoint_id: str | None = None, request_ids: list[str] | None = None, control_request_id: str | None = None, recovery_required: bool = False, reason: str | None = None) -> dict[str, Any]:
+    def finish(self, state: str, *, checkpoint_id: str | None = None, request_ids: list[str] | None = None, control_request_id: str | None = None, recovery_required: bool = False, reason: str | None = None, retry_from_checkpoint: bool = False) -> dict[str, Any]:
         """Business purpose: Settle one leased Root segment, retaining uncertain work for operator recovery.
 
         Business rules:
         - The API owns transitions and native checkpoint validation; recovery quarantine is permitted only for FAILED.
+        - Retry eligibility is advisory and must pass the API billing and checkpoint checks.
         Execution flow:
         1. Submit the terminal state and any checkpoint/control/human bindings with the current lease.
         2. Clear the local token only after the API accepts settlement.
@@ -279,6 +280,9 @@ class AssessmentRuntimeClient:
         body: dict[str, Any] = {"state": state}
         if recovery_required:
             body["recoveryRequired"] = True
+        # The API owns the scheduling and rechecks the durable billing receipt.
+        if retry_from_checkpoint:
+            body["retryFromCheckpoint"] = True
         if checkpoint_id is not None:
             body["checkpointId"] = checkpoint_id
         if request_ids is not None:

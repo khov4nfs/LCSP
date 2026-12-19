@@ -208,6 +208,8 @@ export class AssessmentDomainController {
           body.controlRequestId,
           body.recoveryRequired,
           body.reason,
+          // Forward retry eligibility to leased settlement for durable billing validation.
+          body.retryFromCheckpoint,
         ),
       ),
     );

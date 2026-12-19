@@ -1,9 +1,6 @@
+import { findUnresolvedRootInvocation } from "./assessment-root-retry-billing.js";
 import { ASSESSMENT_RUNTIME_CONTROL_STATES } from "@lcsp/contracts/evidence";
-import {
-  ADMISSION_STATES,
-  RECONCILIATION_CASE_STATES,
-  BILLING_ERROR_CODES,
-} from "@lcsp/contracts/billing";
+import { BILLING_ERROR_CODES } from "@lcsp/contracts/billing";
 import { redactAssessmentPublicValue } from "../../../../platform/text/assessment-public-redaction.js";
 import { z } from "zod";
 import {
@@ -1029,38 +1026,12 @@ export class AssessmentRuleAuditService {
       // request in another scope. Keep the audit failed until authoritative
       // reconciliation clears all unsettled attempts from that execution.
       if (runtime.currentExecutionId) {
-        const blocking = await tx.billableInvocationAdmission.findFirst({
-          where: {
-            assessmentId,
-            runId: runtime.currentExecutionId,
-            OR: [
-              {
-                state: {
-                  in: [
-                    ADMISSION_STATES.ADMITTED,
-                    ADMISSION_STATES.IN_FLIGHT,
-                    ADMISSION_STATES.OUTCOME_UNKNOWN,
-                    ADMISSION_STATES.DISPATCH_UNKNOWN,
-                    ADMISSION_STATES.USAGE_PENDING,
-                    ADMISSION_STATES.PRICING_PENDING,
-                    ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
-                  ],
-                },
-              },
-              {
-                reconciliationState: {
-                  in: [
-                    RECONCILIATION_CASE_STATES.OPEN,
-                    RECONCILIATION_CASE_STATES.EVIDENCE_PENDING,
-                    RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
-                    RECONCILIATION_CASE_STATES.ESCALATED,
-                  ],
-                },
-              },
-            ],
-          },
-          select: { id: true },
-        });
+        // Manual and automatic continuation use the same durable billing fence.
+        const blocking = await findUnresolvedRootInvocation(
+          tx,
+          assessmentId,
+          runtime.currentExecutionId,
+        );
         if (blocking) {
           throw problemException(
             BILLING_ERROR_CODES.reconciliationCaseInvalidState,

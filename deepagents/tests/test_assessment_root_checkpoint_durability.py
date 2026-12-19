@@ -14,7 +14,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.pregel._executor import BackgroundExecutor
 from langgraph.pregel._loop import SyncPregelLoop
-from test_assessment_root_agent import ASSESSMENT, THREAD, FakeClient
+from test_assessment_root_agent import ASSESSMENT, THREAD, FakeClient, RootScriptedModel, complete_root_messages
 
 from assessment_root.runner import run_assessment_root
 
@@ -147,3 +147,57 @@ def test_root_checkpoint_commit_precedes_next_step(monkeypatch, tmp_path, commit
         assert observed is not None
         assert len(bundle_digests) == 1
         assert observed.metadata["runtime_instruction_bundle_sha256"] == bundle_digests[0]
+
+
+@pytest.mark.parametrize("confirmed_no_usage", [False, True])
+def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, confirmed_no_usage):
+    """A temporary failure can request continuation only with metering proof and pending work."""
+    import httpx
+    from anthropic import APIStatusError
+    from langchain.agents.middleware import AgentMiddleware
+
+    from middleware.failure_policy import mark_paid_retry_safety
+
+    class FailProviderOnce(AgentMiddleware):
+        fail = True
+
+        def wrap_model_call(self, request, handler):
+            if self.fail:
+                self.fail = False
+                error = APIStatusError(
+                    "provider unavailable",
+                    response=httpx.Response(529, request=httpx.Request("POST", "https://provider.invalid")),
+                    body={"error": {"type": "overloaded_error"}},
+                )
+                mark_paid_retry_safety(error, confirmed_no_usage=confirmed_no_usage)
+                raise error
+            return handler(request)
+
+    class CaptureFinish(FakeClient):
+        resume_checkpoint = None
+
+        def claim(self, assessment_id):
+            return {**super().claim(assessment_id), "resumeCheckpointId": self.resume_checkpoint}
+
+        def finish(self, state, **metadata):
+            self.finish_metadata = metadata
+            return super().finish(state, **metadata)
+
+    client = CaptureFinish()
+    model = RootScriptedModel(responses=complete_root_messages())
+    saver = InMemorySaver()
+    backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
+    options = dict(
+        backend_factory=lambda *_: (backend, None),
+        model=model,
+        checkpointer=saver,
+        governance=[FailProviderOnce()],
+    )
+    failure = run_assessment_root(client, ASSESSMENT, **options)
+    assert failure["state"] == "FAILED"
+    assert failure["checkpointId"]
+    assert client.finish_metadata.get("retry_from_checkpoint", False) is confirmed_no_usage
+    if confirmed_no_usage:
+        client.resume_checkpoint = failure["checkpointId"]
+        resumed = run_assessment_root(client, ASSESSMENT, **options)
+        assert resumed["state"] == "SUCCEEDED"
