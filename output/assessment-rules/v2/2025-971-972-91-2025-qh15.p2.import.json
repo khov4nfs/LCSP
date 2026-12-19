@@ -203,8 +203,7 @@
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
             "Xác định các chức năng và API cho phép người dùng xem, chỉnh sửa và xóa dữ liệu cá nhân của chính họ (hồ sơ, xuất dữ liệu, xóa tài khoản) cùng việc kiểm tra quyền sở hữu; đầu ra: danh sách điểm vào, màn hình kèm hành vi xóa thực tế (xóa cứng hay xóa mềm).",
-            "Xác định các thiết lập quyền riêng tư người dùng thay đổi được (chế độ hồ sơ, đối tượng xem) và nơi thiết lập được áp dụng khi hiển thị hoặc chia sẻ dữ liệu; đầu ra: danh sách trường thiết lập, giá trị mặc định và vị trí mã áp dụng.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các thiết lập quyền riêng tư người dùng thay đổi được (chế độ hồ sơ, đối tượng xem) và nơi thiết lập được áp dụng khi hiển thị hoặc chia sẻ dữ liệu; đầu ra: danh sách trường thiết lập, giá trị mặc định và vị trí mã áp dụng."
           ],
           "keywords": [
             "privacy_settings",
@@ -345,8 +344,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các chức năng ghi âm, ghi hình tại nơi công cộng (camera, microphone, luồng video) trong repo và cách hệ thống hiển thị thông báo, biểu tượng hoặc âm báo để chủ thể biết đang bị ghi; đầu ra: danh sách vị trí mã/giao diện ghi kèm thành phần thông báo tương ứng và các luồng ghi không có thông báo, kể cả nhánh theo quy định pháp luật khác nếu được cấu hình.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các chức năng ghi âm, ghi hình tại nơi công cộng (camera, microphone, luồng video) trong repo và cách hệ thống hiển thị thông báo, biểu tượng hoặc âm báo để chủ thể biết đang bị ghi; đầu ra: danh sách vị trí mã/giao diện ghi kèm thành phần thông báo tương ứng và các luồng ghi không có thông báo, kể cả nhánh theo quy định pháp luật khác nếu được cấu hình."
           ],
           "keywords": [
             "recording_indicator",
@@ -483,8 +481,7 @@
           ],
           "mainGroup": "DATA_SHARING_AND_TRANSFER",
           "investigationGoals": [
-            "Xác định biện pháp hạn chế truy cập, thu thập hàng loạt và sửa/xóa trái phép đối với dữ liệu cá nhân đã công khai tại các đường truy cập (API, trang công khai, xuất dữ liệu): giới hạn tần suất, cỡ trang tối đa, kiểm soát quyền, nhật ký truy cập; đầu ra: danh sách biện pháp kèm giá trị cấu hình thực tế và đường truy cập chưa có biện pháp.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định biện pháp hạn chế truy cập, thu thập hàng loạt và sửa/xóa trái phép đối với dữ liệu cá nhân đã công khai tại các đường truy cập (API, trang công khai, xuất dữ liệu): giới hạn tần suất, cỡ trang tối đa, kiểm soát quyền, nhật ký truy cập; đầu ra: danh sách biện pháp kèm giá trị cấu hình thực tế và đường truy cập chưa có biện pháp."
           ],
           "keywords": [
             "rate_limit",
@@ -635,8 +632,7 @@
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
             "Xác định các luồng thu thập sự đồng ý (biểu mẫu, hộp thoại, API) và cách thể hiện: thao tác chủ động, mục đích/phạm vi cụ thể, trạng thái mặc định của ô đồng ý; đầu ra: danh sách vị trí mã giao diện/API kèm giá trị mặc định thực tế và mục đích gắn với từng lựa chọn.",
-            "Xác định nơi lưu bản ghi đồng ý (bảng/lược đồ gồm thời điểm, nội dung, phiên bản, chủ thể) và khả năng truy xuất, in hoặc xuất bản sao; đầu ra: danh sách lược đồ/điểm vào kèm trường được lưu và định dạng xuất.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định nơi lưu bản ghi đồng ý (bảng/lược đồ gồm thời điểm, nội dung, phiên bản, chủ thể) và khả năng truy xuất, in hoặc xuất bản sao; đầu ra: danh sách lược đồ/điểm vào kèm trường được lưu và định dạng xuất."
           ],
           "keywords": [
             "consent",
@@ -771,8 +767,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định mô hình lưu trữ và vòng đời bản ghi đồng ý, cùng mọi tác vụ (lịch chạy, hết hạn, di chuyển dữ liệu, ghi đè khi đăng nhập) có thể tự động làm hết hạn, vô hiệu hóa hoặc ghi đè đồng ý; đầu ra: danh sách trường/tác vụ kèm giá trị hết hạn (expires_at, TTL) được cấu hình và điều kiện thay đổi trạng thái đồng ý.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định mô hình lưu trữ và vòng đời bản ghi đồng ý, cùng mọi tác vụ (lịch chạy, hết hạn, di chuyển dữ liệu, ghi đè khi đăng nhập) có thể tự động làm hết hạn, vô hiệu hóa hoặc ghi đè đồng ý; đầu ra: danh sách trường/tác vụ kèm giá trị hết hạn (expires_at, TTL) được cấu hình và điều kiện thay đổi trạng thái đồng ý."
           ],
           "keywords": [
             "consent_expiry",
@@ -922,8 +917,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các đường thu thập, lưu trữ, theo dõi dữ liệu vị trí (GPS, geolocation, thẻ RFID/BLE beacon, định vị theo IP) và điều kiện kích hoạt: có kiểm tra đồng ý trước khi chạy, cách tắt khi chưa đồng ý, và nhánh dựa trên căn cứ khác (yêu cầu của cơ quan có thẩm quyền) nếu được mã hóa; đầu ra: danh sách vị trí mã kèm điều kiện kích hoạt thực tế.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các đường thu thập, lưu trữ, theo dõi dữ liệu vị trí (GPS, geolocation, thẻ RFID/BLE beacon, định vị theo IP) và điều kiện kích hoạt: có kiểm tra đồng ý trước khi chạy, cách tắt khi chưa đồng ý, và nhánh dựa trên căn cứ khác (yêu cầu của cơ quan có thẩm quyền) nếu được mã hóa; đầu ra: danh sách vị trí mã kèm điều kiện kích hoạt thực tế."
           ],
           "keywords": [
             "geolocation",
@@ -1062,8 +1056,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các chức năng ghi âm cuộc gọi, lưu nội dung cuộc gọi và truy cập nội dung tin nhắn văn bản (kể cả đường truy cập của quản trị viên, công cụ kiểm duyệt, hỗ trợ) cùng điều kiện đồng ý được ghi nhận trước khi chạy; đầu ra: danh sách vị trí mã/điểm vào kèm điều kiện kiểm tra đồng ý và vai trò được phép truy cập.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các chức năng ghi âm cuộc gọi, lưu nội dung cuộc gọi và truy cập nội dung tin nhắn văn bản (kể cả đường truy cập của quản trị viên, công cụ kiểm duyệt, hỗ trợ) cùng điều kiện đồng ý được ghi nhận trước khi chạy; đầu ra: danh sách vị trí mã/điểm vào kèm điều kiện kiểm tra đồng ý và vai trò được phép truy cập."
           ],
           "keywords": [
             "call_recording",
@@ -1198,8 +1191,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các cookie và công cụ theo dõi được đặt hoặc chia sẻ cho bên khác khi người dùng truy cập (analytics, pixel, SDK quảng cáo) và cơ chế cho phép từ chối; đầu ra: danh sách cookie/tracker kèm điều kiện nạp và việc chúng có bị chặn khi người dùng từ chối hay không.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các cookie và công cụ theo dõi được đặt hoặc chia sẻ cho bên khác khi người dùng truy cập (analytics, pixel, SDK quảng cáo) và cơ chế cho phép từ chối; đầu ra: danh sách cookie/tracker kèm điều kiện nạp và việc chúng có bị chặn khi người dùng từ chối hay không."
           ],
           "keywords": [
             "cookie_consent",
@@ -1382,8 +1374,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định các chức năng và API chỉnh sửa dữ liệu cá nhân, việc kiểm tra dữ liệu đầu vào (schema, định dạng) và việc đồng bộ thay đổi tới mọi nơi lưu bản sao (cache, search index, bản sao đọc, kho phân tích); đầu ra: danh sách điểm vào, tác vụ kèm quy tắc kiểm tra và các nơi lưu bản sao có hoặc không được cập nhật.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các chức năng và API chỉnh sửa dữ liệu cá nhân, việc kiểm tra dữ liệu đầu vào (schema, định dạng) và việc đồng bộ thay đổi tới mọi nơi lưu bản sao (cache, search index, bản sao đọc, kho phân tích); đầu ra: danh sách điểm vào, tác vụ kèm quy tắc kiểm tra và các nơi lưu bản sao có hoặc không được cập nhật."
           ],
           "keywords": [
             "update_profile",
@@ -1459,8 +1450,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định các đường xử lý yêu cầu chỉnh sửa dữ liệu bị từ chối hoặc không thực hiện được (lỗi, trường bị khóa, xung đột) và cách hệ thống thông báo kết quả cùng lý do cho bên yêu cầu (phản hồi API, thư, thông báo, giao diện); đầu ra: danh sách vị trí mã/mẫu thông báo kèm mã lý do từ chối và nội dung thông báo.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các đường xử lý yêu cầu chỉnh sửa dữ liệu bị từ chối hoặc không thực hiện được (lỗi, trường bị khóa, xung đột) và cách hệ thống thông báo kết quả cùng lý do cho bên yêu cầu (phản hồi API, thư, thông báo, giao diện); đầu ra: danh sách vị trí mã/mẫu thông báo kèm mã lý do từ chối và nội dung thông báo."
           ],
           "keywords": [
             "rectification_request",

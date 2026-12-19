@@ -115,8 +115,7 @@
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
             "Lập danh mục có giới hạn từ LICENSE, manifest, metadata phát hành, README và các tệp thực sự phân phối. Phân biệt thành phần đi kèm, tải riêng hoặc chỉ xuất hiện trong tài liệu.",
-            "Theo nguồn gốc và điều khoản đúng phiên bản. Khi đã kiểm tra repo mà còn một dữ kiện có thể đổi kết luận, hỏi về nguồn hoặc điều khoản của đúng thành phần đã nêu và ghi hai hệ quả MET: và NOT_MET:. Root tự đối chiếu điều khoản với cách sử dụng.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Theo nguồn gốc và điều khoản đúng phiên bản. Khi đã kiểm tra repo mà còn một dữ kiện có thể đổi kết luận, hỏi về nguồn hoặc điều khoản của đúng thành phần đã nêu và ghi hai hệ quả MET: và NOT_MET:. Root tự đối chiếu điều khoản với cách sử dụng."
           ],
           "keywords": [
             "license",
@@ -271,8 +270,7 @@
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
             "Xác định các chức năng, API xuất hoặc tải xuống dữ liệu do khách hàng tạo ra khi dùng sản phẩm, và định dạng đầu ra (JSON, CSV); đầu ra: danh sách điểm vào, màn hình, tác vụ xuất kèm định dạng và phạm vi dữ liệu.",
-            "Tìm cơ chế kỹ thuật có thể chặn việc lưu trữ hoặc chuyển dữ liệu sang nhà cung cấp khác (định dạng độc quyền, mã hóa không cấp khóa, giới hạn tần suất hay cờ truy cập xuất); đầu ra: vị trí mã/cấu hình và giá trị giới hạn thực tế.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Tìm cơ chế kỹ thuật có thể chặn việc lưu trữ hoặc chuyển dữ liệu sang nhà cung cấp khác (định dạng độc quyền, mã hóa không cấp khóa, giới hạn tần suất hay cờ truy cập xuất); đầu ra: vị trí mã/cấu hình và giá trị giới hạn thực tế."
           ],
           "keywords": [
             "data_export",

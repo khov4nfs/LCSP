@@ -118,8 +118,7 @@
           "investigationGoals": [
             "Xác định biện pháp kỹ thuật dừng, cô lập hoặc giới hạn chức năng của thành phần AI gây sự cố (kill switch, feature flag, rate limit, quarantine, giới hạn phạm vi); đầu ra: danh sách thành phần AI kèm cơ chế dừng/cô lập và cách kích hoạt.",
             "Xác định biện pháp khôi phục hoặc khắc phục hậu quả (rollback phiên bản mô hình, khôi phục dữ liệu, runbook vá lỗi, redeploy) cho thành phần AI; đầu ra: danh sách script/cấu hình/runbook kèm hành động khôi phục.",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
           ],
           "keywords": [
             "kill_switch",
@@ -256,8 +255,7 @@
           ],
           "mainGroup": "USER_FACING_TRANSPARENCY",
           "investigationGoals": [
-            "Xác định cách nhãn/thông báo AI hiển thị trên các bề mặt xem, tải xuống, chia sẻ (ẩn mặc định, thu gọn, làm mờ, bị cắt khi xuất, mất nhãn khi chia sẻ); đầu ra: danh sách bề mặt kèm trạng thái nhãn mặc định (hidden/collapsed/opacity) và việc nhãn có đi theo nội dung khi tải hoặc chia sẻ.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định cách nhãn/thông báo AI hiển thị trên các bề mặt xem, tải xuống, chia sẻ (ẩn mặc định, thu gọn, làm mờ, bị cắt khi xuất, mất nhãn khi chia sẻ); đầu ra: danh sách bề mặt kèm trạng thái nhãn mặc định (hidden/collapsed/opacity) và việc nhãn có đi theo nội dung khi tải hoặc chia sẻ."
           ],
           "keywords": [
             "ai_label",
@@ -394,8 +392,7 @@
           "mainGroup": "AI_RISK_MANAGEMENT_ASSURANCE",
           "investigationGoals": [
             "Xác định các công tắc hoặc cơ chế cho phép bên triển khai áp dụng ngay biện pháp hạn chế rủi ro trên thành phần AI thuộc quyền kiểm soát của mình (tạm dừng, feature flag, giới hạn chức năng, tăng duyệt thủ công, hạn chế nhóm người dùng); đầu ra: danh sách vị trí mã/cấu hình, người hoặc cách kích hoạt, hiệu lực tức thời hay cần triển khai lại.",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
           ],
           "keywords": [
             "kill_switch",
@@ -533,8 +530,7 @@
           "mainGroup": "HUMAN_OVERSIGHT_INTERVENTION",
           "investigationGoals": [
             "Xác định cơ chế giám sát hoạt động của hệ thống AI rủi ro cao trên các luồng suy luận: ghi nhật ký, thu thập chỉ số, cảnh báo sai lệch/lỗi/sự cố (metrics, alert rule, dashboard, phát hiện drift); đầu ra: danh sách vị trí mã/cấu hình kèm loại tín hiệu được giám sát và ngưỡng cảnh báo được cấu hình.",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
           ],
           "keywords": [
             "monitoring",
@@ -673,8 +669,7 @@
           "mainGroup": "AI_RISK_MANAGEMENT_ASSURANCE",
           "investigationGoals": [
             "Xác định các đường xử lý có thể dùng hệ thống ngoài mục đích hoặc giới hạn đã xác định và cơ chế chặn/giới hạn (validate đầu vào, phạm vi người dùng, cờ cấu hình, test); đầu ra: danh sách vị trí mã/cấu hình/test kèm giá trị giới hạn thực tế.",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
           ],
           "keywords": [
             "intended_use",
@@ -824,8 +819,7 @@
           "investigationGoals": [
             "Xác định các luồng mà hệ thống AI tạo kết quả hoặc quyết định ảnh hưởng đến người dùng và công cụ để người vận hành theo dõi (giao diện giám sát, nhật ký, cảnh báo); đầu ra: danh sách luồng kèm vị trí mã/cấu hình của phần theo dõi kết quả.",
             "Xác định các luồng người vận hành có thể dừng, ghi đè hoặc từ chối kết quả AI trước khi có hiệu lực (bước duyệt thủ công, công tắc tạm dừng); đầu ra: danh sách vị trí mã/cấu hình/test kèm trạng thái chờ duyệt và vai trò được phép can thiệp.",
-            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa."
           ],
           "keywords": [
             "human_in_the_loop",
@@ -972,8 +966,7 @@
           "investigationGoals": [
             "Xác định các đường ghi nhật ký hệ thống, sự kiện, đầu vào/đầu ra và thao tác của thành phần AI phục vụ việc xác minh, đánh giá sự cố, cùng cơ chế bảo toàn dữ liệu đó; đầu ra: danh sách vị trí mã/cấu hình ghi nhật ký kèm các trường được ghi.",
             "Xác định cấu hình và quy trình lưu giữ nhật ký, dữ liệu liên quan đến sự cố (retention, lưu trữ lâu dài, runbook trong repo); đầu ra: thời hạn lưu giữ được cấu hình, nơi lưu và cách giữ nguyên dữ liệu khi có sự cố.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "audit_log",

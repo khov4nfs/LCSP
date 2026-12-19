@@ -115,8 +115,7 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định cơ chế quét và lọc mã độc trên luồng gửi, nhận thư điện tử hoặc truyền đưa thông tin (tệp đính kèm, nội dung, hook trước khi chuyển tiếp); đầu ra: danh sách vị trí mã/cấu hình quét theo từng luồng và hành động khi phát hiện (chặn, cách ly, từ chối).",
-            "Xác định đường lưu trữ tệp/nội dung do người dùng hoặc đối tác tải lên và việc quét, chặn hoặc cách ly mã độc tại bước lưu; đầu ra: danh sách đường tải lên/lưu trữ kèm bước quét tương ứng và đường lưu không qua quét.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định đường lưu trữ tệp/nội dung do người dùng hoặc đối tác tải lên và việc quét, chặn hoặc cách ly mã độc tại bước lưu; đầu ra: danh sách đường tải lên/lưu trữ kèm bước quét tương ứng và đường lưu không qua quét."
           ],
           "keywords": [
             "antivirus",
@@ -269,8 +268,7 @@
           "investigationGoals": [
             "Xác định dữ liệu và thành tố cấu hình quan trọng được sao lưu hoặc lưu trữ dự phòng (cơ sở dữ liệu, kho tệp, cấu hình IaC) cùng lịch/tần suất cấu hình; đầu ra: danh sách job/cấu hình sao lưu kèm đối tượng được sao lưu, tần suất và thời hạn giữ bản sao.",
             "Xác định nơi lưu bản sao lưu, mức bảo vệ (kiểm soát truy cập, mã hóa, tách biệt khỏi hệ thống chính) và quy trình hoặc test phục hồi; đầu ra: danh sách vị trí cấu hình kho sao lưu, quyền truy cập, mã hóa và script/test restore.",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
           ],
           "keywords": [
             "backup",
@@ -393,8 +391,7 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định chức năng gửi thư, tin nhắn, cuộc gọi hàng loạt và điều kiện người nhận (đã đăng ký/đồng ý, cơ chế từ chối nhận, giới hạn tần suất gửi); đầu ra: danh sách vị trí mã gửi hàng loạt kèm nguồn danh sách người nhận và cơ chế opt-out thực tế.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định chức năng gửi thư, tin nhắn, cuộc gọi hàng loạt và điều kiện người nhận (đã đăng ký/đồng ý, cơ chế từ chối nhận, giới hạn tần suất gửi); đầu ra: danh sách vị trí mã gửi hàng loạt kèm nguồn danh sách người nhận và cơ chế opt-out thực tế."
           ],
           "keywords": [
             "bulk_email",
@@ -532,8 +529,7 @@
           "mainGroup": "DATA_SHARING_AND_TRANSFER",
           "investigationGoals": [
             "Xác định các điểm thu thập dữ liệu cá nhân (form, API, SDK thu thập, cookie/tracking) và mục đích, thông báo, cơ chế đồng ý gắn với từng điểm; đầu ra: danh sách điểm thu thập kèm trường dữ liệu, mục đích khai báo và việc có hay không có bước đồng ý.",
-            "Xác định các luồng dữ liệu cá nhân ra bên thứ ba (tích hợp API, SDK phân tích/quảng cáo, điểm vào xuất dữ liệu, trao đổi/chuyển nhượng) và điều kiện kiểm tra căn cứ trước khi gửi; đầu ra: danh sách đích bên thứ ba, dữ liệu được gửi và kiểm tra đồng ý/căn cứ trước khi gửi.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các luồng dữ liệu cá nhân ra bên thứ ba (tích hợp API, SDK phân tích/quảng cáo, điểm vào xuất dữ liệu, trao đổi/chuyển nhượng) và điều kiện kiểm tra căn cứ trước khi gửi; đầu ra: danh sách đích bên thứ ba, dữ liệu được gửi và kiểm tra đồng ý/căn cứ trước khi gửi."
           ],
           "keywords": [
             "consent",
@@ -684,8 +680,7 @@
           "mainGroup": "AUDIT_TRACEABILITY_ACCOUNTABILITY",
           "investigationGoals": [
             "Xác định các điểm truy cập, đăng nhập và sử dụng dịch vụ nơi hệ thống đọc và ghi địa chỉ IP người dùng (X-Forwarded-For, req.ip, remote_addr, cấu hình proxy tin cậy); đầu ra: danh sách vị trí mã/cấu hình lấy IP và điểm truy cập không ghi IP.",
-            "Xác định nơi địa chỉ IP được lưu cùng định danh tài khoản hoặc phiên (nhật ký truy cập, bảng phiên đăng nhập) để truy ngược về người dùng; đầu ra: danh sách bảng/trường/nhật ký lưu IP kèm khóa liên kết tài khoản/phiên.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định nơi địa chỉ IP được lưu cùng định danh tài khoản hoặc phiên (nhật ký truy cập, bảng phiên đăng nhập) để truy ngược về người dùng; đầu ra: danh sách bảng/trường/nhật ký lưu IP kèm khóa liên kết tài khoản/phiên."
           ],
           "keywords": [
             "ip_address",
@@ -819,8 +814,7 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định thông tin xác thực của tài khoản số của tổ chức (mật khẩu, khóa API, token, khóa riêng) bị ghi dạng rõ trong mã nguồn, tệp cấu hình, nhật ký và lịch sử commit của repository; đầu ra: danh sách vị trí chứa bí mật (tệp, dòng, commit) hoặc ghi nhận không phát hiện.",
-            "Xác định cách lưu trữ và truyền thông tin đăng nhập, khóa truy cập của tài khoản dịch vụ (biến môi trường, secret manager, vault, kênh TLS, .gitignore cho tệp .env); đầu ra: danh sách cơ chế quản lý bí mật đang dùng và đường truyền/lưu trữ còn ở dạng rõ hoặc công khai.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định cách lưu trữ và truyền thông tin đăng nhập, khóa truy cập của tài khoản dịch vụ (biến môi trường, secret manager, vault, kênh TLS, .gitignore cho tệp .env); đầu ra: danh sách cơ chế quản lý bí mật đang dùng và đường truyền/lưu trữ còn ở dạng rõ hoặc công khai."
           ],
           "keywords": [
             "secrets",
@@ -974,8 +968,7 @@
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
             "Xác định cơ chế phòng ngừa và phát hiện nội dung bị cấm trên các luồng người dùng đăng tải, chia sẻ (kiểm duyệt, bộ lọc, tiếp nhận phản ánh qua report); đầu ra: danh sách vị trí mã/cấu hình kiểm duyệt, bộ lọc, điểm vào report, kèm các luồng đăng tải chưa qua kiểm duyệt.",
-            "Xác định chức năng chặn, gỡ bỏ nội dung và đường xử lý khi nhận yêu cầu gỡ bỏ từ cơ quan có thẩm quyền trên hệ thống thuộc phạm vi quản lý; đầu ra: danh sách vị trí mã/điểm vào quản trị chặn/gỡ, cách ghi nhận yêu cầu và thao tác gỡ.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định chức năng chặn, gỡ bỏ nội dung và đường xử lý khi nhận yêu cầu gỡ bỏ từ cơ quan có thẩm quyền trên hệ thống thuộc phạm vi quản lý; đầu ra: danh sách vị trí mã/điểm vào quản trị chặn/gỡ, cách ghi nhận yêu cầu và thao tác gỡ."
           ],
           "keywords": [
             "content_moderation",
@@ -1121,8 +1114,7 @@
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
             "Xác định cơ chế ngăn chặn việc chia sẻ nội dung gây nguy hại hoặc xâm hại trẻ em trên các luồng chia sẻ, đăng tải của người dùng (bộ lọc, kiểm duyệt, chặn theo phản ánh); đầu ra: danh sách vị trí mã/cấu hình chặn chia sẻ và các luồng chia sẻ không qua kiểm soát.",
-            "Xác định chức năng xóa bỏ nội dung loại này khi phát hiện hoặc nhận phản ánh (quản trị, tự động); đầu ra: danh sách điểm vào, mã xóa và tiếp nhận report, kèm việc xóa có lan tới bản sao, cache hay không.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định chức năng xóa bỏ nội dung loại này khi phát hiện hoặc nhận phản ánh (quản trị, tự động); đầu ra: danh sách điểm vào, mã xóa và tiếp nhận report, kèm việc xóa có lan tới bản sao, cache hay không."
           ],
           "keywords": [
             "child_safety",
@@ -1332,8 +1324,7 @@
           "investigationGoals": [
             "Xác định vị trí lưu trữ cơ sở dữ liệu, kho tệp và bản sao lưu của dữ liệu người sử dụng (region/vùng, điểm kết nối, IaC); đầu ra: danh sách tài nguyên lưu trữ kèm region hoặc địa điểm cấu hình, và tài nguyên đặt ngoài Việt Nam.",
             "Xác định thời gian lưu trữ dữ liệu người sử dụng được cấu hình (retention, TTL, job xóa) để đối chiếu với thời hạn Chính phủ quy định (nguồn không nêu giá trị cụ thể); đầu ra: danh sách giá trị retention/TTL quan sát được trong repo theo từng kho dữ liệu.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "data_residency",
@@ -1481,8 +1472,7 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định công cụ và cấu hình quét phát hiện mã độc, điểm yếu, lỗ hổng trên mã nguồn, phụ thuộc, hình ảnh triển khai và cấu hình hệ thống (pipeline CI, quét container, SAST/SCA); đầu ra: danh sách workflow/công cụ quét kèm phạm vi đối tượng quét.",
-            "Xác định việc theo dõi và khắc phục lỗ hổng đã phát hiện (issue, bản vá, cập nhật phụ thuộc tự động, ngưỡng chặn theo mức nghiêm trọng); đầu ra: danh sách cấu hình/issue/commit cập nhật phụ thuộc và ngưỡng severity được cấu hình.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định việc theo dõi và khắc phục lỗ hổng đã phát hiện (issue, bản vá, cập nhật phụ thuộc tự động, ngưỡng chặn theo mức nghiêm trọng); đầu ra: danh sách cấu hình/issue/commit cập nhật phụ thuộc và ngưỡng severity được cấu hình."
           ],
           "keywords": [
             "vulnerability_scan",
@@ -1573,8 +1563,7 @@
           "investigationGoals": [
             "Xác định cơ chế ghi nhật ký bảo mật, giám sát và cảnh báo truy cập bất thường hoặc xâm nhập (đăng nhập thất bại lặp lại, truy cập từ IP lạ, truy vấn bất thường); đầu ra: danh sách vị trí mã/cấu hình ghi log bảo mật, quy tắc cảnh báo và ngưỡng được cấu hình.",
             "Xác định cơ chế chặn, giới hạn và xử lý truy cập trái phép (giới hạn tần suất, khóa tài khoản sau đăng nhập sai, danh sách chặn IP, tường lửa) và đường xử lý sự việc; đầu ra: danh sách vị trí mã/cấu hình cùng ngưỡng khóa/giới hạn thực tế.",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
           ],
           "keywords": [
             "intrusion_detection",
@@ -1726,8 +1715,7 @@
           "investigationGoals": [
             "Xác định các sự kiện an ninh quan trọng (đăng nhập, phân quyền, truy cập dữ liệu, lỗi) được ghi nhật ký truy vết được trong mã/cấu hình; đầu ra: danh sách sự kiện được ghi kèm trường (thời gian, người dùng, hoạt động, kết quả) và sự kiện quan trọng không được ghi.",
             "Xác định cấu hình theo dõi nhật ký và cảnh báo sự kiện bất thường (quy tắc alert, dashboard, đích thông báo); đầu ra: danh sách quy tắc cảnh báo kèm ngưỡng, đích nhận và trạng thái bật/tắt.",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
           ],
           "keywords": [
             "security_monitoring",
@@ -1924,8 +1912,7 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định chức năng ghi âm, ghi hình, chặn hoặc sao chép nội dung đàm thoại và các điều kiện kích hoạt (thông báo, đồng ý của người tham gia, chạy nền/ngầm); đầu ra: danh sách vị trí mã dùng microphone/camera/ghi cuộc gọi kèm bước thông báo hoặc đồng ý và đường chạy ngầm nếu có.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định chức năng ghi âm, ghi hình, chặn hoặc sao chép nội dung đàm thoại và các điều kiện kích hoạt (thông báo, đồng ý của người tham gia, chạy nền/ngầm); đầu ra: danh sách vị trí mã dùng microphone/camera/ghi cuộc gọi kèm bước thông báo hoặc đồng ý và đường chạy ngầm nếu có."
           ],
           "keywords": [
             "call_recording",

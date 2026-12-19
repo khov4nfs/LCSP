@@ -117,8 +117,7 @@
           "mainGroup": "USER_FACING_TRANSPARENCY",
           "investigationGoals": [
             "Xác định các đường xử lý tạo nội dung do hệ thống AI sinh ra và kiểm tra dấu kỹ thuật được gắn ngay lúc tạo; đầu ra: danh sách đường tạo nội dung kèm bước gắn dấu và vị trí mã.",
-            "Xác định các chức năng xuất, tải xuống, chuyển đổi định dạng, nén lại, chia sẻ nội dung do hệ thống kiểm soát và kiểm tra dấu có được giữ hay bị loại bỏ (re-encode, resize, strip metadata); đầu ra: danh sách chức năng kèm hành vi với dấu và test tương ứng.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các chức năng xuất, tải xuống, chuyển đổi định dạng, nén lại, chia sẻ nội dung do hệ thống kiểm soát và kiểm tra dấu có được giữ hay bị loại bỏ (re-encode, resize, strip metadata); đầu ra: danh sách chức năng kèm hành vi với dấu và test tương ứng."
           ],
           "keywords": [
             "watermark",
@@ -257,8 +256,7 @@
           ],
           "mainGroup": "USER_FACING_TRANSPARENCY",
           "investigationGoals": [
-            "Xác định theo từng loại nội dung (văn bản, hình ảnh, âm thanh, video) mà hệ thống tạo ra kiểu thông báo/nhãn được dùng (chú thích, lớp phủ, thông báo âm thanh, watermark nhìn thấy được); đầu ra: bảng loại nội dung - kiểu nhãn kèm vị trí mã/cấu hình.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định theo từng loại nội dung (văn bản, hình ảnh, âm thanh, video) mà hệ thống tạo ra kiểu thông báo/nhãn được dùng (chú thích, lớp phủ, thông báo âm thanh, watermark nhìn thấy được); đầu ra: bảng loại nội dung - kiểu nhãn kèm vị trí mã/cấu hình."
           ],
           "keywords": [
             "ai_label",
@@ -396,8 +394,7 @@
           ],
           "mainGroup": "USER_FACING_TRANSPARENCY",
           "investigationGoals": [
-            "Xác định các đường xử lý tạo, chỉnh sửa và hiển thị âm thanh, hình ảnh, video do AI tạo ra để tái hiện sự kiện thực tế (deepfake, mô phỏng, dựng lại) và kiểm tra có nhãn dễ nhận biết tại nơi người dùng tiếp nhận (nhãn hiển thị, cảnh báo âm thanh, watermark nhìn thấy được); đầu ra: danh sách đường xử lý kèm loại nhãn, vị trí mã và điều kiện bỏ nhãn (cờ cấu hình ngoại lệ) nếu có.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các đường xử lý tạo, chỉnh sửa và hiển thị âm thanh, hình ảnh, video do AI tạo ra để tái hiện sự kiện thực tế (deepfake, mô phỏng, dựng lại) và kiểm tra có nhãn dễ nhận biết tại nơi người dùng tiếp nhận (nhãn hiển thị, cảnh báo âm thanh, watermark nhìn thấy được); đầu ra: danh sách đường xử lý kèm loại nhãn, vị trí mã và điều kiện bỏ nhãn (cờ cấu hình ngoại lệ) nếu có."
           ],
           "keywords": [
             "deepfake",
@@ -623,8 +620,7 @@
           "mainGroup": "INCIDENT_AND_BREACH_RESPONSE",
           "investigationGoals": [
             "Xác định các đường xử lý lỗi, ghi nhật ký và tiếp nhận sự cố của hệ thống AI (error handler, logging, ticket/issue tự động, sổ sự cố) và cách sự cố nghiêm trọng được ghi nhận kịp thời cùng thông tin truy vết (thời điểm, thành phần, request id, đầu vào/ra); đầu ra: danh sách vị trí mã/cấu hình kèm trường được ghi và cơ chế kích hoạt ghi nhận (cảnh báo, thông báo ra ngoài, tạo phiếu xử lý).",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
           ],
           "keywords": [
             "incident",

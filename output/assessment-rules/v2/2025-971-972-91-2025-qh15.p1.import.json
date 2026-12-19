@@ -102,8 +102,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định cách màn hình, biểu mẫu và API thu thập sự đồng ý biểu diễn đồng ý theo từng mục đích xử lý (ô riêng hay trường riêng theo purpose, hay một cờ gộp chung); đầu ra: danh sách vị trí mã kèm cấu trúc dữ liệu đồng ý và các mục đích được tách riêng.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định cách màn hình, biểu mẫu và API thu thập sự đồng ý biểu diễn đồng ý theo từng mục đích xử lý (ô riêng hay trường riêng theo purpose, hay một cờ gộp chung); đầu ra: danh sách vị trí mã kèm cấu trúc dữ liệu đồng ý và các mục đích được tách riêng."
           ],
           "keywords": [
             "consent",
@@ -263,8 +262,7 @@
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
-            "Xác định các luồng ghi và sửa dữ liệu cá nhân (đăng ký, cập nhật hồ sơ, đồng bộ nguồn ngoài) và cơ chế kiểm tra dữ liệu đầu vào, cập nhật hoặc bổ sung; đầu ra: danh sách điểm vào, hàm, quy tắc xác thực kèm các nơi dữ liệu chỉ ghi một lần không có đường sửa.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các luồng ghi và sửa dữ liệu cá nhân (đăng ký, cập nhật hồ sơ, đồng bộ nguồn ngoài) và cơ chế kiểm tra dữ liệu đầu vào, cập nhật hoặc bổ sung; đầu ra: danh sách điểm vào, hàm, quy tắc xác thực kèm các nơi dữ liệu chỉ ghi một lần không có đường sửa."
           ],
           "keywords": [
             "update_profile",
@@ -347,8 +345,7 @@
           "investigationGoals": [
             "Xác định các kho dữ liệu chứa dữ liệu cá nhân (bảng, bucket, log, cache) và thời hạn lưu được cấu hình cho từng kho gắn với mục đích xử lý; đầu ra: danh sách kho kèm giá trị thời hạn quan sát được trong repo (retention_days, TTL) hoặc ghi nhận không có thời hạn.",
             "Tìm tác vụ định kỳ xóa hoặc ẩn danh dữ liệu hết hạn lưu; đầu ra: vị trí job/cron, điều kiện chọn bản ghi hết hạn và hành động xóa hoặc ẩn danh được thực hiện.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "retention",
@@ -487,8 +484,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định nội dung hiển thị trong các luồng thu thập đồng ý về quyền và nghĩa vụ của chủ thể dữ liệu (truy cập, sửa, xóa, rút đồng ý) và thời điểm hiển thị so với nút xác nhận; đầu ra: danh sách màn hình, khóa i18n, văn bản kèm vị trí mã.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định nội dung hiển thị trong các luồng thu thập đồng ý về quyền và nghĩa vụ của chủ thể dữ liệu (truy cập, sửa, xóa, rút đồng ý) và thời điểm hiển thị so với nút xác nhận; đầu ra: danh sách màn hình, khóa i18n, văn bản kèm vị trí mã."
           ],
           "keywords": [
             "consent",
@@ -624,8 +620,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định thông tin về bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu cá nhân (tên, liên hệ) hiển thị trong luồng thu thập đồng ý và nơi cấu hình giá trị này; đầu ra: danh sách màn hình, khóa i18n hoặc cấu hình kèm nội dung thực tế và vị trí mã.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định thông tin về bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu cá nhân (tên, liên hệ) hiển thị trong luồng thu thập đồng ý và nơi cấu hình giá trị này; đầu ra: danh sách màn hình, khóa i18n hoặc cấu hình kèm nội dung thực tế và vị trí mã."
           ],
           "keywords": [
             "data_controller",
@@ -760,8 +755,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định nội dung trong luồng thu thập đồng ý nêu loại dữ liệu cá nhân được xử lý và mục đích xử lý, cùng nơi định nghĩa danh mục loại dữ liệu và mục đích; đầu ra: danh sách màn hình, khóa i18n, cấu hình kèm vị trí mã và nội dung hiển thị.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định nội dung trong luồng thu thập đồng ý nêu loại dữ liệu cá nhân được xử lý và mục đích xử lý, cùng nơi định nghĩa danh mục loại dữ liệu và mục đích; đầu ra: danh sách màn hình, khóa i18n, cấu hình kèm vị trí mã và nội dung hiển thị."
           ],
           "keywords": [
             "consent",
@@ -899,8 +893,7 @@
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
             "Xác định luồng chấm dứt quan hệ lao động (đổi trạng thái nhân viên, offboarding) và các kho dữ liệu nhân sự liên quan (bảng, tệp, bản sao lưu, log); đầu ra: danh sách nơi lưu dữ liệu nhân viên và việc luồng chấm dứt có kích hoạt xóa, hủy hay không.",
-            "Tìm tác vụ xóa hoặc hủy dữ liệu nhân viên sau khi nghỉ việc và các điều kiện ngoại lệ trong mã (giữ lại theo quy định hoặc thỏa thuận); đầu ra: vị trí mã, độ trễ xóa cấu hình và cờ giữ lại.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Tìm tác vụ xóa hoặc hủy dữ liệu nhân viên sau khi nghỉ việc và các điều kiện ngoại lệ trong mã (giữ lại theo quy định hoặc thỏa thuận); đầu ra: vị trí mã, độ trễ xóa cấu hình và cờ giữ lại."
           ],
           "keywords": [
             "employee",
@@ -1056,8 +1049,7 @@
           "investigationGoals": [
             "Xác định kho lưu trữ dữ liệu ghi âm, ghi hình tại nơi công cộng (camera, bucket video, bản ghi âm) và thời hạn lưu được cấu hình; đầu ra: danh sách kho kèm giá trị thời hạn quan sát được trong repo (retention_days, lifecycle rule) để đối chiếu với mục đích thu thập.",
             "Tìm tác vụ xóa hoặc hủy bản ghi khi hết thời hạn lưu; đầu ra: vị trí job, chính sách vòng đời của kho đối tượng, và cờ giữ lại ngoại lệ nếu có.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "cctv",
@@ -1195,8 +1187,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các luồng chấm điểm, xếp hạng hoặc đánh giá tín dụng sử dụng thông tin tín dụng của cá nhân và việc luồng đó có kiểm tra bản ghi đồng ý của chủ thể trước khi chạy hay không; đầu ra: danh sách hàm, điểm vào, job chấm điểm kèm điều kiện kiểm tra đồng ý (hoặc ghi nhận không có).",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các luồng chấm điểm, xếp hạng hoặc đánh giá tín dụng sử dụng thông tin tín dụng của cá nhân và việc luồng đó có kiểm tra bản ghi đồng ý của chủ thể trước khi chạy hay không; đầu ra: danh sách hàm, điểm vào, job chấm điểm kèm điều kiện kiểm tra đồng ý (hoặc ghi nhận không có)."
           ],
           "keywords": [
             "credit_scoring",
@@ -1376,8 +1367,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định các đường đọc dữ liệu sinh trắc học (vân tay, khuôn mặt, giọng nói, mẫu mã hóa) trong điểm vào xử lý, truy vấn dữ liệu, tác vụ nền và thành phần dùng chung, cùng kiểm soát quyền truy cập trên các đường đó (vai trò, quyền, scope); đầu ra: danh sách nơi đọc kèm cơ chế phân quyền và các đường không có kiểm soát.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các đường đọc dữ liệu sinh trắc học (vân tay, khuôn mặt, giọng nói, mẫu mã hóa) trong điểm vào xử lý, truy vấn dữ liệu, tác vụ nền và thành phần dùng chung, cùng kiểm soát quyền truy cập trên các đường đó (vai trò, quyền, scope); đầu ra: danh sách nơi đọc kèm cơ chế phân quyền và các đường không có kiểm soát."
           ],
           "keywords": [
             "biometric",
@@ -1455,8 +1445,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định hệ thống theo dõi các thao tác truy cập dữ liệu sinh trắc học (audit log, cảnh báo, phát hiện bất thường) và nơi ghi nhận; đầu ra: danh sách điểm ghi log truy cập, nội dung ghi (ai, khi nào, thao tác) và cấu hình cảnh báo hoặc ngưỡng phát hiện.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định hệ thống theo dõi các thao tác truy cập dữ liệu sinh trắc học (audit log, cảnh báo, phát hiện bất thường) và nơi ghi nhận; đầu ra: danh sách điểm ghi log truy cập, nội dung ghi (ai, khi nào, thao tác) và cấu hình cảnh báo hoặc ngưỡng phát hiện."
           ],
           "keywords": [
             "audit_log",
@@ -1641,8 +1630,7 @@
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
-            "Xác định các trường thông tin mà biểu mẫu ứng tuyển và API gửi đơn ứng tuyển yêu cầu hoặc cho phép nhập, và trường nào không liên quan trực tiếp tới tuyển dụng; đầu ra: danh sách trường kèm trạng thái bắt buộc hay tùy chọn và vị trí mã.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các trường thông tin mà biểu mẫu ứng tuyển và API gửi đơn ứng tuyển yêu cầu hoặc cho phép nhập, và trường nào không liên quan trực tiếp tới tuyển dụng; đầu ra: danh sách trường kèm trạng thái bắt buộc hay tùy chọn và vị trí mã."
           ],
           "keywords": [
             "job_application",
@@ -1768,8 +1756,7 @@
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
             "Xác định chức năng xem, xuất hoặc gửi yêu cầu cung cấp dữ liệu cá nhân của chủ thể và dữ liệu nào được trả về; đầu ra: danh sách điểm vào, màn hình, tác vụ kèm phạm vi dữ liệu trả về và định dạng.",
-            "Tìm điều kiện trong mã có thể từ chối hoặc hạn chế việc cung cấp (cờ giữ lại, kiểm tra quyền, ngoại lệ an ninh); đầu ra: vị trí mã và điều kiện thực tế của từng trường hợp từ chối.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Tìm điều kiện trong mã có thể từ chối hoặc hạn chế việc cung cấp (cờ giữ lại, kiểm tra quyền, ngoại lệ an ninh); đầu ra: vị trí mã và điều kiện thực tế của từng trường hợp từ chối."
           ],
           "keywords": [
             "data_subject_access_request",
@@ -1890,8 +1877,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định các API, trang và dịch vụ trả dữ liệu cá nhân và biện pháp ngăn thu thập trái phép trên đó (xác thực, giới hạn tần suất, chống cào dữ liệu, CAPTCHA, kiểm soát phân trang); đầu ra: danh sách điểm vào kèm biện pháp áp dụng và giá trị cấu hình, cùng điểm vào trả dữ liệu cá nhân mà không có biện pháp nào.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các API, trang và dịch vụ trả dữ liệu cá nhân và biện pháp ngăn thu thập trái phép trên đó (xác thực, giới hạn tần suất, chống cào dữ liệu, CAPTCHA, kiểm soát phân trang); đầu ra: danh sách điểm vào kèm biện pháp áp dụng và giá trị cấu hình, cùng điểm vào trả dữ liệu cá nhân mà không có biện pháp nào."
           ],
           "keywords": [
             "rate_limit",
@@ -2033,8 +2019,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các luồng thu thập và xử lý dữ liệu sức khỏe hoặc dữ liệu nghiệp vụ insurance (biểu mẫu, API, job) và việc luồng đó kiểm tra bản ghi đồng ý của chủ thể trước khi xử lý; đầu ra: danh sách luồng kèm điều kiện kiểm tra đồng ý, các nhánh bỏ qua kiểm tra và cơ sở được khai báo cho nhánh đó.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các luồng thu thập và xử lý dữ liệu sức khỏe hoặc dữ liệu nghiệp vụ insurance (biểu mẫu, API, job) và việc luồng đó kiểm tra bản ghi đồng ý của chủ thể trước khi xử lý; đầu ra: danh sách luồng kèm điều kiện kiểm tra đồng ý, các nhánh bỏ qua kiểm tra và cơ sở được khai báo cho nhánh đó."
           ],
           "keywords": [
             "health_data",
@@ -2217,8 +2202,7 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định các biện pháp bảo mật dữ liệu cá nhân tích hợp trong các thành phần lưu trữ, truyền và xử lý của hệ thống dùng dữ liệu lớn, AI, chuỗi khối hoặc đám mây (mã hóa lưu trữ, TLS, quản lý khóa, che dữ liệu); đầu ra: danh sách thành phần kèm biện pháp, thuật toán hoặc cấu hình mã hóa và thành phần xử lý dữ liệu cá nhân không có biện pháp.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "encryption_at_rest",
@@ -2296,8 +2280,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định các đường truy cập dữ liệu cá nhân (điểm vào xử lý, truy vấn dữ liệu, thành phần dùng chung, thông tin xác thực) và cơ chế xác thực, định danh, phân quyền áp dụng trên từng đường; đầu ra: danh sách điểm vào kèm cơ chế xác thực (nếu có), mô hình vai trò hoặc quyền, và các đường truy cập không có kiểm soát.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các đường truy cập dữ liệu cá nhân (điểm vào xử lý, truy vấn dữ liệu, thành phần dùng chung, thông tin xác thực) và cơ chế xác thực, định danh, phân quyền áp dụng trên từng đường; đầu ra: danh sách điểm vào kèm cơ chế xác thực (nếu có), mô hình vai trò hoặc quyền, và các đường truy cập không có kiểm soát."
           ],
           "keywords": [
             "authentication",
@@ -2440,8 +2423,7 @@
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
-            "Xác định các luồng dùng hoặc kết hợp dữ liệu đã khử nhận dạng với nguồn khác (join, liên kết khóa, bảng ánh xạ ngược, lưu khóa gốc cạnh dữ liệu đã khử), có khả năng tái nhận dạng; đầu ra: danh sách vị trí mã, truy vấn hoặc job kèm khóa dùng để liên kết và nơi lưu bảng ánh xạ.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các luồng dùng hoặc kết hợp dữ liệu đã khử nhận dạng với nguồn khác (join, liên kết khóa, bảng ánh xạ ngược, lưu khóa gốc cạnh dữ liệu đã khử), có khả năng tái nhận dạng; đầu ra: danh sách vị trí mã, truy vấn hoặc job kèm khóa dùng để liên kết và nơi lưu bảng ánh xạ."
           ],
           "keywords": [
             "deidentify",
@@ -2580,8 +2562,7 @@
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
-            "Xác định quy trình và tác vụ khử nhận dạng dữ liệu cá nhân (script, job, pipeline) cùng kiểm soát truy cập, ghi log và giám sát trong quá trình chạy; đầu ra: danh sách tác vụ kèm quyền truy cập dữ liệu nguồn, nơi lưu dữ liệu trung gian, log hoạt động và các điểm để lộ hoặc sao chép dữ liệu.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định quy trình và tác vụ khử nhận dạng dữ liệu cá nhân (script, job, pipeline) cùng kiểm soát truy cập, ghi log và giám sát trong quá trình chạy; đầu ra: danh sách tác vụ kèm quyền truy cập dữ liệu nguồn, nơi lưu dữ liệu trung gian, log hoạt động và các điểm để lộ hoặc sao chép dữ liệu."
           ],
           "keywords": [
             "deidentify",
@@ -2718,8 +2699,7 @@
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
             "Xác định các luồng thu thập đồng ý cho phép đồng ý hoặc không đồng ý (nút, ô chọn, giá trị mặc định) và việc từ chối có ảnh hưởng tới truy cập dịch vụ; đầu ra: danh sách vị trí mã kèm giá trị mặc định thực tế và hành vi khi từ chối.",
-            "Xác định chức năng rút lại hoặc yêu cầu rút sự đồng ý và tác động tới việc xử lý; đầu ra: danh sách điểm vào, màn hình và tác vụ kèm cách dữ liệu bị dừng xử lý sau khi rút.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định chức năng rút lại hoặc yêu cầu rút sự đồng ý và tác động tới việc xử lý; đầu ra: danh sách điểm vào, màn hình và tác vụ kèm cách dữ liệu bị dừng xử lý sau khi rút."
           ],
           "keywords": [
             "consent",
@@ -2844,8 +2824,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định trang hồ sơ, API và kênh yêu cầu cho phép chủ thể xem, chỉnh sửa hoặc yêu cầu chỉnh sửa dữ liệu cá nhân và các trường được phép sửa; đầu ra: danh sách điểm vào, màn hình kèm trường xem được, trường sửa được và trường chỉ đọc hoặc chỉ qua yêu cầu.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định trang hồ sơ, API và kênh yêu cầu cho phép chủ thể xem, chỉnh sửa hoặc yêu cầu chỉnh sửa dữ liệu cá nhân và các trường được phép sửa; đầu ra: danh sách điểm vào, màn hình kèm trường xem được, trường sửa được và trường chỉ đọc hoặc chỉ qua yêu cầu."
           ],
           "keywords": [
             "user_profile",
@@ -2982,8 +2961,7 @@
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
             "Xác định luồng xử lý yêu cầu chỉnh sửa dữ liệu cá nhân từ chủ thể hoặc theo quy định (nhận yêu cầu, cập nhật bản ghi, ghi nhận trạng thái); đầu ra: danh sách điểm vào, hàm, job kèm các kho dữ liệu được cập nhật.",
-            "Xác định tích hợp bên xử lý và bên thứ ba nhận dữ liệu cá nhân và việc có chuyển tiếp yêu cầu chỉnh sửa tới họ (lời gọi ra ngoài, hàng đợi, tệp trao đổi); đầu ra: danh sách tích hợp kèm cơ chế truyền thông báo sửa, hoặc ghi nhận không có.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định tích hợp bên xử lý và bên thứ ba nhận dữ liệu cá nhân và việc có chuyển tiếp yêu cầu chỉnh sửa tới họ (lời gọi ra ngoài, hàng đợi, tệp trao đổi); đầu ra: danh sách tích hợp kèm cơ chế truyền thông báo sửa, hoặc ghi nhận không có."
           ],
           "keywords": [
             "rectification",
@@ -3167,8 +3145,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định các luồng chia sẻ dữ liệu cá nhân cho quảng cáo theo hành vi, có mục tiêu hoặc cá nhân hóa (pixel, SDK, đồng bộ đối tượng, gửi tới nền tảng quảng cáo) và phương thức cho chủ thể từ chối chia sẻ (cài đặt, cờ opt-out); đầu ra: danh sách luồng kèm cờ từ chối, nơi kiểm tra cờ trước khi gửi dữ liệu và giá trị mặc định.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các luồng chia sẻ dữ liệu cá nhân cho quảng cáo theo hành vi, có mục tiêu hoặc cá nhân hóa (pixel, SDK, đồng bộ đối tượng, gửi tới nền tảng quảng cáo) và phương thức cho chủ thể từ chối chia sẻ (cài đặt, cờ opt-out); đầu ra: danh sách luồng kèm cờ từ chối, nơi kiểm tra cờ trước khi gửi dữ liệu và giá trị mặc định."
           ],
           "keywords": [
             "opt_out",
@@ -3247,8 +3224,7 @@
           "investigationGoals": [
             "Xác định các kho dữ liệu hành vi và hồ sơ quảng cáo và thời hạn lưu cấu hình cho chúng; đầu ra: danh sách kho (bảng sự kiện, hồ sơ đối tượng, cache) kèm giá trị thời hạn quan sát được trong repo (retention_days, TTL).",
             "Tìm tác vụ xóa hoặc hủy dữ liệu quảng cáo khi không còn cần thiết; đầu ra: vị trí job, điều kiện chọn bản ghi và hành động xóa.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "ad_profile",
@@ -3387,8 +3363,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các công cụ theo dõi trên web và ứng dụng (cookie, SDK, pixel, thẻ phân tích, quảng cáo) và thời điểm chúng được nạp so với việc ghi nhận đồng ý của chủ thể; đầu ra: danh sách công cụ kèm điều kiện nạp (có kiểm tra đồng ý hay tải vô điều kiện) và giá trị mặc định của lựa chọn đồng ý.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các công cụ theo dõi trên web và ứng dụng (cookie, SDK, pixel, thẻ phân tích, quảng cáo) và thời điểm chúng được nạp so với việc ghi nhận đồng ý của chủ thể; đầu ra: danh sách công cụ kèm điều kiện nạp (có kiểm tra đồng ý hay tải vô điều kiện) và giá trị mặc định của lựa chọn đồng ý."
           ],
           "keywords": [
             "cookie_consent",
@@ -3529,8 +3504,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định chức năng để chủ thể yêu cầu ngừng nhận quảng cáo (nút hủy đăng ký, cài đặt, liên kết trong thông điệp) và luồng gửi quảng cáo có kiểm tra trạng thái ngừng trước khi gửi; đầu ra: danh sách điểm vào, trường lưu trạng thái, điểm kiểm tra trong job gửi và độ trễ áp dụng cấu hình.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định chức năng để chủ thể yêu cầu ngừng nhận quảng cáo (nút hủy đăng ký, cài đặt, liên kết trong thông điệp) và luồng gửi quảng cáo có kiểm tra trạng thái ngừng trước khi gửi; đầu ra: danh sách điểm vào, trường lưu trạng thái, điểm kiểm tra trong job gửi và độ trễ áp dụng cấu hình."
           ],
           "keywords": [
             "unsubscribe",
@@ -3716,8 +3690,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định luồng thu thập đồng ý nhận quảng cáo và nội dung hiển thị trước khi đồng ý về nội dung, phương thức, hình thức, tần suất giới thiệu sản phẩm; đầu ra: danh sách màn hình, khóa i18n kèm vị trí mã, nội dung được nêu và việc xử lý dữ liệu quảng cáo chỉ chạy sau khi ghi nhận đồng ý.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định luồng thu thập đồng ý nhận quảng cáo và nội dung hiển thị trước khi đồng ý về nội dung, phương thức, hình thức, tần suất giới thiệu sản phẩm; đầu ra: danh sách màn hình, khóa i18n kèm vị trí mã, nội dung được nêu và việc xử lý dữ liệu quảng cáo chỉ chạy sau khi ghi nhận đồng ý."
           ],
           "keywords": [
             "marketing_consent",
@@ -3855,8 +3828,7 @@
           ],
           "mainGroup": "AUDIT_TRACEABILITY_ACCOUNTABILITY",
           "investigationGoals": [
-            "Xác định nhật ký đồng ý, bản ghi nguồn dữ liệu và dữ liệu chiến dịch quảng cáo có liên kết dữ liệu cá nhân của khách hàng với căn cứ sử dụng (đồng ý, nguồn nhận, thời điểm, phiên bản nội dung đồng ý); đầu ra: danh sách bảng, log kèm trường lưu (consent_id, timestamp, source, campaign_id), thời hạn lưu và các chiến dịch không có liên kết.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định nhật ký đồng ý, bản ghi nguồn dữ liệu và dữ liệu chiến dịch quảng cáo có liên kết dữ liệu cá nhân của khách hàng với căn cứ sử dụng (đồng ý, nguồn nhận, thời điểm, phiên bản nội dung đồng ý); đầu ra: danh sách bảng, log kèm trường lưu (consent_id, timestamp, source, campaign_id), thời hạn lưu và các chiến dịch không có liên kết."
           ],
           "keywords": [
             "consent_log",
@@ -3996,8 +3968,7 @@
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
-            "Xác định trạng thái hồ sơ ứng viên (rejected, not_hired, closed) và tác vụ dọn dữ liệu xóa hoặc hủy thông tin ứng viên không được tuyển; đầu ra: danh sách job, hàm kèm điều kiện chọn ứng viên, độ trễ xóa cấu hình, phạm vi kho (bảng, tệp CV) và cờ giữ lại theo lựa chọn của ứng viên.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định trạng thái hồ sơ ứng viên (rejected, not_hired, closed) và tác vụ dọn dữ liệu xóa hoặc hủy thông tin ứng viên không được tuyển; đầu ra: danh sách job, hàm kèm điều kiện chọn ứng viên, độ trễ xóa cấu hình, phạm vi kho (bảng, tệp CV) và cờ giữ lại theo lựa chọn của ứng viên."
           ],
           "keywords": [
             "applicant",
@@ -4136,8 +4107,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định biểu mẫu ứng tuyển và luồng xử lý thông tin ứng viên có thu thập và lưu sự đồng ý của người dự tuyển trước khi xử lý (ô đồng ý, bản ghi, phiên bản nội dung); đầu ra: danh sách màn hình, API kèm trường đồng ý, giá trị mặc định thực tế và các bước xử lý chạy trước khi có đồng ý.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định biểu mẫu ứng tuyển và luồng xử lý thông tin ứng viên có thu thập và lưu sự đồng ý của người dự tuyển trước khi xử lý (ô đồng ý, bản ghi, phiên bản nội dung); đầu ra: danh sách màn hình, API kèm trường đồng ý, giá trị mặc định thực tế và các bước xử lý chạy trước khi có đồng ý."
           ],
           "keywords": [
             "applicant",
@@ -4278,8 +4248,7 @@
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
             "Xác định các kho dữ liệu nhân sự (bảng nhân viên, lương, chấm công, tệp) và thời hạn lưu được cấu hình cho từng kho theo nguồn quy định hoặc thỏa thuận; đầu ra: danh sách kho kèm giá trị thời hạn quan sát được trong repo (retention_days, năm), nơi cấu hình và tác vụ xóa khi hết hạn nếu có.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "employee_records",
@@ -4417,8 +4386,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các công cụ giám sát, chấm công, theo dõi người lao động (theo dõi màn hình, vị trí, camera, phần mềm giám sát, log truy cập) và thông báo cho người lao động về biện pháp đó (màn hình đồng ý, banner, email); đầu ra: danh sách công cụ kèm dữ liệu thu thập, vị trí mã thông báo và nội dung thông báo hiển thị.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các công cụ giám sát, chấm công, theo dõi người lao động (theo dõi màn hình, vị trí, camera, phần mềm giám sát, log truy cập) và thông báo cho người lao động về biện pháp đó (màn hình đồng ý, banner, email); đầu ra: danh sách công cụ kèm dữ liệu thu thập, vị trí mã thông báo và nội dung thông báo hiển thị."
           ],
           "keywords": [
             "employee_monitoring",
@@ -4557,8 +4525,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định trong luồng xử lý yêu cầu xóa dữ liệu (API, worker, mẫu thông báo, email) nhánh xử lý khi không thể xóa và bước gửi thông báo cho chủ thể kèm lý do; đầu ra: danh sách vị trí mã/cấu hình của nhánh từ chối xóa, kênh thông báo và nội dung lý do, hoặc ghi nhận không tìm thấy bước thông báo.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định trong luồng xử lý yêu cầu xóa dữ liệu (API, worker, mẫu thông báo, email) nhánh xử lý khi không thể xóa và bước gửi thông báo cho chủ thể kèm lý do; đầu ra: danh sách vị trí mã/cấu hình của nhánh từ chối xóa, kênh thông báo và nội dung lý do, hoặc ghi nhận không tìm thấy bước thông báo."
           ],
           "keywords": [
             "deletion_request",
@@ -4697,8 +4664,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định chức năng xóa tài khoản hoặc tiếp nhận yêu cầu xóa dữ liệu (giao diện, API, job) và bước xác nhận chủ thể chấp nhận rủi ro/hậu quả trước khi xóa; đầu ra: danh sách vị trí mã tiếp nhận yêu cầu, bước xác nhận rủi ro nếu có, và thao tác xóa dữ liệu được gọi sau đó.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định chức năng xóa tài khoản hoặc tiếp nhận yêu cầu xóa dữ liệu (giao diện, API, job) và bước xác nhận chủ thể chấp nhận rủi ro/hậu quả trước khi xóa; đầu ra: danh sách vị trí mã tiếp nhận yêu cầu, bước xác nhận rủi ro nếu có, và thao tác xóa dữ liệu được gọi sau đó."
           ],
           "keywords": [
             "delete_account",
@@ -4819,8 +4785,7 @@
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
-            "Xác định cơ chế gắn dữ liệu cá nhân với mục đích xử lý và cơ chế xóa/hủy khi mục đích hoàn thành (job định kỳ, sự kiện, TTL, trạng thái kết thúc); đầu ra: danh sách vị trí mã/cấu hình, lịch chạy hoặc sự kiện kích hoạt và các bảng/kho dữ liệu bị xóa, hoặc ghi nhận không tìm thấy.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định cơ chế gắn dữ liệu cá nhân với mục đích xử lý và cơ chế xóa/hủy khi mục đích hoàn thành (job định kỳ, sự kiện, TTL, trạng thái kết thúc); đầu ra: danh sách vị trí mã/cấu hình, lịch chạy hoặc sự kiện kích hoạt và các bảng/kho dữ liệu bị xóa, hoặc ghi nhận không tìm thấy."
           ],
           "keywords": [
             "retention",
@@ -4990,8 +4955,7 @@
           "investigationGoals": [
             "Xác định luồng xóa dữ liệu cá nhân trong hệ thống và kiểm tra thao tác xóa có loại bỏ dữ liệu khỏi kho chính (hard delete) hay chỉ đánh dấu; đầu ra: danh sách vị trí mã xóa, kho dữ liệu bị tác động và kiểu xóa (xóa thật hay đánh dấu).",
             "Xác định tích hợp bên xử lý và bên thứ ba (lời gọi ra ngoài, thư viện tích hợp, tệp trao đổi) nhận yêu cầu xóa lan truyền dữ liệu của chủ thể; đầu ra: danh sách điểm gọi ra bên ngoài mang yêu cầu xóa, hoặc ghi nhận không tìm thấy cơ chế lan truyền.",
-            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa."
           ],
           "keywords": [
             "delete_user",
@@ -5061,8 +5025,7 @@
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
-            "Xác định cách xóa phủ tới các bản sao, chỉ mục tìm kiếm, bộ nhớ đệm, bản sao lưu và nhật ký chứa dữ liệu cá nhân, cùng kiểm soát truy cập ngăn khôi phục trái phép; đầu ra: danh sách kho/bản sao được xóa, kho bị bỏ sót, và cấu hình quyền truy cập hoặc mã hóa của bản sao lưu.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định cách xóa phủ tới các bản sao, chỉ mục tìm kiếm, bộ nhớ đệm, bản sao lưu và nhật ký chứa dữ liệu cá nhân, cùng kiểm soát truy cập ngăn khôi phục trái phép; đầu ra: danh sách kho/bản sao được xóa, kho bị bỏ sót, và cấu hình quyền truy cập hoặc mã hóa của bản sao lưu."
           ],
           "keywords": [
             "secure_delete",
@@ -5208,8 +5171,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định luồng người đại diện/người giám hộ rút lại đồng ý cho trẻ em hoặc đối tượng được bảo vệ và các luồng xử lý (job, phân tích, chia sẻ, thông báo) bị dừng sau đó, kể cả ngoại lệ pháp luật quy định khác nếu được mã hóa; đầu ra: danh sách vị trí mã rút đồng ý, cờ trạng thái và các luồng kiểm tra cờ đó.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định luồng người đại diện/người giám hộ rút lại đồng ý cho trẻ em hoặc đối tượng được bảo vệ và các luồng xử lý (job, phân tích, chia sẻ, thông báo) bị dừng sau đó, kể cả ngoại lệ pháp luật quy định khác nếu được mã hóa; đầu ra: danh sách vị trí mã rút đồng ý, cờ trạng thái và các luồng kiểm tra cờ đó."
           ],
           "keywords": [
             "consent_withdrawn",
@@ -5388,8 +5350,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định luồng cho phép người đại diện theo pháp luật thực hiện quyền của chủ thể dữ liệu là trẻ em hoặc người được bảo vệ (truy cập, xóa, rút đồng ý) và cách liên kết tài khoản đại diện với đối tượng; đầu ra: danh sách vị trí mã/mô hình dữ liệu quan hệ đại diện và các API quyền chủ thể nhận danh nghĩa đại diện.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định luồng cho phép người đại diện theo pháp luật thực hiện quyền của chủ thể dữ liệu là trẻ em hoặc người được bảo vệ (truy cập, xóa, rút đồng ý) và cách liên kết tài khoản đại diện với đối tượng; đầu ra: danh sách vị trí mã/mô hình dữ liệu quan hệ đại diện và các API quyền chủ thể nhận danh nghĩa đại diện."
           ],
           "keywords": [
             "guardian",
@@ -5460,8 +5421,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định luồng công bố hoặc chia sẻ thông tin đời sống riêng tư, bí mật cá nhân của trẻ em và điều kiện yêu cầu đồng ý của cả trẻ em từ đủ 07 tuổi lẫn người đại diện; đầu ra: danh sách vị trí mã công bố, ngưỡng tuổi 07 được cấu hình và các bản ghi đồng ý bắt buộc trước khi công bố.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định luồng công bố hoặc chia sẻ thông tin đời sống riêng tư, bí mật cá nhân của trẻ em và điều kiện yêu cầu đồng ý của cả trẻ em từ đủ 07 tuổi lẫn người đại diện; đầu ra: danh sách vị trí mã công bố, ngưỡng tuổi 07 được cấu hình và các bản ghi đồng ý bắt buộc trước khi công bố."
           ],
           "keywords": [
             "child_consent",
@@ -5593,8 +5553,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các luồng làm dữ liệu cá nhân hiển thị công khai và điều kiện kiểm tra đồng ý (hoặc căn cứ pháp luật được mã hóa) trước khi hiển thị; đầu ra: danh sách vị trí mã công khai, bản ghi/cờ đồng ý được kiểm tra và giá trị mặc định của cờ hiển thị công khai.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các luồng làm dữ liệu cá nhân hiển thị công khai và điều kiện kiểm tra đồng ý (hoặc căn cứ pháp luật được mã hóa) trước khi hiển thị; đầu ra: danh sách vị trí mã công khai, bản ghi/cờ đồng ý được kiểm tra và giá trị mặc định của cờ hiển thị công khai."
           ],
           "keywords": [
             "consent",
@@ -5726,8 +5685,7 @@
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
-            "Xác định luồng lấy hoặc đồng bộ dữ liệu cá nhân từ nguồn gốc sang bản công khai (view, replica, cache, job đồng bộ) và cách cập nhật khi nguồn thay đổi; đầu ra: danh sách vị trí mã đồng bộ, tần suất hoặc sự kiện kích hoạt, và bản sao công khai nào không có cơ chế cập nhật.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định luồng lấy hoặc đồng bộ dữ liệu cá nhân từ nguồn gốc sang bản công khai (view, replica, cache, job đồng bộ) và cách cập nhật khi nguồn thay đổi; đầu ra: danh sách vị trí mã đồng bộ, tần suất hoặc sự kiện kích hoạt, và bản sao công khai nào không có cơ chế cập nhật."
           ],
           "keywords": [
             "sync",
@@ -5865,8 +5823,7 @@
           "investigationGoals": [
             "Xác định luồng tiếp nhận và thực hiện yêu cầu rút đồng ý, hạn chế xử lý (cờ trạng thái, dừng job, chặn truy vấn) và cách theo dõi thời hạn xử lý yêu cầu; đầu ra: danh sách vị trí mã, hạn xử lý đã cấu hình (số ngày/giờ) để đối chiếu với thời hạn pháp luật và các luồng bị dừng hoặc giới hạn.",
             "Xác định cơ chế chuyển yêu cầu rút đồng ý, hạn chế xử lý tới bên xử lý (lời gọi ra ngoài, hàng đợi, tệp trao đổi); đầu ra: danh sách điểm gọi bên xử lý mang yêu cầu, hoặc ghi nhận không tìm thấy.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "consent_withdrawn",
@@ -5990,8 +5947,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định các kênh điện tử tiếp nhận yêu cầu rút đồng ý, hạn chế xử lý (form, API, email, hộp thư) và việc lưu bản ghi yêu cầu kiểm chứng được (thời điểm, người gửi, nội dung); đầu ra: danh sách kênh với vị trí mã và các trường được lưu cho mỗi yêu cầu.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các kênh điện tử tiếp nhận yêu cầu rút đồng ý, hạn chế xử lý (form, API, email, hộp thư) và việc lưu bản ghi yêu cầu kiểm chứng được (thời điểm, người gửi, nội dung); đầu ra: danh sách kênh với vị trí mã và các trường được lưu cho mỗi yêu cầu."
           ],
           "keywords": [
             "withdraw_request",
@@ -6114,8 +6070,7 @@
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
-            "Xác định chức năng cài đặt quyền riêng tư hoặc kênh để chủ thể rút đồng ý hoặc hạn chế xử lý, và việc yêu cầu có hiệu lực kỹ thuật (đổi cờ đồng ý, dừng xử lý) cùng căn cứ miễn trừ nếu có mã hóa; đầu ra: danh sách giao diện/API, cờ/bảng được cập nhật và các luồng đọc cờ đó.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định chức năng cài đặt quyền riêng tư hoặc kênh để chủ thể rút đồng ý hoặc hạn chế xử lý, và việc yêu cầu có hiệu lực kỹ thuật (đổi cờ đồng ý, dừng xử lý) cùng căn cứ miễn trừ nếu có mã hóa; đầu ra: danh sách giao diện/API, cờ/bảng được cập nhật và các luồng đọc cờ đó."
           ],
           "keywords": [
             "privacy_settings",
@@ -6340,8 +6295,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định luồng xin quyền vị trí trong ứng dụng di động (hộp thoại quyền, màn hình giải thích, mô tả quyền) và nội dung thông báo việc dùng vị trí xuất hiện trước hoặc khi bắt đầu thu thập; đầu ra: danh sách vị trí mã/tệp khai báo quyền, chuỗi thông báo và thời điểm hiển thị so với lệnh lấy vị trí.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định luồng xin quyền vị trí trong ứng dụng di động (hộp thoại quyền, màn hình giải thích, mô tả quyền) và nội dung thông báo việc dùng vị trí xuất hiện trước hoặc khi bắt đầu thu thập; đầu ra: danh sách vị trí mã/tệp khai báo quyền, chuỗi thông báo và thời điểm hiển thị so với lệnh lấy vị trí."
           ],
           "keywords": [
             "location_permission",
@@ -6415,8 +6369,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định các SDK, tích hợp phân tích/quảng cáo và luồng gửi dữ liệu vị trí ra ngoài hệ thống, cùng biện pháp kỹ thuật ngăn bên không liên quan thu thập (tắt quyền vị trí cho SDK, làm tròn tọa độ, danh sách miền cho phép); đầu ra: danh sách SDK/điểm vào nhận tọa độ và cấu hình chặn hoặc ghi nhận không có.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các SDK, tích hợp phân tích/quảng cáo và luồng gửi dữ liệu vị trí ra ngoài hệ thống, cùng biện pháp kỹ thuật ngăn bên không liên quan thu thập (tắt quyền vị trí cho SDK, làm tròn tọa độ, danh sách miền cho phép); đầu ra: danh sách SDK/điểm vào nhận tọa độ và cấu hình chặn hoặc ghi nhận không có."
           ],
           "keywords": [
             "location_sharing",
@@ -6492,8 +6445,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định màn hình cài đặt vị trí và các tùy chọn bật, tắt hoặc giới hạn theo dõi vị trí (luôn/khi dùng ứng dụng/không) và việc lựa chọn có hiệu lực trong mã thu thập vị trí; đầu ra: danh sách giao diện, khóa cài đặt được lưu và các điểm mã đọc khóa đó trước khi lấy vị trí.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định màn hình cài đặt vị trí và các tùy chọn bật, tắt hoặc giới hạn theo dõi vị trí (luôn/khi dùng ứng dụng/không) và việc lựa chọn có hiệu lực trong mã thu thập vị trí; đầu ra: danh sách giao diện, khóa cài đặt được lưu và các điểm mã đọc khóa đó trước khi lấy vị trí."
           ],
           "keywords": [
             "location_settings",
@@ -6630,8 +6582,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định công cụ theo dõi hoạt động sử dụng (analytics, pixel, cookie, SDK) và lựa chọn không theo dõi hoặc cơ chế chỉ kích hoạt theo dõi sau khi người dùng đồng ý; đầu ra: danh sách công cụ theo dõi, điều kiện khởi tạo của từng công cụ và vị trí lựa chọn không theo dõi trong cài đặt.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định công cụ theo dõi hoạt động sử dụng (analytics, pixel, cookie, SDK) và lựa chọn không theo dõi hoặc cơ chế chỉ kích hoạt theo dõi sau khi người dùng đồng ý; đầu ra: danh sách công cụ theo dõi, điều kiện khởi tạo của từng công cụ và vị trí lựa chọn không theo dõi trong cài đặt."
           ],
           "keywords": [
             "do_not_track",
@@ -6814,8 +6765,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các màn hình cài đặt, đăng ký và xin quyền nơi thông báo nêu rõ loại dữ liệu cá nhân thu thập; đầu ra: danh sách vị trí mã/chuỗi thông báo kèm các loại dữ liệu được nêu, đối chiếu với các loại dữ liệu mã thực sự thu thập (quyền thiết bị, trường đăng ký, sự kiện theo dõi).",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các màn hình cài đặt, đăng ký và xin quyền nơi thông báo nêu rõ loại dữ liệu cá nhân thu thập; đầu ra: danh sách vị trí mã/chuỗi thông báo kèm các loại dữ liệu được nêu, đối chiếu với các loại dữ liệu mã thực sự thu thập (quyền thiết bị, trường đăng ký, sự kiện theo dõi)."
           ],
           "keywords": [
             "data_collection_notice",
@@ -6888,8 +6838,7 @@
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
-            "Liệt kê các điểm thu thập dữ liệu (quyền thiết bị, SDK, sự kiện theo dõi, trường form) và đối chiếu với phạm vi dữ liệu đã được thông báo hoặc đồng ý trong mã; đầu ra: bảng điểm thu thập với loại dữ liệu và điều kiện đồng ý, đánh dấu điểm thu thập vượt ngoài phạm vi thông báo.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Liệt kê các điểm thu thập dữ liệu (quyền thiết bị, SDK, sự kiện theo dõi, trường form) và đối chiếu với phạm vi dữ liệu đã được thông báo hoặc đồng ý trong mã; đầu ra: bảng điểm thu thập với loại dữ liệu và điều kiện đồng ý, đánh dấu điểm thu thập vượt ngoài phạm vi thông báo."
           ],
           "keywords": [
             "data_collection",
@@ -7027,8 +6976,7 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định các luồng đăng ký, khôi phục tài khoản và xác minh danh tính có bước tải lên hình ảnh hoặc video giấy tờ tùy thân (CCCD, hộ chiếu, ID card) để xác thực tài khoản; đầu ra: danh sách vị trí mã upload/điểm vào liên quan và yếu tố xác thực mà từng luồng yêu cầu, hoặc ghi nhận không có.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các luồng đăng ký, khôi phục tài khoản và xác minh danh tính có bước tải lên hình ảnh hoặc video giấy tờ tùy thân (CCCD, hộ chiếu, ID card) để xác thực tài khoản; đầu ra: danh sách vị trí mã upload/điểm vào liên quan và yếu tố xác thực mà từng luồng yêu cầu, hoặc ghi nhận không có."
           ],
           "keywords": [
             "id_card",
@@ -7166,8 +7114,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định biểu mẫu đăng ký, điều khoản và hộp đồng ý, kiểm tra từng ô đồng ý có bắt buộc hay tùy chọn và việc người dùng từ chối mục đích không cần thiết vẫn dùng được dịch vụ cốt lõi; đầu ra: danh sách ô đồng ý với trạng thái required/optional, mục đích gắn với từng ô và điều kiện chặn đăng ký.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định biểu mẫu đăng ký, điều khoản và hộp đồng ý, kiểm tra từng ô đồng ý có bắt buộc hay tùy chọn và việc người dùng từ chối mục đích không cần thiết vẫn dùng được dịch vụ cốt lõi; đầu ra: danh sách ô đồng ý với trạng thái required/optional, mục đích gắn với từng ô và điều kiện chặn đăng ký."
           ],
           "keywords": [
             "consent_checkbox",
@@ -7304,8 +7251,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định biểu mẫu, ô chọn mặc định và luồng ghi nhận đồng ý, kiểm tra đồng ý chỉ được ghi khi có hành động xác nhận rõ ràng; đầu ra: danh sách vị trí mã/giao diện với giá trị mặc định của ô đồng ý (checked/true hay false) và điều kiện ghi bản ghi đồng ý.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định biểu mẫu, ô chọn mặc định và luồng ghi nhận đồng ý, kiểm tra đồng ý chỉ được ghi khi có hành động xác nhận rõ ràng; đầu ra: danh sách vị trí mã/giao diện với giá trị mặc định của ô đồng ý (checked/true hay false) và điều kiện ghi bản ghi đồng ý."
           ],
           "keywords": [
             "consent",
@@ -7530,8 +7476,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định kho và API dữ liệu tín dụng của khách hàng cùng kiểm soát truy cập (xác thực, phân quyền), nhật ký truy cập và kiểm soát toàn vẹn chống chỉnh sửa trái phép; đầu ra: danh sách điểm vào, bảng dữ liệu tín dụng với cơ chế phân quyền, nhật ký và kiểm tra toàn vẹn tương ứng.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định kho và API dữ liệu tín dụng của khách hàng cùng kiểm soát truy cập (xác thực, phân quyền), nhật ký truy cập và kiểm soát toàn vẹn chống chỉnh sửa trái phép; đầu ra: danh sách điểm vào, bảng dữ liệu tín dụng với cơ chế phân quyền, nhật ký và kiểm tra toàn vẹn tương ứng."
           ],
           "keywords": [
             "credit_score",
@@ -7608,8 +7553,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định cấu hình sao lưu, phục hồi cho cơ sở dữ liệu và kho tệp chứa dữ liệu tín dụng (lịch sao lưu, bản sao, point-in-time recovery, script restore); đầu ra: danh sách vị trí cấu hình/IaC/script cùng tần suất sao lưu, nơi lưu bản sao lưu và kịch bản phục hồi được kiểm thử.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định cấu hình sao lưu, phục hồi cho cơ sở dữ liệu và kho tệp chứa dữ liệu tín dụng (lịch sao lưu, bản sao, point-in-time recovery, script restore); đầu ra: danh sách vị trí cấu hình/IaC/script cùng tần suất sao lưu, nơi lưu bản sao lưu và kịch bản phục hồi được kiểm thử."
           ],
           "keywords": [
             "backup",
@@ -7685,8 +7629,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định các luồng thu thập, cung cấp và xử lý dữ liệu phục vụ đánh giá tín dụng và biện pháp bảo mật: mã hóa khi truyền (TLS), mã hóa khi lưu, giới hạn truy cập; đầu ra: danh sách luồng với giao thức/cấu hình TLS, cấu hình mã hóa lưu trữ và quyền truy cập từng luồng.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các luồng thu thập, cung cấp và xử lý dữ liệu phục vụ đánh giá tín dụng và biện pháp bảo mật: mã hóa khi truyền (TLS), mã hóa khi lưu, giới hạn truy cập; đầu ra: danh sách luồng với giao thức/cấu hình TLS, cấu hình mã hóa lưu trữ và quyền truy cập từng luồng."
           ],
           "keywords": [
             "tls",
@@ -7825,8 +7768,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các luồng chuyển giao dữ liệu cá nhân cho bên khác (API đối tác, export, lời gọi ra ngoài, tích hợp) và điều kiện kiểm tra bản ghi đồng ý hoặc căn cứ pháp luật được mã hóa trước khi chuyển; đầu ra: danh sách luồng chuyển giao với bản ghi/cờ đồng ý được kiểm tra, hoặc luồng không có điều kiện.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các luồng chuyển giao dữ liệu cá nhân cho bên khác (API đối tác, export, lời gọi ra ngoài, tích hợp) và điều kiện kiểm tra bản ghi đồng ý hoặc căn cứ pháp luật được mã hóa trước khi chuyển; đầu ra: danh sách luồng chuyển giao với bản ghi/cờ đồng ý được kiểm tra, hoặc luồng không có điều kiện."
           ],
           "keywords": [
             "data_transfer",
@@ -7965,8 +7907,7 @@
           ],
           "mainGroup": "DATA_SHARING_AND_TRANSFER",
           "investigationGoals": [
-            "Xác định các tích hợp và API chia sẻ dữ liệu sức khỏe với tổ chức chăm sóc sức khỏe hoặc đơn vị insurance bên thứ ba, và điều kiện yêu cầu bằng văn bản (hoặc bản ghi tương đương) của chủ thể trước khi chia sẻ; đầu ra: danh sách tích hợp kèm điều kiện kích hoạt và bản ghi yêu cầu của chủ thể được kiểm tra.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các tích hợp và API chia sẻ dữ liệu sức khỏe với tổ chức chăm sóc sức khỏe hoặc đơn vị insurance bên thứ ba, và điều kiện yêu cầu bằng văn bản (hoặc bản ghi tương đương) của chủ thể trước khi chia sẻ; đầu ra: danh sách tích hợp kèm điều kiện kích hoạt và bản ghi yêu cầu của chủ thể được kiểm tra."
           ],
           "keywords": [
             "health_data",
@@ -8090,8 +8031,7 @@
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
           "investigationGoals": [
-            "Xác định các biểu mẫu, SDK và API thu thập dữ liệu cá nhân và điểm kiểm tra đồng ý (hoặc căn cứ pháp luật được ghi) trước khi thu thập; đầu ra: danh sách điểm thu thập với thời điểm ghi đồng ý so với thời điểm lưu/gửi dữ liệu, và điểm thu thập chạy trước khi có đồng ý.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định các biểu mẫu, SDK và API thu thập dữ liệu cá nhân và điểm kiểm tra đồng ý (hoặc căn cứ pháp luật được ghi) trước khi thu thập; đầu ra: danh sách điểm thu thập với thời điểm ghi đồng ý so với thời điểm lưu/gửi dữ liệu, và điểm thu thập chạy trước khi có đồng ý."
           ],
           "keywords": [
             "consent",
@@ -8214,8 +8154,7 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định cơ sở dữ liệu, kho tệp và bản sao lưu chứa dữ liệu cá nhân cùng biện pháp bảo vệ khi lưu trữ (mã hóa lưu trữ, kiểm soát truy cập, sao lưu có mã hóa); đầu ra: danh sách kho dữ liệu với cấu hình mã hóa, quyền truy cập và kho không có biện pháp bảo vệ.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định cơ sở dữ liệu, kho tệp và bản sao lưu chứa dữ liệu cá nhân cùng biện pháp bảo vệ khi lưu trữ (mã hóa lưu trữ, kiểm soát truy cập, sao lưu có mã hóa); đầu ra: danh sách kho dữ liệu với cấu hình mã hóa, quyền truy cập và kho không có biện pháp bảo vệ."
           ],
           "keywords": [
             "encryption_at_rest",
@@ -8342,8 +8281,7 @@
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
             "Xác định nơi hệ thống tiếp nhận, theo dõi và hoàn tất yêu cầu thực hiện quyền của chủ thể dữ liệu (API, hàng đợi, trạng thái yêu cầu) và ghi nhận thời hạn xử lý được cấu hình cùng cảnh báo quá hạn; đầu ra: danh sách vị trí mã/cấu hình, giá trị thời hạn xử lý thực tế và cơ chế cảnh báo quá hạn nếu có, để đối chiếu với thời hạn theo pháp luật.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "data_subject_request",
@@ -8463,8 +8401,7 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định các luồng có thể làm lộ dữ liệu cá nhân: ghi nhật ký chứa dữ liệu cá nhân chưa che, gửi dữ liệu tới kênh hoặc bên thứ ba bên ngoài, API trả dữ liệu không xác thực; đầu ra: danh sách vị trí mã/cấu hình kèm loại dữ liệu cá nhân bị ảnh hưởng.",
-            "Xác định cơ chế kiểm soát truy cập và bảo vệ chống mất dữ liệu cá nhân (sao lưu, phục hồi, xóa có kiểm soát); đầu ra: danh sách cấu hình, tác vụ sao lưu và quyền truy cập kèm tần suất/giá trị cấu hình thực tế.",
-            "Phân định chứng cứ và HITL: Chốt từng tiêu chí từ chứng cứ đã xác minh. Phân biệt khả năng trong mã, căn cứ luật ghim và dữ kiện có hiệu lực. Thiếu dấu vết trong repo chỉ là giới hạn theo phạm vi đã kiểm tra. Chỉ HITL cho một dữ kiện ngoài repo có thể đổi kết luận, sau khi ghi lần điều tra và hai hệ quả MET:/NOT_MET: hoặc ESTABLISHED:/REFUTED:. Root tự kết luận."
+            "Xác định cơ chế kiểm soát truy cập và bảo vệ chống mất dữ liệu cá nhân (sao lưu, phục hồi, xóa có kiểm soát); đầu ra: danh sách cấu hình, tác vụ sao lưu và quyền truy cập kèm tần suất/giá trị cấu hình thực tế."
           ],
           "keywords": [
             "pii_logging",
