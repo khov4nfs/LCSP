@@ -160,6 +160,7 @@
   "POST /admin/ai-configuration/providers/models",
   "POST /admin/assessment-root-capacity",
   "POST /admin/assessments/:assessmentId/budget-extension",
+  "POST /admin/assessments/:assessmentId/checkpoint-retry-override",
   "POST /admin/billing/compensate",
   "POST /admin/billing/model-pricing/assignments/:id/cancel",
   "POST /admin/billing/model-pricing/assignments/:id/supersede",
