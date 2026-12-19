@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any
+import os
 from langchain.agents.middleware import AgentMiddleware
 from langgraph.types import interrupt
 
@@ -86,12 +87,66 @@ class RootRuntimeControl(AgentMiddleware):
         - Sends heartbeat, diagnostic telemetry, and may trigger graph interrupt on stop/budget exhaustion.
         """
         # Why: Keep stall/loop detection non-blocking per R2 while still surfacing diagnostic telemetry before model dispatch.
-        # How: Emit diagnostic telemetry when stall is detected and always proceed to _pause_if_requested().
-        # Invariant: No-progress signals never call interrupt(..., budgetDenial=True) or return early.
+        # How: Emit diagnostic telemetry when stall is detected, publish Phase-2 dynamic Intake HITL if pending, and always proceed to _pause_if_requested().
+        # Invariant: No-progress signals never call interrupt(..., budgetDenial=True) or return early; dynamic intake HITL pauses via native graph interrupt before any Opus spend.
         stall = self._evaluate_intra_execution_progress(state)
         if stall:
             self._emit_no_progress_diagnostic(stall["detection"])
+        self._interrupt_for_dynamic_intake_if_needed()
         return self._pause_if_requested()
+
+    def _interrupt_for_dynamic_intake_if_needed(self) -> None:
+        """Business purpose: Publish Phase-2 dynamically clustered Intake questions via governed HITL batch API and pause cleanly at a native checkpoint before Opus runs.
+
+        Business rules:
+        - Runs only when LCSP_PHASE2_DYNAMIC_INTAKE_HITL=1, dynamic intake questions exist on self.run, and intake has not already been published in this run.
+        - Publishes via POST /human-requests/batch so questions render in the Web UI Information requests tab and transitions lifecycle to WAITING_FOR_HUMAN.
+        - Triggers a native LangGraph interrupt({"requestIds": ...}) so runner.py settles EXECUTION_INTERRUPTED with a durable checkpoint_id.
+
+        Execution flow:
+        1. Check feature flag and run state; return immediately if inactive or already published.
+        2. Call publish_dynamic_intake_requests to persist batch requests and verify openHumanRequestIds.
+        3. If open requestIds exist, emit structured log and invoke LangGraph interrupt({"requestIds": open_ids}).
+
+        Failure cases:
+        - Any non-interrupt API/publish error is logged as a warning and falls through cleanly so assessment execution is never blocked.
+
+        Side effects:
+        - Persists AssessmentHumanRequest records via API, marks run.phase2_intake_hitl_published=True, and interrupts graph execution.
+        """
+        if os.getenv("LCSP_PHASE2_DYNAMIC_INTAKE_HITL", "0").strip() != "1":
+            return
+        if self.run is None or getattr(self.run, "phase2_intake_hitl_published", False):
+            return
+        questions = getattr(self.run, "phase2_intake_questions", None)
+        if not questions:
+            return
+        from assessment_root.rule_selector import publish_dynamic_intake_requests
+
+        # Mark attempted first so a transient API error cannot cause a retry loop on every model turn.
+        self.run.phase2_intake_hitl_published = True
+        try:
+            open_ids = publish_dynamic_intake_requests(
+                client=self.client,
+                run=self.run,
+                intake_questions=list(questions),
+                authorized_rule_ids=getattr(self.run, "phase2_authorized_rule_ids", None),
+            )
+        except Exception as exc:
+            logger.warning(
+                "PHASE2_DYNAMIC_INTAKE_HITL_FAILED",
+                execution_id=self.execution_id,
+                error_type=type(exc).__name__,
+                error_message=str(exc)[:300],
+            )
+            return
+        if open_ids:
+            logger.info(
+                "PHASE2_DYNAMIC_INTAKE_HITL_OPENED",
+                execution_id=self.execution_id,
+                request_count=len(open_ids),
+            )
+            interrupt({"requestIds": open_ids})
 
     def after_model(self, state, runtime):
         """Business purpose:

@@ -13,12 +13,11 @@ from assessment_root.batch_evaluator import (
 from assessment_root.rule_selector import GroupGateResult, build_intake_scope_questions
 
 
-def test_build_intake_scope_questions_prioritizes_highest_leverage_unknown_buckets():
+def test_build_intake_scope_questions_clusters_unknown_rules_dynamically():
     unknown_rules = [
-        {"assessmentRuleId": "r1", "concept": "Bảo vệ dữ liệu trẻ em", "applicabilityGuidance": "người chưa thành niên"},
-        {"assessmentRuleId": "r2", "concept": "Dữ liệu trẻ em trên mạng", "applicabilityGuidance": "trẻ em"},
-        {"assessmentRuleId": "r3", "concept": "Hệ thống AI rủi ro cao", "applicabilityGuidance": "phân loại rủi ro"},
-        {"assessmentRuleId": "r4", "concept": "Chấm điểm tín dụng ngân hàng", "applicabilityGuidance": "tài chính"},
+        {"assessmentRuleId": "r1", "concept": "Rule A", "applicabilityGuidance": "medical diagnosis"},
+        {"assessmentRuleId": "r2", "concept": "Rule B", "applicabilityGuidance": "clinical triage"},
+        {"assessmentRuleId": "r3", "concept": "Rule C", "applicabilityGuidance": "payment fraud"},
     ]
     gate = GroupGateResult(
         kept_rules=tuple(unknown_rules),
@@ -27,10 +26,24 @@ def test_build_intake_scope_questions_prioritizes_highest_leverage_unknown_bucke
         groups_processed=1,
         failed_groups=(),
     )
-    questions = build_intake_scope_questions(gate, max_questions=3)
-    assert len(questions) == 3
-    assert questions[0]["bucketId"] == "CHILDREN_AND_VULNERABLE"
+    # Without a clusterer, returns [] safely (no hardcoded domain templates).
+    assert build_intake_scope_questions(gate) == []
+
+    def fake_cluster(rules, ctx, max_q):
+        assert len(rules) == 3 and max_q == 2
+        return [
+            {"clusterId": "c-pay", "question": "Does the system process payments?", "ruleIds": ["r3", "unknown-id"]},
+            {"clusterId": "c-med", "question": "Is the system used for clinical diagnosis?", "ruleIds": ["r1", "r2"]},
+            {"clusterId": "c-empty", "question": "Unmapped question?", "ruleIds": ["not-in-unknown"]},
+        ]
+
+    questions = build_intake_scope_questions(gate, context_summary="ctx", cluster_fn=fake_cluster, max_questions=2)
+    assert len(questions) == 2
+    assert questions[0]["clusterId"] == "c-med"
     assert questions[0]["matchedUnknownRuleCount"] == 2
+    assert questions[0]["ruleIds"] == ["r1", "r2"]
+    assert questions[1]["clusterId"] == "c-pay"
+    assert questions[1]["ruleIds"] == ["r3"]
 
 
 def test_verify_excluded_rules_batch_escalates_unconfirmed_and_empty_rationale():
@@ -169,3 +182,85 @@ def test_commit_confirmed_not_applicable_decisions_uses_governed_api_and_skips_w
         {"type": "CONFIRMED_FACT", "factId": "fact-1", "caseRevision": 3}
     ]
     assert run.decision_revisions["r-1"] == 1
+
+
+def test_build_dynamic_intake_human_request_batch_sanitizes_and_anchors_dependencies():
+    from assessment_root.rule_selector import build_dynamic_intake_human_request_batch
+
+    clusters = [
+        {
+            "clusterId": "c1",
+            "ruleIds": ["rule-alpha-1", "rule-alpha-2", "unauthorized-rule"],
+            "question": "Hệ thống xử lý dữ liệu từ src/app.py và config.json theo rule-alpha-1 như thế nào?",
+        },
+        {
+            "clusterId": "c2",
+            "ruleIds": ["unauthorized-only"],
+            "question": "Câu hỏi không thuộc scope?",
+        },
+    ]
+    batch = build_dynamic_intake_human_request_batch(
+        intake_questions=clusters,
+        thread_id="thread-123",
+        case_revision=2,
+        authorized_rule_ids={"rule-alpha-1", "rule-alpha-2"},
+    )
+    assert len(batch) == 1
+    item = batch[0]
+    assert item["assessmentRuleId"] == "rule-alpha-1"
+    assert item["dependencies"] == [{"assessmentRuleId": "rule-alpha-2", "criterionIds": []}]
+    assert item["controlType"] == "FREE_TEXT"
+    assert item["choices"] == []
+    assert item["expectedCaseRevision"] == 2
+    assert item["idempotencyKey"].startswith("human:thread-123:")
+    # Verify customer-safe sanitization stripped path, filename, and rule ID.
+    assert "src/app.py" not in item["question"]
+    assert "config.json" not in item["question"]
+    assert "rule-alpha-1" not in item["question"]
+
+
+def test_publish_dynamic_intake_requests_skips_when_facts_or_open_requests_exist():
+    from types import SimpleNamespace
+    from assessment_root.rule_selector import publish_dynamic_intake_requests
+
+    posted: list[dict] = []
+
+    class FakeClient:
+        def __init__(self, ctx: dict, post_ctx: dict | None = None):
+            self._ctxs = [ctx, post_ctx or ctx]
+            self._idx = 0
+
+        def context(self) -> dict:
+            val = self._ctxs[min(self._idx, len(self._ctxs) - 1)]
+            self._idx += 1
+            return val
+
+        def post_human_requests_batch(self, body: dict) -> dict:
+            posted.append(body)
+            return {"requests": [{"requestId": "req-1"}]}
+
+    run = SimpleNamespace(thread_id="t-1", case_revision=0, adopt_context=lambda c: setattr(run, "case_revision", c.get("caseRevision", 0)))
+    clusters = [{"clusterId": "c1", "ruleIds": ["rule-1"], "question": "Hệ thống có triển khai cho người dùng cuối tại Việt Nam không?"}]
+
+    # Already has confirmed facts -> must skip without posting.
+    assert publish_dynamic_intake_requests(
+        client=FakeClient({"caseRevision": 1, "openHumanRequestIds": [], "facts": [{"factId": "f1"}]}),
+        run=run,
+        intake_questions=clusters,
+        authorized_rule_ids={"rule-1"},
+    ) == []
+    assert posted == []
+
+    # Fresh assessment (no facts, no open requests) -> publishes and returns open requestId.
+    open_ids = publish_dynamic_intake_requests(
+        client=FakeClient(
+            {"caseRevision": 0, "openHumanRequestIds": [], "facts": []},
+            {"caseRevision": 1, "openHumanRequestIds": ["req-1"], "facts": []},
+        ),
+        run=run,
+        intake_questions=clusters,
+        authorized_rule_ids={"rule-1"},
+    )
+    assert open_ids == ["req-1"]
+    assert len(posted) == 1
+    assert run.case_revision == 1

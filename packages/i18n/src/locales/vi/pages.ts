@@ -999,6 +999,8 @@ export const viPages = {
       legalBasisTitle: "Căn cứ pháp lý liên quan",
       missingLegalBasis:
         "Chưa có trích dẫn nguồn pháp lý được ghim cho câu hỏi này.",
+      showLegalBasis: "Xem tất cả {count} căn cứ pháp lý",
+      hideLegalBasis: "Thu gọn căn cứ pháp lý",
       citationRolePrimary: "Căn cứ trực tiếp của câu hỏi",
       citationRoleContext: "Ngữ cảnh quy định liên quan",
     },

@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
  */
 export function InformationRequestListItem({
   title,
+  preview,
   reference,
   statusLabel,
   statusTone,
@@ -26,12 +27,17 @@ export function InformationRequestListItem({
   onSelect,
 }: {
   title: string;
+  preview?: string | null;
   reference?: string | null;
   statusLabel: string;
   statusTone: StatusBadgeTone;
   selected: boolean;
   onSelect: () => void;
 }) {
+  // Why: Multi-rule clustered intake requests can share a primary rule title; showing a 2-line question preview
+  // lets the customer distinguish each question immediately in the sidebar without clicking every row.
+  // How: Render the optional question snippet with line-clamp-2 above the legal reference and status badge.
+  // Invariant: Keeps semantic button affordance, aria-current selection, and non-color status badge intact.
   return (
     <button
       type="button"
@@ -42,8 +48,14 @@ export function InformationRequestListItem({
         selected ? "bg-brand-mint" : "hover:bg-muted/40",
       )}
     >
-      <span className="text-base font-semibold text-foreground">{title}</span>
-      {reference ? (
+      <span className="line-clamp-2 text-sm font-semibold text-foreground">
+        {preview || title}
+      </span>
+      {preview && title ? (
+        <span className="line-clamp-1 text-xs text-muted-foreground">
+          {title}
+        </span>
+      ) : reference ? (
         <span className="text-xs text-muted-foreground">{reference}</span>
       ) : null}
       <StatusBadge tone={statusTone}>{statusLabel}</StatusBadge>

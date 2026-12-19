@@ -660,6 +660,8 @@ def run_assessment_root(
                 )
                 if total_authorized >= 15:
                     from assessment_root.rule_selector import (
+                        build_dynamic_intake_clusterer,
+                        build_intake_scope_questions,
                         build_phase2_context_summary,
                         evaluate_rule_set_gate,
                         save_stage2_gate_checkpoint,
@@ -678,6 +680,15 @@ def run_assessment_root(
                         context_summary=gate_summary,
                     )
                     run.phase2_gate_result = gate_result
+                    run.phase2_authorized_rule_ids = (
+                        set(selected_ids)
+                        if selected_ids is not None
+                        else {
+                            str(r.get("assessmentRuleId"))
+                            for r in (rule_set_payload.get("assessmentRules") or [])
+                            if isinstance(r, dict) and r.get("assessmentRuleId")
+                        }
+                    )
                     gate_ms = int((time.monotonic() - gate_t0) * 1000)
                     logger.info(
                         "PHASE2_GROUP_GATE_COMPLETED",
@@ -688,6 +699,23 @@ def run_assessment_root(
                         failed_groups=list(gate_result.failed_groups),
                         duration_ms=gate_ms,
                     )
+                    # Dynamically cluster UNKNOWN rules into high-leverage factual Intake questions (domain-agnostic).
+                    unknown_count = sum(1 for v in gate_result.decisions.values() if v == "UNKNOWN")
+                    if unknown_count >= 15:
+                        intake_t0 = time.monotonic()
+                        run.phase2_intake_questions = build_intake_scope_questions(
+                            gate_result,
+                            context_summary=gate_summary,
+                            cluster_fn=build_dynamic_intake_clusterer(),
+                            max_questions=8,
+                        )
+                        logger.info(
+                            "PHASE2_DYNAMIC_INTAKE_CLUSTERED",
+                            assessment_id=assessment_id,
+                            unknown_count=unknown_count,
+                            question_count=len(run.phase2_intake_questions),
+                            duration_ms=int((time.monotonic() - intake_t0) * 1000),
+                        )
                     # Publish live Phase-2 Gate progress to the UI Progress tab without blocking execution on telemetry errors.
                     try:
                         client.post_activity({
@@ -709,10 +737,20 @@ def run_assessment_root(
                                 "ruleSetVersionId": run.pins.get("ruleSetVersionId"),
                                 "repositoryCommit": run.pins.get("repositoryCommit"),
                                 "durationMs": gate_ms,
+                                "intakeQuestions": run.phase2_intake_questions,
                             },
                         )
+                    # When dynamic Intake HITL is enabled and the user has not answered intake facts yet,
+                    # defer P1/P2 parallel Sonnet evaluation until resume so we don't spend Sonnet tokens
+                    # on UNKNOWN rules that will be resolved immediately once the user answers on the UI.
+                    will_pause_for_intake = (
+                        os.getenv("LCSP_PHASE2_DYNAMIC_INTAKE_HITL", "0").strip() == "1"
+                        and bool(getattr(run, "phase2_intake_questions", None))
+                        and not (context.get("openHumanRequestIds") or [])
+                        and not (context.get("facts") or [])
+                    )
                     # P1/P2 opt-in parallel Sonnet pre-evaluation over the shared code AI inventory & context.
-                    if os.getenv("LCSP_PHASE2_PARALLEL_EVAL", "0").strip() == "1":
+                    if os.getenv("LCSP_PHASE2_PARALLEL_EVAL", "0").strip() == "1" and not will_pause_for_intake:
                         from assessment_root.batch_evaluator import (
                             run_parallel_rule_group_evaluation,
                             save_parallel_eval_checkpoint,

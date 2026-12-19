@@ -10,8 +10,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+import hashlib
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 from assessment_root.evidence_policy import (
@@ -603,74 +605,30 @@ def evaluate_rule_set_gate(
     )
 
 
-# High-leverage legal scope buckets used to synthesize a single consolidated Intake HITL questionnaire
-# when the Phase-2 Group Gate leaves many rules as UNKNOWN due to missing business context.
-_INTAKE_SCOPE_BUCKETS: tuple[tuple[str, tuple[str, ...], str], ...] = (
-    (
-        "SECTOR_REGULATED",
-        ("ngân hàng", "tín dụng", "tài chính", "bảo hiểm", "y tế", "khám chữa bệnh", "giáo dục", "nhà nước", "quốc phòng", "an ninh quốc gia", "tuyển dụng"),
-        "Hệ thống có phục vụ lĩnh vực đặc thù (tài chính/tín dụng/bảo hiểm, y tế, giáo dục, tuyển dụng/nhân sự, quản lý nhà nước hoặc an ninh quốc gia) không?",
-    ),
-    (
-        "PERSONAL_DATA_AND_LOGGING",
-        ("dữ liệu cá nhân", "chủ thể dữ liệu", "đồng ý", "xem", "chỉnh sửa", "xóa", "rút lại", "nhật ký", "log", "email", "địa chỉ ip"),
-        "Hệ thống có thu thập dữ liệu cá nhân cơ bản (họ tên, email công việc, IP, mã phiên, lịch sử chat/log) không? Có thực hiện xử lý dữ liệu lớn (big data), khử nhận dạng (de-identification), theo dõi hành vi xuyên phiên (tracking), hay cung cấp dịch vụ chuyên xử lý dữ liệu cá nhân cho bên thứ ba không?",
-    ),
-    (
-        "CHILDREN_AND_VULNERABLE",
-        ("trẻ em", "chưa thành niên", "người đại diện", "năng lực hành vi"),
-        "Website/dịch vụ có mở công khai không có kiểm tra độ tuổi (age gate) không, và dữ liệu xử lý trong phạm vi đánh giá có bao gồm trẻ em/người chưa thành niên hoặc người cần người đại diện theo pháp luật không?",
-    ),
-    (
-        "SENSITIVE_AND_BIOMETRIC_DATA",
-        ("nhạy cảm", "sinh trắc", "khuôn mặt", "giọng nói", "sức khỏe", "vị trí", "gps", "hồ sơ hành vi", "lập hồ sơ"),
-        "Hệ thống có thu thập hoặc xử lý dữ liệu cá nhân nhạy cảm (sinh trắc học, nhận diện khuôn mặt/giọng nói, sức khỏe, vị trí GPS, hồ sơ hành vi xuyên phiên) không?",
-    ),
-    (
-        "AI_RISK_AND_AUTOMATION",
-        ("rủi ro cao", "phân loại rủi ro", "tự động quyết định", "can thiệp", "huấn luyện", "fine-tune", "cơ sở dữ liệu phát triển ai"),
-        "Hệ thống đã được phân loại mức rủi ro AI (thấp/trung bình/cao) chưa, có tự động ra quyết định/thực thi hành động thay người dùng hay tự huấn luyện/fine-tune mô hình bằng dữ liệu khách không?",
-    ),
-    (
-        "DATA_TRANSFER_AND_COMMERCIALIZATION",
-        ("chuyển dữ liệu ra nước ngoài", "xuyên biên giới", "mua bán dữ liệu", "sàn dữ liệu", "quảng cáo", "mạng xã hội", "thu phí"),
-        "Dữ liệu người dùng có được chuyển/xử lý ngoài Việt Nam (qua cloud/LLM provider quốc tế), dùng cho quảng cáo cá nhân hóa, mạng xã hội hay chuyển giao/mua bán dữ liệu có thu phí không?",
-    ),
-    (
-        "MEDIA_AND_PUBLIC_DISTRIBUTION",
-        ("âm thanh", "hình ảnh", "video", "deepfake", "watermark", "gắn nhãn máy đọc", "xuất bản công khai", "tái hiện người thật"),
-        "Hệ thống có tạo/phân phối nội dung đa phương tiện (ảnh, âm thanh, video, giọng nói) hoặc xuất bản công khai nội dung do AI tạo ra không, hay chỉ hiển thị văn bản trong phiên riêng?",
-    ),
-    (
-        "INCIDENT_AND_REQUEST_HISTORY",
-        ("sự cố", "từ chối sửa", "không thể xóa", "yêu cầu quyền dữ liệu", "cơ quan có thẩm quyền", "khiếu nại"),
-        "Trong kỳ đánh giá đã phát sinh sự cố AI nghiêm trọng, yêu cầu quyền dữ liệu hợp lệ (xem/sửa/xóa/rút đồng ý), trường hợp từ chối sửa/xóa, hoặc yêu cầu của cơ quan có thẩm quyền chưa?",
-    ),
-)
-
-
 def build_intake_scope_questions(
     gate_result: GroupGateResult,
     *,
+    context_summary: str = "",
+    cluster_fn: Callable[[list[dict[str, Any]], str, int], list[dict[str, Any]]] | None = None,
     max_questions: int = 8,
 ) -> list[dict[str, Any]]:
-    """Business purpose: Synthesize a compact set of consolidated Intake HITL scope questions from UNKNOWN gate rules.
+    """Business purpose: Dynamically cluster UNKNOWN gate rules into high-leverage factual Intake questions.
 
     Business rules:
-    - Inspects only rules classified as UNKNOWN by the Phase-2 Group-Level Gate.
-    - Emits at most max_questions questions ordered by the number of UNKNOWN rules each bucket can disambiguate.
-    - Never asks for a legal verdict; asks strictly factual business-scope questions.
+    - Domain-agnostic: contains no hardcoded sector keywords, repo assumptions, or legal templates.
+    - Inspects only rules classified as UNKNOWN by the Phase-2 Group-Level Gate for the current assessment.
+    - Every generated question must cite at least one UNKNOWN assessmentRuleId it helps resolve and never ask for a legal verdict.
 
     Execution flow:
-    1. Filter gate_result.kept_rules to those with decision == UNKNOWN.
-    2. Count keyword matches per canonical scope bucket across rule concept and applicabilityGuidance.
-    3. Return the top max_questions buckets with matchedRuleCount and customer-safe Vietnamese question text.
+    1. Filter gate_result.kept_rules to rules currently marked UNKNOWN.
+    2. If a cluster_fn is provided (or when live clustering is enabled), cluster those UNKNOWN rules by shared missing factual prerequisites.
+    3. Validate, deduplicate, sort by matchedUnknownRuleCount descending, and cap at max_questions.
 
     Failure cases:
-    - When no UNKNOWN rules match any bucket, returns an empty list without raising.
+    - Any clustering error or malformed output returns [] fail-safe so the existing assessment-root HITL flow proceeds normally.
 
     Side effects:
-    - Pure read-only computation with no API, database, or LLM calls.
+    - Pure computation when cluster_fn is omitted; performs one bounded lightweight LLM call when live clustering runs.
     """
     unknown_rules = [
         rule
@@ -680,24 +638,334 @@ def build_intake_scope_questions(
     if not unknown_rules:
         return []
 
-    scored: list[tuple[int, str, str]] = []
-    for bucket_id, keywords, question_vi in _INTAKE_SCOPE_BUCKETS:
-        matched = 0
-        for rule in unknown_rules:
-            haystack = (
-                f"{rule.get('concept', '')} {rule.get('applicabilityGuidance', '')} {rule.get('legalIntent', '')}"
-            ).lower()
-            if any(kw in haystack for kw in keywords):
-                matched += 1
-        if matched > 0:
-            scored.append((matched, bucket_id, question_vi))
+    if cluster_fn is None:
+        return []
 
-    scored.sort(key=lambda item: (-item[0], item[1]))
-    return [
-        {
-            "bucketId": bucket_id,
-            "matchedUnknownRuleCount": count,
-            "question": question_vi,
+    valid_ids = {str(r.get("assessmentRuleId") or "") for r in unknown_rules if r.get("assessmentRuleId")}
+    limit = max(1, max_questions)
+    try:
+        raw_clusters = cluster_fn(unknown_rules, context_summary, limit)
+    except Exception:
+        return []
+    if not isinstance(raw_clusters, list):
+        return []
+
+    normalized: list[dict[str, Any]] = []
+    seen_questions: set[str] = set()
+    for item in raw_clusters:
+        if not isinstance(item, dict):
+            continue
+        question = str(item.get("question") or "").strip()
+        if not question or question.lower() in seen_questions:
+            continue
+        raw_ids = item.get("ruleIds") or item.get("assessmentRuleIds") or []
+        matched_ids = sorted({str(rid) for rid in raw_ids if str(rid) in valid_ids})
+        if not matched_ids:
+            continue
+        seen_questions.add(question.lower())
+        normalized.append(
+            {
+                "clusterId": str(item.get("clusterId") or f"cluster-{len(normalized) + 1}"),
+                "matchedUnknownRuleCount": len(matched_ids),
+                "ruleIds": matched_ids,
+                "question": question,
+            }
+        )
+
+    normalized.sort(key=lambda row: (-row["matchedUnknownRuleCount"], row["clusterId"]))
+    return normalized[:limit]
+
+
+def build_dynamic_intake_clusterer(
+    model_role: str = "response-transform",
+) -> Callable[[list[dict[str, Any]], str, int], list[dict[str, Any]]]:
+    """Business purpose: Construct a lightweight, domain-agnostic LLM clusterer for UNKNOWN Phase-2 rules.
+
+    Business rules:
+    - Uses governed model_policy routing (default response-transform / Haiku) with zero hardcoded legal templates.
+    - Generates strictly factual, customer-safe questions in Vietnamese grouped by shared unresolved prerequisites.
+    - Caps input rule summaries so the clustering call stays bounded and fast regardless of catalog size.
+
+    Execution flow:
+    1. Resolve the configured lightweight chat model once.
+    2. Serialize compact descriptors (id, concept, guidance) of the UNKNOWN rules alongside context_summary.
+    3. Invoke the model and parse the JSON array of question clusters.
+
+    Failure cases:
+    - Malformed JSON or transport errors return [] (or propagate to fail-safe handler) without dropping any rule.
+
+    Side effects:
+    - Performs one bounded LLM inference call per invocation; no database or API writes.
+    """
+    from model_policy import resolve_agent_model
+
+    model = resolve_agent_model(model_role)
+
+    def _cluster(
+        unknown_rules: list[dict[str, Any]],
+        context_summary: str,
+        max_questions: int,
+    ) -> list[dict[str, Any]]:
+        """Business purpose: Cluster UNKNOWN rules into a small set of factual questions for the current assessment.
+
+        Business rules:
+        - Each question must unlock multiple UNKNOWN rules when possible and ask for facts rather than legal conclusions.
+
+        Execution flow:
+        1. Format bounded rule items and construct the domain-agnostic clustering prompt.
+        2. Invoke the model and extract the JSON clusters array.
+
+        Failure cases:
+        - Non-list or invalid JSON returns [] safely.
+
+        Side effects:
+        - One bounded LLM call; no persistence.
+        """
+        # Why: Full assessmentRuleId values are ~100-char SHA-256 strings; echoing 160 of them in JSON output
+        # risks max_output_tokens truncation and slows clustering from ~6s to >120s.
+        # How: Assign compact 1-based integer indices in the prompt and map returned ruleIndices back to exact assessmentRuleIds.
+        # Invariant: Every returned ruleId is strictly resolved from the authorized unknown_rules slice; unknown indices are ignored.
+        indexed_rules = [r for r in unknown_rules[:160] if r.get("assessmentRuleId")]
+        index_to_rule_id = {
+            idx: str(r.get("assessmentRuleId"))
+            for idx, r in enumerate(indexed_rules, start=1)
         }
-        for count, bucket_id, question_vi in scored[: max(1, max_questions)]
-    ]
+        rule_items = [
+            {
+                "idx": idx,
+                "concept": str(r.get("concept") or "")[:120],
+                "guidance": str(r.get("applicabilityGuidance") or r.get("legalIntent") or "")[:140],
+            }
+            for idx, r in enumerate(indexed_rules, start=1)
+        ]
+        prompt = (
+            "You are analyzing legal compliance rules whose applicability is currently UNKNOWN for a software system.\n"
+            f"Group these UNKNOWN rules by their shared missing business/deployment facts and synthesize at most {max_questions} high-leverage, customer-safe factual questions in Vietnamese.\n"
+            "Rules:\n"
+            "- Derive every question strictly from the UNKNOWN rules below (do NOT use canned templates unrelated to the rules).\n"
+            "- Ask strictly factual questions about how the system is actually deployed/used (never ask for a legal verdict).\n"
+            "- Keep wording 100% customer-safe: NEVER mention source filenames (e.g. .py/.ts/.json), file paths, commit hashes, or internal rule IDs inside 'question'.\n"
+            "- Combine rules that depend on the same fact into one question and list their integer 'idx' numbers in 'ruleIndices'.\n"
+            "- Reply ONLY with valid compact JSON: {\"clusters\": [{\"clusterId\": \"c1\", \"question\": \"...\", \"ruleIndices\": [1, 2, 3]}]}.\n\n"
+            f"Current Context:\n{context_summary[:2500]}\n\n"
+            f"UNKNOWN Rules:\n{json.dumps(rule_items, ensure_ascii=False)}"
+        )
+        response = model.invoke([{"role": "user", "content": prompt}])
+        content = getattr(response, "content", "")
+        if isinstance(content, list):
+            content = "".join(
+                str(block.get("text", "")) if isinstance(block, dict) else str(block)
+                for block in content
+            )
+        parsed = _parse_gate_json(str(content))
+        raw_clusters = parsed.get("clusters") if isinstance(parsed, dict) else None
+        if not isinstance(raw_clusters, list):
+            return []
+        resolved: list[dict[str, Any]] = []
+        for item in raw_clusters:
+            if not isinstance(item, dict):
+                continue
+            indices = item.get("ruleIndices") or []
+            mapped_ids = [
+                index_to_rule_id[int(i)]
+                for i in indices
+                if isinstance(i, (int, str)) and str(i).isdigit() and int(i) in index_to_rule_id
+            ]
+            # Also tolerate direct ruleIds if a model returns them.
+            direct_ids = [str(rid) for rid in (item.get("ruleIds") or []) if rid]
+            resolved.append(
+                {
+                    "clusterId": item.get("clusterId"),
+                    "question": item.get("question"),
+                    "ruleIds": mapped_ids or direct_ids,
+                }
+            )
+        return resolved
+
+    return _cluster
+
+
+# Patterns mirrored from apps/api/src/modules/assessment/domain/customer-safe-text.ts
+# so dynamic intake questions never violate the API's mechanical customer-safety guard.
+_UNSAFE_FILE_PATH_RE = re.compile(
+    r"(?:^|[\s\"'`(])(?:\.{0,2}/)?[\w.-]+(?:/[\w.-]+)+\.[a-z0-9]{1,6}\b",
+    re.IGNORECASE,
+)
+_UNSAFE_FILENAME_RE = re.compile(
+    r"\b[\w-]+\.(?:ts|tsx|js|jsx|py|java|go|rb|cs|rs|php|kt|swift|yaml|yml|json|toml)\b",
+    re.IGNORECASE,
+)
+_UNSAFE_HASH_RE = re.compile(r"\b(?:sha256:[a-f0-9]{16,}|[a-f0-9]{40})\b", re.IGNORECASE)
+
+
+def _sanitize_customer_safe_text(text: str, forbidden_ids: set[str] | None = None) -> str:
+    """Business purpose: Strip internal filenames, paths, hashes, and rule identifiers from customer-facing Intake questions.
+
+    Business rules:
+    - Customer-facing HITL text must never expose repository file paths, source filenames, commit hashes, or internal rule IDs.
+    - Preserves the human-readable factual wording of the question after redaction.
+
+    Execution flow:
+    1. Replace any matched file paths, source filenames, and hex hashes with neutral domain phrasing.
+    2. Remove any known internal rule identifiers of length >= 4.
+    3. Collapse redundant whitespace and return the sanitized string.
+
+    Failure cases:
+    - Empty input returns an empty string cleanly without raising.
+
+    Side effects:
+    - Pure in-memory string transformation.
+    """
+    cleaned = str(text or "")
+    cleaned = _UNSAFE_HASH_RE.sub("", cleaned)
+    cleaned = _UNSAFE_FILE_PATH_RE.sub(" trong mã nguồn", cleaned)
+    cleaned = _UNSAFE_FILENAME_RE.sub("tệp cấu hình hệ thống", cleaned)
+    if forbidden_ids:
+        for fid in forbidden_ids:
+            if len(fid) >= 4 and fid in cleaned:
+                cleaned = cleaned.replace(fid, "")
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def build_dynamic_intake_human_request_batch(
+    *,
+    intake_questions: list[dict[str, Any]],
+    thread_id: str,
+    case_revision: int,
+    authorized_rule_ids: set[str] | None = None,
+    max_requests: int = 20,
+) -> list[dict[str, Any]]:
+    """Business purpose: Convert dynamically clustered Phase-2 Intake questions into governed POST /human-requests/batch payloads.
+
+    Business rules:
+    - Every request must anchor to an authorized assessmentRuleId and attach remaining clustered rules as dependencies (max 99 extra).
+    - Uses FREE_TEXT controlType with empty choices, empty criterionIds, and deterministic idempotencyKey scoped to thread_id.
+    - Every customer-facing field (question, unresolvedFact) is sanitized to pass API customer-safe text validation.
+
+    Execution flow:
+    1. Filter each cluster's ruleIds to authorized rules and cap total batch items at max_requests (API limit 20).
+    2. Sanitize question and unresolvedFact against source paths, filenames, hashes, and rule IDs.
+    3. Assemble canonical request objects with expectedCaseRevision and deterministic SHA-256 idempotencyKey.
+
+    Failure cases:
+    - Clusters with no valid authorized ruleIds or empty sanitized questions are skipped safely.
+
+    Side effects:
+    - Pure payload construction; performs no network or database calls.
+    """
+    # Why: Connect dynamic Phase-2 Intake clustering directly to the governed UI Information requests tab.
+    # How: Map each cluster to the exact OpenAssessmentHumanRequestsBatch wire schema (FREE_TEXT, dependencies, idempotencyKey).
+    # Invariant: Never fabricates rule IDs, respects API batch limit (<=20) and dependency limit (<=100), and guarantees customer-safe wording.
+    limit = max(1, min(max_requests, 20))
+    all_forbidden_ids = set(authorized_rule_ids or set())
+    for item in intake_questions:
+        if isinstance(item, dict):
+            for rid in item.get("ruleIds") or []:
+                if rid:
+                    all_forbidden_ids.add(str(rid))
+
+    payloads: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+    for item in intake_questions:
+        if len(payloads) >= limit or not isinstance(item, dict):
+            break
+        raw_ids = [str(rid) for rid in (item.get("ruleIds") or []) if rid]
+        if authorized_rule_ids is not None:
+            raw_ids = [rid for rid in raw_ids if rid in authorized_rule_ids]
+        unique_ids = list(dict.fromkeys(raw_ids))
+        if not unique_ids:
+            continue
+
+        question = _sanitize_customer_safe_text(str(item.get("question") or ""), all_forbidden_ids)
+        if not question:
+            continue
+
+        primary_rule_id = unique_ids[0]
+        extra_deps = [
+            {"assessmentRuleId": rid, "criterionIds": []}
+            for rid in unique_ids[1:100]
+        ]
+        unresolved_fact = _sanitize_customer_safe_text(
+            f"Thông tin thực tế về phạm vi triển khai và vận hành liên quan đến: {question[:220]}",
+            all_forbidden_ids,
+        )
+        content: dict[str, Any] = {
+            "assessmentRuleId": primary_rule_id,
+            "criterionIds": [],
+            "question": question[:1000],
+            "unresolvedFact": unresolved_fact[:1000],
+            "decisionImpact": [
+                f"Xác định phạm vi áp dụng pháp lý cho {len(unique_ids)} quy tắc liên quan ở bước sàng lọc sơ bộ."
+            ],
+            "resolutionAttempts": [
+                "Đã quét kho mã nguồn và danh mục thành phần AI, nhưng thông tin vận hành/triển khai thực tế này không thể suy luận chắc chắn chỉ từ mã nguồn."
+            ],
+            "controlType": "FREE_TEXT",
+            "choices": [],
+            **({"dependencies": extra_deps} if extra_deps else {}),
+        }
+        digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode("utf-8")).hexdigest()[:32]
+        idem_key = f"human:{thread_id}:{digest}"
+        if idem_key in seen_keys:
+            continue
+        seen_keys.add(idem_key)
+        payloads.append(
+            {
+                **content,
+                "expectedCaseRevision": case_revision,
+                "idempotencyKey": idem_key,
+            }
+        )
+    return payloads
+
+
+def publish_dynamic_intake_requests(
+    *,
+    client: Any,
+    run: Any,
+    intake_questions: list[dict[str, Any]],
+    authorized_rule_ids: set[str] | None = None,
+) -> list[str]:
+    """Business purpose: Persist dynamically clustered Phase-2 Intake questions via the governed batch HITL API so they appear on the UI.
+
+    Business rules:
+    - Publishes only when the assessment currently has no open human requests and no accepted facts yet (first-pass intake).
+    - Uses client.post_human_requests_batch so the API atomically persists requests, updates rule coverage to WAITING_FOR_INPUT, and transitions lifecycle to WAITING_FOR_HUMAN.
+    - Reloads authoritative context after posting and returns only verified openHumanRequestIds.
+
+    Execution flow:
+    1. Reload current API context and adopt case_revision; abort early if open human requests or accepted facts already exist.
+    2. Build validated batch payloads via build_dynamic_intake_human_request_batch.
+    3. Submit via client.post_human_requests_batch, reload context, and return sorted open requestIds.
+
+    Failure cases:
+    - Any API rejection or empty payload returns [] fail-safe without crashing the run.
+
+    Side effects:
+    - Calls POST /human-requests/batch and GET /context on the governed assessment runtime API; updates run.case_revision.
+    """
+    # Why: Ensure dynamic Intake questions are visible and answerable in the Web UI Information requests tab instead of staying in worker logs.
+    # How: Guard against duplicate publication on resume, build strict contract payloads, and publish atomically via post_human_requests_batch.
+    # Invariant: Never re-opens Intake requests once the customer has answered (facts non-empty) or while requests are already open.
+    if not intake_questions:
+        return []
+    pre_context = client.context()
+    run.adopt_context(pre_context)
+    if pre_context.get("openHumanRequestIds") or pre_context.get("facts"):
+        return []
+
+    payloads = build_dynamic_intake_human_request_batch(
+        intake_questions=intake_questions,
+        thread_id=run.thread_id,
+        case_revision=run.case_revision,
+        authorized_rule_ids=authorized_rule_ids,
+    )
+    if not payloads:
+        return []
+
+    batch_result = client.post_human_requests_batch({"requests": payloads})
+    results = batch_result.get("requests", []) if isinstance(batch_result, dict) else []
+    post_context = client.context()
+    run.adopt_context(post_context)
+    open_set = set(post_context.get("openHumanRequestIds") or [])
+    return sorted({r["requestId"] for r in results if isinstance(r, dict) and r.get("requestId") in open_set})

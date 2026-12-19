@@ -584,6 +584,8 @@ class RootRun:
     phase2_gate_result: Any | None = None
     # Optional P1/P2 parallel Sonnet pre-evaluation summary (confirmed NOT_APPLICABLE + shard hints + Opus escalations).
     phase2_parallel_eval: Any | None = None
+    # Dynamically clustered Intake questions derived from UNKNOWN rules in Phase-2 Gate (domain-agnostic).
+    phase2_intake_questions: list[dict[str, Any]] = field(default_factory=list)
 
     def authorize_human_answer_review(self, claim: dict[str, Any], context: dict[str, Any]) -> bool:
         """Business purpose: Permit investigation of unknown human responses without accepting them as case facts.
@@ -2868,11 +2870,9 @@ def build_root_tools(
                         ],
                         **(
                             {
-                                "recommendedIntakeQuestions": build_intake_scope_questions(
-                                    run.phase2_gate_result
-                                )
+                                "recommendedIntakeQuestions": run.phase2_intake_questions
                             }
-                            if len(run.phase2_gate_result.kept_rules) >= 20
+                            if run.phase2_intake_questions
                             else {}
                         ),
                         **(

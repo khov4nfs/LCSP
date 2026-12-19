@@ -159,6 +159,7 @@ export function InformationRequestsPanel({
                   ruleNames.get(request.assessmentRuleId) ??
                   t("untitledObligation")
                 }
+                preview={request.question}
                 reference={ruleReferences.get(request.assessmentRuleId)}
                 statusLabel={
                   isOpen(request)
@@ -200,7 +201,7 @@ export function InformationRequestsPanel({
         data-human-request={selected.requestId}
         data-request-state={selectedOpen ? "OPEN" : "CLOSED"}
         tabIndex={-1}
-        className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs"
+        className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs lg:sticky lg:top-4"
       >
         <header className="space-y-2">
           <h2 className="text-2xl font-semibold text-foreground">
@@ -248,12 +249,9 @@ export function InformationRequestsPanel({
           </div>
         ) : null}
 
-        {/* Present exact pinned passages for the selected request before the customer answers. */}
-        <HumanRequestLegalBasis
-          request={selected}
-          assessmentId={assessmentId}
-        />
-
+        {/* Why: Place the answer input directly below the question so customers can reply without scrolling past long legal citation stacks.
+            How: Render the open answer form (or answered summary) before HumanRequestLegalBasis, which collapses >2 citations by default.
+            Invariant: All authoritative legal citations remain accessible on the same card immediately below the response area. */}
         {selectedOpen ? (
           <div
             role="group"
@@ -308,6 +306,12 @@ export function InformationRequestsPanel({
             ) : null}
           </div>
         )}
+
+        <HumanRequestLegalBasis
+          key={selected.requestId}
+          request={selected}
+          assessmentId={assessmentId}
+        />
       </section>
     </div>
   );

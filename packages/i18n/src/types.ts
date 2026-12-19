@@ -937,6 +937,8 @@ export type PagesMessages = {
       resolutionAttemptsLabel: string;
       legalBasisTitle: string;
       missingLegalBasis: string;
+      showLegalBasis: string;
+      hideLegalBasis: string;
       citationRolePrimary: string;
       citationRoleContext: string;
     };

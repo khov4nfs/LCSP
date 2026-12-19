@@ -992,6 +992,8 @@ export const enPages = {
       legalBasisTitle: "Related legal basis",
       missingLegalBasis:
         "No pinned legal source excerpt is available for this question yet.",
+      showLegalBasis: "Show all {count} legal citations",
+      hideLegalBasis: "Hide legal citations",
       citationRolePrimary: "Direct fact basis",
       citationRoleContext: "Related rule context",
     },
