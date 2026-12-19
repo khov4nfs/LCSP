@@ -53,7 +53,9 @@ def main() -> None:
                 pending[package] = pending[mirror]
     if not args.check:
         for path, content in pending.items():
-            path.write_text(content, encoding="utf-8")
+            # Why: Mirrors are verified byte-for-byte with `\n` across POSIX/Windows checkouts and skill equality tests.
+            # How: Force LF (`newline="\n"`) when writing compatibility mirrors so Windows never introduces spurious CRLF diffs.
+            path.write_text(content, encoding="utf-8", newline="\n")
     print(f"Validated {len(pending)} registered compatibility mirrors.")
 
 
