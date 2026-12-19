@@ -6,6 +6,7 @@ import {
 import { HttpException } from "@nestjs/common";
 import {
   ASSESSMENT_ROOT_BOUNDARY,
+  adminCheckpointRetryOverrideSchema,
   RULE_AUDIT_STATUSES,
 } from "@lcsp/contracts/assessment-domain";
 import {
@@ -495,4 +496,23 @@ it("schedules and audits an exact unknown set without settling billing", async (
     tx,
   );
   expect(findMany).toHaveBeenCalledTimes(1);
+});
+
+// The same validated receipt is read at HTTP entry and again when claiming Root.
+it("accepts native billing invocation identifiers in a checkpoint retry override", () => {
+  const receipt = {
+    checkpointId: randomUUID(),
+    invocationIds: [`inv-${randomUUID()}`, `inv-${randomUUID()}`],
+    acceptDuplicateCharges: true,
+  };
+  expect(adminCheckpointRetryOverrideSchema.parse(receipt)).toEqual(receipt);
+  expect(
+    adminCheckpointRetryOverrideSchema.safeParse({
+      ...receipt,
+      invocationIds: [
+        receipt.invocationIds[0],
+        ` ${receipt.invocationIds[0]} `,
+      ],
+    }).success,
+  ).toBe(false);
 });

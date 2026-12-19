@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { billableInvocationAdmissionResponseSchema } from "../billing/admission.ts";
 import { isCanonicalRepositorySourcePath, repositorySourcePathPrefixSchema } from "../github-integration/source-scope.ts";
 import {
   LEGAL_SOURCE_CHUNK_STATUSES,
@@ -688,7 +689,12 @@ export type ClaimAssessmentRootExecutionRequest = z.infer<
 // An admin must name the exact checkpoint and acknowledge replay of each unknown invocation.
 export const adminCheckpointRetryOverrideSchema = z.strictObject({
   checkpointId: uuidSchema,
-  invocationIds: z.array(uuidSchema).min(1).max(25).refine((ids) => new Set(ids).size === ids.length),
+  // Preserve the provider-independent identifier exactly as billing stores it.
+  invocationIds: z
+    .array(billableInvocationAdmissionResponseSchema.shape.invocationId)
+    .min(1)
+    .max(25)
+    .refine((ids) => new Set(ids).size === ids.length),
   acceptDuplicateCharges: z.literal(true),
 });
 export type AdminCheckpointRetryOverride = z.infer<typeof adminCheckpointRetryOverrideSchema>;
