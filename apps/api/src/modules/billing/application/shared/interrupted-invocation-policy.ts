@@ -13,6 +13,7 @@ export const PHYSICAL_SLOT_STATES: AdmissionState[] = [
 type Attempt = {
   state: string;
   reconciliationState?: string | null;
+  settlementFingerprint?: string | null;
   attemptOrdinal: number;
   runId: string;
   executionLeaseToken: string | null;
@@ -21,7 +22,7 @@ type Attempt = {
  * Business purpose: Permit an explicit assessment Resume after a previous execution was interrupted.
  * Business rules:
  * - The caller must already hold a validated replacement execution lease; live, completed and integrity-held attempts cannot be superseded. Financial evidence on prior attempts stays intact.
- * Execution flow: 1. Require assessment authority. 2. Reject blocking attempts. 3. Require a different lease for every uncertain attempt. 4. Allocate the next physical ordinal for an interrupted or reconciled no-usage attempt.
+ * Execution flow: 1. Require assessment authority. 2. Reject blocking attempts. 3. Require a different lease for every uncertain attempt. 4. Allocate the next physical ordinal for an interrupted or durably confirmed no-usage attempt.
  * Failure cases:
  * - Return null when ordinary monotonic/no-redispatch rules must apply.
  * Side effects:
@@ -37,15 +38,16 @@ export function resumedAttemptOrdinal(
 ): number | null {
   if (!context.assessmentId || !context.executionLeaseToken || !attempts.length)
     return null;
-  // Explicit no-usage reconciliation also needs a fresh ordinal when a new
-  // worker resumes the checkpoint and its local attempt counter starts at one.
+  // A replacement worker starts at ordinal one. A provider settlement fingerprint
+  // proves direct no-usage settlement; an admission cancellation has no receipt.
   const interrupted = attempts.filter(
     (a) =>
       a.state === ADMISSION_STATES.OUTCOME_UNKNOWN ||
       a.state === ADMISSION_STATES.DISPATCH_UNKNOWN ||
       (a.state === ADMISSION_STATES.CONFIRMED_NO_USAGE &&
-        a.reconciliationState ===
-          RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE),
+        (a.reconciliationState ===
+          RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE ||
+          Boolean(a.settlementFingerprint))),
   );
   if (
     !interrupted.length ||

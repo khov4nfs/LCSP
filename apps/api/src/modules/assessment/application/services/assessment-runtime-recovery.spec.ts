@@ -287,6 +287,41 @@ describe("persisted Agent Server run recovery", () => {
     expect(claim.resumeCheckpointId).toBe(checkpointId);
   });
 
+  // A scheduled retry must fail before leasing or starting a fresh native graph.
+  it.each(["missing checkpoint", "unresolved billing"])(
+    "rejects scheduled retry with %s",
+    async (blocker) => {
+      const f = fixture();
+      const checkpointId = randomUUID();
+      Object.assign(f.row, {
+        executionState: Execution.FAILED,
+        checkpointId: blocker === "missing checkpoint" ? null : checkpointId,
+        leaseToken: null,
+        leaseExpiresAt: null,
+      });
+      Object.assign(f.turn, {
+        state: Controls.completed,
+        checkpointJson: { checkpointId },
+        contextJson: {
+          ...f.turn.contextJson,
+          autoRetryCheckpointId: checkpointId,
+        },
+      });
+      Object.assign(f.tx, {
+        billableInvocationAdmission: {
+          findFirst: async () => ({ id: randomUUID() }),
+        },
+      });
+      await expect(
+        f.authority.claimRoot({
+          assessmentId: f.assessmentId,
+          correlationId: randomUUID(),
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(f.tx.assessmentRuntime.update).not.toHaveBeenCalled();
+    },
+  );
+
   it("does not infer checkpoint authority for a failed run whose API checkpoint is absent", async () => {
     const f = fixture();
     Object.assign(f.row, {

@@ -57,6 +57,27 @@ describe("interrupted invocation recovery", () => {
       }),
     ).toBeNull();
   });
+  // A provider receipt can settle zero usage directly without opening reconciliation.
+  it("allocates the next ordinal after a durable provider no-usage settlement", () => {
+    const settled = {
+      ...previous,
+      state: ADMISSION_STATES.CONFIRMED_NO_USAGE,
+      settlementFingerprint: "provider-receipt",
+    };
+    expect(resumedAttemptOrdinal([settled], resume)).toBe(5);
+    expect(
+      resumedAttemptOrdinal([settled], {
+        ...resume,
+        executionLeaseToken: previous.executionLeaseToken,
+      }),
+    ).toBeNull();
+    expect(
+      resumedAttemptOrdinal(
+        [{ ...settled, settlementFingerprint: null }],
+        resume,
+      ),
+    ).toBeNull();
+  });
   it("does not supersede a live call, completed result or integrity hold", () => {
     for (const state of [
       ADMISSION_STATES.IN_FLIGHT,

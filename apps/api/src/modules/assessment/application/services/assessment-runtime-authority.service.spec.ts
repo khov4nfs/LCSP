@@ -1,5 +1,12 @@
 import { HttpException } from "@nestjs/common";
-import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
+import {
+  ASSESSMENT_ROOT_BOUNDARY,
+  RULE_AUDIT_STATUSES,
+} from "@lcsp/contracts/assessment-domain";
+import {
+  AGENT_EXECUTION_STATES,
+  ASSESSMENT_LIFECYCLE_STATES,
+} from "@lcsp/contracts/assessment";
 import { jest } from "@jest/globals";
 import { randomUUID } from "node:crypto";
 import { AssessmentRuntimeAuthority } from "./assessment-runtime-authority.service.js";
@@ -246,3 +253,100 @@ it("quarantines the current Root command after its exact slot was released", asy
     }),
   );
 });
+
+// Exercise settlement with persistent billing state and a transaction-local outbox.
+it.each(["safe", "OUTCOME_UNKNOWN", "missing receipt", "missing checkpoint"])(
+  "gates delayed checkpoint retry for %s",
+  async (scenario) => {
+    const assessmentId = randomUUID();
+    const auditRequestId = randomUUID();
+    const threadId = randomUUID();
+    const executionId = randomUUID();
+    const checkpointId = randomUUID();
+    const before = Date.now();
+    const tx = {
+      assessmentRuntime: { update: jest.fn() },
+      assessmentRuntimeTurn: {
+        findUnique: async () => ({
+          assessmentId,
+          threadId,
+          boundary: ASSESSMENT_ROOT_BOUNDARY,
+          contextJson: { auditRequestId, checkpointThreadId: auditRequestId },
+        }),
+        update: jest.fn(),
+      },
+      assessmentRuleAuditRequest: {
+        findUniqueOrThrow: async () => ({
+          status: RULE_AUDIT_STATUSES.RUNNING,
+        }),
+        update: jest.fn(),
+      },
+      billableInvocationAdmission: {
+        findFirst: jest
+          .fn<() => Promise<object | null>>()
+          .mockResolvedValueOnce(
+            scenario === "OUTCOME_UNKNOWN" ? { id: executionId } : null,
+          )
+          .mockResolvedValueOnce(
+            scenario === "missing receipt" ? null : { id: executionId },
+          ),
+      },
+      outboxMessage: {
+        update: jest.fn<(write: { data: { nextAttemptAt: Date } }) => void>(),
+      },
+    };
+    const enqueue = jest.fn(async () => executionId);
+    const authority = new AssessmentRuntimeAuthority(
+      {
+        $transaction: (work: (client: typeof tx) => unknown) => work(tx),
+      } as never,
+      { appendInTx: jest.fn() } as never,
+      {} as never,
+      {} as never,
+    );
+    Object.assign(authority, { outbox: { enqueue } });
+    jest.spyOn(authority, "authorizeInTx").mockResolvedValue({
+      assessmentId,
+      threadId,
+      executionId,
+      auditRequestId,
+      lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
+      lifecycleRevision: 1,
+      blockerReason: null,
+      blockerReference: null,
+    });
+    const finish = {
+      assessmentId,
+      checkpointId:
+        scenario === "missing checkpoint" ? undefined : checkpointId,
+      leaseToken: randomUUID(),
+      correlationId: randomUUID(),
+      toState: AGENT_EXECUTION_STATES.FAILED,
+      retryFromCheckpoint: true,
+    };
+    await authority.finishExecution(finish);
+    if (scenario !== "safe") {
+      expect(enqueue).not.toHaveBeenCalled();
+      expect(tx.assessmentRuleAuditRequest.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { status: RULE_AUDIT_STATUSES.FAILED },
+        }),
+      );
+    } else {
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      const [[write]] = tx.outboxMessage.update.mock.calls;
+      expect(write.data.nextAttemptAt.getTime()).toBeGreaterThanOrEqual(
+        before + 30_000,
+      );
+      expect(tx.assessmentRuntimeTurn.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            contextJson: expect.objectContaining({
+              autoRetryCheckpointId: checkpointId,
+            }),
+          }),
+        }),
+      );
+    }
+  },
+);

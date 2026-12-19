@@ -692,9 +692,22 @@ export const finishAssessmentRootRequestSchema = z
     controlRequestId: uuidSchema.optional(),
     requestIds: z.array(uuidSchema).min(1).max(100).optional(),
     recoveryRequired: z.boolean().optional(),
+    // A retry hint is scoped to a saved failed execution.
+    retryFromCheckpoint: z.boolean().optional(),
     reason: z.string().max(100).optional(),
   })
   .superRefine((value, ctx) => {
+    if (
+      value.retryFromCheckpoint &&
+      (value.state !== AGENT_EXECUTION_STATES.FAILED ||
+        !value.checkpointId ||
+        value.recoveryRequired)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Retry requires a failed, recoverable native checkpoint",
+      });
+    }
     if (
       value.recoveryRequired &&
       value.state !== AGENT_EXECUTION_STATES.FAILED

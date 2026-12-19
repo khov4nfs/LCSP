@@ -28,6 +28,8 @@ export class FinishAssessmentRootHandler implements ICommandHandler<FinishAssess
       controlRequestId: command.controlRequestId,
       recoveryRequired: command.recoveryRequired,
       reason: command.reason,
+      // Only explicit eligibility can request automatic continuation.
+      ...(command.retryFromCheckpoint ? { retryFromCheckpoint: true } : {}),
     });
   }
 }
