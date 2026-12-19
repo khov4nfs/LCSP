@@ -16,3 +16,8 @@ export interface ComparisonLineageGroup {
   groupId: string;
   rules: RuleComparison[];
 }
+
+export interface ComparisonSelectableAssessment {
+  assessmentId: string;
+  name: string;
+}
