@@ -171,7 +171,8 @@ def test_monitor_shows_a_stopped_researcher_as_waiting_not_failed(tmp_path, monk
                          "callbacks": [WorkflowCallbacks(registry, root)]})
 
     researchers = [n for n in registry.snapshot()["nodes"] if n["role"] == "RESEARCH_AGENT"]
-    assert [n["status"] for n in researchers] == ["WAITING", "WAITING"]
+    # Cooperative stop in after_model halts lead before it dispatches the nested leaf task.
+    assert [n["status"] for n in researchers] == ["WAITING"]
     assert all("failureReason" not in n for n in researchers)
 
 

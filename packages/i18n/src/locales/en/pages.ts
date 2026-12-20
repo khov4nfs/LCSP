@@ -6622,7 +6622,8 @@ export const enPages = {
     selectedAudit: {
       pendingResults: "No result yet",
       noRepositoryEvidence: "No repository evidence",
-      otherResults: "Other results",
+      // Display NOT_APPLICABLE outcomes explicitly as "Not applicable" instead of generic "Other results".
+      otherResults: "Not applicable",
       // Context shown alongside each current rule run.
       qualifiers: "Qualifiers",
       investigationGoals: "Investigation goals",

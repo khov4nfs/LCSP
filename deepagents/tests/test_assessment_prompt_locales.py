@@ -180,3 +180,22 @@ def test_scoped_development_rules_are_not_legal_exemptions() -> None:
     assert "Không yêu cầu hồ sơ hàng loạt hoặc yêu cầu khách hàng diễn giải luật" in ROOT_INSTRUCTIONS_VI
     assert "địa điểm triển khai" in ROOT_INSTRUCTIONS_VI
     assert "HITL native" in ROOT_INSTRUCTIONS_VI
+
+
+def test_response_language_and_decision_tool_require_consistent_language_in_applicability_basis() -> None:
+    """Prevent mixed EN/VI output in persisted applicability_basis narratives."""
+    from assessment_root.tool_contracts import describe_tool
+    from runtime_instruction_bundle import production_runtime_bundle
+
+    bundle = production_runtime_bundle()
+    response_language_contract = bundle.instruction("runtime.response-language")
+    assert "applicability_basis[].rationale" in response_language_contract
+    assert "without mixing English and Vietnamese" in response_language_contract
+
+    en_decision_tool = describe_tool("submit_rule_decision", "Submit decision", locale="en")
+    vi_decision_tool = describe_tool("submit_rule_decision", "Submit decision", locale="vi")
+    assert "applicability_basis rationale is one sentence in responseLanguage" in en_decision_tool
+    assert "without mixing English and Vietnamese" in en_decision_tool
+    assert "rationale của mỗi applicability_basis là một câu bằng responseLanguage" in vi_decision_tool
+    assert "không trộn lẫn tiếng Anh và tiếng Việt" in vi_decision_tool
+

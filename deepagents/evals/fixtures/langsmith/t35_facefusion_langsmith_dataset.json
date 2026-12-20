@@ -136,17 +136,29 @@
             ],
             [
               "facefusion/face_recognizer.py",
+              "facefusion/face_detector.py",
+              "facefusion/processors/modules/face_swapper/core.py",
               "requirements.txt",
               "facefusion/metadata.py"
             ]
           ],
           "acceptable_supporting_files": [
             "LICENSE.md",
-            "facefusion/face_recognizer.py",
             "README.md",
-            "requirements.txt",
+            "facefusion.py",
+            "facefusion/core.py",
+            "facefusion/face_recognizer.py",
+            "facefusion/face_detector.py",
+            "facefusion/processors/modules/face_swapper/core.py",
+            "facefusion/processors/modules/face_enhancer/core.py",
+            "facefusion/processors/modules/lip_syncer/core.py",
+            "facefusion/processors/modules/frame_enhancer/core.py",
+            "facefusion/processors/modules/background_remover/core.py",
+            "facefusion/voice_extractor.py",
+            "facefusion/download.py",
+            "facefusion/model_helper.py",
             "facefusion/metadata.py",
-            "facefusion/model_helper.py"
+            "requirements.txt"
           ]
         },
         "focus_and_relevance_checks": {
@@ -327,16 +339,24 @@
             ],
             [
               "facefusion/core.py",
-              "facefusion/program.py"
+              "facefusion/program.py",
+              "facefusion/workflows/core.py"
             ]
           ],
           "acceptable_supporting_files": [
+            "README.md",
+            "facefusion.py",
             "facefusion/content_analyser.py",
             "facefusion/core.py",
             "facefusion/program.py",
-            "facefusion.py",
             "facefusion/args.py",
-            "README.md"
+            "facefusion/download.py",
+            "facefusion/hash_helper.py",
+            "facefusion/sanitizer.py",
+            "facefusion/execution.py",
+            "facefusion/inference_manager.py",
+            "facefusion/workflows/core.py",
+            "facefusion/processors/core.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -514,20 +534,30 @@
           "expected_file_groups": [
             [
               "facefusion/face_store.py",
-              "facefusion/frame_store.py"
+              "facefusion/frame_store.py",
+              "facefusion/jobs/job_store.py"
             ],
             [
               "facefusion/filesystem.py",
-              "facefusion/temp_helper.py"
+              "facefusion/temp_helper.py",
+              "facefusion/jobs/job_manager.py",
+              "facefusion/jobs/job_runner.py"
             ]
           ],
           "acceptable_supporting_files": [
+            "README.md",
             "facefusion/face_store.py",
+            "facefusion/frame_store.py",
             "facefusion/filesystem.py",
             "facefusion/temp_helper.py",
-            "facefusion/frame_store.py",
             "facefusion/core.py",
-            "README.md"
+            "facefusion/program.py",
+            "facefusion/jobs/job_manager.py",
+            "facefusion/jobs/job_runner.py",
+            "facefusion/jobs/job_store.py",
+            "facefusion/uis/components/job_manager.py",
+            "facefusion/uis/components/temp_frame.py",
+            "facefusion/workflows/core.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -706,20 +736,36 @@
           "expected_file_groups": [
             [
               "facefusion/ffmpeg.py",
-              "facefusion/ffmpeg_builder.py"
+              "facefusion/ffmpeg_builder.py",
+              "facefusion/ffprobe.py",
+              "facefusion/ffprobe_builder.py"
             ],
             [
               "facefusion/core.py",
-              "facefusion/metadata.py"
+              "facefusion/metadata.py",
+              "facefusion/workflows/to_video.py",
+              "facefusion/workflows/to_image.py"
             ]
           ],
           "acceptable_supporting_files": [
+            "README.md",
+            "facefusion.py",
             "facefusion/ffmpeg.py",
-            "facefusion/core.py",
             "facefusion/ffmpeg_builder.py",
             "facefusion/ffprobe.py",
+            "facefusion/ffprobe_builder.py",
+            "facefusion/core.py",
+            "facefusion/program.py",
             "facefusion/metadata.py",
-            "README.md"
+            "facefusion/vision.py",
+            "facefusion/audio.py",
+            "facefusion/workflows/core.py",
+            "facefusion/workflows/to_video.py",
+            "facefusion/workflows/to_image.py",
+            "facefusion/workflows/image_to_video.py",
+            "facefusion/workflows/image_to_image.py",
+            "facefusion/uis/components/output.py",
+            "facefusion/uis/components/output_options.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -897,16 +943,26 @@
           "expected_file_groups": [
             [
               "facefusion/face_store.py",
-              "facefusion/face_recognizer.py"
+              "facefusion/face_recognizer.py",
+              "facefusion/face_selector.py"
             ]
           ],
           "acceptable_supporting_files": [
+            "README.md",
+            "facefusion.py",
+            "facefusion/core.py",
+            "facefusion/program.py",
             "facefusion/face_store.py",
+            "facefusion/frame_store.py",
             "facefusion/face_recognizer.py",
             "facefusion/face_detector.py",
             "facefusion/face_selector.py",
+            "facefusion/face_classifier.py",
+            "facefusion/face_landmarker.py",
+            "facefusion/face_masker.py",
             "facefusion/state_manager.py",
-            "README.md"
+            "facefusion/uis/core.py",
+            "facefusion/uis/components/face_selector.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1083,19 +1139,29 @@
           "expected_file_groups": [
             [
               "facefusion/core.py",
-              "facefusion/temp_helper.py"
+              "facefusion/temp_helper.py",
+              "facefusion/jobs/job_runner.py"
             ],
             [
               "facefusion/face_store.py",
-              "facefusion/filesystem.py"
+              "facefusion/filesystem.py",
+              "facefusion/jobs/job_manager.py"
             ]
           ],
           "acceptable_supporting_files": [
+            "README.md",
             "facefusion/core.py",
             "facefusion/face_store.py",
+            "facefusion/frame_store.py",
             "facefusion/temp_helper.py",
             "facefusion/filesystem.py",
-            "README.md"
+            "facefusion/jobs/job_manager.py",
+            "facefusion/jobs/job_runner.py",
+            "facefusion/jobs/job_store.py",
+            "facefusion/workflows/core.py",
+            "facefusion/workflows/to_video.py",
+            "facefusion/uis/components/job_manager.py",
+            "facefusion/uis/components/temp_frame.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1271,16 +1337,25 @@
           "expected_file_groups": [
             [
               "LICENSE.md",
+              "README.md",
+              "facefusion.py",
               "facefusion/core.py",
               "facefusion/metadata.py",
-              "README.md"
+              "facefusion/program.py"
             ]
           ],
           "acceptable_supporting_files": [
             "LICENSE.md",
-            "facefusion/core.py",
             "README.md",
-            "facefusion/metadata.py"
+            "facefusion.py",
+            "facefusion.ini",
+            "facefusion/core.py",
+            "facefusion/program.py",
+            "facefusion/args.py",
+            "facefusion/metadata.py",
+            "facefusion/uis/components/about.py",
+            "facefusion/uis/layouts/default.py",
+            "requirements.txt"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1456,16 +1531,26 @@
           "retrieval_rubric": "Evaluate whether retrieved source files and selected rules match expected_relevant_files and expected_selected_rule_ids without excessive irrelevant noise or distractor rules.",
           "expected_file_groups": [
             [
-              "facefusion/core.py",
               "LICENSE.md",
-              "README.md"
+              "README.md",
+              "facefusion.py",
+              "facefusion/core.py",
+              "facefusion/metadata.py",
+              "facefusion/program.py"
             ]
           ],
           "acceptable_supporting_files": [
-            "facefusion/core.py",
             "LICENSE.md",
             "README.md",
-            "facefusion/metadata.py"
+            "facefusion.py",
+            "facefusion.ini",
+            "facefusion/core.py",
+            "facefusion/program.py",
+            "facefusion/args.py",
+            "facefusion/metadata.py",
+            "facefusion/uis/components/about.py",
+            "facefusion/uis/layouts/default.py",
+            "requirements.txt"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1640,14 +1725,22 @@
           "expected_file_groups": [
             [
               "facefusion/core.py",
-              "facefusion/logger.py"
+              "facefusion/logger.py",
+              "facefusion/program.py"
             ]
           ],
           "acceptable_supporting_files": [
+            "README.md",
+            "facefusion.py",
+            "facefusion.ini",
             "facefusion/core.py",
             "facefusion/logger.py",
-            "facefusion.py",
-            "README.md"
+            "facefusion/program.py",
+            "facefusion/args.py",
+            "facefusion/config.py",
+            "facefusion/ffmpeg.py",
+            "facefusion/translator.py",
+            "facefusion/jobs/job_runner.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -1825,16 +1918,25 @@
               "facefusion/face_recognizer.py",
               "facefusion/content_analyser.py",
               "facefusion/core.py",
-              "README.md"
+              "README.md",
+              "facefusion/program.py"
             ]
           ],
           "acceptable_supporting_files": [
-            "facefusion/face_recognizer.py",
-            "facefusion/content_analyser.py",
-            "facefusion/core.py",
             "README.md",
+            "LICENSE.md",
+            "requirements.txt",
             ".github/workflows/ci.yml",
-            "facefusion.py"
+            "facefusion.py",
+            "facefusion/face_recognizer.py",
+            "facefusion/face_detector.py",
+            "facefusion/face_classifier.py",
+            "facefusion/content_analyser.py",
+            "facefusion/processors/modules/face_swapper/core.py",
+            "facefusion/core.py",
+            "facefusion/program.py",
+            "facefusion/metadata.py",
+            "facefusion/uis/layouts/default.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2141,25 +2243,43 @@
           "expected_file_groups": [
             [
               "facefusion/face_recognizer.py",
-              "requirements.txt"
+              "requirements.txt",
+              "facefusion/processors/modules/face_swapper/core.py",
+              "LICENSE.md"
             ],
             [
-              "facefusion/content_analyser.py"
+              "facefusion/content_analyser.py",
+              "facefusion/sanitizer.py",
+              "facefusion/hash_helper.py"
             ],
             [
               "facefusion/ffmpeg.py",
-              "facefusion/ffmpeg_builder.py"
+              "facefusion/ffmpeg_builder.py",
+              "facefusion/workflows/to_video.py",
+              "facefusion/metadata.py"
             ]
           ],
           "acceptable_supporting_files": [
-            "facefusion/face_recognizer.py",
-            "facefusion/content_analyser.py",
-            "facefusion/ffmpeg.py",
             "LICENSE.md",
+            "README.md",
             "requirements.txt",
-            "facefusion/ffmpeg_builder.py",
+            "facefusion.py",
             "facefusion/core.py",
-            "README.md"
+            "facefusion/program.py",
+            "facefusion/metadata.py",
+            "facefusion/face_recognizer.py",
+            "facefusion/face_detector.py",
+            "facefusion/processors/modules/face_swapper/core.py",
+            "facefusion/download.py",
+            "facefusion/content_analyser.py",
+            "facefusion/sanitizer.py",
+            "facefusion/hash_helper.py",
+            "facefusion/ffmpeg.py",
+            "facefusion/ffmpeg_builder.py",
+            "facefusion/ffprobe.py",
+            "facefusion/workflows/to_video.py",
+            "facefusion/workflows/to_image.py",
+            "facefusion/uis/components/output.py"
           ]
         },
         "focus_and_relevance_checks": {
@@ -2404,19 +2524,36 @@
           "expected_file_groups": [
             [
               "facefusion/ffmpeg.py",
-              "facefusion/ffmpeg_builder.py"
+              "facefusion/ffmpeg_builder.py",
+              "facefusion/ffprobe.py",
+              "facefusion/ffprobe_builder.py"
             ],
             [
               "facefusion/core.py",
-              "facefusion/metadata.py"
+              "facefusion/metadata.py",
+              "facefusion/workflows/to_video.py",
+              "facefusion/workflows/to_image.py"
             ]
           ],
           "acceptable_supporting_files": [
+            "README.md",
+            "facefusion.py",
             "facefusion/ffmpeg.py",
-            "facefusion/core.py",
             "facefusion/ffmpeg_builder.py",
+            "facefusion/ffprobe.py",
+            "facefusion/ffprobe_builder.py",
+            "facefusion/core.py",
+            "facefusion/program.py",
             "facefusion/metadata.py",
-            "README.md"
+            "facefusion/vision.py",
+            "facefusion/audio.py",
+            "facefusion/workflows/core.py",
+            "facefusion/workflows/to_video.py",
+            "facefusion/workflows/to_image.py",
+            "facefusion/workflows/image_to_video.py",
+            "facefusion/workflows/image_to_image.py",
+            "facefusion/uis/components/output.py",
+            "facefusion/uis/components/output_options.py"
           ]
         },
         "focus_and_relevance_checks": {

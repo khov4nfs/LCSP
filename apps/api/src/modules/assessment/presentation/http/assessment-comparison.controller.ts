@@ -83,6 +83,34 @@ export class AssessmentComparisonController {
   }
 
   /**
+   * Business purpose: Provide the accepted decision detail for a provisional comparison column.
+   * Business rules:
+   * - Customer-only. The decision and assessment must belong to the authenticated owner.
+   * Execution flow:
+   * 1. Validate both IDs and authorize the selected decision through the service.
+   * 2. Return the display projection in the standard envelope.
+   * Failure cases:
+   * - Invalid IDs, stale decisions, and ownership failures use the standard problem response.
+   * Side effects:
+   * - Read-only.
+   */
+  @Get("comparison-decisions/:decisionId")
+  async getDecisionDetail(
+    @Param("assessmentId", new ParseUUIDPipe()) assessmentId: string,
+    @Param("decisionId", new ParseUUIDPipe()) decisionId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.comparisons.getDecisionDetail({
+        assessmentId,
+        decisionId,
+        ownerId: req.rbacContext.userId,
+        correlationId: req.correlationId || randomUUID(),
+      }),
+    );
+  }
+
+  /**
    * Business purpose: Download the authorized comparison as verifiable canonical JSON.
    * Business rules:
    * - Customer-only with the same checks as the ordinary comparison. Download is owner-private.

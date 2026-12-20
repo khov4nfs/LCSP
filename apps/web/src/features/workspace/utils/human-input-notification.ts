@@ -33,6 +33,11 @@ export type NotificationDeliveryPlan = {
   desktopPopup: boolean;
 };
 
+export type HumanInputNotificationChanges = {
+  alerts: HumanInputAlert[];
+  shouldRefreshNotifications: boolean;
+};
+
 const MAX_SEEN_EVENT_IDS = 2_000;
 const RETAINED_SEEN_EVENT_IDS = 1_000;
 
@@ -60,32 +65,32 @@ export function createHumanInputAlertTracker(): HumanInputAlertTracker {
 }
 
 /**
- * Business purpose: Detect newly opened Human-in-the-loop (HITL) input alerts from workspace SSE snapshots.
+ * Business purpose: Detect newly opened HITL input alerts and resolution/exit transitions from workspace SSE snapshots.
  *
  * Business rules:
- * - The first SSE snapshot seeds already-existing `WAITING_FOR_HUMAN` states and event IDs without alerting.
+ * - The first SSE snapshot seeds already-existing `WAITING_FOR_HUMAN` states and event IDs without alerting or triggering refresh.
  * - Subsequent snapshots emit at most one merged alert per assessment when new open requests or a new transition to `WAITING_FOR_HUMAN` occur.
- * - Assessments leaving `WAITING_FOR_HUMAN` (for example returning to `ACTIVE`) are cleared from the waiting set so future HITL pauses alert again.
+ * - Non-open `HUMAN_RESOLUTION_CHANGED` events (e.g., `RESOLVED`, `SUPERSEDED`, `CANCELLED`) or assessments exiting `WAITING_FOR_HUMAN` set `shouldRefreshNotifications = true` without emitting new popup alerts so Notification Center and tab badges clear promptly.
  *
  * Execution flow:
- * 1. On initial snapshot, populate `waitingAssessmentIds` and `seenEventIds`, mark initialized, and return empty array.
- * 2. On subsequent snapshots, scan unseen canonical events chronologically for `HUMAN_RESOLUTION_CHANGED (OPEN)` and `ASSESSMENT_LIFECYCLE_CHANGED (WAITING_FOR_HUMAN)`.
- * 3. Diff current `canonicalAssessments` against `waitingAssessmentIds` to detect state transitions and clear resolved assessments.
- * 4. Merge signals per `assessmentId` into deduplicated `HumanInputAlert` entries and trim `seenEventIds` if bounded limit is exceeded.
+ * 1. On initial snapshot, populate `waitingAssessmentIds` and `seenEventIds`, mark initialized, and return empty changes.
+ * 2. On subsequent snapshots, scan unseen canonical events chronologically for `HUMAN_RESOLUTION_CHANGED` and `ASSESSMENT_LIFECYCLE_CHANGED (WAITING_FOR_HUMAN)`.
+ * 3. Diff current `canonicalAssessments` against `waitingAssessmentIds` to detect new waiting states and cleared waiting assessments.
+ * 4. Merge per-assessment alerts, compute `shouldRefreshNotifications`, and trim `seenEventIds` if bounded limit is exceeded.
  *
  * Failure cases:
- * - Empty or unchanged snapshots return an empty array without modifying alert counts.
+ * - Empty or unchanged snapshots return empty alerts and `shouldRefreshNotifications: false`.
  *
  * Side effects:
  * - Mutates the supplied `tracker` sets in place to maintain deduplication state across SSE ticks.
  */
-export function detectNewHumanInputAlerts(
+export function detectHumanInputNotificationChanges(
   tracker: HumanInputAlertTracker,
   snapshot: {
     canonicalAssessments: readonly CanonicalAssessmentRuntimeSnapshot[];
     canonicalEvents: readonly AssessmentEvent[];
   },
-): HumanInputAlert[] {
+): HumanInputNotificationChanges {
   const currentWaitingIds = new Set<string>();
   for (const assessment of snapshot.canonicalAssessments) {
     if (
@@ -108,13 +113,14 @@ export function detectNewHumanInputAlerts(
       tracker.seenEventIds.add(event.eventId);
     }
     trimSeenEventIds(tracker.seenEventIds);
-    return [];
+    return { alerts: [], shouldRefreshNotifications: false };
   }
 
   const perAssessment = new Map<
     string,
     { requestIds: string[]; transitionedToWaiting: boolean }
   >();
+  let hasResolutionOrExitTransition = false;
 
   // Process chronologically so multiple open requests in one batch keep natural order.
   const orderedEvents = [...snapshot.canonicalEvents].sort(
@@ -131,12 +137,19 @@ export function detectNewHumanInputAlerts(
 
     if (
       event.eventType ===
-        AGENTIC_ASSESSMENT_EVENT_TYPES.HUMAN_RESOLUTION_CHANGED &&
-      event.payload.toStatus === HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN
+      AGENTIC_ASSESSMENT_EVENT_TYPES.HUMAN_RESOLUTION_CHANGED
     ) {
-      const entry = getOrCreateEntry(perAssessment, event.assessmentId);
-      if (!entry.requestIds.includes(event.payload.requestId)) {
-        entry.requestIds.push(event.payload.requestId);
+      if (event.payload.toStatus === HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN) {
+        const entry = getOrCreateEntry(perAssessment, event.assessmentId);
+        if (!entry.requestIds.includes(event.payload.requestId)) {
+          entry.requestIds.push(event.payload.requestId);
+        }
+      } else {
+        // Why: A HumanRequest reaching RESOLVED/SUPERSEDED/CANCELLED via another tab, email flow, or lifecycle cleanup
+        //   must refresh Notification Center and browser tab badges even when no new alert popup should fire.
+        // How: Flag `hasResolutionOrExitTransition` whenever an unseen non-OPEN `HUMAN_RESOLUTION_CHANGED` event arrives.
+        // Invariant: Does not append popup/desktop alerts.
+        hasResolutionOrExitTransition = true;
       }
     } else if (
       event.eventType ===
@@ -152,6 +165,7 @@ export function detectNewHumanInputAlerts(
   for (const existingId of [...tracker.waitingAssessmentIds]) {
     if (!currentWaitingIds.has(existingId)) {
       tracker.waitingAssessmentIds.delete(existingId);
+      hasResolutionOrExitTransition = true;
     }
   }
   for (const waitingId of currentWaitingIds) {
@@ -176,7 +190,36 @@ export function detectNewHumanInputAlerts(
     });
   }
 
-  return alerts;
+  return {
+    alerts,
+    shouldRefreshNotifications:
+      alerts.length > 0 || hasResolutionOrExitTransition,
+  };
+}
+
+/**
+ * Business purpose: Detect newly opened Human-in-the-loop (HITL) input alerts from workspace SSE snapshots.
+ *
+ * Business rules:
+ * - Delegates to `detectHumanInputNotificationChanges` and returns only newly opened alert items.
+ *
+ * Execution flow:
+ * 1. Call `detectHumanInputNotificationChanges(tracker, snapshot)` and return `.alerts`.
+ *
+ * Failure cases:
+ * - Empty or unchanged snapshots return an empty array without modifying alert counts.
+ *
+ * Side effects:
+ * - Mutates the supplied `tracker` sets in place via `detectHumanInputNotificationChanges`.
+ */
+export function detectNewHumanInputAlerts(
+  tracker: HumanInputAlertTracker,
+  snapshot: {
+    canonicalAssessments: readonly CanonicalAssessmentRuntimeSnapshot[];
+    canonicalEvents: readonly AssessmentEvent[];
+  },
+): HumanInputAlert[] {
+  return detectHumanInputNotificationChanges(tracker, snapshot).alerts;
 }
 
 /**

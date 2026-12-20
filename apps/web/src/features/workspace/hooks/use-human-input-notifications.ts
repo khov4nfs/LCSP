@@ -33,7 +33,7 @@ import {
 import {
   buildAssessmentAlertHref,
   createHumanInputAlertTracker,
-  detectNewHumanInputAlerts,
+  detectHumanInputNotificationChanges,
   resolveHumanInputNotificationChannels,
   type HumanInputAlert,
 } from "../utils/human-input-notification";
@@ -372,18 +372,25 @@ export function useHumanInputNotifications(input: {
       return;
     }
 
-    const alerts = detectNewHumanInputAlerts(trackerRef.current, {
-      canonicalAssessments: input.canonicalAssessments,
-      canonicalEvents: input.canonicalEvents,
-    });
+    const { alerts, shouldRefreshNotifications } =
+      detectHumanInputNotificationChanges(trackerRef.current, {
+        canonicalAssessments: input.canonicalAssessments,
+        canonicalEvents: input.canonicalEvents,
+      });
+
+    if (shouldRefreshNotifications) {
+      // Why: Refresh Notification Center and browser tab badge immediately when requests either open or resolve/exit WAITING_FOR_HUMAN.
+      // How: Invalidate the `notifications` React Query namespace whenever `shouldRefreshNotifications` is true.
+      // Invariant: Popup toast and desktop notifications still fire strictly for newly opened `alerts`.
+      void queryClient.invalidateQueries({
+        queryKey: apiQueryKeys.notifications.all(),
+      });
+    }
 
     if (alerts.length === 0) {
       return;
     }
 
-    void queryClient.invalidateQueries({
-      queryKey: apiQueryKeys.notifications.all(),
-    });
     broadcastNotificationSync();
 
     const desktopPermission: NotificationPermission | "unsupported" =

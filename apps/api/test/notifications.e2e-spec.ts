@@ -359,5 +359,82 @@ describe("HITL Notifications vertical (e2e, real Postgres)", () => {
       successBody<{ unreadCount: number; openCount: number }>(unreadRes),
       { unreadCount: 0, openCount: 1 },
     );
+
+    // Resolving an unread notification automatically marks it read and clears unreadCount.
+    const requestId3 = randomUUID();
+    await prisma.assessmentHumanRequest.create({
+      data: {
+        requestId: requestId3,
+        assessmentId,
+        threadId: runtime.threadId,
+        caseRevision: existingCase.caseRevision,
+        assessmentRuleId: "RULE-3",
+        criterionIds: ["C-3"],
+        question: "Third question resolved directly in workspace?",
+        unresolvedFact: "Data retention policy",
+        decisionImpact: [],
+        resolutionAttempts: [],
+        controlType: HUMAN_RESOLUTION_CONTROL_TYPES.FREE_TEXT,
+        choices: [],
+      },
+    });
+    await prisma.$transaction(async (tx) =>
+      lifecycleService.recordHumanRequestBatchInTx(tx, {
+        assessmentId,
+        batchKey: "e2e-exec-2:batch-1",
+        humanRequestIds: [requestId3],
+        correlationId: "corr-e2e-notif-3",
+        actorId: "SYSTEM",
+      }),
+    );
+
+    const beforeResolveUnread = await httpRequest(app)
+      .get("/notifications/unread-count")
+      .set("Authorization", `Bearer ${ownerToken}`);
+    assert.deepEqual(
+      successBody<{ unreadCount: number; openCount: number }>(
+        beforeResolveUnread,
+      ),
+      { unreadCount: 1, openCount: 2 },
+    );
+
+    const autoReadAt = new Date("2026-12-04T12:15:00.000Z");
+    const autoResolvedCount = await prisma.$transaction(async (tx) =>
+      lifecycleService.syncHumanRequestResolutionInTx(tx, {
+        assessmentId,
+        humanRequestIds: [requestId3],
+        toResolutionState: NOTIFICATION_RESOLUTION_STATES.resolved,
+        resolvedAt: autoReadAt,
+      }),
+    );
+    assert.equal(autoResolvedCount, 1);
+
+    const afterResolveUnread = await httpRequest(app)
+      .get("/notifications/unread-count")
+      .set("Authorization", `Bearer ${ownerToken}`);
+    assert.deepEqual(
+      successBody<{ unreadCount: number; openCount: number }>(
+        afterResolveUnread,
+      ),
+      { unreadCount: 0, openCount: 1 },
+    );
+
+    const afterResolveList = await httpRequest(app)
+      .get("/notifications")
+      .set("Authorization", `Bearer ${ownerToken}`);
+    const resolvedItem = successBody<{
+      items: Array<{
+        humanRequestId: string;
+        resolutionState: string;
+        readAt: string | null;
+      }>;
+    }>(afterResolveList).items.find(
+      (item) => item.humanRequestId === requestId3,
+    );
+    assert.equal(
+      resolvedItem?.resolutionState,
+      NOTIFICATION_RESOLUTION_STATES.resolved,
+    );
+    assert.equal(resolvedItem?.readAt, autoReadAt.toISOString());
   });
 });

@@ -2,6 +2,7 @@
   "SearchCodeGraphRequest.label": "Optional node-type hint, not an exact filter.",
   "SearchCodeGraphRequest.name_pattern": "Literal symbol or concept hint; not an exact regex filter.",
   "SearchCodeGraphRequest.qn_pattern": "Qualified symbol or path hint.",
+  "SearchCodeTextRequest.path": "Optional repository-relative directory or file prefix (e.g. 'facefusion/jobs' or 'api/core') to avoid root-wide timeouts.",
   "SearchCodeTextRequest.pattern": "Literal text to find in pinned source.",
   "SearchLegalSourceArgs.query": "Words that must all occur in the provision text.",
   "StructureArgs.document_id": "Exact documentId or printed legal instrument identifier",

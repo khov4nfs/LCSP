@@ -168,41 +168,87 @@ def trace_call_path(
     return cached_investigation_read(("graph-trace-v1", path, symbol, direction, depth), read, unavailable=_UNAVAILABLE)
 
 
+def _normalize_repo_relative_path(raw_path: str, *, allow_root: bool = False) -> str | None:
+    """Business purpose: Normalize and guard repository paths for read-only source and grep tools.
+
+    Business rules:
+    - Rejects backslashes, empty path segments, `.` / `..` traversals, `.lcsp` / `.git` reserved roots,
+      and control characters so bounded lookups stay inside the pinned repository snapshot.
+    - Allows root `/` (returning `""`) only when `allow_root=True` for bounded directory search.
+
+    Execution flow:
+    1. Trim whitespace, handle root `/` when allowed, and strip one leading `/` (plus trailing `/` for directories).
+    2. Validate segments and control characters, returning a clean relative path or `None`.
+
+    Failure cases:
+    - Unsafe or malformed paths return `None` so callers fail closed without invoking backend I/O.
+
+    Side effects:
+    - Pure normalization without filesystem or runtime side effects.
+    """
+    stripped = raw_path.strip()
+    if stripped in {"", "/"}:
+        return "" if allow_root else None
+    clean = stripped.removeprefix("/")
+    if allow_root:
+        clean = clean.removesuffix("/")
+        if not clean:
+            return ""
+    if (
+        "\\" in clean
+        or any(part in {"", ".", "..", ".lcsp", ".git"} for part in clean.split("/"))
+        or any(ord(char) < 32 for char in clean)
+    ):
+        return None
+    return clean
+
+
 class SearchCodeTextRequest(RuntimeInjectedInput):
     model_config = ConfigDict(extra="forbid")
 
     pattern: str = Field(description="Literal text to find in pinned source.")
+    path: str = Field(
+        default="/",
+        description="Optional repository-relative directory or file prefix (e.g. 'facefusion/jobs' or 'api/core') to avoid root-wide timeouts.",
+    )
     limit: int = Field(default=20, ge=1, le=100)
 
 
 @tool(args_schema=SearchCodeTextRequest)
-def search_code_text(pattern: str, limit: int = 20) -> str:
-    """Business purpose: Find literal text in the pinned repository source.
+def search_code_text(pattern: str, path: str = "/", limit: int = 20) -> str:
+    """Business purpose: Find literal text in the pinned repository source within an optional scoped path.
 
     Business rules:
-    - Use only the guarded filesystem and exclude reserved metadata locations.
+    - Use only the guarded filesystem and exclude reserved metadata locations (`.lcsp`, `.git`, `..`).
+    - Prefer scoping `path` to the suspected directory/module to avoid full-repository scan timeouts.
     Execution flow:
-    1. Validate the search input and call bounded grep.
-    2. Collect valid path and line coordinates.
-    3. Return results with coverage truncation signals.
+    1. Validate the pattern and normalize `path` through `_normalize_repo_relative_path`.
+    2. Run bounded `backend.grep` on `/` or `/{clean_path}` and collect valid coordinates.
+    3. Return formatted matches with coverage truncation signals.
     Failure cases:
-    - Invalid input, missing backend or grep error returns an unavailable warning.
+    - Invalid input, unsafe path, missing backend or grep error returns an unavailable warning.
     Side effects:
     - Read-only native source search.
     """
     backend = current_repository_backend()
-    if backend is None or not pattern.strip() or len(pattern) > 2000:
+    # Why: Unbounded grep at `/` times out on larger repositories; validate an optional directory/file scope.
+    # How: Normalize caller `path` via `_normalize_repo_relative_path(allow_root=True)` and pass `/{clean}` to grep.
+    # Invariant: Unsafe traversals (`..`) and reserved `.lcsp`/`.git` paths fail closed before backend dispatch.
+    clean_scope = _normalize_repo_relative_path(path, allow_root=True)
+    if backend is None or clean_scope is None or not pattern.strip() or len(pattern) > 2000:
         return _UNAVAILABLE
-    result = backend.grep(pattern, path="/", max_count=limit)
+    grep_target = "/" if not clean_scope else f"/{clean_scope}"
+    result = backend.grep(pattern, path=grep_target, max_count=limit)
     if getattr(result, "error", None):
         return _UNAVAILABLE
     matches = getattr(result, "matches", None) or []
     rows = []
     for match in matches[:limit]:
-        path, line = str(match.get("path", "")), match.get("line")
-        if not path.startswith("/") or ".lcsp" in path.split("/") or type(line) is not int or line < 1:
+        # Rename loop variable so caller `path` parameter is never shadowed.
+        match_path, line = str(match.get("path", "")), match.get("line")
+        if not match_path.startswith("/") or ".lcsp" in match_path.split("/") or type(line) is not int or line < 1:
             continue
-        rows.append(f"  {json.dumps(path, ensure_ascii=False)} {line}")
+        rows.append(f"  {json.dumps(match_path, ensure_ascii=False)} {line}")
     truncated = getattr(result, "truncated", False) or len(rows) < len(matches)
     output = f"results: {len(rows)} (cols: file lines)\n" + "\n".join(rows)
     return output[:_MAX_OUTPUT_CHARS] + ("\n[truncated; narrow the search]" if truncated or len(output) > _MAX_OUTPUT_CHARS else "")
@@ -261,17 +307,15 @@ def read_source_ranges_batch(ranges: list[SourceRange] = Field(min_length=1)) ->
         Business rules:
         - Only bounded source coordinates in the active repository are available.
         Execution flow:
-        1. Validate coordinates, then reuse or read the candidate.
+        1. Normalize and validate coordinates, then reuse or read the candidate.
         Failure cases:
         - Invalid, missing or timed-out ranges return an individual warning.
         Side effects:
         - Reads source and may cache its bounded candidate text.
         """
-        path = item.path.removeprefix("/")
+        path = _normalize_repo_relative_path(item.path, allow_root=False)
         count = item.end_line - item.start_line + 1
-        if (backend is None or not 1 <= count <= 100 or "\\" in path
-                or any(part in {"", ".", "..", ".lcsp", ".git"} for part in path.split("/"))
-                or any(ord(char) < 32 for char in path)):
+        if backend is None or path is None or not 1 <= count <= 100:
             return f"{item.path}: {_UNAVAILABLE}"
 
         def read():

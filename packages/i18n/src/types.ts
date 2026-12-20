@@ -5990,6 +5990,43 @@ export type AssessmentMessages = {
     removedRules: string;
     notComparable: string;
     rulesHeading: string;
+    // Verdict changes have the same meaning in every locale.
+    verdictChanged: string;
+    verdictUnchanged: string;
+    // Keep both locales complete for group disclosure and rule-level report states.
+    groupRuleCount: string;
+    ruleDetails: {
+      // Inline comparison navigation and aligned cells.
+      selectRule: string;
+      backToRules: string;
+      emptySection: string;
+      // Results use the same canonical finding states in both locales.
+      criteria: string;
+      applicability: string;
+      notScored: string;
+      missingInformation: string;
+      observedFacts: string;
+      applicabilityFinding: {
+        ESTABLISHED: string;
+        REFUTED: string;
+        NOT_ESTABLISHED: string;
+      };
+      // The live source can change independently of a published report.
+      liveLoadError: string;
+      close: string;
+      rule: string;
+      rationale: string;
+      evidence: string;
+      citations: string;
+      evidenceLocationUnavailable: string;
+      noEvidence: string;
+      noCounterpart: string;
+      noDecision: string;
+      unpublished: string;
+      loading: string;
+      loadError: string;
+      unavailable: string;
+    };
     progressBar: string;
     emptyRules: string;
     before: string;

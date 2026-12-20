@@ -1956,12 +1956,18 @@ _TOOL_ARG_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "grep": ("path", "pattern", "output_mode"),
     "write_todos": ("todos",),
     "cite_repository_source": ("path", "start_line", "end_line"),
+    "cite_repository_document": ("path", "locator"),
     "record_search_coverage": ("inspected_entry_points", "direct_source_fallbacks", "scopes", "queries"),
     "read_legal_source": ("document_id", "locator"),
     "search_legal_source": ("query",),
     "search_code_graph": ("name_pattern", "qn_pattern", "label", "limit"),
     "trace_call_path": ("function_name", "direction", "depth"),
-    "search_code_text": ("pattern", "limit"),
+    # Why: Scoped searches pass an explicit relative directory/file `path` alongside `pattern`/`limit`.
+    # How: Allowlist `path` on `search_code_text` and add `read_source_ranges_batch` / `cite_repository_document`
+    #      so zero-copy LangSmith telemetry retains file identities for recall/precision scoring.
+    # Invariant: Arbitrary unallowlisted keys and oversized payloads remain stripped by `_project_tool_call_event`.
+    "search_code_text": ("pattern", "path", "limit"),
+    "read_source_ranges_batch": ("ranges",),
     "get_repository_architecture": ("aspects",),
     "list_assessment_skills": (),
     "load_assessment_skill": ("name", "skill_name"),
@@ -2203,13 +2209,14 @@ def _project_allowlisted_arg_value(tool_name: str, key: str, value: Any) -> Any:
     """Business purpose: Apply explicit nested allowlists when projecting a known tool argument value.
 
     Business rules:
-    - Preserves structured `todos` entries (`content`, `status`) for `write_todos` and structured request
-      identities for `open_human_requests_batch`.
+    - Preserves structured `todos` entries (`content`, `status`) for `write_todos`, structured request
+      identities for `open_human_requests_batch`, bounded `ranges` entries (`path`, `start_line`, `end_line`)
+      for `read_source_ranges_batch`, and bounded `locator` coordinates for `cite_repository_document`.
     - Bounds recognized list-valued allowlist keys to at most 20 scalar primitives.
     - Normalizes all remaining scalar allowlisted keys via `_project_bounded_primitive`.
 
     Execution flow:
-    1. Dispatch structured allowlisted nested shapes (`todos`, `requests`) or list allowlist keys.
+    1. Dispatch structured allowlisted nested shapes (`todos`, `requests`, `ranges`, `locator`) or list allowlist keys.
     2. Normalize scalar values through `_project_bounded_primitive`.
 
     Failure cases:
@@ -2237,6 +2244,29 @@ def _project_allowlisted_arg_value(tool_name: str, key: str, value: Any) -> Any:
             for item in value[:20]
             if isinstance(item, Mapping)
         ]
+    if tool_name == "read_source_ranges_batch" and key == "ranges" and isinstance(value, list):
+        # Why: Batch source readers receive a list of range dicts whose `path` must survive projection
+        #      so downstream retrieval telemetry can credit verified candidate reads without keeping raw blobs.
+        # How: Project only bounded scalar range coordinates (`path`, `start_line`, `end_line`) for up to 10 entries.
+        # Invariant: Unallowlisted nested keys inside range dicts are never persisted to traces.
+        return [
+            {
+                k_sub: _project_bounded_primitive(item[k_sub], max_str=180)
+                for k_sub in ("path", "start_line", "end_line")
+                if k_sub in item
+            }
+            for item in value[:10]
+            if isinstance(item, Mapping)
+        ]
+    if tool_name == "cite_repository_document" and key == "locator" and isinstance(value, Mapping):
+        # Why: Document citation locators are flat typed dicts (PDF_PAGE, DOCX_PARAGRAPH, DOCX_TABLE_CELL).
+        # How: Allowlist only structural coordinate keys normalized via `_project_bounded_primitive`.
+        # Invariant: Free-form nested container keys cannot bypass sanitization.
+        return {
+            k_sub: _project_bounded_primitive(value[k_sub], max_str=60)
+            for k_sub in ("kind", "page", "block", "row", "cell")
+            if k_sub in value
+        }
     if key in _TOOL_ARG_LIST_FIELDS and isinstance(value, list):
         return [_project_bounded_primitive(item, max_str=160) for item in value[:20]]
     return _project_bounded_primitive(value, max_str=180)

@@ -1,38 +1,38 @@
-import type { AssessmentComparison } from "@lcsp/contracts/assessment-domain";
+import type {
+  AssessmentComparison,
+  RuleComparison,
+} from "@lcsp/contracts/assessment-domain";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { ComparisonCopy } from "../../types/comparison.types";
+import { verdictChanged } from "../../utils/comparison-view";
 
-// The summary shows all six outcomes even when their count is zero.
+// Count only paired recorded verdicts, preserving separate counts for newly added and removed rules.
 export function ComparisonSummaryStrip({
   summary,
+  rules,
   copy,
 }: {
   summary: AssessmentComparison["summary"];
+  rules: RuleComparison[];
   copy: ComparisonCopy;
 }) {
   const metrics = [
     [
-      copy("assessment.comparison.improved"),
-      summary.improved > 0 ? "+" + summary.improved : summary.improved,
-      "text-status-success",
+      copy("assessment.comparison.verdictChanged"),
+      rules.filter((rule) => verdictChanged(rule) === true).length,
+      "",
     ],
     [
-      copy("assessment.comparison.regressed"),
-      summary.regressed,
-      "text-status-danger",
-    ],
-    [
-      copy("assessment.comparison.issueRemains"),
-      summary.issueRemains,
-      "text-status-warning",
+      copy("assessment.comparison.verdictUnchanged"),
+      rules.filter((rule) => verdictChanged(rule) === false).length,
+      "",
     ],
     [copy("assessment.comparison.newRules"), summary.newRules, ""],
     [copy("assessment.comparison.removedRules"), summary.removedRules, ""],
-    [copy("assessment.comparison.notComparable"), summary.notComparable, ""],
   ] as const;
   return (
-    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+    <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {metrics.map(([label, value, tone]) => (
         <Card key={label} size="sm" className="gap-1 px-3">
           <dt className="text-xs text-muted-foreground">{label}</dt>

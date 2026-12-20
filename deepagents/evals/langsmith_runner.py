@@ -564,15 +564,24 @@ def extract_retrieved_artifacts(
                 continue
             if tool == "read_file":
                 _add_file(args.get("file_path"))
-            elif tool == "cite_repository_source":
+            elif tool == "read_source_ranges_batch":
+                # Why: Researchers batch up to four candidate source window reads via `read_source_ranges_batch`.
+                # How: Extract each mapping entry's `path` so batch file reads count toward `retrieved_files`.
+                # Invariant: Non-mapping items and empty paths are skipped cleanly by `_add_file`.
+                for item in args.get("ranges") or []:
+                    if isinstance(item, Mapping):
+                        _add_file(item.get("path"))
+            elif tool in {"cite_repository_source", "cite_repository_document"}:
+                # Why: Both source line citations and binary document citations identify authoritative cited paths.
+                # How: Record `path` with `cited=True` so citation metrics include cited PDF/DOCX artifacts too.
                 _add_file(args.get("path"), cited=True)
-            elif tool == "grep":
-                # Why: Exploratory grep probes that returned zero matches did not retrieve relevant context.
-                # How: Skip zero_matches grep records while preserving file-targeted grep hits.
+            elif tool in {"grep", "search_code_text"}:
+                # Why: Exploratory grep/search_code_text probes that returned zero matches did not retrieve relevant context.
+                # How: Skip zero_matches records while preserving file-targeted hits (path with file extension).
                 if tc.get("zero_matches") is True:
                     continue
                 gpath = str(args.get("path") or "")
-                # Only count grep path when pointing to a specific file (contains extension)
+                # Only count path when pointing to a specific file (contains extension), never a directory prefix.
                 if "." in Path(gpath).name:
                     _add_file(gpath)
             elif tool == "read_legal_source":
@@ -595,7 +604,7 @@ def extract_retrieved_artifacts(
             for ev_id, rec in ev_map.items():
                 if isinstance(rec, Mapping):
                     merged_evidence_records[str(ev_id)] = dict(rec)
-                    if rec.get("evidenceType") == "REPOSITORY_SOURCE":
+                    if rec.get("evidenceType") in {"REPOSITORY_SOURCE", "REPOSITORY_DOCUMENT"}:
                         _add_file(rec.get("path"), cited=True)
                     elif rec.get("evidenceType") == "LEGAL_PROVISION":
                         doc = str(rec.get("documentId") or "")
@@ -816,14 +825,22 @@ def _create_zero_copy_telemetry_callback() -> Any:
             msg_status = str(getattr(output, "status", "") or "").lower()
             raw_text = str(getattr(output, "content", output) or "")[:240]
             lowered = raw_text.lower()
-            if msg_status == "error" or lowered.startswith("error") or "is a directory" in lowered or "not found" in lowered:
+            tool_name = str(self.tools[idx].get("tool") or "")
+            if (
+                msg_status == "error"
+                or lowered.startswith("error")
+                or "is a directory" in lowered
+                or "not found" in lowered
+                or "graph or source retrieval unavailable" in lowered
+            ):
                 self.tools[idx]["status"] = "error"
             elif (
-                str(self.tools[idx].get("tool") or "") == "grep"
-                and ("no matches found" in lowered or "0 matches" in lowered)
+                (tool_name == "grep" and ("no matches found" in lowered or "0 matches" in lowered))
+                or (tool_name == "search_code_text" and lowered.startswith("results: 0"))
             ):
-                # Why: Zero-match grep searches explore negative leads rather than retrieving relevant context.
-                # How: Flag zero_matches on grep telemetry entries so extract_retrieved_artifacts excludes them.
+                # Why: Zero-match grep/search_code_text probes explore negative leads rather than retrieving context.
+                # How: Flag `zero_matches` on telemetry entries so `extract_retrieved_artifacts` excludes them.
+                # Invariant: Directory/file error outputs already marked `status='error'` above remain excluded too.
                 self.tools[idx]["zero_matches"] = True
 
         def on_tool_error(self, error: BaseException, *, run_id: Any = None, **kwargs: Any) -> None:  # noqa: ARG002

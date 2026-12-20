@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  RULE_DECISION_BASIS_FINDINGS,
+  RULE_DECISION_CRITERION_OUTCOMES,
+} from "../assessment/agentic-runtime.ts";
 
 export const ASSESSMENT_COMPARISON_SCHEMA_VERSION =
   "LCSP_ASSESSMENT_COMPARISON_V1" as const;
@@ -125,6 +129,9 @@ export const ruleComparisonSchema = z.strictObject({
   currentRuleId: idSchema.nullable(),
   previousVerdict: z.enum(RULE_COMPARISON_VERDICTS).nullable(),
   currentVerdict: z.enum(RULE_COMPARISON_VERDICTS).nullable(),
+  // Decision pins exist only for provisional sides and bind lazy details to the verdict already shown.
+  previousDecisionId: z.uuid().optional(),
+  currentDecisionId: z.uuid().optional(),
   transition: z.enum(RULE_TRANSITIONS),
   detail: z.enum(RULE_TRANSITION_DETAILS).nullable(),
   applicabilityChange: z.enum(RULE_APPLICABILITY_CHANGES).nullable(),
@@ -136,6 +143,55 @@ export const ruleComparisonSchema = z.strictObject({
   mainGroup: z.string().nullable(),
 });
 export type RuleComparison = z.infer<typeof ruleComparisonSchema>;
+
+// Live details expose an allowlisted display projection, never the stored evidence payload.
+export const comparisonDecisionDetailSchema = z.strictObject({
+  assessmentId: idSchema,
+  decisionId: z.uuid(),
+  assessmentRuleId: idSchema,
+  concept: z.string(),
+  legalIntent: z.string(),
+  applicabilityGuidance: z.string(),
+  rationale: z.string(),
+  requirements: z.array(z.string()),
+  findings: z.array(z.string()),
+  // Keep run outcomes typed so each side can show a criterion result or a recorded applicability finding.
+  criteria: z
+    .array(
+      z.strictObject({
+        criterionId: idSchema,
+        statement: z.string(),
+        outcome: z.enum(RULE_DECISION_CRITERION_OUTCOMES),
+        rationale: z.string(),
+        missingInformation: z.string().nullable(),
+      }),
+    )
+    .default([]),
+  applicabilityFindings: z
+    .array(
+      z.strictObject({
+        finding: z.enum(RULE_DECISION_BASIS_FINDINGS),
+        rationale: z.string(),
+      }),
+    )
+    .default([]),
+  evidence: z.array(
+    z.strictObject({
+      evidenceId: z.uuid(),
+      safeLocator: z.string().nullable(),
+      repository: z.string().nullable(),
+    }),
+  ),
+  legalReferences: z.array(
+    z.strictObject({
+      documentId: z.string(),
+      locator: z.string(),
+    }),
+  ),
+});
+export type ComparisonDecisionDetail = z.infer<
+  typeof comparisonDecisionDetailSchema
+>;
 
 const comparisonSideSchema = z.strictObject({
   assessmentId: idSchema,

@@ -23,6 +23,44 @@ export const enAssessment: AssessmentMessages = {
     removedRules: "Removed rules",
     notComparable: "Not comparable",
     rulesHeading: "Rule verdicts",
+    // Verdict changes describe the recorded results without assigning a direction.
+    verdictChanged: "Changed",
+    verdictUnchanged: "Unchanged",
+    // Group counts and rule details describe the same comparison presented in the summary.
+    groupRuleCount: "Rules: {count}",
+    ruleDetails: {
+      // Navigation and missing cells belong to the inline comparison workspace.
+      selectRule: "Select a rule to compare its results.",
+      backToRules: "Back to rules",
+      emptySection: "No information for this version.",
+      // Keep applicability findings distinct from compliance outcomes in the run comparison.
+      criteria: "Criterion results",
+      applicability: "Applicability findings",
+      notScored: "This rule does not apply, so its compliance criteria were not scored.",
+      missingInformation: "Missing information",
+      observedFacts: "Recorded facts",
+      applicabilityFinding: {
+        ESTABLISHED: "Established",
+        REFUTED: "Refuted",
+        NOT_ESTABLISHED: "Not established",
+      },
+      // An accepted decision can have been replaced since the comparison was loaded.
+      liveLoadError: "Unable to load the accepted decision. Refresh the comparison if a newer decision was accepted.",
+      close: "Close rule details",
+      rule: "Rule",
+      rationale: "Decision rationale",
+      evidence: "Evidence",
+      citations: "Legal citations",
+      evidenceLocationUnavailable: "Location unavailable",
+      noEvidence: "No evidence recorded for this rule.",
+      noCounterpart: "No corresponding rule in this version.",
+      noDecision: "No accepted decision for this rule.",
+      unpublished:
+        "Supporting details will be available after the final report is published.",
+      loading: "Loading rule details…",
+      loadError: "Unable to load this version’s report.",
+      unavailable: "The pinned report has no details for this rule.",
+    },
     progressBar:
       "{compliant} compliant, {nonCompliant} non-compliant, {other} with insufficient evidence",
     emptyRules: "No rule verdicts to display.",

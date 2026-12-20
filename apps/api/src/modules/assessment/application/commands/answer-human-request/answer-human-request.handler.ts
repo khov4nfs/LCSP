@@ -638,9 +638,9 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
           },
           auditActor: actor,
         });
-        // Why: Close the associated HITL notification only when an accepted fact actually resolves the HumanRequest.
-        // How: Leaves `doesNotKnow` and pending-proposal answers OPEN while keeping `readAt` independent.
-        // Invariant: Notification resolution participates atomically in the answer transaction.
+        // Why: Close the associated HITL notification and clear unread state when an accepted fact resolves the HumanRequest.
+        // How: Leaves `doesNotKnow` and pending-proposal answers OPEN/unread, while terminal resolution marks null `readAt` as read and preserves prior `readAt`.
+        // Invariant: Notification resolution and read synchronization participate atomically in the answer transaction.
         await this.notificationLifecycle?.syncHumanRequestResolutionInTx(tx, {
           assessmentId: input.assessmentId,
           humanRequestIds: [row.requestId],

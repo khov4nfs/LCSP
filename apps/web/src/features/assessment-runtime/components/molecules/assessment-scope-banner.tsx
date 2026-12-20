@@ -59,24 +59,24 @@ export function AssessmentScopeBanner({
       count: summary.nonCompliant,
       color: "var(--outcome-non-compliant)",
     },
-    // A rule the auditor could not settle is a result of its own: counted, labelled, never folded into compliant.
-    ...(summary.insufficientEvidence
+    // Why: Always surface "Chưa đủ chứng cứ" (insufficientEvidence) and "Không áp dụng" (otherResults when tracked)
+    // as explicit outcome columns instead of hiding insufficientEvidence at 0 or grouping under "Kết quả khác".
+    {
+      key: "insufficientEvidence",
+      labelKey: "previousInsufficientEvidence",
+      count: summary.insufficientEvidence,
+      color: "var(--outcome-unresolved)",
+    },
+    ...(summary.otherResults !== undefined
       ? [
           {
-            key: "insufficientEvidence",
-            labelKey: "previousInsufficientEvidence",
-            count: summary.insufficientEvidence,
-            color: "var(--outcome-unresolved)",
+            key: "otherResults",
+            labelKey: "otherResults",
+            count: summary.otherResults,
+            color: "var(--status-draft)",
           },
         ]
       : []),
-    // Give accepted decisions without a compliance verdict their own metric.
-    ...(summary.otherResults ? [{
-      key: "otherResults",
-      labelKey: "otherResults",
-      count: summary.otherResults,
-      color: "var(--status-draft)",
-    }] : []),
     {
       key: "needsInformation",
       labelKey: "previousNeedsInformation",

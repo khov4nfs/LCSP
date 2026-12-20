@@ -216,3 +216,25 @@ def test_batch_starts_independent_reads_before_waiting_for_any(tool_name, field,
         output = getattr(graph, tool_name).invoke({field: items})
     positions = [output.index(f"candidate-{number:02d}") for number in range(12)]
     assert positions == sorted(positions)
+
+
+def test_search_code_text_scopes_to_bounded_relative_path_and_blocks_reserved_paths():
+    grep_calls = []
+
+    def grep(pattern, path=None, glob=None, *, max_count=None):
+        grep_calls.append((pattern, path, glob, max_count))
+        return SimpleNamespace(
+            error=None,
+            matches=[{"path": "/workspace/repository/facefusion/jobs/job_manager.py", "line": 12}],
+            truncated=False,
+        )
+
+    backend = SimpleNamespace(grep=grep)
+    with index.activate_graphify_index(None, backend, sandbox.SINGLE_REPOSITORY_LAYOUT):
+        scoped = graph.search_code_text.invoke({"pattern": "delete_job", "path": "facefusion/jobs", "limit": 5})
+        assert "facefusion/jobs/job_manager.py" in scoped
+        blocked_traversal = graph.search_code_text.invoke({"pattern": "delete_job", "path": "../outside"})
+        blocked_reserved = graph.search_code_text.invoke({"pattern": "delete_job", "path": "/.lcsp/agent"})
+        assert blocked_traversal == graph._UNAVAILABLE
+        assert blocked_reserved == graph._UNAVAILABLE
+    assert grep_calls == [("delete_job", "/workspace/repository/facefusion/jobs", None, 5)]

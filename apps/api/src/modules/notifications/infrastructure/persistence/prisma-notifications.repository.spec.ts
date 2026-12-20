@@ -126,16 +126,21 @@ describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
               const matchesState =
                 where.resolutionState === undefined ||
                 row.resolutionState === where.resolutionState;
-              const matchesReadNull =
+              const matchesReadFilter =
                 where.readAt === undefined ||
-                (where.readAt === null && row.readAt === null);
+                (where.readAt === null && row.readAt === null) ||
+                (typeof where.readAt === "object" &&
+                  where.readAt !== null &&
+                  "not" in where.readAt &&
+                  where.readAt.not === null &&
+                  row.readAt !== null);
 
               if (
                 matchesRecipient &&
                 matchesAssessment &&
                 matchesRequest &&
                 matchesState &&
-                matchesReadNull
+                matchesReadFilter
               ) {
                 Object.assign(row, data);
                 count += 1;
@@ -344,7 +349,7 @@ describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
     expect(f.enqueue).not.toHaveBeenCalled();
   });
 
-  it("resolves notifications independently from readAt and handles SUPERSEDED / CANCELLED", async () => {
+  it("marks unread notifications read upon resolution while preserving prior readAt and manual read independence", async () => {
     const f = buildFixture();
     await f.repository.recordHumanRequestBatchInTx(f.tx, {
       assessmentId,
@@ -354,7 +359,7 @@ describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
       actorId: "system",
     });
 
-    // Resolve request 1 while it is still unread -> readAt remains null.
+    // Resolve request 1 while it is still unread -> readAt is automatically populated with resolvedAt.
     const resolvedAt = new Date("2026-12-04T11:00:00.000Z");
     const updated = await f.repository.resolveByHumanRequestIdsInTx(f.tx, {
       assessmentId,
@@ -367,30 +372,40 @@ describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
       NOTIFICATION_RESOLUTION_STATES.resolved,
     );
     expect(f.notifications[0]?.resolvedAt).toEqual(resolvedAt);
-    expect(f.notifications[0]?.readAt).toBeNull();
+    expect(f.notifications[0]?.readAt).toEqual(resolvedAt);
 
-    // Mark notification 2 read while still OPEN -> resolutionState remains OPEN.
+    // Mark notification 2 read manually while still OPEN -> resolutionState remains OPEN.
+    const manualReadAt = new Date("2026-12-04T11:05:00.000Z");
     await f.repository.markReadForOwner({
       id: f.notifications[1]?.id as string,
       ownerId: ownerA,
-      readAt: new Date("2026-12-04T11:05:00.000Z"),
+      readAt: manualReadAt,
     });
-    expect(f.notifications[1]?.readAt).not.toBeNull();
+    expect(f.notifications[1]?.readAt).toEqual(manualReadAt);
     expect(f.notifications[1]?.resolutionState).toBe(
       NOTIFICATION_RESOLUTION_STATES.open,
     );
 
-    // Cancel remaining open request 2 -> resolutionState transitions to CANCELLED, readAt preserved.
-    await f.repository.resolveByHumanRequestIdsInTx(f.tx, {
-      assessmentId,
-      humanRequestIds: [requestId2],
-      toResolutionState: NOTIFICATION_RESOLUTION_STATES.cancelled,
-      resolvedAt: new Date("2026-12-04T11:10:00.000Z"),
-    });
+    // Cancel remaining open request 2 -> resolutionState transitions to CANCELLED, earlier readAt preserved.
+    const cancelledAt = new Date("2026-12-04T11:10:00.000Z");
+    const cancelledCount = await f.repository.resolveByHumanRequestIdsInTx(
+      f.tx,
+      {
+        assessmentId,
+        humanRequestIds: [requestId2],
+        toResolutionState: NOTIFICATION_RESOLUTION_STATES.cancelled,
+        resolvedAt: cancelledAt,
+      },
+    );
+    expect(cancelledCount).toBe(1);
     expect(f.notifications[1]?.resolutionState).toBe(
       NOTIFICATION_RESOLUTION_STATES.cancelled,
     );
-    expect(f.notifications[1]?.readAt).not.toBeNull();
+    expect(f.notifications[1]?.resolvedAt).toEqual(cancelledAt);
+    expect(f.notifications[1]?.readAt).toEqual(manualReadAt);
+
+    const counts = await f.repository.getUnreadCountForOwner(ownerA);
+    expect(counts).toEqual({ unreadCount: 0, openCount: 0 });
   });
 
   it("rejects cross-owner markRead attempts with 404 NOTIFICATION_NOT_FOUND", async () => {

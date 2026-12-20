@@ -37,6 +37,9 @@ describe("AssessmentScopeBanner selected-rule headline and reconciled counts", (
     const html = renderToStaticMarkup(<AssessmentScopeBanner summary={summary} />);
 
     assert.match(html, /quy tắc đã có kết quả đánh giá/);
+    assert.match(html, /Không áp dụng/);
+    assert.match(html, /Chưa đủ chứng cứ/);
+    assert.doesNotMatch(html, /Kết quả khác/);
     // Headline must show only the count with results ("2"), never "2 / 3" or "2 / 6".
     assert.doesNotMatch(html, /\d+\s*\/\s*\d+/);
     assert.match(html, /<p[^>]*>2<\/p>/);

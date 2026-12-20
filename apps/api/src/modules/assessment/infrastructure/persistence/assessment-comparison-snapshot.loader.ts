@@ -1,17 +1,27 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
-import { ASSESSMENT_ERROR_CODES } from "@lcsp/contracts/assessment";
+import {
+  ASSESSMENT_ERROR_CODES,
+  ruleDecisionSchema,
+} from "@lcsp/contracts/assessment";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { effectiveRuntimeModelSchema } from "@lcsp/contracts/billing";
+import { assessmentRuleCriterionSchema } from "@lcsp/contracts/compliance-rule-set";
 import {
   ASSESSMENT_COMPARISON_ERROR_CODES,
+  ASSESSMENT_EVIDENCE_TYPES,
   COMPARISON_SNAPSHOT_SOURCES,
   RULE_COMPARISON_VERDICTS,
+  comparisonDecisionDetailSchema,
+  formatRepositoryDocumentSafeLocator,
+  repositoryDocumentEvidencePayloadSchema,
+  repositorySourceEvidenceRequestSchema,
   type RuleComparisonVerdict,
 } from "@lcsp/contracts/assessment-domain";
 import {
   ArtifactLifecycleState,
   AssessmentArtifactKind,
   AssessmentDecisionRecordState,
+  AssessmentRecordState,
   RuleDecisionApplicability,
   RuleDecisionComplianceOutcome,
 } from "@prisma/client";
@@ -25,6 +35,17 @@ import { AssessmentReportLoader } from "./assessment-report.loader.js";
 
 const UNKNOWN_SCOPE = "UNKNOWN";
 
+// Both direct and fact-linked evidence use the same allowlisted locator projection.
+const comparisonEvidenceSelect = {
+  evidenceId: true,
+  type: true,
+  state: true,
+  repositoryCommit: true,
+  contentSha256: true,
+  payload: true,
+  repositoryPin: { select: { repositoryFullName: true } },
+} as const;
+
 @Injectable()
 export class AssessmentComparisonSnapshotLoader {
   constructor(
@@ -32,6 +53,149 @@ export class AssessmentComparisonSnapshotLoader {
     private readonly reports: AssessmentReportLoader,
     private readonly rules: RuleSetRuleInputsLoader,
   ) {}
+
+  /**
+   * Business purpose: Let an owner inspect the accepted decision behind a provisional comparison row.
+   * Business rules:
+   * - Read the exact selected decision only while it remains current and accepted for the owner's assessment.
+   * - Display the pinned rule's legal references and accepted evidence locations. Stored payloads remain private.
+   * Execution flow:
+   * 1. Scope the decision lookup by owner, assessment, decision pin and current coverage.
+   * 2. Project the accepted rationale, findings, evidence locations and legal citations.
+   * Failure cases:
+   * - Missing, superseded or foreign pins return the same not-found problem. Invalid stored decisions are unavailable.
+   * Side effects:
+   * - Read-only database access. No final report is generated.
+   */
+  async loadDecisionDetail(input: {
+    assessmentId: string;
+    decisionId: string;
+    ownerId: string;
+    correlationId: string;
+  }) {
+    const { assessmentId, decisionId, ownerId, correlationId } = input;
+    const record = await this.prisma.assessmentRuleDecision.findFirst({
+      where: {
+        assessmentId,
+        decisionId,
+        state: AssessmentDecisionRecordState.ACCEPTED,
+        currentFor: { some: { assessmentId } },
+        assessmentCase: { assessment: { ownerId } },
+      },
+      select: {
+        assessmentRuleId: true,
+        decision: true,
+        assessmentRule: {
+          select: {
+            concept: true,
+            legalIntent: true,
+            applicabilityGuidance: true,
+            criteria: true,
+            legalRequirementLinks: {
+              select: {
+                legalRequirement: {
+                  select: {
+                    proposition: true,
+                    provenance: { select: { documentId: true, locator: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        evidenceDependencies: {
+          select: { evidence: { select: comparisonEvidenceSelect } },
+        },
+        factDependencies: {
+          select: {
+            fact: {
+              select: {
+                state: true,
+                statement: true,
+                evidenceLinks: {
+                  select: { evidence: { select: comparisonEvidenceSelect } },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    const decision = record && ruleDecisionSchema.safeParse(record.decision);
+    if (!record || !decision?.success) {
+      throw problemException(ASSESSMENT_ERROR_CODES.notFound, correlationId, {
+        status: HttpStatus.NOT_FOUND,
+      });
+    }
+
+    const rule = record.assessmentRule;
+    // The outcome and gap come from the recorded decision. The pinned rule supplies only the criterion label.
+    const criteria = assessmentRuleCriterionSchema
+      .array()
+      .safeParse(rule.criteria);
+    const criterionStatements = new Map(
+      (criteria.success ? criteria.data : []).map(
+        ({ criterionId, statement }) => [criterionId, statement],
+      ),
+    );
+    const facts = record.factDependencies
+      .map(({ fact }) => fact)
+      .filter(({ state }) => state === AssessmentRecordState.ACCEPTED);
+    const dependencies = [
+      ...record.evidenceDependencies,
+      ...facts.flatMap(({ evidenceLinks }) => evidenceLinks),
+    ];
+    const evidence = new Map(
+      dependencies
+        .filter(
+          ({ evidence }) => evidence.state === AssessmentRecordState.ACCEPTED,
+        )
+        .map(({ evidence }) => [evidence.evidenceId, evidence] as const),
+    );
+    const citations = rule.legalRequirementLinks.flatMap(
+      ({ legalRequirement }) => legalRequirement.provenance,
+    );
+    return comparisonDecisionDetailSchema.parse(
+      redactAssessmentPublicValue({
+        assessmentId,
+        decisionId,
+        assessmentRuleId: record.assessmentRuleId,
+        concept: rule.concept,
+        legalIntent: rule.legalIntent,
+        applicabilityGuidance: rule.applicabilityGuidance,
+        rationale: decision.data.rationale,
+        requirements: rule.legalRequirementLinks.map(
+          ({ legalRequirement }) => legalRequirement.proposition,
+        ),
+        findings: [...new Set(facts.map(({ statement }) => statement))],
+        criteria: decision.data.criteria.map(
+          ({ criterionId, outcome, rationale, gap }) => ({
+            criterionId,
+            statement: criterionStatements.get(criterionId) ?? "",
+            outcome,
+            rationale,
+            missingInformation: gap?.missingInformation ?? null,
+          }),
+        ),
+        applicabilityFindings: (decision.data.applicabilityBasis ?? []).map(
+          ({ finding, rationale }) => ({
+            finding,
+            rationale,
+          }),
+        ),
+        evidence: [...evidence.values()].map((item) => ({
+          evidenceId: item.evidenceId,
+          safeLocator: comparisonEvidenceLocator(item),
+          repository: item.repositoryPin?.repositoryFullName ?? null,
+        })),
+        legalReferences: [
+          ...new Map(
+            citations.map((item) => [JSON.stringify(item), item]),
+          ).values(),
+        ],
+      }),
+    );
+  }
 
   /**
    * Business purpose: Establish access to both assessments before either report's availability is evaluated.
@@ -269,6 +433,7 @@ export class AssessmentComparisonSnapshotLoader {
           currentDecision: {
             select: {
               state: true,
+              decisionId: true,
               applicability: true,
               compliance: true,
             },
@@ -302,8 +467,16 @@ export class AssessmentComparisonSnapshotLoader {
     ]);
 
     const verdicts = new Map<string, RuleComparisonVerdict>();
+    const liveDecisionIds = new Map<string, string>();
     for (const row of coverage) {
-      if (row.currentDecision?.state === AssessmentDecisionRecordState.ACCEPTED) {
+      if (
+        row.currentDecision?.state === AssessmentDecisionRecordState.ACCEPTED
+      ) {
+        // Bind detail to the same accepted decision that supplied this verdict.
+        liveDecisionIds.set(
+          row.assessmentRuleId,
+          row.currentDecision.decisionId,
+        );
         verdicts.set(
           row.assessmentRuleId,
           mapPrismaDecisionToVerdict(row.currentDecision),
@@ -320,6 +493,10 @@ export class AssessmentComparisonSnapshotLoader {
         assessmentId,
         ruleSetVersionId,
         repositoryCommit,
+        // A same-verdict replacement may change the rationale and evidence behind the comparison.
+        liveDecisions: [...liveDecisionIds.entries()].sort(([a], [b]) =>
+          a.localeCompare(b),
+        ),
         verdicts: [...verdicts.entries()].sort(([a], [b]) =>
           a.localeCompare(b),
         ),
@@ -354,12 +531,57 @@ export class AssessmentComparisonSnapshotLoader {
         ...rule,
         concept: redactAssessmentPublicValue(rule.concept),
         inScope: inScope.has(rule.assessmentRuleId),
+        liveDecisionId: liveDecisionIds.get(rule.assessmentRuleId),
         verdict:
           verdicts.get(rule.assessmentRuleId) ??
           RULE_COMPARISON_VERDICTS.NOT_RUN,
       })),
     };
   }
+}
+
+/**
+ * Business purpose: Display the source location of accepted evidence without exposing its stored contents.
+ * Business rules:
+ * - Only a validated repository source range or repository document can produce a source location.
+ * Execution flow:
+ * 1. Parse the stored document or reconstruct the source request using its persisted pins.
+ * 2. Format the validated location.
+ * Failure cases:
+ * - Unsupported evidence or invalid locations return null.
+ * Side effects:
+ * - Pure formatting.
+ */
+function comparisonEvidenceLocator(evidence: {
+  type: string;
+  payload: unknown;
+  repositoryCommit: string;
+  contentSha256: string;
+}) {
+  if (evidence.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT) {
+    const document = repositoryDocumentEvidencePayloadSchema.safeParse(
+      evidence.payload,
+    );
+    return document.success
+      ? formatRepositoryDocumentSafeLocator(document.data)
+      : null;
+  }
+  if (
+    evidence.type !== ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE ||
+    !evidence.payload ||
+    typeof evidence.payload !== "object"
+  ) {
+    return null;
+  }
+  const source = repositorySourceEvidenceRequestSchema.safeParse({
+    ...evidence.payload,
+    type: evidence.type,
+    repositoryCommit: evidence.repositoryCommit,
+    excerptSha256: evidence.contentSha256,
+  });
+  return source.success
+    ? `${source.data.path}:${source.data.startLine}-${source.data.endLine}`
+    : null;
 }
 
 // Translate Prisma persistence enums to canonical contract verdicts at the loader boundary.

@@ -4,9 +4,48 @@ import { useQuery } from "@tanstack/react-query";
 import {
   assessmentComparisonSchema,
   assessmentHistorySchema,
+  comparisonDecisionDetailSchema,
 } from "@lcsp/contracts/assessment-domain";
 import { apiValidated } from "./api-request";
 import { assessmentComparisonApiHref } from "@/features/assessment-comparison/utils/comparison-href";
+
+/**
+ * Business purpose: Read the provisional detail when a customer opens a rule.
+ * Business rules:
+ * - Cache by assessment and exact decision pin. A report-backed or missing pin does not activate the query.
+ * Execution flow:
+ * 1. Resolve the pinned read path and validate the customer projection.
+ * Failure cases:
+ * - Stale and inaccessible decisions reject the query so the dialog can show unavailable detail.
+ * Side effects:
+ * - A cancellable read through the authenticated BFF.
+ */
+export function useComparisonDecisionDetailQuery(
+  assessmentId: string,
+  decisionId?: string,
+) {
+  return useQuery({
+    queryKey: ["assessment", assessmentId, "comparison-decision", decisionId],
+    enabled: Boolean(decisionId),
+    /**
+     * Business purpose: Fetch exactly the decision displayed in the comparison.
+     * Business rules:
+     * - Use the authorized assessment ID and the decision pin as distinct path segments.
+     * Execution flow:
+     * 1. Encode both segments, fetch the detail and validate the response.
+     * Failure cases:
+     * - Reject stale or foreign pins using the standard API problem.
+     * Side effects:
+     * - Performs one cancellable BFF read.
+     */
+    queryFn: ({ signal }) =>
+      apiValidated(
+        `/api/assessments/${encodeURIComponent(assessmentId)}/comparison-decisions/${encodeURIComponent(decisionId ?? "")}`,
+        comparisonDecisionDetailSchema,
+        { signal },
+      ),
+  });
+}
 
 /**
  * Business purpose: Read the connected reassessment history into the owner's assessment view.
@@ -48,6 +87,7 @@ export function useAssessmentHistoryQuery(id: string) {
 /**
  * Business purpose: Load the comparison for the selected pair of published reports.
  * Business rules:
+ * - Only a submitted pair can fetch results; prefilled selections can load their version options separately.
  * - Cache by ordered pair. Refresh on return because lineage may be reviewed after the first read.
  * Execution flow:
  * 1. Resolve the pair's BFF route.
@@ -57,10 +97,15 @@ export function useAssessmentHistoryQuery(id: string) {
  * Side effects:
  * - A cancellable query reads the BFF and fills the pair's cache.
  */
-export function useAssessmentComparisonQuery(baseId: string, targetId: string) {
+export function useAssessmentComparisonQuery(
+  baseId: string,
+  targetId: string,
+  submitted: boolean,
+) {
   return useQuery({
     queryKey: ["assessment-comparison", baseId, targetId],
-    enabled: Boolean(baseId && targetId),
+    // Keep the fetch function on the shared key while the initial observer stays idle.
+    enabled: submitted && Boolean(baseId && targetId),
     retry: false,
     staleTime: 30_000,
     /**

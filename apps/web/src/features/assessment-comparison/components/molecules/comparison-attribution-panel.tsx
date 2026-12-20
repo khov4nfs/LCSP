@@ -1,8 +1,4 @@
-import {
-  CHANGE_FACTORS,
-  CHANGE_FACTOR_STATES,
-  type AssessmentComparison,
-} from "@lcsp/contracts/assessment-domain";
+import { type AssessmentComparison } from "@lcsp/contracts/assessment-domain";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -21,6 +17,12 @@ export function ComparisonAttributionPanel({
   attribution: AssessmentComparison["attribution"];
   copy: ComparisonCopy;
 }) {
+  // The comparison contract identifies observed changes. Omit the section when
+  // there are none so missing metadata alone does not imply a possible cause.
+  if (attribution.changedFactors.length === 0) {
+    return null;
+  }
+
   return (
     <section aria-labelledby="comparison-attribution">
       <Card>
@@ -45,21 +47,14 @@ export function ComparisonAttributionPanel({
             </p>
           ) : null}
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-            {Object.values(CHANGE_FACTORS).map((factor) => (
+            {attribution.changedFactors.map((factor) => (
               <div
                 key={factor}
                 className="flex items-center justify-between gap-2 rounded-md border border-border p-2 text-sm"
               >
                 <dt>{copy(`assessment.comparison.factor.${factor}`)}</dt>
                 <dd>
-                  <Badge
-                    variant={
-                      attribution.factors[factor] ===
-                      CHANGE_FACTOR_STATES.CHANGED
-                        ? "default"
-                        : "secondary"
-                    }
-                  >
+                  <Badge>
                     {copy(
                       `assessment.comparison.factorState.${attribution.factors[factor]}`,
                     )}

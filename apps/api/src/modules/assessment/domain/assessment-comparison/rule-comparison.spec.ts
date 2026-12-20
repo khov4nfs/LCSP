@@ -146,6 +146,55 @@ describe("compareMatchedRules", () => {
       notComparableReason: NR.NOT_RUN_BASE,
     });
   });
+
+  it("excludes catalog matches outside both scopes while keeping selected and linked rules", () => {
+    const outside = (id: string) => snap(id, V.NOT_RUN, { inScope: false });
+    // A small selected audit draws from a wider catalog, including one-sided rules and lineage groups.
+    const rows = compareMatchedRules([
+      pair(outside("unused-on-both"), outside("unused-on-both")),
+      pair(outside("run-in-target"), snap("run-in-target", V.COMPLIANT)),
+      pair(outside("pending-in-target"), snap("pending-in-target", V.NOT_RUN)),
+      {
+        kind: K.TARGET_ONLY,
+        target: outside("unused-new"),
+        relationship: REL.NEW,
+      },
+      {
+        kind: K.BASE_ONLY,
+        base: outside("unused-removed"),
+        relationship: REL.REMOVED,
+      },
+      {
+        kind: K.GROUP,
+        groupId: "selected-split",
+        relationship: REL.SPLIT,
+        unverified: false,
+        base: [snap("old-selected", V.COMPLIANT)],
+        target: [outside("new-linked")],
+      },
+      {
+        kind: K.GROUP,
+        groupId: "unused-split",
+        relationship: REL.SPLIT,
+        unverified: false,
+        base: [outside("old-unused")],
+        target: [outside("new-unused")],
+      },
+    ]);
+
+    expect(rows.map(({ concept }) => concept).sort()).toEqual([
+      "new-linked",
+      "old-selected",
+      "pending-in-target",
+      "run-in-target",
+    ]);
+    expect(
+      rows.find(({ concept }) => concept === "run-in-target"),
+    ).toMatchObject({
+      transition: T.NOT_COMPARABLE,
+      notComparableReason: NR.NOT_RUN_BASE,
+    });
+  });
 });
 
 describe("summarizeComparison", () => {
