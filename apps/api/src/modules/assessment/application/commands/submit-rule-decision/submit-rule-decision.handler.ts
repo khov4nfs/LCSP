@@ -1,6 +1,7 @@
 import {
   DECISION_RESOLUTION_STATES,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
+  decisionDependencyIds,
   ruleDecisionSchema,
   type RuleDecision,
 } from "@lcsp/contracts/assessment";
@@ -58,6 +59,7 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
    * - Invalid authority, conflicting idempotency, stale revisions or unsupported references reject without partial writes.
    *
    * Side effects:
+   * - Replacing an accepted decision within the same audit requires a newly cited evidence or fact ID.
    * - New decisions supersede prior accepted records and update immutable dependency edges, coverage, events, and audit in one transaction; valid replays write nothing.
    */
   async execute(
@@ -172,6 +174,47 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
             input.correlationId,
             { status: HttpStatus.CONFLICT },
           );
+        }
+      }
+      // A fresh audit can reassess the same evidence. Within one audit,
+      // rephrasing or rearranging citations cannot supersede an accepted result.
+      if (
+        !replay &&
+        run.auditRequestId &&
+        coverage.currentDecisionId &&
+        coverage.resolutionState === DECISION_RESOLUTION_STATES.RESOLVED
+      ) {
+        const current = await tx.assessmentRuleDecision.findFirst({
+          where: {
+            decisionId: coverage.currentDecisionId,
+            assessmentId: input.assessmentId,
+            auditRequestId: run.auditRequestId,
+            state: ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED,
+          },
+          select: { decision: true },
+        });
+        if (current) {
+          const prior = ruleDecisionSchema.safeParse(current.decision);
+          const next = decisionDependencyIds(decision);
+          const previous = prior.success
+            ? decisionDependencyIds(prior.data)
+            : null;
+          if (
+            !previous ||
+            (!next.evidenceIds.some(
+              (id) => !previous.evidenceIds.includes(id),
+            ) &&
+              !next.factIds.some((id) => !previous.factIds.includes(id)))
+          ) {
+            throw problemException(
+              ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
+              input.correlationId,
+              {
+                status: HttpStatus.CONFLICT,
+                meta: { reason: "NEW_DECISION_EVIDENCE_REQUIRED" },
+              },
+            );
+          }
         }
       }
       const context = await this.support.buildValidationContext(tx, {

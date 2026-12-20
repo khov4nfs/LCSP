@@ -370,6 +370,37 @@ describe("SubmitRuleDecisionHandler", () => {
     expect(createdDecisions).toHaveLength(0);
   });
 
+  it("rejects a replacement in the same audit when its evidence is unchanged", async () => {
+    const { handler, decision, createdDecisions, tx } = createFixture({
+      coverageState: DECISION_RESOLUTION_STATES.RESOLVED,
+      previousDecisionRevision: 1,
+    });
+    tx.assessmentRuleDecision.findFirst.mockResolvedValue({
+      decisionId: randomUUID(),
+      decisionRevision: 1,
+      state: ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED,
+      decision,
+    });
+    await expect(
+      handler.execute(
+        new SubmitRuleDecisionCommand(
+          assessmentId,
+          leaseToken,
+          {
+            expectedDecisionRevision: 1,
+            idempotencyKey: randomUUID(),
+            decision: {
+              ...decision,
+              rationale: "Rephrased without new evidence.",
+            },
+          },
+          correlationId,
+        ),
+      ),
+    ).rejects.toMatchObject({ status: HttpStatus.CONFLICT });
+    expect(createdDecisions).toHaveLength(0);
+  });
+
   it("reused-decision guard: rejects new submission when reused decision is still ACCEPTED and coverage is RESOLVED", async () => {
     const reusedDecisionId = randomUUID();
     const { handler, decision, createdDecisions, tx } = createFixture({
