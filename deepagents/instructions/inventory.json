@@ -2909,46 +2909,6 @@
         "instructions/modules/vi/tools.schema-guidance/09-reportexistingunresolvablehumanfactargs-request_id.md",
         "instructions/modules/vi/tools.schema-guidance/10-factneeddiscoveryrefargs-content_digest.md"
       ]
-    },
-    {
-      "sourceId": "assessment-root.semantic-verifier",
-      "runtimeRole": "assessment-root",
-      "instructionKind": "SYSTEM",
-      "vietnameseSourcePath": "instructions/vi/assessment-semantic-verifier.md",
-      "vietnameseSourceRevision": "lcsp-437-r1",
-      "runtimeEntryId": "assessment-root.semantic-verifier",
-      "required": true,
-      "reviewStatus": "OWNER_REVIEWED",
-      "englishCandidatePath": "instructions/candidates/r1/assessment-root.semantic-verifier.txt",
-      "migrationReferences": [
-        "assessment_root/semantic_verifier.py"
-      ],
-      "placeholderSchema": {},
-      "consumers": [
-        {
-          "filePath": "assessment_root/semantic_verifier.py",
-          "symbolName": "run_independent_semantic_verifier",
-          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
-        }
-      ],
-      "translationProvenance": {
-        "translator": "LCSP-437 implementation candidate; independent semantic verifier",
-        "translationRevision": "r1"
-      },
-      "englishModules": [
-        "instructions/modules/en/assessment-root.semantic-verifier/01-role-and-authority.md",
-        "instructions/modules/en/assessment-root.semantic-verifier/02-legal-entailment.md",
-        "instructions/modules/en/assessment-root.semantic-verifier/03-criterion-evidence.md",
-        "instructions/modules/en/assessment-root.semantic-verifier/04-abstention.md",
-        "instructions/modules/en/assessment-root.semantic-verifier/05-output-contract.md"
-      ],
-      "vietnameseModules": [
-        "instructions/modules/vi/assessment-root.semantic-verifier/01-role-and-authority.md",
-        "instructions/modules/vi/assessment-root.semantic-verifier/02-legal-entailment.md",
-        "instructions/modules/vi/assessment-root.semantic-verifier/03-criterion-evidence.md",
-        "instructions/modules/vi/assessment-root.semantic-verifier/04-abstention.md",
-        "instructions/modules/vi/assessment-root.semantic-verifier/05-output-contract.md"
-      ]
     }
   ],
   "constructionSites": [
@@ -3236,25 +3196,6 @@
       "placeholderSchema": {},
       "migrationStatus": "SHARED_SOURCE_CONSUMER",
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "assessment_root/semantic_verifier.py::run_independent_semantic_verifier::85df2fe9090e7df2::1",
-      "filePath": "assessment_root/semantic_verifier.py",
-      "lineNumber": 141,
-      "symbolName": "run_independent_semantic_verifier",
-      "constructionSha256": "85df2fe9090e7df24c13e1d5395b4c7b935e2b4d212659b51e8bc98d99be5874",
-      "evidence": "resp = model.invoke([sys_msg, HumanMessage(content=json.dumps(payload, ensure_ascii=False, sort_keys=True))])",
-      "constructionType": "DUPLICATE_REFERENCE",
-      "modelFacingConsumer": "assessment_root/semantic_verifier.py::run_independent_semantic_verifier",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "assessment-root.semantic-verifier",
-      "existingSourcePath": "assessment_root/semantic_verifier.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Independent semantic verifier reads registered assessment-root.semantic-verifier bundle entry."
     },
     {
       "siteId": "assessment_root/tools.py::AcceptFactArgs::10b93fa97b127c5c::1",
@@ -4736,46 +4677,6 @@
       "placeholderSchema": {},
       "migrationStatus": "SHARED_SOURCE_CONSUMER",
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
-    },
-    {
-      "siteId": "ast:assessment_root/semantic_verifier.py::run_independent_semantic_verifier::MESSAGE_HUMANMESSAGE::141:c1e3c2e2fbf315e9",
-      "filePath": "assessment_root/semantic_verifier.py",
-      "lineNumber": 141,
-      "symbolName": "run_independent_semantic_verifier",
-      "constructionSha256": "c1e3c2e2fbf315e93a975ac514ab689144483c5f730bd59c99614a7db94c1860",
-      "evidence": "json.dumps(payload, ensure_ascii=False, sort_keys=True)",
-      "astKind": "MESSAGE_HUMANMESSAGE",
-      "constructionType": "RUNTIME_PAYLOAD",
-      "modelFacingConsumer": "assessment_root/semantic_verifier.py::run_independent_semantic_verifier",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "RUNTIME_DATA",
-      "migrationDecision": "RUNTIME_DATA",
-      "viSourceId": null,
-      "existingSourcePath": "assessment_root/semantic_verifier.py",
-      "placeholderSchema": {},
-      "migrationStatus": "RUNTIME_DATA",
-      "dispositionEvidence": "HumanMessage carries runtime-serialized verification payload JSON, not authored instructions."
-    },
-    {
-      "siteId": "ast:assessment_root/semantic_verifier.py::run_independent_semantic_verifier::MESSAGE_SYSTEMMESSAGE::136:89c30dc7100a422e",
-      "filePath": "assessment_root/semantic_verifier.py",
-      "lineNumber": 136,
-      "symbolName": "run_independent_semantic_verifier",
-      "constructionSha256": "89c30dc7100a422ef2d355e92dafde57fed1b7fc43ce1fd5c0f17bad5ac2ee73",
-      "evidence": "runtime_instruction(\"assessment-root.semantic-verifier\")",
-      "astKind": "MESSAGE_SYSTEMMESSAGE",
-      "constructionType": "DUPLICATE_REFERENCE",
-      "modelFacingConsumer": "assessment_root/semantic_verifier.py::run_independent_semantic_verifier",
-      "runtimeRole": "assessment-root",
-      "runtimePhase": "ASSESSMENT",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "assessment-root.semantic-verifier",
-      "existingSourcePath": "assessment_root/semantic_verifier.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "Independent semantic verifier reads registered assessment-root.semantic-verifier bundle entry."
     },
     {
       "siteId": "ast:assessment_root/skills.py::<module>::INSTRUCTION_COMPOSITION::16:1a60c0f5a589ecfc",
@@ -11108,8 +11009,7 @@
     "skill.rule-preparation-material-context",
     "skill.rule-preparation-mixed-claims",
     "skill.rule-preparation-scope-quality",
-    "tools.schema-guidance",
-    "assessment-root.semantic-verifier"
+    "tools.schema-guidance"
   ],
   "frameworkInstructions": [
     {

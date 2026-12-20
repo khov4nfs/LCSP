@@ -13,8 +13,9 @@ def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
     """Business purpose: Reduce repeated immutable observations in Root inference.
 
     Business rules:
-    - Only successful exact skill catalogs and hash-verified non-normative skills qualify;
-      pins, coverage, facts, decisions, and tool-call identities remain intact.
+    - Successful exact read-only rule and context responses can reference their visible original.
+    - Skill catalogs and hash-verified non-normative skills retain the same projection.
+    - Changed pins, coverage, facts, decision writes and tool-call identities remain intact.
     - A pointer must refer to a full earlier observation in this effective request.
     Execution flow:
     1. Walk the post-summarization messages in order and index full observations.
@@ -24,6 +25,8 @@ def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
     Side effects:
     - Returns request-local copies; never mutates checkpoint state or artifacts.
     """
+    exact_reads = {"get_assessment_rule", "get_assessment_rule_detail", "get_assessment_context",
+                   "get_assessment_context_page", "get_assessment_context_detail"}
     projected: list[BaseMessage] = []
     seen: dict[tuple[str, str], str] = {}
     # A reused provider tool-call ID is ambiguous and cannot anchor a pointer.
@@ -33,7 +36,7 @@ def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
         # Native compaction determines visibility; never consult a raw-history cutoff.
         if (
             not isinstance(message, ToolMessage)
-            or message.name not in {"list_assessment_skills", "load_assessment_skill"}
+            or message.name not in exact_reads | {"list_assessment_skills", "load_assessment_skill"}
             or message.status != "success"
             or not isinstance(message.content, str)
             or not message.tool_call_id
@@ -43,6 +46,16 @@ def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
         try:
             body = json.loads(message.content)
             if not isinstance(body, dict) or body.get("ok") is not True:
+                continue
+            if message.name in exact_reads:
+                # Exact response equality keeps all current pins and evidence
+                # visible in the original; never point at a removed checkpoint message.
+                key = (message.name, message.content)
+                anchor = seen.setdefault(key, message.tool_call_id)
+                if anchor != message.tool_call_id:
+                    replacement = json.dumps({"ok": True, "unchanged": True, "shownInToolCallId": anchor})
+                    if len(replacement.encode("utf-8")) < len(message.content.encode("utf-8")):
+                        projected[-1] = message.model_copy(update={"content": replacement})
                 continue
             if message.name == "list_assessment_skills":
                 # Catalog metadata is non-normative; compare every entry and the

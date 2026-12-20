@@ -1373,6 +1373,37 @@ integration(
       return { head: reservation(jobs[0]), tail: reservation(jobs[10_000]) };
     }
 
+    it("admits independent demand past an expired stop-requested turn", async () => {
+      const stopped = await enqueue(owners[0], 3600);
+      const next = await enqueue(owners[1]);
+      const runtime = await first.assessmentRuntime.findUniqueOrThrow({
+        where: { assessmentId: stopped.assessmentId },
+      });
+      const id = randomUUID();
+      await first.assessmentRuntimeTurn.create({
+        data: {
+          id,
+          assessmentId: stopped.assessmentId,
+          threadId: runtime.threadId,
+          boundary: ASSESSMENT_ROOT_BOUNDARY,
+          logicalRunId: id,
+          correlationId: randomUUID(),
+          state: AssessmentRuntimeControlState.STOP_REQUESTED,
+          contextJson: {},
+        },
+      });
+      await first.assessmentRuntime.update({
+        where: { assessmentId: stopped.assessmentId },
+        data: {
+          executionState: AgentExecutionState.RUNNING,
+          currentExecutionId: id,
+          leaseToken: randomUUID(),
+          leaseExpiresAt: new Date(Date.now() - 60_000),
+        },
+      });
+      expect(await a.reserve(next)).toMatchObject({ admitted: true });
+    });
+
     it("does not let a legacy completed failed command strand independent demand or a new continuation", async () => {
       const ended = await enqueue(owners[0], 3600);
       const next = await enqueue(owners[1]);

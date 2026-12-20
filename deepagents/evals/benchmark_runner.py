@@ -872,7 +872,7 @@ class _BenchmarkRuntimeClient:
             "evidenceType": "REPOSITORY_SOURCE",
             "type": "REPOSITORY_SOURCE",
             "state": "ACCEPTED",
-            # Include the verified source excerpt so semantic verification and semantic_judge inspect real code content.
+            # Include the verified source excerpt so decision validation can inspect the verified code content.
             "payload": {"path": rel_path, "startLine": start_line, "endLine": end_line,
                         "excerpt": excerpt,
                         "contentSha256": content_sha, "excerptSha256": "sha256:" + content_sha},

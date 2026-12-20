@@ -155,6 +155,9 @@ export function buildDecisionTechnicalManifest(
         endLine: 0,
         excerptSha256: row.contentSha256,
       });
+    } else if (row.type === ASSESSMENT_EVIDENCE_TYPES.OCI_ARTIFACT) {
+      // Repository diffs cannot revalidate image contents across releases.
+      manifestIncomplete = true;
     } else if (row.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE) {
       const payload = (row.payload ?? {}) as Record<string, unknown>;
       const parsed = searchCoverageEvidenceRequestSchema.safeParse({

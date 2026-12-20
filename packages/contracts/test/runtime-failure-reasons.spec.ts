@@ -11,6 +11,7 @@ describe("runtime failure reasons", () => {
     expect(Object.values(RUNTIME_FAILURE_REASONS).sort()).toEqual([
       "CAPACITY_UNAVAILABLE",
       "CHECKPOINT_NOT_AUTHORIZED",
+      "EXECUTION_LEASE_LOST",
       "INTERNAL_ERROR",
       "MODEL_CALL_FAILED",
       "MODEL_PROVIDER_UNAVAILABLE",

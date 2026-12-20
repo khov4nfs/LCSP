@@ -14,7 +14,17 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.pregel._executor import BackgroundExecutor
 from langgraph.pregel._loop import SyncPregelLoop
-from test_assessment_root_agent import ASSESSMENT, THREAD, FakeClient, RootScriptedModel, complete_root_messages
+from test_assessment_root_agent import (
+    ASSESSMENT,
+    THREAD,
+    FakeClient,
+    RootScriptedModel,
+    _ACCEPTED_COVERAGE,
+    _ACCEPTED_FACT,
+    _call,
+    _ClearsLocalVerificationClient,
+    complete_root_messages,
+)
 
 from assessment_root.runner import run_assessment_root
 
@@ -150,7 +160,8 @@ def test_root_checkpoint_commit_precedes_next_step(monkeypatch, tmp_path, commit
 
 
 @pytest.mark.parametrize("confirmed_no_usage", [False, True])
-def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, confirmed_no_usage):
+@pytest.mark.parametrize("status", [502, 503, 520])
+def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, confirmed_no_usage, status):
     """A temporary failure can request continuation only with metering proof and pending work."""
     import httpx
     from anthropic import APIStatusError
@@ -162,21 +173,22 @@ def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, con
         fail = True
 
         def wrap_model_call(self, request, handler):
-            if self.fail:
+            # Interrupt the next model node after a rule has already been saved.
+            if self.fail and any(kind == "decision" for kind, _ in client.calls):
                 self.fail = False
                 error = APIStatusError(
                     "provider unavailable",
-                    response=httpx.Response(503, request=httpx.Request("POST", "https://provider.invalid")),
+                    response=httpx.Response(status, request=httpx.Request("POST", "https://provider.invalid")),
                     body={"error": {
                         "type": "new_api_error",
                         "message": "system cpu overloaded (current: 91.2%, threshold: 90%)",
-                    }},
+                    }} if status == 503 else {"status": status, "title": "Gateway error"},
                 )
                 mark_paid_retry_safety(error, confirmed_no_usage=confirmed_no_usage)
                 raise error
             return handler(request)
 
-    class CaptureFinish(FakeClient):
+    class CaptureFinish(_ClearsLocalVerificationClient):
         resume_checkpoint = None
         checkpoint_override = False
 
@@ -192,7 +204,17 @@ def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, con
             return super().finish(state, **metadata)
 
     client = CaptureFinish()
-    model = RootScriptedModel(responses=complete_root_messages())
+    decision = _call("submit_rule_decision", {
+        "assessment_rule_id": "ER-1",
+        "applicability": "NOT_APPLICABLE",
+        "rationale": "Out of scope.",
+        "legal_context_ids": ["LR-1"],
+        "references": [
+            {"type": "CONFIRMED_FACT", "id": _ACCEPTED_FACT},
+            {"type": "ASSESSMENT_EVIDENCE", "id": _ACCEPTED_COVERAGE},
+        ],
+    }, "first-rule")
+    model = RootScriptedModel(responses=[decision, *complete_root_messages()])
     saver = InMemorySaver()
     backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
     options = dict(
@@ -204,6 +226,7 @@ def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, con
     failure = run_assessment_root(client, ASSESSMENT, **options)
     assert failure["state"] == "FAILED"
     assert failure["checkpointId"]
+    assert sum(kind == "decision" for kind, _ in client.calls) == 1
     assert client.finish_metadata.get("retry_from_checkpoint", False) is confirmed_no_usage
     if confirmed_no_usage:
         client.resume_checkpoint = failure["checkpointId"]
@@ -217,3 +240,5 @@ def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, con
         client.checkpoint_override = True
         resumed = run_assessment_root(client, ASSESSMENT, **options)
         assert resumed["state"] == "SUCCEEDED"
+
+    assert sum(kind == "decision" for kind, _ in client.calls) == 1

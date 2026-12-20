@@ -291,6 +291,8 @@ class DelegationMiddleware(AgentMiddleware):
         # assign their own report to a rule by returning a claim in the body.
         selected = (self.run.audit_request or {}).get("selectedRuleIds") or ()
         brief = str(call["args"].get("description", ""))
+        # Preserve the dispatched question beside its report for same-audit checkpoint replay.
+        artifact["lcsp_research_brief"] = brief
         artifact["lcsp_research_rule_ids"] = list(
             research_brief_rules(brief, selected, "Research ")
             or research_brief_rules(brief, selected, "Follow up ")

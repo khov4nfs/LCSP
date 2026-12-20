@@ -98,7 +98,7 @@ def _decision(compliance: str, criteria: list[dict[str, Any]]) -> dict[str, Any]
 
 
 def _verify(
-    decision: dict[str, Any], *, evidence: dict[str, Any] | None = None, judge: Any = None,
+    decision: dict[str, Any], *, evidence: dict[str, Any] | None = None,
     observed_violation_evidence: dict[str, str] | None = None,
 ):
     return verify_rule_decision_proposal(
@@ -106,7 +106,6 @@ def _verify(
         evidence_by_id=evidence if evidence is not None else {"ev-cov": _coverage(), "ev-src": _source()},
         fact_by_id={},
         pinned_commit=PIN,
-        semantic_judge=judge,
         observed_violation_evidence_by_criterion=observed_violation_evidence,
     )
 
@@ -220,62 +219,6 @@ def test_recovery_options_offer_the_abstention_only_with_its_proof() -> None:
 
     option = next(item for item in result.recovery_options if item.startswith("INSUFFICIENT_EVIDENCE:"))
     assert "NOT_DETERMINED" in option and "SEARCH_COVERAGE" in option and "gap" in option
-
-
-# --- the independent judge: it sees the gap and may refuse an abstention the evidence settles ------------------
-
-
-def test_the_judge_receives_the_named_gap_and_may_accept_the_abstention() -> None:
-    seen: list[dict[str, Any]] = []
-
-    def judge(payload: dict[str, Any]) -> dict[str, Any]:
-        seen.append(payload)
-        return {"status": "ENTAILS"}
-
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_undetermined()]), judge=judge)
-
-    assert result.verified is True
-    assert result.disposition == DECISION_DISPOSITIONS["DEFER_AS_UNKNOWN"]
-    [payload] = seen
-    [criterion] = payload["proposedVerdict"]["criteria"]
-    assert criterion["outcome"] == "NOT_DETERMINED"
-    assert criterion["gap"] == _gap()
-    assert payload["proposedVerdict"]["compliance"] == "INSUFFICIENT_EVIDENCE"
-
-
-@pytest.mark.parametrize(
-    ("issue_code", "reason"),
-    [
-        ("ABSTENTION_EVIDENCE_SETTLES_CRITERION", "The cited material already answers it."),
-        ("ABSTENTION_ASK_CUSTOMER_FIRST", "The intended workflow determines the criterion."),
-        ("ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED", "Check the registration of the cited runtime write fence."),
-    ],
-)
-def test_the_judge_can_refuse_an_abstention_that_is_not_honest(issue_code: str, reason: str) -> None:
-    def judge(_payload: dict[str, Any]) -> dict[str, Any]:
-        return {"status": "CONTRADICTS", "issueCode": issue_code, "reason": reason}
-
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_undetermined()]), judge=judge)
-
-    assert result.verified is False
-    assert issue_code in result.issues
-    assert reason in result.repair_hints
-    if issue_code == "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED":
-        assert result.recovery_options == ()
-        assert any("cite the verified source" in hint for hint in result.repair_hints)
-
-
-def test_the_judge_is_not_asked_while_the_abstention_is_still_malformed() -> None:
-    calls: list[dict[str, Any]] = []
-
-    def judge(payload: dict[str, Any]) -> dict[str, Any]:
-        calls.append(payload)
-        return {"status": "ENTAILS"}
-
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_criterion("C-1", "NOT_DETERMINED", gap=None)]), judge=judge)
-
-    assert result.verified is False
-    assert calls == []
 
 
 # --- the tool contract the model sees -------------------------------------------------------------------------
@@ -584,6 +527,7 @@ def test_both_root_prompts_teach_abstention_as_the_auditors_own_conclusion(promp
         "Research goals guide discovery",
         "If confirmed:", "If ruled out:",
         "same-audit evidence accepted for another rule",
+        "follow the release or build entrypoint", "installed or copied", "name the exact missing observation", "A license declaration does not establish permission", "submit in the next decision-only turn",
     )),
     ("vi", (
         "Root tự kiểm tra trước khi nộp", "bằng chứng trái chiều mạnh nhất đã trích dẫn",
@@ -591,6 +535,7 @@ def test_both_root_prompts_teach_abstention_as_the_auditors_own_conclusion(promp
         "Mục tiêu điều tra định hướng tìm kiếm",
         "Nếu được xác nhận:", "Nếu bị bác bỏ:",
         "bằng chứng đã được chấp nhận ở quy tắc khác trong cùng lượt đánh giá",
+        "lần từ điểm vào phát hành hoặc build", "được cài hoặc sao chép", "nêu chính xác quan sát còn thiếu", "Khai báo giấy phép chưa xác lập quyền", "nộp ở lượt chỉ ghi quyết định tiếp theo",
     )),
 ], ids=["en", "vi"])
 def test_root_reviews_its_own_criterion_verdict_in_investigation_and_recovery(language, clauses):
@@ -608,7 +553,7 @@ def test_root_reviews_its_own_criterion_verdict_in_investigation_and_recovery(la
             assert clause in projected
 
 
-@pytest.mark.parametrize("name", ["assessment-root.system", "assessment-root.continuation", "assessment-root.semantic-verifier"])
+@pytest.mark.parametrize("name", ["assessment-root.system", "assessment-root.continuation"])
 def test_the_approved_runtime_prompts_carry_the_abstention_contract(name: str) -> None:
     from runtime_instruction_bundle import runtime_instruction
 
@@ -620,18 +565,7 @@ def test_abstention_requires_resolving_a_material_pinned_source_lead() -> None:
     from runtime_instruction_bundle import runtime_instruction
 
     root = runtime_instruction("assessment-root.system")
-    judge = runtime_instruction("assessment-root.semantic-verifier")
     assert "one concrete, material source check" in root
-    assert "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED" in judge
-    assert "name the exact remaining check" in judge
-
-
-def test_the_semantic_judge_is_told_how_to_review_an_abstention() -> None:
-    from runtime_instruction_bundle import runtime_instruction
-
-    text = runtime_instruction("assessment-root.semantic-verifier")
-    for code in ("ABSTENTION_EVIDENCE_SETTLES_CRITERION", "ABSTENTION_ASK_CUSTOMER_FIRST"):
-        assert code in text
 
 
 @pytest.mark.parametrize(("outcomes", "expected"), [
@@ -720,14 +654,6 @@ def test_exposure_is_not_rated_high_from_code_capability_alone() -> None:
     assert "Code capability does not prove deployment" in description
 
 
-def test_the_semantic_judge_reads_connectives_and_missing_required_parts() -> None:
-    from runtime_instruction_bundle import runtime_instruction
-
-    text = runtime_instruction("assessment-root.semantic-verifier")
-    for needle in ("at least one of", "MET_REQUIRED_PART_MISSING", "stubbed or disabled"):
-        assert needle in text
-
-
 def test_span_receipt_cannot_establish_absence_but_can_support_abstention():
     # Reproduce the durable T38-24 shape: source spans and no search queries.
     coverage = _coverage()
@@ -806,32 +732,43 @@ def test_reference_projection_preserves_explicit_rule_level_citations():
     ]
 
 
-def test_external_marking_gap_rejection_routes_root_to_one_anchored_question():
-    # A byte-preserving source path cannot settle what an external provider does.
-    def judge(_payload):
-        return {
-            "status": "CONTRADICTS",
-            "issueCode": "ABSTENTION_ASK_CUSTOMER_FIRST",
-            "reason": "The operator can identify whether the deployed TTS provider or serving layer marks outputs.",
+@pytest.mark.parametrize("criterion_refs,expect_rejection", [
+    ([], True),
+    (["oci-other"], True),
+    (["oci-next"], False),
+])
+def test_oci_observation_requires_its_exact_criterion_reference(criterion_refs, expect_rejection):
+    digest = "sha256:" + "a" * 64
+    finding = _criterion("C-1", "NOT_DETERMINED", refs=["ev-cov", *criterion_refs], gap=_gap())
+    finding["rationale"] = f"OCI evidence from {digest} shows the target has no direct notice."
+    decision = _decision("INSUFFICIENT_EVIDENCE", [finding, _undetermined("C-2")])
+    # A rule-level reference or a different digest cannot support the first criterion.
+    decision["references"].append(_ref("oci-next"))
+    evidence = {"ev-cov": _coverage(), "ev-src": _source()}
+    for evidence_id, image_digest in (("oci-next", digest), ("oci-other", "sha256:" + "b" * 64)):
+        evidence[evidence_id] = {
+            "type": "OCI_ARTIFACT", "state": "ACCEPTED", "repositoryCommit": PIN,
+            "payload": {"imageDigest": image_digest},
         }
+    result = _verify(decision, evidence=evidence)
+    assert ("OCI_EVIDENCE_REFERENCE_REQUIRED:C-1" in result.issues) == expect_rejection
+    assert "OCI_EVIDENCE_REFERENCE_REQUIRED:C-2" not in result.issues
+    assert result.verified is not expect_rejection
 
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_undetermined()]), judge=judge)
-    assert not result.verified
-    assert any("open_human_request" in hint and "criterion_ids" in hint for hint in result.repair_hints)
-    assert not any(option.startswith("INSUFFICIENT_EVIDENCE:") for option in result.recovery_options)
 
-
-def test_review_refuting_operating_scope_requires_a_new_applicability_decision():
-    # A complete inventory can disprove the trigger while saying nothing about the safeguard.
-    result = _verify(
-        _decision("INSUFFICIENT_EVIDENCE", [_undetermined()]),
-        judge=lambda _: {
-            "status": "CONTRADICTS",
-            "issueCode": "APPLICABILITY_REFUTED_BY_SOURCE",
-            "reason": "All reachable delivery paths return only text.",
-        },
-    )
-
-    assert not result.verified
-    assert any("NOT_APPLICABLE" in hint and "REFUTED" in hint for hint in result.repair_hints)
-    assert not any(option.startswith("INSUFFICIENT_EVIDENCE:") for option in result.recovery_options)
+@pytest.mark.parametrize("paths,blocked", [
+    (["pnpm-lock.yaml", "web/package.json"], True),
+    (["pnpm-lock.yaml", "licenses/distribution-permissions.txt"], False),
+])
+def test_license_declarations_alone_cannot_support_met(paths, blocked):
+    criterion = "third-party-license-tracking"
+    finding = _criterion(criterion, "MET", refs=["ev-cov", "oci", *paths])
+    proposal = _decision("COMPLIANT", [finding])
+    evidence = {"ev-cov": _coverage(), "oci": {
+        "type": "OCI_ARTIFACT", "state": "ACCEPTED", "repositoryCommit": PIN,
+        "payload": {"imageDigest": "sha256:" + "a" * 64},
+    }}
+    for path in paths:
+        evidence[path] = _source() | {"payload": {"path": path, "excerpt": "Pinned source"}}
+    result = _verify(proposal, evidence=evidence)
+    assert (f"LICENSE_DECLARATIONS_ONLY:{criterion}" in result.issues) == blocked

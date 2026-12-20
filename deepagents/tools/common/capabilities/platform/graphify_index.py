@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from concurrent.futures import Future
 from contextlib import contextmanager
 from contextvars import ContextVar
 from threading import Lock
@@ -210,7 +211,8 @@ def cached_investigation_read(key, read, *, unavailable: str) -> str:
     - A dispatch owns its snapshot and backend partition. Identical operations share one read.
     - A transient failure is never cached; no result gains evidence authority.
     Execution flow:
-    1. Select a lock shard and reuse its matching result or perform and cache the read.
+    1. Join a matching in-flight read or register a new one.
+    2. Run new reads outside the cache lock and publish the result to matching callers.
     Failure cases:
     - Missing cache context uses the ordinary read path; reader failures propagate.
     Side effects:
@@ -219,17 +221,32 @@ def cached_investigation_read(key, read, *, unavailable: str) -> str:
     cache = _INVESTIGATION_CACHE.get()
     if cache is None:
         return read()
-    lock, results = cache[hash(key) % len(cache)]
-    # Hold only the shard lock so independent investigations can overlap.
+    lock, results, pending = cache
     with lock:
         if key in results:
             return results[key]
+        flight = pending.get(key)
+        leader = flight is None
+        if leader:
+            flight = pending[key] = Future()
+    # Only identical requests wait on one another. Never hold the cache lock during sandbox I/O.
+    if not leader:
+        return flight.result()
+    try:
         value = read()
+    except BaseException as error:
+        with lock:
+            pending.pop(key)
+            flight.set_exception(error)
+        raise
+    with lock:
         if value != unavailable:
-            if len(results) >= 16:
+            if len(results) >= 256:
                 results.pop(next(iter(results)))
             results[key] = value
-        return value
+        pending.pop(key)
+        flight.set_result(value)
+    return value
 
 
 def current_graphify_index() -> GraphifyIndexReceipt | None:
@@ -268,7 +285,7 @@ def activate_graphify_index(receipt: GraphifyIndexReceipt | None, backend: objec
 
     token = _ACTIVE_GRAPHIFY.set(receipt)
     # A new activation always starts a fresh cache, even if a different audit uses the same commit.
-    cache_token = _INVESTIGATION_CACHE.set(tuple((Lock(), {}) for _ in range(16)))
+    cache_token = _INVESTIGATION_CACHE.set((Lock(), {}, {}))
     try:
         with activate_repository_backend(backend, layout) as active:
             yield active

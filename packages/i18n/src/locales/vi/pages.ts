@@ -1241,6 +1241,7 @@ export const viPages = {
           "Không ghi nhận được mức sử dụng, nên lượt chạy đã dừng để tránh tính phí sai.",
         PLATFORM_INTEGRITY_ERROR:
           "Dữ liệu đã lưu không qua được kiểm tra toàn vẹn.",
+        EXECUTION_LEASE_LOST: "Lượt đánh giá đã mất kết nối với phiên đang chạy.",
         CHECKPOINT_NOT_AUTHORIZED: "Không tiếp tục được từ điểm lưu trước đó.",
         CAPACITY_UNAVAILABLE: "Hệ thống đang hết năng lực xử lý.",
         INTERNAL_ERROR: "Đã xảy ra lỗi nội bộ.",

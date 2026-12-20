@@ -532,8 +532,8 @@ def test_semantic_verifier_never_returns_auto_accept_when_reachability_fails() -
     assert res.recovery_options
 
 
-def test_unrelated_search_coverage_does_not_suppress_hitl_and_independent_judge_runs() -> None:
-    """P0-03 & P0-02: Unrelated SEARCH_COVERAGE must not suppress HITL; independent judge rejects contradiction."""
+def test_unrelated_search_coverage_does_not_suppress_hitl() -> None:
+    """Unrelated SEARCH_COVERAGE must not suppress HITL."""
     from assessment_root.fact_resolution import evaluate_hitl_necessity
 
     unrelated_cov = {
@@ -558,54 +558,6 @@ def test_unrelated_search_coverage_does_not_suppress_hitl_and_independent_judge_
         pinned_commit="abc",
     )
     assert res_hitl.allow_hitl is True
-
-    # The independent judge reviews the submitted rationale as a claim, not as evidence.
-    seen_payloads: list[dict] = []
-
-    def _fake_judge(payload: dict) -> dict:
-        seen_payloads.append(payload)
-        return {"status": "CONTRADICTS", "issueCode": "INDEPENDENT_JUDGE_REJECTED", "reason": "Source implements rate limiter."}
-
-    ver = verify_rule_decision_proposal(
-        {
-            "applicability": "APPLICABLE",
-            "compliance": "NON_COMPLIANT",
-            "rationale": "Missing rate limiter.",
-            "references": [
-                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-src"},
-                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
-            ],
-            "criteria": [
-                {
-                    "criterionId": "C-1",
-                    "outcome": "NOT_MET",
-                    "rationale": "Missing threshold.",
-                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-src"}],
-                }
-            ],
-        },
-        evidence_by_id={
-            "ev-src": {
-                "type": "REPOSITORY_SOURCE",
-                "state": "ACCEPTED",
-                "repositoryCommit": "abc",
-                "payload": {"path": "src/rate_limiter.py", "excerpt": "def allow_request(counter, max_requests=100): ..."},
-            },
-            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
-        },
-        fact_by_id={},
-        authoritative_criteria_by_id={"C-1": {"criterionId": "C-1", "statement": "Rate limiter must enforce threshold."}},
-        pinned_commit="abc",
-        semantic_judge=_fake_judge,
-    )
-    assert len(seen_payloads) == 1
-    proposed = seen_payloads[0]["proposedVerdict"]
-    assert proposed["rationale"] == "Missing rate limiter."
-    assert proposed["rationaleTruncated"] is False
-    assert proposed["criteria"][0]["rationale"] == "Missing threshold."
-    assert proposed["criteria"][0]["rationaleTruncated"] is False
-    assert ver.verified is False
-    assert "INDEPENDENT_JUDGE_REJECTED" in ver.issues
 
 
 def test_accepted_fact_consumption_metadata_heldout() -> None:
@@ -872,26 +824,18 @@ def _decision_citing(fact_id: str, legal_context_id: str) -> dict:
     }
 
 
-def test_mistyped_fact_and_provision_locator_get_actionable_hints_before_any_judge_call() -> None:
+def test_mistyped_fact_and_provision_locator_get_actionable_hints() -> None:
     """A copy slip in a UUID or a provision locator used as a legal context must be answered with the right IDs."""
     fact_id = "e9ffebb3-0dc0-4301-9c2f-73fa32191952"
     mistyped = "e9ffebb3-0dc-4301-9c2f-73fa32191952"
-    judge_calls: list[dict] = []
-
-    def _judge(payload: dict) -> dict:
-        judge_calls.append(payload)
-        return {"status": "ENTAILS"}
-
     result = verify_rule_decision_proposal(
         _decision_citing(mistyped, "doc-1::art-3::cl-1::pt-c"),
         evidence_by_id={},
         fact_by_id={fact_id: {"factId": fact_id, "evidenceIds": []}},
         authoritative_rule_context=_RULE_CONTEXT,
-        semantic_judge=_judge,
     )
 
     assert result.verified is False
-    assert judge_calls == []
     assert f"UNKNOWN_FACT_REFS:{mistyped}" in result.issues
     assert "UNKNOWN_LEGAL_CONTEXT:doc-1::art-3::cl-1::pt-c" in result.issues
     hints = " ".join(result.repair_hints)

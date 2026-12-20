@@ -3671,6 +3671,89 @@ def validate_pre_summarization_scope(
     return classified
 
 
+def research_gap_digest(
+    brief: str, *, pinned_criteria: Mapping[str, Mapping[str, Any]] | None = None,
+) -> str | None:
+    """Business purpose: Identify a delegated source check independently of expected verdict wording.
+    Business rules:
+    - The selected rule IDs, criterion and source branch define the investigation.
+    - Source branches remain case-sensitive because pinned repository paths can differ by case.
+    - When pinned criteria are loaded, the brief must name one of their IDs and a possible verdict impact.
+    Execution flow:
+    1. Parse the labeled brief, normalize its identity fields and hash them.
+    Failure cases:
+    - Incomplete or unlabeled briefs have no structured identity.
+    Side effects:
+    - Pure normalization; grants no research or evidence authority.
+    """
+    header, separator, body = " ".join(brief.split()).partition(": ")
+    if not separator or not header.startswith("Follow up "):
+        return None
+    fields = re.fullmatch(
+        r"criterion\s*=\s*(\S.*?);\s*branch\s*=\s*(\S.*?);\s*impact\s*=\s*(\S.*)", body,
+    )
+    if fields is None:
+        return None
+    # Rewording the expected verdict cannot reopen a completed source check.
+    rules = sorted(rule.strip() for rule in header.removeprefix("Follow up ").split(","))
+    criterion, branch, impact = (part.strip() for part in fields.groups())
+    known = [pinned_criteria[rule] for rule in rules if pinned_criteria and rule in pinned_criteria]
+    # Reject repository-wide requests and imagined criteria before invoking a researcher.
+    if branch in {".", "/", "*", "**"} or (known and (
+        any(criterion not in criteria for criteria in known)
+        or not re.search(r"\b(?:MET|NOT_MET|NOT_DETERMINED|APPLICABLE|NOT_APPLICABLE|COMPLIANT|NON_COMPLIANT)\b",
+                         impact, flags=re.IGNORECASE)
+    )):
+        return None
+    identity = [rules, criterion.casefold(), branch]
+    return hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode()).hexdigest()
+
+
+def root_research_checkpoint(messages: Sequence[Any], audit_id: str) -> tuple[bool, set[str]]:
+    """Business purpose: Recover Root triage and completed researcher questions for one audit.
+    Business rules:
+    - Only native successful tool receipts or runtime-authored preserved ledgers are eligible.
+    - Structured gap digests prevent repeated source checks; legacy brief digests confer no decision or evidence authority.
+    Execution flow:
+    1. Walk recent messages, retain scoped triage and at most 64 completed question digests.
+    Failure cases:
+    - Foreign or malformed receipts and summaries are ignored.
+    Side effects:
+    - Reads graph messages only; no repository or API writes.
+    """
+    traced = False
+    completed: set[str] = set()
+    for message in reversed(messages):
+        if isinstance(message, ToolMessage) and message.status == "success" and isinstance(message.artifact, Mapping):
+            artifact = message.artifact
+            traced |= artifact.get("lcsp_root_trace_audit_request_id") == audit_id
+            if message.name == "task" and artifact.get("lcsp_research_audit_request_id") == audit_id:
+                brief = artifact.get("lcsp_research_brief")
+                if isinstance(brief, str) and brief.strip() and len(completed) < 64:
+                    # Use structured identity when available, retaining old-format receipts.
+                    completed.add(research_gap_digest(brief) or hashlib.sha256(
+                        " ".join(brief.split()).casefold().encode()
+                    ).hexdigest())
+        elif isinstance(message, HumanMessage) and message.additional_kwargs.get("lc_source") == "summarization":
+            for line in (_extract_preserved_block_body(message.text) or "").splitlines():
+                if not line.startswith("- ROOT_RESEARCH_CHECKPOINT: "):
+                    continue
+                try:
+                    record = json.loads(line.partition(": ")[2])
+                except ValueError:
+                    continue
+                if not isinstance(record, dict) or record.get("auditRequestId") != audit_id:
+                    continue
+                traced |= record.get("traced") is True
+                digests = record.get("completed")
+                if isinstance(digests, list):
+                    completed.update(
+                        value for value in digests[:64 - len(completed)]
+                        if isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+                    )
+    return traced, completed
+
+
 def preserve_critical_context_in_summary(
     summary_text: str,
     messages_to_summarize: Sequence[Any],
@@ -3813,6 +3896,12 @@ def preserve_critical_context_in_summary(
                     report_paths[path] = None
                     if len(report_paths) >= 4:
                         break
+    if audit_id:
+        # Preserve only scope and digests, never source prose or researcher conclusions.
+        traced, completed = root_research_checkpoint(messages_to_summarize, audit_id)
+        if traced or completed:
+            research = {"auditRequestId": audit_id, "traced": traced, "completed": sorted(completed)}
+            ledger_lines.append(f"- ROOT_RESEARCH_CHECKPOINT: {_encode_ledger_json(research)}")
     if report_paths:
         ledger_lines.append(
             f"- RESEARCH_CANDIDATE_REPORT_PATHS: {_encode_ledger_json({'auditRequestId': audit_id, 'paths': list(report_paths)[:4]})}"

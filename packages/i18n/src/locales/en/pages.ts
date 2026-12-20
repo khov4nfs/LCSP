@@ -1238,6 +1238,7 @@ export const enPages = {
           "Usage could not be recorded, so the run stopped to avoid incorrect billing.",
         PLATFORM_INTEGRITY_ERROR:
           "Stored data did not pass an integrity check.",
+        EXECUTION_LEASE_LOST: "The assessment lost its connection to the running session.",
         CHECKPOINT_NOT_AUTHORIZED:
           "The run could not continue from its previous checkpoint.",
         CAPACITY_UNAVAILABLE: "The system is out of processing capacity.",

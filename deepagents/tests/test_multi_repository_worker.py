@@ -646,3 +646,25 @@ def expansion_args(record: str) -> dict[str, Any]:
         "reason_code": "SCANNER_COVERAGE_GAP",
         "reason": "The ranked priorities did not cover this directory.",
     }
+
+
+def test_hydration_timeout_never_publishes_the_failed_repository(downloads):
+    pins = sandbox.repository_pins_from_context(two_repository_context())
+    box = FakeSandbox()
+    execute = box.execute
+
+    def fail_api_extraction(command, *, timeout):
+        if "tar -xzf" in command and "-C /workspace/repositories/api" in command:
+            assert timeout > 0
+            return SimpleNamespace(exit_code=124, output="")
+        return execute(command, timeout=timeout)
+
+    box.execute = fail_api_extraction
+    from assessment_root.failure_reasons import classify_runtime_failure
+
+    with pytest.raises(RuntimeError, match="timed out") as failure:
+        sandbox.hydrate_repository_set(box, pins, assessment_id=ASSESSMENT)
+    assert classify_runtime_failure(failure.value) == "REPOSITORY_SANDBOX_UNAVAILABLE"
+    assert pins[0].marker_path in box.files
+    assert pins[1].marker_path not in box.files
+    assert sandbox.REPOSITORY_SET_META not in box.files

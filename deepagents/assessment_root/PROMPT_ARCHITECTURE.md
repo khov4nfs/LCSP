@@ -29,9 +29,9 @@ the canonical source-support gate. The API reapplies the pinned target-date
 legal-effect projection and requires EFFECTIVE status and recorded status
 provenance for relevant bound claims. Unverified effect inputs block readiness.
 Root verifies receipt pins and complete selected claim-node membership, requires
-verified spans for V3 or node-only historical claims, and passes the selected
-receipt to the independent semantic verifier. This is independent of legacy
-chunk citations; no extra model call or full-law prompt is needed. Historical
+verified spans for V3 or node-only historical claims, and uses the selected
+receipt during deterministic decision validation. Legacy chunk citations are
+validated separately. Historical
 V2 chunk-backed claims may lack a span, but a node-only claim without one cannot
 be accepted. For substantive V3 source nodes the server also verifies the
 complete raw text against the pinned contiguous retrieval-window hashes,
@@ -192,7 +192,6 @@ The baseline is the working bundle on `develop` at `5499d1e5a560d1bdc13fcae20684
 | Registered instruction | Characters before → after | UTF-8 bytes before → after |
 |---|---:|---:|
 | `assessment-root.system` | 66,874 → 56,490 | 66,910 → 56,526 |
-| `assessment-root.semantic-verifier` | 3,393 → 2,528 | 3,393 → 2,528 |
 | `framework.injected-policy` | 20,732 → 15,268 | 20,755 → 15,281 |
 | `claim-author.system` | 722 → 808 | 722 → 808 |
 
@@ -203,7 +202,6 @@ Baseline digest `2dc84caa01d18e9ce9df57c4b8ad42bfb08aed7b207a34a70bbe6404b4b16c6
 | [OpenAI Harness Engineering](https://openai.com/index/harness-engineering/) | Keep the entry point focused and load specific evidence as needed in `assessment-root.system`. | Runtime bundle tests check grouping, pinned Rule-first retrieval and eligible product questions. |
 | [Anthropic multi-agent research](https://www.anthropic.com/research/multi-agent-research-system) | Send one bounded factual brief per independent research area and check the cited spans at Root via `assessment-root.system` and `repository-researcher.system`. | Native task tests exercise quotas and conflicting or unsupported candidate reports with scripted models. |
 | [Anthropic context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) | Keep exact references through the existing compaction and resume paths. Use `framework.injected-policy` to skip planning overhead on straightforward rules. | P19 regressions preserve current pins, references and authority across compaction and restart. |
-| [Anthropic effective agents](https://www.anthropic.com/research/building-effective-agents) | Use the direct decision path when evidence settles it. Governed evaluations can use `assessment-root.semantic-verifier` with cited evidence and verified document coordinates. | Tool tests capture the judge payload, with negative cases for stale snapshot, changed locator, original hash, excerpt hash and extractor. |
 
 The [third-party prompt catalog revision](https://github.com/jujumilk3/leaked-system-prompts/tree/2bffdfe275e5dc4725b23e20c330e036ef438802) is an unofficial collection. A follow-up source review read two full samples at that exact revision; their provenance is not independent vendor attestation. The transferable patterns and their LCSP implementation boundaries are:
 

@@ -124,3 +124,16 @@ def test_trace_batch_keeps_valid_coordinates_when_another_is_rejected(prepared):
     assert traces == [None, {"status": "NO_MATCH", "truncated": False, "callers": [], "callees": []}]
     assert len(commands) == 1
     assert "../secret.py" not in commands[0]
+
+
+def test_graph_timeout_falls_back_for_search_and_trace(prepared):
+    limits = []
+
+    def execute(command, *, timeout):
+        limits.append(timeout)
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    backend = SimpleNamespace(execute=execute)
+    assert graphify_retrieval.query_graphify(backend, prepared, "symbol").status == "UNAVAILABLE"
+    assert graphify_retrieval.trace_graphify(backend, prepared, "a.py", "run") is None
+    assert all(limit > 0 for limit in limits)

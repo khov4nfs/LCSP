@@ -822,7 +822,7 @@ it.each([false, true])(
       },
     ]);
     const body = {
-      ...submission(forceFresh ? ["Rule-3"] : ["Rule-3", "Rule-9"]),
+      ...submission(["Rule-3", "Rule-9"]),
       expectedAuditRevision: 1,
       ...(forceFresh ? { forceFresh: true as const } : {}),
     };
@@ -848,7 +848,7 @@ it.each([false, true])(
       ]),
     ).toEqual(
       forceFresh
-        ? [["Rule-3", null]]
+        ? [["Rule-3", null], ["Rule-9", null]]
         : [
             ["Rule-3", DECISION],
             ["Rule-9", null],
@@ -858,7 +858,7 @@ it.each([false, true])(
       expect(f.tx.assessmentDecisionCoverage.updateMany).toHaveBeenCalledWith({
         where: {
           assessmentId: ASSESSMENT,
-          assessmentRuleId: "Rule-3",
+          assessmentRuleId: { in: ["Rule-3", "Rule-9"] },
           resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
         },
         data: { resolutionState: DECISION_RESOLUTION_STATES.INVALIDATED },
@@ -868,10 +868,8 @@ it.each([false, true])(
   },
 );
 
-it.each([
-  submission(["Rule-3", "Rule-9"]),
-  { ...submission([]), scopeMode: RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET },
-])("rejects fresh intent outside a single selected rule", async (body) => {
+it("rejects fresh intent for the full rule set", async () => {
+  const body = { ...submission([]), scopeMode: RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET };
   const f = submitFixture();
   await expect(
     f.service.submit(ASSESSMENT, OWNER, randomUUID(), {

@@ -980,3 +980,20 @@ describe("applicability basis (structure only, whatever the legal source calls i
     });
   });
 });
+
+it.each([true, false])("validates an OCI citation against the pinned snapshot (match=%s)", (matches) => {
+  const base = context();
+  const evidence = new Map(base.evidence);
+  evidence.set(ids.evidence, {
+    state: "ACCEPTED",
+    repositoryCommit: COMMIT,
+    type: ASSESSMENT_EVIDENCE_TYPES.OCI_ARTIFACT,
+    payload: {
+      snapshotId: matches ? ids.snapshot : ids.evidence,
+      imageDigest: "sha256:" + "b".repeat(64),
+    },
+  });
+  expect(codes(applicable(), { ...base, evidence })).toEqual(
+    matches ? [] : [FAIL.EVIDENCE_PIN_MISMATCH],
+  );
+});

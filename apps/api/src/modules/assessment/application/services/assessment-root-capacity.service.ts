@@ -427,6 +427,9 @@ export class AssessmentRootCapacityService {
                 WHERE human."assessmentId" = a."id" AND human."threadId" = r."threadId"
                   AND human."requestId"::text = a."blockerReference"->>'humanResolutionRequestId'
                   AND human."status"::text = ${HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN})))))
+        -- A turn being stopped cannot claim fresh capacity or block other owners.
+        -- Existing physical reservations are still counted until released.
+        AND t."state"::text IS DISTINCT FROM ${Controls.stopRequested}
         AND NOT COALESCE(
           r."executionState"::text IN (${Executions.FAILED}, ${Executions.SUCCEEDED})
           AND t."assessmentId" = a."id" AND t."threadId" = r."threadId"::text

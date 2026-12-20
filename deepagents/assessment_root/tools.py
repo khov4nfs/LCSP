@@ -23,6 +23,7 @@ from langchain_core.tools import StructuredTool
 from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator, model_validator
 
+from assessment_root.criterion_evidence import criterion_evidence_packet
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
 from assessment_root.fact_resolution import (
     CATALOG_EVIDENCE_GUIDANCE_PREFIX,
@@ -2679,8 +2680,20 @@ def _rule_detail_response(
             if goals:
                 reply["researchBrief"] = {
                     "investigationGoals": goals,
-                    "use": "Delegate source research now. Read exact legal details for the decision when material.",
+                    "use": (
+                        "Read /decisionContext and reuse its evidence. Delegate only a named material source gap."
+                        if payload.get("criterionEvidence") else
+                        "Inspect one bounded source batch and delegate only a named material source gap."
+                    ),
                 }
+        if packet := payload.get("criterionEvidence"):
+            if not pointer and offset == 0:
+                preview = {**reply, "criterionEvidence": packet, "detail": None}
+                # Small batches get the evidence immediately; larger groups keep the exact pointer.
+                if len(json.dumps(preview, ensure_ascii=False).encode("utf-8")) <= reply_max_bytes - 450:
+                    reply["criterionEvidence"] = packet
+                else:
+                    reply["criterionEvidencePointer"] = "/criterionEvidence"
         # The virtual view shares the original payload token and the same
         # scope checks, limits and lossless fallback as ordinary detail reads.
         if pointer == "/decisionContext" or pointer.startswith("/decisionContext/"):
@@ -2711,16 +2724,15 @@ def _rule_detail_response(
         raise RuntimeError("rule detail reply exceeded its measured byte bound")
     return reply
 def build_root_tools(
-    run: RootRun, *, semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    run: RootRun, *,
     require_authoritative_context: bool = False,
-    semantic_review_gaps_only: bool = False,
 ) -> list[StructuredTool]:
     """Business purpose: Expose the governed investigation and reporting operations of one customer Assessment Root.
 
     Business rules:
     - All tools share this Root run and its authoritative case pins; the model owns semantic conclusions.
     - Schema validation and API failure feedback must not fabricate accepted evidence or positive verdicts.
-    - Metered assessments require authoritative context and target semantic review at unresolved criteria.
+    - Metered assessments require authoritative context.
     Execution flow:
     1. Bind context, legal-source, repository-evidence, decision, human-resolution and report functions to this run.
     2. Wrap the named functions with concise model instructions, typed schemas and API problem feedback.
@@ -2731,8 +2743,8 @@ def build_root_tools(
     - Constructs tool objects; invocation performs the documented API writes or native interrupts.
     """
     client = run.client
-    # Strict evidence provenance is a runtime requirement, independent of optional model review.
-    strict_decision_context = require_authoritative_context or semantic_judge is not None
+    # Preserve strict evidence provenance for metered assessments.
+    strict_decision_context = require_authoritative_context
 
     def list_assessment_skills() -> dict[str, Any]:
         """Business purpose:
@@ -2809,6 +2821,15 @@ def build_root_tools(
         for row in coverage:
             state = row["resolutionState"]
             resolution_counts[state] = resolution_counts.get(state, 0) + 1
+        # Surface verified image observations before Root spends turns tracing packaging from source.
+        oci_artifacts = [
+            {"evidenceId": evidence["evidenceId"], "type": evidence["type"], **evidence["payload"]}
+            for evidence in context["evidence"]
+            if evidence.get("type") == "OCI_ARTIFACT" and evidence.get("state") == "ACCEPTED"
+            and evidence.get("repositoryCommit") == context["repositoryCommit"]
+            and evidence["payload"].get("snapshotId") == context["repositorySnapshotId"]
+            and not run.multi and run.source_path_prefix is None
+        ]
         return {
             "ok": True,
             "caseRevision": context["caseRevision"],
@@ -2819,6 +2840,8 @@ def build_root_tools(
             "repositoryView": _repository_view(run),
             "decisionScopeId": context["decisionScopeId"],
             "auditRequest": context.get("auditRequest"),
+            **({"ociArtifacts": oci_artifacts[:4], "ociArtifactCount": len(oci_artifacts)}
+               if oci_artifacts else {}),
             "coverageSummary": {
                 "totalRuleCount": len(coverage),
                 "resolutionCounts": resolution_counts,
@@ -3048,6 +3071,7 @@ def build_root_tools(
     def _read_assessment_rule(
         assessment_rule_id: str, *, refreshed_rule_set: dict[str, Any] | None = None,
         refresh_context: bool = True,
+        case_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Business purpose: Load one pinned rule together with the legal requirements and source-defined context needed to assess it.
 
@@ -3068,7 +3092,8 @@ def build_root_tools(
         - Reads leased context and the Rule Set API; updates only execution-local scope, revision and applicability caches.
         """
         if refresh_context:
-            run.adopt_context(client.context())
+            case_context = client.context()
+            run.adopt_context(case_context)
         if run.audit_request is not None and assessment_rule_id not in run.audit_request["selectedRuleIds"]:
             return {"ok": False, "code": "RULE_NOT_IN_AUDIT_REQUEST"}
         rule_set = refreshed_rule_set if refreshed_rule_set is not None else client.rule_set()
@@ -3106,9 +3131,19 @@ def build_root_tools(
             for c in rule.get("criteria", [])
             if isinstance(c, dict) and c.get("criterionId")
         }
+        # Rank only accepted candidates from the same leased case and repository view.
+        packet = {}
+        if case_context is not None and run.audit_request and not run.multi and run.source_path_prefix is None:
+            packet = criterion_evidence_packet(rule, [
+                row for row in case_context.get("evidence", [])
+                if row.get("repositoryCommit") == run.pins["repositoryCommit"]
+                and (row["type"] != "OCI_ARTIFACT"
+                     or row["payload"].get("snapshotId") == run.pins["repositorySnapshotId"])
+            ])
         return {
             "ok": True,
             "assessmentRule": rule,
+            **({"criterionEvidence": packet} if packet else {}),
             "legalRequirements": requirements,
             "contextRelations": relations,
             # What the legal source says decides whether this duty reaches a system. Address each element by
@@ -3144,17 +3179,23 @@ def build_root_tools(
         - Read-only API access and in-memory applicability caches; no domain or filesystem writes.
         """
         if assessment_rule_ids is not None:
-            run.adopt_context(client.context())
+            case_context = client.context()
+            run.adopt_context(case_context)
             selected = set(run.audit_request["selectedRuleIds"]) if run.audit_request is not None else None
             # Fetch the full server packet once only if any requested rule is authorized by the current lease scope.
             rule_set = client.rule_set() if selected is None or selected.intersection(assessment_rule_ids) else None
             row_budget = (_RULE_INLINE_MAX_BYTES - _RULE_BATCH_ENVELOPE_BYTES) // len(assessment_rule_ids)
             rows = []
             for rule_id in assessment_rule_ids:
-                payload = _read_assessment_rule(rule_id, refreshed_rule_set=rule_set, refresh_context=False)
+                payload = _read_assessment_rule(
+                    rule_id, refreshed_rule_set=rule_set, refresh_context=False, case_context=case_context,
+                )
+                # Give evidence-backed rules the same inline room as a single read so Root
+                # can submit them independently. The schema still bounds the batch to four rules.
+                inline_budget = _RULE_INLINE_MAX_BYTES if payload.get("criterionEvidence") else row_budget
                 if not payload["ok"]:
                     rows.append({"assessmentRuleId": rule_id, **payload})
-                elif len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) > row_budget:
+                elif len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) > inline_budget:
                     rows.append(_rule_detail_response(
                         run, payload, reply_max_bytes=min(row_budget, _RULE_DETAIL_MAX_BYTES), include_research_brief=True,
                     ))
@@ -3164,6 +3205,7 @@ def build_root_tools(
         if assessment_rule_id is None:
             return {"ok": False, "code": "INVALID_TOOL_ARGUMENTS"}
         payload = _read_assessment_rule(assessment_rule_id)
+        # Receipts alone should not force a second read of a rule that fits inline.
         if not payload["ok"] or len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) <= _RULE_INLINE_MAX_BYTES:
             return payload
         return _rule_detail_response(run, payload)
@@ -3232,6 +3274,9 @@ def build_root_tools(
         """Mark that you are now investigating this AssessmentRule."""
         return {"ok": True, **client.start_investigation(assessment_rule_id)}
 
+    # One leased Root shares accepted exact spans across rule submissions.
+    accepted_source_spans: dict[tuple[int, str | None, str, str, int, int], dict[str, Any]] = {}
+
     def cite_repository_source(path: str, start_line: int, end_line: int) -> dict[str, Any]:
         """Business purpose: Accept an exact source excerpt from the assessment's selected repository view.
 
@@ -3241,7 +3286,7 @@ def build_root_tools(
 
         Execution flow:
         1. Bind context, reject paths outside the selection and verify scoped runtime metadata.
-        2. Read the source range, compute its digest and submit the pinned evidence to the API.
+        2. Reuse a server-accepted exact span from this execution, or read and submit its digest.
         3. Return the cited lines when they fit the reply bound, so they can be checked without another read.
 
         Failure cases:
@@ -3269,7 +3314,7 @@ def build_root_tools(
             if normalized.lower().endswith((".pdf", ".docx")):
                 return {"ok": False, "code": "DOCUMENT_LOCATOR_REQUIRED", "path": normalized,
                         "hint": "Derived Markdown is candidate context, not original source lines. Use cite_repository_document with a typed original PDF page or DOCX paragraph/table cell."}
-            downloaded = run.backend.download_files([f"/{repository_key}/{normalized}"])
+            backend_path = f"/{repository_key}/{normalized}"
         else:
             normalized = _source_evidence_path(run, path)
             if normalized is None:
@@ -3282,7 +3327,12 @@ def build_root_tools(
             if normalized.lower().endswith((".pdf", ".docx")):
                 return {"ok": False, "code": "DOCUMENT_LOCATOR_REQUIRED", "path": normalized,
                         "hint": "Derived Markdown is candidate context, not original source lines. Use cite_repository_document with a typed original PDF page or DOCX paragraph/table cell."}
-            downloaded = run.backend.download_files([f"/{normalized}"])
+            backend_path = f"/{normalized}"
+        span = (run.case_revision, repository_key, repository_commit, normalized, start_line, end_line)
+        if span in accepted_source_spans:
+            # Decision and coverage writes still validate this evidence ID against current server authority.
+            return accepted_source_spans[span]
+        downloaded = run.backend.download_files([backend_path])
         item = downloaded[0] if downloaded else None
         content = getattr(item, "content", None)
         if content is None or getattr(item, "error", None):
@@ -3307,11 +3357,14 @@ def build_root_tools(
                 "excerptSha256": "sha256:" + hashlib.sha256(excerpt).hexdigest(),
             }
         )
-        return {"ok": True, **({"repositoryKey": repository_key} if repository_key else {}),
+        citation = {"ok": True, **({"repositoryKey": repository_key} if repository_key else {}),
                 "path": normalized, "startLine": start_line, "endLine": end_line,
                 # Showing what was cited saves the Root a second read of the same lines.
                 **({"excerpt": excerpt.decode("utf-8")} if len(excerpt) <= _CITED_EXCERPT_MAX_BYTES else {}),
                 **result}
+        if result.get("state") == "ACCEPTED" and result.get("evidenceId"):
+            accepted_source_spans[span] = citation
+        return citation
 
 
     def cite_repository_document(path: str, locator: DocumentLocator) -> dict[str, Any]:
@@ -3972,11 +4025,6 @@ def build_root_tools(
                     "code": "DUPLICATE_REJECTED_DECISION_PROPOSAL",
                     "repairHints": ["Apply the coverage fix below before resubmitting this proposal.", *cached["repairHints"]],
                 }
-            # Require exhaustion for every unresolved criterion in either review mode, including mixed outcomes.
-            has_undetermined_criterion = any(row["outcome"] == "NOT_DETERMINED" for row in decision["criteria"])
-            decision_judge = semantic_judge if (
-                not semantic_review_gaps_only or has_undetermined_criterion
-            ) else None
             verification = verify_rule_decision_proposal(
                 decision,
                 evidence_by_id=ev_map,
@@ -3990,9 +4038,6 @@ def build_root_tools(
                     criterion.criterion_id: criterion.observed_violation_evidence_id
                     for criterion in args.criteria if criterion.observed_violation_evidence_id is not None
                 },
-                semantic_judge=decision_judge,
-                # Production deferrals require an explicit exhaustion verdict, in addition to entailment.
-                require_gap_disposition=has_undetermined_criterion and decision_judge is not None,
             )
             if not verification.verified:
                 convergence = _convergence_guidance(
@@ -4007,13 +4052,7 @@ def build_root_tools(
                     "recoveryOptions": list(verification.recovery_options),
                     # Source and coverage rejections carry the next required action, not an invitation to guess a verdict.
                     "recoveryGuidance": (
-                        "Resolve applicability from the pinned predicate and cited source before evaluating safeguards."
-                        if "APPLICABILITY_REFUTED_BY_SOURCE" in verification.issues
-                        else "Resolve the cited gap with one anchored human fact request before resubmitting this deferral."
-                        if "ABSTENTION_ASK_CUSTOMER_FIRST" in verification.issues
-                        else "Verify the named source lead and update the affected criterion before resubmitting."
-                        if "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED" in verification.issues
-                        else "Attach relevant recorded coverage to each named criterion. Reuse a complete matching receipt if available."
+                        "Attach relevant recorded coverage to each named criterion. Reuse a complete matching receipt if available."
                         if any(issue.startswith("ABSTENTION_COVERAGE_REQUIRED:") for issue in verification.issues)
                         else "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
                         "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_EVIDENCE) before considering HITL; "
@@ -4022,11 +4061,8 @@ def build_root_tools(
                     ),
                     **({"convergenceGuidance": convergence} if convergence else {}),
                 }
-                if decision_judge is None or any(
-                    issue == "COUNTEREVIDENCE_NOT_CHECKED" or issue.startswith("ABSTENTION_COVERAGE_REQUIRED:")
-                    for issue in verification.issues
-                ):
-                    run.deterministic_decision_rejections[proposal_sig] = failure
+                # The same pinned proposal can reuse this deterministic rejection.
+                run.deterministic_decision_rejections[proposal_sig] = failure
                 return failure
         digest = hashlib.sha256(
             json.dumps(decision, sort_keys=True, separators=(",", ":")).encode()
@@ -4036,7 +4072,15 @@ def build_root_tools(
             "idempotencyKey": f"decision:{run.thread_id}:{digest}",
             "decision": decision,
         }
-        result = client.post_decision(request)
+        try:
+            result = client.post_decision(request)
+        except AssessmentApiError as error:
+            # A rejected revision leaves the existing verdict in force. Return
+            # actionable feedback so Root can continue the other selected rules.
+            if error.status == 409 and error.meta.get("reason") == "NEW_DECISION_EVIDENCE_REQUIRED":
+                return {"ok": False, "code": "NEW_DECISION_EVIDENCE_REQUIRED",
+                        "hint": "Keep the accepted verdict and continue other rules unless new accepted evidence changes a finding."}
+            raise
         run.decision_revisions[args.assessment_rule_id] = int(result["decisionRevision"])
         run.rejected_decision_outcomes.pop(args.assessment_rule_id, None)
         return {"ok": True, **result}

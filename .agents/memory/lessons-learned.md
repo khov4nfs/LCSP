@@ -1,5 +1,30 @@
 # Lessons Learned — Working Index
 
+### [2026-12-20] [ASSESSMENT/ROOT-DECISION-LOOPS] Deduplicate the source question
+- **Context / Symptom**: A DIFY-01 local run repeatedly gathered licensing evidence without persisting a verdict. The model reviewer demanded a repository-wide inventory after a deferral proposal.
+- **Root Cause**: Metered Root always wired a second model for unresolved criteria. Native researcher replay compared all brief wording, so a revised impact sentence could reopen the same source check.
+- **Resolution & Invariant**: Use deterministic evidence and decision validation on ordinary Root runs, keep optional model review in explicit evaluation, and deduplicate by selected rules, criterion and source branch. Preserve the scoped identity through compaction and allow newly identified branches. Keep existing operator and billing controls. Local tests establish wiring and guard behavior only.
+
+### [2026-12-20] [ASSESSMENT/LEASE-FAILURE-DIAGNOSTICS] Inspect native checkpoint errors
+- **Context / Symptom**: The first local T40 three-rule audit settled as INTERNAL_ERROR with no verdicts.
+- **Root Cause**: Its native checkpoint retained ASSESSMENT_EXECUTION_LEASE_INVALID (403), which had no dedicated runtime classification. The reason for the missed renewal could not be recovered.
+- **Resolution & Invariant**: Classify lease loss separately and log bounded heartbeat failures without relaxing lease authorization. The same-pin local retest under a sleep inhibitor renewed its lease past the initial TTL and reached a durable customer wait. This does not prove verdict quality or a latency improvement.
+
+### [2026-12-20] [ASSESSMENT/RESEARCH-BRIEF-DELIMITERS] Preserve valid scoped briefs
+- **Context / Symptom**: The three-rule T40 local server pilot spent model turns repairing researcher briefs before dispatch.
+- **Root Cause**: The Root gate treated every semicolon as a separator and required literal spacing, even inside a concrete source-branch description.
+- **Resolution & Invariant**: Parse the named criterion, branch and impact boundaries while preserving selected-rule scope and duplicate prevention. Test punctuation locally. The pilot used the prior parser and produced no accepted verdict, so post-fix live speed is unmeasured.
+
+### [2026-12-19] [ASSESSMENT/ROOT-TRIAGE] Delegate scoped evidence gaps
+- **Context / Symptom**: The old Root policy hid graph search and caller-trace tools and waited for a researcher on every repository audit.
+- **Root Cause**: Routing treated each audit as requiring delegation even when a bounded shared trace could identify the implementation or a specific unresolved branch.
+- **Resolution & Invariant**: Use bounded Root triage to route independent material gaps to read-only researchers. Retain audit-scoped trace receipts and completed question digests through compaction. Root verifies exact source and owns accepted decisions. Compare routing arms only against the same repository and Rule Set pins.
+
+### [2026-12-19] [ASSESSMENT/PARTIAL-DECISION-RECOVERY] Save ready rules independently of gateway recovery
+- **Context / Symptom**: T40-03 Dify recorded 942 model attempts and one accepted decision. Its two terminal gateway errors were HTTP 520 and 502, with both paid-attempt outcomes unknown.
+- **Root Cause**: The Root instructions contained an all-rule submission barrier despite independent decision writes. The explicit gateway interruption classifier omitted 502 and 520. The billing ledger separately vetoed automatic retries for the two unknown outcomes.
+- **Resolution & Invariant**: Reuse accepted exact spans within the leased Root, submit ready rules independently, and resume only pending work from the authorized checkpoint. Automatic recovery requires confirmed no usage and a released slot. The administrator override retains explicit duplicate-charge acknowledgement for unknown outcomes. Local regression tests verify recovery after a saved rule without another decision write.
+
 ### [2026-12-13] [ASSESSMENT/RESEARCH-RECONCILIATION] Bound rediscovery across compaction
 - **Context / Symptom**: Six completed direct researchers did not move the selected two-rule audit to an accepted verdict.
 - **Root Cause**: Concurrency quota releases after each child, exact-repeat detection misses rephrased briefs, and researcher report pointers had no deterministic retention.

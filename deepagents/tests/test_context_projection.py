@@ -71,3 +71,13 @@ def test_skill_catalog_reuses_only_the_exact_visible_metadata():
     assert project_root_messages([first, changed])[1] is changed
     malformed = second.model_copy(update={"content": json.dumps({**body, "skills": {"unchanged": True}})})
     assert project_root_messages([malformed, second]) == [malformed, second]
+
+
+def test_exact_repeated_rule_reads_use_the_visible_full_result():
+    body = {"ok": True, "assessmentRule": {"assessmentRuleId": "rule-1", "concept": "criterion " * 100}}
+    first = ToolMessage(name="get_assessment_rule", tool_call_id="first", content=json.dumps(body))
+    repeat = first.model_copy(update={"tool_call_id": "repeat"})
+    changed = repeat.model_copy(update={"content": json.dumps({**body, "criterionEvidence": {"evidence": {"new": {}}}})})
+    assert json.loads(project_root_messages([first, repeat])[1].content)["shownInToolCallId"] == "first"
+    assert project_root_messages([repeat])[0] is repeat
+    assert project_root_messages([first, changed])[1] is changed

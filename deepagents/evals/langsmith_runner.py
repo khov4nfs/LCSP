@@ -1430,6 +1430,7 @@ def _execute_trial_zero_copy(
     case: Any,
     mode: Literal["LIVE", "SCRIPTED"],
     delegation_enabled: bool,
+    root_trace_first: bool | None = None,
     live_model: Any | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str, str, bool, int, int, str | None, str | None]:
     """Business purpose: Execute all lifecycle stages of one benchmark case using a zero-copy ``CompositeBackend``.
@@ -1437,7 +1438,7 @@ def _execute_trial_zero_copy(
     Business rules:
     - Mounts ``repo_pin.portable_fixture_dir`` read-only via ``FilesystemBackend`` and isolates mutable
       ``/.lcsp/`` scratch writes into an empty ``TemporaryDirectory`` (eliminating 13,000+ file Windows copies).
-    - Runs locally with ``governance=()`` and ``InMemorySaver`` while driving multi-stage HITL resumes via
+    - Keeps the selected Root triage policy across stages. Runs locally with ``governance=()`` and ``InMemorySaver`` while driving multi-stage HITL resumes via
       ``_match_hitl_answer``.
 
     Execution flow:
@@ -1561,6 +1562,7 @@ def _execute_trial_zero_copy(
                         governance=(),
                         extra_callbacks=[telemetry, timing],
                         delegation_enabled=delegation_enabled,
+                        root_trace_first=root_trace_first,
                     )
                 except Exception as exc:  # noqa: BLE001
                     err_code = type(exc).__name__
@@ -1626,6 +1628,7 @@ def build_target_fn(
     mode: Literal["LIVE", "SCRIPTED"],
     model_role: str = "assessment-root",
     delegation_enabled: bool = True,
+    root_trace_first: bool | None = None,
     require_official_vn: bool = True,
     metadata_by_case_id: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> Callable[[dict[str, Any]], dict[str, Any]]:
@@ -1635,6 +1638,7 @@ def build_target_fn(
     - Isolates execution with a zero-copy ``CompositeBackend`` (read-only repo + tempdir scratch) and neutral gold-free ``BenchmarkCase``.
     - Uses ``resolve_agent_model(model_role)`` in ``LIVE`` mode so model overrides via
       ``LCSP_MODEL_ROUTES_FILE`` apply automatically without code edits.
+    - Local callers can select the Root triage policy without changing source, legal or model inputs.
     - Returns rich execution observations for downstream Code and LLM-as-Judge evaluators.
 
     Execution flow:
@@ -1712,6 +1716,7 @@ def build_target_fn(
                 case=case,
                 mode=mode,
                 delegation_enabled=delegation_enabled,
+                root_trace_first=root_trace_first,
                 live_model=_get_live_model() if mode == "LIVE" else None,
             )
         except Exception as exc:  # noqa: BLE001

@@ -180,3 +180,39 @@ async def test_concurrent_researchers_share_one_pinned_query():
         release.set()
         assert (await first) == (await second)
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("tool_name, field, items", [
+    ("search_code_graph_batch", "queries", [{"name_pattern": value} for value in [f"candidate-{number:02d}" for number in range(12)]]),
+    ("trace_call_paths_batch", "targets", [{"function_name": f"{value}.py:run"} for value in [f"candidate-{number:02d}" for number in range(12)]]),
+    ("read_source_ranges_batch", "ranges", [{"path": f"{value}.py", "start_line": 1, "end_line": 1}
+                                          for value in [f"candidate-{number:02d}" for number in range(12)]]),
+])
+def test_batch_starts_independent_reads_before_waiting_for_any(tool_name, field, items, monkeypatch):
+    from threading import Barrier
+
+    active = receipt("parallel")
+    overlap = Barrier(2)
+
+    def synchronize():
+        assert index.current_graphify_index() == active
+        overlap.wait(timeout=2)
+
+    def query(_backend, _receipt, question):
+        synchronize()
+        return SimpleNamespace(status="CANDIDATES", text=question, truncated=False)
+
+    def trace(_backend, _receipt, path, *_args, **_kwargs):
+        synchronize()
+        return {"status": "CANDIDATES", "callers": [path], "callees": [], "truncated": False}
+
+    def read(path, **_kwargs):
+        synchronize()
+        return SimpleNamespace(error=None, file_data={"content": path})
+
+    monkeypatch.setattr(graph, "query_graphify", query)
+    monkeypatch.setattr(graph, "trace_graphify", trace)
+    with index.activate_graphify_index(active, SimpleNamespace(read=read), sandbox.SINGLE_REPOSITORY_LAYOUT):
+        output = getattr(graph, tool_name).invoke({field: items})
+    positions = [output.index(f"candidate-{number:02d}") for number in range(12)]
+    assert positions == sorted(positions)

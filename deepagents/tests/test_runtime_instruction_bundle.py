@@ -72,7 +72,10 @@ def test_root_starts_with_product_context_before_rule_specific_external_question
     assert "Start from the pinned Assessment Rule" in transaction
     assert "only when a precise, decision-relevant gap remains" in transaction
     assert "Investigate independent selected rules concurrently" in transaction
-    assert "Submit ready rules in one model turn" in transaction
+    # Each ready rule can reach the governed write while another remains under investigation.
+    assert "submit it as soon as it is ready" in transaction
+    assert "Batch submissions only for rules already ready together" in system
+    assert "reuse its accepted evidence ID for every supported finding" in system
     # The direct path still needs the accepted coverage required by the decision gate.
     assert "Record and cite a complete `SEARCH_COVERAGE`" in transaction
     assert "including positive findings" in transaction
