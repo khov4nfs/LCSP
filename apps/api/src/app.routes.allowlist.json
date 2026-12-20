@@ -66,6 +66,7 @@
   "GET /assessments/:assessmentId/agent-logs/download",
   "GET /assessments/:assessmentId/artifacts/:artifactId/download",
   "GET /assessments/:assessmentId/artifacts/:artifactId/report.pdf",
+  "GET /assessments/:assessmentId/comparison-decisions/:decisionId",
   "GET /assessments/:assessmentId/evidence/:evidenceId/source",
   "GET /assessments/:assessmentId/comparison/:targetId",
   "GET /assessments/:assessmentId/comparison/:targetId/export",
