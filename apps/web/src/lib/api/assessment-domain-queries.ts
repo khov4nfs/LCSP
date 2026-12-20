@@ -3,6 +3,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
 import {
@@ -17,6 +18,7 @@ import {
   answerAssessmentHumanRequestSchema,
   answerAssessmentHumanRequestResultSchema,
   type AnswerAssessmentHumanRequest,
+  type AnswerAssessmentHumanRequestResult,
   type AssessmentHumanRequestsResult,
   type AssessmentProvenanceArtifact,
   assessmentSourceExcerptSchema,
@@ -24,8 +26,13 @@ import {
   type AssessmentSourceExcerptQuery,
 } from "@lcsp/contracts/assessment-domain";
 import { assessmentFinalReportArtifactVersionedSchema } from "@lcsp/contracts/assessment-report";
-import type { AssessmentEvent } from "@lcsp/contracts/assessment";
+import {
+  HUMAN_RESOLUTION_REQUEST_STATUSES,
+  type AssessmentEvent,
+} from "@lcsp/contracts/assessment";
+import { broadcastNotificationSync } from "@/features/notifications/utils/notification-tab-sync";
 import { apiValidated } from "./api-request";
+import { apiQueryKeys } from "./query-keys";
 import { removeAssessmentRepository } from "./repository-analysis-client";
 
 export const assessmentDomainKeys = {
@@ -298,47 +305,185 @@ function refreshSetupView(
   return () =>
     client.invalidateQueries({ queryKey: assessmentDomainKeys.setup(id) });
 }
+/**
+ * Business purpose: Submit a customer answer for a specific Assessment HumanRequest via the BFF proxy.
+ *
+ * Business rules:
+ * - Validates outgoing request payload with `answerAssessmentHumanRequestSchema` and response with `answerAssessmentHumanRequestResultSchema`.
+ *
+ * Execution flow:
+ * 1. POST validated JSON answer payload to `/api/assessments/:id/human-requests/:requestId/answers`.
+ *
+ * Failure cases:
+ * - Validation and BFF/upstream errors reject via `apiValidated`.
+ *
+ * Side effects:
+ * - Persists the customer answer on the server.
+ */
+function postHumanRequestAnswer(
+  id: string,
+  requestId: string,
+  answer: AnswerAssessmentHumanRequest,
+): Promise<AnswerAssessmentHumanRequestResult> {
+  return apiValidated(
+    `/api/assessments/${encodeURIComponent(id)}/human-requests/${encodeURIComponent(requestId)}/answers`,
+    answerAssessmentHumanRequestResultSchema,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(answerAssessmentHumanRequestSchema.parse(answer)),
+    },
+  );
+}
+
+/**
+ * Business purpose: Synchronize Assessment and Notification Center caches after a customer submits a HumanRequest answer.
+ *
+ * Business rules:
+ * - Always invalidates `["assessment", id]` so requests, conversation, and lifecycle views refresh.
+ * - When the answer resolves the HumanRequest (`status === RESOLVED`), also invalidates `apiQueryKeys.notifications.all()` and broadcasts cross-tab sync so the Notification Bell unread badge, item read indicator, and browser tab badge clear immediately.
+ * - Unresolved answers (`OPEN`, such as `doesNotKnow` or `pendingReview`) leave unread notification state untouched.
+ *
+ * Execution flow:
+ * 1. Invalidate `["assessment", id]`.
+ * 2. Check `result.status === HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED`; if true, invalidate `apiQueryKeys.notifications.all()` and call `broadcastNotificationSync()`.
+ *
+ * Failure cases:
+ * - Cache invalidation rejections propagate through the returned promise.
+ *
+ * Side effects:
+ * - Invalidates TanStack Query caches and emits cross-tab `BroadcastChannel`/`localStorage` sync when resolved.
+ */
+export async function syncAfterHumanRequestAnswer(
+  client: Pick<QueryClient, "invalidateQueries">,
+  id: string,
+  result: AnswerAssessmentHumanRequestResult,
+): Promise<void> {
+  await client.invalidateQueries({ queryKey: ["assessment", id] });
+  if (result.status === HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED) {
+    // Why: Answering directly in the workspace or from an email deep link resolves and marks the server notification read,
+    //   so the client cache and open tabs must refresh immediately without waiting for a manual bell interaction or focus switch.
+    // How: Invalidate all notification queries and broadcast cross-tab sync only when the server returned RESOLVED.
+    // Invariant: `doesNotKnow` and `pendingReview` answers remain OPEN and keep unread notification state intact.
+    await client.invalidateQueries({
+      queryKey: apiQueryKeys.notifications.all(),
+    });
+    broadcastNotificationSync();
+  }
+}
+
+/**
+ * Business purpose: Provide a mutation hook bound to one HumanRequest for submitting customer answers and syncing notifications.
+ *
+ * Business rules:
+ * - Validates and submits the answer payload, then reconciles assessment and notification caches via `syncAfterHumanRequestAnswer`.
+ *
+ * Execution flow:
+ * 1. Call `postHumanRequestAnswer(id, requestId, answer)`.
+ * 2. Run `syncAfterHumanRequestAnswer(client, id, result)` on success.
+ *
+ * Failure cases:
+ * - Request or validation failures reject without mutating query caches.
+ *
+ * Side effects:
+ * - Sends POST request to BFF and invalidates matching query caches on success.
+ */
 export function useAnswerHumanRequestMutation(id: string, requestId: string) {
   const client = useQueryClient();
   return useMutation({
+    /**
+     * Business purpose: Send the customer's answer for the bound HumanRequest to the BFF.
+     *
+     * Business rules:
+     * - Validates both request payload and server result against shared assessment-domain contracts.
+     *
+     * Execution flow:
+     * 1. Delegate to `postHumanRequestAnswer(id, requestId, answer)`.
+     *
+     * Failure cases:
+     * - Transport, validation, and 409/422 problem responses reject the mutation.
+     *
+     * Side effects:
+     * - Dispatches an HTTP POST request through `/api/assessments/:id/human-requests/:requestId/answers`.
+     */
     mutationFn: (answer: AnswerAssessmentHumanRequest) =>
-      apiValidated(
-        `/api/assessments/${encodeURIComponent(id)}/human-requests/${encodeURIComponent(requestId)}/answers`,
-        answerAssessmentHumanRequestResultSchema,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(
-            answerAssessmentHumanRequestSchema.parse(answer),
-          ),
-        },
-      ),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["assessment", id] }),
+      postHumanRequestAnswer(id, requestId, answer),
+    /**
+     * Business purpose: Reconcile Assessment and Notification caches after the bound HumanRequest answer commits.
+     *
+     * Business rules:
+     * - Clears unread notification caches and notifies open tabs when the server marks the request `RESOLVED`.
+     *
+     * Execution flow:
+     * 1. Delegate to `syncAfterHumanRequestAnswer(client, id, result)`.
+     *
+     * Failure cases:
+     * - Cache invalidation rejections propagate through React Query mutation state.
+     *
+     * Side effects:
+     * - Invalidates React Query caches and emits cross-tab sync when resolved.
+     */
+    onSuccess: (result) => syncAfterHumanRequestAnswer(client, id, result),
   });
 }
 
+/**
+ * Business purpose: Provide a mutation hook for submitting answers to any HumanRequest within an Assessment and syncing notifications.
+ *
+ * Business rules:
+ * - Validates and submits the answer payload for the supplied `requestId`, then reconciles assessment and notification caches via `syncAfterHumanRequestAnswer`.
+ *
+ * Execution flow:
+ * 1. Call `postHumanRequestAnswer(id, requestId, answer)`.
+ * 2. Run `syncAfterHumanRequestAnswer(client, id, result)` on success.
+ *
+ * Failure cases:
+ * - Request or validation failures reject without mutating query caches.
+ *
+ * Side effects:
+ * - Sends POST request to BFF and invalidates matching query caches on success.
+ */
 export function useAnswerAnyHumanRequestMutation(id: string) {
   const client = useQueryClient();
   return useMutation({
+    /**
+     * Business purpose: Send the customer's answer for a dynamically selected HumanRequest within the assessment.
+     *
+     * Business rules:
+     * - Scopes the submission to the assessment `id` and supplied `requestId` using shared contract schemas.
+     *
+     * Execution flow:
+     * 1. Delegate to `postHumanRequestAnswer(id, requestId, answer)`.
+     *
+     * Failure cases:
+     * - Transport, validation, and conflict responses reject the mutation.
+     *
+     * Side effects:
+     * - Dispatches an HTTP POST request through `/api/assessments/:id/human-requests/:requestId/answers`.
+     */
     mutationFn: ({
       requestId,
       answer,
     }: {
       requestId: string;
       answer: AnswerAssessmentHumanRequest;
-    }) =>
-      apiValidated(
-        `/api/assessments/${encodeURIComponent(id)}/human-requests/${encodeURIComponent(requestId)}/answers`,
-        answerAssessmentHumanRequestResultSchema,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(
-            answerAssessmentHumanRequestSchema.parse(answer),
-          ),
-        },
-      ),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["assessment", id] }),
+    }) => postHumanRequestAnswer(id, requestId, answer),
+    /**
+     * Business purpose: Reconcile Assessment and Notification caches after answering any HumanRequest in the assessment.
+     *
+     * Business rules:
+     * - Clears unread notification caches and notifies open tabs when the server marks the request `RESOLVED`.
+     *
+     * Execution flow:
+     * 1. Delegate to `syncAfterHumanRequestAnswer(client, id, result)`.
+     *
+     * Failure cases:
+     * - Cache invalidation rejections propagate through React Query mutation state.
+     *
+     * Side effects:
+     * - Invalidates React Query caches and emits cross-tab sync when resolved.
+     */
+    onSuccess: (result) => syncAfterHumanRequestAnswer(client, id, result),
   });
 }
 

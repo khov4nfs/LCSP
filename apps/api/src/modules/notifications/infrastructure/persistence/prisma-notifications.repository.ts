@@ -49,7 +49,7 @@ import type {
 /**
  * Why: Provide durable, owner-scoped persistence for customer HITL notifications and preferences in PostgreSQL.
  * How: Uses deterministic `dedupeKey` rows inside the originating transaction and strictly scopes every query by `recipientUserId`.
- * Invariant: Read state (`readAt`) and resolution state (`resolutionState`/`resolvedAt`) evolve independently; cross-user reads/writes are impossible.
+ * Invariant: Manual read acknowledgement (`readAt` via Bell/Mark-all) preserves `OPEN` `resolutionState`, while terminal resolution automatically marks still-unread notifications read without overwriting prior `readAt` timestamps; cross-user reads/writes are impossible.
  */
 @Injectable()
 export class PrismaNotificationsRepository implements NotificationsRepository {
@@ -232,17 +232,19 @@ export class PrismaNotificationsRepository implements NotificationsRepository {
    *
    * Business rules:
    * - Only transitions notifications currently in `OPEN` state.
-   * - Never alters `readAt`, preserving independent customer read history.
+   * - Automatically marks still-unread (`readAt === null`) notifications as read (`readAt = resolvedAt`) once the underlying request reaches a terminal state.
+   * - Preserves existing `readAt` timestamps on notifications the customer already read manually.
    *
    * Execution flow:
-   * 1. Update matching `Notification` rows in `tx` where `resolutionState = OPEN`.
-   * 2. Return updated row count.
+   * 1. Update unread (`readAt: null`) `OPEN` `Notification` rows in `tx` with terminal `resolutionState`, `resolvedAt`, and `readAt = resolvedAt`.
+   * 2. Update already-read (`readAt: { not: null }`) `OPEN` `Notification` rows in `tx` with terminal `resolutionState` and `resolvedAt`, leaving original `readAt` intact.
+   * 3. Return total updated row count.
    *
    * Failure cases:
    * - Empty `humanRequestIds` returns 0 without querying.
    *
    * Side effects:
-   * - Updates `resolutionState` and `resolvedAt` on matching `Notification` rows inside `tx`.
+   * - Updates `resolutionState`, `resolvedAt`, and previously null `readAt` on matching `Notification` rows inside `tx`.
    */
   async resolveByHumanRequestIdsInTx(
     tx: Prisma.TransactionClient,
@@ -252,23 +254,46 @@ export class PrismaNotificationsRepository implements NotificationsRepository {
       return 0;
     }
 
-    const result = await tx.notification.updateMany({
+    const openState = toPrismaNotificationResolutionState(
+      NOTIFICATION_RESOLUTION_STATES.open,
+    );
+    const targetState = toPrismaNotificationResolutionState(
+      input.toResolutionState,
+    );
+    const requestIds = [...input.humanRequestIds];
+
+    // Why: When a customer completes, supersedes, or cancels a HumanRequest directly in the workspace or via an email link,
+    //   leaving its notification unread (`readAt = null`) forces an unnecessary click in NotificationBell or "Mark all as read".
+    // How: Split the transition into two sequential `tx.notification.updateMany` calls inside the caller's transaction:
+    //   set `readAt = input.resolvedAt` for unread rows (`readAt: null`), and preserve existing `readAt` for already-read rows.
+    // Invariant: Only `OPEN` notifications transition; prior manual `readAt` timestamps are never overwritten.
+    const unreadResolved = await tx.notification.updateMany({
       where: {
         assessmentId: input.assessmentId,
-        humanRequestId: { in: [...input.humanRequestIds] },
-        resolutionState: toPrismaNotificationResolutionState(
-          NOTIFICATION_RESOLUTION_STATES.open,
-        ),
+        humanRequestId: { in: requestIds },
+        resolutionState: openState,
+        readAt: null,
       },
       data: {
-        resolutionState: toPrismaNotificationResolutionState(
-          input.toResolutionState,
-        ),
+        resolutionState: targetState,
+        resolvedAt: input.resolvedAt,
+        readAt: input.resolvedAt,
+      },
+    });
+    const readResolved = await tx.notification.updateMany({
+      where: {
+        assessmentId: input.assessmentId,
+        humanRequestId: { in: requestIds },
+        resolutionState: openState,
+        readAt: { not: null },
+      },
+      data: {
+        resolutionState: targetState,
         resolvedAt: input.resolvedAt,
       },
     });
 
-    return result.count;
+    return unreadResolved.count + readResolved.count;
   }
 
   /**
