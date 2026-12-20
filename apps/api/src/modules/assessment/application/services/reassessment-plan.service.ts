@@ -567,7 +567,10 @@ export class ReassessmentPlanService {
           assessmentId: input.baseAssessmentId,
           currentDecisionId: { not: null },
         },
-        orderBy: [{ assessmentRule: { ordinal: "asc" } }, { assessmentRuleId: "asc" }],
+        orderBy: [
+          { assessmentRule: { ordinal: "asc" } },
+          { assessmentRuleId: "asc" },
+        ],
         select: { assessmentRuleId: true, assessmentRuleVersion: true },
       }),
     ]);
