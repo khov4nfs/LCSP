@@ -486,30 +486,33 @@ export function AssessmentChatView({
         }
       >
         {activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
-          <AssessmentOutcomeSummary
-            assessmentId={assessmentId}
-            counts={overviewCounts}
-            openRequestQuestion={openRequest?.question}
-            repositoryName={repositoryName}
-            commitSha={commitSha}
-            legalSourceVersion={legalSourceVersion}
-            onReviewFindings={() =>
-              setActiveTab(ASSESSMENT_WORKSPACE_TABS.findings)
-            }
-            onAnswerRequest={
-              openRequest
-                ? () => setActiveTab(ASSESSMENT_WORKSPACE_TABS.requests)
-                : undefined
-            }
-            onViewSourceEvidence={() =>
-              setActiveTab(ASSESSMENT_WORKSPACE_TABS.source)
-            }
-            onAuditSelectedRules={
-              isCustomerSelected
-                ? () => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)
-                : undefined
-            }
-          />
+          <div className="space-y-4">
+            <ReassessmentOriginBanner assessmentId={assessmentId} />
+            <AssessmentOutcomeSummary
+              assessmentId={assessmentId}
+              counts={overviewCounts}
+              openRequestQuestion={openRequest?.question}
+              repositoryName={repositoryName}
+              commitSha={commitSha}
+              legalSourceVersion={legalSourceVersion}
+              onReviewFindings={() =>
+                setActiveTab(ASSESSMENT_WORKSPACE_TABS.findings)
+              }
+              onAnswerRequest={
+                openRequest
+                  ? () => setActiveTab(ASSESSMENT_WORKSPACE_TABS.requests)
+                  : undefined
+              }
+              onViewSourceEvidence={() =>
+                setActiveTab(ASSESSMENT_WORKSPACE_TABS.source)
+              }
+              onAuditSelectedRules={
+                isCustomerSelected
+                  ? () => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)
+                  : undefined
+              }
+            />
+          </div>
         ) : activeTab === ASSESSMENT_WORKSPACE_TABS.select &&
           isCustomerSelected ? (
           selectionSurface(RULE_AUDIT_PICKER_MODES.SELECT)
