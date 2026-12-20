@@ -1174,3 +1174,15 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The picker used the runtime controls' query key with a skip-token query function, replacing the fetch options on a query that still had an active observer.
 - **Resolution & Invariant**: Use the same fetchable query options for all observers of the runtime state. Disable automatic fetching on cache-only consumers so they can read shared state without making a request.
 - **Verification**: The picker test reproduces the warning and the missing runtime refetch, then checks that invalidation triggers one refetch while the picker itself makes none.
+
+### [2026-12-20] [ASSESSMENT/COMPARISON-SCOPE] Report only matches relevant to either evaluation
+- **Context / Symptom**: A comparison between selected audits showed large numbers of non-comparable rules across catalog groups despite accepted results.
+- **Root Cause**: Matching the full pinned catalogs correctly resolved rule identities, but row projection also emitted matches entirely outside both audit scopes as missing verdicts.
+- **Resolution & Invariant**: Apply scope after identity and lineage matching. Keep a match when either assessment includes a member, including its unrun counterpart and all linked split or merge members.
+- **Verification**: The domain regression first exposed five unwanted rows and passed after the scope guard. A read-only check of the latest dev reassessment found five in-scope matches out of 194 catalog rules.
+
+### [2026-12-20] [ASSESSMENT/COMPARISON-RUN-RESULTS] Preserve criterion and applicability outcomes in comparison details
+- **Context / Symptom**: Readers looking for results from two runs saw the catalog description first and criterion reasoning without its recorded outcome.
+- **Root Cause**: The detail projection flattened criterion and applicability decisions into a generic list, then placed authored rule content ahead of the results.
+- **Resolution & Invariant**: Read structured outcomes from each pinned decision, show them with the observed evidence above the collapsible rule definition, and distinguish an inapplicable rule from an unmet compliance criterion.
+- **Verification**: Chrome compares a recorded Not met to Met change for the same criterion and checks that the authoring content expands independently. A read-only dev check retrieved structured results for the four shared rules.

@@ -22,6 +22,43 @@ export const viAssessment: AssessmentMessages = {
     removedRules: "Quy tắc đã bỏ",
     notComparable: "Không thể so sánh",
     rulesHeading: "Kết luận theo quy tắc",
+    // Verdict changes describe the recorded results without assigning a direction.
+    verdictChanged: "Có thay đổi",
+    verdictUnchanged: "Không thay đổi",
+    // Group counts and rule details describe the same comparison presented in the summary.
+    groupRuleCount: "{count} quy tắc",
+    ruleDetails: {
+      // Navigation and missing cells belong to the inline comparison workspace.
+      selectRule: "Chọn một quy tắc để xem kết quả so sánh.",
+      backToRules: "Quay lại danh sách",
+      emptySection: "Phiên bản này không có thông tin cho mục này.",
+      // Keep applicability findings distinct from compliance outcomes in the run comparison.
+      criteria: "Kết quả kiểm tra tiêu chí",
+      applicability: "Đối chiếu điều kiện áp dụng",
+      notScored: "Quy tắc không áp dụng nên không chấm các tiêu chí tuân thủ.",
+      missingInformation: "Thông tin còn thiếu",
+      observedFacts: "Dữ kiện ghi nhận",
+      applicabilityFinding: {
+        ESTABLISHED: "Đã xác lập",
+        REFUTED: "Đã bác bỏ",
+        NOT_ESTABLISHED: "Chưa đủ căn cứ",
+      },
+      // An accepted decision can have been replaced since the comparison was loaded.
+      liveLoadError: "Không tải được kết luận đã chấp nhận. Hãy làm mới bản so sánh nếu kết luận vừa thay đổi.",
+      close: "Đóng chi tiết quy tắc",
+      rule: "Nội dung quy tắc",
+      rationale: "Giải thích kết luận",
+      evidence: "Bằng chứng",
+      citations: "Trích dẫn pháp lý",
+      evidenceLocationUnavailable: "Không có vị trí bằng chứng",
+      noEvidence: "Quy tắc này chưa có bằng chứng được ghi nhận.",
+      noCounterpart: "Phiên bản này không có quy tắc tương ứng.",
+      noDecision: "Quy tắc này chưa có kết luận được chấp nhận.",
+      unpublished: "Chi tiết sẽ có sau khi báo cáo chính thức được công bố.",
+      loading: "Đang tải chi tiết quy tắc…",
+      loadError: "Không tải được báo cáo của phiên bản này.",
+      unavailable: "Báo cáo đã chốt không có chi tiết cho quy tắc này.",
+    },
     progressBar:
       "{compliant} tuân thủ, {nonCompliant} không tuân thủ, {other} thiếu bằng chứng",
     emptyRules: "Không có kết luận quy tắc để hiển thị.",

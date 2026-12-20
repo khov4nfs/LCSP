@@ -19,6 +19,8 @@ export interface RuleSnapshot {
   inScope: boolean;
   /** NOT_RUN when the assessment holds no accepted decision for the rule. */
   verdict: RuleComparisonVerdict;
+  /** The accepted decision that supplied a provisional verdict. Published reports pin their artifact instead. */
+  liveDecisionId?: string;
 }
 
 export interface AttributionSide {
