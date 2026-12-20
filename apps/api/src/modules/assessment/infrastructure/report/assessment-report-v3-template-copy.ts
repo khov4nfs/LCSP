@@ -389,6 +389,8 @@ export type TemplateCopy = {
   summary13Heading: string;
   summary13Headers: [string, string];
   findingComplianceRiskPrefix: string;
+  // An obligation that passed has no finding severity to score.
+  noNonCompliance: string;
   summary14Heading: string;
   summary14Empty: string;
   summary14Footnote: string;
@@ -649,6 +651,7 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
     summary13Heading: "1.3. Phân bố rủi ro nhận định đã đánh giá",
     summary13Headers: ["Mức độ / trạng thái", "Số nhận định"],
     findingComplianceRiskPrefix: "Rủi ro tuân thủ của các phát hiện",
+    noNonCompliance: "Không ghi nhận vi phạm",
     summary14Heading: "1.4. Vấn đề ưu tiên",
     summary14Empty: "Không ghi nhận phát hiện ưu tiên cần khắc phục.",
     summary14Footnote:
@@ -1029,6 +1032,7 @@ export const V3_TEMPLATE_COPY: Record<ResponseLanguage, TemplateCopy> = {
     summary13Heading: "1.3. Evaluated Finding Risk Distribution",
     summary13Headers: ["Severity / Status", "Findings"],
     findingComplianceRiskPrefix: "Finding compliance risk",
+    noNonCompliance: "No non-compliance found",
     summary14Heading: "1.4. Priority Issues",
     summary14Empty: "No priority non-compliant gaps recorded.",
     summary14Footnote:

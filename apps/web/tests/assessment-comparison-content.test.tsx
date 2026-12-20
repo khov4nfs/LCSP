@@ -11,9 +11,11 @@ import {
   CHANGE_FACTORS as F,
   CHANGE_FACTOR_STATES as S,
   COMPARISON_SNAPSHOT_SOURCES,
+  RULE_APPLICABILITY_CHANGES,
 } from "@lcsp/contracts/assessment-domain";
 import { resolveMessage } from "@lcsp/i18n";
 import { ComparisonRuleDetails } from "../src/features/assessment-comparison/components/molecules/comparison-rule-details";
+import { ComparisonRuleRow } from "../src/features/assessment-comparison/components/molecules/comparison-rule-row";
 import { AssessmentComparisonContent } from "../src/features/assessment-comparison/components/organisms/assessment-comparison-view";
 import type { ComparisonCopy } from "../src/features/assessment-comparison/types/comparison.types";
 import { reassessmentCopy } from "../src/features/assessment-reassessment/utils/reassessment-copy";
@@ -27,6 +29,52 @@ const comparison = assessmentComparisonSchema.parse(
 );
 const copy: ComparisonCopy = (key, values) =>
   reassessmentCopy("en", key, values);
+
+test("sidebar shows only the ordered verdict badges and collapses equal verdicts", () => {
+  const V = RULE_COMPARISON_VERDICTS;
+  const viCopy: ComparisonCopy = (key, values) =>
+    reassessmentCopy("vi", key, values);
+  // Exercise applicability changes and both directions of a missing run.
+  const render = (
+    previousVerdict: (typeof V)[keyof typeof V],
+    currentVerdict: (typeof V)[keyof typeof V],
+  ) =>
+    renderToStaticMarkup(
+      <ComparisonRuleRow
+        rule={{
+          ...comparison.rules[0],
+          previousRuleId: "before-rule",
+          currentRuleId: "after-rule",
+          previousVerdict,
+          currentVerdict,
+          applicabilityChange: RULE_APPLICABILITY_CHANGES.BECAME_NOT_APPLICABLE,
+        }}
+        copy={viCopy}
+        selectedRuleKey={null}
+        onSelectRule={() => {}}
+      />,
+    );
+  for (const [before, after] of [
+    [V.COMPLIANT, V.NOT_APPLICABLE],
+    [V.COMPLIANT, V.NOT_RUN],
+    [V.NOT_RUN, V.COMPLIANT],
+    [V.COMPLIANT, V.COMPLIANT],
+  ] as const) {
+    const markup = render(before, after);
+    const badges = [
+      ...markup.matchAll(/data-slot="badge"[^>]*>([^<]+)<\/span>/gu),
+    ].map((match) => match[1]);
+    const expected = [before, ...(before === after ? [] : [after])].map(
+      (verdict) => viCopy(`assessment.comparison.verdict.${verdict}`),
+    );
+    assert.deepEqual(badges, expected);
+    assert.doesNotMatch(
+      markup,
+      /Kết luận trước|Kết luận hiện tại|Chuyển sang không áp dụng|Có thay đổi|Không thay đổi/u,
+    );
+    assert.equal(markup.includes("lucide-arrow-right"), before !== after);
+  }
+});
 
 test("comparison removes copied reference metadata from both explanations and keeps their evidence", () => {
   const client = new QueryClient();
@@ -63,7 +111,12 @@ test("comparison removes copied reference metadata from both explanations and ke
         evidence: [
           { evidenceId: decisionId, safeLocator: `src/${label}.ts:1-2` },
         ],
-        legalReferences: [],
+        legalReferences: [
+          {
+            documentId: "469480-1778814202-v1-1779067280-signed",
+            locator: "art-18::cl-2::pt-a",
+          },
+        ],
         requirements: [],
       },
     );
@@ -79,6 +132,10 @@ test("comparison removes copied reference metadata from both explanations and ke
     </QueryClientProvider>,
   );
   assert.doesNotMatch(markup, /references|private-id/u);
+  // Both sides use result-style evidence cards and readable legal addresses.
+  assert.equal(markup.match(/data-slot="evidence-link-card"/gu)?.length, 2);
+  assert.doesNotMatch(markup, /469480-1778814202|art-18::cl-2::pt-a/u);
+  assert.match(markup, /Điều 18, Khoản 2, Điểm a/u);
   for (const label of ["before", "after"]) {
     assert(markup.includes(`Explanation ${label}.`));
     assert(markup.includes(`src/${label}.ts:1-2`));
@@ -122,7 +179,6 @@ test("shows both common-rule ratios, compound lineage and localized comparison l
   for (const key of [
     "assessment.comparison.verdictChanged",
     "assessment.comparison.verdictUnchanged",
-    "assessment.comparison.applicability.BECAME_APPLICABLE",
     "assessment.comparison.scope.notEquivalent",
     "assessment.comparison.statutoryNotice",
     "assessment.comparison.attribution.noCause",

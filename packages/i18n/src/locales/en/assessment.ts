@@ -50,10 +50,13 @@ export const enAssessment: AssessmentMessages = {
       rule: "Rule",
       rationale: "Decision rationale",
       evidence: "Evidence",
-      citations: "Legal citations",
+      // Match the legal-basis section shown in the assessment result.
+      citations: "Legal basis",
       evidenceLocationUnavailable: "Location unavailable",
       noEvidence: "No evidence recorded for this rule.",
       noCounterpart: "No corresponding rule in this version.",
+      // Compact badge for a rule absent from one version.
+      noCounterpartBadge: "No rule",
       noDecision: "No accepted decision for this rule.",
       unpublished:
         "Supporting details will be available after the final report is published.",
