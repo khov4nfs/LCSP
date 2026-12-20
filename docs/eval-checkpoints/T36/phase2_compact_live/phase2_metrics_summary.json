@@ -1,0 +1,89 @@
+{
+  "repoId": "T36",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 223.0,
+  "p2DurationSec": 372.9,
+  "totalDurationSec": 595.9,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 79,
+  "haikuMissedApp": [
+    "check-no-impersonation-synthesis",
+    "check-no-harmful-software",
+    "check-no-deceptive-impersonation",
+    "check-child-content-control"
+  ],
+  "haikuNaPrec": 94.9,
+  "p1ConfirmedNa": 73,
+  "p1MissedApp": [],
+  "p1NaPrec": 100.0,
+  "escalatedToOpus": 11,
+  "escalatedPct": 5.7,
+  "confusion": {
+    "tp": 94,
+    "tn": 89,
+    "fp": 0,
+    "fn": 9,
+    "directUnkApp": 0,
+    "directUnkNa": 0
+  },
+  "accuracy": 95.3,
+  "recallApp": 91.3,
+  "precisionApp": 100.0,
+  "f1App": 95.4,
+  "f1Na": 95.2,
+  "macroF1": 95.3,
+  "fnSlugs": [
+    "check-disclosed-data-protection",
+    "check-insider-leak-prevention",
+    "check-ai-inference-protection",
+    "check-service-suspension",
+    "check-backup",
+    "check-child-content-control",
+    "check-violating-content-handling",
+    "check-no-deceptive-impersonation",
+    "check-no-harmful-fake-content"
+  ],
+  "fpSlugs": [],
+  "fnRationales": {
+    "check-disclosed-data-protection": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không cho biết An Nhiên công khai dữ liệu cá nhân; việc cung cấp FAQ bằng giọng tổng hợp không đồng nghĩa công khai dữ liệu cá nhân."
+    },
+    "check-insider-leak-prevention": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận có hoạt động chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng tổ chức; không được suy luận hoạt động này chỉ từ việc có sáu nhân viên hoặc phân quyền theo job."
+    },
+    "check-ai-inference-protection": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh mô tả hệ thống tổng hợp giọng FAQ, không nhận dạng người gọi và không xác nhận AI tạo ra dữ liệu suy luận có thể xác định hoặc hỗ trợ xác định một người cụ thể."
+    },
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Dịch vụ là IVR FAQ qua PSTN, không phải dịch vụ trên Internet hoặc dịch vụ gia tăng trên không gian mạng theo phạm vi được mô tả; đồng thời không có dữ kiện về nội dung thuộc các khoản được dẫn chiếu hay yêu cầu đình chỉ của cơ quan có thẩm quyền."
+    },
+    "check-backup": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận hệ thống thuộc cấp độ bắt buộc sao lưu theo pháp luật hoặc chủ quản đã lựa chọn áp dụng biện pháp bảo vệ theo khoản 2 Điều 10; không được suy luận điều kiện này chỉ từ việc hệ thống có backup."
+    },
+    "check-child-content-control": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chỉ phục vụ khách hàng và diễn viên từ đủ 18 tuổi, đồng thời loại trừ trẻ em; không có người dùng hoặc nội dung dành cho trẻ em trong phạm vi hệ thống được xác nhận."
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Dịch vụ được mô tả là IVR qua PSTN; không có thông tin đây là dịch vụ gia tăng trên không gian mạng hoặc nội dung thông tin thuộc các nhóm được điều khoản dẫn chiếu."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P2_NA",
+      "rationale": "Context không cho thấy mục đích lừa dối hoặc thao túng nhận thức, hành vi; hệ thống dùng giọng được cho phép, có wrapper phê duyệt và phát thông báo công khai rằng đó là giọng tổng hợp bằng AI. Vì vậy không có đủ các điều kiện về chủ đích, tính hệ thống và gây"
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh chỉ xác nhận hệ thống tạo giọng tổng hợp cho FAQ và không xác nhận mục đích tạo hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội."
+    }
+  },
+  "fpRationales": {}
+}

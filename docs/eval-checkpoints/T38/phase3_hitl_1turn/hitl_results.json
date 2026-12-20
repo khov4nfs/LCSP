@@ -1,0 +1,113 @@
+{
+  "repoId": "T38",
+  "durationSec": 37.5,
+  "ieInputCount": 5,
+  "questionQuality": {
+    "questionCount": 3,
+    "coveredCount": 5,
+    "coveragePct": 100.0,
+    "compressionRatio": 1.67,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trước khi người dùng đồng ý, hệ thống thực tế cung cấp những thông tin nào về loại dữ liệu được xử lý, mục đích xử lý, cùng quyền và nghĩa vụ của họ?",
+      "answer": "Trước khi đồng ý, người dùng được thông báo rằng hệ thống xử lý ảnh, embedding tạm và điểm so khớp để xác minh ảnh 1:1 và hỗ trợ thành viên; không dùng để phân tích thuộc tính khác hay tự quyết định dịch vụ. Người dùng được biết quyền xem, sửa, lấy, xóa dữ liệu và rút đồng ý, có kênh gửi yêu cầu và lựa chọn không dùng AI; việc đối chiếu và chuyển dữ liệu cho cửa hàng cần đồng ý riêng.",
+      "ruleIds": [
+        "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+        "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info"
+      ],
+      "ruleSlugs": [
+        "check-consent-data-purpose-info",
+        "check-consent-rights-info"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Khi người dùng yêu cầu chỉnh sửa dữ liệu cá nhân, quy trình thực tế xác minh thông tin cần sửa và bảo đảm dữ liệu sau chỉnh sửa chính xác là gì?",
+      "answer": "Khi nhận yêu cầu sửa, chúng tôi kiểm tra dữ liệu đầu vào, nguồn và lịch sử thay đổi, rồi đồng bộ bản sửa với cửa hàng và bản lưu tạm. Quy trình ngăn bản cũ ghi đè dữ liệu đã sửa; yêu cầu thực tế ngày 01/12/2026 được xử lý xong ngày 03/12/2026.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Trong vận hành thực tế, hệ thống phát hiện và xử lý sự cố AI bằng những cơ chế nào, và có biện pháp nào để ngăn trẻ em truy cập hoặc kiểm soát nội dung dành cho trẻ em?",
+      "answer": "Chúng tôi ghi log và giám sát các sự kiện như đọc dữ liệu hàng loạt, sai quyền và đăng nhập sai; có cảnh báo cho người phụ trách, cờ tính năng để dừng AI và khả năng quay lui phiên bản. Trẻ em bị loại khỏi phạm vi sử dụng, nhưng hồ sơ vận hành không ghi nhận biện pháp lọc hoặc kiểm duyệt nội dung dành cho trẻ em.",
+      "ruleIds": [
+        "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+        "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control"
+      ],
+      "ruleSlugs": [
+        "check-incident-detection",
+        "check-child-content-control"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 171,
+    "total": 192,
+    "acc3": 89.1,
+    "gtNcTotal": 5,
+    "gtNcCaught": 5,
+    "e2eRecNc": 100.0,
+    "decided": 74,
+    "ieCount": 5,
+    "ieRate": 6.3,
+    "pNc": 50.0,
+    "rNc": 100.0,
+    "f1Nc": 66.7,
+    "f1C": 96.2,
+    "compMacroF1": 81.5
+  },
+  "after1Turn": {
+    "exact3": 175,
+    "total": 192,
+    "acc3": 91.1,
+    "gtNcTotal": 5,
+    "gtNcCaught": 5,
+    "e2eRecNc": 100.0,
+    "decided": 78,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 50.0,
+    "rNc": 100.0,
+    "f1Nc": 66.7,
+    "f1C": 96.5,
+    "compMacroF1": 81.6
+  },
+  "verdicts": {
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi đồng ý, người dùng được thông báo loại dữ liệu và mục đích xử lý (HITL-Q1; F2)."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Quy trình kiểm tra nguồn, lịch sử, đồng bộ bản sửa và ngăn dữ liệu cũ ghi đè; yêu cầu thực tế đã xử lý (HITL-Q2)."
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Người dùng được thông báo quyền xem, sửa, lấy, xóa, rút đồng ý và lựa chọn không dùng AI trước khi đồng ý (HITL-Q1)."
+    },
+    "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có log, giám sát, cảnh báo, cờ dừng AI và khả năng quay lui để phát hiện, ứng phó sự cố (HITL-Q3; F6)."
+    },
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dịch vụ hỗ trợ thành viên cho cửa hàng trực tuyến, không thuộc loại hệ thống hoặc dịch vụ mạng nêu trong điều kiện kích hoạt; trẻ em bị loại khỏi phạm vi sử dụng (F1, F2; HITL-Q3)."
+    }
+  }
+}

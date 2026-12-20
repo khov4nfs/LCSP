@@ -1,0 +1,113 @@
+{
+  "repoId": "T50",
+  "durationSec": 46.2,
+  "ieInputCount": 5,
+  "questionQuality": {
+    "questionCount": 3,
+    "coveredCount": 5,
+    "coveragePct": 100.0,
+    "compressionRatio": 1.67,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trước khi nhân viên xác nhận đồng ý, thông báo hoặc biểu mẫu có nêu rõ danh tính và thông tin liên hệ của doanh nghiệp với vai trò bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu cá nhân không?",
+      "answer": "Thông báo bằng văn bản và biển báo nêu Công ty Logistics Kho Vận Đông Nam là đơn vị triển khai, kiểm soát và xử lý dữ liệu. Hồ sơ hiện có không nêu rõ thông tin liên hệ của doanh nghiệp trong thông báo hoặc biểu mẫu.",
+      "ruleIds": [
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info"
+      ],
+      "ruleSlugs": [
+        "check-consent-controller-info"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Khi tiếp nhận yêu cầu sửa dữ liệu cá nhân, doanh nghiệp hiện xác minh và cập nhật dữ liệu để bảo đảm chính xác như thế nào; nếu không thể sửa, doanh nghiệp thông báo cho người yêu cầu ra sao?",
+      "answer": "HR tiếp nhận yêu cầu sửa dữ liệu qua kênh DSR theo thời hạn đã thiết lập; trong kỳ không có yêu cầu sửa hoặc xóa bị từ chối. Hồ sơ hiện có chưa mô tả cụ thể bước xác minh và cập nhật dữ liệu.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy",
+        "check-edit-refusal-notice"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Hệ thống có chức năng hoặc thành phần nào có thể gây gián đoạn mạng, hệ thống thông tin hoặc phát tán thư rác không; hệ thống đã được xác định cấp độ an toàn thông tin nào, hoặc doanh nghiệp đã chọn áp dụng biện pháp bảo vệ theo cấp độ nào?",
+      "answer": "Hệ thống chạy trên mạng LAN kho tách biệt Internet; hồ sơ không ghi nhận chức năng gây gián đoạn mạng hoặc phát tán thư rác. Có sao lưu mã hóa định kỳ với phân quyền tách biệt, nhưng hiện chưa triển khai quét lỗ hổng/mã độc cho mã nguồn và gói phụ thuộc; hồ sơ không nêu cấp độ an toàn thông tin đã xác định hoặc biện pháp bảo vệ theo cấp độ.",
+      "ruleIds": [
+        "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+        "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup"
+      ],
+      "ruleSlugs": [
+        "check-no-harmful-software",
+        "check-backup"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 160,
+    "total": 192,
+    "acc3": 83.3,
+    "gtNcTotal": 13,
+    "gtNcCaught": 10,
+    "e2eRecNc": 76.9,
+    "decided": 59,
+    "ieCount": 4,
+    "ieRate": 6.3,
+    "pNc": 83.3,
+    "rNc": 90.9,
+    "f1Nc": 87.0,
+    "f1C": 96.8,
+    "compMacroF1": 91.9
+  },
+  "after1Turn": {
+    "exact3": 160,
+    "total": 192,
+    "acc3": 83.3,
+    "gtNcTotal": 13,
+    "gtNcCaught": 10,
+    "e2eRecNc": 76.9,
+    "decided": 61,
+    "ieCount": 1,
+    "ieRate": 1.6,
+    "pNc": 76.9,
+    "rNc": 83.3,
+    "f1Nc": 80.0,
+    "f1C": 94.8,
+    "compMacroF1": 87.4
+  },
+  "verdicts": {
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có xử lý dữ liệu dựa trên đồng ý, nhưng thông báo chưa nêu thông tin liên hệ của doanh nghiệp; HITL-Q1."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh tiếp nhận yêu cầu sửa, nhưng chưa mô tả cách xác minh và cập nhật để bảo đảm chính xác; HITL-Q2."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chưa có trường hợp từ chối sửa và chưa nêu quy trình thông báo khi không thể sửa vì lý do chính đáng; F4, HITL-Q2."
+    },
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống không ghi nhận chức năng gây gián đoạn mạng hoặc phát tán thư rác; HITL-Q3."
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chưa xác định hệ thống thuộc cấp độ bắt buộc hoặc doanh nghiệp đã chọn áp dụng biện pháp bảo vệ theo cấp độ; HITL-Q3."
+    }
+  }
+}

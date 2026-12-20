@@ -1,0 +1,231 @@
+{
+  "repoId": "T38",
+  "durationSec": 71.3,
+  "unresolvedInputCount": 12,
+  "beforePhase2": {
+    "exact3": 165,
+    "total": 192,
+    "acc3": 85.9,
+    "gtNcTotal": 5,
+    "gtNcCaught": 4,
+    "e2eRecNc": 80.0,
+    "decided": 68,
+    "ieCount": 12,
+    "ieRate": 15.0,
+    "pNc": 44.4,
+    "rNc": 100.0,
+    "f1Nc": 61.5,
+    "f1C": 95.9,
+    "compMacroF1": 78.7
+  },
+  "afterPhase3": {
+    "exact3": 171,
+    "total": 192,
+    "acc3": 89.1,
+    "gtNcTotal": 5,
+    "gtNcCaught": 5,
+    "e2eRecNc": 100.0,
+    "decided": 74,
+    "ieCount": 5,
+    "ieRate": 6.3,
+    "pNc": 50.0,
+    "rNc": 100.0,
+    "f1Nc": 66.7,
+    "f1C": 96.2,
+    "compMacroF1": 81.5
+  },
+  "citationAudit": {
+    "totalCodeCitations": 3,
+    "verifiedCodeCitations": 3,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 15,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "id": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+    "applicability": "APPLICABLE",
+    "compliance": "INSUFFICIENT_EVIDENCE",
+    "rationale": "Sự kiện thực tế [F4] xác nhận có 'Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho đối chiếu ảnh và chuyển gao cho đúng cửa hàng' và 'Có kênh yêu cầu quyền', nhưng mã nguồn được cung cấp (onnx_utils.py, Age.py, datastore.py, mcp_server.py, DeepFace.py, package_utils.py, logger.py, auth/service.py, setup.py) không chứa bất kỳ luồng UI/consent nào hiển thị thông tin bên kiểm soát (tên, địa chỉ, liên hệ của An Tín Việt) trước khi nhận sự đồng ý. Các tệp là thư viện nhân dạng khuôn mặt, không phải giao diện người dùng.",
+    "evidence": [
+      {
+        "kind": "FACT",
+        "factRef": "F4",
+        "quote": "Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho đối chiếu ảnh và chuyển giao"
+      },
+      {
+        "kind": "CODE",
+        "path": "deepface/api/src/mcp_server.py",
+        "lineStart": 31,
+        "lineEnd": 41,
+        "quote": "INSTRUCTIONS = ( \"DeepFace is a face recognition and facial attribute analysis framework...\" ) — không chứa thông tin bên kiểm soát"
+      }
+    ],
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã triển khai giám sát an ninh mạng thông qua nhật ký chống sửa tập trung và cảnh báo các hành vi bất thường, gồm đọc hàng loạt, sai quyền và đăng nhập sai.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chống sửa tập trung có cảnh báo đọc hàng loạt/sai quyền/đăng nhập sai"
+        }
+      ]
+    },
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có cơ chế đồng ý riêng cho đối chiếu ảnh và chuyển giao, nhưng chưa có bằng chứng xác nhận trước khi xin đồng ý đã cung cấp đầy đủ loại dữ liệu cá nhân và mục đích xử lý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho đối chiếu ảnh và chuyển giao"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Ảnh, embedding tạm và điểm so khớp đều quản lý là dữ liệu sinh trắc nhạy cảm"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Khoảng trống về danh mục giấy phép và ghi nhận attribution được xác nhận rõ; chưa thể chứng minh việc quản lý quyền sở hữu trí tuệ đầy đủ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa lập xong danh mục giấy phép/attribution cho thư viện, detector và weights"
+        },
+        {
+          "kind": "CODE",
+          "path": "setup.py",
+          "lineStart": 17,
+          "lineEnd": 23,
+          "quote": "# deepface runs on tensorflow, pytorch or onnxruntime. onnxruntime is a base requirement, so"
+        }
+      ]
+    },
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh yêu cầu quyền và việc rút đồng ý trong sự kiện thực tế được hoàn tất ngày 02/12; thời gian xử lý phù hợp mốc tối đa 15 ngày.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "rút xong 02/12"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền (2/10/15/20/30 ngày"
+        }
+      ]
+    },
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dữ liệu sinh trắc nhạy cảm được xác định rõ, nhưng phần chuyển giao cho cửa hàng chỉ gồm mã yêu cầu, điểm và gợi ý; không chuyển ảnh hoặc embedding.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Chuyển mã yêu cầu/điểm/gợi ý (không ảnh/embedding)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Ảnh, embedding tạm và điểm so khớp đều quản lý là dữ liệu sinh trắc nhạy cảm"
+        }
+      ]
+    },
+    "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Tài khoản nhân viên được cấp riêng, có MFA và phân quyền theo ca, là các biện pháp hỗ trợ bảo mật tài khoản.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "tài khoản nhân viên riêng, MFA, phân quyền ca"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện kích hoạt đúng: hệ thống xử lý dữ liệu sinh trắc dựa trên đồng ý. Nghĩa vụ: chủ thể phải biết rõ bên kiểm soát/xử lý trước khi đồng ý. F4 xác nhận 'đồng ý riêng' có thông tin về bên kiểm soát (An Tín Việt) và mục đích (đối chiếu ảnh, chuyển giao cho đúng cửa hàng), đáp ứng yêu cầu chủ thể 'biết rõ' bên kiểm soát.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho đối chiếu ảnh và chuyển giao cho đúng cửa hàng"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Công ty tư nhân Việt Nam (An Tín Việt, 24 nhân viên) vận hành công cụ tích hợp 'An Tín Hỗ trợ' dưới tên mình (vừa phát triển wrapper, nhà cung cấp tích hợp, bên triển khai, kiểm soát & xử lý dữ liệu)"
+        }
+      ]
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện kích hoạt đúng: dự án xin đồng ý xử lý dữ liệu sinh trắc nhạy cảm. Nghĩa vụ: chủ thể phải được thông báo rằng dữ liệu là nhạy cảm khi xin đồng ý. F2 xác nhận 'ảnh, embedding tạm và điểm so khớp đều quản lý là dữ liệu sinh trắc nhạy cảm', F4 xác nhận luồng đồng ý có 'đồng ý riêng' cho đối chiếu ảnh sinh trắc, hai điều này cùng nhau đáp ứng yêu cầu thông báo tính nhạy cảm trong luồng xin đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Ảnh, embedding tạm và điểm so khớp đều quản lý là dữ liệu sinh trắc nhạy cảm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho đối chiếu ảnh"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "F1 xác nhận An Tín Việt là bên kiểm soát & xử lý dữ liệu cá nhân (ảnh, embedding, điểm so khớp). F4 nêu quy trình xem/sửa xong 03/12. Tuy nhiên, mã nguồn không hiển thị logic kiểm tra tính chính xác, xác thực người dùng trước chỉnh sửa, lịch sử kiểm toán thay đổi hoặc cơ chế đảm bảo dữ liệu được sửa chính xác. Quy trình quản trị & kiểm soát nằm ngoài mã (tài liệu tổ chức, training nhân viên, SOP), không thể xác định từ git.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1, F4",
+          "quote": "An Tín Việt vận hành công cụ tích hợp, kiểm soát & xử lý dữ liệu sinh trắc nhạy cảm; xem/sửa xong 03/12"
+        },
+        {
+          "kind": "CODE",
+          "path": "deepface/modules/datastore.py",
+          "lineStart": 1,
+          "lineEnd": 45,
+          "quote": "# built-in dependencies | import os | from typing import Any, Dict, IO, List, Tuple, Union, Optional, cast, TYPE_CHECKING"
+        }
+      ]
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "F4 xác nhận có đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho đối chiếu ảnh và chuyển gao. Điều này chứng minh sự tồn tại của cơ chế đồng ý. Tuy nhiên, mã nguồn không hiển thị nội dung thông báo thông tin (quyền truy cập, chỉnh sửa, xóa; nghĩa vụ bảo mật; mục đích xử lý; thời gian lưu giữ; quyền từ chối) trước khi nhận sự đồng ý. Giao diện & văn bản thông báo nằm ngoài phạm vi git (UI/frontend, tài liệu hợp đồng, templates).",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho đối chiếu ảnh và chuyển giao"
+        },
+        {
+          "kind": "CODE",
+          "path": "deepface/api/src/modules/auth/service.py",
+          "lineStart": 1,
+          "lineEnd": 42,
+          "quote": "# built-in dependencies | from typing import Optional, Dict, Any, Union, TYPE_CHECKING | # project dependencies"
+        }
+      ]
+    }
+  }
+}

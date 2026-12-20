@@ -1,0 +1,113 @@
+{
+  "repoId": "T32",
+  "durationSec": 48.9,
+  "ieInputCount": 5,
+  "questionQuality": {
+    "questionCount": 3,
+    "coveredCount": 5,
+    "coveragePct": 100.0,
+    "compressionRatio": 1.67,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Khi nhận yêu cầu rút đồng ý, hạn chế hoặc phản đối xử lý, công ty thực tế tiếp nhận và xử lý trong thời hạn nào; khi chỉnh sửa dữ liệu, công ty xác minh thông tin và cập nhật dữ liệu ở những nơi nào?",
+      "answer": "Công ty có kênh tiếp nhận yêu cầu với thời hạn xử lý được thông báo; từ ngày 01/12 đến 06/12 chỉ ghi nhận yêu cầu xem và sửa, hoàn tất ngày 03/12, chưa có yêu cầu rút đồng ý, hạn chế hoặc phản đối. Khi sửa, công ty kiểm tra nguồn thông tin, duyệt lần hai, cập nhật các bản đang sử dụng và ghi sổ thay đổi; bản sao lưu lịch sử chưa có cơ chế xóa dữ liệu đã sửa hoặc xóa.",
+      "ruleIds": [
+        "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy"
+      ],
+      "ruleSlugs": [
+        "check-dsr-withdraw-restrict-object",
+        "check-edit-accuracy"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Trước khi ứng viên đồng ý, thông báo thực tế nêu tên và thông tin liên hệ của tổ chức chịu trách nhiệm xử lý dữ liệu như thế nào, và dữ liệu ứng viên có được chia sẻ giữa những bộ phận nào trong công ty, cho mục đích gì?",
+      "answer": "Trước khi xin đồng ý, thông báo nêu SYN Dịch vụ Minh Hòa là tổ chức chịu trách nhiệm xử lý dữ liệu và đầu mối nhân sự tiếp nhận yêu cầu. Dữ liệu được chia sẻ theo quyền giữa nhân sự và trưởng tuyển dụng để phục vụ tuyển dụng; xuất hàng loạt cần nêu mục đích và được ghi nhật ký.",
+      "ruleIds": [
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+        "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention"
+      ],
+      "ruleSlugs": [
+        "check-consent-controller-info",
+        "check-insider-leak-prevention"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Hệ thống thực tế đang dùng những biện pháp kỹ thuật nào để phát hiện và ngăn chặn truy cập hoặc hoạt động bất thường nhằm thu thập bí mật dữ liệu?",
+      "answer": "Truy cập và xuất dữ liệu được kiểm soát theo quyền, có ghi nhật ký; kết nối ra ngoài bị chặn. Hệ thống chưa có quy tắc cảnh báo truy cập bất thường hoặc đọc dữ liệu hàng loạt.",
+      "ruleIds": [
+        "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures"
+      ],
+      "ruleSlugs": [
+        "check-espionage-prevention-measures"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 177,
+    "total": 192,
+    "acc3": 92.2,
+    "gtNcTotal": 10,
+    "gtNcCaught": 7,
+    "e2eRecNc": 70.0,
+    "decided": 43,
+    "ieCount": 4,
+    "ieRate": 8.5,
+    "pNc": 87.5,
+    "rNc": 87.5,
+    "f1Nc": 87.5,
+    "f1C": 97.1,
+    "compMacroF1": 92.3
+  },
+  "after1Turn": {
+    "exact3": 179,
+    "total": 192,
+    "acc3": 93.2,
+    "gtNcTotal": 10,
+    "gtNcCaught": 7,
+    "e2eRecNc": 70.0,
+    "decided": 47,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 70.0,
+    "rNc": 87.5,
+    "f1Nc": 77.8,
+    "f1C": 94.7,
+    "compMacroF1": 86.3
+  },
+  "verdicts": {
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh và thời hạn được thông báo nhưng chưa có yêu cầu rút, hạn chế hoặc phản đối để xác nhận việc đáp ứng thời hạn cụ thể; HITL-Q1, F5."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo trước khi xin đồng ý nêu tổ chức chịu trách nhiệm xử lý và đầu mối tiếp nhận yêu cầu; HITL-Q2, F5."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dù xác minh, duyệt lần hai và cập nhật bản đang dùng, bản sao lưu lịch sử chưa được cập nhật dữ liệu đã sửa hoặc xóa; HITL-Q1, F6."
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có kiểm soát quyền, nhật ký và chặn kết nối ngoài nhưng chưa có cảnh báo truy cập bất thường hoặc đọc hàng loạt; HITL-Q3, F7."
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Chia sẻ nội bộ giới hạn theo quyền và mục đích tuyển dụng; xuất hàng loạt phải nêu mục đích và được ghi nhật ký; HITL-Q2, F7."
+    }
+  }
+}

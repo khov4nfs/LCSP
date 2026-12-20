@@ -1,0 +1,711 @@
+{
+  "repoId": "T31",
+  "durationSec": 159.8,
+  "unresolvedInputCount": 39,
+  "beforePhase2": {
+    "exact3": 135,
+    "total": 192,
+    "acc3": 70.3,
+    "gtNcTotal": 65,
+    "gtNcCaught": 35,
+    "e2eRecNc": 53.8,
+    "decided": 43,
+    "ieCount": 32,
+    "ieRate": 42.7,
+    "pNc": 81.4,
+    "rNc": 100.0,
+    "f1Nc": 89.7,
+    "f1C": 0.0,
+    "compMacroF1": 44.9
+  },
+  "afterPhase3": {
+    "exact3": 146,
+    "total": 192,
+    "acc3": 76.0,
+    "gtNcTotal": 65,
+    "gtNcCaught": 43,
+    "e2eRecNc": 66.2,
+    "decided": 55,
+    "ieCount": 19,
+    "ieRate": 25.7,
+    "pNc": 81.1,
+    "rNc": 100.0,
+    "f1Nc": 89.6,
+    "f1C": 28.6,
+    "compMacroF1": 59.1
+  },
+  "citationAudit": {
+    "totalCodeCitations": 13,
+    "verifiedCodeCitations": 13,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 55,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân (hội thoại khách hàng). Yêu cầu thiết lập cơ chế kiểm soát ngăn chặn lạm dụng vào hoạt động xâm phạm an ninh quốc gia, trật tự an toàn xã hội. Mã nguồn chỉ cho thấy khởi tạo LLM và xử lý tin nhắn, không thấy kiểm soát nội dung đầu vào/đầu ra để chặn lạm dụng (ví dụ: prompt injection, nội dung vi phạm pháp luật). Fact F3 xác nhận thiếu giám sát an ninh. Tuy nhiên, không có bằng chứng tích cực về việc đã triển khai hoặc rõ ràng thiếu cơ chế này.",
+      "evidence": [
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 34,
+          "lineEnd": 44,
+          "quote": "if \"Grok\" in model_option:\n    llm = ChatOpenAI(model=\"grok-4-1-fast-reasoning\", api_key=api_key, base_url=\"https://api.x.ai/v1\", temperature=0.4)\nelif \"OpenAI\" in model_option:\n    llm = ChatOpenAI(model=\"gpt-4o-mini\", api_key=api_key, temperature=0.4)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có giám sát an ninh/quét lỗ hổng"
+        }
+      ]
+    },
+    "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot mở công khai trên web (Streamlit app.py), thuộc phạm vi 'dịch vụ trên mạng Internet'. Fact F2 xác nhận không có cổng kiểm tra độ tuổi/xác thực chặt, 'không hướng trẻ em' nhưng chatbot vẫn truy cập được công khai. Yêu cầu ngăn chặn và xóa bỏ nội dung gây nguy hại cho trẻ em. Mã nguồn không thấy kiểm duyệt nội dung đầu vào/đầu ra. Tuy nhiên, không có bằng chứng rõ ràng về việc đã triển khai hoặc thiếu cơ chế này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "chatbot mở công khai trên web không có cổng kiểm tra độ tuổi/xác thực tài khoản chặt"
+        },
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 7,
+          "lineEnd": 10,
+          "quote": "st.set_page_config(page_title=\"Hudson – AI Support Bot Demo\", page_icon=\"robot\")\n\nst.title(\"Hudson – AI Customer Support Bot\")\nst.markdown(\"Live demo • Works with **Grok • Claude • GPT • Gemini • Ollama** • Your key, your model\")"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án sử dụng thư viện bên thứ ba (LangChain, Streamlit, OpenAI SDK, xai-sdk, v.v.). Yêu cầu tuân thủ quyền sở hữu trí tuệ. Fact F3 xác nhận 'chưa kiểm kê giấy phép/attribution'. Mã nguồn không thấy file LICENSE, NOTICE, hoặc tài liệu attribution. Tuy nhiên, không đủ bằng chứng khẳng định vi phạm (thư viện có thể đều là MIT/Apache-2.0 cho phép sử dụng tự do).",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa kiểm kê giấy phép/attribution"
+        },
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 1,
+          "lineEnd": 5,
+          "quote": "import streamlit as st\nfrom langchain_openai import ChatOpenAI\nfrom langchain_anthropic import ChatAnthropic\nfrom langchain_google_genai import ChatGoogleGenerativeAI\nfrom langchain_core.messages import HumanMessage, AIMessage"
+        }
+      ]
+    },
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Bên kiểm soát dữ liệu cá nhân (hội thoại khách hàng) phải kịp thời xử lý yêu cầu quyền của chủ thể (xem, sửa, xóa, rút đồng ý). Fact F3 xác nhận rõ ràng 'chưa có kênh thực hiện quyền (xem/sửa/xóa/rút)'. Không có cơ chế nào trong mã nguồn hay business context để người dùng thực hiện các quyền này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có kênh thực hiện quyền (xem/sửa/xóa/rút)"
+        },
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 7,
+          "lineEnd": 32,
+          "quote": "st.set_page_config(page_title=\"Hudson – AI Support Bot Demo\", page_icon=\"robot\")\n\nst.title(\"Hudson – AI Customer Support Bot\")\nst.markdown(\"Live demo • Works with **Grok • Claude • GPT • Gemini • Ollama** • Your key, your model\")"
+        }
+      ]
+    },
+    "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI có thể phát sinh rủi ro (ví dụ: hallucination, nội dung độc hại). Yêu cầu bên triển khai kịp thời áp dụng biện pháp hạn chế rủi ro khi phát hiện nguy cơ. Fact F3 xác nhận thiếu giám sát an ninh, nhưng không có bằng chứng tích cực về khả năng triển khai biện pháp hạn chế rủi ro khi phát hiện sự cố (ví dụ: circuit breaker, rate limiting, emergency shutdown).",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có giám sát an ninh/quét lỗ hổng"
+        },
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 34,
+          "lineEnd": 44,
+          "quote": "if \"Grok\" in model_option:\n    llm = ChatOpenAI(model=\"grok-4-1-fast-reasoning\", api_key=api_key, base_url=\"https://api.x.ai/v1\", temperature=0.4)"
+        }
+      ]
+    },
+    "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bên kiểm soát dữ liệu cá nhân phải ngăn chặn thu thập trái phép từ hệ thống của mình. Chatbot công khai không yêu cầu xác thực, dữ liệu hội thoại lưu trong session_state. Fact F3 xác nhận thiếu kiểm soát an ninh. Tuy nhiên, không có bằng chứng tích cực về việc hệ thống có/không có cơ chế chống scraping, rate limiting, hoặc access control để ngăn thu thập trái phép.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "lịch sử hội thoại lưu tạm trong st.session_state.messages"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có giám sát an ninh/quét lỗ hổng"
+        }
+      ]
+    },
+    "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Nhà cung cấp hệ thống AI phải áp dụng biện pháp kỹ thuật ngăn chặn, hạn chế, khắc phục hậu quả khi xảy ra sự cố nghiêm trọng. Fact F3 xác nhận thiếu giám sát an ninh và chưa có quy trình xử lý sự cố. Mã nguồn không thấy cơ chế phát hiện/phản ứng sự cố (logging, alerting, rollback, failover). Tuy nhiên, không có bằng chứng tích cực về khả năng containment.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa ghi log audit và chưa có giám sát an ninh/quét lỗ hổng"
+        },
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 1,
+          "lineEnd": 10,
+          "quote": "import streamlit as st\nfrom langchain_openai import ChatOpenAI\nfrom langchain_anthropic import ChatAnthropic\nfrom langchain_google_genai import ChatGoogleGenerativeAI\nfrom langchain_core.messages import HumanMessage, AIMessage"
+        }
+      ]
+    },
+    "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Yêu cầu bảo mật thông tin tài khoản số. API key được nhập qua text_input với type='password' (ẩn hiển thị), lưu tạm trong session, không lưu trữ cố định. Fact F1 xác nhận 'API key nhập qua UI'. UI cũng thông báo rõ 'Your key is used only in this session • Never stored'. Đáp ứng yêu cầu không để lộ thông tin tài khoản.",
+      "evidence": [
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 17,
+          "lineEnd": 22,
+          "quote": "api_key = st.text_input(\n    f\"Enter your {model_option.split()[0]} API key\",\n    type=\"password\",\n    help=\"Your key is used only in this session • Never stored • Get free credits below\",\n    placeholder=\"Paste key here...\"\n)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "API key nhập qua UI và lịch sử hội thoại lưu tạm trong st.session_state.messages"
+        }
+      ]
+    },
+    "src-5e60ea1e6e79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống chatbot công khai chưa có nhãn thông báo AI rõ ràng, nên chưa bảo đảm thông tin bắt buộc được công khai minh bạch.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có nhãn thông báo AI rõ ràng"
+        }
+      ]
+    },
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp triển khai chatbot trong hoạt động thương mại nhưng còn thiếu các biện pháp bảo đảm an toàn và toàn vẹn hệ thống, gồm giám sát an ninh và quét lỗ hổng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "chatbot hỗ trợ khách hàng công khai"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa ghi log audit và chưa có giám sát an ninh/quét lỗ hổng"
+        }
+      ]
+    },
+    "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống chuyển dữ liệu hội thoại cá nhân xuyên biên giới nhưng chưa có thông báo dữ liệu cá nhân và cơ chế đồng ý riêng trước khi thu thập, sử dụng và chia sẻ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Chuyển dữ liệu hội thoại cá nhân xuyên biên giới sang API LLM nước ngoài"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có màn hình thông báo dữ liệu cá nhân & đồng ý riêng trước khi chat"
+        }
+      ]
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp cung cấp chatbot công khai trên Internet, nhưng chưa có dữ kiện về cơ chế tiếp nhận và thực hiện yêu cầu ngăn chặn, xóa hoặc gỡ nội dung trong thời hạn luật định.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "chatbot hỗ trợ khách hàng công khai"
+        }
+      ]
+    },
+    "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu hội thoại cá nhân qua các API LLM nước ngoài, nhưng chưa có bằng chứng đủ để xác định các biện pháp kỹ thuật và tổ chức ngăn truy cập trái phép trên môi trường đám mây.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Chuyển dữ liệu hội thoại cá nhân xuyên biên giới sang API LLM nước ngoài"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa mã hóa lưu trữ"
+        }
+      ]
+    },
+    "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Bên triển khai xử lý dữ liệu hội thoại cá nhân nhưng chưa có kênh để chủ thể thực hiện quyền xem hoặc chỉnh sửa dữ liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có ... kênh thực hiện quyền (xem/sửa/xóa/rút)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "lịch sử hội thoại lưu tạm trong st.session_state.messages"
+        }
+      ]
+    },
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống chưa có kênh thực hiện quyền xem hoặc cung cấp dữ liệu hội thoại cho chủ thể dữ liệu khi có yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có ... kênh thực hiện quyền (xem/sửa/xóa/rút)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "lịch sử hội thoại lưu tạm trong st.session_state.messages"
+        }
+      ]
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot công khai trên Internet thuộc phạm vi cần xem xét, nhưng dữ kiện và đoạn mã được cung cấp chưa xác định có hoặc không có cơ chế phát hiện, ngăn chặn và gỡ bỏ thông tin vi phạm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "chatbot hỗ trợ khách hàng công khai"
+        }
+      ]
+    },
+    "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot công khai nhận API key từ người dùng và chuyển dữ liệu hội thoại cá nhân xuyên biên giới sang LLM providers nước ngoài, nhưng code và giao diện KHÔNG hiển thị: (1) thông báo rõ ràng rằng dữ liệu sẽ được chuyển nước ngoài; (2) chính sách xử lý dữ liệu cá nhân; (3) nhãn AI/công khai về sử dụng LLM; (4) kênh thực hiện quyền cá nhân (xem/xóa/rút). F3 xác nhận thiếu nghiêm trọng màn hình thông báo dữ liệu cá nhân và đồng ý riêng. Giao diện chỉ có trường nhập API key và lịch sử chat tạm, không có disclosure bắt buộc.",
+      "evidence": [
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 7,
+          "lineEnd": 32,
+          "quote": "st.title(\"Hudson – AI Customer Support Bot\")\\nst.markdown(\"Live demo • Works with **Grok • Claude • GPT • Gemini • Ollama** • Your key, your model\")\\n...\\napi_key = st.text_input(f\"Enter your {model_option.split()[0]} API key\", type=\"password\", help=\"Your key is used only in this session • Never stored\"...)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "THIẾU NGHIÊM TRỌNG: (1) chưa có màn hình thông báo dữ liệu cá nhân & đồng ý riêng trước khi chat; (2) chưa có sổ lưu bằng chứng đồng ý, chưa có kênh thực hiện quyền"
+        }
+      ]
+    },
+    "id": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+    "applicability": "APPLICABLE",
+    "compliance": "NON_COMPLIANT",
+    "rationale": "Doanh nghiệp chuyển dữ liệu hội thoại cá nhân sang API LLM nước ngoài nhưng không có cơ chế cho phép chủ thể dữ liệu yêu cầu xóa dữ liệu. Không có giao diện/quy trình để chủ thể thực hiện quyền xóa, và không có khả năng xóa bản sao phía LLM provider.",
+    "evidence": [
+      {
+        "kind": "FACT",
+        "factRef": "F3",
+        "quote": "chưa có kênh thực hiện quyền (xem/sửa/xóa/rút) và chưa xóa được bản sao phía LLM provider"
+      },
+      {
+        "kind": "CODE",
+        "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+        "lineStart": 1,
+        "lineEnd": 72,
+        "quote": "Không có hàm/giao diện xóa dữ liệu hoặc yêu cầu xóa từ LLM provider trong toàn bộ mã"
+      }
+    ],
+    "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có xử lý dữ liệu hội thoại cá nhân và đã được xác nhận chưa có kênh thực hiện quyền xóa; đồng thời không xóa được bản sao tại nhà cung cấp LLM.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có kênh thực hiện quyền (xem/sửa/xóa/rút)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa xóa được bản sao phía LLM provider"
+        }
+      ]
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp vận hành chatbot công khai trên web nên điều kiện áp dụng được đáp ứng, nhưng facts và code được cung cấp không xác nhận cũng không phủ nhận việc ghi nhận hoặc định danh địa chỉ IP.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "triển khai chatbot hỗ trợ khách hàng công khai (Streamlit app.py)"
+        }
+      ]
+    },
+    "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có chuyển dữ liệu hội thoại tới các API LLM nước ngoài, nhưng chưa có bằng chứng xác định quan hệ hợp đồng với tổ chức cung cấp dịch vụ điện toán đám mây theo điều kiện của quy tắc; việc thiếu chính sách lưu giữ/xóa cũng chưa đủ để kết luận vi phạm nghĩa vụ hợp đồng đám mây.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "gọi trực tiếp các API LLM nước ngoài"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có chính sách lưu giữ/xóa"
+        }
+      ]
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI được triển khai tại Việt Nam nên quy tắc có thể áp dụng; tuy nhiên facts và code không mô tả đầy đủ cơ chế kiểm soát, giám sát hoặc can thiệp của con người đối với mọi quyết định và hành vi của hệ thống.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "triển khai chatbot hỗ trợ khách hàng công khai"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "KHÔNG thuộc nhóm AI rủi ro cao"
+        }
+      ]
+    },
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp cung cấp chatbot công khai trên Internet nhưng đã thừa nhận thiếu các biện pháp bảo vệ dữ liệu và an ninh cần thiết.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Doanh nghiệp thương mại điện tử tư nhân tại Việt Nam triển khai chatbot hỗ trợ khách hàng công khai"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa mã hóa lưu trữ, chưa ghi log audit và chưa có giám sát an ninh/quét lỗ hổng"
+        }
+      ]
+    },
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có bằng chứng chưa triển khai giám sát an ninh, nhưng chưa xác định hệ thống thuộc cấp độ hoặc đã lựa chọn áp dụng biện pháp bảo vệ theo điều kiện kích hoạt của quy tắc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có giám sát an ninh/quét lỗ hổng"
+        }
+      ]
+    },
+    "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có dấu hiệu dự án tạo hình ảnh bằng AI, nhưng không có bằng chứng cho thấy hệ thống được dùng để giả mạo video, hình ảnh hoặc giọng nói của người khác trái pháp luật.",
+      "evidence": [
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/ScriptToImages/generateimages.py",
+          "lineStart": 1,
+          "lineEnd": 10,
+          "quote": "import requests  # For downloading if using URL format\nimport getpass  # For secure API key input\nfrom openai import OpenAI"
+        }
+      ]
+    },
+    "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dữ liệu hội thoại được xử lý xuyên biên giới qua các API LLM đám mây, trong khi doanh nghiệp thừa nhận chưa mã hóa dữ liệu lưu trữ; đây là thiếu một biện pháp bắt buộc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "gọi trực tiếp các API LLM nước ngoài"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Chuyển dữ liệu hội thoại cá nhân xuyên biên giới sang API LLM nước ngoài (Mỹ); ... chưa mã hóa lưu trữ"
+        }
+      ]
+    },
+    "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống được xác định là chatbot FAQ/chăm sóc khách hàng thông thường và không có thông tin cho thấy hệ thống tạo âm thanh, hình ảnh hoặc video.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "chatbot hỗ trợ FAQ/chăm sóc khách hàng thông thường"
+        }
+      ]
+    },
+    "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot tương tác công khai với khách hàng nhưng facts xác nhận chưa có nhãn hoặc thông báo AI rõ ràng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có nhãn thông báo AI rõ ràng"
+        },
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 7,
+          "lineEnd": 10,
+          "quote": "st.title(\"Hudson – AI Customer Support Bot\")"
+        }
+      ]
+    },
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Các excerpts chỉ thể hiện chức năng chatbot và định tuyến yêu cầu đến các nhà cung cấp LLM, không thể hiện chức năng gây hại hoặc phát tán thư rác.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "chatbot hỗ trợ FAQ/chăm sóc khách hàng thông thường"
+        },
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 34,
+          "lineEnd": 42,
+          "quote": "# Model routing"
+        }
+      ]
+    },
+    "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống được mô tả và triển khai như chatbot văn bản; excerpts không thể hiện chức năng nghe lén, ghi âm hoặc ghi hình.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "lịch sử hội thoại lưu tạm trong st.session_state.messages"
+        },
+        {
+          "kind": "CODE",
+          "path": "tkh/Astromo/TheConstruct/src/screens/GameSession.js",
+          "lineStart": 4,
+          "lineEnd": 5,
+          "quote": "TextInput,"
+        }
+      ]
+    },
+    "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có chuyển dữ liệu hội thoại đến các API LLM nước ngoài, nhưng facts không xác định có hay không hợp đồng xử lý dữ liệu với nhà cung cấp điện toán đám mây và cũng không mô tả cơ chế phân cấp quyền truy cập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "gọi trực tiếp các API LLM nước ngoài"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Chuyển dữ liệu hội thoại cá nhân xuyên biên giới sang API LLM nước ngoài (Mỹ)"
+        }
+      ]
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chưa có thông tin xác định cấp độ hệ thống hoặc việc chủ quản lựa chọn áp dụng biện pháp bảo vệ theo điều kiện kích hoạt; đồng thời không có bằng chứng đầy đủ về cơ chế sao lưu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "lịch sử hội thoại lưu tạm trong st.session_state.messages"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Facts xác nhận chưa có giám sát an ninh và quét lỗ hổng, là các biện pháp kỹ thuật liên quan đến phòng ngừa, phát hiện và ngăn chặn xâm phạm hệ thống và đời sống riêng tư.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa ghi log audit và chưa có giám sát an ninh/quét lỗ hổng"
+        }
+      ]
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Facts cho thấy tồn tại các khoảng trống bảo vệ dữ liệu, nhưng không xác nhận đã xảy ra hành vi làm lộ, mất hoặc chiếm đoạt dữ liệu cá nhân; không thể suy ra vi phạm thực tế chỉ từ việc thiếu các biện pháp bảo vệ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa mã hóa lưu trữ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có chính sách lưu giữ/xóa"
+        }
+      ]
+    },
+    "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có hệ thống AI được triển khai tại Việt Nam, nhưng không có thông tin đủ để xác định có hành vi cản trở hoặc vô hiệu hóa cơ chế giám sát, can thiệp của con người.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "triển khai chatbot hỗ trợ khách hàng công khai"
+        }
+      ]
+    },
+    "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý hội thoại cá nhân qua AI, nhưng chưa có bằng chứng xác định hệ thống tạo dữ liệu suy luận có thể nhận diện một cá nhân cụ thể hoặc biện pháp bảo vệ tương ứng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "lịch sử hội thoại lưu tạm trong st.session_state.messages"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Chuyển dữ liệu hội thoại cá nhân xuyên biên giới sang API LLM nước ngoài"
+        }
+      ]
+    },
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dịch vụ được mở công khai trên Internet, nhưng dữ kiện chỉ xác nhận không hướng đến trẻ em và thiếu cổng kiểm tra độ tuổi; chưa đủ để kết luận vi phạm cơ chế kiểm soát nội dung dành cho trẻ em.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Khách hàng trưởng thành (không hướng trẻ em)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "chatbot mở công khai trên web không có cổng kiểm tra độ tuổi"
+        }
+      ]
+    },
+    "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu hội thoại cá nhân nhưng chưa có bằng chứng về việc thiết lập mặc định đồng ý hoặc chỉ dẫn gây hiểu lầm; việc thiếu màn hình xin đồng ý không tự nó chứng minh có mặc định đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có màn hình thông báo dữ liệu cá nhân & đồng ý riêng trước khi chat"
+        }
+      ]
+    },
+    "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có các thiết lập xử lý hội thoại, nhưng chưa đủ thông tin để xác định toàn bộ thiết lập mặc định có bảo đảm nguyên tắc bảo vệ dữ liệu và quyền của chủ thể dữ liệu hay không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "lịch sử hội thoại lưu tạm trong st.session_state.messages"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa có chính sách lưu giữ/xóa, chưa mã hóa lưu trữ"
+        }
+      ]
+    },
+    "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp thừa nhận chưa có giám sát an ninh hoặc quét lỗ hổng, là các biện pháp liên quan trực tiếp đến khả năng phát hiện sự cố có thể gây tổn hại đến dữ liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chưa ghi log audit và chưa có giám sát an ninh/quét lỗ hổng"
+        }
+      ]
+    },
+    "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot được xác định là công cụ hỗ trợ khách hàng thông thường, không có dữ kiện cho thấy mục đích giả mạo, lừa dối hoặc thao túng gây tổn hại nghiêm trọng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "chatbot hỗ trợ FAQ/chăm sóc khách hàng thông thường"
+        },
+        {
+          "kind": "CODE",
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "lineStart": 9,
+          "lineEnd": 10,
+          "quote": "st.title(\"Hudson – AI Customer Support Bot\")"
+        }
+      ]
+    }
+  }
+}

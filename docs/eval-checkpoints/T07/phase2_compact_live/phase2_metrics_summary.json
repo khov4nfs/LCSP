@@ -1,0 +1,248 @@
+{
+  "repoId": "T07",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 192.4,
+  "p2DurationSec": 387.2,
+  "totalDurationSec": 579.6,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 91,
+  "haikuMissedApp": [
+    "check-pre-deployment-tests",
+    "check-quality-criteria",
+    "check-profile-rights",
+    "check-infra-data-cia",
+    "check-cia",
+    "check-ai-content-notice",
+    "check-incident-containment",
+    "check-accessible-ui",
+    "check-content-safeguards",
+    "check-fault-handling",
+    "check-user-data-controls",
+    "check-no-harmful-fake-content",
+    "check-bias-measures",
+    "check-intervention",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-disclosure",
+    "check-no-eavesdropping",
+    "check-no-deceptive-impersonation",
+    "check-security-incident-handling",
+    "check-child-content-control"
+  ],
+  "haikuNaPrec": 76.9,
+  "p1ConfirmedNa": 77,
+  "p1MissedApp": [
+    "check-pre-deployment-tests",
+    "check-quality-criteria",
+    "check-infra-data-cia",
+    "check-cia",
+    "check-ai-content-notice",
+    "check-incident-containment",
+    "check-accessible-ui",
+    "check-content-safeguards",
+    "check-fault-handling",
+    "check-user-data-controls",
+    "check-no-harmful-fake-content",
+    "check-bias-measures",
+    "check-intervention",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-disclosure",
+    "check-no-eavesdropping",
+    "check-no-deceptive-impersonation",
+    "check-security-incident-handling"
+  ],
+  "p1NaPrec": 75.3,
+  "escalatedToOpus": 11,
+  "escalatedPct": 5.7,
+  "confusion": {
+    "tp": 87,
+    "tn": 72,
+    "fp": 4,
+    "fn": 29,
+    "directUnkApp": 1,
+    "directUnkNa": 0
+  },
+  "accuracy": 82.8,
+  "recallApp": 75.0,
+  "precisionApp": 95.6,
+  "f1App": 84.1,
+  "f1Na": 81.4,
+  "macroF1": 82.7,
+  "fnSlugs": [
+    "check-pre-deployment-tests",
+    "check-quality-criteria",
+    "check-bias-measures",
+    "check-data-quality-risk",
+    "check-dsr-erasure",
+    "check-service-suspension",
+    "check-processing-unauthorized-access",
+    "check-profile-rights",
+    "check-deployer-risk-limiting",
+    "check-violating-content-handling",
+    "check-infra-data-cia",
+    "check-cia",
+    "check-dsr-withdraw-restrict-object",
+    "check-risk-limiting-measures",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-incident-containment",
+    "check-accessible-ui",
+    "check-content-safeguards",
+    "check-fault-handling",
+    "check-user-data-controls",
+    "check-no-harmful-fake-content",
+    "check-intervention",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-disclosure",
+    "check-no-deceptive-impersonation",
+    "check-security-incident-handling",
+    "check-insider-leak-prevention"
+  ],
+  "fpSlugs": [
+    "check-label-timing",
+    "check-label-recognizable",
+    "check-label-fits-content",
+    "check-notice-marking-labeling"
+  ],
+  "fnRationales": {
+    "check-pre-deployment-tests": {
+      "src": "P1_NA",
+      "rationale": "Đây là hệ thống của công ty tài chính tư nhân, không phải hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-quality-criteria": {
+      "src": "P1_NA",
+      "rationale": "Đây là ứng dụng tín dụng của doanh nghiệp tư nhân, không thuộc phạm vi hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-bias-measures": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là công ty tài chính tư nhân và hệ thống không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công theo điều kiện của quy tắc."
+    },
+    "check-data-quality-risk": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống được xác nhận là AI rủi ro cao, nhưng bối cảnh chỉ xác nhận công ty vận hành và sử dụng mô hình nội bộ để chấm điểm, không xác nhận công ty là nhà cung cấp hệ thống AI theo điều kiện riêng của quy tắc."
+    },
+    "check-dsr-erasure": {
+      "src": "P2_NA",
+      "rationale": "Quy tắc yêu cầu đã nhận được yêu cầu xóa đúng thủ tục. Bối cảnh chỉ xác nhận có kênh yêu cầu xóa, không xác nhận đã phát sinh yêu cầu xóa trong kỳ kiểm toán."
+    },
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Mặc dù công ty vận hành dịch vụ công khai trên Internet, không có thông tin xác nhận đã phát sinh yêu cầu của lực lượng chuyên trách liên quan đến nội dung thuộc các điều kiện được nêu trong quy tắc."
+    },
+    "check-processing-unauthorized-access": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận công ty xử lý dữ liệu cho hoạt động tài chính tiêu dùng của chính mình, nhưng không xác nhận công ty là tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân cho khách hàng hoặc bên khác."
+    },
+    "check-profile-rights": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận chấm điểm tín dụng và lưu hồ sơ vay, nhưng không xác nhận nền tảng lập hồ sơ nhận dạng theo phạm vi của quy tắc. Không được suy diễn hồ sơ điểm tín dụng là hồ sơ nhận dạng."
+    },
+    "check-deployer-risk-limiting": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống thuộc nhóm AI rủi ro cao và công ty là bên triển khai, nhưng bối cảnh không ghi nhận phát hiện hệ thống hoạt động sai mục đích hoặc phát sinh rủi ro mới trong kỳ."
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Cổng web công khai thuộc phạm vi dịch vụ trên Internet, nhưng bối cảnh không xác nhận có nội dung thông tin thuộc các nhóm vi phạm được quy định trong điều kiện của quy tắc."
+    },
+    "check-infra-data-cia": {
+      "src": "P1_NA",
+      "rationale": "Đây là ứng dụng chấm điểm tín dụng sử dụng mô hình nội bộ, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI."
+    },
+    "check-cia": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là công ty tài chính tư nhân và hệ thống phục vụ dịch vụ tài chính tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-dsr-withdraw-restrict-object": {
+      "src": "P2_NA",
+      "rationale": "Quy tắc yêu cầu đã nhận được yêu cầu hợp lệ; bối cảnh chỉ xác nhận có kênh và thời hạn xử lý, không xác nhận đã nhận yêu cầu thuộc nhóm này trong kỳ."
+    },
+    "check-risk-limiting-measures": {
+      "src": "P2_NA",
+      "rationale": "Không có thông tin cho thấy trong kỳ đã phát hiện nguy cơ gây thiệt hại nghiêm trọng theo điều kiện của quy tắc."
+    },
+    "check-ai-content-notice": {
+      "src": "P1_NA",
+      "rationale": "Dù ứng dụng công khai và có đầu ra AI, đầu ra là điểm tín dụng/gợi ý duyệt vay của mô hình phân loại, không phải nội dung về sự kiện, nhân vật hoặc nguồn gốc có khả năng gây nhầm lẫn về tính xác thực."
+    },
+    "check-data-no-distortion": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận không có kho dữ liệu phát triển AI; không có hoạt động khai thác dữ liệu do tổ chức khác cung cấp để phát triển AI như điều kiện quy tắc yêu cầu."
+    },
+    "check-incident-containment": {
+      "src": "P1_NA",
+      "rationale": "Bối cảnh xác nhận không có sự cố nghiêm trọng của hệ thống AI trong kỳ, nên điều kiện sự cố chưa xảy ra."
+    },
+    "check-accessible-ui": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là công ty tài chính tư nhân; ứng dụng web công khai nhưng không phải hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-content-safeguards": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là công ty tư nhân và hệ thống phục vụ chấm điểm tín dụng, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-fault-handling": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là công ty tài chính tư nhân, hệ thống không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-user-data-controls": {
+      "src": "P1_NA",
+      "rationale": "Bối cảnh xác nhận hệ thống không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chỉ dùng mô hình scikit-learn để chấm điểm tín dụng và gợi ý phê duyệt khoản vay, không có mục đích tạo hoặc phổ biến nội dung giả mạo gây nguy hại."
+    },
+    "check-intervention": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là công ty tài chính tư nhân; hệ thống không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-suspend-recall-capability": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện về sự cố nghiêm trọng không xảy ra trong kỳ theo dữ kiện đã xác nhận, nên chưa phát sinh trigger yêu cầu khắc phục, tạm dừng hoặc thu hồi theo điều kiện này."
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P1_NA",
+      "rationale": "Phạm vi hệ thống không có chức năng tạo hoặc biến đổi video, hình ảnh hoặc giọng nói, nên không có chức năng để giả mạo người khác bằng các phương tiện này."
+    },
+    "check-disclosure": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống do công ty tài chính tư nhân vận hành để cung cấp dịch vụ cho vay, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P1_NA",
+      "rationale": "Mục đích được xác định là chấm điểm tín dụng và hỗ trợ quyết định cho vay; không có chức năng hoặc mục đích giả mạo, lừa dối hay thao túng được nêu."
+    },
+    "check-security-incident-handling": {
+      "src": "P1_NA",
+      "rationale": "Dự án vận hành mô hình chấm điểm tín dụng, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; kho dữ liệu phát triển AI được nêu rõ là ngoài phạm vi."
+    },
+    "check-insider-leak-prevention": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận có hoạt động chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng tổ chức. Việc có phân quyền cho chuyên viên thẩm định và quản trị không tự nó chứng minh điều kiện chia sẻ liên bộ phận."
+    }
+  },
+  "fpRationales": {
+    "check-label-timing": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống công khai điểm tín dụng do AI gợi ý và có thông báo về AI, nhưng chưa có thông tin xác nhận nhãn được hiển thị trước hoặc đúng lúc khách hàng tiếp cận điểm số."
+    },
+    "check-label-recognizable": {
+      "src": "P2_APP",
+      "rationale": "Có thông báo “Điểm tín dụng gợi ý bởi AI”, nhưng chưa có thông tin về cách trình bày để xác định nhãn có dễ nhận biết và không bị che khuất hay không."
+    },
+    "check-label-fits-content": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống cung cấp điểm tín dụng do AI gợi ý qua cổng web công khai và có thông báo về AI, nhưng chưa đủ dữ kiện để đánh giá nhãn có phù hợp với dạng nội dung và phương thức cung cấp hay không."
+    },
+    "check-notice-marking-labeling": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống AI tương tác với khách hàng và đưa ra điểm tín dụng gợi ý; giao diện đã hiển thị rõ thông báo 'Điểm tín dụng gợi ý bởi AI', đáp ứng yêu cầu thông báo và gắn nhãn đối với đầu ra/tương tác AI trong phạm vi đã nêu."
+    }
+  }
+}

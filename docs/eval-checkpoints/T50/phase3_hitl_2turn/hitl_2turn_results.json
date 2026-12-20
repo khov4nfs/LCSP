@@ -1,0 +1,72 @@
+{
+  "repoId": "T50",
+  "durationSec": 33.3,
+  "ieInputCount": 2,
+  "questionQuality": {
+    "questionCount": 1,
+    "coveredCount": 2,
+    "coveragePct": 100.0,
+    "compressionRatio": 2.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Khi tiếp nhận yêu cầu chỉnh sửa dữ liệu cá nhân, doanh nghiệp có thực hiện chỉnh sửa không; nếu có thì kiểm tra độ chính xác như thế nào, và khi không thể chỉnh sửa thì thông báo cho người yêu cầu ra sao?",
+      "answer": "HR tiếp nhận yêu cầu và đối chiếu thông tin cần sửa với hồ sơ liên quan trước khi cập nhật; kết quả được phản hồi cho người yêu cầu theo thời hạn xử lý áp dụng. Nếu chưa đủ căn cứ hoặc không thể chỉnh sửa, HR thông báo lý do và hướng xử lý; trong kỳ chưa phát sinh trường hợp từ chối sửa dữ liệu.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy",
+        "check-edit-refusal-notice"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before1Turn": {
+    "exact3": 160,
+    "total": 192,
+    "acc3": 83.3,
+    "gtNcTotal": 13,
+    "gtNcCaught": 10,
+    "e2eRecNc": 76.9,
+    "decided": 61,
+    "ieCount": 1,
+    "ieRate": 1.6,
+    "pNc": 76.9,
+    "rNc": 83.3,
+    "f1Nc": 80.0,
+    "f1C": 94.8,
+    "compMacroF1": 87.4
+  },
+  "after2Turn": {
+    "exact3": 161,
+    "total": 192,
+    "acc3": 83.9,
+    "gtNcTotal": 13,
+    "gtNcCaught": 10,
+    "e2eRecNc": 76.9,
+    "decided": 62,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 76.9,
+    "rNc": 83.3,
+    "f1Nc": 80.0,
+    "f1C": 94.9,
+    "compMacroF1": 87.5
+  },
+  "verdicts": {
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty Logistics Kho Vận Đông Nam là bên kiểm soát và xử lý dữ liệu cá nhân. Turn-2 xác nhận HR tiếp nhận yêu cầu, đối chiếu thông tin với hồ sơ liên quan trước cập nhật, và phản hồi kết quả theo thời hạn. Quy trình này bảo đảm tính chính xác của dữ liệu được chỉnh sửa."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Turn-2 xác nhận: khi không thể chỉnh sửa vì lý do chính đáng, HR thông báo lý do và hướng xử lý cho người yêu cầu. Trong kỳ chưa phát sinh từ chối sửa. Quy trình này tuân thủ yêu cầu thông báo khi không thể thực hiện chỉnh sửa."
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "repoId": "T41",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 245.2,
+  "p2DurationSec": 357.4,
+  "totalDurationSec": 602.6,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 73,
+  "haikuMissedApp": [
+    "check-user-data-controls",
+    "check-consent-retention-notice",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-processing-log"
+  ],
+  "haikuNaPrec": 93.2,
+  "p1ConfirmedNa": 69,
+  "p1MissedApp": [
+    "check-user-data-controls",
+    "check-consent-retention-notice",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-processing-log"
+  ],
+  "p1NaPrec": 92.8,
+  "escalatedToOpus": 15,
+  "escalatedPct": 7.7,
+  "confusion": {
+    "tp": 84,
+    "tn": 85,
+    "fp": 8,
+    "fn": 15,
+    "directUnkApp": 3,
+    "directUnkNa": 1
+  },
+  "accuracy": 88.0,
+  "recallApp": 84.8,
+  "precisionApp": 91.3,
+  "f1App": 88.0,
+  "f1Na": 88.1,
+  "macroF1": 88.0,
+  "fnSlugs": [
+    "check-service-suspension",
+    "check-profile-rights",
+    "check-infra-data-cia",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-incident-containment",
+    "check-user-data-controls",
+    "check-consent-retention-notice",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-security-incident-handling",
+    "check-processing-log",
+    "check-insider-leak-prevention",
+    "check-ai-inference-protection",
+    "check-child-content-control"
+  ],
+  "fpSlugs": [
+    "check-marker-content",
+    "check-per-transfer-consent",
+    "check-label-timing",
+    "check-label-recognizable",
+    "check-label-fits-content",
+    "check-notice-marking-labeling",
+    "check-automated-processing-optout"
+  ],
+  "fnRationales": {
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Nghĩa vụ chỉ phát sinh khi có yêu cầu của lực lượng chuyên trách về nội dung thuộc Điều 13/14 Luật An ninh mạng; ngữ cảnh xác nhận không có sự cố/nghị định yêu cầu ngừng dịch vụ trong kỳ."
+    },
+    "check-profile-rights": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh mô tả xử lý hội thoại và tài liệu RAG, không xác nhận nền tảng lập hồ sơ nhận dạng cá nhân hoặc lịch sử hành vi thuộc loại hồ sơ này."
+    },
+    "check-infra-data-cia": {
+      "src": "P2_NA",
+      "rationale": "Context xác nhận không có kho dữ liệu phục vụ phát triển AI; nền tảng năng suất B2B không được xác định là hạ tầng AI thuộc phạm vi điều kiện của quy tắc."
+    },
+    "check-ai-content-notice": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh chỉ xác nhận nền tảng SaaS được cung cấp công khai, không xác nhận nội dung do AI tạo ra được cung cấp ra công cộng hoặc có khả năng gây nhầm lẫn về tính xác thực."
+    },
+    "check-data-no-distortion": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận hệ thống không nằm trong phạm vi kho dữ liệu phát triển AI và không có hoạt động phát triển AI từ dữ liệu do tổ chức khác cung cấp."
+    },
+    "check-incident-containment": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện yêu cầu đã xảy ra sự cố nghiêm trọng, nhưng bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ đánh giá."
+    },
+    "check-user-data-controls": {
+      "src": "P1_NA",
+      "rationale": "Nền tảng là SaaS RAG/LLM B2B, không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến."
+    },
+    "check-consent-retention-notice": {
+      "src": "P1_NA",
+      "rationale": "Dự án có luồng xin đồng ý, nhưng CloudFlow là nền tảng SaaS B2B năng suất văn phòng, không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng; điều kiện về chủ thể áp dụng bị loại trừ."
+    },
+    "check-suspend-recall-capability": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện của quy tắc yêu cầu hệ thống đã xảy ra sự cố nghiêm trọng. Context xác nhận không có sự cố nghiêm trọng trong kỳ đánh giá."
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P1_NA",
+      "rationale": "Phạm vi xác nhận loại trừ chức năng tạo hoặc biến đổi video, hình ảnh, âm thanh deepfake; điều kiện về chức năng tổng hợp phương tiện không hiện diện."
+    },
+    "check-security-incident-handling": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; đây là nền tảng SaaS chạy workflow RAG/LLM, và bối cảnh loại trừ kho dữ liệu phát triển AI."
+    },
+    "check-processing-log": {
+      "src": "P1_NA",
+      "rationale": "Bối cảnh xác nhận hệ thống không thuộc lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng; việc có log truy cập không làm phát sinh điều kiện lĩnh vực này."
+    },
+    "check-insider-leak-prevention": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận việc chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng tổ chức; không được suy đoán hoạt động này."
+    },
+    "check-ai-inference-protection": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh chỉ xác nhận các workflow RAG, tóm tắt và gọi LLM, không xác nhận hệ thống tạo dữ liệu suy luận có thể dùng để xác định một người cụ thể."
+    },
+    "check-child-content-control": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận toàn bộ người dùng là người trưởng thành 22-55 tuổi và không có trẻ em; không có cơ sở áp dụng nghĩa vụ kiểm soát nội dung liên quan đến trẻ em cho nhóm người dùng này."
+    }
+  },
+  "fpRationales": {
+    "check-marker-content": {
+      "src": "P2_APP",
+      "rationale": "Có nhãn hiển thị 'Trợ lý AI / Nội dung do AI tạo', nhưng chưa xác nhận dấu hiệu nhận biết ở định dạng máy đọc (ví dụ metadata, watermark kỹ thuật) trong nội dung đầu ra."
+    },
+    "check-per-transfer-consent": {
+      "src": "P2_APP",
+      "rationale": "Có chuyển giao dữ liệu cá nhân xuyên biên giới đến LLM nước ngoài và có cơ chế đồng ý, nhưng chưa rõ đồng ý được thể hiện riêng theo từng lần/lượt chuyển giao hay chỉ một lần chung."
+    },
+    "check-label-timing": {
+      "src": "P2_APP",
+      "rationale": "Nền tảng tạo nội dung AI và có nhãn rõ, nhưng chưa xác nhận nhãn hiển thị trước hoặc tại thời điểm người tiếp nhận tiếp cận nội dung."
+    },
+    "check-label-recognizable": {
+      "src": "P2_APP",
+      "rationale": "Nền tảng có nhãn rõ ràng 'Trợ lý AI / Nội dung do AI tạo', phù hợp yêu cầu không che giấu hoặc làm giảm khả năng nhận biết nội dung do AI tạo ra."
+    },
+    "check-label-fits-content": {
+      "src": "P2_APP",
+      "rationale": "Nền tảng tạo nội dung AI và có nhãn 'Trợ lý AI / Nội dung do AI tạo', nhưng chưa rõ nhãn có phù hợp với từng loại nội dung và phương thức cung cấp theo quy định hay không."
+    },
+    "check-notice-marking-labeling": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống tương tác với người dùng và tạo nội dung AI; đã xác nhận có nhãn hiển thị, nhưng chưa đủ thông tin để xác định việc thông báo và đánh dấu kỹ thuật có đáp ứng đầy đủ phạm vi, hình thức pháp luật yêu cầu hay không."
+    },
+    "check-automated-processing-optout": {
+      "src": "P2_APP",
+      "rationale": "Nền tảng xử lý dữ liệu cá nhân tự động bằng AI; có thông báo và đồng ý riêng cho việc gọi LLM ngoài, nhưng chưa rõ có thông báo nguyên tắc hoạt động và ảnh hưởng của xử lý tự động, cũng như lựa chọn không tham gia xử lý tự động."
+    }
+  }
+}

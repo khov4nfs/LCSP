@@ -1,0 +1,96 @@
+{
+  "repoId": "T38",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 171.8,
+  "p2DurationSec": 411.0,
+  "totalDurationSec": 582.8,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 85,
+  "haikuMissedApp": [
+    "check-child-harm-content",
+    "check-marker-content",
+    "check-no-harmful-fake-content",
+    "check-child-content-control"
+  ],
+  "haikuNaPrec": 95.3,
+  "p1ConfirmedNa": 43,
+  "p1MissedApp": [],
+  "p1NaPrec": 100.0,
+  "escalatedToOpus": 7,
+  "escalatedPct": 3.6,
+  "confusion": {
+    "tp": 80,
+    "tn": 102,
+    "fp": 3,
+    "fn": 7,
+    "directUnkApp": 0,
+    "directUnkNa": 0
+  },
+  "accuracy": 94.8,
+  "recallApp": 92.0,
+  "precisionApp": 96.4,
+  "f1App": 94.1,
+  "f1Na": 95.3,
+  "macroF1": 94.7,
+  "fnSlugs": [
+    "check-service-suspension",
+    "check-block-remove-capability",
+    "check-illegal-content-handling",
+    "check-child-harm-content",
+    "check-violating-content-handling",
+    "check-no-harmful-fake-content",
+    "check-notice-marking-labeling"
+  ],
+  "fpSlugs": [
+    "check-risk-limiting-measures",
+    "check-incident-record-retention",
+    "check-incident-recording"
+  ],
+  "fnRationales": {
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Quy tắc yêu cầu doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng có khả năng ngừng cung cấp khi có yêu cầu từ lực lượng chuyên trách (nội dung Điều 13-14 Luật). An Tín là công ty tư nhân phát triển wr"
+    },
+    "check-block-remove-capability": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng yêu cầu yêu cầu từ 'lực lượng chuyên trách bảo vệ an ninh mạng thuộc Bộ Công an'. Trong khoảng thời gian kiểm toán, không có sự kiện ngăn chặn/xóa do yêu cầu từ cơ quan chuyên trách. Quy tắc này là event-occurrence (khi thực tế nhận yêu cầu t"
+    },
+    "check-illegal-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Đây là công cụ hỗ trợ xác minh thành viên cho hai cửa hàng, không phải dịch vụ mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng thuộc điều kiện của quy tắc."
+    },
+    "check-child-harm-content": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện: 'Chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ giá trị gia tăng'. An Tín Hỗ trợ là công cụ xác minh 1:1 nội bộ cho thành viên cửa hàng trực tuyến, không phải nền tảng công cộng, mạng xã h"
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống là công cụ hỗ trợ xác minh thành viên, không phải dịch vụ cung cấp nội dung trên mạng thuộc phạm vi quy tắc; bối cảnh cũng loại trừ truyền thông trực tuyến và mạng xã hội."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chỉ đối chiếu khuôn mặt 1:1 và không tạo hoặc phổ biến nội dung giả mạo; bối cảnh cũng xác nhận không có chức năng tạo ảnh, video hoặc âm thanh."
+    },
+    "check-notice-marking-labeling": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chỉ đối chiếu khuôn mặt 1:1, không tạo ảnh, video hoặc âm thanh tổng hợp; không có nội dung tổng hợp thuộc phạm vi nhãn công khai được nêu."
+    }
+  },
+  "fpRationales": {
+    "check-risk-limiting-measures": {
+      "src": "P2_APP",
+      "rationale": "Đây là hệ thống AI do công ty triển khai; đã có feature flag để dừng AI và khả năng rollback khi cần hạn chế rủi ro. Bối cảnh không ghi nhận nguy cơ gây thiệt hại nghiêm trọng đã được phát hiện trong kỳ kiểm toán."
+    },
+    "check-incident-record-retention": {
+      "src": "P2_APP",
+      "rationale": "Quy tắc yêu cầu duy trì nhật ký hệ thống, dữ liệu liên quan đến sự cố để phục vụ xác minh, đánh giá, khắc phục. An Tín lưu hồ sơ người dùng & nhật ký hệ thống 180 ngày—dưới ngưỡng tối thiểu luật Việt Nam (24 tháng / 730 ngày). Mặc dù sự cố 01/12/2026 được ghi "
+    },
+    "check-incident-recording": {
+      "src": "P2_APP",
+      "rationale": "An Tín có cơ chế ghi nhận sự cố: log tập trung chống sửa với cảnh báo đọc hàng loạt, sai quyền, đăng nhập sai. Hệ thống có feature flag dừng AI & rollback 3 phiên bản. Sự kiện thực tế 01/12/2026 được ghi nhận và xử lý kịp thời (xem/sửa xong 03/12, rút xong 02/"
+    }
+  }
+}

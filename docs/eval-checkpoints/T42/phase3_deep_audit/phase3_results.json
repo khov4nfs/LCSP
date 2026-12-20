@@ -1,0 +1,648 @@
+{
+  "repoId": "T42",
+  "durationSec": 95.8,
+  "unresolvedInputCount": 38,
+  "beforePhase2": {
+    "exact3": 131,
+    "total": 192,
+    "acc3": 68.2,
+    "gtNcTotal": 11,
+    "gtNcCaught": 6,
+    "e2eRecNc": 54.5,
+    "decided": 39,
+    "ieCount": 38,
+    "ieRate": 49.4,
+    "pNc": 100.0,
+    "rNc": 100.0,
+    "f1Nc": 100.0,
+    "f1C": 100.0,
+    "compMacroF1": 100.0
+  },
+  "afterPhase3": {
+    "exact3": 158,
+    "total": 192,
+    "acc3": 82.3,
+    "gtNcTotal": 11,
+    "gtNcCaught": 9,
+    "e2eRecNc": 81.8,
+    "decided": 66,
+    "ieCount": 7,
+    "ieRate": 9.6,
+    "pNc": 100.0,
+    "rNc": 100.0,
+    "f1Nc": 100.0,
+    "f1C": 100.0,
+    "compMacroF1": 100.0
+  },
+  "citationAudit": {
+    "totalCodeCitations": 0,
+    "verifiedCodeCitations": 0,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 67,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dựa trên đồng ý và bệnh viện là bên kiểm soát/xử lý, nhưng facts chỉ nêu thông báo mục đích và quyền; chưa xác nhận thông tin về bên kiểm soát được cung cấp trước khi xin đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "bên kiểm soát & xử lý dữ liệu"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch trên phiếu tiếp nhận chụp chiếu"
+        }
+      ]
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI rủi ro cao đang được vận hành và bác sĩ duyệt kết quả, nhưng facts không xác nhận cách vận hành có đúng mục đích, điều kiện và giới hạn do nhà cung cấp xác định hay không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "AI chỉ vẽ vùng gợi ý tham khảo"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "AI RỦI RO CAO"
+        }
+      ]
+    },
+    "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có lưu sổ bằng chứng đồng ý dưới dạng JSON; đồng ý được xin riêng, mặc định bỏ chọn và im lặng không được xem là đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "im lặng không phải đồng ý"
+        }
+      ]
+    },
+    "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Facts xác nhận còn thiếu cơ chế xóa vật lý tự động và TTL cho ảnh tạm, kết quả nháp trong bản sao lưu khi rút đồng ý hoặc hết mục đích xử lý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "HIỆN CÒN THIẾU cơ chế xóa vật lý tự động và TTL"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa có xóa vật lý tự động + TTL"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh để chủ thể xem và sửa dữ liệu, cùng diễn tập xử lý yêu cầu xem/sửa/rút đồng ý; chưa phát sinh trường hợp từ chối sửa hoặc xóa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "diễn tập xử lý xem/sửa/rút đồng ý ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Facts ghi nhận có kênh DSR cho sửa dữ liệu và đã diễn tập xử lý yêu cầu sửa; không có trường hợp từ chối sửa trong kỳ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "KHÔNG phát sinh trường hợp từ chối sửa/xóa trong kỳ"
+        }
+      ]
+    },
+    "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có log truy cập tập trung chống sửa và cảnh báo, nhưng chưa có thông tin xác nhận nhật ký hoạt động AI được lưu ở mức cần thiết cho đánh giá sự phù hợp và kiểm tra sau triển khai; facts nêu đánh giá sự phù hợp chưa hoàn tất.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa hoàn tất ... đánh giá sự phù hợp"
+        }
+      ]
+    },
+    "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh DSR hỗ trợ xem và sửa dữ liệu, đã diễn tập xử lý và facts xác nhận không có trường hợp từ chối sửa trong kỳ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "diễn tập xử lý xem/sửa/rút đồng ý ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân được triển khai tại bệnh viện, nhưng các dữ kiện chỉ nêu kiểm soát an ninh nội bộ và không xác lập cụ thể cơ chế ngăn việc lợi dụng AI xâm phạm an ninh quốc gia hoặc trật tự, an toàn xã hội.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vận hành nội bộ công cụ hỗ trợ phân vùng tổn thương y khoa"
+        }
+      ]
+    },
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thông tin về đồng ý, DPIA và xử lý nội bộ, nhưng chưa đủ để kết luận toàn bộ việc thu thập, xử lý, huấn luyện, kiểm thử và vận hành đều hợp pháp theo các yêu cầu về dữ liệu, sở hữu trí tuệ và an ninh mạng; việc kiểm kê giấy phép pretrained weights còn thiếu cũng chưa tự nó chứng minh có vi phạm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Đã lập hồ sơ DPIA y tế đầy đủ."
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa kiểm kê đầy đủ giấy phép/nguồn gốc các pretrained weights"
+        }
+      ]
+    },
+    "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dữ kiện mô tả thông báo và xin đồng ý trên phiếu tiếp nhận, không nêu việc xin đồng ý qua email, trang thông tin điện tử, nền tảng hoặc ứng dụng có thiết lập kỹ thuật.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch trên phiếu tiếp nhận chụp chiếu"
+        }
+      ]
+    },
+    "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý cho xử lý bằng AI được xin riêng, không gộp với cam kết khám chữa bệnh; bệnh nhân có thể từ chối AI mà vẫn được chụp và bác sĩ đọc thủ công.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm vào giấy cam kết khám chữa bệnh chung"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "quyền từ chối dùng AI mà vẫn chụp và được bác sĩ đọc thủ công bình thường"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đây là hoạt động công nghệ số và có sử dụng mô hình cùng pretrained weights, nhưng chưa kiểm kê đầy đủ giấy phép/nguồn gốc weights không đồng nghĩa đã xác lập hành vi xâm phạm quyền sở hữu trí tuệ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Chạy mô hình `MONAI` / `PyTorch`"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa kiểm kê đầy đủ giấy phép/nguồn gốc các pretrained weights"
+        }
+      ]
+    },
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh DSR đáp ứng các mốc thời hạn được nêu và đã diễn tập yêu cầu xem, sửa, rút đồng ý, hoàn tất trong 24 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/rút đồng ý ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Kênh DSR được nêu là đáp ứng các mốc 2/10/15/20/30 ngày và yêu cầu rút đồng ý đã được diễn tập, hoàn tất trong 24 giờ; không có dữ kiện cho thấy trễ hạn hoặc thiếu phản hồi thủ tục.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xem/sửa/rút đồng ý ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện kích hoạt là xảy xảy ra sự cố nghiêm trọng; dữ kiện xác nhận trong kỳ không phát sinh sự cố y khoa hoặc an ninh nghiêm trọng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "không phát sinh sự cố y khoa/an ninh nghiêm trọng trong kỳ"
+        }
+      ]
+    },
+    "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông tin AI được thông báo và xin đồng ý riêng, mặc định bỏ chọn; im lặng không được xem là đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "mặc định bỏ chọn, im lặng không phải đồng ý"
+        }
+      ]
+    },
+    "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có giám sát và trách nhiệm giải trình: bác sĩ duyệt, chỉnh sửa và ký kết luận; có kênh giải trình kết quả gợi ý AI cho chủ thể dữ liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "bác sĩ chẩn đoán hình ảnh duyệt, chỉnh sửa và ký kết luận cuối cùng 100%"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        }
+      ]
+    },
+    "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã triển khai giám sát truy cập tập trung có cảnh báo xâm nhập hoặc rò rỉ nội bộ, cùng biện pháp ứng phó.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/rò rỉ nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quy trình ứng phó & báo cáo sự cố 72h"
+        }
+      ]
+    },
+    "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã thực hiện quét lỗ hổng và mã độc định kỳ hàng tuần đối với container và dependencies.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quét lỗ hổng/mã độc container & dependencies định kỳ hàng tuần"
+        }
+      ]
+    },
+    "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có lưu sổ bằng chứng đồng ý ở định dạng JSON, đáp ứng yêu cầu ghi nhận có thể kiểm chứng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Người bệnh được thông báo về mục đích AI và có quyền từ chối, vẫn được chụp và bác sĩ đọc thủ công; giao diện cũng nêu rõ vai trò tham khảo và bác sĩ duyệt cuối.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "quyền từ chối dùng AI mà vẫn chụp và được bác sĩ đọc thủ công bình thường"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Kết quả phân vùng gợi ý từ AI — bác sĩ duyệt cuối"
+        }
+      ]
+    },
+    "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Các biện pháp bảo vệ được xác nhận gồm MFA, RBAC, mã hóa khi lưu và truyền, quét bảo mật định kỳ, giám sát cảnh báo và khả năng tắt AI/rollback.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "MFA bắt buộc, phân quyền RBAC theo khoa, mã hóa lưu trữ AES-256 & TLS 1.3 nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag tắt lớp phủ AI ngay lập tức & rollback"
+        }
+      ]
+    },
+    "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh tiếp nhận yêu cầu chủ thể dữ liệu, bao gồm rút đồng ý; bằng chứng đồng ý được lưu ở định dạng điện tử kiểm chứng được.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện có kênh DSR với thời hạn đáp ứng 2/10/15/20/30 ngày và đã diễn tập xử lý yêu cầu xem, hoàn tất trong 24 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/rút đồng ý ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện đã thiết lập kênh để chủ thể yêu cầu xem dữ liệu; thông tin xác nhận quyền xem và thời hạn xử lý DSR.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý, giải trình kết quả gợi ý AI)"
+        }
+      ]
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công cụ vận hành nội bộ trong mạng bệnh viện, không mở cổng Internet công cộng và không cung cấp dịch vụ trên không gian mạng thuộc phạm vi điều kiện nêu trong quy tắc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "KHÔNG mở cổng Internet công cộng"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "100% on-prem trên máy chủ GPU trong mạng LAN cô lập"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh sửa dữ liệu, nhưng facts không xác nhận quy trình bảo đảm dữ liệu sau chỉnh sửa chính xác; trích đoạn code được cung cấp cũng không thể hiện kiểm soát này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý"
+        }
+      ]
+    },
+    "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Facts xác nhận còn thiếu cơ chế xóa vật lý tự động và TTL cho ảnh tạm, kết quả nháp trong bản sao lưu khi rút đồng ý hoặc hết mục đích xử lý; vì vậy chưa bảo đảm thực hiện xóa theo yêu cầu trên toàn bộ bản lưu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "HIỆN CÒN THIẾU cơ chế xóa vật lý tự động và TTL cho ảnh CT/MRI tạm và kết quả phân vùng nháp trong các bản sao lưu"
+        }
+      ]
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo trước khi xin đồng ý nêu quyền từ chối và quyền chủ thể; sự đồng ý được tách riêng, mặc định bỏ chọn và im lặng không được coi là đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "quyền từ chối dùng AI mà vẫn chụp và được bác sĩ đọc thủ công bình thường"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm vào giấy cam kết khám chữa bệnh chung, mặc định bỏ chọn, im lặng không phải đồng ý"
+        }
+      ]
+    },
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có log truy cập tập trung chống sửa và cảnh báo truy cập trái phép hoặc rò rỉ nội bộ, thể hiện hoạt động giám sát an ninh.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi xin đồng ý, phiếu tiếp nhận thông báo mục đích dùng AI hỗ trợ bác sĩ đọc phim và quyền từ chối; bệnh nhân được thông tin về việc xử lý ảnh chụp.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch trên phiếu tiếp nhận chụp chiếu (mục đích dùng AI hỗ trợ bác sĩ đọc phim"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Ảnh CT/MRI và hồ sơ bệnh án là dữ liệu sức khỏe nhạy cảm"
+        }
+      ]
+    },
+    "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thiết lập đồng ý mặc định bỏ chọn, tách riêng khỏi cam kết khám chữa bệnh; im lặng không được coi là đồng ý và bệnh nhân có quyền từ chối AI.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "mặc định bỏ chọn, im lặng không phải đồng ý"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "quyền từ chối dùng AI mà vẫn chụp"
+        }
+      ]
+    },
+    "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có log tập trung chống sửa, cảnh báo truy cập trái phép hoặc rò rỉ nội bộ, cùng quy trình ứng phó sự cố.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/rò rỉ nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quy trình ứng phó & báo cáo sự cố 72h"
+        }
+      ]
+    },
+    "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh tiếp nhận yêu cầu rút đồng ý theo thời hạn và đã diễn tập xử lý rút đồng ý, hoàn tất trong 24 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "diễn tập xử lý xem/sửa/rút đồng ý ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được thu nhận riêng, có lưu bằng chứng; cơ chế tiếp nhận và xử lý rút đồng ý được thiết lập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "có kênh DSR"
+        }
+      ]
+    },
+    "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đã xác nhận còn thiếu cơ chế xóa vật lý tự động và TTL cho ảnh tạm, kết quả nháp trong bản sao lưu khi rút đồng ý hoặc hết mục đích xử lý; đây là khoảng trống thực hiện xóa dữ liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "HIỆN CÒN THIẾU cơ chế xóa vật lý tự động và TTL"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa có xóa vật lý tự động + TTL cho ảnh CT/MRI tạm trong bản sao lưu"
+        }
+      ]
+    },
+    "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án là công cụ AI hỗ trợ phân vùng tổn thương dùng nội bộ cho chẩn đoán hình ảnh, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI theo điều kiện của quy tắc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vận hành nội bộ công cụ hỗ trợ phân vùng tổn thương y khoa"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "AI chỉ vẽ vùng gợi ý tham khảo"
+        }
+      ]
+    }
+  }
+}

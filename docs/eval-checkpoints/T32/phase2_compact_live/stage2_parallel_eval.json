@@ -1,0 +1,1471 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 309.5,
+    "gateDurationSec": 193.1
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 120,
+    "escalatedFromExcludeCount": 13,
+    "evaluatedItemCount": 74,
+    "escalatedToOpusCount": 3,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ phục vụ tuyển dụng nội bộ trên kiosk LAN kín, không cung cấp sản phẩm hoặc dịch vụ công nghệ số cho khách hàng bên ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận dự án nằm ngoài phạm vi xử lý dữ liệu lớn; không có big data hoặc hoạt động chuyển giao dữ liệu trong xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không sử dụng AI và không có sự cố mất hoặc xâm nhập dữ liệu trong giai đoạn được nêu, nên điều kiện về sự cố nghiêm trọng của hệ thống AI không xảy ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống rule-based không dùng AI của công ty tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không có AI và không thuộc phạm vi quản lý nhà nước hoặc dịch vụ công; do đó điều kiện áp dụng về tiêu chí chất lượng cho hệ thống AI bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận dự án nằm ngoài phạm vi blockchain và không lưu dữ liệu trên chuỗi khối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là kiosk tuyển dụng nội bộ trên LAN kín, không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phục vụ phát triển AI và không cung cấp dữ liệu cho hoạt động AI; điều kiện về cơ sở dữ liệu phục vụ phát triển AI bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống hoàn toàn không dùng AI hoặc vũ trụ ảo; chỉ tính điểm bằng quy tắc cố định và không có mô hình hay API AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ chạy trên LAN kín của công ty, không phải dịch vụ cung cấp trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng cho tổ chức, cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Việc đối chiếu ảnh diễn ra tại kiosk nội bộ, không phải ghi âm hoặc ghi hình tại nơi công cộng hay hoạt động công cộng không cần đồng ý; hệ thống còn có thông báo và xin đồng ý riêng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là nghĩa vụ chỉ phát sinh khi chủ thể đã yêu cầu xóa/hủy và bên kiểm soát không thể thực hiện vì lý do chính đáng. Trong giai đoạn 01-06/12 không có yêu cầu xóa, rút hoặc từ chối sửa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là kiosk trình duyệt trên LAN kín, không phải nền tảng ứng dụng di động và không xử lý dữ liệu vị trí cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có nền tảng ứng dụng di động hoặc hoạt động sử dụng dữ liệu vị trí cá nhân trong hệ thống.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải ứng dụng di động và không theo dõi, thu thập hoặc sử dụng dữ liệu vị trí cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty sử dụng hệ thống nội bộ để tuyển dụng, không kinh doanh dịch vụ quảng cáo, không quảng cáo hành vi và không xử lý dữ liệu khách hàng cho quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty chỉ tự vận hành hệ thống tuyển dụng nội bộ; không kinh doanh dịch vụ xử lý dữ liệu cá nhân, không thuê ngoài hoặc xử lý dữ liệu cho khách hàng bên ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hệ thống AI và không xảy ra sự cố nghiêm trọng trong kỳ 01-06/12, nên điều kiện áp dụng về sự cố nghiêm trọng của hệ thống AI không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là bài kiểm tra rule-based, không dùng AI, không huấn luyện, kiểm thử hoặc vận hành hệ thống AI; code inventory cũng không phát hiện tín hiệu AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hệ thống AI tạo hoặc chỉnh sửa nội dung đầu ra, nên không phát sinh dấu hiệu nhận biết nội dung AI ở định dạng máy đọc.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Toàn bộ ứng viên được xác nhận từ 18-55 tuổi; hệ thống không xử lý dữ liệu trẻ em để công bố hoặc tiết lộ đời sống riêng tư.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đã xác nhận toàn bộ ứng viên tự thực hiện quyền, không có trẻ em, người mất hoặc hạn chế năng lực hành vi dân sự hay người cần đại diện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu chỉ được lưu trữ và xử lý trong hạ tầng công ty tại Việt Nam; không có chuyển giao dữ liệu cho bên khác, chuyển giao có thu phí hoặc dịch vụ cung cấp cho chủ thể dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không dùng AI và không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video để tái hiện sự kiện thực tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống rule-based chạy trên LAN kín; bối cảnh xác nhận không dùng dữ liệu lớn, AI, blockchain, vũ trụ ảo hoặc điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống rule-based chạy trên LAN kín; bối cảnh xác nhận không dùng dữ liệu lớn, AI, blockchain, vũ trụ ảo hoặc điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống tuyển dụng nội bộ, không ứng dụng AI trong lĩnh vực y tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống tuyển dụng nội bộ, không ứng dụng AI trong lĩnh vực y tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không dùng AI và không tạo hoặc chỉnh sửa âm thanh, hình ảnh, video mô phỏng người thật hay sự kiện thực tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu ứng viên được xử lý trong hệ thống tuyển dụng kín, không được công khai.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty không vận hành cơ sở dữ liệu phục vụ phát triển AI và không cung cấp dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây không phải nền tảng AI hoặc vũ trụ ảo; hệ thống tuyển dụng rule-based không lập hồ sơ nhận dạng thuộc phạm vi điều kiện nêu trong quy tắc.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không dùng AI, nên không phải hệ thống AI được phân loại rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ phục vụ tuyển dụng ứng viên, không quản lý người lao động đã nhận việc.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống là 'hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI'. Context xác nhận pub-psychotest không dùng AI (chỉ tính điểm theo quy tắc cố định), không phải hạ tầng/CSDL phục vụ phát triển AI, nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'. Context xác nhận pub-psychotest là công ty tư nhân dùng nội bộ cho tuyển dụng, không phải cơ quan nhà nước/dịch vụ công, nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu 'xử lý thông tin sức khỏe hoặc phục vụ kinh doanh bảo hiểm'. Context xác nhận hệ thống tuyển dụng không xử lý dữ liệu sức khỏe hoặc bảo hiểm (chỉ liên hệ, câu trả lời tâm lý, điểm, ghi chú phỏng vấn, ảnh đối chiếu), nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI 'tạo ra nội dung thuộc diện phải đánh dấu kỹ thuật'. Context xác nhận pub-psychotest không tạo nội dung tổng hợp AI (ảnh/giọng nói/video/văn bản AI), chỉ tính điểm theo quy tắc, nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu 'chuyển giao dữ liệu cá nhân cho tổ chức, cá nhân khác'. Context xác nhận không chuyển dữ liệu ra ngoài (không dùng đám mây, không thuê ngoài, không trao đổi/mua bán dữ liệu), nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu 'chuyển giao dữ liệu cá nhân nhạy cảm'. Context xác nhận không chuyển giao dữ liệu ra ngoài tổ chức (toàn bộ hệ thống và dữ liệu ở Việt Nam, không dùng đám mây/thuê ngoài), nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu 'nội dung do hệ thống AI tạo ra hoặc chỉnh sửa' và 'cung cấp ra công cộng'. Context xác nhận pub-psychotest không tạo nội dung tổng hợp AI, chỉ tính điểm quy tắc; hệ thống nội bộ kín trên LAN không cung cấp công khai, nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu 'khai thác, sử dụng dữ liệu phục vụ phát triển AI từ nguồn do tổ chức khác cung cấp'. Context xác nhận pub-psychotest không phải hệ thống AI, không khai thác dữ liệu từ bên ngoài để phát triển AI, nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu 'kinh doanh dịch vụ quảng cáo có sử dụng dữ liệu cá nhân'. Context xác nhận pub-psychotest là hệ thống tuyển dụng nội bộ, không kinh doanh quảng cáo, nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu 'sử dụng dữ liệu cá nhân để quảng cáo theo hành vi, có mục tiêu cụ thể hoặc cá nhân hóa quảng cáo'. Context xác nhận hệ thống là công cụ tuyển dụng nội bộ, không thực hiện quảng cáo, nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu 'sử dụng dữ liệu cá nhân để quảng cáo theo hành vi, có mục tiêu cụ thể hoặc cá nhân hóa quảng cáo'. Context xác nhận hệ thống tuyển dụng nội bộ không thực hiện quảng cáo, nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu 'doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam'. Context xác nhận pub-psychotest chạy trên kiosk LAN kín nội bộ, không cung cấp dịch vụ công khai trên Internet/không gian mạng, nên quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là bài trắc nghiệm nội bộ của công ty tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không dùng AI và không tạo nội dung âm thanh, hình ảnh hoặc video.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ tuyển dụng nội bộ, không kinh doanh dịch vụ quảng cáo và không dùng dữ liệu để quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hệ thống AI trong hoạt động này; kiểm kê mã cũng không phát hiện tín hiệu AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống PHP dựa trên quy tắc cố định, không phải hệ thống AI được triển khai.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hoạt động là tuyển dụng, không thuộc lĩnh vực sức khỏe; không có hoạt động chăm sóc sức khỏe.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu chỉ được xử lý cho tuyển dụng nội bộ, không dùng cho quảng cáo theo hành vi hoặc cá nhân hóa quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không dùng AI nên không phải hệ thống AI rủi ro cao đang được triển khai.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hệ thống AI tương tác trực tiếp với con người; bài trắc nghiệm dùng quy tắc cố định.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hệ thống AI, nên điều kiện hệ thống AI thuộc loại rủi ro cao không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hệ thống AI hoặc nhà cung cấp AI; hệ thống chỉ chấm điểm bằng quy tắc cố định.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận blockchain nằm ngoài phạm vi hoạt động; dữ liệu được lưu trên máy chủ và kho sao lưu do công ty sở hữu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'ghi âm, ghi hình tại nơi công cộng hoặc hoạt động công cộng'. T32 lưu ảnh khuôn mặt được chụp tại kiosk tuyển dụng nội bộ (không phải nơi công cộng), dữ liệu riêng tư trong môi trường công ty đóng. Phạm vi không khớp với 'nơi công cộng'.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'dịch vụ trên mạng viễn thông, Internet' với yêu cầu từ 'lực lượng chuyên trách bảo vệ an ninh mạng Bộ Công an'. T32 là hệ thống LAN nội bộ công ty, không phải dịch vụ Internet công cộng hay mạng viễn thông. Phạm vi không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Quy tắc yêu cầu 'nội dung do hệ thống AI tạo ra'. T32 được xác nhận KHÔNG DÙNG AI: không tải model, không embedding, không tạo nội dung tổng hợp. Phạm vi loại trừ hệ thống không có sinh tạo AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân'. T32 là hệ thống tuyển dụng nội bộ của công ty cho chính công ty, không phải nhà cung cấp dịch vụ bảo vệ dữ liệu cá nhân cho bên thứ ba. Phạm vi không khớp.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'hệ thống AI rủi ro cao'. T32 KHÔNG DÙNG AI, không có model, không có suy luận AI. Hệ thống xử lý quy tắc cố định, không thuộc danh mục 'rủi ro cao'. Phạm vi loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'giao dịch dữ liệu cá nhân trên sàn dữ liệu'. T32 được xác nhận không trao đổi, bán, mua dữ liệu; dữ liệu chỉ ở hệ thống nội bộ công ty. Không có giao dịch trên sàn dữ liệu. Phạm vi không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'dịch vụ điện toán đám mây'. T32 được xác nhận không dùng đám mây, chỉ máy chủ/kiosk/sao lưu do công ty sở hữu tại Việt Nam. Phạm vi loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'hệ thống AI rủi ro cao'. T32 KHÔNG DÙNG AI, không có model rủi ro cao. Con người quyết định cuối (HR đối chiếu ảnh, trưởng tuyển dụng quyết định) nhưng không phải vì AI — đây là quy trình tuyển dụng bình thường. Phạm vi loại trừ hệ thống không AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'thực hiện khử nhận dạng dữ liệu cá nhân'. T32 được xác nhận không khử nhận dạng; lưu trữ dữ liệu xác định danh tính (liên hệ, ảnh khuôn mặt) cho mục đích tuyển dụng. Phạm vi không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'xử lý dữ liệu lớn (big data)'. T32 xử lý ~120 ứng viên/tháng (dữ liệu tuyển dụng quy mô nhỏ), không phải 'big data'. Mặc dù có phân quyền chặt, phạm vi 'big data' không khớp với quy mô hệ thống.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không dùng AI và không vận hành cơ sở dữ liệu để cung cấp dữ liệu phục vụ phát triển AI; chỉ là bài trắc nghiệm tuyển dụng nội bộ trên LAN kín.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ chạy trên kiosk thuộc LAN kín của công ty, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây không phải hệ thống AI và không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công; là hệ thống quy tắc cố định dùng nội bộ cho tuyển dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phải cơ sở dữ liệu cung cấp dữ liệu cho bên khai thác phục vụ phát triển AI; dữ liệu chỉ được công ty sử dụng nội bộ cho tuyển dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện chỉ áp dụng khi có việc từ chối chỉnh sửa vì lý do chính đáng; thực tế REQ32-01 đã được xử lý và không có yêu cầu từ chối chỉnh sửa trong kỳ rà soát.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến; chỉ là kiosk tuyển dụng nội bộ trên LAN kín.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hệ thống AI, không tạo nội dung tổng hợp và không có mục đích tạo hoặc phổ biến nội dung giả mạo gây hại.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty không cung cấp dịch vụ trên không gian mạng cho người sử dụng Internet; hệ thống chỉ phục vụ ứng viên tại kiosk trong LAN nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Toàn bộ máy chủ, kho sao lưu và thiết bị do công ty sở hữu, đặt tại Việt Nam; không ký hợp đồng hoặc sử dụng dịch vụ điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng; hệ thống là công cụ tuyển dụng nội bộ trên LAN kín.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu được thu thập từ ứng viên trong quy trình tuyển dụng, không phải dữ liệu người lao động trong hoạt động quản lý người lao động; bối cảnh cũng xác nhận hệ thống không giám sát lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không dùng AI và không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công; chỉ chấm điểm theo quy tắc cố định cho tuyển dụng nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu xử lý dữ liệu trẻ em hoặc người cần đại diện. Hệ thống pub-psychotest chỉ phục vụ ứng viên 18-55 tuổi tự thực hiện quyền, không có trẻ em hoặc người cần đại diện → không thuộc phạm vi áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu dự án là dịch vụ mạng xã hội hoặc truyền thông trực tuyến. Hệ thống pub-psychotest là công cụ trắc nghiệm tuyển dụng nội bộ trên LAN kín, không phải mạng xã hội/truyền thông → không thuộc phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống tạo/chỉnh sửa âm thanh, hình ảnh, video AI mô phỏng người thật và cung cấp ra công cộng. Pub-psychotest không dùng AI, không tạo nội dung tổng hợp (ảnh/giọng/video), chỉ chụp ảnh đối chiếu thủ công nội bộ → không thuộc phạm vi gắn nhãn synthetic media.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc dịch vụ công. Pub-psychotest là hệ thống tuyển dụng nội bộ của công ty tư nhân, không phục vụ quản lý nhà nước/dịch vụ công → không thuộc phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu nội dung do AI tạo ra thuộc diện phải gắn nhãn. Pub-psychotest không dùng AI tạo nội dung, chỉ tính điểm theo quy tắc cố định → không có nội dung AI cần gắn nhãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu doanh nghiệp cung cấp dịch vụ trên mạng viễn thông/Internet/gia tăng trên không gian mạng tại Việt Nam. Pub-psychotest là ứng dụng nội bộ trên LAN kín, không cung cấp dịch vụ công cộng ra không gian mạng → không thuộc phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không dùng AI để tạo/biến đổi video, hình ảnh, giọng nói. Chỉ lưu ảnh khuôn mặt gốc để đối chiếu thủ công bởi HR. Không có công nghệ synthesis/deepfake. Điều kiện 'chức năng dùng trí tuệ nhân tạo hoặc công nghệ mới để tạo hoặc biến đổi' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không dùng đám mây. Toàn bộ máy chủ, kiosk, backup tại Việt Nam, sở hữu nội bộ, không thuê ngoài. Điều kiện 'lưu trữ hoặc xử lý trên điện toán đám mây' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không dùng đám mây. Toàn bộ hạ tầng tại Việt Nam, sở hữu nội bộ. Điều kiện 'lưu trữ hoặc xử lý trên điện toán đám mây' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không có hệ thống AI tạo nội dung. Chỉ tính điểm theo đáp án cố định, không tạo nội dung tổng hợp (ảnh/giọng nói/video/văn bản AI). Điều kiện 'nội dung do hệ thống trí tuệ nhân tạo tạo ra' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phải 'nhà cung cấp hệ thống AI'. Không tạo nội dung âm thanh, hình ảnh, video bằng AI. Chỉ lưu ảnh gốc do ứng viên cung cấp. Điều kiện 'nhà cung cấp hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phải hệ thống AI. Không tạo nội dung hoặc tương tác do AI thực hiện. Chỉ là quy tắc tính điểm cố định. Điều kiện 'hệ thống AI tạo ra nội dung hoặc tương tác với người dùng' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án là hệ thống tuyển dụng nội bộ, không phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng. Không chấm điểm, xếp hạng tín dụng. Điều kiện 'phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không thực hiện khử nhận dạng dữ liệu cá nhân. Không có quy trình khử nhận dạng. Lưu giữ dữ liệu với nhận dạng khi cần (ảnh, liên hệ). Điều kiện 'thực hiện khử nhận dạng dữ liệu cá nhân' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến. Là hệ thống tuyển dụng nội bộ trên kiosk LAN kín. Điều kiện 'cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến. Là hệ thống tuyển dụng nội bộ. Điều kiện 'cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Là công ty tư nhân dùng hệ thống tuyển dụng nội bộ trên mạng LAN kín. Ngoài phạm vi Điều 1 khoản 2 Thông tư. Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được xác nhận không sử dụng AI hoặc vũ trụ ảo; chỉ là bài trắc nghiệm PHP dựa trên quy tắc cố định.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống tuyển dụng nội bộ qua kiosk LAN kín, không phải dịch vụ mạng xã hội hay dịch vụ truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ phục vụ trắc nghiệm tuyển dụng và không thực hiện hoạt động thông tin tín dụng hoặc đánh giá tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thực hiện hoạt động thông tin tín dụng và dữ liệu không được xử lý để phục vụ khách hàng tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thực hiện hoạt động thông tin tín dụng; dữ liệu chỉ phục vụ tuyển dụng nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hệ thống AI trong dự án; hệ thống chỉ tính điểm theo quy tắc cố định và không tạo nội dung, mô phỏng hoặc giả mạo bằng AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu được xử lý trong mạng LAN kín của công ty, không có cổng công khai và không cung cấp dữ liệu cá nhân ra công chúng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty tự sở hữu máy chủ, kiosk và kho sao lưu tại Việt Nam; không sử dụng hoặc ký hợp đồng với nhà cung cấp điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không ký hợp đồng xử lý dữ liệu với nhà cung cấp điện toán đám mây; toàn bộ hạ tầng do công ty tự vận hành.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không xử lý dữ liệu vị trí và nằm ngoài phạm vi theo dõi định vị hoặc công nghệ định vị.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hệ thống AI trong dự án, nên không đáp ứng điều kiện về hệ thống AI rủi ro cao cần nhà cung cấp thiết kế cơ chế giám sát của con người.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; kho dữ liệu chỉ phục vụ bài trắc nghiệm tuyển dụng nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến. pub-psychotest là công cụ trắc nghiệm tuyển dụng nội bộ trên LAN kín, không phải mạng xã hội/truyền thông trực tuyến, không có hồ sơ công khai hay tính năng theo dõi hành vi người dùng liên tục.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng. Công ty vận hành pub-psychotest không hoạt động trong các lĩnh vực này; hệ thống chỉ phục vụ tuyển dụng nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho hệ thống AI được ứng dụng trong lĩnh vực giáo dục. pub-psychotest là hệ thống tuyển dụng nội bộ không dùng AI, không phải giáo dục, không đánh giá/phân loại người học.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho hệ thống AI trong lĩnh vực giáo dục. pub-psychotest là hệ thống tuyển dụng nội bộ không dùng AI, không phải giáo dục, không xử lý dữ liệu người học.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho hệ thống AI trong lĩnh vực giáo dục. pub-psychotest là hệ thống tuyển dụng nội bộ không dùng AI, không phải giáo dục, không phục vụ người học hoặc lứa tuổi đào tạo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho hệ thống trí tuệ nhân tạo hoặc vũ trụ ảo. pub-psychotest không sử dụng AI (không có model, không suy luận, chỉ tính điểm quy tắc), không phải vũ trụ ảo; không thuộc phạm vi áp dụng quy định đặc thù bảo mật AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho hệ thống AI rủi ro cao và nhà cung cấp hệ thống AI. pub-psychotest không sử dụng AI, không có dữ liệu huấn luyện/kiểm thử model, không phải hệ thống AI rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho tổ chức nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI thuộc phạm vi Luật AI. pub-psychotest không sử dụng AI, không có cơ chế giám sát AI, không thuộc phạm vi Luật AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng khi hệ thống AI tạo ra dữ liệu suy luận có thể xác định cá nhân. pub-psychotest không sử dụng AI, không có kết quả suy luận từ AI; chỉ tính điểm theo quy tắc cố định.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông/Internet/giá trị gia tăng công cộng. pub-psychotest là hệ thống nội bộ trên LAN kín, không cung cấp dịch vụ công cộng, không có người dùng là trẻ em (ứng viên 18-55 tuổi).",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+    "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+    "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+    "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+    "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+    "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+    "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+    "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+    "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý ảnh khuôn mặt đối chiếu và dữ liệu tuyển dụng nhạy cảm. Context xác nhận có phân quyền truy cập chặt, quy trình xử lý, mã hóa dữ liệu và các biện pháp bảo mật phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là hệ thống tuyển dụng nội bộ chạy trên kiosk trong LAN kín, không cung cấp dịch vụ trên Internet hoặc nền tảng cho trẻ em; toàn bộ ứng viên đều từ 18 tuổi và không có chức năng chia sẻ công khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xin đồng ý qua giao diện web tại kiosk và lưu sổ đồng ý bền vững, cho phép kiểm chứng chủ thể, thời điểm và nội dung đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đồng ý cho chấm bài và đối chiếu ảnh được tách riêng, mặc định bỏ chọn, không ép buộc và có lựa chọn bài giấy/đối chiếu trực tiếp; không bị ràng buộc với mục đích khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context xác nhận hệ thống không thuộc phạm vi dữ liệu lớn; quy mô tuyển dụng khoảng 120 ứng viên mỗi tháng không làm phát sinh điều kiện xử lý dữ liệu lớn theo rule.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ là công cụ PHP nội bộ phục vụ tuyển dụng của công ty, không có dữ kiện cho thấy công ty tham gia hoạt động công nghiệp công nghệ số hoặc cung cấp phần mềm/dịch vụ công nghệ số ra thị trường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là chủ quản hệ thống thông tin. Hệ thống nội bộ có vùng chờ HR và cơ chế báo cáo nội dung gây hại/mạo danh; không có dữ kiện cho thấy nội dung thuộc phạm vi bị cấm không được xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty xử lý dữ liệu cá nhân, kể cả dữ liệu sinh trắc học nhạy cảm trong tuyển dụng. Có kênh yêu cầu rút đồng ý và hạn chế xử lý, cùng quy trình xử lý yêu cầu; không có yêu cầu rút hoặc hạn chế phát sinh trong kỳ kiểm toán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty xử lý dữ liệu cá nhân và có kênh thực hiện quyền với thời hạn rõ ràng. Yêu cầu xem/sửa thực tế được xử lý trong hai ngày; không có dữ kiện cho thấy yêu cầu quyền nào bị xử lý trễ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là bên kiểm soát dữ liệu cá nhân, nhưng trong kỳ không có yêu cầu rút đồng ý, hạn chế hoặc phản đối để đánh giá việc phản hồi trong 02 ngày làm việc và thực hiện theo các thời hạn nêu trong quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống là bài kiểm tra tâm lý quy tắc cố định, không dùng AI; nghĩa vụ này áp dụng cho bên triển khai hệ thống trí tuệ nhân tạo.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty xử lý dữ liệu cá nhân và có kiểm soát truy cập, phân quyền, nhật ký truy cập và quét mã độc. Tuy nhiên, thông tin hiện có chưa đủ để xác nhận các biện pháp ngăn thu thập trái phép từ hệ thống và thiết bị bao quát đầy đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp ngăn thu thập trái phép"
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống phục vụ tuyển dụng và có hồ sơ ứng viên bị từ chối. Hồ sơ trong kho hoạt động được xóa tối đa 7 ngày, nhưng bản sao lưu chưa có thời hạn hết hạn hoặc cơ chế xóa dữ liệu đã xóa, nên chưa xóa đầy đủ thông tin ứng viên.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không sử dụng AI và không có sự cố mất hoặc xâm nhập dữ liệu trong kỳ kiểm toán; không đáp ứng điều kiện có sự cố nghiêm trọng của hệ thống AI do nhà cung cấp AI vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty sử dụng không gian mạng và tài khoản hệ thống nội bộ. Hệ thống có tài khoản cá nhân, phân quyền chặt và không ghi nhận sự cố lộ thông tin tài khoản trong kỳ kiểm toán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Ứng viên có quyền đồng ý hoặc không đồng ý theo từng lựa chọn, có phương án bài giấy/đối chiếu trực tiếp không bắt buộc, và có kênh yêu cầu rút lại sự đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là ứng dụng tuyển dụng nội bộ trên LAN kín, không phải tổ chức cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin cho khách hàng bên ngoài theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý dữ liệu, gồm dữ liệu nhạy cảm, dựa một phần trên sự đồng ý. Context xác nhận có thông báo trước khi đồng ý nhưng chưa cho biết thông báo có nêu rõ công ty là bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nội dung thông báo danh tính bên kiểm soát dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được tách riêng cho mục đích chấm bài và đối chiếu ảnh, với lựa chọn không bắt buộc và phương án thay thế phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu trên cơ sở đồng ý và có lưu sổ đồng ý bền vững để làm bằng chứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có dữ liệu ứng viên cần xóa và hệ thống đã xóa hồ sơ bị từ chối khỏi kho hoạt động, nhưng bản sao lưu vẫn không có cơ chế xóa dữ liệu tương ứng. Do đó việc thực hiện và hoàn tất xóa dữ liệu chưa đầy đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Bản sao lưu được mã hóa và hạn chế truy cập, nhưng chưa có thời hạn hết hạn hoặc cơ chế xóa ảnh/hồ sơ đã bị xóa khỏi bản sao lưu. Dữ liệu vì vậy vẫn có thể được khôi phục sau khi đã xóa khỏi kho hoạt động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu cá nhân được xử lý trong tuyển dụng và hệ thống có kênh thực hiện quyền sửa. Yêu cầu xem/sửa REQ32-01 đã được xử lý hoàn tất ngày 03/12, cho thấy cơ chế cập nhật dữ liệu đang vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Thời hạn lưu ảnh đối chiếu và hồ sơ bị từ chối trong kho hoạt động đã được đặt, nhưng bản sao lưu chưa có thời hạn hết hạn. Vì vậy toàn bộ dữ liệu chưa được lưu giữ trong khoảng thời gian gắn với mục đích xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là bên kiểm soát dữ liệu và đã tiếp nhận, xử lý yêu cầu xem/sửa REQ32-01 trong thời hạn; không có bên xử lý hoặc bên thứ ba cần yêu cầu chỉnh sửa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không sử dụng AI và là công cụ tuyển dụng nội bộ của công ty tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận có thông báo, đồng ý riêng, lưu sổ đồng ý và không có trao đổi, mua bán hoặc chuyển nhượng dữ liệu trái pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là ứng dụng nội bộ chạy trên kiosk qua mạng LAN kín, không phải doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Ảnh khuôn mặt đối chiếu thuộc dữ liệu nhạy cảm trong tuyển dụng; hệ thống thông báo dữ liệu nhạy cảm trước khi mở camera hoặc gửi bài và xin đồng ý riêng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Ứng viên có kênh yêu cầu xem và chỉnh sửa dữ liệu; yêu cầu REQ32-01 về xem/sửa đã được xử lý xong ngày 03/12.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dữ liệu phải được xóa khi hoàn thành mục đích xử lý, nhưng bản sao lưu chưa có thời hạn hết hạn và chưa có cơ chế xóa ảnh hoặc hồ sơ đã bị xóa khỏi bản sao lưu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty đã cung cấp kênh và thời hạn rõ ràng cho yêu cầu quyền; yêu cầu xem/sửa hợp lệ ngày 01/12 được xử lý xong ngày 03/12, phù hợp thời hạn phản hồi và thực hiện được nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty xử lý dữ liệu cá nhân và có kênh cung cấp dữ liệu cho chủ thể dưới dạng PDF/CSV khi có yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đã có hoạt động chỉnh sửa theo REQ32-01, nhưng bối cảnh chưa cung cấp bằng chứng rằng dữ liệu sau chỉnh sửa đã được kiểm tra và bảo đảm tính chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Xác minh tính chính xác của dữ liệu sau chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có yêu cầu xóa hoặc hủy dữ liệu của chủ thể trong thời gian kiểm toán 01-06/12.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu được lưu trên hạ tầng công ty tại Việt Nam với mã hóa ổ đĩa, mã hóa cơ sở dữ liệu/tệp/sao lưu, tài khoản cá nhân và phân quyền chặt chẽ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có biện pháp chủ động phòng ngừa và phát hiện mã độc, gồm quét mã độc đối với tệp ảnh tải lên và kiểm soát hạ tầng nội bộ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi mở camera hoặc gửi bài, ứng viên được thông báo về quyền; việc đồng ý là tự nguyện, mặc định bỏ chọn và có lựa chọn thay thế.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án phục vụ tuyển dụng và dữ liệu được thu thập gồm thông tin liên hệ, câu trả lời, điểm, ghi chú phỏng vấn và ảnh đối chiếu phục vụ đánh giá ứng viên; các trường nhạy cảm không cần thiết như số định danh, tôn giáo và hôn nhân không được lưu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Ứng viên tự thực hiện quyền và có đồng ý riêng cho chấm bài và đối chiếu ảnh; cơ chế không ép buộc, có phương án bài giấy hoặc đối chiếu trực tiếp và lưu bằng chứng đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context không xác nhận hệ thống thuộc cấp độ bắt buộc giám sát an ninh mạng hoặc chủ quản đã lựa chọn áp dụng biện pháp theo khoản 2 Điều 10.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống là ứng dụng PHP theo luật cố định, không có chức năng gây hại, phát tán thư rác hoặc cản trở hoạt động mạng và hệ thống thông tin.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Camera chỉ được dùng để đối chiếu khuôn mặt với sự đồng ý riêng; context không cho thấy chức năng nghe lén hoặc ghi âm, ghi hình trái phép cuộc đàm thoại.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Ứng viên được thông báo trước khi xử lý dữ liệu nhạy cảm; mục đích chấm bài và đối chiếu ảnh được tách riêng trong cơ chế xin đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xin đồng ý trước khi ứng viên gửi bài hoặc mở camera, có đồng ý riêng cho chấm bài và đối chiếu ảnh, đồng thời lưu sổ đồng ý bền vững.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Các ô đồng ý mặc định bỏ chọn, người dùng phải thực hiện lựa chọn rõ ràng; im lặng hoặc không phản hồi không được dùng làm căn cứ đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Công ty là chủ quản hệ thống nhưng chưa có quy tắc cảnh báo truy cập bất thường hoặc đọc hàng loạt, chưa phân công theo dõi log và chưa quét lỗ hổng, nên chưa đáp ứng đầy đủ việc phát hiện và ngăn chặn xâm nhập hoặc nguy cơ an ninh mạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Mặc dù có quét mã độc tệp ảnh, hệ thống chưa thực hiện quét lỗ hổng, kiểm tra tính toàn vẹn gói phụ thuộc và mã nguồn, nên chưa đáp ứng đầy đủ yêu cầu phát hiện và khắc phục điểm yếu, lỗ hổng bảo mật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Xử lý dữ liệu ứng viên dựa trên đồng ý; đồng ý riêng, mặc định bỏ chọn và được lưu trong sổ bền vững để kiểm chứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có xử lý ảnh khuôn mặt thuộc dữ liệu sinh trắc học; quyền truy cập được phân quyền chặt và giới hạn cho nhân sự tuyển dụng phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có xử lý ảnh sinh trắc học nhưng thiếu cảnh báo truy cập bất thường/đọc hàng loạt và chưa phân công người theo dõi nhật ký, nên chưa có biện pháp theo dõi đầy đủ để phát hiện xâm phạm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có sao lưu được mã hóa, tách máy và giới hạn quyền truy cập. Chưa có thông tin về cấp độ hệ thống hoặc việc chủ quản chọn áp dụng biện pháp theo khoản 2 Điều 10 để xác định điều kiện áp dụng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cấp độ hệ thống và lựa chọn áp dụng biện pháp"
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là chủ quản hệ thống và có một số biện pháp bảo mật, nhưng thông tin chưa đủ để xác định các biện pháp quản lý, kỹ thuật phòng ngừa, phát hiện và ngăn chặn gián điệp mạng, xâm phạm bí mật đã đầy đủ hay chưa.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Biện pháp phòng chống gián điệp mạng"
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dữ liệu được xử lý bởi nhiều vai trò nội bộ, nhưng chưa rõ có chia sẻ giữa các bộ phận hay không và có quy trình kiểm soát chia sẻ, sử dụng cùng biện pháp ngăn nhân sự tiết lộ trái phép cho bên thứ ba hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Chia sẻ dữ liệu nội bộ và kiểm soát tiết lộ"
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trong kỳ kiểm toán không có sự cố mất hoặc xâm nhập dữ liệu được ghi nhận; không có căn cứ cho thấy đã chiếm đoạt, cố ý làm lộ hoặc làm mất dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Ứng viên có kênh gửi yêu cầu quyền, gồm rút đồng ý và hạn chế xử lý; kênh có thời hạn rõ ràng và đã xử lý một yêu cầu quyền thực tế.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Xử lý dựa trên đồng ý; lựa chọn đồng ý mặc định bỏ chọn, có đồng ý riêng và có phương án bài giấy/đối chiếu trực tiếp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có thiết lập mặc định liên quan đến dữ liệu cá nhân; lựa chọn đồng ý mặc định bỏ chọn và không ép buộc, hỗ trợ bảo vệ quyền riêng tư.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh tiếp nhận yêu cầu rút đồng ý và hạn chế xử lý cùng thời hạn rõ ràng; không có yêu cầu loại này trong kỳ để kiểm tra việc thực hiện thực tế.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được lưu bền vững để kiểm chứng và có cơ chế tiếp nhận yêu cầu rút; không có yêu cầu rút đồng ý trong kỳ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Trong kỳ kiểm toán không có yêu cầu xóa dữ liệu; chỉ có yêu cầu xem và sửa đã được xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống phục vụ tuyển dụng ứng viên, không quản lý hoặc sử dụng dữ liệu của người lao động đã được tuyển dụng; bối cảnh cũng loại trừ hồ sơ nhân viên sau khi nhận việc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công ty chỉ vận hành ứng dụng tuyển dụng nội bộ trên LAN kín, không cung cấp dịch vụ trên không gian mạng cho khách hàng hoặc người dùng bên ngoài.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không sử dụng AI và không phải hệ thống AI có rủi ro cao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công ty tư nhân tuyển dụng, không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có hoạt động nghiên cứu, phát triển, cung cấp, triển khai hoặc sử dụng hệ thống AI; hệ thống là ứng dụng PHP dựa trên quy tắc cố định.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không phải hệ thống AI và không có quyết định hoặc hành vi do AI thực hiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có hoạt động AI trong hệ thống; các biện pháp an toàn hiện có không làm phát sinh phạm vi áp dụng của nghĩa vụ an toàn dành cho hoạt động AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ dùng nội bộ trên mạng LAN kín và không phải doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công ty không phải nhà cung cấp hoặc nhà phát triển hệ thống AI, hệ thống không dùng AI và không xảy ra sự cố nghiêm trọng trong kỳ kiểm toán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận dự án không thuộc phạm vi big data; việc xử lý dữ liệu ứng viên không được xác định là xử lý dữ liệu lớn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống tự động tính điểm dữ liệu ứng viên theo thuật toán/quy tắc cố định, nên thuộc xử lý dữ liệu cá nhân tự động. Bối cảnh ghi nhận có đồng ý riêng và lựa chọn bài giấy, nhưng chưa xác nhận thông báo đã giải thích nguyên tắc hoạt động của thuật toán và ảnh hưởng đến quyền, lợi ích hợp pháp.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nội dung thông báo về nguyên tắc và ảnh hưởng của xử lý tự động"
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ sử dụng nội bộ trên kiosk và mạng LAN kín, không công khai dữ liệu cá nhân hoặc cung cấp nền tảng/cổng công khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh và kiểm kê mã nguồn xác nhận hệ thống không sử dụng, phát triển, cung cấp hoặc triển khai hệ thống AI; chỉ là bài kiểm tra tâm lý dựa trên quy tắc cố định.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention"
+  ],
+  "failedShards": []
+}

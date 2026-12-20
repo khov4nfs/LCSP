@@ -1,0 +1,913 @@
+{
+  "repoId": "T41",
+  "durationSec": 133.0,
+  "unresolvedInputCount": 59,
+  "beforePhase2": {
+    "exact3": 116,
+    "total": 192,
+    "acc3": 60.4,
+    "gtNcTotal": 15,
+    "gtNcCaught": 8,
+    "e2eRecNc": 53.3,
+    "decided": 32,
+    "ieCount": 52,
+    "ieRate": 61.9,
+    "pNc": 88.9,
+    "rNc": 100.0,
+    "f1Nc": 94.1,
+    "f1C": 97.9,
+    "compMacroF1": 96.0
+  },
+  "afterPhase3": {
+    "exact3": 156,
+    "total": 192,
+    "acc3": 81.2,
+    "gtNcTotal": 15,
+    "gtNcCaught": 13,
+    "e2eRecNc": 86.7,
+    "decided": 72,
+    "ieCount": 11,
+    "ieRate": 13.3,
+    "pNc": 81.2,
+    "rNc": 100.0,
+    "f1Nc": 89.7,
+    "f1C": 97.4,
+    "compMacroF1": 93.5
+  },
+  "citationAudit": {
+    "totalCodeCitations": 1,
+    "verifiedCodeCitations": 1,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 88,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có cơ chế tạm dừng workflow AI và rollback để hạn chế rủi ro trong phạm vi kiểm soát.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag tạm dừng workflow AI & rollback"
+        }
+      ]
+    },
+    "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có xác thực riêng, MFA, RBAC cô lập tenant và giám sát truy cập trái phép nhằm ngăn thu thập dữ liệu không được phép.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "MFA, phân quyền RBAC cô lập tenant"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "cảnh báo truy cập trái phép/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc chuyển dữ liệu sang nhà cung cấp LLM nước ngoài được thông báo và có cơ chế xin đồng ý riêng, mặc định bỏ chọn.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "bên nhận LLM nước ngoài"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có dữ liệu chuyển ra nước ngoài và biện pháp bảo mật chung, nhưng facts không xác định dữ liệu chuyển giao có thuộc dữ liệu cá nhân nhạy cảm hay có mã hóa, ẩn danh cụ thể trong quá trình chuyển giao.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "khi thực thi workflow có gọi API OpenAI / AWS Bedrock / Google Vertex AI tại nước ngoài"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa DB AES-256 & TLS 1.3"
+        }
+      ]
+    },
+    "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Doanh nghiệp không cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin độc lập theo phạm vi đã nêu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F8",
+          "quote": "dịch vụ email/lưu trữ độc lập"
+        }
+      ]
+    },
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có các biện pháp bảo mật và quản trị vận hành, nhưng chưa có bằng chứng trực tiếp về việc bảo đảm tính nguyên vẹn của hệ thống AI trong quá trình sử dụng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "xác thực tài khoản riêng từng tenant/nhân viên, MFA, phân quyền RBAC cô lập tenant"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Thông báo có nêu mục đích và bên nhận LLM nước ngoài, nhưng facts không xác nhận chủ thể được biết rõ danh tính bên kiểm soát hoặc bên kiểm soát và xử lý trước khi đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch khi tạo tài khoản & cấu hình workflow"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "bên nhận LLM nước ngoài"
+        }
+      ]
+    },
+    "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đồng ý được xin riêng, không gộp nhóm, phù hợp yêu cầu thể hiện theo từng mục đích xử lý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm"
+        }
+      ]
+    },
+    "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp xin đồng ý qua nền tảng và có sổ lưu bằng chứng đồng ý dạng JSON, cho phép kiểm chứng thời điểm và nội dung đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch khi tạo tài khoản & cấu hình workflow"
+        }
+      ]
+    },
+    "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có nhãn hiển thị cho người dùng về kết quả AI, nhưng chưa có bằng chứng về dấu hiệu nhận biết ở định dạng máy đọc trong đầu ra.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Giao diện chat hiển thị rõ nhãn 'Trợ lý AI — kết quả cần kiểm chứng'"
+        }
+      ]
+    },
+    "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Doanh nghiệp xác nhận không bán hoặc chuyển giao dữ liệu cá nhân có thu phí; điều kiện chuyển giao có thu phí không phát sinh.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "KHÔNG bán hay chuyển giao dữ liệu cá nhân có thu phí"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp thừa nhận chưa lập xong danh mục giấy phép và thông tin attribution đầy đủ cho cây phụ thuộc npm lớn, tạo khoảng trống quản lý quyền sở hữu trí tuệ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa lập xong danh mục giấy phép/attribution đầy đủ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "cây phụ thuộc npm lớn của Flowise"
+        }
+      ]
+    },
+    "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có bộ lọc kiểm duyệt nội dung vi phạm hoặc độc hại, đáp ứng cơ chế kỹ thuật xử lý nội dung thuộc phạm vi yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "bộ lọc kiểm duyệt nội dung vi phạm/độc hại"
+        },
+        {
+          "kind": "CODE",
+          "path": "packages/components/nodes/agents/ConversationalRetrievalToolAgent/ConversationalRetrievalToolAgent.ts",
+          "lineStart": 17,
+          "lineEnd": 20,
+          "quote": "import { ConsoleCallbackHandler, CustomChainHandler, additionalCallbacks } from '../../../src/handler'\nimport { AgentExecutor, ToolCallingAgentOutputParser } from '../../../src/agents'\nimport { Moderation, checkInputs, streamResponse } from '../../moderation/Moderation'"
+        }
+      ]
+    },
+    "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp đã thiết lập kênh thực hiện quyền rút đồng ý và hạn chế xử lý, đồng thời đã diễn tập xử lý yêu cầu rút đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày ... rút đồng ý, hạn chế"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/rút đồng ý ngày 05/12/2026 hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57d3cb2d1b6dac62781b:check-timely-handle-rights-requests": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp đã quy định kênh DSR với các thời hạn xử lý cụ thể và có bằng chứng diễn tập hoàn tất yêu cầu trong 48 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/rút đồng ý ngày 05/12/2026 hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp có kênh DSR với thời hạn 2, 10, 15, 20 và 30 ngày cho rút đồng ý, hạn chế và phản đối xử lý; các quyền này cũng được nêu rõ trong phạm vi kênh.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "rút đồng ý, hạn chế, phản đối"
+        }
+      ]
+    },
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp xử lý yêu cầu của chủ thể dữ liệu qua kênh DSR với các thời hạn 2/10/15/20/30 ngày; buổi diễn tập ngày 05/12/2026 hoàn tất yêu cầu xem, sửa và rút đồng ý trong 48 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "diễn tập xử lý xem/sửa/rút đồng ý ngày 05/12/2026 hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp lưu sổ bằng chứng đồng ý có thể xuất JSON.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh để chủ thể yêu cầu xem và sửa dữ liệu; doanh nghiệp đã diễn tập xử lý yêu cầu sửa và không phát sinh trường hợp từ chối.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "KHÔNG phát sinh trường hợp từ chối sửa/xóa trong kỳ"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Thời hạn lưu hồ sơ tài khoản và nhật ký 180 ngày được xác nhận thấp hơn chuẩn tối thiểu 730 ngày; backup lịch sử chat/RAG cũng thiếu TTL và xóa vật lý tự động.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "thời hạn lưu hồ sơ tài khoản & nhật ký hệ thống dịch vụ công khai hiện cấu hình 180 ngày (< chuẩn tối thiểu 24 tháng / 730 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "THIẾU cơ chế xóa vật lý tự động và TTL cho lịch sử chat/tài liệu RAG trong các bản sao lưu"
+        }
+      ]
+    },
+    "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dù có kênh tiếp nhận yêu cầu sửa, doanh nghiệp xác nhận chưa có API sửa trực tiếp dữ liệu tại nhà cung cấp LLM nước ngoài, nên chưa bảo đảm lan truyền yêu cầu chỉnh sửa tới bên thứ ba.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "dữ liệu gửi sang nhà cung cấp LLM nước ngoài chưa có API xóa/sửa trực tiếp theo từng yêu cầu chủ thể"
+        }
+      ]
+    },
+    "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có thông báo minh bạch và cơ chế đồng ý riêng, mặc định bỏ chọn; doanh nghiệp cũng xác nhận không bán hoặc chuyển giao dữ liệu cá nhân có thu phí.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn, im lặng không phải đồng ý"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "KHÔNG bán hay chuyển giao dữ liệu cá nhân có thu phí"
+        }
+      ]
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp cung cấp nền tảng SaaS trên mạng, nhưng facts và code được cung cấp không xác định khả năng ngăn chặn chia sẻ, xóa thông tin hoặc gỡ dịch vụ theo yêu cầu của cơ quan chuyên trách trong thời hạn quy định.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vận hành nền tảng SaaS kéo thả workflow AI/RAG/Agent"
+        }
+      ]
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nhật ký hệ thống hiện chỉ được cấu hình lưu 180 ngày, trong khi facts xác định mức này thấp hơn chuẩn tối thiểu 730 ngày.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "thời hạn lưu hồ sơ tài khoản & nhật ký hệ thống dịch vụ công khai hiện cấu hình 180 ngày (< chuẩn tối thiểu 24 tháng / 730 ngày"
+        }
+      ]
+    },
+    "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Giao diện chat hiển thị rõ nhãn trợ lý AI gắn với kết quả; theo facts, nhãn được hiển thị tại nơi người dùng tiếp cận nội dung.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Giao diện chat hiển thị rõ nhãn 'Trợ lý AI — kết quả cần kiểm chứng'"
+        }
+      ]
+    },
+    "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án triển khai SaaS xử lý dữ liệu cá nhân trên đám mây (máy chủ VN + API LLM nước ngoài). F6 xác nhận đã có xác thực riêng từng tenant/nhân viên, MFA, RBAC cô lập tenant, mã hóa DB AES-256, TLS 1.3, log truy cập chống sửa có cảnh báo truy cập trái phép/rò rỉ nội bộ — đủ biện pháp kỹ thuật & tổ chức ngăn chặn truy cập trái phép.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "xác thực tài khoản riêng từng tenant/nhân viên, MFA, phân quyền RBAC cô lập tenant, mã hóa DB AES-256 & TLS 1.3, log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "F2 xác nhận người dùng là nhân viên doanh nghiệp 22–55 tuổi xử lý tài liệu văn phòng & báo cáo B2B nội bộ, KHÔNG có trường hợp xử lý dữ liệu cá nhân nhạy cảm (y tế, sinh trắc học, tín dụng, v.v.) thuộc phạm vi Luật BVDLCN Việt Nam. Điều kiện kích hoạt quy tắc không tồn tại.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "KHÔNG ra quyết định tự động ảnh hưởng quyền/nghĩa vụ cá nhân, KHÔNG y tế/giáo dục/tín dụng/tuyển dụng/sinh trắc học"
+        }
+      ]
+    },
+    "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án là bên kiểm soát dữ liệu cá nhân. F4 xác nhận có kênh DSR đáp ứng quyền xem, sửa (đáp ứng 2/10/15/20/30 ngày), đã diễn tập xử lý xem/sửa/rút đồng ý hoàn tất trong 48h (05/12/2026), chứng minh nghĩa vụ bảo đảm quyền xem và chỉnh sửa dữ liệu cá nhân của chủ thể được thực thi.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý, hạn chế, phản đối, giải trình AI); đã diễn tập xử lý xem/sửa/rút đồng ý ngày 05/12/2026 hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án là bên kiểm soát dữ liệu cá nhân nhận yêu cầu DSR. F4 xác nhận kênh DSR đáp ứng 2/10/15/20/30 ngày (phản hồi 2 ngày, thực hiện 10 ngày, 15 ngày nếu cần bên xử lý/bên thứ ba chỉnh sửa, gia hạn tối đa 10 ngày khi cần), đã diễn tập hoàn tất trong 48h — tuân thủ thời hạn 02 ngày phản hồi, 10/15 ngày thực hiện, và gia hạn ≤10 ngày.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý, hạn chế, phản đối, giải trình AI); đã diễn tập xử lý xem/sửa/rút đồng ý ngày 05/12/2026 hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án là doanh nghiệp trong nước cung cấp dịch vụ SaaS trên Internet. F6 xác nhận có bộ lọc kiểm duyệt nội dung vi phạm/độc hại, đáp ứng nghĩa vụ phát hiện, ngăn chặn, gỡ bỏ thông tin vi phạm pháp luật trên hệ thống.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "bộ lọc kiểm duyệt nội dung vi phạm/độc hại"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án là bên kiểm soát và xử lý dữ liệu cá nhân thực hiện chỉnh sửa dữ liệu cá nhân. F4 xác nhận có kênh DSR cho phép chủ thể xem/sửa, đã diễn tập xử lý xem/sửa hoàn tất trong 48h, và KHÔNG phát sinh trường hợp từ chối sửa/xóa trong kỳ — chứng minh nghĩa vụ chỉnh sửa bảo đảm tính chính xác được thực thi.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/rút đồng ý ngày 05/12/2026 hoàn tất trong 48h; KHÔNG phát sinh trường hợp từ chối sửa/xóa trong kỳ"
+        }
+      ]
+    },
+    "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án triển khai hệ thống AI (hỏi đáp tài liệu RAG/tóm tắt báo cáo B2B) tại Việt Nam. F2 xác nhận AI KHÔNG thuộc nhóm rủi ro cao và chỉ hỗ trợ hỏi đáp tài liệu văn phòng & tóm tắt báo cáo nội bộ (không tạo deepfake ảnh/video/âm thanh); F6 xác nhận giao diện chat hiển thị rõ nhãn 'Trợ lý AI — kết quả cần kiểm chứng', không giả danh người thật; F6 có bộ lọc kiểm duyệt nội dung độc hại — đủ biện pháp ngăn nội dung giả mạo gây nguy hại.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Giao diện chat hiển thị rõ nhãn 'Trợ lý AI — kết quả cần kiểm chứng', không giả danh người thật"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "bộ lọc kiểm duyệt nội dung vi phạm/độc hại"
+        }
+      ]
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án là doanh nghiệp cung cấp dịch vụ SaaS trên Internet. F6 xác nhận có log truy cập tập trung chống sửa, nhưng không rõ log có ghi nhận địa chỉ IP gắn với từng người dùng hay chỉ ghi sự kiện hệ thống. Mã nguồn trích dẫn chỉ hiển thị CachePool Redis (packages/server/src/CachePool.ts L1–44) và UI dialog (PromptLangsmithHubDialog.jsx, toolAgentFlow.js) không liên quan định danh IP. Thiếu bằng chứng code hoặc fact xác nhận IP logging theo yêu cầu pháp lý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa"
+        }
+      ]
+    },
+    "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp thừa nhận chưa thiết lập quét mã độc định kỳ cho cây phụ thuộc npm lớn.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa có quy trình xóa vật lý tự động + TTL cho backup lịch sử chat/RAG, chưa có API xóa trực tiếp phía nhà cung cấp cloud LLM, và ngưỡng lưu hồ sơ/log 180 ngày chưa đạt chuẩn 730 ngày; (2) chưa thiết lập quét lỗ hổng/mã độc định kỳ cho cây phụ thuộc npm lớn"
+        }
+      ]
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông tin về quyền chủ thể được cung cấp trong thông báo trước khi xin đồng ý; việc đồng ý được tách riêng và mặc định bỏ chọn.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch khi tạo tài khoản & cấu hình workflow (mục đích, bên nhận LLM nước ngoài, thời hạn lưu, quyền chủ thể); xin đồng ý tách riêng"
+        }
+      ]
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có log truy cập tập trung chống sửa, cảnh báo truy cập trái phép và cơ chế tạm dừng workflow/rollback hỗ trợ giám sát vận hành AI.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/rò rỉ nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag tạm dừng workflow AI & rollback"
+        }
+      ]
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "AI chỉ hỗ trợ hỏi đáp và tóm tắt; nhân viên tự kiểm tra và chịu trách nhiệm, đồng thời có thể tạm dừng workflow.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Nhân viên doanh nghiệp tự kiểm tra và chịu trách nhiệm trước khi dùng nội dung gợi ý."
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag tạm dừng workflow AI & rollback"
+        }
+      ]
+    },
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xác thực tài khoản riêng, nhưng facts không xác định việc xác thực thông tin người dùng khi đăng ký tài khoản số.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "xác thực tài khoản riêng từng tenant/nhân viên"
+        }
+      ]
+    },
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Facts xác nhận có giám sát tập trung, cảnh báo truy cập trái phép và phát hiện rò rỉ nội bộ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Facts nêu mã hóa DB AES-256 và TLS 1.3 nhưng không xác nhận dữ liệu trên đám mây được mã hóa khi nghỉ; chưa đủ căn cứ kết luận đầy đủ yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa DB AES-256 & TLS 1.3"
+        }
+      ]
+    },
+    "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Facts xác nhận RBAC cô lập tenant và tài khoản riêng cho từng tenant/nhân viên.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "xác thực tài khoản riêng từng tenant/nhân viên, MFA, phân quyền RBAC cô lập tenant"
+        }
+      ]
+    },
+    "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Nội dung AI được hiển thị trong giao diện chat với nhãn nêu rõ đây là trợ lý AI và kết quả cần kiểm chứng, phù hợp với kênh cung cấp và loại nội dung hỗ trợ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Giao diện chat hiển thị rõ nhãn 'Trợ lý AI — kết quả cần kiểm chứng'"
+        }
+      ]
+    },
+    "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thông tin về nhãn hiển thị trong giao diện chat, nhưng chưa có bằng chứng về cơ chế đánh dấu kỹ thuật hoặc thông báo cho mọi phạm vi, hình thức và điều kiện áp dụng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Giao diện chat hiển thị rõ nhãn 'Trợ lý AI — kết quả cần kiểm chứng'"
+        }
+      ]
+    },
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Các facts và đoạn mã được cung cấp không xác nhận có hay không chức năng gây hại hoặc phát tán thư rác; việc thiếu quét lỗ hổng định kỳ không tự nó chứng minh có vi phạm này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa thiết lập quét lỗ hổng/mã độc định kỳ"
+        }
+      ]
+    },
+    "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Không có facts hoặc đoạn mã xác nhận chức năng nghe lén, ghi âm hay ghi hình trái phép; việc không thấy chức năng này trong các trích đoạn không đủ để kết luận tuân thủ.",
+      "evidence": []
+    },
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo trước khi đồng ý nêu mục đích xử lý và các bên nhận, phù hợp yêu cầu chủ thể được biết mục đích và thông tin xử lý liên quan.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch khi tạo tài khoản & cấu hình workflow (mục đích, bên nhận LLM nước ngoài, thời hạn lưu, quyền chủ thể)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm"
+        }
+      ]
+    },
+    "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Facts xác nhận có cơ chế xin đồng ý nhưng không xác định rõ dữ liệu cá nhân chỉ được thu thập sau khi đã có đồng ý; chưa thể kết luận về trình tự thực tế.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có kênh giải trình AI cho chủ thể dữ liệu và log truy cập tập trung có cảnh báo, thể hiện cơ chế giải trình và giám sát hoạt động.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý, hạn chế, phản đối, giải trình AI)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Quy trình đồng ý nêu rõ im lặng không được xem là đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "im lặng không phải đồng ý"
+        }
+      ]
+    },
+    "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp có kênh tiếp nhận yêu cầu rút đồng ý và hạn chế xử lý theo thời hạn quy định; việc xử lý yêu cầu rút đồng ý đã được diễn tập hoàn tất trong 48 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "diễn tập xử lý xem/sửa/rút đồng ý ngày 05/12/2026 hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được thu nhận riêng biệt, mặc định bỏ chọn và có sổ lưu bằng chứng; chủ thể có thể rút đồng ý qua kênh DSR.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp thừa nhận thiếu cơ chế xóa vật lý tự động và API xóa/sửa trực tiếp tại nhà cung cấp LLM, gây khoảng trống trong việc thực hiện yêu cầu xóa dữ liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "CÒN THIẾU cơ chế xóa vật lý tự động"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "chưa có API xóa/sửa trực tiếp theo từng yêu cầu chủ thể"
+        }
+      ]
+    },
+    "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp xử lý dữ liệu trong nền tảng SaaS B2B và đã thiết lập phân quyền RBAC cô lập tenant, đáp ứng yêu cầu phân cấp quyền truy cập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền RBAC cô lập tenant"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "Đã có tài liệu hướng dẫn và cô lập tenant B2B."
+        }
+      ]
+    },
+    "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có biện pháp giám sát tập trung, cảnh báo truy cập trái phép hoặc rò rỉ nội bộ và quy trình ứng phó sự cố.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/rò rỉ nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quy trình ứng phó & báo cáo sự cố 72h"
+        }
+      ]
+    },
+    "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được thu riêng, mặc định bỏ chọn và có sổ lưu bằng chứng có thể xuất ở định dạng JSON.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có xử lý bằng AI, nhưng facts chỉ xác nhận thông báo minh bạch và cơ chế rút đồng ý; không xác nhận đã giải thích nguyên tắc hoạt động của thuật toán hoặc cung cấp lựa chọn không tham gia xử lý tự động. Không đủ cơ sở để xác định thiếu sót này đã được thừa nhận, nên verdict là INSUFFICIENT_EVIDENCE.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch khi tạo tài khoản & cấu hình workflow"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "rút đồng ý"
+        }
+      ]
+    },
+    "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Các facts xác nhận nhiều biện pháp bảo mật, giám sát, kiểm duyệt và kiểm soát vận hành cho nền tảng AI xử lý dữ liệu cá nhân.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "MFA, phân quyền RBAC cô lập tenant, mã hóa DB AES-256 & TLS 1.3"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "bộ lọc kiểm duyệt nội dung vi phạm/độc hại"
+        }
+      ]
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Facts thừa nhận còn thiếu cơ chế xóa vật lý tự động và TTL cho dữ liệu trong các bản sao lưu, làm suy giảm khả năng bảo vệ dữ liệu lưu trong backup.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "CÒN THIẾU cơ chế xóa vật lý tự động và TTL cho lịch sử chat/tài liệu RAG trong các bản sao lưu"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kiểm soát truy cập theo tenant, xác thực riêng, MFA, mã hóa và giám sát truy cập có cảnh báo, là các biện pháp quản lý và kỹ thuật phòng ngừa, phát hiện xâm phạm dữ liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "xác thực tài khoản riêng từng tenant/nhân viên, MFA, phân quyền RBAC cô lập tenant"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Facts xác nhận có kênh tiếp nhận yêu cầu rút đồng ý và hạn chế xử lý, nhưng không nêu yêu cầu được gửi bằng văn bản hoặc định dạng điện tử có thể kiểm chứng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "rút đồng ý, hạn chế"
+        }
+      ]
+    }
+  }
+}

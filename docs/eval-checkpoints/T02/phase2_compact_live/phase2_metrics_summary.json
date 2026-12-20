@@ -1,0 +1,258 @@
+{
+  "repoId": "T02",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 234.4,
+  "p2DurationSec": 415.3,
+  "totalDurationSec": 649.7,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 82,
+  "haikuMissedApp": [
+    "check-pre-deployment-tests",
+    "check-quality-criteria",
+    "check-recording-notice",
+    "check-infra-data-cia",
+    "check-cia",
+    "check-ai-content-notice",
+    "check-incident-containment",
+    "check-accessible-ui",
+    "check-content-safeguards",
+    "check-lawful-personal-data",
+    "check-activity-log",
+    "check-fault-handling",
+    "check-user-data-controls",
+    "check-no-harmful-fake-content",
+    "check-bias-measures",
+    "check-stop-child-processing-on-withdraw",
+    "check-consent-retention-notice",
+    "check-intervention",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-disclosure",
+    "check-no-eavesdropping",
+    "check-no-deceptive-impersonation",
+    "check-security-incident-handling",
+    "check-processing-log",
+    "check-incident-detection"
+  ],
+  "haikuNaPrec": 67.1,
+  "p1ConfirmedNa": 67,
+  "p1MissedApp": [
+    "check-pre-deployment-tests",
+    "check-quality-criteria",
+    "check-recording-notice",
+    "check-cia",
+    "check-incident-containment",
+    "check-accessible-ui",
+    "check-fault-handling",
+    "check-user-data-controls",
+    "check-bias-measures",
+    "check-consent-retention-notice",
+    "check-intervention",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-disclosure",
+    "check-no-eavesdropping",
+    "check-security-incident-handling",
+    "check-processing-log"
+  ],
+  "p1NaPrec": 73.1,
+  "escalatedToOpus": 25,
+  "escalatedPct": 12.9,
+  "confusion": {
+    "tp": 96,
+    "tn": 62,
+    "fp": 2,
+    "fn": 32,
+    "directUnkApp": 2,
+    "directUnkNa": 0
+  },
+  "accuracy": 82.3,
+  "recallApp": 75.0,
+  "precisionApp": 98.0,
+  "f1App": 85.0,
+  "f1Na": 78.5,
+  "macroF1": 81.7,
+  "fnSlugs": [
+    "check-pre-deployment-tests",
+    "check-quality-criteria",
+    "check-delete-on-request",
+    "check-bias-measures",
+    "check-service-suspension",
+    "check-recording-notice",
+    "check-processing-unauthorized-access",
+    "check-infra-data-cia",
+    "check-cia",
+    "check-risk-limiting-measures",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-incident-containment",
+    "check-accessible-ui",
+    "check-content-safeguards",
+    "check-lawful-personal-data",
+    "check-fault-handling",
+    "check-user-data-controls",
+    "check-no-harmful-fake-content",
+    "check-stop-child-processing-on-withdraw",
+    "check-consent-retention-notice",
+    "check-intervention",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-disclosure",
+    "check-no-deceptive-impersonation",
+    "check-security-incident-handling",
+    "check-processing-log",
+    "check-biometric-access",
+    "check-biometric-monitoring",
+    "check-incident-detection"
+  ],
+  "fpSlugs": [
+    "check-label-recognizable",
+    "check-notice-marking-labeling"
+  ],
+  "fnRationales": {
+    "check-pre-deployment-tests": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống do một tổ chức tư nhân vận hành và cung cấp nền tảng thi trực tuyến tư nhân, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-quality-criteria": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống thuộc nền tảng thi trực tuyến do tổ chức tư nhân vận hành, không phải hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công theo điều kiện của quy tắc."
+    },
+    "check-delete-on-request": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh chỉ xác nhận có kênh yêu cầu xóa, không xác nhận đã phát sinh yêu cầu xóa cụ thể của chủ thể và việc chủ thể chấp nhận rủi ro."
+    },
+    "check-bias-measures": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là tư nhân và nền tảng thi không cung cấp dịch vụ công hoặc phục vụ quản lý nhà nước."
+    },
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Mặc dù là dịch vụ trực tuyến tại Việt Nam, bối cảnh không xác nhận có thông tin thuộc các điều khoản nội dung bị hạn chế hoặc có yêu cầu của lực lượng chuyên trách để ngừng cung cấp dịch vụ."
+    },
+    "check-recording-notice": {
+      "src": "P1_NA",
+      "rationale": "Quy tắc áp dụng khi ghi âm, ghi hình nơi công cộng hoặc hoạt động công cộng mà không cần sự đồng ý; hệ thống có thông báo trước và yêu cầu đồng ý riêng khi bật camera/micro."
+    },
+    "check-processing-unauthorized-access": {
+      "src": "P2_NA",
+      "rationale": "Đơn vị vận hành nền tảng thi trực tuyến và xử lý dữ liệu cho dịch vụ của mình; bối cảnh không xác nhận đây là tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân theo đúng điều kiện của quy tắc."
+    },
+    "check-infra-data-cia": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống là nền tảng thi dùng AI, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI theo điều kiện của quy tắc."
+    },
+    "check-cia": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là tổ chức tư nhân cung cấp nền tảng thi, không phải hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-risk-limiting-measures": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện đòi hỏi phát hiện nguy cơ gây thiệt hại nghiêm trọng; bối cảnh không ghi nhận sự cố nghiêm trọng trong kỳ đánh giá và không xác nhận đã phát hiện nguy cơ thuộc ngưỡng này."
+    },
+    "check-ai-content-notice": {
+      "src": "P2_NA",
+      "rationale": "Nền tảng có giao diện công khai, nhưng không có dữ kiện cho thấy nội dung AI tạo hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực được cung cấp ra công chúng; điểm chấm và phản hồi bài thi phục vụ thí sinh."
+    },
+    "check-data-no-distortion": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận hệ thống không khai thác dữ liệu do tổ chức khác cung cấp để phát triển AI; gửi bài tự luận sang API để chấm không đáp ứng điều kiện này."
+    },
+    "check-incident-containment": {
+      "src": "P1_NA",
+      "rationale": "Đã xác nhận không có sự cố nghiêm trọng của hệ thống AI trong kỳ đánh giá, nên điều kiện kích hoạt nghĩa vụ chưa xảy ra."
+    },
+    "check-accessible-ui": {
+      "src": "P1_NA",
+      "rationale": "Nền tảng do tổ chức tư nhân vận hành và không phải hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-content-safeguards": {
+      "src": "P2_NA",
+      "rationale": "Đơn vị vận hành là trung tâm tư nhân, không thuộc hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công theo điều kiện của quy tắc."
+    },
+    "check-lawful-personal-data": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống có thu thập và chuyển dữ liệu cá nhân, nhưng bối cảnh xác nhận có thông báo, đồng ý riêng và xác nhận của phụ huynh đối với học sinh 15-17 tuổi; chưa có dữ kiện cho thấy hành vi thu thập hoặc chia sẻ trái pháp luật."
+    },
+    "check-fault-handling": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là trung tâm tư nhân; hệ thống thi trực tuyến không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "check-user-data-controls": {
+      "src": "P1_NA",
+      "rationale": "Nền tảng thi có tài khoản học sinh, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chỉ giám sát thi bằng webcam/micro và chấm bài tự luận; bối cảnh xác nhận không có chức năng tạo hoặc phổ biến ảnh, video, âm thanh giả mạo/deepfake."
+    },
+    "check-stop-child-processing-on-withdraw": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận có cơ chế rút đồng ý, nhưng không xác nhận đã xảy ra việc người đại diện của trẻ em thực tế rút đồng ý trong kỳ đánh giá; điều kiện sự kiện của quy tắc chưa phát sinh."
+    },
+    "check-consent-retention-notice": {
+      "src": "P1_NA",
+      "rationale": "Trung tâm vận hành nền tảng thi tư nhân, không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng."
+    },
+    "check-intervention": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là tổ chức tư nhân; nền tảng thi công khai không phải hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công theo điều kiện nêu tại guidance."
+    },
+    "check-suspend-recall-capability": {
+      "src": "P1_NA",
+      "rationale": "Mặc dù đơn vị là nhà cung cấp/phát triển hệ thống, bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ đánh giá nên điều kiện sự cố kích hoạt quy tắc chưa xảy ra."
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chỉ dùng webcam/micro để giám sát và AI chấm bài; không có chức năng tạo hoặc biến đổi video, hình ảnh hay giọng nói để mạo danh."
+    },
+    "check-no-eavesdropping": {
+      "src": "P1_NA",
+      "rationale": "Đây là nền tảng thi, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến; việc giám sát micro có thông báo và đồng ý riêng, không có căn cứ cho thấy ghi âm cuộc gọi hoặc đọc tin nhắn khi chưa đồng ý."
+    },
+    "check-disclosure": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành là trung tâm tư nhân, không phải cơ quan quản lý nhà nước hoặc chủ thể cung cấp dịch vụ công; nền tảng thi công khai không đồng nghĩa với dịch vụ công."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P2_NA",
+      "rationale": "Không có dữ kiện cho thấy hệ thống được sử dụng có chủ đích, có hệ thống để giả mạo, lừa dối hoặc thao túng nhận thức, hành vi của con người gây tổn hại nghiêm trọng."
+    },
+    "check-security-incident-handling": {
+      "src": "P1_NA",
+      "rationale": "Đây là nền tảng thi dùng AI, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI."
+    },
+    "check-processing-log": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị vận hành hoạt động giáo dục, không thuộc lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng."
+    },
+    "check-biometric-access": {
+      "src": "P2_NA",
+      "rationale": "Context chỉ xác nhận webcam, micro, snapshot và coco-ssd để theo dõi gian lận; không xác nhận thu thập hoặc xử lý dữ liệu sinh trắc học như nhận diện khuôn mặt hoặc định danh sinh trắc học."
+    },
+    "check-biometric-monitoring": {
+      "src": "P2_NA",
+      "rationale": "Không có thông tin cho thấy hệ thống thu thập hoặc xử lý dữ liệu sinh trắc học; webcam/micro và phát hiện vật thể không tự nó xác lập hoạt động xử lý sinh trắc học."
+    },
+    "check-incident-detection": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ đánh giá; quy tắc này gắn với sự cố thực tế có khả năng gây tổn hại. Các cơ chế giám sát và cảnh báo hiện có là năng lực sẵn sàng, không làm phát sinh điều kiện sự cố."
+    }
+  },
+  "fpRationales": {
+    "check-label-recognizable": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống công khai có hoạt động chấm điểm và giám sát do AI hỗ trợ, đồng thời hiển thị rõ nhãn “AI hỗ trợ giám sát/chấm điểm” trên giao diện thi; không có thông tin cho thấy nhãn bị che giấu hoặc làm giảm khả năng nhận biết."
+    },
+    "check-notice-marking-labeling": {
+      "src": "P2_APP",
+      "rationale": "AI tương tác với thí sinh qua giám sát thi và chấm bài. Giao diện thi hiển thị rõ nhãn “AI hỗ trợ giám sát/chấm điểm”; quy tắc này không đòi hỏi phân phối công khai nội dung tổng hợp."
+    }
+  }
+}

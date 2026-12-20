@@ -1,0 +1,82 @@
+{
+  "repoId": "T05",
+  "durationSec": 30.0,
+  "ieInputCount": 2,
+  "questionQuality": {
+    "questionCount": 2,
+    "coveredCount": 2,
+    "coveragePct": 100.0,
+    "compressionRatio": 1.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trong thực tế, việc xin đồng ý của sinh viên được thực hiện qua những kênh số nào, chẳng hạn như thư điện tử, trang thông tin điện tử, nền tảng hoặc ứng dụng?",
+      "answer": "Hiện chưa triển khai xin đồng ý qua thư điện tử, cổng thông tin điện tử hoặc ứng dụng riêng. Thông báo và lựa chọn đồng ý được thực hiện riêng từng mục đích trong đề cương môn học trước khi thu bài; bằng chứng lựa chọn được lưu vào sổ điện tử định dạng JSON, sinh viên không đồng ý vẫn nộp bài và được chấm thủ công.",
+      "ruleIds": [
+        "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability"
+      ],
+      "ruleSlugs": [
+        "check-consent-verifiability"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Trước thời điểm sinh viên đưa ra đồng ý, thông tin nhận diện Học viện và vai trò của Học viện trong việc kiểm soát hoặc xử lý dữ liệu cá nhân được cung cấp bằng hình thức nào?",
+      "answer": "Trước khi sinh viên đưa ra đồng ý, đề cương môn học nêu rõ Học viện là đơn vị vận hành công cụ, đồng thời là bên kiểm soát và xử lý dữ liệu cá nhân. Nội dung thông báo xác định mục đích xử lý, mã sinh viên, điểm gợi ý từ công cụ, thời hạn lưu 30 ngày và các quyền của sinh viên.",
+      "ruleIds": [
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info"
+      ],
+      "ruleSlugs": [
+        "check-consent-controller-info"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before1Turn": {
+    "exact3": 166,
+    "total": 192,
+    "acc3": 86.5,
+    "gtNcTotal": 13,
+    "gtNcCaught": 10,
+    "e2eRecNc": 76.9,
+    "decided": 74,
+    "ieCount": 2,
+    "ieRate": 2.6,
+    "pNc": 83.3,
+    "rNc": 90.9,
+    "f1Nc": 87.0,
+    "f1C": 97.6,
+    "compMacroF1": 92.3
+  },
+  "after2Turn": {
+    "exact3": 167,
+    "total": 192,
+    "acc3": 87.0,
+    "gtNcTotal": 13,
+    "gtNcCaught": 10,
+    "e2eRecNc": 76.9,
+    "decided": 75,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 83.3,
+    "rNc": 90.9,
+    "f1Nc": 87.0,
+    "f1C": 97.6,
+    "compMacroF1": 92.3
+  },
+  "verdicts": {
+    "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Học viện không xin đồng ý qua thư điện tử, trang thông tin điện tử, nền tảng hoặc ứng dụng có thiết lập kỹ thuật."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi đồng ý, đề cương nêu rõ Học viện là bên vận hành, kiểm soát và xử lý dữ liệu cá nhân."
+    }
+  }
+}

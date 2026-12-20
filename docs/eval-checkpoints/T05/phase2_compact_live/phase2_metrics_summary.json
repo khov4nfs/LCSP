@@ -1,0 +1,166 @@
+{
+  "repoId": "T05",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 214.0,
+  "p2DurationSec": 273.5,
+  "totalDurationSec": 487.5,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 100,
+  "haikuMissedApp": [
+    "check-service-suspension",
+    "check-processing-unauthorized-access",
+    "check-infra-data-cia",
+    "check-ai-content-notice",
+    "check-malware-filtering",
+    "check-data-processing-security",
+    "check-block-remove-capability",
+    "check-illegal-content-handling",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-security-incident-handling",
+    "check-processing-log"
+  ],
+  "haikuNaPrec": 86.0,
+  "p1ConfirmedNa": 82,
+  "p1MissedApp": [
+    "check-processing-unauthorized-access",
+    "check-infra-data-cia",
+    "check-ai-content-notice",
+    "check-malware-filtering",
+    "check-consent-retention-notice",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-security-incident-handling",
+    "check-processing-log"
+  ],
+  "p1NaPrec": 89.0,
+  "escalatedToOpus": 10,
+  "escalatedPct": 5.2,
+  "confusion": {
+    "tp": 77,
+    "tn": 95,
+    "fp": 1,
+    "fn": 19,
+    "directUnkApp": 0,
+    "directUnkNa": 0
+  },
+  "accuracy": 89.6,
+  "recallApp": 80.2,
+  "precisionApp": 98.7,
+  "f1App": 88.5,
+  "f1Na": 90.5,
+  "macroF1": 89.5,
+  "fnSlugs": [
+    "check-malware-filtering",
+    "check-processing-log",
+    "check-service-suspension",
+    "check-processing-unauthorized-access",
+    "check-violating-content-handling",
+    "check-infra-data-cia",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-ai-interaction-disclosure",
+    "check-lawful-personal-data",
+    "check-data-processing-security",
+    "check-block-remove-capability",
+    "check-illegal-content-handling",
+    "check-consent-retention-notice",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-security-incident-handling",
+    "check-insider-leak-prevention",
+    "check-child-content-control"
+  ],
+  "fpSlugs": [
+    "check-label-timing"
+  ],
+  "fnRationales": {
+    "check-malware-filtering": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống không cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin công cộng. Chạy on-prem, không giao tiếp Internet công cộng. Actor (dịch vụ email/truyền đưa thông tin) không áp dụng."
+    },
+    "check-processing-log": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị là học viện tư thục, chỉ dùng công cụ chấm luận nội bộ; bối cảnh xác nhận ngoài phạm vi tài chính, ngân hàng và thông tin tín dụng."
+    },
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Đơn vị vận hành công cụ nội bộ on-prem, không phải doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam."
+    },
+    "check-processing-unauthorized-access": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện yêu cầu tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân; đây là công cụ chấm bài nội bộ của học viện, không kinh doanh dịch vụ xử lý dữ liệu."
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện yêu cầu là doanh nghiệp cung cấp dịch vụ trên mạng viễn thông/Internet/dịch vụ gia tăng hoặc chủ quản hệ thống thông tin có UGC công khai. Hệ thống này là script nội bộ on-prem chỉ dùng cho giảng viên chấm bài, không mở cổng Internet công cộng, không"
+    },
+    "check-infra-data-cia": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống là ứng dụng AI chấm điểm nội bộ, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI do tổ chức vận hành cho mục đích phát triển AI."
+    },
+    "check-ai-content-notice": {
+      "src": "P1_NA",
+      "rationale": "AI không tạo/chỉnh sửa nội dung đưa ra công khai; chỉ xuất điểm gợi ý nội bộ cho giảng viên, không có nội dung AI có khả năng gây nhầm lẫn về sự kiện, nhân vật, nguồn gốc."
+    },
+    "check-data-no-distortion": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện yêu cầu 'khai thác, sử dụng dữ liệu phục vụ phát triển AI từ nguồn do tổ chức khác cung cấp'. Business context xác nhận 'ngoài phạm vi: ... kho dữ liệu phát triển AI'. Hệ thống này chấm bài sinh viên (inference), không phải khai thác dữ liệu từ nguồn"
+    },
+    "check-ai-interaction-disclosure": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI tương tác trực tiếp với con người và chủ thể là nhà cung cấp. Context xác nhận học viện là bên triển khai (không phải nhà cung cấp đưa ra thị trường) và sinh viên không tương tác trực tiếp với AI (không mở cổng Internet cô"
+    },
+    "check-lawful-personal-data": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận có thông báo và cơ chế đồng ý riêng cho chấm điểm AI, không nêu hành vi thu thập, sử dụng hoặc chia sẻ dữ liệu cá nhân trái pháp luật."
+    },
+    "check-data-processing-security": {
+      "src": "P2_NA",
+      "rationale": "Actor là doanh nghiệp cung cấp dịch vụ trên không gian mạng. Hệ thống on-prem nội bộ của trường tư thục không cung cấp dịch vụ trên không gian mạng; dù có xử lý dữ liệu cá nhân sinh viên thì nghĩa vụ này theo Luật An ninh mạng không kích hoạt."
+    },
+    "check-block-remove-capability": {
+      "src": "P2_NA",
+      "rationale": "Nghĩa vụ áp dụng cho doanh nghiệp cung cấp dịch vụ trên mạng viễn thông/Internet/dịch vụ gia tăng trên không gian mạng. Trường học chỉ vận hành công cụ nội bộ on-prem, không cung cấp dịch vụ mạng cho người dùng."
+    },
+    "check-illegal-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Nghĩa vụ phát hiện/ngăn chặn/gỡ thông tin vi phạm nhắm vào chủ quản hệ thống thông tin trên không gian mạng hoặc doanh nghiệp cung cấp dịch vụ Internet. Hệ thống on-prem nội bộ không tiếp nhận/phát tán nội dung công khai; không có yêu cầu của lực lượng chuyên "
+    },
+    "check-consent-retention-notice": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng. Đây là công cụ chấm điểm bài luận học tập. Điều kiện 'hoạt động trong lĩnh vực tài chính/ngân hàng' không tồn tại."
+    },
+    "check-suspend-recall-capability": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện kích hoạt là xảy ra sự cố nghiêm trọng; bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ đánh giá."
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chỉ chấm điểm văn bản; đã xác nhận không tạo hoặc biến đổi video, hình ảnh hay giọng nói."
+    },
+    "check-security-incident-handling": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống là script chấm bài nội bộ, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; thông tin hiện có cũng không xác nhận thuộc phạm vi điều kiện này."
+    },
+    "check-insider-leak-prevention": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện của quy tắc yêu cầu 'chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng cơ quan, tổ chức để xử lý phù hợp với mục đích xử lý đã xác lập'. Nghiệp vụ xác nhận hệ thống được sử dụng bởi '12 giảng viên' tại một trường đại học nhỏ, và mục đích là chấm đi"
+    },
+    "check-child-content-control": {
+      "src": "P2_NA",
+      "rationale": "Đây là công cụ nội bộ on-prem của trường tư, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ giá trị gia tăng trên không gian mạng; người học đều từ 18 tuổi trở lên."
+    }
+  },
+  "fpRationales": {
+    "check-label-timing": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống AI tạo ra nội dung gợi ý (điểm chấm) hiển thị cho giảng viên. Context xác nhận nhãn 'Điểm gợi ý bởi AI, giảng viên duyệt cuối' được hiển thị cùng kết quả đầu ra, tức tại thời điểm người tiếp nhận tiếp cận nội dung."
+    }
+  }
+}

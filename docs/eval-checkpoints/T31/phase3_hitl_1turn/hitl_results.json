@@ -1,0 +1,252 @@
+{
+  "repoId": "T31",
+  "durationSec": 76.4,
+  "ieInputCount": 22,
+  "questionQuality": {
+    "questionCount": 5,
+    "coveredCount": 22,
+    "coveragePct": 100.0,
+    "compressionRatio": 4.4,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Dịch vụ có cho người dùng đăng hoặc chia sẻ nội dung hay không; nếu có, hệ thống hiện có những khả năng nào để phát hiện, ngăn chặn, gỡ bỏ nội dung vi phạm hoặc xử lý yêu cầu hạn chế dịch vụ, và có ghi nhận địa chỉ IP gắn với người sử dụng không?",
+      "answer": "Người dùng có thể gửi nội dung văn bản qua chatbot. Hiện chưa có cơ chế lọc, phân loại hoặc gỡ nội dung vi phạm trên mọi bản lưu; email nhận phản ánh nhưng chưa có quy trình xử lý ưu tiên, và nhật ký chỉ ghi IP máy chủ trung gian, không ghi IP gốc của người dùng.",
+      "ruleIds": [
+        "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+        "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+        "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+        "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control"
+      ],
+      "ruleSlugs": [
+        "check-child-harm-content",
+        "check-block-remove-capability",
+        "check-illegal-content-handling",
+        "check-ip-identification",
+        "check-child-content-control"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Trong vận hành thực tế, AI có cơ chế giám sát và can thiệp của con người không; khi phát hiện nguy cơ gây thiệt hại nghiêm trọng hoặc xảy ra sự cố nghiêm trọng, đơn vị có thể áp dụng biện pháp hạn chế, ngăn chặn và khắc phục nào?",
+      "answer": "AI chỉ tư vấn; người dùng có thể chọn hỗ trợ từ người thật và kỹ thuật viên có thể dừng các đường gọi AI. Tuy nhiên, kiểm duyệt nội dung đang tắt, việc can thiệp của quản trị viên không được ghi nhận đầy đủ; trong kỳ vận hành chưa phát hiện sự cố AI nghiêm trọng.",
+      "ruleIds": [
+        "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+        "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+        "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+        "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+        "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction"
+      ],
+      "ruleSlugs": [
+        "check-ai-misuse-control",
+        "check-risk-limiting-measures",
+        "check-incident-containment",
+        "check-human-control",
+        "check-no-oversight-obstruction"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Dữ liệu cá nhân có được xử lý trên dịch vụ điện toán đám mây theo hợp đồng với nhà cung cấp không; nếu có, hợp đồng và cấu hình thực tế quy định thế nào về phân quyền truy cập, thời hạn xử lý, xóa hoặc hủy dữ liệu?",
+      "answer": "Dữ liệu hội thoại được gửi tới các nhà cung cấp API AI nước ngoài và nhật ký được lưu trên cloud. Tài khoản dùng chung có quyền đọc rộng; chưa có phân quyền chặt theo vai trò, tác vụ xóa nhật ký hết hạn đang tắt và yêu cầu xóa chưa được chuyển tới bản sao lưu hoặc nhà cung cấp AI.",
+      "ruleIds": [
+        "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+        "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+        "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering"
+      ],
+      "ruleSlugs": [
+        "check-cloud-access-prevention",
+        "check-cloud-retention-deletion",
+        "check-cloud-access-tiering"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Hệ thống đang thu thập, lưu, suy luận hoặc thiết lập mặc định đối với những dữ liệu cá nhân nào, và hiện có những biện pháp thực tế nào để ngăn thu thập trái phép, lộ hoặc mất dữ liệu cũng như tránh mặc định đồng ý hoặc gây hiểu lầm về sự đồng ý?",
+      "answer": "Chatbot xử lý nội dung hội thoại cá nhân; toàn văn nhật ký được ghi và phân tích mặc định, và dữ liệu còn trong nhật ký, bản sao lưu cũng như phía nhà cung cấp sau thao tác xóa. Tài khoản quản trị dùng chung có thể đọc, xuất dữ liệu; nhật ký chưa mã hóa và chưa ghi nhận thao tác xuất. Hiện chưa có màn hình thông báo dữ liệu và xin đồng ý riêng trước khi chat.",
+      "ruleIds": [
+        "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+        "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+        "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+        "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+        "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults"
+      ],
+      "ruleSlugs": [
+        "check-prevent-unauthorized-collection",
+        "check-no-leak-or-loss",
+        "check-ai-inference-protection",
+        "check-no-default-consent",
+        "check-privacy-protective-defaults"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q5",
+      "question": "Hệ thống có chức năng tạo hoặc biến đổi video, hình ảnh hay giọng nói bằng AI không; dự án đang sử dụng những mã nguồn, thư viện hoặc tài sản số nào, và hệ thống có cấp độ bảo vệ an ninh mạng nào cùng cơ chế giám sát và sao lưu nào?",
+      "answer": "Hệ thống tạo đầu ra văn bản, không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video. Chưa có danh mục giấy phép đầy đủ cho các thành phần; cảnh báo an ninh đang tắt, nhật ký thao tác chưa đầy đủ, và bản sao lưu dùng chung tài khoản với kho gốc, chưa mã hóa hoặc có quy trình phục hồi xác định.",
+      "ruleIds": [
+        "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+        "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+        "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+        "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup"
+      ],
+      "ruleSlugs": [
+        "check-ip-compliance",
+        "check-security-monitoring",
+        "check-no-impersonation-synthesis",
+        "check-backup"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 146,
+    "total": 192,
+    "acc3": 76.0,
+    "gtNcTotal": 65,
+    "gtNcCaught": 43,
+    "e2eRecNc": 66.2,
+    "decided": 55,
+    "ieCount": 19,
+    "ieRate": 25.7,
+    "pNc": 81.1,
+    "rNc": 100.0,
+    "f1Nc": 89.6,
+    "f1C": 28.6,
+    "compMacroF1": 59.1
+  },
+  "after1Turn": {
+    "exact3": 162,
+    "total": 192,
+    "acc3": 84.4,
+    "gtNcTotal": 65,
+    "gtNcCaught": 57,
+    "e2eRecNc": 87.7,
+    "decided": 71,
+    "ieCount": 2,
+    "ieRate": 2.7,
+    "pNc": 82.6,
+    "rNc": 100.0,
+    "f1Nc": 90.5,
+    "f1C": 25.0,
+    "compMacroF1": 57.7
+  },
+  "verdicts": {
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân nhưng chưa có cơ chế lọc, kiểm soát nội dung (F1, HITL-Q1, HITL-Q2)."
+    },
+    "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dịch vụ Internet công khai cho phép gửi nội dung nhưng chưa có cơ chế lọc hoặc gỡ nội dung vi phạm (HITL-Q1)."
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chưa có danh mục đầy đủ giấy phép các thành phần sử dụng (F1, HITL-Q5)."
+    },
+    "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có thể chuyển người dùng sang hỗ trợ người thật và kỹ thuật viên có thể dừng các đường gọi AI; chưa phát hiện nguy cơ nghiêm trọng (HITL-Q2)."
+    },
+    "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Tài khoản dùng chung có thể đọc, xuất dữ liệu; nhật ký chưa mã hóa và không ghi nhận thao tác xuất (HITL-Q4)."
+    },
+    "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Khách hàng cho biết chưa phát hiện sự cố AI nghiêm trọng trong kỳ vận hành (HITL-Q2)."
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chưa có cơ chế gỡ nội dung trên mọi bản lưu hoặc quy trình ưu tiên xử lý yêu cầu (HITL-Q1)."
+    },
+    "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Tài khoản cloud dùng chung có quyền đọc rộng, chưa có phân quyền chặt; nhật ký chưa mã hóa (HITL-Q3, HITL-Q4)."
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Người dùng gửi được nội dung nhưng chưa có cơ chế phát hiện, ngăn chặn hoặc gỡ nội dung vi phạm (HITL-Q1)."
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nhật ký chỉ ghi IP máy chủ trung gian, không ghi IP gốc người dùng (HITL-Q1)."
+    },
+    "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Tác vụ xóa nhật ký hết hạn đang tắt; yêu cầu xóa không áp dụng cho bản sao lưu hoặc nhà cung cấp AI (HITL-Q3, HITL-Q4)."
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có hỗ trợ người thật và khả năng dừng AI, nhưng kiểm duyệt tắt và can thiệp quản trị không được ghi nhận đầy đủ (HITL-Q2)."
+    },
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "INSUFFICIENT_EVIDENCE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Cảnh báo an ninh đang tắt, nhưng chưa rõ hệ thống thuộc cấp độ bắt buộc giám sát theo điều kiện của quy tắc (HITL-Q5)."
+    },
+    "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ tạo văn bản, không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video (HITL-Q5)."
+    },
+    "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Tài khoản dùng chung có quyền đọc rộng, chưa phân quyền chặt theo vai trò hoặc tác vụ (HITL-Q3)."
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "INSUFFICIENT_EVIDENCE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có bản sao lưu dùng chung tài khoản, chưa mã hóa và chưa có quy trình phục hồi; chưa rõ hệ thống thuộc cấp độ bắt buộc áp dụng quy tắc (HITL-Q5)."
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Tài khoản quản trị dùng chung có thể đọc, xuất dữ liệu; nhật ký chưa mã hóa và thao tác xuất không được ghi nhận (HITL-Q4)."
+    },
+    "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Kiểm duyệt nội dung đang tắt và việc can thiệp quản trị không được ghi nhận đầy đủ (HITL-Q2)."
+    },
+    "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Thông tin chỉ xác nhận xử lý hội thoại cá nhân, chưa có dữ kiện AI tạo suy luận có thể nhận diện cá nhân (F1, HITL-Q4)."
+    },
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot công khai cho phép gửi văn bản nhưng không có kiểm duyệt hoặc cơ chế kiểm soát nội dung liên quan trẻ em (F2, HITL-Q1, HITL-Q2)."
+    },
+    "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chưa có màn hình thông báo dữ liệu và xin đồng ý riêng trước khi chat (F3, HITL-Q4)."
+    },
+    "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Toàn văn hội thoại được ghi và phân tích mặc định; dữ liệu vẫn lưu trong nhật ký, bản sao lưu và nhà cung cấp sau xóa (HITL-Q4)."
+    }
+  }
+}

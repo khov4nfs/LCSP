@@ -1,0 +1,72 @@
+{
+  "repoId": "T05",
+  "durationSec": 28.6,
+  "ieInputCount": 2,
+  "questionQuality": {
+    "questionCount": 1,
+    "coveredCount": 2,
+    "coveragePct": 100.0,
+    "compressionRatio": 2.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Khi xin đồng ý, học viện sử dụng kênh nào và bằng cách nào xác minh người đồng ý là sinh viên đó; trước khi sinh viên đồng ý, thông tin nhận diện và liên hệ của bên kiểm soát dữ liệu được cung cấp như thế nào?",
+      "answer": "Thông tin mục đích, mã sinh viên, thời hạn lưu và quyền chủ thể được nêu trong đề cương môn học trước khi thu bài; sự đồng ý được xin riêng, mặc định bỏ chọn và lưu bằng chứng dưới dạng JSON. Hồ sơ hiện có không nêu kênh xác minh danh tính người đồng ý hoặc cách cung cấp thông tin nhận diện, liên hệ của bên kiểm soát dữ liệu trước khi đồng ý.",
+      "ruleIds": [
+        "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info"
+      ],
+      "ruleSlugs": [
+        "check-consent-verifiability",
+        "check-consent-controller-info"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 166,
+    "total": 192,
+    "acc3": 86.5,
+    "gtNcTotal": 13,
+    "gtNcCaught": 10,
+    "e2eRecNc": 76.9,
+    "decided": 74,
+    "ieCount": 2,
+    "ieRate": 2.6,
+    "pNc": 83.3,
+    "rNc": 90.9,
+    "f1Nc": 87.0,
+    "f1C": 97.6,
+    "compMacroF1": 92.3
+  },
+  "after1Turn": {
+    "exact3": 166,
+    "total": 192,
+    "acc3": 86.5,
+    "gtNcTotal": 13,
+    "gtNcCaught": 10,
+    "e2eRecNc": 76.9,
+    "decided": 74,
+    "ieCount": 2,
+    "ieRate": 2.6,
+    "pNc": 83.3,
+    "rNc": 90.9,
+    "f1Nc": 87.0,
+    "f1C": 97.6,
+    "compMacroF1": 92.3
+  },
+  "verdicts": {
+    "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "HITL-Q1 chưa xác định kênh xin đồng ý có phải email, website, nền tảng hoặc ứng dụng hay không, cũng chưa chứng minh cơ chế kiểm chứng danh tính; F4 chỉ xác nhận lưu bằng chứng đồng ý."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "HITL-Q1 nêu hồ sơ chưa thể hiện việc cung cấp thông tin nhận diện và liên hệ của bên kiểm soát trước khi đồng ý, nhưng chưa xác nhận quy trình thực tế có thiếu thông tin này; F4 chỉ nêu thông báo mục đích và quyền chủ thể."
+    }
+  }
+}

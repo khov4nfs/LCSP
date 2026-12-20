@@ -1,0 +1,203 @@
+{
+  "repoId": "T40",
+  "durationSec": 61.1,
+  "ieInputCount": 15,
+  "questionQuality": {
+    "questionCount": 5,
+    "coveredCount": 15,
+    "coveragePct": 100.0,
+    "compressionRatio": 3.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trước khi người dùng đồng ý, giao diện hiện cung cấp những thông tin nào về bên xử lý dữ liệu, loại dữ liệu được xử lý, mục đích xử lý và quyền, nghĩa vụ của họ; đồng thời dữ liệu nào được thu thập trước thời điểm đồng ý, nếu có?",
+      "answer": "Trước khi xin đồng ý, giao diện nêu An Lộc Việt là bên quyết định xử lý và cung cấp đầu mối liên hệ; thông báo loại dữ liệu, mục đích, quyền xem, sửa, lấy, xóa, rút đồng ý, nghĩa vụ và kênh gửi yêu cầu, cùng phương án không dùng AI. Chỉ thu và xử lý dữ liệu cá nhân sau khi người dùng đồng ý; không có tác vụ nền thu dữ liệu trước đó.",
+      "ruleIds": [
+        "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+        "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+        "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info"
+      ],
+      "ruleSlugs": [
+        "check-consent-rights-info",
+        "check-consent-data-purpose-info",
+        "check-collect-with-consent",
+        "check-consent-controller-info"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Khi người dùng yêu cầu chỉnh sửa hoặc cập nhật dữ liệu cá nhân, hệ thống và quy trình vận hành thực tế xử lý yêu cầu ra sao, bao gồm trường hợp không thể chỉnh sửa và việc thông báo cho người yêu cầu?",
+      "answer": "Yêu cầu sửa được xử lý với dữ liệu nội bộ ở cả hai app, nhưng bản sao debug prompt/response tại Mây Sáng SG chưa thể cập nhật hoặc đính chính nên dữ liệu giữa các nơi lưu chưa nhất quán. Chưa có trường hợp thực tế không thể sửa vì lý do chính đáng; hiện chưa thể xác nhận quy trình thông báo từ chối đã được áp dụng.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+        "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy",
+        "check-accuracy",
+        "check-edit-refusal-notice"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Dịch vụ công khai có ghi nhận địa chỉ IP gắn với người sử dụng không, và khách hàng có thể tự lấy ra hoặc chuyển dữ liệu số do họ tạo ra khi sử dụng dịch vụ bằng cách nào?",
+      "answer": "App B ghi IP gốc gắn với tài khoản hoặc phiên và thời điểm; App A chỉ dùng nội bộ, không cung cấp dịch vụ Internet cho khách. Khách App B có thể tải dữ liệu do mình tạo ở định dạng phổ biến, kể cả sau khi ngừng dùng dịch vụ.",
+      "ruleIds": [
+        "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+        "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability"
+      ],
+      "ruleSlugs": [
+        "check-ip-identification",
+        "check-data-portability"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Đối với nội dung người dùng gửi hoặc tạo trên dịch vụ, hệ thống hiện phát hiện, ngăn chặn và gỡ bỏ nội dung vi phạm hoặc gây nguy hại cho trẻ em bằng những cơ chế kỹ thuật và quy trình nào?",
+      "answer": "Hồ sơ vận hành cung cấp chưa ghi nhận cơ chế kỹ thuật phát hiện, chặn, tiếp nhận báo cáo hoặc gỡ nội dung vi phạm và gây hại cho trẻ em, cũng chưa nêu quy trình lưu nhật ký thao tác tương ứng. Dịch vụ chỉ dành cho người trưởng thành và không chủ động thu dữ liệu nhạy cảm, nhưng điều đó không cho biết đã có các cơ chế kiểm soát nội dung này.",
+      "ruleIds": [
+        "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+        "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+        "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling"
+      ],
+      "ruleSlugs": [
+        "check-child-harm-content",
+        "check-violating-content-handling",
+        "check-illegal-content-handling"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q5",
+      "question": "Những biện pháp thực tế nào được áp dụng để kiểm tra và khắc phục mã độc, điểm yếu hoặc lỗ hổng bảo mật, đồng thời ngăn nhân sự nội bộ chia sẻ trái phép, làm lộ hoặc làm mất dữ liệu cá nhân?",
+      "answer": "Dữ liệu KB được quét mã độc; hệ thống có SSO cho App A, xác thực email/SĐT và kiểm tra chủ sở hữu đơn hàng cho App B, tài khoản quản trị dùng MFA và VPN, cùng mã hóa, TLS và log tập trung chống sửa có cảnh báo. Hồ sơ chưa nêu việc quét mã nguồn hoặc phụ thuộc, chặn phát hành khi có lỗ hổng nghiêm trọng, hay kiểm soát riêng quyền xuất/gửi dữ liệu giữa các bộ phận và chặn đích gửi ngoài danh sách cho phép.",
+      "ruleIds": [
+        "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+        "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+        "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss"
+      ],
+      "ruleSlugs": [
+        "check-vuln-malware",
+        "check-insider-leak-prevention",
+        "check-no-leak-or-loss"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 162,
+    "total": 192,
+    "acc3": 84.4,
+    "gtNcTotal": 22,
+    "gtNcCaught": 19,
+    "e2eRecNc": 86.4,
+    "decided": 70,
+    "ieCount": 14,
+    "ieRate": 16.7,
+    "pNc": 79.2,
+    "rNc": 95.0,
+    "f1Nc": 86.4,
+    "f1C": 93.8,
+    "compMacroF1": 90.1
+  },
+  "after1Turn": {
+    "exact3": 171,
+    "total": 192,
+    "acc3": 89.1,
+    "gtNcTotal": 22,
+    "gtNcCaught": 21,
+    "e2eRecNc": 95.5,
+    "decided": 84,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 65.6,
+    "rNc": 95.5,
+    "f1Nc": 77.8,
+    "f1C": 89.5,
+    "compMacroF1": 83.6
+  },
+  "verdicts": {
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Bản sao debug tại Mây Sáng SG chưa thể cập nhật, khiến dữ liệu giữa các nơi lưu không nhất quán (HITL-Q2, F3)."
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "App B ghi nhận IP gốc gắn với tài khoản hoặc phiên và thời điểm; App A không cung cấp dịch vụ Internet cho khách (HITL-Q3, F1)."
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi xin đồng ý, giao diện nêu quyền, nghĩa vụ và kênh gửi yêu cầu (HITL-Q1)."
+    },
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Giao diện thông báo loại dữ liệu và mục đích xử lý trước khi xin đồng ý (HITL-Q1)."
+    },
+    "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Khách xác nhận chỉ thu và xử lý dữ liệu cá nhân sau khi người dùng đồng ý, không có tác vụ nền thu trước (HITL-Q1)."
+    },
+    "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có quét mã độc KB và biện pháp bảo mật cơ bản, nhưng chưa nêu quét mã nguồn/phụ thuộc hoặc chặn phát hành khi có lỗ hổng nghiêm trọng (HITL-Q5, F6)."
+    },
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Khách App B có thể tải dữ liệu do mình tạo ở định dạng phổ biến, kể cả sau khi ngừng dùng dịch vụ (HITL-Q3)."
+    },
+    "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Khách xác nhận chưa ghi nhận cơ chế phát hiện, chặn, tiếp nhận báo cáo hoặc gỡ nội dung gây hại cho trẻ em (HITL-Q4)."
+    },
+    "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chưa ghi nhận cơ chế kỹ thuật hoặc quy trình tiếp nhận, xử lý và gỡ nội dung vi phạm (HITL-Q4)."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi xin đồng ý, giao diện nêu An Lộc Việt là bên quyết định xử lý và cung cấp đầu mối liên hệ (HITL-Q1)."
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Bản sao debug tại Mây Sáng SG chưa thể cập nhật hoặc đính chính, làm dữ liệu lưu trữ không nhất quán (HITL-Q2, F3)."
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Khách xác nhận chưa có cơ chế phát hiện, ngăn chặn, tiếp nhận báo cáo hoặc gỡ thông tin vi phạm (HITL-Q4)."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Khách xác nhận chưa có trường hợp không thể sửa vì lý do chính đáng; điều kiện thông báo từ chối chưa phát sinh (HITL-Q2)."
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hồ sơ chưa nêu kiểm soát riêng quyền xuất/gửi dữ liệu giữa các bộ phận hoặc chặn gửi tới đích ngoài danh sách cho phép (HITL-Q5)."
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Khách xác nhận hồ sơ chưa nêu kiểm soát riêng việc xuất/gửi dữ liệu và chặn đích gửi ngoài danh sách cho phép (HITL-Q5)."
+    }
+  }
+}

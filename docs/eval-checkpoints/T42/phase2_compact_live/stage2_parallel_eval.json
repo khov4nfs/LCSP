@@ -1,0 +1,1529 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 352.3,
+    "gateDurationSec": 202.0
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 74,
+    "escalatedFromExcludeCount": 22,
+    "evaluatedItemCount": 120,
+    "escalatedToOpusCount": 6,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định hệ thống không xử lý dữ liệu lớn; pipeline nội bộ xử lý ảnh CT/MRI không chứng minh thuộc phạm vi xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống của bệnh viện tư nhân hỗ trợ bác sĩ chẩn đoán, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công theo điều kiện nêu trong guidance.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định đây là hệ thống nội bộ của bệnh viện tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công theo điều kiện áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định blockchain nằm ngoài phạm vi; không có dấu hiệu xử lý dữ liệu cá nhân trên chuỗi khối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là pipeline AI y tế nội bộ, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh nêu rõ không có kho dữ liệu phục vụ phát triển AI; hệ thống là pipeline suy luận lâm sàng nội bộ, không cung cấp dữ liệu từ cơ sở dữ liệu phát triển AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện triển khai AI nội bộ on-prem, không được xác định là nhà cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống hỗ trợ phân vùng ảnh y tế cho bệnh nhân, không phục vụ quản lý hoặc sử dụng người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh nêu định vị GPS ngoài phạm vi; đây không phải nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh nêu định vị GPS ngoài phạm vi; hệ thống on-prem không được xác định là nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện tư triển khai AI hỗ trợ chẩn đoán nội bộ, không kinh doanh dịch vụ quảng cáo và không xử lý dữ liệu cá nhân để quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện là bên triển khai hệ thống nội bộ, không được xác nhận là tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân cho khách hàng bên ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chương trình thí điểm chỉ xử lý bệnh nhân từ 18 đến 85 tuổi, không có trẻ em từ đủ 07 tuổi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đối tượng bệnh nhân được xác nhận đều là người trưởng thành từ 18 đến 85 tuổi; không có dữ liệu trẻ em trong phạm vi hệ thống.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ phân vùng ảnh DICOM bằng mô hình PyTorch/ONNX, không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video để tái hiện sự kiện thực tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận ngoài phạm vi xử lý dữ liệu lớn; hệ thống là pipeline AI y tế on-prem để phân vùng ảnh DICOM, không phải dự án big data.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Kho mã và bối cảnh chỉ thể hiện suy luận/phân vùng ảnh y tế, không có hệ thống tạo hoặc chỉnh sửa âm thanh, hình ảnh, video mô phỏng người thật hay sự kiện thực tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án được xác nhận ngoài phạm vi dữ liệu lớn; các biện pháp quét lỗ hổng và giám sát hiện có không làm phát sinh điều kiện xử lý big data.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ảnh DICOM được xử lý và lưu trữ nội bộ trên máy chủ bệnh viện, không có thông tin về dự án công khai dữ liệu cá nhân hoặc công bố dữ liệu bệnh nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện triển khai pipeline AI nội bộ và không quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI để cung cấp dữ liệu; hệ thống không thuộc phạm vi kho dữ liệu phát triển AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phân vùng tổn thương trên ảnh DICOM để hỗ trợ chẩn đoán, không phải nền tảng AI hoặc vũ trụ ảo lập hồ sơ nhận dạng hay lịch sử hành vi của chủ thể dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống hỗ trợ phân tích ảnh y tế, không phục vụ quản lý hoặc sử dụng người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là pipeline AI phục vụ chẩn đoán tại bệnh viện, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; kho dữ liệu phát triển AI được nêu rõ là ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống do bệnh viện tư nhân vận hành để hỗ trợ chẩn đoán, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "MONAI được dùng để phân vùng ảnh y tế, không tạo nội dung thuộc diện phải đánh dấu kỹ thuật.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phục vụ tuyển dụng lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phân vùng ảnh nội bộ, không tạo hoặc chỉnh sửa nội dung để cung cấp ra công cộng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án triển khai và sử dụng mô hình hỗ trợ chẩn đoán, không khai thác dữ liệu từ tổ chức khác để phát triển AI; kho dữ liệu phát triển AI nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện không kinh doanh dịch vụ quảng cáo sử dụng dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không sử dụng dữ liệu cá nhân để quảng cáo theo hành vi, nhắm mục tiêu hoặc cá nhân hóa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không sử dụng dữ liệu cá nhân cho quảng cáo theo hành vi, nhắm mục tiêu hoặc cá nhân hóa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện tư vận hành hệ thống on-prem để cung cấp dịch vụ y tế, không được xác nhận là doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng; điều kiện về Actor/Conditions không phù hợp.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ là pipeline AI nội bộ của bệnh viện, không được xác nhận là dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin cung cấp cho người dùng; điều kiện và Actor đặc thù không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống AI của bệnh viện tư hỗ trợ chẩn đoán, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công theo phạm vi điều kiện nêu trong guidance.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Context xác nhận hệ thống không nằm trong phạm vi quảng cáo hành vi và không có dự án kinh doanh dịch vụ quảng cáo sử dụng dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống hỗ trợ phân vùng ảnh y tế, không sử dụng dữ liệu cá nhân để quảng cáo theo hành vi, theo dõi hoặc cá nhân hóa quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Context xác nhận blockchain nằm ngoài phạm vi; hệ thống MONAI không xử lý dữ liệu cá nhân trong công nghệ chuỗi khối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống xử lý ảnh DICOM CT/MRI trong bệnh viện, không thu thập dữ liệu từ ghi âm hoặc ghi hình tại nơi công cộng hay hoạt động công cộng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống AI của bệnh viện tư không được xác nhận là phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công, nên điều kiện phạm vi áp dụng trong guidance không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện triển khai và vận hành hệ thống y tế nội bộ, không được xác nhận là tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân hoặc đang hoàn thành hợp đồng cung cấp dịch vụ đó.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Context xác nhận sàn dữ liệu nằm ngoài phạm vi và không có hoạt động giao dịch dữ liệu cá nhân trên sàn dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống vận hành hoàn toàn on-prem tại máy chủ bệnh viện Việt Nam, không triển khai dịch vụ điện toán đám mây để xử lý dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện dùng pipeline MONAI nội bộ, không được mô tả là đơn vị quản lý/vận hành cơ sở dữ liệu phát triển AI cung cấp dữ liệu cho bên khai thác.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện tư triển khai AI hỗ trợ bác sĩ chẩn đoán, không phải hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có dữ kiện cho thấy dự án vận hành cơ sở dữ liệu phát triển AI và cung cấp dữ liệu cho bên khai thác; đây là pipeline y tế nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống hỗ trợ phân vùng ảnh y tế nội bộ, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống vận hành hoàn toàn on-prem tại máy chủ bệnh viện, không dùng dịch vụ đám mây để xử lý dữ liệu bệnh nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "AI xử lý ảnh CT/MRI để hỗ trợ chẩn đoán, không thu thập dữ liệu người lao động bằng biện pháp công nghệ để quản lý lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án là hệ thống hỗ trợ chẩn đoán hình ảnh, không phục vụ tuyển dụng lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện tư sử dụng AI hỗ trợ chẩn đoán, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chương trình thí điểm chỉ xử lý dữ liệu bệnh nhân 18–85 tuổi; không có trẻ em hoặc đối tượng được bảo vệ nêu trong điều kiện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: dịch vụ mạng xã hội hoặc truyền thông trực tuyến. T42 là hệ thống y tế on-prem hỗ trợ chẩn đoán hình ảnh cho bệnh viện tư nhân, không cung cấp dịch vụ mạng xã hội hay truyền thông trực tuyến. Điều này rõ ràng nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: tổ chức hoạt động trong tài chính, ngân hàng, thông tin tín dụng. T42 là bệnh viện tư nhân hoạt động trong lĩnh vực y tế, không phải tài chính/ngân hàng/tín dụng. Điều này nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: bên triển khai cung cấp công cộng âm thanh, hình ảnh, video do AI tạo ra mô phỏng người thật. T42 là hệ thống phân vùng tổn thương y tế trên ảnh DICOM, không tạo ra nội dung đa phương tiện đại diện hay giả lập hình ảnh/giọng nói người thật. Điều này nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: dự án phục vụ tuyển dụng lao động. T42 là hệ thống hỗ trợ chẩn đoán y tế, không phục vụ tuyển dụng. Điều này nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. T42 là bệnh viện tư nhân (không phải cơ quan nhà nước hoặc dịch vụ công). Bác sĩ duyệt 100% quyết định chẩn đoán; bệnh nhân có quyền từ chối. Điều này rõ ràng nằm ngoài phạm vi quản lý nhà nước/dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: nội dung do AI tạo ra thuộc diện phải thông báo và gắn nhãn hiển thị (theo Điều 18 Nghị định 142/2026). T42 phân vùng tổn thương trên ảnh DICOM, không tạo ra nội dung công cộng mới. Kết quả hiển thị cho bác sĩ có nhãn rõ 'Kết quả gợi ý từ AI, bác sĩ duyệt cuối' — đây là thông báo nội bộ cho sử dụng, không phải nội dung công cộng. Nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet, hoặc dịch vụ gia tăng trên không gian mạng. T42 là hệ thống on-prem của bệnh viện tư nhân hỗ trợ chẩn đoán y tế, không cung cấp dịch vụ mạng công cộng. Điều này nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: dự án có chức năng tạo/biến đổi video, hình ảnh, giọng nói. T42 phân vùng tổn thương trên ảnh DICOM, không tạo hay biến đổi hình ảnh/video/giọng nói để giả mạo người thật. Điều này nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: dữ liệu cá nhân được lưu trữ hoặc xử lý trên điện toán đám mây. T42 vận hành hoàn toàn on-prem tại máy chủ bệnh viện Việt Nam, không sử dụng cloud công cộng. Điều này nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: dữ liệu cá nhân được lưu trữ hoặc xử lý trên điện toán đám mây. T42 vận hành on-prem, không sử dụng cloud công cộng. Điều này nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: nội dung do AI tạo ra thuộc diện phải thông báo và gắn nhãn hiển thị (Điều 18 Nghị định 142/2026). T42 không tạo ra nội dung công cộng; kết quả phân vùng hiển thị nội bộ cho bác sĩ có nhãn rõ. Điều này nằm ngoài phạm vi nội dung công cộng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định dự án nằm ngoài phạm vi big data; việc xử lý ảnh y tế trên hệ thống nội bộ không xác lập điều kiện dự án xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "MONAI chỉ phân vùng ảnh y tế để hỗ trợ bác sĩ; bối cảnh loại trừ tạo ảnh, video, âm thanh, nên không có nội dung đa phương tiện do AI tạo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án hỗ trợ chẩn đoán hình ảnh tại bệnh viện, không phục vụ tài chính, ngân hàng hoặc thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống nội bộ bệnh viện không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống nội bộ hỗ trợ phân vùng ảnh y tế, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị triển khai là bệnh viện tư nhân; hệ thống hỗ trợ chẩn đoán nội bộ, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống nội bộ bệnh viện không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bệnh viện xử lý dữ liệu ảnh y tế để hỗ trợ chẩn đoán, không thực hiện hoạt động thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không thực hiện hoạt động thông tin tín dụng; dữ liệu được xử lý là ảnh y tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không thực hiện hoạt động thông tin tín dụng nên điều kiện chuyên biệt về dữ liệu tín dụng không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh mô tả xử lý ảnh trong nội bộ bệnh viện, không công khai dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống vận hành hoàn toàn on-prem tại máy chủ bệnh viện; không có hợp đồng xử lý dữ liệu cá nhân với nhà cung cấp điện toán đám mây.",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+    "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+    "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+    "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+    "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+    "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+    "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+    "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+    "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+    "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+    "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+    "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+    "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+    "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+    "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+    "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+    "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+    "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+    "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là pipeline AI nội bộ của bệnh viện để hỗ trợ bác sĩ, không có dữ kiện cho thấy bệnh viện cung cấp sản phẩm hoặc dịch vụ công nghệ số cho khách hàng theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có sự cố nghiêm trọng nào xảy ra trong kỳ, nên điều kiện phát sinh nghĩa vụ ghi nhận sự cố không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI xử lý dữ liệu sức khỏe cá nhân nhạy cảm. Có kiểm soát truy cập, MFA và giám sát, nhưng chưa đủ thông tin để xác định có cơ chế riêng ngăn chặn việc lợi dụng AI xâm phạm an ninh quốc gia hoặc trật tự, an toàn xã hội.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế ngăn chặn lạm dụng AI"
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện xử lý ảnh y tế nhạy cảm; tài khoản bác sĩ riêng, MFA, mã hóa lưu trữ và TLS, cùng log truy cập và cảnh báo bất thường thể hiện phân quyền, giới hạn truy cập và biện pháp bảo mật. Không có dữ kiện xác nhận thiếu quy trình xử lý bắt buộc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có dữ kiện cho thấy trong kỳ có yêu cầu xóa dữ liệu mà bệnh viện từ chối hoặc không thể thực hiện vì lý do chính đáng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Pipeline nội bộ chỉ phân vùng ảnh CT/MRI, không phải dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ giá trị gia tăng trên không gian mạng theo phạm vi điều kiện của quy tắc; cũng không có chức năng chia sẻ nội dung.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện triển khai AI tại Việt Nam và xử lý ảnh y tế cá nhân để vận hành hệ thống. Có thông báo và đồng ý riêng, nhưng chưa đủ dữ kiện để xác minh căn cứ hợp pháp đối với toàn bộ dữ liệu, pretrained weights và quyền sở hữu trí tuệ; nguồn gốc/giấy phép weights chưa được kiểm kê đầy đủ.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Căn cứ xử lý dữ liệu và giấy phép weights"
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện xin đồng ý qua kênh số với lựa chọn mặc định bỏ chọn, nhưng chưa có thông tin xác nhận lưu được bằng chứng kiểm chứng chủ thể, thời điểm và nội dung đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bằng chứng lưu trữ đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ tạo kết quả phân vùng y tế nội bộ, không có dữ kiện cho thấy nhà cung cấp áp dụng dấu hiệu nhận biết máy đọc cho nội dung đầu ra AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Vận hành hoàn toàn on-prem, không gửi ảnh bệnh nhân ra ngoài; không có dữ kiện về chuyển giao dữ liệu cá nhân có thu phí thuộc các trường hợp được nêu trong điều kiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Xử lý ảnh y tế bằng AI dựa trên đồng ý riêng và mặc định bỏ chọn, nhưng chưa có dữ kiện xác nhận người bệnh có thể từ chối mục đích AI mà không bị buộc đồng ý với mục đích xử lý khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Tách biệt mục đích đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân và có tài khoản bác sĩ riêng, MFA cùng các biện pháp bảo mật phù hợp, đáp ứng xác thực và phân quyền truy cập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân (ảnh CT/MRI DICOM, dữ liệu sức khỏe đặc biệt). Context xác nhận đã tích hợp biện pháp bảo mật phù hợp: MFA cho bác sĩ, mã hóa lưu trữ & TLS truyền tải, log truy cập & cảnh báo bất thường, quét lỗ hổng container/dependencies định kỳ, vận hành hoàn toàn on-prem (không cloud nước ngoài).",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI ứng dụng trong y tế (phân vùng ảnh CT/MRI hỗ trợ chẩn đoán). Dữ liệu sức khỏe được bảo vệ: đồng ý riêng cho xử lý ảnh y tế bằng AI (mặc định bỏ chọn), vận hành on-prem tại bệnh viện Việt Nam, mã hóa lưu trữ & TLS, MFA bác sĩ, log truy cập & cảnh báo, quét lỗ hổng định kỳ. Không sự cố nghiêm trọng trong kỳ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI ứng dụng trong y tế phải bảo đảm an toàn và độ tin cậy. Context xác nhận khoảng trống cố ý: (1) chưa hoàn tất kiểm định an toàn lâm sàng/đánh giá sự phù hợp (conformity assessment) và (2) chưa kiểm định sai số/thiên lệch trên dân số bệnh nhân Việt Nam. Thiếu các kiểm chứng này vi phạm nghĩa vụ bảo đảm an toàn và độ tin cậy trong điều kiện sử dụng thực tế.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống đã được chốt phân loại AI RỦI RO CAO. Bệnh viện là bên triển khai có biện pháp hạn chế/kiểm soát rủi ro trong phạm vi quyền kiểm soát: (1) bác sĩ duyệt 100% trước khi chốt chẩn đoán, (2) bệnh nhân có quyền từ chối hỗ trợ AI, (3) nhãn rõ 'Kết quả phân vùng gợi ý từ AI, bác sĩ duyệt cuối', (4) log truy cập & cảnh báo bất thường để phát hiện hoạt động không đúng mục đích.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Triển khai hệ thống AI (MONAI PyTorch/ONNX) thuộc hoạt động công nghiệp công nghệ số. Context xác nhận khoảng trống cố ý: 'chưa kiểm kê đầy đủ giấy phép/nguồn gốc các pretrained weights tải từ HuggingFace Hub / URL ngoài'. Không đủ bằng chứng xác minh tuân thủ giấy phép sở hữu trí tuệ của các tài sản số bên ngoài (pretrained model weights).",
+      "escalateToOpus": false,
+      "missingFactTopic": "Giấy phép pretrained model weights"
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng: doanh nghiệp cung cấp dịch vụ trên mạng viễn thông/Internet/dịch vụ gia tăng trên không gian mạng hoặc chủ quản hệ thống thông tin (mục đích quản lý nội dung vi phạm). Context xác nhận bệnh viện triển khai hệ thống AI y tế nội bộ hoàn toàn on-prem, không phải nhà cung cấp dịch vụ Internet/viễn thông công cộng, không phải hệ thống thông tin có nội dung người dùng tạo ra (user-generated content). Nghĩa vụ xử lý thông tin vi phạm không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án xử lý thông tin sức khỏe (ảnh CT/MRI DICOM). Context xác nhận có sự đồng ý: 'Thông báo và đồng ý riêng cho xử lý ảnh y tế bằng AI (mặc định bỏ chọn)', tức consent phải được chủ thể dữ liệu chủ động tích chọn (opt-in) trước khi xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện xử lý dữ liệu sức khỏe cá nhân là bên kiểm soát dữ liệu. Context xác nhận: 'bệnh nhân có quyền từ chối hỗ trợ AI' (rút đồng ý) và 'có kênh yêu cầu quyền (2/10/15/20/30 ngày)' bao gồm quyền hạn chế xử lý. Cơ chế cho phép chủ thể dữ liệu thực hiện quyền rút đồng ý và hạn chế xử lý khi nghi ngờ phạm vi/mục đích hoặc tính chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện là bên kiểm soát dữ liệu cá nhân. Context xác nhận 'có kênh yêu cầu quyền (2/10/15/20/30 ngày)', nhưng không rõ các thời hạn này có tuân thủ chính xác quy định của pháp luật (do Chính phủ quy định chi tiết). Cần xác minh thời hạn xử lý yêu cầu quyền của chủ thể dữ liệu có phù hợp Nghị định hướng dẫn Luật BVDLCN.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thời hạn xử lý yêu cầu quyền theo Nghị định"
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện là bên kiểm soát dữ liệu cá nhân, context xác nhận có kênh yêu cầu quyền. Nghĩa vụ cụ thể yêu cầu: (1) phản hồi trong 02 ngày làm việc cung cấp thông tin thủ tục ngừng xử lý, (2) thực hiện trong 15 ngày (hoặc 20 ngày nếu cần yêu cầu bên thứ ba), (3) gia hạn tối đa 01 lần không quá 15 ngày với lý do. Context chỉ nêu 'kênh yêu cầu quyền (2/10/15/20/30 ngày)' nhưng không chi tiết quy trình phản hồi và thực hiện có tuân thủ các mốc thời gian pháp lý này. Cần xác minh cụ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình phản hồi/thực hiện DSR theo thời hạn pháp lý"
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện là bên triển khai hệ thống AI RỦI RO CAO (hỗ trợ chẩn đoán y tế). Nghĩa vụ: khi phát hiện nguy cơ gây thiệt hại nghiêm trọng phải kịp thời áp dụng biện pháp hạn chế rủi ro. Context xác nhận: (1) bác sĩ duyệt 100% trước khi chốt chẩn đoán (can thiệp con người), (2) log truy cập & cảnh báo bất thường để phát hiện nguy cơ, (3) bệnh nhân có quyền từ chối (dừng sử dụng AI). Các biện pháp này đủ khả năng hạn chế rủi ro kịp thời khi phát hiện nguy cơ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện là bên kiểm soát dữ liệu cá nhân (ảnh CT/MRI). Context xác nhận biện pháp ngăn thu thập trái phép: (1) tài khoản bác sĩ riêng + MFA, (2) log truy cập & cảnh báo bất thường phát hiện hành vi truy cập trái phép, (3) vận hành hoàn toàn on-prem với kiểm soát vật lý/mạng, (4) quét lỗ hổng container/dependencies định kỳ giảm nguy cơ khai thác lỗ hổng để thu thập trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Nghĩa vụ sẵn sàng ngăn chặn/khắc phục sự cố nghiêm trọng vẫn áp dụng dù kỳ kiểm toán không có sự cố. Bối cảnh xác nhận log truy cập, cảnh báo bất thường, MFA, quét lỗ hổng nhưng không nêu SOP/quy trình ứng phó sự cố cụ thể; đây là kiểm soát tổ chức ngoài repo nên không thể kết luận NON_COMPLIANT.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình/SOP ứng phó sự cố AI và biện pháp kỹ thuật ngăn chặn-khắc phục"
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện sử dụng tài khoản số (tài khoản bác sĩ riêng) và có biện pháp bảo mật xác nhận: MFA, mã hóa lưu trữ, TLS, log truy cập và cảnh báo bất thường; không có bằng chứng lộ thông tin tài khoản.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh nhân có quyền đồng ý/không đồng ý (đồng ý riêng cho xử lý ảnh y tế bằng AI, mặc định bỏ chọn), quyền từ chối hỗ trợ AI và kênh yêu cầu quyền (2/10/15/20/30 ngày), bao gồm cơ chế rút đồng ý qua DSR.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống MONAI chỉ xuất kết quả phân vùng/segmentation hỗ trợ chẩn đoán nội bộ cho bác sĩ, không tạo nội dung âm thanh, hình ảnh hoặc video do AI sinh ra để phân phối; điều kiện 'nội dung đầu ra là âm thanh/hình ảnh/video do hệ thống AI tạo ra' không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Cấm phổ quát áp dụng cho tổ chức triển khai AI tại Việt Nam. Bối cảnh xác nhận nhãn bắt buộc 'Kết quả phân vùng gợi ý từ AI, bác sĩ duyệt cuối' được hiển thị; không có bằng chứng che giấu hay tẩy xóa thông tin/nhãn/cảnh báo.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện là bên triển khai hệ thống AI rủi ro cao trong hoạt động thương mại, đã kế thừa kết quả phân loại (nhóm rủi ro cao). Hệ thống vận hành on-prem với MFA, mã hóa lưu trữ & TLS, quét lỗ hổng container/dependencies định kỳ, log truy cập và không có sự cố nghiêm trọng trong kỳ — đủ bằng chứng bảo đảm an toàn/nguyên vẹn khi sử dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án thuộc lĩnh vực sức khỏe (xử lý ảnh CT/MRI bệnh nhân). Vận hành hoàn toàn on-prem tại máy chủ bệnh viện Việt Nam, không gửi ảnh bệnh nhân ra ngoài, không cloud nước ngoài; không có bằng chứng cung cấp dữ liệu cá nhân cho bên thứ ba là tổ chức chăm sóc sức khỏe/bảo hiểm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Xử lý dữ liệu y tế dựa trên đồng ý của chủ thể. Bối cảnh xác nhận có thông báo và đồng ý riêng nhưng không nêu rõ thông báo có cung cấp danh tính bên kiểm soát dữ liệu/bên kiểm soát và xử lý dữ liệu cá nhân trước khi nhận đồng ý hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "nội dung thông báo đồng ý có nêu danh tính bên kiểm soát dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đồng ý được thiết kế riêng cho mục đích xử lý ảnh y tế bằng AI (mặc định bỏ chọn), thể hiện sự đồng ý tách biệt theo từng mục đích xử lý dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI rủi ro cao (đã chốt) đang triển khai/vận hành. Bối cảnh không nêu mục đích, điều kiện và giới hạn sử dụng do nhà cung cấp (MONAI/mô hình pretrained) xác định; khoảnh trống đã thừa nhận gồm chưa hoàn tất kiểm định phù hợp/đánh giá sai số-thiên lệch trên dân số Việt Nam.",
+      "escalateToOpus": true,
+      "missingFactTopic": "tài liệu mục đích/điều kiện/giới hạn sử dụng do nhà cung cấp xác định và biện pháp kiểm soát vận hành trong giới hạn đó"
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện xử lý ảnh y tế và dữ liệu sức khỏe cá nhân dựa trên sự đồng ý riêng của bệnh nhân, nên nghĩa vụ lưu trữ bằng chứng đồng ý áp dụng. Bối cảnh xác nhận có cơ chế đồng ý nhưng chưa cho biết bằng chứng đồng ý có được lưu trữ và có thể truy xuất khi cần hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Lưu trữ và truy xuất bằng chứng đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện actor yêu cầu 'nhà cung cấp hệ thống AI đưa hệ thống ra thị trường/dưới tên thương hiệu của mình'. Bệnh viện chỉ là bên triển khai nội bộ hệ thống MONAI mã nguồn mở, không phải nhà cung cấp đưa hệ thống AI ra thị trường; việc tương tác AI chỉ là hỗ trợ chẩn đoán cho bác sĩ, không phải tương tác trực tiếp với người dùng cuối theo nghĩa nghĩa vụ này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống đã được xác nhận thuộc AI rủi ro cao (hỗ trợ chẩn đoán y tế, xử lý dữ liệu sức khỏe nhạy cảm). Bối cảnh minh thị 'chưa hoàn tất kiểm định an toàn lâm sàng/đánh giá sự phù hợp (conformity assessment)'. Điều kiện 'đã có kết quả đánh giá sự phù hợp' chưa được đáp ứng trước khi đưa vào sử dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (ảnh CT/MRI người trưởng thành, có đồng ý riêng). Bối cảnh xác nhận có kênh yêu cầu quyền (2/10/15/20/30 ngày) nhưng không chi tiết liệu workflow xóa theo yêu cầu chủ thể và lan truyền yêu cầu tới bên xử lý/bên thứ ba đã được hiện thực hóa đầy đủ hay chưa.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Workflow xóa dữ liệu và lan truyền yêu cầu xóa tới bên xử lý/thứ ba"
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Bối cảnh minh thị 'bản sao lưu chứa ảnh CT/MRI tạm chưa có TTL & xóa vật lý tự động'. Quy tắc yêu cầu xóa bằng biện pháp an toàn, ngăn khôi phục trái phép. Thiếu TTL và xóa vật lý tự động trên backup là lỗ hổng an toàn xóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (ảnh y tế). Quy tắc yêu cầu dữ liệu cá nhân chính xác và được chỉnh sửa/cập nhật khi cần. Bối cảnh không mô tả cơ chế chỉnh sửa/cập nhật DICOM metadata hoặc thông tin định danh bệnh nhân khi có sai lệch. Thiếu thông tin về workflow này.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế chỉnh sửa/cập nhật dữ liệu cá nhân (DICOM metadata, thông tin bệnh nhân)"
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (ảnh CT/MRI). Quy tắc yêu cầu lưu trữ dữ liệu chỉ trong khoảng thời gian phù hợp với mục đích. Bối cảnh minh thị 'bản sao lưu chứa ảnh CT/MRI tạm chưa có TTL', vi phạm nguyên tắc giới hạn thời hạn lưu trữ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Điều kiện đáp ứng: nhà cung cấp AI rủi ro cao (bệnh viện triển khai hệ thống MONAI dưới tên/thương hiệu mình). Quy tắc yêu cầu quản trị chất lượng dữ liệu huấn luyện/kiểm thử. Bối cảnh minh thị 'chưa kiểm định sai số/thiên lệch trên dân số bệnh nhân Việt Nam' và 'chưa kiểm kê đầy đủ giấy phép/nguồn gốc các pretrained weights', vi phạm quản trị chất lượng dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện đóng vai trò bên kiểm soát dữ liệu cá nhân (ảnh y tế). Quy tắc yêu cầu chỉnh sửa và lan truyền yêu cầu chỉnh sửa tới bên xử lý/thứ ba. Bối cảnh không mô tả workflow chỉnh sửa và lan truyền yêu cầu này.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Workflow chỉnh sửa dữ liệu cá nhân và lan truyền yêu cầu chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Quy tắc cấm thu thập/sử dụng trái pháp luật dữ liệu cá nhân. Bối cảnh xác nhận có thông báo và đồng ý riêng cho xử lý ảnh y tế bằng AI (mặc định bỏ chọn, opt-in), bệnh nhân có quyền từ chối. Căn cứ hợp pháp đã được thiết lập qua đồng ý rõ ràng. Không có dấu hiệu thu thập/sử dụng trái pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng: 'doanh nghiệp cung cấp dịch vụ trên không gian mạng'. Bệnh viện tư nhân triển khai hệ thống on-prem nội bộ hỗ trợ chẩn đoán y tế, không phải nhà cung cấp dịch vụ trên không gian mạng (không cung cấp dịch vụ công khai cho người dùng bên ngoài qua mạng). Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng: 'doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam'. Bệnh viện triển khai hệ thống on-prem nội bộ, không cung cấp dịch vụ công khai trên không gian mạng. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng: 'doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam'. Bệnh viện vận hành hệ thống on-prem nội bộ, không phải nhà cung cấp dịch vụ trên không gian mạng. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Điều kiện đáp ứng: nhà cung cấp AI rủi ro cao (bệnh viện triển khai hệ thống MONAI). Quy tắc yêu cầu lập, cập nhật, lưu giữ nhật ký hoạt động ở mức cần thiết cho đánh giá sự phù hợp và kiểm tra sau khi đưa vào sử dụng. Bối cảnh xác nhận có 'log truy cập & cảnh báo bất thường' nhưng không chi tiết liệu nhật ký hoạt động AI (inference logs, model version, input/output hash, operator ID) được ghi và lưu giữ đầy đủ ở mức cần thiết hay chưa.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nhật ký hoạt động AI (inference logs, model version, operator ID) và mức độ chi tiết"
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống đã được xác nhận là AI rủi ro cao và đang vận hành; bệnh viện có log truy cập, cảnh báo bất thường và quét lỗ hổng để giám sát rủi ro, sai lệch hoặc sự cố.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "AI rủi ro cao được bác sĩ giám sát và duyệt 100% trước khi chốt chẩn đoán; bệnh nhân cũng có quyền từ chối hỗ trợ AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện có thông báo và cơ chế đồng ý riêng cho việc xử lý ảnh y tế bằng AI; ảnh y tế và dữ liệu sức khỏe thuộc dữ liệu cá nhân nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện có kênh yêu cầu quyền của chủ thể dữ liệu, nhưng chưa có bằng chứng đầy đủ về quy trình cho phép xem, chỉnh sửa hoặc yêu cầu chỉnh sửa dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình xem và chỉnh sửa dữ liệu cá nhân"
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dữ liệu ảnh CT/MRI vẫn được lưu trong bản sao lưu tạm nhưng chưa có TTL và cơ chế xóa vật lý tự động sau khi hoàn thành mục đích xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không xác nhận dự án thực hiện khử nhận dạng dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện là bên kiểm soát dữ liệu và có kênh tiếp nhận yêu cầu, nhưng chưa chứng minh đầy đủ việc phản hồi trong 02 ngày, xử lý trong 10/15 ngày, gia hạn và thông báo lý do theo các thời hạn luật định.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình và thời hạn xử lý yêu cầu xem, chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện xử lý dữ liệu cá nhân và có kênh yêu cầu quyền, nhưng chưa có bằng chứng về quy trình cung cấp bản sao hoặc dữ liệu cá nhân cho chủ thể khi có yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình cung cấp dữ liệu cho chủ thể"
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện là chủ quản hệ thống thông tin nội bộ, nhưng bối cảnh chưa chứng minh có cơ chế phát hiện, ngăn chặn và gỡ bỏ thông tin vi phạm thuộc phạm vi hệ thống; các biện pháp giám sát hiện nêu chưa đủ để kết luận tuân thủ nghĩa vụ này.",
+      "escalateToOpus": true,
+      "missingFactTopic": "cơ chế xử lý thông tin vi phạm trên hệ thống"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án xử lý dữ liệu cá nhân và phải duy trì khả năng chỉnh sửa theo quyền của chủ thể, nhưng chưa có bằng chứng về kiểm soát bảo đảm dữ liệu sau chỉnh sửa là chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "kiểm soát tính chính xác khi chỉnh sửa dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không có trường hợp từ chối chỉnh sửa dữ liệu vì lý do chính đáng trong kỳ đánh giá.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện xử lý dữ liệu cá nhân và có kênh yêu cầu quyền, nên phải duy trì quy trình xử lý yêu cầu xóa; hiện chưa có bằng chứng về quy trình xóa theo yêu cầu, phạm vi ngoại lệ hoặc việc ghi nhận chấp nhận rủi ro của chủ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình xóa dữ liệu theo yêu cầu"
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện xử lý và lưu trữ ảnh DICOM cùng dữ liệu sức khỏe nhạy cảm trên máy chủ nội bộ; đã mã hóa lưu trữ, dùng tài khoản bác sĩ riêng và MFA. Khoảng trống TTL/xóa bản sao lưu liên quan đến thời hạn lưu giữ, không phủ định các biện pháp bảo vệ khi lưu trữ theo yêu cầu này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đây là hệ thống AI triển khai tại Việt Nam nên thuộc điều kiện chung. Hệ thống chỉ phân vùng ảnh y tế, không tạo hoặc phổ biến nội dung giả mạo gây nguy hại; không có dấu hiệu vi phạm điều cấm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện quét lỗ hổng container và dependencies định kỳ, đồng thời giám sát log truy cập và cảnh báo bất thường; đây là các biện pháp chủ động hỗ trợ phòng ngừa, phát hiện nguy cơ phần mềm độc hại.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý ảnh y tế bằng AI dựa trên sự đồng ý riêng, nhưng ngữ cảnh không xác nhận bệnh nhân được cung cấp thông tin về các quyền và nghĩa vụ dữ liệu cá nhân trước khi đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông tin quyền và nghĩa vụ trước đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có log truy cập và cảnh báo bất thường; bác sĩ duyệt 100% kết quả trước khi chốt chẩn đoán. Các biện pháp này hỗ trợ kiểm tra và giám sát vận hành hệ thống.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện tại Việt Nam triển khai AI hỗ trợ phân vùng ảnh y tế; bác sĩ duyệt 100% trước khi chốt chẩn đoán và bệnh nhân có quyền từ chối hỗ trợ AI. Các biện pháp này cho thấy AI không thay thế thẩm quyền quyết định của bác sĩ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện tư nhân tại Việt Nam đang triển khai và sử dụng hệ thống AI rủi ro cao. Hệ thống có tài khoản riêng, MFA, mã hóa lưu trữ và TLS, quét lỗ hổng định kỳ, ghi log truy cập và cảnh báo bất thường; các biện pháp này đáp ứng yêu cầu bảo đảm an toàn hệ thống, an ninh dữ liệu và bảo mật thông tin. Các khoảng trống về kiểm định lâm sàng và TTL/xóa bản sao lưu thuộc các nghĩa vụ chuyên biệt khác, không đủ để kết luận vi phạm riêng quy tắc này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu hệ thống AI đã xảy ra sự cố nghiêm trọng; ngữ cảnh xác nhận không có sự cố nghiêm trọng trong kỳ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Ngữ cảnh có giám sát log và cảnh báo bất thường, nhưng không cho biết hệ thống thuộc cấp độ bắt buộc áp dụng biện pháp theo khoản 2 Điều 10 hay chủ quản đã chọn áp dụng biện pháp đó. Không thể kết luận điều kiện kích hoạt.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cấp độ hệ thống và lựa chọn áp dụng biện pháp"
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Kết quả AI được hiển thị rõ là gợi ý phân vùng và bác sĩ duyệt cuối; ngữ cảnh cũng xác nhận có thông báo cho bệnh nhân về xử lý ảnh y tế bằng AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Không có thông tin hệ thống có chức năng gây hại, cản trở mạng hoặc phát tán thư rác; các dữ kiện mô tả hệ thống AI phân vùng ảnh y tế nội bộ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Ngữ cảnh không cho biết dự án thực hiện khử nhận dạng dữ liệu cá nhân; ảnh DICOM được xử lý để hỗ trợ phân vùng, không được xác nhận là quy trình khử nhận dạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống phân vùng ảnh DICOM không có chức năng nghe lén hoặc ghi âm, ghi hình trái phép cuộc đàm thoại; bối cảnh không cho thấy hành vi bị cấm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện xử lý ảnh y tế dựa trên đồng ý riêng, nhưng chưa có thông tin xác nhận trước khi đồng ý bệnh nhân được biết rõ loại dữ liệu và mục đích xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nội dung thông tin trước đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý ảnh DICOM và có cơ chế đồng ý riêng, nhưng chưa xác nhận đồng ý được thu nhận trước khi ảnh được thu thập.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thời điểm thu nhận đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "AI xử lý dữ liệu sức khỏe cá nhân; có log truy cập, cảnh báo bất thường và bác sĩ duyệt kết quả, nhưng chưa đủ thông tin để xác nhận cơ chế giám sát và giải trình với chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế giải trình với bệnh nhân"
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đồng ý xử lý ảnh y tế được thiết lập riêng và mặc định bỏ chọn, nên im lặng hoặc không phản hồi không được xem là đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống hỗ trợ phân vùng ảnh y tế; bối cảnh không cho thấy mục đích lừa dối hoặc thao túng có chủ đích, có hệ thống và gây tổn hại nghiêm trọng theo các điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện vận hành hệ thống nội bộ và có log, cảnh báo bất thường cùng quét lỗ hổng; chưa đủ thông tin về khả năng phát hiện, ngăn chặn và xử lý xâm nhập bất hợp pháp.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình phát hiện và xử lý xâm nhập"
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đã xác nhận quét lỗ hổng container và dependencies định kỳ, nhưng chưa có thông tin đầy đủ về phát hiện, loại bỏ mã độc/phần cứng độc hại và khắc phục các điểm yếu được phát hiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm tra và xử lý mã độc, lỗ hổng"
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bệnh viện được mô tả là bên triển khai hệ thống MONAI nội bộ; không có dữ kiện cho thấy bệnh viện đưa hệ thống ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu của mình với tư cách nhà cung cấp theo điều kiện quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có cơ chế đồng ý riêng cho xử lý ảnh y tế, nhưng chưa xác nhận bản ghi đồng ý rõ ràng, cụ thể và có thể kiểm chứng được đã được lưu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bản ghi và khả năng kiểm chứng đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "AI tự động xử lý ảnh và bệnh nhân có quyền từ chối hỗ trợ AI; nhãn kết quả cho biết AI tham gia, nhưng chưa xác nhận bệnh nhân được giải thích nguyên tắc hoạt động và ảnh hưởng tới quyền, lợi ích trước khi lựa chọn.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông tin về thuật toán và ảnh hưởng"
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI xử lý dữ liệu sức khỏe và đã có MFA, mã hóa lưu trữ, TLS, quét lỗ hổng, log và cảnh báo; chưa đủ căn cứ xác nhận mức đáp ứng toàn diện các tiêu chuẩn an ninh mạng và bảo vệ dữ liệu hiện hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Đánh giá tiêu chuẩn bảo mật áp dụng"
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh chưa xác nhận hệ thống thuộc cấp độ bắt buộc áp dụng biện pháp này hoặc bệnh viện đã lựa chọn áp dụng theo khoản 2 Điều 10; việc hệ thống là AI rủi ro cao không tự xác lập điều kiện đó.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện là chủ quản hệ thống và đã áp dụng các biện pháp quản lý, kỹ thuật phù hợp như tài khoản riêng, MFA, mã hóa, TLS, quét lỗ hổng, log truy cập và cảnh báo bất thường để phòng ngừa, phát hiện và ngăn chặn xâm nhập hoặc xâm phạm bí mật cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không xác nhận có hoạt động chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng tổ chức; việc nhiều bác sĩ sử dụng hệ thống không đủ để xác lập điều kiện chia sẻ liên bộ phận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu sức khỏe và ảnh DICOM là dữ liệu cá nhân; bối cảnh không ghi nhận hành vi chiếm đoạt, cố ý làm lộ hoặc làm mất dữ liệu, đồng thời có mã hóa, TLS, kiểm soát tài khoản, log và giám sát bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI được triển khai tại Việt Nam và thuộc phạm vi áp dụng; bác sĩ duyệt 100% trước khi chốt chẩn đoán, bệnh nhân có quyền từ chối hỗ trợ AI và kết quả được gắn nhãn là gợi ý, cho thấy cơ chế giám sát và can thiệp của con người không bị vô hiệu hóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Kết quả phân vùng tổn thương gắn với ảnh DICOM và bệnh nhân cụ thể nên có thể xác định hoặc hỗ trợ xác định cá nhân; hệ thống có mã hóa lưu trữ, TLS, tài khoản riêng, MFA, kiểm soát truy cập và log để bảo vệ dữ liệu suy luận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân trên cơ sở đồng ý và có kênh yêu cầu quyền, nhưng chưa có thông tin xác nhận kênh rút đồng ý hoặc hạn chế xử lý tiếp nhận yêu cầu bằng văn bản điện tử hay định dạng có thể kiểm chứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Định dạng và khả năng kiểm chứng yêu cầu rút đồng ý, hạn chế xử lý"
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chương trình chỉ áp dụng cho bệnh nhân từ 18 đến 85 tuổi và bối cảnh xác nhận không có trẻ em; do đó không phát sinh điều kiện kiểm soát nội dung liên quan đến trẻ em.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý ảnh y tế dựa trên sự đồng ý và thông báo/ô đồng ý được thiết kế ở trạng thái mặc định bỏ chọn, không mặc định đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án có các thiết lập mặc định liên quan đến xử lý dữ liệu cá nhân, trong đó ô đồng ý được bỏ chọn, nhưng chưa đủ thông tin để xác minh toàn bộ thiết lập mặc định đều bảo vệ dữ liệu và tôn trọng các quyền của chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm kê và đánh giá toàn bộ thiết lập mặc định bảo vệ quyền riêng tư"
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI rủi ro cao có khả năng gây tổn hại đến người bệnh, dữ liệu và tài sản; log truy cập, cảnh báo bất thường và quét lỗ hổng hỗ trợ phát hiện sự cố, nhưng chưa có bằng chứng đầy đủ về quy trình khắc phục và thời hạn xử lý sự cố.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình phát hiện, ứng phó và khắc phục sự cố AI"
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án xử lý dữ liệu cá nhân và có kênh yêu cầu quyền nên nghĩa vụ tiếp nhận, thực hiện yêu cầu rút đồng ý hoặc hạn chế xử lý được áp dụng; tuy nhiên chưa có bằng chứng về quy trình thực hiện, lưu vết và bảo đảm thời hạn pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và thời hạn xử lý yêu cầu rút đồng ý, hạn chế xử lý"
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý ảnh y tế dựa trên sự đồng ý riêng của bệnh nhân nên nghĩa vụ duy trì hiệu lực đồng ý được áp dụng. Context chưa xác nhận cơ chế ghi nhận, kiểm tra và duy trì hiệu lực cho đến khi bệnh nhân thay đổi hoặc rút lại đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế quản lý thay đổi và rút lại sự đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện là bên kiểm soát hoặc kiểm soát và xử lý dữ liệu sức khỏe, và có kênh tiếp nhận yêu cầu quyền trong các thời hạn nêu ra. Tuy nhiên, context chưa chứng minh đầy đủ quy trình xử lý yêu cầu xóa, phản hồi trong 02 ngày làm việc, thực hiện trong 20/30 ngày, gia hạn và xóa dữ liệu khỏi các bản sao lưu; bản sao lưu ảnh tạm còn chưa có cơ chế TTL và xóa vật lý tự động.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và bằng chứng thực hiện yêu cầu xóa dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống xử lý ảnh DICOM trong bệnh viện nội bộ, không được mô tả là ghi âm hoặc ghi hình tại nơi công cộng hay hoạt động công cộng theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context xác nhận ngoài phạm vi định vị GPS và không có nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện của quy tắc yêu cầu đã xảy ra sự cố nghiêm trọng của hệ thống AI; context xác nhận không có sự cố nghiêm trọng trong kỳ đánh giá.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống vận hành hoàn toàn on-prem tại máy chủ bệnh viện Việt Nam và không gửi ảnh bệnh nhân ra ngoài; context không xác nhận việc chuyển giao dữ liệu cá nhân cho tổ chức hoặc cá nhân khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Ảnh CT/MRI là dữ liệu sức khỏe nhạy cảm, nhưng context xác nhận không chuyển ảnh bệnh nhân ra ngoài và không mô tả việc chuyển giao dữ liệu nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ hỗ trợ phân vùng ảnh y tế nội bộ, không tạo nội dung AI thuộc phạm vi phải thông báo hoặc gắn nhãn theo quy tắc; nhãn kết quả AI trong context không làm phát sinh điều kiện về nội dung AI tạo ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context xác nhận big data nằm ngoài phạm vi của dự án; không được suy diễn rằng khoảng 1.200 ca CT/MRI mỗi tháng là xử lý dữ liệu lớn theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bệnh viện triển khai pipeline AI nội bộ, không được xác định là doanh nghiệp cung cấp dịch vụ trên không gian mạng cho người sử dụng dịch vụ internet theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án là hệ thống AI nội bộ của bệnh viện, không được mô tả là doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context chỉ xác nhận bệnh viện vận hành hệ thống AI y tế nội bộ, không xác nhận bệnh viện là doanh nghiệp cung cấp dịch vụ trên không gian mạng thuộc phạm vi của quy tắc này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống vận hành hoàn toàn on-prem tại bệnh viện; không có hợp đồng xử lý dữ liệu với nhà cung cấp điện toán đám mây.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không xử lý dữ liệu định vị hoặc sử dụng GPS.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bệnh viện quản lý, vận hành hạ tầng AI dùng cho phân tích ảnh y tế. Có MFA, mã hóa, quét lỗ hổng, nhật ký truy cập và cảnh báo bất thường, nhưng chưa có thông tin đủ về khả năng và quy trình xử lý, ứng phó sự cố; việc không có sự cố trong kỳ không loại bỏ nghĩa vụ sẵn sàng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Khả năng và quy trình ứng phó sự cố"
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là hệ thống nội bộ của bệnh viện, không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bệnh viện hoạt động trong lĩnh vực y tế, không thuộc tài chính, ngân hàng hoặc thông tin tín dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Ảnh CT/MRI được dùng để phân vùng tổn thương; bối cảnh xác nhận không có xử lý sinh trắc học.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Ảnh CT/MRI được dùng để phân vùng tổn thương; bối cảnh xác nhận không có xử lý sinh trắc học.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống được triển khai trong bệnh viện để hỗ trợ phân vùng ảnh CT/MRI và chẩn đoán y tế, không thuộc lĩnh vực giáo dục; bối cảnh cũng xác nhận giáo dục ngoài phạm vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện kích hoạt 'Hệ thống AI được ứng dụng trong lĩnh vực giáo dục' không được đáp ứng. Bối cảnh xác nhận rõ ràng hệ thống triển khai tại bệnh viện tư nhân hỗ trợ chẩn đoán hình ảnh y tế (phân vùng CT/MRI phổi/não cho bệnh nhân người lớn 18-85 tuổi), và 'Ngoài phạm vi: giáo dục'. Không có hoạt động giảng dạy, đào tạo, hoặc phục vụ người học nào. Quy định giáo dục không áp dụng cho hệ thống y tế chẩn đoán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện kích hoạt 'Hệ thống AI được ứng dụng trong lĩnh vực giáo dục' không được đáp ứng. Hệ thống MONAI là ứng dụng y tế hỗ trợ bác sĩ chẩn đoán hình ảnh, không phục vụ người học hoặc hoạt động giáo dục. Bối cảnh xác nhận rõ 'Ngoài phạm vi: giáo dục' và chỉ phục vụ bệnh nhân người lớn (18-85 tuổi) trong môi trường lâm sàng. Nghĩa vụ về 'phù hợp lứa tuổi của người học' không liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống đã được xác nhận là AI rủi ro cao, nhưng bối cảnh mô tả bệnh viện triển khai hệ thống để sử dụng, không xác nhận bệnh viện là nhà cung cấp hệ thống AI theo điều kiện của quy tắc.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không cho thấy bệnh viện công khai dữ liệu cá nhân; ảnh và kết quả được xử lý trong hệ thống nội bộ on-prem.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+    "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+    "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk"
+  ],
+  "failedShards": []
+}

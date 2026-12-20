@@ -1,0 +1,173 @@
+{
+  "repoId": "T18",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 207.4,
+  "p2DurationSec": 307.8,
+  "totalDurationSec": 515.2,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 93,
+  "haikuMissedApp": [
+    "check-service-suspension",
+    "check-recording-notice",
+    "check-processing-unauthorized-access",
+    "check-infra-data-cia",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-malware-filtering",
+    "check-data-processing-security",
+    "check-block-remove-capability",
+    "check-illegal-content-handling",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-security-incident-handling",
+    "check-processing-log",
+    "check-child-content-control"
+  ],
+  "haikuNaPrec": 81.7,
+  "p1ConfirmedNa": 84,
+  "p1MissedApp": [
+    "check-service-suspension",
+    "check-processing-unauthorized-access",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-malware-filtering",
+    "check-data-processing-security",
+    "check-block-remove-capability",
+    "check-illegal-content-handling",
+    "check-user-data-protection",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-security-incident-handling",
+    "check-processing-log"
+  ],
+  "p1NaPrec": 84.5,
+  "escalatedToOpus": 20,
+  "escalatedPct": 10.3,
+  "confusion": {
+    "tp": 82,
+    "tn": 90,
+    "fp": 1,
+    "fn": 19,
+    "directUnkApp": 3,
+    "directUnkNa": 0
+  },
+  "accuracy": 89.6,
+  "recallApp": 81.2,
+  "precisionApp": 98.8,
+  "f1App": 89.1,
+  "f1Na": 90.0,
+  "macroF1": 89.6,
+  "fnSlugs": [
+    "check-malware-filtering",
+    "check-data-quality-risk",
+    "check-service-suspension",
+    "check-recording-notice",
+    "check-processing-unauthorized-access",
+    "check-consent-verifiability",
+    "check-infra-data-cia",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-ai-interaction-disclosure",
+    "check-data-processing-security",
+    "check-block-remove-capability",
+    "check-illegal-content-handling",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-security-incident-handling",
+    "check-processing-log"
+  ],
+  "fpSlugs": [
+    "check-profile-rights"
+  ],
+  "fnRationales": {
+    "check-malware-filtering": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị chỉ vận hành hệ thống chấm công nội bộ và không cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin cho người dùng."
+    },
+    "check-data-quality-risk": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống đã được xác nhận là AI rủi ro cao, nhưng bối cảnh mô tả công ty là bên triển khai hệ thống chấm công, không xác nhận công ty là nhà cung cấp hệ thống AI như điều kiện của quy tắc."
+    },
+    "check-service-suspension": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chạy on-premise, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc không gian mạng cho người dùng."
+    },
+    "check-recording-notice": {
+      "src": "P2_NA",
+      "rationale": "Camera chấm công hoạt động nội bộ tại nhà máy, không phải ghi hình tại nơi công cộng hoặc hoạt động công cộng theo điều kiện của quy tắc."
+    },
+    "check-processing-unauthorized-access": {
+      "src": "P1_NA",
+      "rationale": "Công ty tự triển khai hệ thống chấm công nội bộ, không được xác định là tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân cho khách hàng."
+    },
+    "check-consent-verifiability": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh cho biết đã thông báo cho nhân viên và có lựa chọn thay thế, nhưng không cho biết xin sự đồng ý qua email, website, nền tảng hoặc ứng dụng có thiết lập kỹ thuật xin đồng ý."
+    },
+    "check-infra-data-cia": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chấm công AI không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; context xác nhận kho dữ liệu phát triển AI nằm ngoài phạm vi."
+    },
+    "check-ai-content-notice": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: 'cung cấp nội dung ra công cộng; nội dung do AI tạo ra có khả năng gây nhầm lẫn'. T18 chỉ nhận diện khuôn mặt nội bộ, không tạo ra nội dung công cộng, không tạo media tổng hợp → NOT_APPLICABLE."
+    },
+    "check-data-no-distortion": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: 'khai thác dữ liệu từ nguồn do tổ chức khác cung cấp'. T18 sử dụng dữ liệu khuôn mặt nhân viên nội bộ được cung cấp đồng ý từ chính những người lao động này, không khai thác từ bên thứ ba → NOT_APPLICABLE."
+    },
+    "check-ai-interaction-disclosure": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống nhận diện khuôn mặt vận hành nội bộ để ghi nhận chấm công; bối cảnh không cho thấy nó tương tác trực tiếp với con người theo điều kiện của quy tắc."
+    },
+    "check-data-processing-security": {
+      "src": "P1_NA",
+      "rationale": "Doanh nghiệp chỉ vận hành hệ thống AI nội bộ on-premise và không được xác định là doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam."
+    },
+    "check-block-remove-capability": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng; hệ thống chỉ là ứng dụng chấm công nội bộ, không phải nền tảng phân phối nội dung hay dịch vụ công cộng."
+    },
+    "check-illegal-content-handling": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện yêu cầu doanh nghiệp cung cấp dịch vụ trên mạng viễn thông/Internet/dịch vụ gia tăng hoặc chủ quản hệ thống thông tin công cộng. T18 là hệ thống on-premise nội bộ công ty sản xuất, không cung cấp dịch vụ mạng công cộng. Quy tắc này không áp dụng cho "
+    },
+    "check-consent-retention-notice": {
+      "src": "P2_NA",
+      "rationale": "Doanh nghiệp là công ty sản xuất tư nhân, không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng như điều kiện của quy tắc."
+    },
+    "check-user-data-protection": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chạy on-prem nội bộ tại nhà máy, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng cho người dùng."
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chỉ nhận dạng khuôn mặt 1:N để chấm công, không có chức năng tạo hoặc biến đổi video, hình ảnh hay giọng nói."
+    },
+    "check-no-eavesdropping": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chấm công nội bộ không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến."
+    },
+    "check-security-incident-handling": {
+      "src": "P1_NA",
+      "rationale": "Đây là hệ thống AI vận hành để chấm công, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; kho dữ liệu phát triển AI cũng được nêu rõ là ngoài phạm vi."
+    },
+    "check-processing-log": {
+      "src": "P1_NA",
+      "rationale": "Doanh nghiệp sản xuất cơ khí không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng."
+    }
+  },
+  "fpRationales": {
+    "check-profile-rights": {
+      "src": "P2_APP",
+      "rationale": "Nền tảng AI tạo hồ sơ nhận dạng sinh trắc để đối chiếu nhân viên. Có kênh yêu cầu quyền, nhưng chưa đủ thông tin xác nhận khả năng chỉnh sửa, ẩn danh và xóa hồ sơ nhận dạng."
+    }
+  }
+}

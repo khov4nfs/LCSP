@@ -1,0 +1,734 @@
+{
+  "repoId": "T26",
+  "durationSec": 112.6,
+  "unresolvedInputCount": 43,
+  "beforePhase2": {
+    "exact3": 117,
+    "total": 192,
+    "acc3": 60.9,
+    "gtNcTotal": 12,
+    "gtNcCaught": 3,
+    "e2eRecNc": 25.0,
+    "decided": 29,
+    "ieCount": 41,
+    "ieRate": 58.6,
+    "pNc": 75.0,
+    "rNc": 100.0,
+    "f1Nc": 85.7,
+    "f1C": 98.0,
+    "compMacroF1": 91.9
+  },
+  "afterPhase3": {
+    "exact3": 148,
+    "total": 192,
+    "acc3": 77.1,
+    "gtNcTotal": 12,
+    "gtNcCaught": 6,
+    "e2eRecNc": 50.0,
+    "decided": 60,
+    "ieCount": 7,
+    "ieRate": 10.4,
+    "pNc": 85.7,
+    "rNc": 100.0,
+    "f1Nc": 92.3,
+    "f1C": 99.1,
+    "compMacroF1": 95.7
+  },
+  "citationAudit": {
+    "totalCodeCitations": 0,
+    "verifiedCodeCitations": 0,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 74,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án triển khai dịch vụ công nghệ số cho tài xế, nhưng facts và trích đoạn mã không cho biết khách hàng có thể xuất hoặc chuyển dữ liệu số do họ tạo ra hay bị cản trở thực hiện việc đó.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "triển khai thử nghiệm nội bộ thiết bị gắn xe"
+        }
+      ]
+    },
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án xử lý video cabin nhạy cảm để vận hành AI và có thông báo, đồng ý riêng; tuy vậy, hồ sơ được nêu chưa đủ để xác định toàn bộ căn cứ pháp lý của việc xử lý và sự phù hợp với pháp luật dữ liệu, sở hữu trí tuệ và an ninh mạng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Video cabin hồng ngoại là dữ liệu cá nhân nhạy cảm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng"
+        }
+      ]
+    },
+    "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Facts chỉ nêu thông báo bằng văn bản và sổ bằng chứng đồng ý xuất JSON; không cho biết sự đồng ý được xin qua thư điện tử, website, nền tảng hoặc ứng dụng có thiết lập kỹ thuật xin đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch bằng văn bản"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp xác nhận chưa lập xong danh mục giấy phép và attribution cho mã nguồn, weights ONNX và thư viện; đây là khoảng trống đã được thừa nhận trong quản lý quyền sở hữu trí tuệ, dù chưa đủ để kết luận đã xảy ra hành vi xâm phạm cụ thể.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa lập xong danh mục giấy phép/attribution đầy đủ"
+        }
+      ]
+    },
+    "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh cho tài xế rút lại đồng ý và diễn tập xử lý yêu cầu xem/rút đồng ý đã hoàn tất trong 24 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "diễn tập xử lý xem/rút đồng ý ngày 03/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp có kênh DSR với các mốc xử lý được nêu và đã diễn tập xử lý yêu cầu xem/rút đồng ý trong 24 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Facts nêu kênh DSR đáp ứng mốc 2/10/15/20/30 ngày và có diễn tập rút đồng ý hoàn tất trong 24 giờ; không có bằng chứng về yêu cầu bị xử lý quá hạn.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "diễn tập xử lý xem/rút đồng ý ngày 03/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Facts xác nhận tài khoản quản trị riêng có MFA và phân quyền RBAC; không có bằng chứng về lộ hoặc tiết lộ thông tin tài khoản.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "tài khoản quản trị riêng có MFA"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền RBAC"
+        }
+      ]
+    },
+    "id": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+    "applicability": "APPLICABLE",
+    "compliance": "COMPLIANT",
+    "rationale": "Tài xế có quyền đồng ý/không đồng ý và rút đồng ý được thực hiện đầy đủ: (1) thông báo tách riêng không gom nhóm, mặc định bỏ chọn, không dùng im lặng; (2) quyền rút đồng ý được cung cấp qua kênh DSR, đã diễn tập xử lý rút đồng ý thành công trong 24h.",
+    "evidence": [
+      {
+        "kind": "FACT",
+        "factRef": "F4",
+        "quote": "xin đồng ý tách riêng, không gom nhóm vào hợp đồng lao động, mặc định bỏ chọn, im lặng không phải đồng ý; có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý, giải trình cảnh báo AI); đã diễn tập xử lý xem/rút đồng ý ngày 03/12/2026 hoàn tất trong 24h"
+      },
+      {
+        "kind": "FACT",
+        "factRef": "F4",
+        "quote": "KHÔNG phát sinh yêu cầu bị từ chối sửa/xóa trong kỳ"
+      }
+    ],
+    "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Tài xế được quyền đồng ý hoặc từ chối mà không bị mặc định đồng ý; có thể rút lại sự đồng ý qua kênh DSR.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "mặc định bỏ chọn, im lặng không phải đồng ý"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        }
+      ]
+    },
+    "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông tin về camera được thông báo rõ trong cabin và trạng thái hỗ trợ lái AI được hiển thị rõ trên màn hình xe.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Có nhãn thông báo rõ trong cabin về camera giám sát sự tập trung"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Màn hình xe hiển thị rõ trạng thái"
+        }
+      ]
+    },
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kiểm tra SHA-256 trước khi nạp model, công tắc ngắt AI cứng và khả năng rollback phiên bản nhanh để bảo vệ tính toàn vẹn khi sử dụng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "kiểm tra SHA-256 trước khi nạp model ONNX"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "công tắc ngắt AI cứng & rollback phiên bản nhanh"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thông báo trước khi tham gia và doanh nghiệp được xác định là bên kiểm soát, nhưng chưa có bằng chứng thông báo cho tài xế nêu rõ danh tính bên kiểm soát.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "bên kiểm soát & xử lý dữ liệu"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch bằng văn bản cho tài xế trước khi tham gia"
+        }
+      ]
+    },
+    "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc xử lý dựa trên sự đồng ý; sự đồng ý được xin riêng, không gộp vào hợp đồng lao động.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm vào hợp đồng lao động"
+        }
+      ]
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "AI rủi ro cao đang được triển khai, nhưng facts và code không xác định mục đích, điều kiện, giới hạn sử dụng do nhà cung cấp đặt ra để đối chiếu với cách vận hành.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "triển khai thử nghiệm nội bộ thiết bị gắn xe"
+        }
+      ]
+    },
+    "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp lưu bằng chứng đồng ý trong sổ có thể xuất JSON.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp thừa nhận chưa có quy trình và cấu hình xóa tự động dữ liệu khi hết thời hạn hoặc tài xế nghỉ việc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "HIỆN CÒN THIẾU quy trình tự động xóa đoạn video cabin & nhật ký lái xe"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh DSR hỗ trợ xem/sửa/rút đồng ý, diễn tập xem-rút hoàn tất trong 24h và không có yêu cầu sửa/xóa bị từ chối; chưa thấy khoảng trống nào làm mất chính xác dữ liệu cá nhân.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xem, sửa, rút đồng ý, giải trình cảnh báo AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "KHÔNG phát sinh yêu cầu bị từ chối sửa/xóa trong kỳ"
+        }
+      ]
+    },
+    "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dự án là nhà cung cấp hệ thống AI rủi ro cao nhưng F7 thừa nhận chưa hoàn thiện quản trị chất lượng dữ liệu huấn luyện/kiểm thử.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa hoàn thiện quản trị chất lượng dữ liệu huấn luyện/kiểm thử"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "ĐÃ CHỐT thuộc nhóm AI RỦI RO CAO"
+        }
+      ]
+    },
+    "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp đồng thời là bên kiểm soát và xử lý, có kênh DSR cho chỉnh sửa; không chuyển/bán dữ liệu cho bên thứ ba nên không cần lan truyền chỉnh sửa ra ngoài.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xem, sửa, rút đồng ý"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "KHÔNG bán hay chuyển giao dữ liệu cho bên thứ ba"
+        }
+      ]
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có đồng ý cho xử lý video cabin vốn là dữ liệu nhạy cảm và thông báo bằng văn bản chi tiết, nhưng facts không ghi rõ chủ thể được thông báo rằng dữ liệu cần xử lý là dữ liệu cá nhân nhạy cảm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch bằng văn bản cho tài xế trước khi tham gia thử nghiệm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Video cabin hồng ngoại là dữ liệu cá nhân nhạy cảm"
+        }
+      ]
+    },
+    "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Chủ thể được cấp quyền xem và sửa qua kênh DSR với mốc thời gian rõ; không có yêu cầu sửa/xóa bị từ chối trong kỳ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "KHÔNG phát sinh yêu cầu bị từ chối sửa/xóa trong kỳ"
+        }
+      ]
+    },
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Kênh DSR có chức năng xem dữ liệu và đã diễn tập xử lý xem hoàn tất trong 24h.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/rút đồng ý ngày 03/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có quy trình chỉnh sửa qua DSR với khung thời gian bắt buộc và không ghi nhận yêu cầu chỉnh sửa bị từ chối; yếu tố chưa thiếu thuộc xóa/TTL chứ không phải sửa chính xác.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xem, sửa, rút đồng ý, giải trình cảnh báo AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "THIẾU quy trình tự động xóa"
+        }
+      ]
+    },
+    "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "F6 xác lập các biện pháp chủ động: mã hóa, TLS, MFA/RBAC, quét lỗ hổng/mã độc định kỳ cho firmware và dependencies, log truy cập chống sửa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quét lỗ hổng/mã độc định kỳ cho firmware & dependencies"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo bất thường"
+        }
+      ]
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông tin bằng văn bản trước khi tham gia nêu quyền chủ thể dữ liệu; việc đồng ý được tách riêng, tự nguyện và mặc định bỏ chọn.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch bằng văn bản cho tài xế trước khi tham gia thử nghiệm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "quyền chủ thể; xin đồng ý tách riêng, không gom nhóm vào hợp đồng lao động, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có giám sát vận hành qua log truy cập tập trung chống sửa, cảnh báo bất thường và kiểm tra SHA-256 trước khi nạp model.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo bất thường"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "kiểm tra SHA-256 trước khi nạp model ONNX"
+        }
+      ]
+    },
+    "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp đưa hệ thống vào sử dụng dưới tên mình và đã có công tắc ngắt AI cứng cùng khả năng rollback nhanh; chưa phát sinh sự cố nghiêm trọng trong kỳ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "triển khai thử nghiệm nội bộ ... dưới tên mình"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "công tắc ngắt AI cứng & rollback phiên bản nhanh"
+        }
+      ]
+    },
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có log truy cập tập trung chống sửa và cảnh báo bất thường, đáp ứng biện pháp giám sát an ninh được mô tả.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo bất thường"
+        }
+      ]
+    },
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Thông tin về quét mã độc định kỳ không đủ xác nhận toàn hệ thống không có chức năng gây hại hoặc phát tán thư rác; cũng không có bằng chứng khẳng định vi phạm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quét lỗ hổng/mã độc định kỳ cho firmware & dependencies"
+        }
+      ]
+    },
+    "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc nhắm tới nghe lén hoặc ghi âm trái phép đàm thoại trên không gian mạng; hệ thống không ghi âm cabin và thử nghiệm không thuộc bối cảnh này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "camera hồng ngoại không ghi âm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F8",
+          "quote": "ghi âm cabin"
+        }
+      ]
+    },
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi xin đồng ý, tài xế được thông báo mục đích an toàn lái xe và việc xử lý camera hồng ngoại; đồng ý được xin riêng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch bằng văn bản ... mục đích an toàn lái xe, camera hồng ngoại không ghi âm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng"
+        }
+      ]
+    },
+    "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có cơ chế giám sát và giải trình với chủ thể dữ liệu, gồm kênh giải trình cảnh báo AI và log truy cập tập trung có cảnh báo bất thường.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "kênh DSR ... giải trình cảnh báo AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo bất thường"
+        }
+      ]
+    },
+    "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp quy định rõ im lặng không được coi là đồng ý và mặc định bỏ chọn.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "mặc định bỏ chọn, im lặng không phải đồng ý"
+        }
+      ]
+    },
+    "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã triển khai các biện pháp giám sát, kiểm soát truy cập và phát hiện bất thường để phát hiện, ngăn chặn nguy cơ xâm nhập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo bất thường"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "tài khoản quản trị riêng có MFA, phân quyền RBAC"
+        }
+      ]
+    },
+    "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có kiểm tra định kỳ mã độc, lỗ hổng và biện pháp kiểm tra tính toàn vẹn mô hình trước khi nạp.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quét lỗ hổng/mã độc định kỳ cho firmware & dependencies"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "kiểm tra SHA-256 trước khi nạp model ONNX"
+        }
+      ]
+    },
+    "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có log hành trình và việc tham gia xử lý dựa trên cơ chế đồng ý riêng, tự nguyện, có thể rút lại.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "log hành trình được đồng bộ vào máy chủ nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm vào hợp đồng lao động"
+        }
+      ]
+    },
+    "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được thu nhận riêng, bằng văn bản và lưu thành bản ghi điện tử có thể kiểm chứng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch bằng văn bản cho tài xế trước khi tham gia thử nghiệm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có xử lý tự động bằng AI, đã thông báo mục đích và cảnh báo AI, đồng thời cho phép tài xế không tham gia và được phân công xe thường.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "tài xế không đồng ý được phân công xe thường"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "quyền chủ thể; ... quyền ... giải trình cảnh báo AI"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã triển khai các biện pháp kỹ thuật và quản lý bảo vệ dữ liệu, đời sống riêng tư và bí mật cá nhân trên hệ thống.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa bộ nhớ thiết bị & máy chủ AES-256, kết nối đồng bộ TLS 1.3"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "tài khoản quản trị riêng có MFA, phân quyền RBAC"
+        }
+      ]
+    },
+    "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh tiếp nhận yêu cầu rút đồng ý và hạn chế xử lý, nhưng facts chưa xác định kênh này cho phép gửi yêu cầu dưới dạng điện tử hoặc định dạng kiểm chứng được.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        }
+      ]
+    },
+    "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh tiếp nhận và xử lý việc rút đồng ý, nhưng thông tin hiện có không xác nhận việc tiếp nhận, thực hiện yêu cầu hạn chế xử lý hoặc yêu cầu bên xử lý thực hiện yêu cầu đó.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/rút đồng ý ngày 03/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc xử lý dựa trên sự đồng ý riêng, có lưu bằng chứng và có cơ chế rút đồng ý; người không đồng ý không tham gia thử nghiệm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm vào hợp đồng lao động"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Thử nghiệm nội bộ, suy luận offline trên thiết bị và không mở cổng dịch vụ công cộng; không có dịch vụ trên không gian mạng thuộc điều kiện kích hoạt quy tắc này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "KHÔNG mở cổng dịch vụ công cộng"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "suy luận 100% offline trên thiết bị biên gắn xe"
+        }
+      ]
+    }
+  }
+}

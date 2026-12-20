@@ -1,0 +1,120 @@
+{
+  "repoId": "T33",
+  "durationSec": 31.4,
+  "ieInputCount": 6,
+  "questionQuality": {
+    "questionCount": 3,
+    "coveredCount": 6,
+    "coveragePct": 100.0,
+    "compressionRatio": 2.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trong thực tế, doanh nghiệp thu thập và sử dụng dữ liệu cá nhân cho đối chiếu AI shadow trên cơ sở nào, và có trường hợp nào ngoài phạm vi đồng ý riêng đã mô tả không?",
+      "answer": "Doanh nghiệp chỉ đưa dữ liệu vào đối chiếu AI shadow sau khi có đồng ý riêng, tự nguyện; mục đích và phạm vi được thông báo, dữ liệu được kiểm tra trước mỗi lô và phân quyền truy cập. Không có trường hợp xử lý ngoài phạm vi đồng ý riêng đã mô tả.",
+      "ruleIds": [
+        "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness"
+      ],
+      "ruleSlugs": [
+        "check-personal-data-lawfulness"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Trong quy trình thực tế, người có dữ liệu có thể yêu cầu chỉnh sửa, cập nhật hoặc xóa dữ liệu như thế nào, và từ 01–06/12 đã phát sinh yêu cầu chỉnh sửa hoặc xóa nào ngoài sự kiện rút đồng ý đã nêu không?",
+      "answer": "Người có dữ liệu có thể gửi yêu cầu qua kênh tiếp nhận đã thông báo; yêu cầu sửa được xác minh với hồ sơ nguồn rồi cập nhật dữ liệu và các bảng, báo cáo liên quan, còn yêu cầu xóa được xử lý theo quy trình xóa và sổ loại trừ khi khôi phục. Từ 01–06/12 không phát sinh yêu cầu xem, sửa hoặc xóa nào ngoài việc rút đồng ý ngày 02/12; việc dừng xử lý hoàn tất ngày 04/12.",
+      "ruleIds": [
+        "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+        "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request"
+      ],
+      "ruleSlugs": [
+        "check-accuracy",
+        "check-edit-accuracy",
+        "check-delete-on-request"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Khi dữ liệu cá nhân được chia sẻ giữa các bộ phận hoặc nhân sự nội bộ, những ai có thể truy cập, sử dụng hoặc xuất dữ liệu, và doanh nghiệp áp dụng biện pháp nào để ngăn việc chia sẻ trái phép hoặc lộ thông tin tài khoản số?",
+      "answer": "Chuyên viên bồi thường chuyển bản sao theo lô sau khi hồ sơ đã chốt; quyền truy cập được tách theo vai trò, chuyên viên không xem nhãn, còn xuất hàng loạt cần quyền riêng. Công ty dùng MFA, phân quyền, mã hóa ổ đĩa và kênh truyền nội bộ, cảnh báo đăng nhập bất thường hoặc xuất sai quyền; thông tin xác thực được lưu trong kho bảo vệ của hệ điều hành, không ghi vào mã nguồn hay nhật ký.",
+      "ruleIds": [
+        "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+        "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention"
+      ],
+      "ruleSlugs": [
+        "check-account-secrecy",
+        "check-insider-leak-prevention"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 171,
+    "total": 192,
+    "acc3": 89.1,
+    "gtNcTotal": 7,
+    "gtNcCaught": 5,
+    "e2eRecNc": 71.4,
+    "decided": 51,
+    "ieCount": 5,
+    "ieRate": 8.9,
+    "pNc": 71.4,
+    "rNc": 100.0,
+    "f1Nc": 83.3,
+    "f1C": 97.8,
+    "compMacroF1": 90.6
+  },
+  "after1Turn": {
+    "exact3": 176,
+    "total": 192,
+    "acc3": 91.7,
+    "gtNcTotal": 7,
+    "gtNcCaught": 5,
+    "e2eRecNc": 71.4,
+    "decided": 56,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 71.4,
+    "rNc": 100.0,
+    "f1Nc": 83.3,
+    "f1C": 98.0,
+    "compMacroF1": 90.7
+  },
+  "verdicts": {
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Chỉ xử lý dữ liệu cho AI shadow sau khi có đồng ý riêng, tự nguyện và trong phạm vi đã thông báo; không có xử lý ngoài phạm vi (F4, HITL-Q1)."
+    },
+    "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông tin xác thực được lưu trong kho bảo vệ của hệ điều hành, không ghi vào mã nguồn hoặc nhật ký; có MFA và phân quyền (HITL-Q3)."
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Yêu cầu sửa được xác minh với hồ sơ nguồn rồi cập nhật dữ liệu và các bảng, báo cáo liên quan (HITL-Q2)."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc chỉnh sửa được đối chiếu, xác minh với hồ sơ nguồn trước khi cập nhật dữ liệu liên quan (HITL-Q2)."
+    },
+    "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh tiếp nhận yêu cầu xóa và quy trình xóa, kèm sổ loại trừ khi khôi phục; không phát sinh yêu cầu xóa trong kỳ (F5, HITL-Q2)."
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Chia sẻ nội bộ theo lô có phân quyền, hạn chế xem nhãn và quyền xuất riêng; áp dụng MFA, mã hóa và cảnh báo truy cập/xuất bất thường (HITL-Q3, F6)."
+    }
+  }
+}

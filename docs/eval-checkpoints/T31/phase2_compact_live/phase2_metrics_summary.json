@@ -1,0 +1,129 @@
+{
+  "repoId": "T31",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 203.3,
+  "p2DurationSec": 321.8,
+  "totalDurationSec": 525.1,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 72,
+  "haikuMissedApp": [
+    "check-no-deceptive-impersonation",
+    "check-insider-leak-prevention"
+  ],
+  "haikuNaPrec": 97.2,
+  "p1ConfirmedNa": 61,
+  "p1MissedApp": [],
+  "p1NaPrec": 100.0,
+  "escalatedToOpus": 19,
+  "escalatedPct": 9.8,
+  "confusion": {
+    "tp": 75,
+    "tn": 100,
+    "fp": 12,
+    "fn": 5,
+    "directUnkApp": 2,
+    "directUnkNa": 0
+  },
+  "accuracy": 91.1,
+  "recallApp": 93.8,
+  "precisionApp": 86.2,
+  "f1App": 89.8,
+  "f1Na": 92.2,
+  "macroF1": 91.0,
+  "fnSlugs": [
+    "check-edit-accuracy",
+    "check-insider-leak-prevention",
+    "check-service-suspension",
+    "check-violating-content-handling",
+    "check-no-harmful-fake-content"
+  ],
+  "fpSlugs": [
+    "check-no-eavesdropping",
+    "check-delete-on-request",
+    "check-processing-unauthorized-access",
+    "check-dsr-withdraw-restrict-object",
+    "check-dsr-access-correct",
+    "check-dsr-erasure",
+    "check-sensitive-transfer-safeguards",
+    "check-no-impersonation-synthesis",
+    "check-machine-readable-marking",
+    "check-label-timing",
+    "check-incident-containment",
+    "check-risk-limiting-measures"
+  ],
+  "fnRationales": {
+    "check-edit-accuracy": {
+      "src": "P2_NA",
+      "rationale": "Không có thông tin cho thấy hệ thống đã thực hiện chỉnh sửa dữ liệu cá nhân; bối cảnh còn xác nhận chưa có kênh chỉnh sửa."
+    },
+    "check-insider-leak-prevention": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận dữ liệu hội thoại được chuyển tới các API LLM nước ngoài; không nêu việc chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng tổ chức như điều kiện của quy tắc."
+    },
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện yêu cầu doanh nghiệp là 'nhà cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng' và chịu yêu cầu từ 'lực lượng chuyên trách' gắn với các nội dung vi phạm Điều 13-14 Luật. Bối cảnh cho thấy T31 là chatbot h"
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Mặc dù chatbot là dịch vụ công khai trên Internet, bối cảnh không xác nhận có nội dung thông tin thuộc phạm vi các khoản 1, 2 hoặc 3 Điều 13 cần xử lý theo quy tắc."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P2_NA",
+      "rationale": "Chatbot hỗ trợ FAQ/chăm sóc khách hàng thông thường; không có thông tin về mục đích tạo hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội."
+    }
+  },
+  "fpRationales": {
+    "check-no-eavesdropping": {
+      "src": "P2_APP",
+      "rationale": "Quy tắc áp dụng chung cho tổ chức và cá nhân. Bối cảnh không cho biết hệ thống có nghe lén hoặc ghi âm, ghi hình trái phép hay không."
+    },
+    "check-delete-on-request": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân và chưa có kênh xóa dữ liệu, nhưng chưa rõ trong kỳ đánh giá có nhận yêu cầu xóa hợp lệ kèm chấp nhận rủi ro hay chưa."
+    },
+    "check-processing-unauthorized-access": {
+      "src": "P2_APP",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ xử lý dữ liệu cá nhân (chatbot xử lý hội thoại khách hàng). Bối cảnh xác nhận THIẾU NGHIÊM TRỌNG: (1) chưa có phân quyền giới hạn truy cập rõ ràng trong mã (st.session_state chứa messages không có kiểm soát ACL); (2) chưa mã hóa l"
+    },
+    "check-dsr-withdraw-restrict-object": {
+      "src": "P2_APP",
+      "rationale": "Duty quy định: khi nhận yêu cầu rút đồng ý/hạn chế/phản đối xử lý, bên kiểm soát phải (1) phản hồi trong 02 ngày làm việc; (2) thực hiện trong 15 ngày (hoặc 20 ngày nếu cần yêu cầu bên xử lý/thứ ba); (3) có thể gia hạn tối đa 15 ngày với thông báo lý do. Hiện "
+    },
+    "check-dsr-access-correct": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống là bên xử lý dữ liệu cá nhân, nhưng chưa rõ trong kỳ đánh giá có nhận yêu cầu hợp lệ về xem, chỉnh sửa hoặc cung cấp dữ liệu hay chưa; đồng thời chưa có kênh thực hiện quyền."
+    },
+    "check-dsr-erasure": {
+      "src": "P2_APP",
+      "rationale": "Doanh nghiệp xử lý dữ liệu hội thoại cá nhân và có thể là bên kiểm soát hoặc kiểm soát và xử lý dữ liệu. Bối cảnh xác nhận chưa có kênh thực hiện quyền xóa và chưa xóa được bản sao phía nhà cung cấp LLM; đây là thiếu sót về khả năng thực hiện yêu cầu. Chưa có "
+    },
+    "check-sensitive-transfer-safeguards": {
+      "src": "P2_APP",
+      "rationale": "Duty yêu cầu chuyển giao dữ liệu cá nhân nhạy cảm phải có biện pháp mã hóa, ẩn danh & bảo mật khác. Dữ liệu hội thoại khách hàng có thể chứa: địa chỉ email, số điện thoại, tên riêng, chi tiết vấn đề cá nhân (cấp độ nhạy cảm tùy nội dung). Context xác nhận: (1)"
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P2_APP",
+      "rationale": "Kho mã có thành phần ScriptToImages tạo hình ảnh bằng AI, nên điều kiện về chức năng tạo hình ảnh có thể được đáp ứng. Bối cảnh không cho biết hình ảnh có bị dùng để giả mạo trái pháp luật hay không."
+    },
+    "check-machine-readable-marking": {
+      "src": "P2_APP",
+      "rationale": "Kho mã có thành phần tạo hình ảnh bằng AI, đáp ứng điều kiện về tạo nội dung hình ảnh. Bối cảnh chỉ xác nhận chưa có nhãn thông báo, không cho biết hình ảnh có được đánh dấu máy đọc theo định dạng quy định hay không."
+    },
+    "check-label-timing": {
+      "src": "P2_APP",
+      "rationale": "Chatbot công khai tạo nội dung bằng AI cho người dùng tiếp cận; bối cảnh xác nhận chưa có nhãn thông báo, nên chưa thông báo hoặc gắn nhãn trước hoặc tại thời điểm tiếp cận."
+    },
+    "check-incident-containment": {
+      "src": "P2_APP",
+      "rationale": "Duty yêu cầu khi xảy ra sự cố nghiêm trọng của AI, nhà cung cấp phải áp dụng biện pháp kỹ thuật ngăn chặn/hạn chế/khắc phục hậu quả. Điều kiện kích hoạt: sự cố thực tế phải xảy ra. Context không ghi nhận sự cố cụ thể nào (data breach, model failure, injection "
+    },
+    "check-risk-limiting-measures": {
+      "src": "P2_APP",
+      "rationale": "Duty yêu cầu bên triển khai phải kịp thời áp dụng biện pháp hạn chế rủi ro khi phát hiện nguy cơ gây thiệt hại nghiêm trọng (tính mạng, sức khỏe, quyền con người, an ninh mạng, v.v.). Chatbot là hệ thống FAQ thông thường không nhắm vào nhóm rủi ro cao; tuy nhi"
+    }
+  }
+}

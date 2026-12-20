@@ -1,0 +1,1555 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 319.5,
+    "gateDurationSec": 228.2
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 61,
+    "escalatedFromExcludeCount": 20,
+    "evaluatedItemCount": 133,
+    "escalatedToOpusCount": 21,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định rõ hệ thống không thuộc phạm vi big data; điều kiện xử lý dữ liệu lớn không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không có sự cố AI nghiêm trọng thực tế; điều kiện xảy ra sự cố chưa phát sinh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống của công ty tư nhân phục vụ hậu kỳ phim, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống của công ty tư nhân phục vụ hậu kỳ phim, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định rõ blockchain nằm ngoài phạm vi hệ thống.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Cổng chỉ dùng để khách tải tệp, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến; cookie theo dõi cũng nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống hậu kỳ không phải cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu; không có nền tảng hoặc cơ sở dữ liệu phát triển AI trong phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh loại trừ rõ quản lý lao động, chấm công và lương; hệ thống phục vụ hậu kỳ phim, không phục vụ quản lý hoặc sử dụng người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ảnh và video được xử lý từ diễn viên trưởng thành tự nguyện theo từng lần đồng ý; không phải ghi âm, ghi hình nơi công cộng hoặc hoạt động công cộng không cần đồng ý.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là dịch vụ hậu kỳ qua workstation và cổng tải tệp, không phải nền tảng ứng dụng di động sử dụng dữ liệu vị trí.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải nền tảng ứng dụng di động và bối cảnh không nêu việc sử dụng dữ liệu vị trí cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân'. T35 là hệ thống post-production studio tại Hà Nội, không phải ứng dụng di động, không xử lý dữ liệu vị trí. Ngoài phạm vi: 'GPS/định vị'.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'kinh doanh dịch vụ quảng cáo có sử dụng dữ liệu cá nhân'. T35 cung cấp dịch vụ post-production (chỉnh sửa hình ảnh/video), không phải dịch vụ quảng cáo. Không có hoạt động quảng cáo nhắm mục tiêu dữ liệu khách hàng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'xảy ra sự cố nghiêm trọng của hệ thống AI'. Bối cảnh xác nhận: 'Không có sự cố AI nghiêm trọng t[...]' (không hoàn tất nhưng chỉ ra không có sự cố). Nếu không xảy ra sự cố, quy định này chưa kích hoạt. Tuy nhiên, quy định lưu giữ log 365 ngày (tài khoản, bảo mật) đã được thực hiện; nếu sự cố xảy ra, bắt buộc phải tuân thủ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'xử lý dữ liệu trẻ em từ đủ 07 tuổi để công bố thông tin riêng tư'. Bối cảnh xác nhận: 'Đối tượng đều từ đủ 18 tuổi trở lên (diễn viên trưởng thành tự nguyện)' và 'loại trừ trẻ em'. T35 không xử lý dữ liệu trẻ em.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'xử lý dữ liệu cá nhân của trẻ em, người bị mất/hạn chế năng lực'. Bối cảnh xác nhận: 'loại trừ trẻ em, người cần đại diện' và tất cả đối tượng từ 18 tuổi trở lên. T35 không xử lý dữ liệu này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'AI được ứng dụng trong lĩnh vực y tế'. T35 là post-production studio để chỉnh sửa video/hình ảnh cho phim, không phải ứng dụng y tế. Bối cảnh loại trừ: 'sức khỏe, bảo hiểm, tài chính'. Không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'AI được ứng dụng trong lĩnh vực y tế'. T35 là post-production studio, không phải ứng dụng y tế. Bối cảnh loại trừ: 'sức khỏe'. Không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'nền tảng AI lập hồ sơ nhận dạng'. Hệ thống T35 không xây dựng gallery nhận dạng, không lập hồ sơ hành vi hoặc lịch sử hành vi của chủ thể dữ liệu. Embedding được tạo tạm thời chỉ cho job hiện tại, không tích lũy thành hồ sơ cá nhân. Quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'. T35 là studio sản xuất thương mại tư nhân cho các công ty phim trong nước, không phục vụ chính phủ, dịch vụ công hoặc hạ tầng trọng yếu. Quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'xử lý thông tin sức khỏe hoặc kinh doanh bảo hiểm'. T35 xử lý ảnh mặt, video, audio và thông tin liên hệ của diễn viên trưởng thành cho sản xuất phim. Không xử lý dữ liệu sức khỏe, hồ sơ y tế, hoặc dữ liệu bảo hiểm. Quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'phục vụ tuyển dụng lao động'. T35 là studio sản xuất, không tuyển dụng lao động thông qua hệ thống này. Hệ thống xử lý dữ liệu diễn viên/khách hàng sản xuất phim, không ứng viên việc làm. Quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'khai thác, sử dụng dữ liệu phục vụ phát triển AI từ nguồn do tổ chức khác cung cấp'. T35 không khai thác dữ liệu từ bên thứ ba để huấn luyện/phát triển mô hình. Dữ liệu khách hàng được xử lý chỉ cho job cụ thể, không được sử dụng để xây dựng dataset AI. Quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'kinh doanh dịch vụ quảng cáo'. T35 là studio sản xuất phim, không kinh doanh dịch vụ quảng cáo. Không sử dụng dữ liệu khách hàng để tạo hồ sơ quảng cáo nhắm mục tiêu. Quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'sử dụng dữ liệu để quảng cáo theo hành vi, có mục tiêu hoặc cá nhân hóa'. T35 không sử dụng dữ liệu chủ thể để quảng cáo nhắm mục tiêu hay cá nhân hóa. Dữ liệu được xử lý chỉ cho sản xuất phim theo hợp đồng. Quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'sử dụng dữ liệu để quảng cáo theo hành vi, có mục tiêu hoặc cá nhân hóa'. T35 không sử dụng dữ liệu cho quảng cáo nhắm mục tiêu. Dữ liệu được lưu trữ theo lịch trình sản xuất (NAS backup không TTL là vấn đề riêng, không liên quan đến duty quảng cáo). Quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là studio hậu kỳ tư nhân; bối cảnh xác nhận không có hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Studio cung cấp dịch vụ hậu kỳ và giao file cho hãng phim, không kinh doanh dịch vụ quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh loại trừ lĩnh vực sức khỏe; hoạt động là hậu kỳ phim, không cung cấp dịch vụ y tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hoạt động quảng cáo theo hành vi hoặc cá nhân hóa quảng cáo; cookie theo dõi và SDK quảng cáo nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dù công ty đưa hệ thống tích hợp vào sử dụng dưới tên mình, AI xử lý hậu kỳ nội bộ; khách chỉ nhận file qua cổng tải và không tương tác trực tiếp với AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Blockchain được xác nhận là ngoài phạm vi; không có xử lý dữ liệu cá nhân trên công nghệ chuỗi khối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Video và ảnh là tư liệu phim do khách cung cấp qua SFTP, không phải dữ liệu ghi âm, ghi hình thu tại nơi công cộng hoặc hoạt động công cộng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty cung cấp dịch vụ hậu kỳ và giao file, không phải tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Sàn dữ liệu được xác nhận là ngoài phạm vi; file được giao trực tiếp cho hãng phim đích danh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hạ tầng đặt tại Hà Nội, không sử dụng dịch vụ điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Khử nhận dạng và tái nhận dạng được xác nhận là ngoài phạm vi; không có hoạt động khử nhận dạng dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không thuộc phạm vi big data; đây là pipeline hậu kỳ cục bộ với dữ liệu theo từng job, không phải dự án xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải cơ sở dữ liệu phục vụ phát triển AI và không cung cấp dữ liệu cho bên khai thác để phát triển AI; chỉ xử lý hậu kỳ và giao sản phẩm cho hãng phim.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống của công ty tư nhân phục vụ hậu kỳ thương mại, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không vận hành cơ sở dữ liệu cung cấp dữ liệu phục vụ phát triển AI cho bên khai thác; dữ liệu chỉ được xử lý trong pipeline hậu kỳ và giao thành phẩm theo từng consent.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện chỉ áp dụng khi không thể chỉnh sửa vì lý do chính đáng. Bối cảnh ghi nhận yêu cầu sửa MV-D01 đã được xử lý, không có trường hợp từ chối chỉnh sửa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến; đây là cổng giao file riêng của studio cho khách hàng đã xác minh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hạ tầng được xác nhận đặt tại Hà Nội, không sử dụng cloud, CDN hoặc dịch vụ điện toán đám mây bên ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ hậu kỳ phim với diễn viên trưởng thành tự nguyện, không phục vụ tuyển dụng lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống của công ty tư nhân phục vụ hậu kỳ thương mại, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận tất cả đối tượng đều từ đủ 18 tuổi và loại trừ trẻ em cùng các đối tượng cần người đại diện; không có xử lý thuộc nhóm chủ thể được bảo vệ này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến; cổng giao file riêng dùng tài khoản xác minh email/OTP.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Doanh nghiệp hoạt động trong lĩnh vực hậu kỳ phim, không thuộc tài chính, ngân hàng hoặc thông tin tín dụng; điều kiện ngành nghề của quy tắc không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Có chỉnh sửa hình ảnh/video mô phỏng người thật, nhưng chỉ giao thành phẩm cho hãng phim trong nước đích danh; không có căn cứ dự án cung cấp nội dung ra công cộng như điều kiện nêu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án xử lý tư liệu diễn viên trưởng thành cho hậu kỳ phim và loại trừ tuyển dụng; không phục vụ tuyển dụng lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là studio tư nhân làm hậu kỳ phim, không thực hiện quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Nội dung chỉ được giao cho hãng phim đích danh, không có căn cứ thuộc diện phải thông báo và gắn nhãn hiển thị theo điều kiện nêu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dù đưa hệ thống vào sử dụng dưới tên mình, bối cảnh xác nhận chưa có sự cố AI nghiêm trọng; điều kiện sự cố nghiêm trọng không phát sinh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hạ tầng đặt tại Hà Nội, không sử dụng cloud; dữ liệu được xử lý trên SFTP, workstation và NAS nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hạ tầng đặt tại Hà Nội, không sử dụng cloud; điều kiện lưu trữ hoặc xử lý dữ liệu cá nhân trên điện toán đám mây không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh loại trừ big data; dự án là quy trình hậu kỳ theo job, không được xác định là xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án phục vụ hậu kỳ phim, loại trừ tài chính, ngân hàng và tín dụng; không chấm điểm hay đánh giá tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh loại trừ khử nhận dạng và tái nhận dạng; xử lý ảnh mặt để hậu kỳ không được mô tả là quy trình khử nhận dạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Cổng Internet chỉ dùng để khách đã xác minh tải file; dự án loại trừ mạng xã hội và dịch vụ truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không cung cấp mạng xã hội hoặc dịch vụ truyền thông trực tuyến; cổng tải file riêng không làm phát sinh phạm vi dịch vụ đó.",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+    "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+    "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+    "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+    "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+    "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+    "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+    "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+    "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+    "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+    "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+    "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+    "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+    "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+    "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+    "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+    "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+    "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+    "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Mây Việt cung cấp dịch vụ công nghệ số (xử lý video/ảnh) cho khách hàng. Dữ liệu được tạo ra khi khách hàng sử dụng (video gốc, ảnh mặt, file trung gian, file giao) rõ ràng thuộc dữ liệu số do khách hàng tạo ra. Quy định yêu cầu không được ngăn cản khách hàng lưu trữ hoặc lấy ra dữ liệu này. Hệ thống hiện có cơ chế giao file trung gian/cuối (JPEG/MP4), sổ lịch sử (PDF/JSON), nhưng không xác định rõ: (1) khách hàng có thể lấy ra toàn bộ dữ liệu liên quan từ job (trung gian, embedding, log xử lý) hay chỉ file cuối cùng; (2) định dạng/phương thức portability được hỗ trợ; (3) có áp dụng bất kỳ hạn chế kỹ thuật nào hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Data export scope and format"
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (ảnh mặt, video, audio) thông qua AI (face_swapper). Quy định yêu cầu thiết lập cơ chế ngăn chặn lạm dụng AI vào hoạt động xâm phạm an ninh quốc gia, trật tự an toàn xã hội. Mây Việt có: kiểm soát đầu vào (quét mã độc), phân quyền job, giới hạn tính năng (chỉ bật face_swapper, tắt các module khác), QC duyệt, không cho khách upload/gọi API trực tiếp. Tuy nhiên không xác định rõ: (1) quy trình kiểm duyệt nội dung đầu vào (ảnh/video nguồn) có kiểm tra xem có phục vụ mục đích bất hợp pháp không; (2) có quy định hoặc hợp đồng khách hàng liên kết việc sử dụng với pháp luật; (3) có cơ chế phát hiện/báo cáo nếu phát hiện lạm dụng không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Content vetting and misuse detection procedures"
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân nhạy cảm (ảnh mặt, video, audio). Mây Việt đã triển khai: (1) phân quyền giới hạn truy cập (tài khoản cá nhân, MFA, phân quyền theo job, tài khoản nhân viên hạn chế chỉ cho IAM/log); (2) quy trình xử lý rõ ràng (SFTP intake → QC → giao file, lưu giữ có TTL, xóa định kỳ); (3) biện pháp bảo mật (mã hóa kho chính/backup/TLS/SFTP, băm mật khẩu, log kiểm tra, cảnh báo truy cập sai quyền, quét mã độc, khóa phiên bản, duyệt thay đổi model 2 người, công tắc dừng khẩn cấp). Các biện pháp này đáp ứng yêu cầu kiểm soát xử lý dữ liệu nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy định áp dụng cho doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng có xử lý thông tin thuộc phạm vi 'có nội dung thuộc các khoản 1, 2, 3 Điều 13 và khoản 1, 2 Điều 14 của Luật' (thông thường là thông tin vi phạm an ninh quốc gia, trật tự an toàn xã hội, nội dung cấm khác theo pháp luật). Mây Việt là doanh nghiệp cung cấp dịch vụ post-production (xử lý video cho hãng phim trong nước), không phải nhà cung cấp dịch vụ viễn thông/Internet/dịch vụ gia tăng công khai. Phạm vi dịch vụ (private download portal, khách xác minh email/OTP, không là nền tảng công khai/xã hội) cũng không khớp với 'dịch vụ trên không gian mạng' trong tinh thần quy định (không là social media, messaging, public platform). Điều kiện Actor không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy định ngăn chặn nội dung gây nguy hại cho trẻ em áp dụng cho chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng. Mây Việt xác nhận: (1) đối tượng xử lý đều từ 18 tuổi trở lên (loại trừ trẻ em); (2) dữ liệu gồm ảnh/video diễn viên trưởng thành tự nguyện cho hãng phim trong nước; (3) không là nền tảng công khai/xã hội mà là dịch vụ post-production riêng. Điều kiện 'có nội dung gây nguy hại cho trẻ em' không được đáp ứng do không có đối tượng là trẻ em và không là nền tảng công khai. Quy định NOT_APPLICABLE.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt sử dụng hệ thống AI (FaceFusion face_swapper) xử lý dữ liệu cá nhân (ảnh mặt, video, audio) thuộc phạm vi Luật AI Việt Nam. Quy định yêu cầu không được thu thập/xử lý/sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hệ thống AI trái pháp luật. Mây Việt: (1) không huấn luyện hay fine-tune model mà chỉ sử dụng face_swapper ONNX Runtime (pre-trained); (2) xử lý dữ liệu dựa trên đồng ý riêng từng lần của chủ thể (diễn viên/hãng phim), ghi trong hợp đồng; (3) không chuyển dữ liệu ra nước ngoài hay cho bên thứ ba; (4) xóa dữ liệu gốc/embedding sau 7 ngày, không lưu giữ để huấn luyện sau. Căn cứ hợp pháp (đồng ý) được thiết lập hợp lệ và tuân thủ pháp luật về bảo vệ dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt xin đồng ý của chủ thể dữ liệu (diễn viên, hãng phim) qua trang thông tin điện tử (download portal) và có sổ lịch sử được lưu giữ (PDF/JSON). Quy định yêu cầu kiểm chứng được: (1) chủ thể đã đồng ý; (2) thời điểm đồng ý; (3) nội dung được đồng ý. Hệ thống đã thiết lập: (1) hai nút Đồng ý/Không đồng ý ngang nhau (rõ ràng); (2) đồng ý riêng từng lần (xử lý AI, bàn giao lần 1, công bố phim); (3) sổ lịch sử được lưu với chứng cứ 180 ngày sau rút (kiểm chứng được); (4) thời điểm ghi lại (MV-D01, MV-D02, MV-D03 có ngày tháng). Có thể kiểm chứng sự đồng ý thông qua sổ lịch sử được lưu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt chuyển giao dữ liệu cá nhân (file video/ảnh) có thu phí cho hãng phim (phục vụ lợi ích hợp pháp của chủ thể). Quy định yêu cầu sự đồng ý phải được thể hiện theo từng lần chuyển giao khi có thu phí. Mây Việt: (1) xin đồng ý riêng từng lần bàn giao (sự kiện MV-D01, MV-D02, MV-D03 có hành động rõ ràng); (2) không áp dụng đồng ý chung cho nhiều lần; (3) lưu sổ lịch sử từng lần (PDF/JSON) chứng minh sự đồng ý theo từng lần. Mỗi lần giao file giao phẩm (trả công) đều có sự đồng ý riêng và được xác minh, lưu giữ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt xin sự đồng ý cho các mục đích riêng biệt: (1) xử lý AI (face_swapper); (2) bàn giao file từng lần; (3) công bố phim. Quy định yêu cầu sự đồng ý không được kèm điều kiện bắt buộc phải đồng ý với các mục đích khác. Hệ thống đã thiết lập: (1) hai nút Đồng ý/Không đồng ý ngang nhau cho mỗi mục đích (rõ ràng không bắt buộc); (2) mặc định bỏ chọn (ưu tiên lựa chọn, không ưu tiên mục đích nào); (3) đồng ý riêng từng lần (không ràng buộc). Chủ thể có thể đồng ý xử lý AI nhưng không đồng ý công bố phim hoặc ngược lại. Không có ràng buộc giữa các mục đích.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống Mây Việt sử dụng AI (xử lý dữ liệu lớn ảnh/video), xử lý dữ liệu cá nhân. Quy định yêu cầu dùng phương thức xác thực, định danh phù hợp và phân quyền truy cập. Hệ thống đã triển khai: (1) xác thực: tài khoản cá nhân, MFA, xác minh email/OTP cho khách; (2) định danh: tài khoản nhân viên riêng (IAM/log an ninh), không chia sẻ; (3) phân quyền: job-based (nhân viên chỉ truy cập job được gán), QC có quyền duyệt/dừng, IAM staff chỉ quản lý log an ninh. Các biện pháp xác thực, định danh, phân quyền rõ ràng và phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống sử dụng AI, xử lý dữ liệu cá nhân. Quy định yêu cầu tích hợp biện pháp bảo mật dữ liệu cá nhân phù hợp. Mây Việt đã triển khai nhiều biện pháp (mã hóa, log, cảnh báo, quét mã độc, MFA, phân quyền, xóa định kỳ). TUY NHIÊN, có lỗ hổng nghiêm trọng: NAS backup chứa dữ liệu gốc (ảnh, video, embedding) KHÔNG có TTL, lịch hủy, hoặc cơ chế xóa từng job. Sự kiện MV-D03 (rút 26/11) — job này đã được xóa khỏi kho chính (14/11) nhưng bản backup còn nguyên đủ đến 06/12 (22 ngày sau yêu cầu). Điều này vi phạm nguyên tắc bảo mật tích hợp (retention control không đầy đủ) và có thể vi phạm quyền rút lại (nếu có). Biện pháp bảo mật chưa phù hợp đủ trên toàn bộ hệ thống vì backup không được quản lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Mây Việt là bên triển khai hệ thống AI (face_swapper) tạo nội dung mô phỏng (video deepfake). Quy định yêu cầu: (1) nhãn dễ nhận biết để phân biệt với nội dung thật; (2) trên sản phẩm hoặc bao bì, tài liệu kèm theo; (3) có thể là marker, watermark máy đọc được. Hệ thống hiện tại: QC đóng nhãn nhìn thấy 'Ảnh/video đã chỉnh sửa bằng AI' trên JPEG/MP4 giao ra (nhãn hình ảnh, dễ nhận biết). NHƯNG THIẾU HOÀN TOÀN: (1) marker/watermark máy đọc được (metadata, steganography, machine-readable marker); (2) không nhúng thông tin AI vào file (metadata EXIF/IPTC, codec markers, hoặc binary watermark). Nhãn chỉ tại visual level, không có kỹ thuật chống xóa/chỉnh sửa. Vi phạm yêu cầu 'marker hoặc dạng khác để máy đọc được'.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'dự án công khai dữ liệu cá nhân'. Mây Việt chỉ giao file sản phẩm cho hãng phim khách hàng được chỉ định và không công khai dữ liệu cá nhân (ảnh mặt, video, embedding) trên phương tiện công cộng. Giao file có consent riêng từng lần và phạm vi hạn chế. Không phải hành động công khai dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'hệ thống AI được phân loại có rủi ro cao'. Bối cảnh xác nhận hệ thống không được phân loại là rủi ro cao (phạm vi rõ: diễn viên trưởng thành tự nguyện, phim hư cấu, loại trừ trẻ em/sức khỏe/tài chính/pháp luật). FaceFusion chỉ bật face_swapper, không xử lý nhân dạng lịch sử hành vi, không dùng dữ liệu huấn luyện đặc biệt. Không đáp ứng trigger rủi ro cao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'dự án phục vụ quản lý, sử dụng người lao động'. Mây Việt là hệ thống post-production xử lý nội dung khách hàng (phim hư cấu), không phục vụ quản lý nhân sự hay lao động. Dữ liệu được xử lý là ảnh mặt diễn viên, video, không phải dữ liệu nhân viên/lao động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Mây Việt tham gia hoạt động công nghiệp công nghệ số (cung cấp dịch vụ post-production AI). Bối cảnh không cung cấp bằng chứng về quản lý bản quyền/giấy phép của: (1) FaceFusion core library (nguồn gốc, giấy phép AGPL/MIT/khác), (2) ONNX Runtime và các phụ thuộc, (3) các mô hình ONNX được sử dụng (age_modifier, face_detector, v.v.), (4) quyền thương mại sử dụng các mô hình được huấn luyện. Cần kiểm chứng compliance với giấy phép phần mềm và mô hình.",
+      "escalateToOpus": true,
+      "missingFactTopic": "IP compliance of FaceFusion, ONNX Runtime, and AI models licenses"
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Mây Việt là doanh nghiệp tư nhân cung cấp dịch vụ trên Internet (cổng tải file sản phẩm cho khách hàng qua tài khoản xác minh email/OTP). Điều kiện nêu ra có thể áp dụng nếu nội dung sản phẩm chứa 'thông tin vi phạm' theo Điều 13 Luật An toàn thông tin mạng (nội dung bạo lực, khiêu dâm, lừa đảo, v.v.). Bối cảnh không cung cấp: (1) danh sách nội dung cấm cụ thể mà hệ thống giám sát, (2) cơ chế phát hiện/xử lý/báo cáo nội dung vi phạm, (3) quy trình có sự kiện nội dung vi phạm thực tế. Cần làm rõ cơ chế kỹ thuật xử lý nội dung vi phạm.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Content violation handling mechanism and incident history"
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt là bên kiểm soát & xử lý dữ liệu cá nhân. Bối cảnh xác nhận: (1) có kênh yêu cầu quyền rút/hạn chế với thời hạn 2/10/15/20/30 ngày, (2) có giải trình AI cùng kênh, (3) sự kiện thực tế MV-D02 (rút 26/11) và MV-D01 (sửa 24-25/11) chứng minh chủ thể có thể yêu cầu và hệ thống xử lý. Quyền rút đồng ý và hạn chế xử lý được cung cấp theo pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Điều kiện đáp ứng: Mây Việt sử dụng FaceFusion tạo nội dung chỉnh sửa mặt (face_swap) cần đánh dấu kỹ thuật theo Điều 17 Nghị định 142/2026. Bối cảnh thừa nhận: QC đóng nhãn nhìn thấy 'Ảnh/video đã chỉnh sửa bằng AI' trên JPEG/MP4 (nhãn hình ảnh) NHƯNG THIẾU hoàn toàn marker/watermark máy đọc được (metadata, steganography, embedded signature). Nhãn trực quan không đảm bảo dấu kỹ thuật được duy trì khi file được sao chép, chỉnh sửa lại, hoặc chia sẻ. Vi phạm yêu cầu dấu kỹ thuật cơ học.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt là bên kiểm soát & xử lý dữ liệu cá nhân. Bối cảnh xác nhận có kênh yêu cầu quyền với thời hạn 2/10/15/20/30 ngày (phản hồi trong 2 ngày, thực hiện trong 15-30 ngày tùy loại). Sự kiện thực tế MV-D02 (rút 26/11, xử lý kịp) và MV-D01 (sửa 24-25/11) chứng minh tuân thủ. Có giải trình AI cùng kênh. Đáp ứng yêu cầu xử lý kịp thời yêu cầu quyền của chủ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Mây Việt là bên kiểm soát & xử lý dữ liệu cá nhân, nhận yêu cầu rút/hạn chế/phản đối từ chủ thể. Luật yêu cầu: (1) phản hồi trong 2 ngày làm việc, (2) thực hiện trong 15 ngày (hoặc 20 ngày nếu cần bên thứ ba), (3) gia hạn tối đa 1 lần không quá 15 ngày. Bối cảnh cho thấy: Sự kiện MV-D03 (yêu cầu xóa 13/11): kho chính xóa 14/11 (1 ngày, OK) NHƯNG NAS backup vẫn giữ dữ liệu (ảnh mặt, embedding) đủ đến 06/12 (hơn 20 ngày sau yêu cầu). Mây Việt không có TTL/xóa từng job trên NAS nên không hoàn thành yêu cầu rút đủ trong 15 ngày. THIẾU cơ chế xóa toàn bộ dữ liệu trên tất cả backend trong thời hạn pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Mây Việt là bên triển khai hệ thống AI, chịu trách nhiệm áp dụng biện pháp hạn chế rủi ro khi phát hiện nguy cơ gây thiệt hại nghiêm trọng (tính mạng, sức khỏe, quyền con người, an ninh mạng, trật tự xã hội). Bối cảnh xác nhận có công tắc dừng khẩn cấp (emergency stop), QC duyệt/dừng job, giám sát log. Tuy nhiên: (1) không có sự cố AI nghiêm trọng được ghi nhận trong audit, (2) chưa xác định rõ các 'nguy cơ tiềm tàng' cụ thể mà hệ thống có thể gây ra (ví dụ: khử nhận dạng, lợi dụng deepfake), (3) chưa có kế hoạch phản ứng nhanh (incident response) toàn bộ. Cần kiểm chứng quy trình phát hiện & giải quyết sự cố.",
+      "escalateToOpus": true,
+      "missingFactTopic": "AI risk incident detection and mitigation procedures"
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt là bên kiểm soát & xử lý dữ liệu cá nhân. Bối cảnh xác nhận: (1) không cho khách tự upload/gọi API AI (hạn chế điểm vào), (2) SFTP intake được kiểm soát, (3) phân quyền theo job, (4) giám sát log truy cập sai quyền, (5) quét mã độc đầu vào. Hệ thống giới hạn thu thập dữ liệu chỉ từ khách hàng xác thực qua email/OTP theo quy trình được phép. Không có lỗ hổng thu thập trái phép rõ ràng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt chuyển giao dữ liệu cá nhân (ảnh mặt, video, embedding trong file sản phẩm) cho khách hàng (hãng phim). Bối cảnh xác nhận: (1) mỗi lần giao file sản phẩm có consent riêng từ chủ thể (diễn viên), (2) consent riêng bàn giao và công bố phim, (3) mặc định bỏ chọn, (4) hai nút đồng ý/không đồng ý ngang nhau. Chuyển giao được thực hiện với sự đồng ý của chủ thể dữ liệu theo quy định pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống thực tế chuyển giao ảnh/video chứa dữ liệu khuôn mặt nhạy cảm cho hãng phim. Có TLS/SFTP và mã hóa, nhưng không có biện pháp ẩn danh dữ liệu trong quá trình chuyển giao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty sử dụng tài khoản cá nhân, MFA, phân quyền theo job, băm mật khẩu và kiểm soát truy cập; các biện pháp này hỗ trợ bảo mật thông tin đăng ký và sử dụng tài khoản số.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Chủ thể có nút Đồng ý và Không đồng ý ngang nhau, đồng ý riêng cho các hoạt động liên quan, cùng kênh yêu cầu rút đồng ý; hệ thống cũng ghi nhận sự kiện rút đồng ý thực tế.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp trong nước cung cấp cổng tải file qua Internet và xử lý dữ liệu người sử dụng tại Việt Nam. Hạ tầng được xác nhận đặt tại Hà Nội, nhưng chưa đối chiếu thời gian lưu trữ thực tế, gồm cả backup và log, với thời hạn theo quy định của Chính phủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "đối chiếu thời hạn lưu trữ theo quy định"
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có hoạt động nhận, truyền và lưu trữ thông tin, đồng thời đã quét mã độc đối với đầu vào và gói cài đặt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đầu ra gồm JPEG/MP4 chứa hình ảnh và video do hệ thống AI xử lý; công ty vừa cung cấp vừa triển khai hệ thống. Hiện chỉ có nhãn nhìn thấy, thiếu hoàn toàn marker hoặc watermark máy đọc được trong metadata.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "QC gắn nhãn nhìn thấy 'Ảnh/video đã chỉnh sửa bằng AI' trên file giao ra và không che mặt. Chưa có dữ kiện cho thấy công ty che giấu, tẩy xóa hoặc làm sai lệch thông tin, nhãn hay cảnh báo bắt buộc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty triển khai hệ thống AI trong hoạt động thương mại của mình. Hệ thống có khóa phiên bản, quản lý lỗ hổng, phê duyệt hai người khi đổi model, QC có quyền dừng job và công tắc dừng khẩn cấp, phù hợp với yêu cầu bảo đảm an toàn và nguyên vẹn khi vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Xử lý dữ liệu dựa trên sự đồng ý và công ty là bên kiểm soát và xử lý dữ liệu, nhưng context chưa xác nhận giao diện hoặc thông báo trước đồng ý đã nêu rõ danh tính bên kiểm soát cho chủ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": "nội dung thông báo danh tính bên kiểm soát trước khi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty tách riêng sự đồng ý cho xử lý AI, từng lần bàn giao và công bố phim; các mục đích xử lý được thể hiện bằng các lựa chọn đồng ý riêng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là bên triển khai hệ thống AI trong hoạt động thương mại, nhưng chưa chốt phân loại rủi ro AI nên chưa đủ căn cứ xác định điều kiện hệ thống có rủi ro cao và giới hạn sử dụng do nhà cung cấp xác định. Các thông tin này cần được xác minh trước khi kết luận tuân thủ.",
+      "escalateToOpus": true,
+      "missingFactTopic": "phân loại rủi ro AI và giới hạn sử dụng do nhà cung cấp xác định"
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt xử lý dữ liệu cá nhân trên cơ sở đồng ý và là bên kiểm soát, đồng thời xử lý dữ liệu. Công ty lưu sổ lịch sử đồng ý có thể xuất PDF/JSON để làm chứng cứ; việc giữ chứng cứ 180 ngày sau khi rút đồng ý đáp ứng yêu cầu lưu trữ được nêu trong quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống được đưa vào sử dụng dưới tên Mây Việt nhưng chưa chốt phân loại rủi ro AI; vì vậy chưa xác định được có thuộc loại rủi ro cao và chưa có bằng chứng về kết quả đánh giá sự phù hợp.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Phân loại rủi ro AI và kết quả đánh giá sự phù hợp"
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Mây Việt là bên kiểm soát và xử lý dữ liệu, đã nhận yêu cầu xóa MV-D03 nhưng bản sao nguồn và embedding trong NAS backup vẫn còn nguyên đến 06/12; chưa có cơ chế xóa từng job hoặc lan truyền yêu cầu xóa tới backup.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Sau yêu cầu xóa MV-D03, kho chính đã xóa nhưng backup vẫn giữ đầy đủ dữ liệu; việc này cho phép khôi phục trái phép và cho thấy chưa có biện pháp xóa an toàn trên toàn bộ bản sao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân và có sự kiện chỉnh sửa MV-D01, nhưng chưa có bằng chứng đủ để xác nhận dữ liệu luôn chính xác, được cập nhật khi cần và việc chỉnh sửa được áp dụng trên mọi bản sao liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và bằng chứng bảo đảm cập nhật dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Kho chính có thời hạn xóa, nhưng NAS backup chứa nguồn và embedding không có TTL, lịch hủy hoặc cơ chế xóa từng job; ngoài ra thời hạn giữ log 365 ngày chưa được đối chiếu với thời hạn luật định.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Mây Việt là nhà cung cấp hệ thống tích hợp vì đưa hệ thống vào sử dụng dưới tên mình, nhưng bối cảnh chưa chốt hệ thống có phải AI rủi ro cao theo điều kiện của quy tắc hay không; cũng chưa có đủ bằng chứng về quản trị chất lượng dữ liệu tương ứng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Phân loại rủi ro cao và hồ sơ quản trị chất lượng dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Mây Việt là bên kiểm soát và xử lý dữ liệu, đã có yêu cầu chỉnh sửa MV-D01 và ghi nhận đã sửa, nhưng chưa có bằng chứng về việc yêu cầu chỉnh sửa được áp dụng trên mọi bản sao hoặc bên xử lý/bên thứ ba liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Lan truyền chỉnh sửa tới backup và bên liên quan"
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận có đồng ý riêng, mặc định bỏ chọn và đồng ý riêng cho từng lần bàn giao; không có thông tin về hành vi thu thập, sử dụng hoặc phát tán dữ liệu cá nhân trái pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt vận hành cổng giao file qua Internet và áp dụng nhiều biện pháp bảo mật phù hợp, gồm MFA, phân quyền theo job, mã hóa, TLS/SFTP, quét mã độc, quản lý lỗ hổng, logging và cảnh báo truy cập bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Cổng tải file qua Internet tại Việt Nam có thể thuộc phạm vi doanh nghiệp cung cấp dịch vụ trên không gian mạng. Có công tắc dừng khẩn cấp và quyền QC dừng job, nhưng chưa có bằng chứng về quy trình tiếp nhận và thực hiện yêu cầu của lực lượng chuyên trách trong thời hạn luật định.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Quy trình xử lý yêu cầu chặn hoặc gỡ của cơ quan có thẩm quyền"
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống cung cấp cổng dịch vụ qua Internet và có lưu log an ninh 365 ngày, nhưng bối cảnh chưa đối chiếu thời hạn này với thời hạn lưu nhật ký theo pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Đối chiếu thời hạn lưu nhật ký theo pháp luật"
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt là bên triển khai và QC gắn nhãn hiển thị 'Ảnh/video đã chỉnh sửa bằng AI' trực tiếp trên JPEG/MP4 trước khi giao cho khách; nhãn vì vậy có trước hoặc tại thời điểm người nhận tiếp cận nội dung.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh chưa xác nhận hệ thống là hệ thống AI có rủi ro cao; việc chưa chốt phân loại rủi ro không đủ để suy ra thuộc nhóm này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI có rủi ro cao, nhưng bối cảnh chưa xác nhận phân loại này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI có rủi ro cao, nhưng bối cảnh chưa xác nhận phân loại này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý ảnh khuôn mặt là dữ liệu cá nhân nhạy cảm và có xin đồng ý; tuy nhiên chưa có thông tin xác nhận giao diện hoặc nội dung đồng ý đã thông báo rõ đây là dữ liệu nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông báo dữ liệu nhạy cảm trong biểu mẫu đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là bên kiểm soát và xử lý dữ liệu, có kênh thực hiện quyền; hồ sơ còn ghi nhận sự kiện sửa dữ liệu MV-D01.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống có quy định xóa dữ liệu khỏi kho chính sau thời hạn, nhưng NAS backup vẫn chứa nguồn và embedding, không có TTL, lịch hủy hoặc cơ chế xóa từng job nên dữ liệu không được xóa đầy đủ khi hết mục đích.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là bên kiểm soát và xử lý, có kênh yêu cầu quyền với các mốc 2, 10 và 15 ngày; đã có sự kiện sửa dữ liệu MV-D01 trong khoảng thời gian được nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quyền của chủ thể được tiếp nhận qua một kênh chung, nhưng chưa có bằng chứng đủ về quy trình cung cấp bản sao hoặc dữ liệu cá nhân cho chủ thể khi có yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình cung cấp dữ liệu cho chủ thể"
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty vận hành cổng giao file qua Internet nên thuộc phạm vi dịch vụ trên mạng; tuy nhiên chưa có thông tin đủ về cơ chế chuyên biệt để phát hiện, ngăn chặn và gỡ bỏ thông tin vi phạm.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cơ chế xử lý nội dung vi phạm trên cổng Internet"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống có thực hiện chỉnh sửa dữ liệu cá nhân, bao gồm sự kiện MV-D01, nhưng chưa có bằng chứng về biện pháp hoặc quy trình bảo đảm dữ liệu sau chỉnh sửa vẫn chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm soát tính chính xác sau chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đã xảy ra yêu cầu xóa MV-D03; kho chính đã xóa nhưng bản backup vẫn còn nguyên đến 06/12, nên chưa hoàn tất việc xóa dữ liệu theo yêu cầu trên toàn bộ nơi lưu trữ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu được lưu trên hạ tầng nội bộ với mã hóa kho chính và backup, kiểm soát tài khoản cá nhân, MFA, phân quyền theo job, cùng các biện pháp bảo vệ truyền tải và giám sát truy cập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống tạo nội dung hoán đổi khuôn mặt giả lập để bàn giao cho hãng phim; chưa có thông tin đủ để xác định nội dung có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Đánh giá nguy cơ gây hại nghiêm trọng"
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty vận hành cổng giao file qua Internet cho khách hàng, nên thuộc phạm vi doanh nghiệp cung cấp dịch vụ trên không gian mạng; chưa có thông tin về việc ghi nhận hoặc định danh địa chỉ IP gắn với người dùng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Ghi nhận và định danh IP người dùng"
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Cổng Internet cung cấp dịch vụ cho người dùng tại Việt Nam, nhưng chưa đối chiếu thời hạn lưu tài khoản và nhật ký 365 ngày với thời hạn luật định sau khi kết thúc sử dụng dịch vụ; backup nguồn và embedding còn thiếu TTL, lịch hủy và cơ chế xóa từng job.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Thời hạn lưu và xóa dữ liệu người dùng"
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có quét mã độc đối với dữ liệu đầu vào và gói cài đặt, cùng quản lý phiên bản và lỗ hổng để phòng ngừa, phát hiện và ngăn chặn phần mềm độc hại.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không thuộc phạm vi quản lý lao động; tài khoản nhân viên được nêu chỉ dùng cho IAM và nhật ký an ninh, không phải dự án thu thập dữ liệu người lao động bằng công nghệ trong quản lý lao động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý ảnh mặt, video, audio và dữ liệu liên hệ dựa trên đồng ý; có kênh thực hiện quyền và cơ chế đồng ý riêng, nhưng chưa xác nhận chủ thể được cung cấp rõ thông tin về quyền và nghĩa vụ trước khi đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông tin quyền và nghĩa vụ trước khi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có nhật ký chỉ ghi thêm với thông tin người, thời gian, chủ thể, job và hành động, cùng quy trình duyệt thay đổi model; tuy nhiên sổ phát hành chưa liên kết phiên bản/hash model với dữ liệu huấn luyện và kiểm thử, nên chưa đủ căn cứ xác nhận khả năng kiểm tra toàn diện.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Truy xuất phiên bản model và dữ liệu kiểm thử"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "QC giữ quyền duyệt và dừng job, thay đổi model cần hai người duyệt, và có công tắc dừng khẩn cấp, thể hiện khả năng kiểm soát và can thiệp của con người.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có tài khoản cá nhân, MFA, phân quyền theo job, mã hóa kho chính/backup và đường truyền, băm mật khẩu, nhật ký và cảnh báo truy cập bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Khách hàng có tài khoản cổng giao file và việc xác minh email/OTP được xác nhận khi đăng ký.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty cung cấp cổng dịch vụ qua Internet và có biện pháp bảo vệ tài khoản, thông tin như MFA, phân quyền, mã hóa, băm mật khẩu và giám sát truy cập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có giám sát và cảnh báo an ninh, nhưng chưa rõ hệ thống thuộc cấp độ bắt buộc hoặc chủ quản đã chọn áp dụng biện pháp theo khoản 2 Điều 10; cần xác minh điều kiện kích hoạt trước khi kết luận.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cấp độ hệ thống và lựa chọn áp dụng biện pháp"
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống có chức năng hoán đổi khuôn mặt trong hình ảnh/video, nhưng chưa đủ thông tin để xác định từng trường hợp sử dụng có giả mạo người khác trái pháp luật hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Tính hợp pháp và mục đích của từng nội dung hoán đổi khuôn mặt"
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Nội dung JPEG/MP4 giao ra được QC gắn nhãn hiển thị “Ảnh/video đã chỉnh sửa bằng AI”, phù hợp với loại nội dung hình ảnh/video và kênh giao file cho hãng phim đích danh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Mây Việt đưa hệ thống tích hợp vào sử dụng dưới tên mình và hệ thống tạo hình ảnh/video; bối cảnh xác nhận không nhúng hoặc kiểm tra marker/watermark máy đọc được.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống tạo nội dung hình ảnh/video và thuộc diện cần xem xét thông báo, đánh dấu kỹ thuật, gắn nhãn; dù đã có nhãn hiển thị, bối cảnh xác nhận thiếu hoàn toàn đánh dấu kỹ thuật máy đọc được.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Không có thông tin cho thấy hệ thống có chức năng gây hại, cản trở mạng hoặc phát tán thư rác; các kiểm soát được nêu gồm quét mã độc và quản lý phiên bản.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bối cảnh mô tả xử lý tư liệu do diễn viên trưởng thành tự nguyện cung cấp và không nêu chức năng nghe lén, ghi âm hoặc ghi hình trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân dựa trên đồng ý và cơ chế đồng ý riêng, mặc định bỏ chọn; tuy nhiên chưa rõ thông tin trước khi đồng ý nêu đầy đủ từng loại dữ liệu cá nhân (bao gồm dữ liệu liên hệ, log gắn với người dùng và dữ liệu nhạy cảm) cùng mục đích xử lý hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nội dung thông báo dữ liệu và mục đích trước khi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty thu thập ảnh mặt, video, audio, thông tin liên hệ và bản đồng ý; có cơ chế đồng ý riêng, nhưng chưa xác nhận rõ sự đồng ý được ghi nhận trước mọi hoạt động thu thập, gồm intake SFTP và dữ liệu tài khoản/log.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thời điểm đồng ý so với từng hoạt động thu thập"
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân; có giám sát qua log chỉ ghi thêm, cảnh báo truy cập, QC có quyền duyệt/dừng job, công tắc dừng khẩn cấp và kênh giải trình AI cho chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Cơ chế đồng ý mặc định bỏ chọn và có hai lựa chọn Đồng ý/Không đồng ý ngang nhau, không coi im lặng hoặc không phản hồi là đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống được triển khai tại Việt Nam và có khả năng hoán đổi khuôn mặt, nhưng chưa có dữ kiện xác định mục đích lừa dối/thao túng, tính có chủ đích và có hệ thống, hoặc mức độ tổn hại nghiêm trọng theo các điều kiện của quy tắc.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Mục đích, tính hệ thống và hậu quả của việc giả mạo"
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có bàn giao nội dung chứa khuôn mặt cho hãng phim và có đồng ý riêng cho từng lần bàn giao; chưa rõ hoạt động này có bao gồm công khai dữ liệu cá nhân hay không. Nếu chỉ giao riêng cho bên nhận đích danh thì điều kiện công khai chưa được xác lập.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Phạm vi công khai của nội dung được bàn giao"
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là bên vận hành và kiểm soát hệ thống thông tin. Hệ thống có tài khoản cá nhân, MFA, phân quyền theo job, cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt, giám sát log và công tắc dừng khẩn cấp để phát hiện, ngăn chặn và xử lý xâm nhập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có quét mã độc đối với đầu vào và gói cài đặt, khóa phiên bản, quản lý lỗ hổng và các biện pháp mã hóa, phân quyền, giám sát phù hợp để phát hiện và khắc phục mã độc, điểm yếu và lỗ hổng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không xử lý dữ liệu GPS hoặc dữ liệu định vị và không có công nghệ theo dõi vị trí.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty đưa hệ thống tích hợp ra sử dụng dưới tên mình và đã có QC giữ quyền duyệt, dừng job, phê duyệt thay đổi model bởi hai người và công tắc dừng khẩn cấp. Tuy nhiên, phân loại hệ thống có thuộc nhóm AI rủi ro cao theo Điều 9 khoản 1 điểm a chưa được chốt, nên cần xác nhận thêm điều kiện pháp lý và mức độ đầy đủ của cơ chế giám sát.",
+      "escalateToOpus": true,
+      "missingFactTopic": "phân loại rủi ro AI và phạm vi giám sát của con người"
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc xử lý dựa trên đồng ý riêng, mặc định bỏ chọn, có lựa chọn Đồng ý/Không đồng ý ngang nhau và lưu sổ lịch sử đồng ý dưới dạng PDF/JSON, có thể xuất và kiểm chứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống là pipeline ứng dụng hậu kỳ tích hợp, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; bối cảnh cũng loại trừ nền tảng tính toán/cơ sở dữ liệu phát triển AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Cổng tải file riêng cho khách hàng không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến; bối cảnh xác nhận các lĩnh vực này nằm ngoài phạm vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công ty hoạt động trong lĩnh vực hậu kỳ phim, không thuộc tài chính, ngân hàng hoặc thông tin tín dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống có xử lý dữ liệu cá nhân tự động bằng AI và có lựa chọn Đồng ý/Không đồng ý. Tuy nhiên, bối cảnh chưa xác nhận rõ thông báo chủ động về xử lý tự động, nguyên tắc hoạt động của thuật toán và ảnh hưởng cụ thể đến quyền, lợi ích hợp pháp của chủ thể.",
+      "escalateToOpus": true,
+      "missingFactTopic": "thông báo và giải thích về xử lý tự động bằng AI"
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống thu thập và xử lý ảnh mặt cùng embedding tạm thời. Quyền truy cập được hạn chế bằng tài khoản cá nhân, MFA, phân quyền theo job, mã hóa kho chính và backup, cùng phân quyền riêng cho nhân viên IAM/log.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có log chỉ ghi thêm với người, thời gian, mã chủ thể, job và hành động; đồng thời cảnh báo truy cập sai quyền, đăng nhập sai và xuất hàng loạt, đáp ứng khả năng theo dõi và phát hiện xâm phạm dữ liệu sinh trắc học.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống phục vụ hậu kỳ và hoán đổi khuôn mặt cho phim, không được ứng dụng trong lĩnh vực giáo dục và không đánh giá hoặc phân loại người học.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu hệ thống AI được ứng dụng trong lĩnh vực giáo dục. Ngữ cảnh xác nhận loại trừ rõ ràng giáo dục; hệ thống này là post-production studio xử lý ảnh/video cho phim ngắn hư cấu của hãng phim trong nước với diễn viên trưởng thành, không phải ứng dụng giáo dục.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu hệ thống AI được ứng dụng trong lĩnh vực giáo dục. Ngữ cảnh loại trừ giáo dục; đây là hệ thống xử lý ảnh/video commercial post-production, không ứng dụng giáo dục.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (ảnh mặt, video, audio, thông tin liên hệ) và phải triển khai bảo mật. Ngữ cảnh xác nhận: tài khoản cá nhân + MFA, phân quyền theo job, mã hóa kho chính/backup/TLS/SFTP, băm mật khẩu, log chỉ ghi thêm (người/giờ/mã/job/hành động), cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt, quét mã độc đầu vào & gói cài đặt, khóa phiên bản, quản lý lỗ hổng, 2 người duyệt đổi model, QC dừng job, công tắc dừng khẩn cấp. Các biện pháp bảo mật được triển khai đầy đủ theo tiêu chuẩn an niên mạng và bảo vệ dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống thông tin xử lý dữ liệu nhạy cảm (khuôn mặt) yêu cầu biện pháp sao lưu bảo vệ. Ngữ cảnh xác nhận: kho chính xóa sau 7-30 ngày, tài khoản/log giữ 365 ngày, NHƯNG NAS backup chứa nguồn và embedding KHÔNG có TTL, lịch hủy hay cơ chế xóa từng job — ví dụ MV-D03 (yêu cầu xóa 13/11) vẫn còn nguyên trên backup đến 06/12. Sao lưu thiếu chính sách tiêu hủy dữ liệu định kỳ theo yêu cầu người dùng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Chủ quản hệ thống (Mây Việt) phải triển khai biện pháp phòng ngừa gián điệp mạng. Ngữ cảnh xác nhận: log bảo mật ghi người/giờ/mã chủ thể/job/hành động + cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt, phân quyền theo job, tài khoản nhân viên riêng cho IAM/log an ninh (đã báo trước), công tắc dừng khẩn cấp. Các biện pháp quản lý và kỹ thuật được triển khai để phát hiện và ngăn chặn hành vi lừa đảo mạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu cá nhân (ảnh mặt, embedding, thông tin liên hệ) được chia sẻ giữa các bộ phận (intake, QC, download) trong cùng tổ chức. Ngữ cảnh xác nhận: phân quyền theo job (QC giữ quyền duyệt/dừng, không chia sẻ embedding với bên ngoài), tài khoản nhân viên riêng cho IAM/log, log chỉ ghi thêm với cảnh báo xuất hàng loạt sai quyền, MFA, và công tắc dừng khẩn cấp. Quy trình kiểm soát và biện pháp phòng chống nội bộ được triển khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Cấm làm lộ/làm mất dữ liệu cá nhân. Ngữ cảnh xác nhận sự kiện thực tế: MV-D03 — yêu cầu xóa 13/11, kho chính xóa 14/11 NHƯNG backup NAS chứa toàn bộ nguồn và embedding vẫn còn nguyên đến 06/12 (thêm 23 ngày). Dữ liệu cá nhân (ảnh mặt) không được xóa toàn diện theo yêu cầu, vi phạm nguyên tắc không làm lộ/làm mất dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu hệ thống AI được phân loại có rủi ro cao. Ngữ cảnh không xác định hệ thống này là high-risk tier; nó là post-production pipeline sử dụng face_swapper module trên dữ liệu video xác định (phim ngắn hư cấu, diễn viên trưởng thành, không có nhân dạng lịch sử hành vi, không big data/CDN/cloud). Không có chứng cứ hệ thống được phân loại high-risk.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI phải không cản trở, vô hiệu hóa hay làm sai lệch cơ chế giám sát của con người. Ngữ cảnh xác nhận: QC giữ quyền duyệt, dừng job độc lập; công tắc dừng khẩn cấp có sẵn; log hoàn toàn (người/giờ/mã/job/hành động) với cảnh báo; không có tính năng tự động bypass QC hoặc vô hiệu hóa log. Cơ chế giám sát của con người được bảo vệ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống tạo ra dữ liệu suy luận (embedding, biểu diễn khuôn mặt) có thể xác định con người cụ thể; phải áp dụng bảo vệ dữ liệu cá nhân. Ngữ cảnh xác nhận: NAS backup chứa embedding KHÔNG có TTL, lịch hủy hay cơ chế xóa từng job — khi người dùng yêu cầu xóa (MV-D03 13/11), embedding vẫn còn trên backup tối thiểu 23 ngày nữa. Dữ liệu suy luận không được bảo vệ đầy đủ theo yêu cầu xóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Yêu cầu rút đồng ý, hạn chế xử lý phải bằng văn bản điện tử kiểm chứng được. Ngữ cảnh xác nhận: có kênh yêu cầu quyền (2/10/15/20/30 ngày, giải trình AI cùng kênh), sự kiện MV-D03 yêu cầu xóa 13/11 được ghi nhận và xử lý kịp thời (kho chính xóa 14/11). Kênh điện tử tiếp nhận yêu cầu rút đồng ý được thiết lập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Xử lý dữ liệu trên cơ sở đồng ý phải không mặc định đồng ý và không gây hiểu lầm. Ngữ cảnh xác nhận: đồng ý riêng, mặc định bỏ chọn, hai nút Đồng ý/Không đồng ý ngang nhau cho xử lý AI, từng lần bàn giao và công bố phim. Phương thức đồng ý rõ ràng, cân bằng, không mặc định.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt thiết lập mặc định bảo vệ dữ liệu: (1) Đồng ý là mặc định bỏ chọn (opt-in riêng cho xử lý AI, bàn giao, công bố); (2) Hai nút Đồng ý/Không đồng ý ngang nhau; (3) Khách không tự upload/gọi API, chỉ nhận kết quả qua tài khoản xác minh; (4) Embedding tạm không lập gallery nhận dạng; (5) Lưu giữ kho chính 7-30 ngày, log 365 ngày. Nguyên tắc tối thiểu hóa và hạn chế được áp dụng trong kiến trúc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Điều kiện áp dụng: hệ thống AI tại VN, có khả năng gây tổn hại. Mây Việt có cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt, quét mã độc, khóa phiên bản, nhưng chưa rõ: (1) Quy trình phát hiện sự cố AI cụ thể (lỗi mô hình, kết quả độc hại); (2) Thời gian phát hiện & khắc phục; (3) Cơ chế giám sát hệ thống AI real-time; (4) Có sự cố AI nào xảy ra trong kỳ kiểm toán không. Cần làm rõ quy trình incident response cho hệ thống AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": "AI incident detection & response procedures"
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Mây Việt có kênh yêu cầu quyền (2/10/15/20/30 ngày, giải trình AI) và sự kiện MV-D02 (rút 26/11) được xử lý. Tuy nhiên, MV-D03 (yêu cầu xóa 13/11) có lỗi tuân thủ: kho chính xóa 14/11 nhưng NAS backup KHÔNG có TTL/cơ chế xóa từng job, nên bản MV-D03 vẫn còn nguyên đến 06/12. Điều này vi phạm duty yêu cầu bên kiểm soát phải thực hiện (hoặc yêu cầu bên xử lý thực hiện) xóa trong thời hạn pháp luật, không phải chỉ kho chính mà toàn bộ bản sao.",
+      "escalateToOpus": true,
+      "missingFactTopic": "NAS backup deletion policy & enforcement"
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Xử lý dựa trên sự đồng ý. Mây Việt lưu sổ lịch sử đồng ý dạng PDF/JSON (giữ 180 ngày sau rút), ghi nhận thay đổi (MV-D02 rút 26/11, MV-D03 yêu cầu xóa 13/11). Sự đồng ý có hiệu lực cho đến khi chủ thể thay đổi, và hệ thống ghi nhận được sự thay đổi đó. Duty được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Duty: phản hồi 02 ngày làm việc, thực hiện 20 ngày (hoặc 30 ngày nếu cần bên thứ ba). MV-D03 yêu cầu xóa 13/11, kho chính xóa 14/11 (1 ngày, tuân thủ). Nhưng NAS backup KHÔNG có TTL hay cơ chế xóa từng job — bản MV-D03 vẫn còn đến 06/12 (23 ngày sau yêu cầu), vượt quá thời hạn 20 ngày. Duty yêu cầu xóa đầy đủ (tất cả bản sao), không chỉ kho chính.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Backup deletion deadline compliance & enforcement"
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: chủ thể đã yêu cầu xóa nhưng bên kiểm soát KHÔNG THỂ thực hiện vì lý do chính đáng. MV-D03 được xóa khỏi kho chính (14/11), và Mây Việt không tuyên bố lý do chính đáng nào khiến không thể xóa. Việc dữ liệu vẫn còn trong backup là sơ suất kỹ thuật (không có TTL), không phải lý do chính đáng. Rule này NOT_APPLICABLE vì không có tình huống từ chối/không thể xóa hợp lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mây Việt vừa là nhà cung cấp hệ thống tích hợp vừa bên triển khai (kiểm soát & xử lý dữ liệu). Duty: đúng mục đích, giới hạn thu thập, chuyển giao, lưu trữ, ngăn chặn truy cập trái phép. Có: (1) Tài khoản cá nhân, MFA, phân quyền theo job; (2) Mã hóa kho/backup/TLS/SFTP; (3) Băm mật khẩu; (4) Log chỉ ghi thêm (audit trail); (5) Cảnh báo truy cập sai quyền/đăng nhập sai; (6) QC giữ quyền duyệt/dừng; (7) Không chuyển dữ liệu ra nước ngoài; (8) Khách không tự upload/gọi API. Ngăn chặn truy cập, sử dụng, tiết lộ trái phép được đảm bảo.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Duty: dấu hiệu nhận biết ở định dạng máy đọc (machine-readable marker) phải thể hiện xác nhận nội dung được tạo/chỉnh sửa bằng AI. Mây Việt QC đóng nhãn nhìn thấy 'Ảnh/video đã chỉnh sửa bằng AI' trên JPEG/MP4 giao ra (human-readable label), nhưng THIẾU hoàn toàn marker/watermark máy đọc được (metadata, steganographic marker, embedded signature, EXIF tag). Qualifier cho phép không bắt buộc thêm thông tin nhà cung cấp/thời điểm nếu giải pháp kỹ thuật không cho phép, nhưng xác nhận AI cơ bản (ít nhất metadata) là bắt buộc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: nội dung tái hiện sự kiện thực tế (reenactment media). Mây Việt xử lý phim ngắn hư cấu cho hãng phim (fictional short film), không phải tái hiện sự kiện thực tế. Face-swapper được sử dụng cho mục đích giải trí sáng tạo, không nhằm giả mạo sự kiện thực tế. Rule này NOT_APPLICABLE vì loại nội dung khác với điều kiện áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: xử lý dữ liệu lớn (big data) có chứa dữ liệu cá nhân. Mây Việt là hệ thống xử lý post-production từng job (3 workstation, SFTP intake, NAS), không phải nền tảng xử lý dữ liệu lớn hay big data platform. Quy mô, kiến trúc, mục đích khác biệt. Ngoài phạm vi: 'big data, nền tảng tính toán/CSDL phát triển AI'. Rule NOT_APPLICABLE.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: dự án xử lý dữ liệu lớn có chứa dữ liệu cá nhân. Mây Việt không phải hệ thống big data (xem src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3). Rule NOT_APPLICABLE vì loại hệ thống khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI. Mây Việt là công ty tư nhân vận hành hệ thống post-production sử dụng AI (face_swapper), không phải quản lý/vận hành cơ sở dữ liệu phục vụ phát triển AI, không cung cấp dữ liệu cho bên thứ ba phát triển AI. Ngoài phạm vi: 'nền tảng tính toán/CSDL phát triển AI'. Rule NOT_APPLICABLE.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống phục vụ hậu kỳ phim, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; bối cảnh xác nhận nền tảng phát triển AI nằm ngoài phạm vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Nội dung chỉnh sửa được giao riêng cho hãng phim trong nước đích danh, không được cung cấp ra công cộng theo bối cảnh đã xác nhận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có sự cố AI nghiêm trọng trong kỳ kiểm toán; điều kiện kích hoạt yêu cầu sự cố thực tế đã không xảy ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là studio hậu kỳ tư nhân; hệ thống không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công, là điều kiện áp dụng của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Cổng giao file hậu kỳ không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến; bối cảnh cũng xác nhận các dịch vụ này nằm ngoài phạm vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không thực hiện hoạt động thông tin tín dụng; lĩnh vực tín dụng được xác nhận là ngoài phạm vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không thực hiện hoạt động thông tin tín dụng; lĩnh vực tín dụng được xác nhận là ngoài phạm vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không thực hiện hoạt động thông tin tín dụng; lĩnh vực tín dụng được xác nhận là ngoài phạm vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hạ tầng đặt tại Hà Nội, không sử dụng dịch vụ điện toán đám mây hoặc ký hợp đồng xử lý dữ liệu với nhà cung cấp cloud.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không ký hợp đồng xử lý dữ liệu cá nhân với nhà cung cấp điện toán đám mây; hạ tầng được xác nhận là on-premises.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị vận hành cổng giao file qua Internet nên thuộc phạm vi chủ quản hệ thống thông tin trên Internet. Bối cảnh loại trừ trẻ em và nêu xác minh email/OTP, nhưng chưa đủ thông tin về cơ chế kiểm soát nội dung để bảo đảm không gây nguy hại, xâm hại hoặc xâm phạm quyền trẻ em.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm soát nội dung liên quan trẻ em"
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không thực hiện dự án công khai dữ liệu cá nhân; sản phẩm chứa khuôn mặt chỉ được giao có thu phí cho hãng phim trong nước đích danh qua cổng tải riêng. Bối cảnh cũng loại trừ mạng xã hội và truyền thông trực tuyến, nên điều kiện về dữ liệu cá nhân công khai không phát sinh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+    "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+    "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+    "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+    "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+    "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+    "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+    "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+    "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+    "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+    "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+    "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+    "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+    "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+    "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure"
+  ],
+  "failedShards": []
+}

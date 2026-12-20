@@ -1,0 +1,173 @@
+{
+  "repoId": "T32",
+  "durationSec": 34.6,
+  "unresolvedInputCount": 8,
+  "beforePhase2": {
+    "exact3": 175,
+    "total": 192,
+    "acc3": 91.1,
+    "gtNcTotal": 10,
+    "gtNcCaught": 7,
+    "e2eRecNc": 70.0,
+    "decided": 41,
+    "ieCount": 7,
+    "ieRate": 14.6,
+    "pNc": 87.5,
+    "rNc": 87.5,
+    "f1Nc": 87.5,
+    "f1C": 97.0,
+    "compMacroF1": 92.2
+  },
+  "afterPhase3": {
+    "exact3": 177,
+    "total": 192,
+    "acc3": 92.2,
+    "gtNcTotal": 10,
+    "gtNcCaught": 7,
+    "e2eRecNc": 70.0,
+    "decided": 43,
+    "ieCount": 4,
+    "ieRate": 8.5,
+    "pNc": 87.5,
+    "rNc": 87.5,
+    "f1Nc": 87.5,
+    "f1C": 97.1,
+    "compMacroF1": 92.3
+  },
+  "citationAudit": {
+    "totalCodeCitations": 0,
+    "verifiedCodeCitations": 0,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 14,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh gửi yêu cầu và thời hạn rõ ràng, nhưng chưa có yêu cầu rút đồng ý, hạn chế hoặc phản đối thực tế để xác nhận phản hồi trong 02 ngày làm việc và thực hiện theo thời hạn áp dụng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "Có kênh gửi yêu cầu quyền ... với thời hạn rõ ràng"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "Không có yêu cầu xóa/rút/từ chối sửa nào trong 01-06/12"
+        }
+      ]
+    },
+    "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống được vận hành trên kiosk qua mạng LAN kín, không có cổng hoặc tài khoản công khai; các biện pháp này hạn chế việc thu thập trái phép từ hệ thống.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "kiosk trình duyệt qua mạng LAN kín"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "không cung cấp cổng/tài khoản công khai"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thông báo dữ liệu nhạy cảm và xin đồng ý riêng, nhưng thông tin nhận diện bên kiểm soát dữ liệu cá nhân trước khi đồng ý không được nêu rõ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "Có thông báo dữ liệu nhạy cảm & quyền trước khi mở camera/gửi bài"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "xin đồng ý riêng cho chấm bài và đối chiếu ảnh"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có sự kiện yêu cầu sửa dữ liệu đã được xử lý, nhưng không có thông tin xác nhận dữ liệu sau chỉnh sửa được kiểm tra và bảo đảm chính xác.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "sự kiện thực tế REQ32-01 (yêu cầu xem/sửa ngày 01/12, xử lý xong 03/12)"
+        }
+      ]
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có bản sao lưu được mã hóa, tách máy và giới hạn quyền truy cập, đáp ứng biện pháp sao lưu bảo vệ hệ thống; việc chưa đặt thời hạn hết hạn không tự chứng minh vi phạm nghĩa vụ sao lưu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "bản sao lưu (mã hóa, tách máy, chỉ admin truy cập)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Toàn bộ máy chủ, kiosk và kho sao lưu do công ty sở hữu và đặt tại Việt Nam"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có các biện pháp bảo mật và không ghi nhận sự cố, nhưng dữ kiện chưa xác định đầy đủ biện pháp quản lý, kỹ thuật chuyên biệt để phòng ngừa, phát hiện và ngăn chặn gián điệp mạng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "HTTPS trong LAN, mã hóa ổ đĩa DB/tệp/backup, băm mật khẩu"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F8",
+          "quote": "Không có sự cố mất/xâm nhập dữ liệu trong 01-06/12"
+        }
+      ]
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có phân quyền chặt và giới hạn xuất hàng loạt, nhưng chưa có dữ kiện xác nhận quy trình kiểm soát chia sẻ, sử dụng giữa các bộ phận và biện pháp chống nhân sự nội bộ chia sẻ trái phép cho bên thứ ba.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "tài khoản cá nhân phân quyền chặt"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chỉ trưởng tuyển dụng được xuất hàng loạt kèm mục đích"
+        }
+      ]
+    },
+    "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dữ kiện xác nhận hệ thống không dùng AI; việc tính điểm chỉ theo đáp án và quy tắc cố định, không có xử lý tự động thuộc phạm vi điều kiện của quy tắc này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "KHÔNG DÙNG AI: chỉ tính điểm theo đáp án và quy tắc cố định"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "repoId": "T32",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 193.1,
+  "p2DurationSec": 309.5,
+  "totalDurationSec": 502.6,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 133,
+  "haikuMissedApp": [
+    "check-illegal-content-handling",
+    "check-automated-processing-optout",
+    "check-child-content-control"
+  ],
+  "haikuNaPrec": 97.7,
+  "p1ConfirmedNa": 120,
+  "p1MissedApp": [
+    "check-illegal-content-handling",
+    "check-child-content-control"
+  ],
+  "p1NaPrec": 98.3,
+  "escalatedToOpus": 3,
+  "escalatedPct": 1.5,
+  "confusion": {
+    "tp": 48,
+    "tn": 136,
+    "fp": 2,
+    "fn": 6,
+    "directUnkApp": 2,
+    "directUnkNa": 0
+  },
+  "accuracy": 95.8,
+  "recallApp": 88.9,
+  "precisionApp": 96.0,
+  "f1App": 92.3,
+  "f1Na": 97.1,
+  "macroF1": 94.7,
+  "fnSlugs": [
+    "check-ip-compliance",
+    "check-security-monitoring",
+    "check-lawful-personal-data",
+    "check-illegal-content-handling",
+    "check-child-harm-content",
+    "check-child-content-control"
+  ],
+  "fpSlugs": [
+    "check-no-eavesdropping",
+    "check-dsr-withdraw-restrict-object"
+  ],
+  "fnRationales": {
+    "check-ip-compliance": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chỉ là công cụ PHP nội bộ phục vụ tuyển dụng của công ty, không có dữ kiện cho thấy công ty tham gia hoạt động công nghiệp công nghệ số hoặc cung cấp phần mềm/dịch vụ công nghệ số ra thị trường."
+    },
+    "check-security-monitoring": {
+      "src": "P2_NA",
+      "rationale": "Context không xác nhận hệ thống thuộc cấp độ bắt buộc giám sát an ninh mạng hoặc chủ quản đã lựa chọn áp dụng biện pháp theo khoản 2 Điều 10."
+    },
+    "check-lawful-personal-data": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận có thông báo, đồng ý riêng, lưu sổ đồng ý và không có trao đổi, mua bán hoặc chuyển nhượng dữ liệu trái pháp luật."
+    },
+    "check-illegal-content-handling": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chỉ chạy trên kiosk thuộc LAN kín của công ty, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng."
+    },
+    "check-child-harm-content": {
+      "src": "P2_NA",
+      "rationale": "Đây là hệ thống tuyển dụng nội bộ chạy trên kiosk trong LAN kín, không cung cấp dịch vụ trên Internet hoặc nền tảng cho trẻ em; toàn bộ ứng viên đều từ 18 tuổi và không có chức năng chia sẻ công khai."
+    },
+    "check-child-content-control": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng cho chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông/Internet/giá trị gia tăng công cộng. pub-psychotest là hệ thống nội bộ trên LAN kín, không cung cấp dịch vụ công cộng, không có người dùng là trẻ em (ứng "
+    }
+  },
+  "fpRationales": {
+    "check-no-eavesdropping": {
+      "src": "P2_APP",
+      "rationale": "Camera chỉ được dùng để đối chiếu khuôn mặt với sự đồng ý riêng; context không cho thấy chức năng nghe lén hoặc ghi âm, ghi hình trái phép cuộc đàm thoại."
+    },
+    "check-dsr-withdraw-restrict-object": {
+      "src": "P2_APP",
+      "rationale": "Công ty là bên kiểm soát dữ liệu cá nhân, nhưng trong kỳ không có yêu cầu rút đồng ý, hạn chế hoặc phản đối để đánh giá việc phản hồi trong 02 ngày làm việc và thực hiện theo các thời hạn nêu trong quy tắc."
+    }
+  }
+}

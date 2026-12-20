@@ -1,0 +1,169 @@
+{
+  "profile": {
+    "repositoryId": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+    "commitSha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+    "sourcePathPrefix": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot",
+    "scannerVersion": "LCSP_PRE_SCAN_V1",
+    "languages": [
+      {
+        "language": "Python",
+        "fileCount": 1,
+        "samplePaths": [
+          "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py"
+        ]
+      }
+    ],
+    "manifests": [],
+    "frameworks": [
+      {
+        "name": "LangChain OpenAI Import",
+        "category": "AI_ORCHESTRATION",
+        "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+        "line": 2,
+        "evidenceExcerpt": "from langchain_openai import ChatOpenAI"
+      },
+      {
+        "name": "LangChain Anthropic Import",
+        "category": "AI_ORCHESTRATION",
+        "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+        "line": 3,
+        "evidenceExcerpt": "from langchain_anthropic import ChatAnthropic"
+      },
+      {
+        "name": "LangChain Google GenAI Import",
+        "category": "AI_ORCHESTRATION",
+        "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+        "line": 4,
+        "evidenceExcerpt": "from langchain_google_genai import ChatGoogleGenerativeAI"
+      },
+      {
+        "name": "xAI Grok REST API",
+        "category": "AI_REST_ENDPOINT",
+        "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+        "line": 36,
+        "evidenceExcerpt": "llm = ChatOpenAI(model=\"grok-4-1-fast-reasoning\", api_key=api_key, base_url=\"https://api.x.ai/v1\", temperature=0.4)"
+      },
+      {
+        "name": "Ollama Local LLM Endpoint",
+        "category": "AI_REST_ENDPOINT",
+        "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+        "line": 44,
+        "evidenceExcerpt": "llm = ChatOpenAI(base_url=\"http://localhost:11434/v1\", api_key=\"ollama\", model=\"llama3.2\", temperature=0.4)"
+      }
+    ],
+    "buildSystems": [],
+    "ciWorkflows": [],
+    "containerization": [],
+    "candidateFacts": [
+      {
+        "statement": "Source code references LangChain OpenAI Import (AI_ORCHESTRATION) at tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py:2.",
+        "kind": "FACT",
+        "authority": "EVIDENCE_CITED",
+        "evidence": {
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "startLine": 2,
+          "endLine": 2,
+          "excerptSha256": "sha256:97ccb00ff3a17221c3318f457180a6d39166d4aefd70abb0efbaf761d71decac"
+        }
+      },
+      {
+        "statement": "Source code references LangChain Anthropic Import (AI_ORCHESTRATION) at tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py:3.",
+        "kind": "FACT",
+        "authority": "EVIDENCE_CITED",
+        "evidence": {
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "startLine": 3,
+          "endLine": 3,
+          "excerptSha256": "sha256:6fac1b3219e59f859374d173f3e78811e9151596b2454f3c5fd64e4dc7572f56"
+        }
+      },
+      {
+        "statement": "Source code references LangChain Google GenAI Import (AI_ORCHESTRATION) at tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py:4.",
+        "kind": "FACT",
+        "authority": "EVIDENCE_CITED",
+        "evidence": {
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "startLine": 4,
+          "endLine": 4,
+          "excerptSha256": "sha256:ace8607a11a926e764d93974fdffcdbf41a523920599c2fd12207949dae5dc0c"
+        }
+      },
+      {
+        "statement": "Source code references xAI Grok REST API (AI_REST_ENDPOINT) at tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py:36.",
+        "kind": "FACT",
+        "authority": "EVIDENCE_CITED",
+        "evidence": {
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "startLine": 36,
+          "endLine": 36,
+          "excerptSha256": "sha256:72af2cc77a2e7162dbfd5acf0b97e43e3688940d265427dc063ccfc02f20c635"
+        }
+      },
+      {
+        "statement": "Source code references Ollama Local LLM Endpoint (AI_REST_ENDPOINT) at tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py:44.",
+        "kind": "FACT",
+        "authority": "EVIDENCE_CITED",
+        "evidence": {
+          "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+          "startLine": 44,
+          "endLine": 44,
+          "excerptSha256": "sha256:988c9b18ba379f97f6211552028642a0f7485d27d0f1752c873a802fd72bd041"
+        }
+      }
+    ],
+    "knownGaps": [],
+    "scannedFileCount": 2,
+    "contentDigest": "sha256:9844fe97854360d8ced94449a21975379650b32e118fe6e1bb6d34d04b8642c1",
+    "scannedAt": "2026-12-18T18:00:01.375082Z"
+  },
+  "aiInventory": {
+    "repositoryId": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+    "commitSha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+    "scannerVersion": "LCSP_PRE_SCAN_V1",
+    "scannedFileCount": 2,
+    "hitFileLimit": false,
+    "tier1CoreAiFiles": [
+      {
+        "path": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot/app.py",
+        "signalCount": 5,
+        "categories": [
+          "AI_ORCHESTRATION",
+          "AI_REST_ENDPOINT"
+        ],
+        "signals": [
+          {
+            "name": "LangChain OpenAI Import",
+            "category": "AI_ORCHESTRATION",
+            "line": 2
+          },
+          {
+            "name": "LangChain Anthropic Import",
+            "category": "AI_ORCHESTRATION",
+            "line": 3
+          },
+          {
+            "name": "LangChain Google GenAI Import",
+            "category": "AI_ORCHESTRATION",
+            "line": 4
+          },
+          {
+            "name": "xAI Grok REST API",
+            "category": "AI_REST_ENDPOINT",
+            "line": 36
+          },
+          {
+            "name": "Ollama Local LLM Endpoint",
+            "category": "AI_REST_ENDPOINT",
+            "line": 44
+          }
+        ]
+      }
+    ],
+    "tier2ConfigAndWeights": [],
+    "summary": {
+      "tier1Count": 1,
+      "tier2Count": 0,
+      "totalAiFiles": 1
+    }
+  }
+}

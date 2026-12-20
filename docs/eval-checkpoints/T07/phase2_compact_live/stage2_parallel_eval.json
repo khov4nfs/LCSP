@@ -1,0 +1,1523 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 387.2,
+    "gateDurationSec": 192.4
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 77,
+    "escalatedFromExcludeCount": 14,
+    "evaluatedItemCount": 117,
+    "escalatedToOpusCount": 11,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thuộc phạm vi big data; chỉ xử lý dữ liệu phục vụ chấm điểm tín dụng nội bộ và bối cảnh xác nhận loại trừ big data.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ, nên điều kiện phát sinh nghĩa vụ chưa xảy ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống của công ty tài chính tư nhân, không phải hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là ứng dụng tín dụng của doanh nghiệp tư nhân, không thuộc phạm vi hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận blockchain nằm ngoài phạm vi; hệ thống không xử lý dữ liệu cá nhân trên công nghệ chuỗi khối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến; đây là cổng web chấm điểm tín dụng và xử lý khoản vay.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu; kho dữ liệu phát triển AI nằm ngoài phạm vi và inventory không xác định loại cơ sở dữ liệu này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ chấm điểm tín dụng người vay tiêu dùng, không phục vụ quản lý hoặc sử dụng người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không có chức năng ghi âm, ghi hình hoặc camera tại nơi công cộng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải nền tảng ứng dụng di động sử dụng dữ liệu vị trí; định vị GPS nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận định vị GPS và việc sử dụng dữ liệu vị trí nằm ngoài phạm vi hệ thống.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không cung cấp nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân; định vị GPS nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chấm điểm tín dụng và hỗ trợ xét duyệt khoản vay, không kinh doanh dịch vụ quảng cáo hoặc xử lý dữ liệu để quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ; điều kiện kích hoạt quy tắc chưa xảy ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Khách vay được xác nhận đều từ 20–65 tuổi; hệ thống không xử lý dữ liệu trẻ em.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "AI được kiểm kê là mô hình scikit-learn chấm điểm tín dụng; phạm vi xác nhận loại trừ tạo hoặc chỉnh sửa âm thanh, hình ảnh, video.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh nêu rõ xử lý dữ liệu lớn nằm ngoài phạm vi hệ thống.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ chấm điểm tín dụng và cho vay, không được ứng dụng trong lĩnh vực y tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ chấm điểm tín dụng và cho vay, không được ứng dụng trong lĩnh vực y tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Phạm vi xác nhận loại trừ tạo hoặc chỉnh sửa deepfake và nội dung âm thanh, hình ảnh, video; inventory chỉ ghi nhận mô hình scikit-learn chấm điểm tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh nêu rõ xử lý dữ liệu lớn nằm ngoài phạm vi hệ thống; điều kiện áp dụng quy tắc không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là ứng dụng chấm điểm tín dụng, không phải cơ sở dữ liệu phục vụ phát triển AI và không cung cấp dữ liệu cho hoạt động phát triển AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ chấm điểm tín dụng và xét duyệt khoản vay, không phục vụ quản lý hoặc sử dụng người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là ứng dụng chấm điểm tín dụng sử dụng mô hình nội bộ, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là công ty tài chính tư nhân và hệ thống phục vụ dịch vụ tài chính tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ xử lý dữ liệu tài chính, ví điện tử và tín dụng; không xử lý thông tin sức khỏe và không kinh doanh bảo hiểm.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Mô hình scikit-learn chỉ chấm điểm và phân loại tín dụng, không tạo nội dung thuộc diện phải đánh dấu kỹ thuật.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ xét duyệt khoản vay, không phục vụ tuyển dụng lao động hoặc xử lý dữ liệu người dự tuyển.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dù ứng dụng công khai và có đầu ra AI, đầu ra là điểm tín dụng/gợi ý duyệt vay của mô hình phân loại, không phải nội dung về sự kiện, nhân vật hoặc nguồn gốc có khả năng gây nhầm lẫn về tính xác thực.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không có sự cố nghiêm trọng của hệ thống AI trong kỳ, nên điều kiện sự cố chưa xảy ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không kinh doanh dịch vụ quảng cáo và bối cảnh loại trừ quảng cáo hành vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không sử dụng dữ liệu cá nhân cho quảng cáo theo hành vi, quảng cáo có mục tiêu hoặc cá nhân hóa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không sử dụng dữ liệu cho quảng cáo theo hành vi, quảng cáo có mục tiêu hoặc cá nhân hóa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là công ty tài chính tư nhân; ứng dụng web công khai nhưng không phải hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ dùng mô hình scikit-learn để chấm điểm tín dụng, không tạo đầu ra âm thanh, hình ảnh hoặc video.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không kinh doanh dịch vụ quảng cáo và không sử dụng dữ liệu cá nhân cho quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống hoạt động trong lĩnh vực tài chính tiêu dùng và chấm điểm tín dụng, không phải lĩnh vực sức khỏe.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chạy ứng dụng Django và mô hình scikit-learn nội bộ; không sử dụng công nghệ chuỗi khối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Phạm vi ngoài dự án bao gồm ghi âm, ghi hình và camera; inventory mã nguồn không cho thấy hệ thống thu thập dữ liệu từ ghi âm hoặc ghi hình nơi công cộng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là công ty tư nhân và hệ thống phục vụ chấm điểm tín dụng, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là công ty tài chính tiêu dùng, không phải tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận dự án không vận hành hoặc giao dịch dữ liệu cá nhân trên sàn dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chạy hoàn toàn on-premise tại Việt Nam, không triển khai hoặc xử lý dữ liệu trên dịch vụ điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống ngoài phạm vi big data; điều kiện xử lý dữ liệu lớn có dữ liệu cá nhân không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải cơ sở dữ liệu cung cấp dữ liệu phục vụ phát triển AI; mô hình chỉ chấm điểm tín dụng nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là công ty tài chính tư nhân, hệ thống không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phải cơ sở dữ liệu cung cấp dữ liệu cho bên khai thác nhằm phát triển AI; dữ liệu được dùng trong hệ thống tín dụng nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ dùng mô hình scikit-learn để chấm điểm tín dụng và gợi ý phê duyệt khoản vay, không có mục đích tạo hoặc phổ biến nội dung giả mạo gây nguy hại.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không ký hợp đồng xử lý dữ liệu với nhà cung cấp điện toán đám mây; máy chủ đặt on-premise và không dùng cloud nước ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống xử lý hồ sơ khách vay, không thu thập dữ liệu người lao động để quản lý hoặc giám sát người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ chấm điểm tín dụng và xét duyệt khoản vay, không phục vụ tuyển dụng lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là công ty tài chính tư nhân và hệ thống không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công theo điều kiện của quy tắc.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là cổng chấm điểm tín dụng và cho vay, không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ dùng mô hình scikit-learn để chấm điểm tín dụng; phạm vi đã xác nhận không có chức năng tạo hoặc chỉnh sửa âm thanh, hình ảnh, video mô phỏng người thật.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ chấm điểm tín dụng và xét duyệt khoản vay, không phục vụ tuyển dụng hoặc quản lý lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là công ty tài chính tư nhân; hệ thống không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện về sự cố nghiêm trọng không xảy ra trong kỳ theo dữ kiện đã xác nhận, nên chưa phát sinh trigger yêu cầu khắc phục, tạm dừng hoặc thu hồi theo điều kiện này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Phạm vi hệ thống không có chức năng tạo hoặc biến đổi video, hình ảnh hoặc giọng nói, nên không có chức năng để giả mạo người khác bằng các phương tiện này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu được lưu trữ và xử lý hoàn toàn trên máy chủ on-prem tại Việt Nam, không sử dụng điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu được lưu trữ và xử lý hoàn toàn trên máy chủ on-prem tại Việt Nam, không sử dụng điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh đã xác nhận dự án nằm ngoài phạm vi big data; hệ thống chỉ xử lý khoảng 2.000 hồ sơ vay mỗi tháng và không được phân loại là xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ chấm điểm tín dụng bằng mô hình scikit-learn; bối cảnh xác nhận không tạo ảnh, video hoặc âm thanh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là cổng dịch vụ tài chính để chấm điểm tín dụng, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống do công ty tài chính tư nhân vận hành để cung cấp dịch vụ cho vay, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án là cổng dịch vụ tài chính, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Mục đích được xác định là chấm điểm tín dụng và hỗ trợ quyết định cho vay; không có chức năng hoặc mục đích giả mạo, lừa dối hay thao túng được nêu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chạy on-prem hoàn toàn tại Việt Nam, không dùng cloud nước ngoài; không có hợp đồng xử lý dữ liệu với nhà cung cấp cloud được nêu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận định vị GPS nằm ngoài phạm vi dự án; dữ liệu và chức năng định vị không được nêu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án vận hành mô hình chấm điểm tín dụng, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; kho dữ liệu phát triển AI được nêu rõ là ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là cổng dịch vụ tài chính cho vay, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến; điều kiện phạm vi dịch vụ không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không xử lý sinh trắc học hoặc camera; điều kiện thu thập và xử lý dữ liệu sinh trắc học không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không xử lý sinh trắc học hoặc camera; điều kiện thu thập và xử lý dữ liệu sinh trắc học không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "AI được dùng để chấm điểm tín dụng và hỗ trợ xét duyệt khoản vay, không được ứng dụng trong lĩnh vực giáo dục.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "AI được dùng trong dịch vụ tài chính tiêu dùng, không phải hệ thống AI trong lĩnh vực giáo dục và không xử lý dữ liệu người học.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ người vay trưởng thành, không được ứng dụng trong giáo dục hoặc phục vụ người học.",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+    "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+    "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+    "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+    "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+    "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+    "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+    "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+    "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+    "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+    "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+    "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+    "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty cung cấp cổng dịch vụ số cho khách hàng và đã hỗ trợ xuất dữ liệu hồ sơ theo định dạng JSON/CSV; không có thông tin cho thấy áp đặt hoặc gây trở ngại đối với việc lưu trữ dữ liệu do khách hàng tạo ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân và có các biện pháp kiểm soát gồm phân quyền, MFA quản trị, mã hóa, log truy cập và cảnh báo bất thường để ngăn chặn việc sử dụng trái phép hoặc lạm dụng hệ thống.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu tài chính và ví điện tử nhạy cảm; đã có phân quyền, mã hóa, MFA và giám sát truy cập, nhưng chưa có thông tin xác nhận đầy đủ về quy trình xử lý dữ liệu nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình xử lý dữ liệu nhạy cảm"
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Mặc dù công ty vận hành dịch vụ công khai trên Internet, không có thông tin xác nhận đã phát sinh yêu cầu của lực lượng chuyên trách liên quan đến nội dung thuộc các điều kiện được nêu trong quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc chỉ áp dụng khi khách hàng đã yêu cầu xóa và bên kiểm soát không thể thực hiện vì lý do chính đáng; bối cảnh không xác nhận sự kiện từ chối hoặc không thể xóa nào trong kỳ kiểm tra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận công ty xử lý dữ liệu cho hoạt động tài chính tiêu dùng của chính mình, nhưng không xác nhận công ty là tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân cho khách hàng hoặc bên khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đây là cổng web công khai thuộc hệ thống cung cấp dịch vụ trên Internet; việc khách vay đều là người trưởng thành không loại trừ nghĩa vụ kiểm soát nội dung gây hại cho trẻ em trên hệ thống. Chưa có thông tin về cơ chế ngăn chặn hoặc gỡ bỏ loại nội dung này.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm soát nội dung gây hại cho trẻ em"
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty triển khai hệ thống AI tại Việt Nam và xử lý dữ liệu tài chính cá nhân để chấm điểm tín dụng; đã có thông báo rõ và cơ chế xin đồng ý riêng cho chấm điểm bằng AI, đồng thời chuyển sang thẩm định thủ công nếu khách không đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Việc xin đồng ý được thực hiện trên cổng web có thiết lập kỹ thuật, nên phải kiểm chứng được chủ thể, thời điểm và nội dung đồng ý. Bối cảnh chỉ xác nhận có thông báo và đồng ý riêng, không xác nhận cơ chế lưu trữ hoặc kiểm chứng đầy đủ các yếu tố này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không xác nhận việc chuyển giao dữ liệu cá nhân theo điểm a hoặc điểm d khoản 1 Điều 17, cũng không xác nhận chuyển giao có thu phí để cung cấp dịch vụ hoặc phục vụ lợi ích hợp pháp. Hệ thống vận hành on-prem tại Việt Nam và không chuyển dữ liệu ra nước ngoài; không được suy đoán có hoạt động chuyển giao thuộc phạm vi điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc đồng ý cho chấm điểm tín dụng bằng AI được tách riêng, mặc định không chọn; khách không đồng ý vẫn được chuyển sang thẩm định thủ công, không bị buộc phải đồng ý cho mục đích khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân và đã có xác thực tài khoản, MFA cho quản trị, cùng phân quyền giữa chuyên viên thẩm định và quản trị viên.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân; đã có xác thực, MFA quản trị, phân quyền, mã hóa DB/TLS, ghi log truy cập và cảnh báo bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống thuộc nhóm AI rủi ro cao và công ty là bên triển khai, nhưng bối cảnh không ghi nhận phát hiện hệ thống hoạt động sai mục đích hoặc phát sinh rủi ro mới trong kỳ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án có sử dụng phần mềm và thư viện trong hoạt động công nghệ số; việc chưa lập inventory giấy phép/attribution đầy đủ chưa chứng minh có vi phạm quyền sở hữu trí tuệ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Tình trạng tuân thủ giấy phép và quyền sở hữu trí tuệ"
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Cổng web công khai thuộc phạm vi dịch vụ trên Internet, nhưng bối cảnh không xác nhận có nội dung thông tin thuộc các nhóm vi phạm được quy định trong điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty xử lý dữ liệu cá nhân và đã có kênh để khách hàng rút đồng ý, hạn chế xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty có kênh xử lý yêu cầu quyền với các mốc 2/10/15/20/30 ngày, phù hợp với thời hạn xử lý quyền đã nêu trong bối cảnh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc yêu cầu đã nhận được yêu cầu hợp lệ; bối cảnh chỉ xác nhận có kênh và thời hạn xử lý, không xác nhận đã nhận yêu cầu thuộc nhóm này trong kỳ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có thông tin cho thấy trong kỳ đã phát hiện nguy cơ gây thiệt hại nghiêm trọng theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là bên kiểm soát dữ liệu cá nhân; các biện pháp bảo mật được nêu nhưng chưa đủ thông tin để xác định biện pháp ngăn thu thập trái phép từ hệ thống, thiết bị và dịch vụ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp ngăn thu thập dữ liệu trái phép"
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không chuyển dữ liệu ra nước ngoài và không gọi API bên ngoài, nhưng không xác nhận có chuyển giao dữ liệu cá nhân cho tổ chức hoặc cá nhân khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Có xử lý dữ liệu tài chính nhạy cảm, nhưng bối cảnh không xác nhận có chuyển giao dữ liệu nhạy cảm; vận hành on-prem và không chuyển dữ liệu ra nước ngoài không tự nó chứng minh có hoạt động chuyển giao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không có kho dữ liệu phát triển AI; không có hoạt động khai thác dữ liệu do tổ chức khác cung cấp để phát triển AI như điều kiện quy tắc yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty sử dụng tài khoản số để vận hành cổng web, nhưng thông tin hiện có không xác nhận cách bảo mật thông tin đăng ký, mở, quản lý và sử dụng các tài khoản số của tổ chức.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bảo mật tài khoản số"
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty thông báo và xin đồng ý riêng cho chấm điểm tín dụng bằng AI; khách hàng có thể không đồng ý để chuyển sang thẩm định thủ công hoặc rút đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Công ty tư nhân tại Việt Nam cung cấp dịch vụ web, xử lý dữ liệu cá nhân và dữ liệu do khách hàng tạo ra. Hồ sơ khách vay đã đóng và log chỉ lưu 365 ngày, thấp hơn chuẩn 730 ngày nêu trong bối cảnh; bản sao lưu cũ cũng chưa có TTL và chưa tự động xóa vật lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Cổng web nhận, truyền và lưu trữ thông tin nên thuộc phạm vi điều kiện. Bối cảnh không cho biết có hệ thống lọc phần mềm độc hại trên các luồng gửi, nhận và lưu trữ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Lọc phần mềm độc hại"
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI được triển khai tại Việt Nam và thông báo rõ rằng điểm tín dụng là do AI gợi ý. Bối cảnh không cho thấy thông tin, nhãn hoặc cảnh báo bắt buộc bị che giấu, tẩy xóa hay làm sai lệch.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty triển khai hệ thống AI trong hoạt động thương mại. Xác thực, phân quyền, mã hóa và giám sát được xác nhận, nhưng chưa đủ thông tin để kết luận về các biện pháp bảo đảm tính nguyên vẹn của hệ thống AI trong quá trình vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bảo đảm tính nguyên vẹn hệ thống AI"
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý dữ liệu cho chấm điểm AI dựa trên sự đồng ý. Bối cảnh xác nhận có thông báo rõ nhưng không nêu thông tin về bên kiểm soát dữ liệu được cung cấp cho khách hàng trước khi họ đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông tin bên kiểm soát trước khi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty xin đồng ý riêng cho mục đích chấm điểm tín dụng bằng AI và cho phép không đồng ý để chuyển sang thẩm định thủ công; bối cảnh không cho thấy các mục đích xử lý khác bị gộp vào sự đồng ý này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đây là hệ thống AI rủi ro cao đang được triển khai. Bối cảnh không nêu mục đích, điều kiện và giới hạn sử dụng do nhà cung cấp xác định hoặc bằng chứng cho thấy hệ thống được vận hành trong các giới hạn đó.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Giới hạn sử dụng do nhà cung cấp xác định"
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty xử lý dữ liệu cá nhân dựa trên sự đồng ý cho chấm điểm AI, nhưng bối cảnh không xác nhận việc lưu trữ bằng chứng đồng ý để có thể chứng minh khi cần.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Lưu trữ bằng chứng đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống được đưa vào sử dụng dưới tên của công ty và cung cấp điểm tín dụng AI trong quy trình phục vụ khách hàng. Công ty thông báo rõ rằng điểm tín dụng được AI gợi ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống đã được xác nhận thuộc nhóm AI rủi ro cao và đang được đưa vào sử dụng, trong khi đánh giá sự phù hợp chưa hoàn tất.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị xử lý dữ liệu cá nhân và có kênh tiếp nhận yêu cầu xóa, nhưng chưa có thông tin xác nhận việc xóa dữ liệu chính và yêu cầu xóa có được lan truyền đến bên xử lý hoặc bên thứ ba khi cần hay không. Bản sao lưu chưa có TTL và chưa tự động xóa vật lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thực thi và lan truyền yêu cầu xóa"
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân; bản sao lưu chứa hồ sơ vay cũ chưa có TTL và chưa xóa vật lý tự động, nên chưa bảo đảm việc xóa an toàn và ngăn khôi phục trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị xử lý dữ liệu cá nhân và có kênh yêu cầu chỉnh sửa, nhưng chưa có thông tin xác nhận quy trình bảo đảm dữ liệu chính xác, cập nhật và bổ sung khi cần được thực hiện hiệu quả.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình bảo đảm và cập nhật độ chính xác dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dữ liệu cá nhân được lưu trong hồ sơ vay và nhật ký hệ thống. Hồ sơ đã đóng và log chỉ lưu 365 ngày, thấp hơn chuẩn 730 ngày được nêu cho dịch vụ công khai; bản sao lưu hồ sơ cũ lại chưa có TTL hoặc cơ chế xóa tự động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Công ty đưa hệ thống chấm điểm tín dụng AI rủi ro cao vào sử dụng. Đã xác nhận chưa hoàn tất đánh giá sự phù hợp và kiểm định thiên lệch/công bằng theo nhóm khách vay, là các khoảng trống trực tiếp về quản trị dữ liệu cho hệ thống này.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị xử lý dữ liệu cá nhân và có kênh tiếp nhận yêu cầu chỉnh sửa, nhưng chưa có thông tin xác nhận việc chỉnh sửa được thực hiện và yêu cầu được chuyển đến bên xử lý hoặc bên thứ ba khi cần.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thực thi và lan truyền yêu cầu chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống thu thập và xử lý dữ liệu cá nhân nhạy cảm để chấm điểm tín dụng; có thông báo và xin đồng ý riêng cho chấm điểm AI. Tuy nhiên, chưa đủ thông tin về căn cứ hợp pháp cho mọi hoạt động thu thập, sử dụng, chia sẻ hoặc chuyển giao dữ liệu, nên chưa thể kết luận có hành vi trái pháp luật hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Căn cứ pháp lý cho từng hoạt động xử lý và chia sẻ dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty vận hành cổng web công khai tại Việt Nam và có xác thực, MFA quản trị, phân quyền, mã hóa DB/TLS, nhật ký truy cập và cảnh báo bất thường. Chưa đủ thông tin để đánh giá toàn diện các biện pháp kỹ thuật an ninh mạng áp dụng cho việc xử lý dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Phạm vi biện pháp kỹ thuật an ninh mạng"
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty trong nước cung cấp cổng web công khai tại Việt Nam, thuộc phạm vi dịch vụ trên Internet. Chưa có thông tin về khả năng hoặc quy trình chặn chia sẻ, xóa thông tin hay gỡ dịch vụ, ứng dụng đúng hạn khi nhận yêu cầu của lực lượng chuyên trách.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình đáp ứng yêu cầu chặn hoặc gỡ bỏ"
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Công ty cung cấp dịch vụ web công khai tại Việt Nam và có lưu log hệ thống, nhưng thời gian lưu được xác nhận là 365 ngày, thấp hơn chuẩn 730 ngày được nêu cho dịch vụ công khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đây là hệ thống AI rủi ro cao đang được đưa vào sử dụng. Log truy cập được ghi nhận, nhưng log hệ thống chỉ lưu 365 ngày và đánh giá sự phù hợp chưa hoàn tất; chưa đáp ứng được yêu cầu lưu nhật ký ở mức cần thiết cho đánh giá và kiểm tra sau triển khai.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI rủi ro cao đang vận hành; có log truy cập và cảnh báo bất thường. Chưa có thông tin xác nhận việc giám sát hoạt động AI cụ thể để phát hiện sai lệch, rủi ro hoặc sự cố.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Giám sát sai lệch và rủi ro trong vận hành AI"
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống chấm điểm tín dụng đã được xác nhận là AI rủi ro cao. Chuyên viên duyệt cuối mọi hồ sơ bị từ chối và khách hàng có thể yêu cầu thẩm định thủ công không dùng AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án xử lý dữ liệu tài chính/ví điện tử nhạy cảm và xin đồng ý riêng cho chấm điểm AI, nhưng chưa có thông tin xác nhận thông báo trong luồng đồng ý nêu rõ dữ liệu được xử lý là dữ liệu cá nhân nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nội dung thông báo dữ liệu nhạy cảm"
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án có kênh yêu cầu thực hiện quyền của chủ thể dữ liệu, bao gồm xem và sửa dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dữ liệu hồ sơ vay đã đóng và log được giữ 365 ngày, trong khi bản sao lưu chứa hồ sơ vay cũ chưa có TTL và chưa tự động xóa vật lý; bối cảnh xác nhận dữ liệu chưa được xóa khi mục đích xử lý đã hoàn thành.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án có kênh yêu cầu quyền và nêu các mốc 2/10/15/20/30 ngày, nhưng chưa đủ thông tin để xác nhận việc phản hồi, thực hiện từng loại yêu cầu, điều kiện gia hạn và thông báo lý do đáp ứng đầy đủ các thời hạn trong quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và thời hạn xử lý yêu cầu chủ thể"
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án có kênh yêu cầu quyền và hỗ trợ xuất dữ liệu cá nhân ở định dạng JSON/CSV.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty trong nước vận hành dịch vụ web công khai trên Internet, thuộc điều kiện chủ thể của quy tắc; chưa có thông tin về cơ chế xử lý thông tin vi phạm hoặc việc thực hiện khi có yêu cầu của lực lượng chuyên trách.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cơ chế xử lý thông tin vi phạm trên dịch vụ"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án có chức năng sửa dữ liệu cá nhân, nhưng chưa có thông tin cho thấy quy trình chỉnh sửa xác minh và bảo đảm dữ liệu sau chỉnh sửa chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm soát độ chính xác khi chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc chỉ phát sinh khi có trường hợp thực tế không thể chỉnh sửa dữ liệu vì lý do chính đáng; bối cảnh không nêu trường hợp từ chối chỉnh sửa nào trong kỳ kiểm toán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án có kênh yêu cầu quyền, bao gồm yêu cầu xóa dữ liệu; bối cảnh không nêu việc từ chối hoặc không thực hiện yêu cầu xóa hợp lệ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án lưu dữ liệu bằng cơ sở dữ liệu có mã hóa, dùng TLS, xác thực tài khoản, MFA quản trị, phân quyền và ghi log truy cập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty cung cấp dịch vụ web trên Internet có tài khoản khách hàng, nên điều kiện áp dụng được đáp ứng; chưa có thông tin xác nhận hệ thống ghi nhận và định danh địa chỉ IP gắn với người sử dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Ghi nhận và định danh địa chỉ IP"
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Công ty tư nhân cung cấp dịch vụ Internet tại Việt Nam và phải lưu hồ sơ, log sau khi khách kết thúc sử dụng theo thời hạn áp dụng. Hồ sơ và log chỉ lưu 365 ngày, dưới chuẩn 730 ngày; bản sao lưu cũ cũng chưa có TTL và xóa vật lý tự động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Nghĩa vụ áp dụng cho mọi tổ chức. Bối cảnh nêu các biện pháp bảo mật và giám sát nhưng chưa xác nhận cụ thể cơ chế chủ động phòng ngừa, phát hiện và ngăn chặn phần mềm độc hại.",
+      "escalateToOpus": false,
+      "missingFactTopic": "biện pháp phòng chống phần mềm độc hại"
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc chấm điểm tín dụng bằng AI dựa trên sự đồng ý riêng, mặc định bỏ chọn; bối cảnh xác nhận có thông báo rõ và cung cấp thông tin về quyền của chủ thể trước khi xin đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty hoạt động trong lĩnh vực tài chính và xin đồng ý xử lý dữ liệu cá nhân. Tuy nhiên, bối cảnh chưa xác nhận luồng xin đồng ý có thông tin cụ thể về thời gian lưu trữ dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "thời hạn lưu trữ trong thông báo đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI được phát triển và vận hành tại Việt Nam. Có log truy cập và cảnh báo bất thường hỗ trợ giám sát vận hành, nhưng chưa đủ bằng chứng về khả năng kiểm tra, giám sát toàn bộ quá trình phát triển và vận hành.",
+      "escalateToOpus": true,
+      "missingFactTopic": "cơ chế audit vòng đời phát triển và vận hành AI"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Chuyên viên thực hiện duyệt cuối đối với mọi hồ sơ bị từ chối và khách hàng có quyền yêu cầu thẩm định thủ công không dùng AI, bảo đảm con người kiểm soát và có khả năng can thiệp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có xác thực tài khoản, MFA quản trị, phân quyền, mã hóa cơ sở dữ liệu và TLS, log truy cập cùng cảnh báo bất thường, đáp ứng các biện pháp bảo mật hệ thống và an ninh dữ liệu được nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đây là cổng web công khai tại Việt Nam có tài khoản khách hàng; bối cảnh xác nhận có cơ chế xác thực tài khoản khi người dùng đăng ký và sử dụng tài khoản số.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ trên Internet tại Việt Nam và có dữ liệu, tài khoản người dùng. Hệ thống áp dụng xác thực, MFA quản trị, phân quyền, mã hóa DB/TLS, log truy cập và cảnh báo bất thường để bảo mật thông tin và tài khoản.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bối cảnh chưa xác định hệ thống thuộc cấp độ bắt buộc áp dụng biện pháp bảo vệ an ninh mạng hoặc đã được chủ quản lựa chọn áp dụng theo điều kiện của quy tắc. Nếu điều kiện này được đáp ứng thì cần xác minh phạm vi giám sát an ninh mạng chuyên biệt; log và cảnh báo hiện có chưa đủ chứng minh.",
+      "escalateToOpus": true,
+      "missingFactTopic": "cấp độ hệ thống và lựa chọn áp dụng biện pháp bảo vệ an ninh mạng"
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI tương tác với khách hàng và đưa ra điểm tín dụng gợi ý; giao diện đã hiển thị rõ thông báo 'Điểm tín dụng gợi ý bởi AI', đáp ứng yêu cầu thông báo và gắn nhãn đối với đầu ra/tương tác AI trong phạm vi đã nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án hoạt động trong lĩnh vực tài chính và chấm điểm tín dụng. Công ty xin đồng ý riêng, mặc định bỏ chọn; người không đồng ý được chuyển sang thẩm định thủ công nên không sử dụng chấm điểm AI khi chưa có đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống được mô tả là công cụ chấm điểm tín dụng và hỗ trợ duyệt khoản vay, không có chức năng gây rối loạn mạng, phát tán thư rác hoặc chương trình gây hại.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bối cảnh xác nhận hệ thống không sử dụng camera, sinh trắc học hoặc chức năng ghi âm, ghi hình; không có dấu hiệu nghe lén trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc chấm điểm tín dụng bằng AI dựa trên sự đồng ý riêng; bối cảnh xác nhận có thông báo rõ về hoạt động này trước khi xin đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống thu thập dữ liệu cá nhân và có cơ chế xin đồng ý riêng cho chấm điểm tín dụng bằng AI, nhưng thông tin cung cấp chưa xác nhận rõ đồng ý được lấy trước mọi hoạt động thu thập dữ liệu cá nhân, hay chỉ trước mục đích chấm điểm AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": "thời điểm và phạm vi đồng ý trước khi thu thập dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân và đã có cơ chế giám sát, log truy cập, cảnh báo bất thường, thông báo điểm số do AI gợi ý, cùng cơ chế chuyên viên thẩm định và quyền yêu cầu thẩm định thủ công.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đồng ý cho chấm điểm tín dụng bằng AI là đồng ý riêng và biểu mẫu mặc định bỏ chọn; không có căn cứ cho thấy im lặng hoặc không phản hồi được coi là đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty thực hiện hoạt động thông tin tín dụng và đã áp dụng mã hóa cơ sở dữ liệu/TLS, xác thực tài khoản, MFA quản trị, phân quyền và log truy cập để bảo mật dữ liệu tín dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bối cảnh cho biết có bản sao lưu nhưng chưa nêu rõ quy trình hoặc khả năng khôi phục dữ liệu tín dụng khi bị mất. Việc bản sao lưu cũ chưa có TTL không tự nó chứng minh không thể khôi phục.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình và kiểm thử khôi phục dữ liệu tín dụng"
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có xác thực, MFA cho quản trị, phân quyền chuyên viên/admin, mã hóa DB/TLS, log truy cập và cảnh báo bất thường, đáp ứng các biện pháp phòng chống truy cập và sử dụng trái phép dữ liệu tín dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đơn vị là chủ quản hệ thống thông tin và có log, cảnh báo bất thường, nhưng bối cảnh xác nhận chưa quét lỗ hổng định kỳ; do đó chưa đáp ứng đầy đủ nghĩa vụ kiểm tra, phát hiện và khắc phục nguy cơ xâm nhập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nghĩa vụ áp dụng cho chủ quản hệ thống thông tin. Bối cảnh xác nhận chưa thực hiện quét lỗ hổng định kỳ, nên chưa đáp ứng yêu cầu kiểm tra để phát hiện và khắc phục điểm yếu, lỗ hổng bảo mật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống đã được xác nhận là AI rủi ro cao và công ty đưa hệ thống vào sử dụng. Chuyên viên duyệt cuối mọi hồ sơ bị từ chối, khách hàng có quyền yêu cầu thẩm định thủ công không dùng AI, cho thấy có cơ chế giám sát và can thiệp của con người.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc chấm điểm tín dụng bằng AI dựa trên đồng ý riêng của khách hàng. Bối cảnh xác nhận có cơ chế xin đồng ý riêng và mặc định bỏ chọn, nhưng chưa xác nhận bản ghi đồng ý được lưu giữ dưới dạng có thể in, sao chép hoặc kiểm chứng được.",
+      "escalateToOpus": false,
+      "missingFactTopic": "lưu_trữ_và_kiểm_chứng_bản_ghi_đồng_ý"
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty hoạt động trong lĩnh vực tài chính và thông tin tín dụng, nên phải ghi nhật ký toàn bộ hoạt động xử lý dữ liệu cá nhân. Bối cảnh chỉ xác nhận có log truy cập và cảnh báo bất thường, chưa chứng minh đã ghi nhận đầy đủ toàn bộ hoạt động xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "phạm_vi_và_tính_đầy_đủ_của_nhật_ký_xử_lý"
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống tự động xử lý dữ liệu cá nhân nhạy cảm để chấm điểm tín dụng và gợi ý quyết định vay, nên nghĩa vụ áp dụng. Đã xác nhận có thông báo rõ việc chấm điểm bằng AI và khách hàng có thể chọn thẩm định thủ công không dùng AI. Tuy nhiên, chưa có thông tin xác nhận khách được giải thích nguyên tắc hoạt động của thuật toán và ảnh hưởng của việc xử lý đến quyền, lợi ích hợp pháp; chưa đủ căn cứ kết luận tuân thủ toàn bộ nghĩa vụ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Giải thích thuật toán và ảnh hưởng đến quyền, lợi ích"
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân nhạy cảm và thuộc nhóm rủi ro cao. Dù đã có xác thực, MFA quản trị, phân quyền, mã hóa, TLS, log và cảnh báo, bối cảnh xác nhận chưa quét lỗ hổng định kỳ, nên chưa đáp ứng đầy đủ yêu cầu bảo mật và phòng chống tấn công.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận có bản sao lưu chứa hồ sơ vay cũ, nhưng chưa xác định hệ thống thuộc cấp độ bắt buộc áp dụng hoặc chủ quản đã lựa chọn áp dụng biện pháp bảo vệ theo điều kiện của quy tắc. Cần xác minh điều kiện kích hoạt trước khi kết luận nghĩa vụ áp dụng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "cấp_độ_hệ_thống_và_căn_cứ_bắt_buộc_sao_lưu"
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là chủ quản hệ thống xử lý dữ liệu tài chính và bí mật cá nhân. Các biện pháp xác thực, MFA, phân quyền, mã hóa, log và cảnh báo hỗ trợ bảo vệ hệ thống, nhưng chưa có bằng chứng đầy đủ về các biện pháp quản lý và kỹ thuật chuyên biệt để phòng ngừa, phát hiện và ngăn chặn gián điệp mạng, xâm phạm bí mật kinh doanh và đời tư.",
+      "escalateToOpus": false,
+      "missingFactTopic": "biện_pháp_phòng_chống_gián_điệp_và_xâm_phạm_bí_mật"
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không xác nhận có hoạt động chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng tổ chức. Việc có phân quyền cho chuyên viên thẩm định và quản trị không tự nó chứng minh điều kiện chia sẻ liên bộ phận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty xử lý dữ liệu cá nhân và bị cấm làm lộ hoặc làm mất dữ liệu. Bối cảnh nêu có nhiều biện pháp bảo mật và không có sự cố nghiêm trọng trong kỳ, nhưng chưa đủ để xác nhận không xảy ra bất kỳ hành vi làm lộ hoặc mất dữ liệu nào.",
+      "escalateToOpus": false,
+      "missingFactTopic": "sự_cố_lộ_hoặc_mất_dữ_liệu_trong_kỳ"
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống được xác nhận là AI rủi ro cao, nhưng bối cảnh chỉ xác nhận công ty vận hành và sử dụng mô hình nội bộ để chấm điểm, không xác nhận công ty là nhà cung cấp hệ thống AI theo điều kiện riêng của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty triển khai và sử dụng hệ thống AI tại Việt Nam. Bối cảnh xác nhận chuyên viên duyệt cuối mọi hồ sơ bị từ chối và khách hàng có quyền yêu cầu thẩm định thủ công không dùng AI, không có dấu hiệu cản trở hoặc vô hiệu hóa giám sát và can thiệp của con người.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điểm tín dụng và khuyến nghị duyệt hoặc từ chối được tạo từ dữ liệu của khách hàng và có thể gắn với một cá nhân cụ thể, nên là dữ liệu suy luận cần được bảo vệ. Hệ thống có xác thực, MFA quản trị, phân quyền, mã hóa DB/TLS, log truy cập và kiểm soát quyền chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là bên kiểm soát hoặc kiểm soát và xử lý dữ liệu, đồng thời có kênh tiếp nhận yêu cầu rút đồng ý và hạn chế xử lý. Tuy nhiên, bối cảnh chưa xác nhận các yêu cầu này phải được gửi dưới dạng văn bản điện tử hoặc định dạng có thể kiểm chứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "định_dạng_và_tính_kiểm_chứng_của_yêu_cầu"
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân dựa trên sự đồng ý riêng cho chấm điểm tín dụng bằng AI. Ô đồng ý mặc định bỏ chọn và người không đồng ý được chuyển sang thẩm định thủ công, không gây nhầm lẫn giữa đồng ý và từ chối.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án có các thiết lập mặc định liên quan đến xử lý dữ liệu cá nhân, trong đó lựa chọn đồng ý AI mặc định bỏ chọn và có cơ chế chuyển sang thẩm định thủ công, phù hợp với bảo vệ dữ liệu và quyền của chủ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh chỉ xác nhận cổng web công khai để khách hàng sử dụng, không xác nhận dự án công khai dữ liệu cá nhân ra công chúng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI được triển khai tại Việt Nam và có khả năng gây ảnh hưởng đến dữ liệu, tài sản hoặc con người qua quyết định tín dụng. Hệ thống có log truy cập, cảnh báo bất thường và giám sát; không có sự cố nghiêm trọng trong kỳ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bên kiểm soát có kênh tiếp nhận yêu cầu rút đồng ý và hạn chế xử lý, cùng các thời hạn xử lý được nêu là 2/10/15/20/30 ngày, đáp ứng yêu cầu xử lý trong thời hạn pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý chấm điểm AI dựa trên sự đồng ý. Bối cảnh xác nhận có xin đồng ý riêng và cơ chế rút đồng ý, nhưng chưa đủ thông tin chứng minh hệ thống duy trì hiệu lực của từng sự đồng ý cho đến khi chủ thể thay đổi hoặc pháp luật yêu cầu chấm dứt.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Lưu trữ và duy trì hiệu lực bản ghi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc yêu cầu đã nhận được yêu cầu xóa đúng thủ tục. Bối cảnh chỉ xác nhận có kênh yêu cầu xóa, không xác nhận đã phát sinh yêu cầu xóa trong kỳ kiểm toán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không xác nhận nhà cung cấp áp dụng dấu hiệu nhận biết ở định dạng máy đọc cho nội dung đầu ra; hệ thống chỉ chấm điểm tín dụng nội bộ, không phải hệ thống tạo hoặc chỉnh sửa nội dung công khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ xử lý hồ sơ của người vay trưởng thành từ 20 đến 65 tuổi và bối cảnh xác nhận không có trẻ em; không có thông tin cho thấy xử lý dữ liệu của các nhóm năng lực hành vi đặc biệt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có xác nhận dự án công khai dữ liệu cá nhân. Việc vận hành một cổng web công khai không đồng nghĩa với việc công khai dữ liệu cá nhân của khách hàng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận chấm điểm tín dụng và lưu hồ sơ vay, nhưng không xác nhận nền tảng lập hồ sơ nhận dạng theo phạm vi của quy tắc. Không được suy diễn hồ sơ điểm tín dụng là hồ sơ nhận dạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận ngoài phạm vi quảng cáo theo hành vi; dữ liệu được sử dụng cho chấm điểm tín dụng và xét duyệt khoản vay, không phải theo dõi để cá nhân hóa quảng cáo.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống công khai điểm tín dụng do AI gợi ý và có thông báo về AI, nhưng chưa có thông tin xác nhận nhãn được hiển thị trước hoặc đúng lúc khách hàng tiếp cận điểm số.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thời điểm hiển thị nhãn"
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không cho biết hệ thống thực hiện khử nhận dạng dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Khách vay được xác nhận đều từ 20–65 tuổi; không xử lý dữ liệu trẻ em. Không có dữ kiện về nhóm đối tượng được bảo vệ khác theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thông báo “Điểm tín dụng gợi ý bởi AI”, nhưng chưa có thông tin về cách trình bày để xác định nhãn có dễ nhận biết và không bị che khuất hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng nhận biết nhãn"
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống cung cấp điểm tín dụng do AI gợi ý qua cổng web công khai và có thông báo về AI, nhưng chưa đủ dữ kiện để đánh giá nhãn có phù hợp với dạng nội dung và phương thức cung cấp hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cách gắn nhãn theo nội dung và kênh"
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không cho biết hệ thống thực hiện khử nhận dạng dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Cổng web công khai không đồng nghĩa với việc công khai dữ liệu cá nhân của khách vay; bối cảnh không nêu việc công bố dữ liệu cá nhân ra công chúng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chạy on-prem tại Việt Nam và không sử dụng dịch vụ đám mây.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp vận hành dịch vụ web công khai trên Internet. Việc khách vay hiện tại đều là người lớn không loại trừ nghĩa vụ về cơ chế kiểm soát nội dung nhằm bảo vệ trẻ em; bối cảnh chưa mô tả cơ chế này.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế kiểm soát nội dung bảo vệ trẻ em"
+    }
+  ],
+  "escalatedToOpus": [
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+    "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+    "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+    "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+    "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+    "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+    "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content"
+  ],
+  "failedShards": []
+}

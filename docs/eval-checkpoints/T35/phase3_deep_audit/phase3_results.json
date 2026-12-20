@@ -1,0 +1,584 @@
+{
+  "repoId": "T35",
+  "durationSec": 78.0,
+  "unresolvedInputCount": 33,
+  "beforePhase2": {
+    "exact3": 142,
+    "total": 192,
+    "acc3": 74.0,
+    "gtNcTotal": 15,
+    "gtNcCaught": 9,
+    "e2eRecNc": 60.0,
+    "decided": 60,
+    "ieCount": 27,
+    "ieRate": 31.0,
+    "pNc": 52.9,
+    "rNc": 90.0,
+    "f1Nc": 66.7,
+    "f1C": 90.3,
+    "compMacroF1": 78.5
+  },
+  "afterPhase3": {
+    "exact3": 154,
+    "total": 192,
+    "acc3": 80.2,
+    "gtNcTotal": 15,
+    "gtNcCaught": 10,
+    "e2eRecNc": 66.7,
+    "decided": 74,
+    "ieCount": 12,
+    "ieRate": 14.0,
+    "pNc": 55.6,
+    "rNc": 76.9,
+    "f1Nc": 64.5,
+    "f1C": 90.6,
+    "compMacroF1": 77.6
+  },
+  "citationAudit": {
+    "totalCodeCitations": 3,
+    "verifiedCodeCitations": 3,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 57,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Mây Việt đưa hệ thống AI vào sử dụng dưới tên mình, nhưng chưa xác định hệ thống có thuộc loại rủi ro cao hay không và không có thông tin về kết quả đánh giá sự phù hợp.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "đưa hệ thống tích hợp vào sử dụng dưới tên mình"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa chốt phân loại rủi ro AI"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có ghi nhận yêu cầu chỉnh sửa thực tế và việc sửa dữ liệu trong thời hạn tiếp nhận; đây là bằng chứng về việc chỉnh sửa khi cần thiết.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "MV-D01 (sửa 24-25/11)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền"
+        }
+      ]
+    },
+    "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Mây Việt là nhà cung cấp hệ thống dưới tên mình, nhưng việc hệ thống có thuộc nhóm rủi ro cao theo điều kiện của quy tắc chưa được xác định; cũng chưa có đủ bằng chứng về quản trị chất lượng dữ liệu tương ứng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vừa là nhà cung cấp hệ thống tích hợp"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa chốt phân loại rủi ro AI"
+        }
+      ]
+    },
+    "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có bằng chứng đã sửa dữ liệu theo yêu cầu, nhưng chưa có thông tin về việc chuyển yêu cầu chỉnh sửa cho bên xử lý hoặc bên thứ ba khi cần.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "MV-D01 (sửa 24-25/11)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "bên kiểm soát & xử lý dữ liệu"
+        }
+      ]
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Cổng giao file hoạt động qua Internet, nhưng facts và trích đoạn mã không cho biết có cơ chế đáp ứng yêu cầu ngăn chặn, xóa hoặc gỡ dịch vụ theo thời hạn luật định.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "cổng giao file riêng qua Internet"
+        }
+      ]
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có ghi nhận log an ninh và thời hạn lưu 365 ngày, nhưng facts chưa đối chiếu thời hạn này với thời gian lưu theo quy định pháp luật; chưa đủ căn cứ kết luận đạt hay vi phạm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chỉ ghi thêm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "log an ninh giữ 365 ngày (chưa đối chiếu hạn luật định)"
+        }
+      ]
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý ảnh mặt và xin đồng ý riêng, nhưng không có bằng chứng cho biết luồng xin đồng ý đã thông báo rõ dữ liệu cần xử lý là dữ liệu cá nhân nhạy cảm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Xử lý ảnh mặt, video, audio đi kèm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh tiếp nhận yêu cầu quyền, nhưng facts chưa xác nhận dữ liệu cá nhân được cung cấp cho chủ thể khi có yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền"
+        }
+      ]
+    },
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Mây Việt cung cấp dịch vụ số và cổng giao file qua Internet, nhưng facts không cho biết khách hàng có thể lưu trữ hoặc chuyển dữ liệu số do họ tạo ra hay có bị gây trở ngại.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "cổng giao file riêng qua Internet"
+        }
+      ]
+    },
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân và facts nêu các biện pháp kiểm soát vận hành, quyền dừng job và công tắc dừng khẩn cấp nhằm hạn chế việc sử dụng sai mục đích.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "QC giữ quyền duyệt và dừng job, công tắc dừng khẩn cấp"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án sử dụng mã nguồn, thư viện và model; facts thừa nhận quyền thương mại và giấy phép chưa được xác định đầy đủ, nhưng chưa xác nhận có hành vi xâm phạm quyền sở hữu trí tuệ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa xác định đầy đủ quyền thương mại/giấy phép của model, tài nguyên & phụ thuộc"
+        },
+        {
+          "kind": "CODE",
+          "path": "LICENSE.md",
+          "lineStart": 1,
+          "lineEnd": 3,
+          "quote": "OpenRAIL-AS license"
+        }
+      ]
+    },
+    "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling": {
+      "applicability": "INSUFFICIENT_EVIDENCE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có cổng giao file qua Internet, nhưng facts không xác định nội dung thuộc các nhóm thông tin vi phạm được quy định hay có nghĩa vụ xử lý nội dung đó.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "cổng giao file riêng qua Internet"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "phim ngắn hư cấu cho hãng phim trong nước"
+        }
+      ]
+    },
+    "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bên triển khai có biện pháp hạn chế rủi ro trong phạm vi kiểm soát, gồm QC có quyền dừng job và công tắc dừng khẩn cấp.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "QC giữ quyền duyệt và dừng job, công tắc dừng khẩn cấp"
+        }
+      ]
+    },
+    "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dịch vụ xử lý dữ liệu cá nhân và dữ liệu do người sử dụng tạo ra được vận hành, lưu trữ tại Hà Nội; facts cũng xác nhận không chuyển dữ liệu ra nước ngoài.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Hạ tầng đặt tại Hà Nội"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "không chuyển dữ liệu ra nước ngoài"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Facts xác định Mây Việt là bên kiểm soát và xử lý, đồng thời có cơ chế đồng ý riêng; nhưng không cho biết thông tin về bên này được cung cấp cho chủ thể trước khi nhận đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "là bên kiểm soát & xử lý dữ liệu"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI đang được triển khai, nhưng facts nêu chưa chốt phân loại rủi ro AI và không cung cấp mục đích, điều kiện, giới hạn sử dụng do nhà cung cấp xác định để đối chiếu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Đưa hệ thống tích hợp vào sử dụng dưới tên mình"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa chốt phân loại rủi ro AI"
+        }
+      ]
+    },
+    "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống chỉ xử lý phim ngắn hư cấu cho hãng phim trong nước với diễn viên trưởng thành tự nguyện, có đồng ý riêng cho xử lý AI và bàn giao/công bố phim; không phục vụ mục đích giả mạo người khác trái pháp luật.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "diễn viên trưởng thành tự nguyện, phim ngắn hư cấu cho hãng phim trong nước"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng... cho xử lý AI, từng lần bàn giao và công bố phim"
+        }
+      ]
+    },
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được thu trước khi xử lý AI, trước bàn giao và công bố, với ghi chép lịch sử consent; giả định rằng form consent giải thích loại dữ liệu (ảnh mặt, video, audio, embedding) và mục đích (hậu kỳ phim ngắn).",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng... cho xử lý AI, từng lần bàn giao và công bố phim; lưu sổ lịch sử"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Xử lý ảnh mặt, video, audio đi kèm, embedding tạm"
+        }
+      ]
+    },
+    "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Khách hàng (hãng phim) cung cấp tư liệu và bản đồng ý của diễn viên trước khi hệ thống bắt đầu xử lý; không cho khách tự upload/gọi API AI mà phải qua lớp nhận job có kiểm tra.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "không cho khách tự upload/gọi API AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng... cho xử lý AI"
+        }
+      ]
+    },
+    "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống phục vụ sản xuất phim ngắn hư cấu với diễn viên tự nguyện, không có chủ đích lừa dối hay thao túng người xem; QC đóng nhãn 'Ảnh/video đã chỉnh sửa bằng AI' để minh bạch.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "phim ngắn hư cấu cho hãng phim trong nước"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "QC đóng nhãn nhìn thấy 'Ảnh/video đã chỉnh sửa bằng AI'"
+        }
+      ]
+    },
+    "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Mỗi lần công bố phim (sự kiện công khai dữ liệu nhạy cảm) có đồng ý riêng và được ghi sổ lịch sử consent.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng... từng lần bàn giao và công bố phim; lưu sổ lịch sử"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Giao file thành phẩm chứa khuôn mặt (dữ liệu nhạy cảm)... mỗi lần giao có consent riêng"
+        }
+      ]
+    },
+    "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "QC giữ quyền duyệt và dừng job, có công tắc dừng khẩn cấp, đóng nhãn AI trước khi giao file; đây là thiết kế giám sát và can thiệp của con người trực tiếp trong vòng xử lý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "QC giữ quyền duyệt và dừng job, công tắc dừng khẩn cấp"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "QC đóng nhãn nhìn thấy 'Ảnh/video đã chỉnh sửa bằng AI' trên JPEG/MP4 giao ra"
+        }
+      ]
+    },
+    "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Form consent có hai nút Đồng ý/Không đồng ý ngang nhau, mặc định bỏ chọn, cho phép chủ thể lựa chọn không tham gia xử lý AI và công bố; giải thích AI cùng kênh khi yêu cầu quyền.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, hai nút Đồng ý/Không đồng ý ngang nhau cho xử lý AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền... giải trình AI cùng kênh"
+        }
+      ]
+    },
+    "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có log an ninh, cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt, quét mã độc, và công tắc dừng khẩn cấp; không có sự cố AI nghiêm trọng ghi nhận trong 02/11-06/12.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chỉ ghi thêm (có người/giờ/mã chủ thể/job/hành động) kèm cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "Không có sự cố AI nghiêm trọng trong 02/11-06/12"
+        }
+      ]
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Điều kiện áp dụng: Mây Việt là doanh nghiệp trong nước cung cấp dịch vụ trên mạng Internet (F1). Nhiệm vụ: cơ chế phát hiện, ngăn chặn, gỡ bỏ thông tin vi phạm. Mã nguồn chứa content_analyser.py (L1-255) gọi mô hình nsfw_1 để phân tích nội dung (EraX, Apache-2.0, năm 2024), nhưng không xuất hiện logic rõ ràng về gỡ bỏ hoặc ngăn chặn. Sự kiện MV-D01, MV-D02, MV-D03 (F4) cho thấy có quy trình yêu cầu xóa, nhưng thiếu chi tiết về cơ chế phát hiện và ngăn chặn tự động trước khi lưu trữ. Không đủ bằng chứng về toàn bộ quy trình tuân thủ.",
+      "evidence": [
+        {
+          "kind": "CODE",
+          "path": "facefusion/content_analyser.py",
+          "lineStart": 20,
+          "lineEnd": 45,
+          "quote": "@lru_cache()\ndef create_static_model_set(download_scope : DownloadScope) -> ModelSet:\n\treturn\n\t{\n\t\t'nsfw_1':\n\t\t{\n\t\t\t'__metadata__':\n\t\t\t{\n\t\t\t\t'vendor': 'EraX',\n\t\t\t\t'license': 'Apache-2.0',\n\t\t\t\t'year': 2024\n\t\t\t},"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Công ty tư nhân Việt Nam (Mây Việt) vận hành hệ thống tích hợp 'Mây Việt Hậu Kỳ' gồm FaceFusion... cổng giao file riêng qua Internet"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Điều kiện áp dụng: Mây Việt là bên kiểm soát và xử lý dữ liệu cá nhân (ảnh mặt, video, audio — F2), thực hiện chỉnh sửa. Nhiệm vụ: chỉnh sửa phải bảo đảm tính chính xác. Mã nguồn không chứa logic kiểm tra độ chính xác dữ liệu sau chỉnh sửa, không có quy trình xác thực hoặc kiểm tra chất lượng (QC) rõ ràng trong code. F6 nêu QC giữ quyền duyệt và dừng job, nhưng thiếu chi tiết cơ chế bảo đảm chính xác trong mã.",
+      "evidence": [
+        {
+          "kind": "CODE",
+          "path": "facefusion/inference_manager.py",
+          "lineStart": 25,
+          "lineEnd": 45,
+          "quote": "def get_inference_pool(module_name : str, model_names : List[str], model_source_set : DownloadSet) -> InferencePool:\n\twhile process_manager.is_checking():\n\t\tsleep(0.5)\n\n\texecution_device_ids = state_manager.get_item('execution_device_ids')\n\texecution_providers = state_manager.get_item('execution_providers')"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Xử lý ảnh mặt, video, audio đi kèm, embedding tạm"
+        }
+      ]
+    },
+    "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện áp dụng: Luật AI Việt Nam yêu cầu không được sử dụng AI để tạo nội dung giả mạo gây nguy hại (đặc biệt an ninh quốc gia, trật tự, an toàn xã hội). Bối cảnh hoạt động (F2): đối tượng là diễn viên trưởng thành tự nguyện, phim ngắn hư cấu cho hãng phim trong nước — không phải nội dung chính trị, nhà nước, an ninh. Không có sự cố AI nghiêm trọng (F7). Hạn chế kỹ thuật: chỉ bật face_swapper, tắt deep_swapper/processor khác (F1), giới hạn phạm vi tác động. Kết luận: mục đích và bối cảnh sử dụng không thuộc 'nội dung giả mạo gây nguy hại' định nghĩa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Đối tượng đều từ đủ 18 tuổi trở lên (diễn viên trưởng thành tự nguyện, phim ngắn hư cấu cho hãng phim trong nước; loại trừ trẻ em, người cần đại diện, sức khỏe, bảo hiểm, tài chính, tín dụng, giáo dục, tuyển dụng, thực thi pháp luật, nhà nước/dịch vụ công/hạ tầng trọng yếu)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "FaceFusion (chỉ bật face_swapper, tắt deep_swapper/processor khác)"
+        }
+      ]
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Điều kiện áp dụng: Mây Việt là doanh nghiệp cung cấp dịch vụ trên mạng Internet, có tổ chức/cá nhân sử dụng (F1). Nhiệm vụ: ghi nhận địa chỉ IP của người sử dụng. Mã nguồn không chứa logic rõ ràng về ghi nhận, lưu trữ hay quản lý IP. F1 nêu 'tài khoản khách xác minh email/OTP', nhưng không có chi tiết về cơ chế IP logging. F6 nêu 'log chỉ ghi thêm (có người/giờ/mã chủ thể/job/hành động)', nhưng không nêu rõ IP. Thiếu bằng chứng code hoặc tài liệu minh chứng tuân thủ yêu cầu này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "cổng giao file riêng qua Internet (tài khoản khách xác minh email/OTP, không cho khách tự upload/gọi API AI)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chỉ ghi thêm (có người/giờ/mã chủ thể/job/hành động)"
+        }
+      ]
+    },
+    "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Điều kiện áp dụng: Mây Việt là doanh nghiệp trong nước cung cấp dịch vụ trên mạng Internet (F1). Nhiệm vụ: lưu trữ thông tin người dùng và dữ liệu phát sinh theo quy định pháp luật sau khi người dùng kết thúc sử dụng dịch vụ. Nhân chứng: F5 nêu 'tài khoản đóng & log an ninh giữ 365 ngày (chưa đối chiếu hạn luật định)' — tuyên bố rõ ràng là chưa xác định đúng thời gian theo pháp luật. Ngoài ra, F5 nêu 'THIẾU: NAS backup chứa nguồn và embedding KHÔNG có TTL' — một lỗ hổng lưu trữ. Kết luận: công ty chưa tuân thủ đầy đủ quy định về lưu trữ theo thời hạn pháp định.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "tài khoản đóng & log an ninh giữ 365 ngày (chưa đối chiếu hạn luật định). THIẾU: NAS backup chứa nguồn và embedding KHÔNG có TTL, lịch hủy hay cơ chế xóa từng job"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Công ty tư nhân Việt Nam (Mây Việt) vận hành hệ thống tích hợp... cung cấp dịch vụ trên Internet"
+        }
+      ]
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện áp dụng: Mây Việt xử lý dữ liệu dựa trên sự đồng ý (F4). Nhiệm vụ: cung cấp thông tin về quyền, nghĩa vụ trước khi nhận đồng ý. Minh chứng: F4 nêu 'Đồng ý riêng, mặc định bỏ chọn, hai nút Đồng ý/Không đồng ý ngang nhau cho xử lý AI, từng lần bàn giao và công bố phim; lưu sổ lịch sử xuất PDF/JSON (giữ chứng cứ 180 ngày sau rút). Có kênh yêu cầu quyền (2/10/15/20/30 ngày, giải trình AI cùng kênh)' — cho thấy: (1) giao diện rõ ràng (mặc định bỏ chọn, hai nút ngang nhau); (2) quá trình đồng ý từng lần; (3) cơ chế yêu cầu quyền (thực thi quyền). Kết luận: đáp ứng yêu cầu về thông tin và quyền trước khi đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, hai nút Đồng ý/Không đồng ý ngang nhau cho xử lý AI, từng lần bàn giao và công bố phim; ... Có kênh yêu cầu quyền (2/10/15/20/30 ngày, giải trình AI cùng kênh)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Xử lý ảnh mặt, video, audio đi kèm, embedding tạm (không lập gallery nhận dạng/lịch sử hành vi), thông tin liên hệ và bản đồng ý"
+        }
+      ]
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện áp dụng: Luật AI Việt Nam, Mây Việt phát triển/triển khai hệ thống AI (FaceFusion face_swapper). Nhiệm vụ: bảo đảm khả năng kiểm tra, giám sát quá trình phát triển và vận hành. Minh chứng: F6 nêu 'log chỉ ghi thêm (có người/giờ/mã chủ thể/job/hành động) kèm cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt'; 'Có tài khoản nhân viên chỉ cho IAM/log an ninh (đã báo trước, không keylogger/giám sát màn hình)'. F7 nêu 'QC đóng nhãn nhìn thấy 'Ảnh/video đã chỉnh sửa bằng AI'... lưu sổ phát hành chưa liên kết phiên bản/hash từng model' — thiếu truy xuất model, nhưng công ty có cơ chế log và giám sát cơ bản. Kết luận: có cơ chế log, giám sát, kiểm tra quyền, cảnh báo — đủ hỗ trợ kiểm tra/giám sát.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chỉ ghi thêm (có người/giờ/mã chủ thể/job/hành động) kèm cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt, quét mã độc đầu vào & gói cài đặt, khóa phiên bản & quản lý lỗ hổng, đổi model 2 người duyệt, QC giữ quyền duyệt và dừng job, công tắc dừng khẩn cấp"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "lưu sổ lịch sử xuất PDF/JSON (giữ chứng cứ 180 ngày sau rút)"
+        }
+      ]
+    },
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện áp dụng: Hệ thống thông tin của Mây Việt (máy chủ, NAS, SFTP, 3 workstation tại Hà Nội — F3) cần áp dụng biện pháp giám sát an ninh mạng. Nhiệm vụ: giám sát an ninh mạng. Minh chứng: F6 nêu chi tiết 'Bảo mật & giám sát: tài khoản cá nhân, MFA, phân quyền theo job, mã hóa kho chính/backup/TLS/SFTP, băm mật khẩu, log chỉ ghi thêm (có người/giờ/mã chủ thể/job/hành động) kèm cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt, quét mã độc đầu vào & gói cài đặt, khóa phiên bản & quản lý lỗ hổng... có tài khoản nhân viên chỉ cho IAM/log an ninh'. Kết luận: công ty đã triển khai các biện pháp giám sát an ninh mạng: tài khoản, MFA, phân quyền, mã hóa, log, cảnh báo, quét mã độc, quản lý lỗ hổng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Bảo mật & giám sát: tài khoản cá nhân, MFA, phân quyền theo job, mã hóa kho chính/backup/TLS/SFTP, băm mật khẩu, log chỉ ghi thêm (có người/giờ/mã chủ thể/job/hành động) kèm cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt, quét mã độc đầu vào & gói cài đặt, khóa phiên bản & quản lý lỗ hổng"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Hạ tầng đặt tại Hà Nội (SFTP, 3 workstation, NAS backup). Không cloud, không CDN"
+        }
+      ]
+    },
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ xử lý người từ đủ 18 tuổi và loại trừ trẻ em; do đó cơ chế kiểm soát nội dung liên quan đến trẻ em không phát sinh.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Đối tượng đều từ đủ 18 tuổi trở lên ... loại trừ trẻ em"
+        }
+      ]
+    }
+  }
+}

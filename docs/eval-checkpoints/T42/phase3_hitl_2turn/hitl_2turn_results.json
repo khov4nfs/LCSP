@@ -1,0 +1,116 @@
+{
+  "repoId": "T42",
+  "durationSec": 44.2,
+  "ieInputCount": 4,
+  "questionQuality": {
+    "questionCount": 4,
+    "coveredCount": 4,
+    "coveragePct": 100.0,
+    "compressionRatio": 1.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trong thực tế vận hành, bệnh viện có áp dụng các cơ chế để ngăn việc sử dụng trái phép, sử dụng sai mục đích hoặc lạm dụng hệ thống AI và các kết quả do hệ thống tạo ra không?",
+      "answer": "Đã triển khai phân quyền theo vai trò, chỉ cho phép người dùng được cấp quyền truy cập hệ thống trong mạng LAN bệnh viện và giới hạn việc sử dụng cho mục đích hỗ trợ đọc CT/MRI. Mọi kết quả AI chỉ được dùng sau khi bác sĩ chẩn đoán hình ảnh kiểm tra, chỉnh sửa nếu cần và ký kết luận; các thao tác truy cập, xuất dữ liệu và thay đổi kết quả đều được ghi nhận để kiểm tra.",
+      "ruleIds": [
+        "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control"
+      ],
+      "ruleSlugs": [
+        "check-ai-misuse-control"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Hệ thống hiện được sử dụng đúng trong phạm vi nào: chỉ hỗ trợ bác sĩ chẩn đoán hình ảnh cho bệnh nhân trưởng thành, trong mạng nội bộ bệnh viện, với bác sĩ duyệt và ký kết luận cuối cùng; hay còn có cách sử dụng, đối tượng hoặc mục đích nào khác?",
+      "answer": "Hiện hệ thống chỉ được sử dụng để hỗ trợ bác sĩ chẩn đoán hình ảnh đối với bệnh nhân trưởng thành từ 18 tuổi trở lên, trên ảnh DICOM đã bóc tách định danh trong mạng nội bộ bệnh viện. Không áp dụng cho bệnh nhi, không dùng ngoài mục đích hỗ trợ chẩn đoán hình ảnh, không mở cho người ngoài bệnh viện và bác sĩ luôn là người duyệt, chỉnh sửa và ký kết luận cuối cùng.",
+      "ruleIds": [
+        "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits"
+      ],
+      "ruleSlugs": [
+        "check-operate-within-limits"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Bệnh viện hiện ghi và lưu giữ những loại nhật ký nào về hoạt động của hệ thống AI, trong thời gian bao lâu, bao gồm các lần truy cập, sử dụng, thay đổi cấu hình, kết quả xử lý và thao tác của người dùng hay không?",
+      "answer": "Đã triển khai nhật ký cho đăng nhập, truy cập dữ liệu, chạy mô hình, người thực hiện, kết quả phân vùng, chỉnh sửa và phê duyệt của bác sĩ, thay đổi cấu hình và sự cố hệ thống. Nhật ký được lưu cùng hồ sơ vận hành để phục vụ truy vết, kiểm tra quyền truy cập và điều tra sự cố; tuy nhiên thời hạn lưu cụ thể của từng nhóm nhật ký hiện chưa được chuẩn hóa thành một chính sách riêng.",
+      "ruleIds": [
+        "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log"
+      ],
+      "ruleSlugs": [
+        "check-activity-log"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Khi bệnh nhân yêu cầu sửa thông tin cá nhân, bệnh viện thực tế cập nhật thông tin đã sửa ở những nơi nào liên quan đến hệ thống AI, gồm dữ liệu đầu vào, kết quả phân vùng, nhật ký và các bản sao lưu?",
+      "answer": "Khi có yêu cầu sửa thông tin, bệnh viện cập nhật hồ sơ nguồn và các bản ghi AI đang hoạt động có liên kết với bệnh nhân; kết quả phân vùng và thông tin hiển thị sau đó sử dụng dữ liệu đã sửa. Nhật ký không bị sửa hoặc xóa mà ghi nhận yêu cầu, người xử lý, thời điểm và nội dung thay đổi; các bản sao lưu không chỉnh sửa trực tiếp tại chỗ và hiện chưa có cơ chế tự động đồng bộ việc xóa hoặc cập nhật với mọi bản sao lưu cũ.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before1Turn": {
+    "exact3": 161,
+    "total": 192,
+    "acc3": 83.9,
+    "gtNcTotal": 11,
+    "gtNcCaught": 10,
+    "e2eRecNc": 90.9,
+    "decided": 69,
+    "ieCount": 4,
+    "ieRate": 5.5,
+    "pNc": 100.0,
+    "rNc": 100.0,
+    "f1Nc": 100.0,
+    "f1C": 100.0,
+    "compMacroF1": 100.0
+  },
+  "after2Turn": {
+    "exact3": 164,
+    "total": 192,
+    "acc3": 85.4,
+    "gtNcTotal": 11,
+    "gtNcCaught": 10,
+    "e2eRecNc": 90.9,
+    "decided": 72,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 100.0,
+    "rNc": 100.0,
+    "f1Nc": 100.0,
+    "f1C": 100.0,
+    "compMacroF1": 100.0
+  },
+  "verdicts": {
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bệnh viện đã triển khai RBAC, giới hạn truy cập trong mạng LAN và mục đích hỗ trợ đọc CT/MRI; kết quả phải được bác sĩ kiểm tra, chỉnh sửa nếu cần và ký, các thao tác liên quan được ghi nhận."
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI rủi ro cao chỉ hỗ trợ bác sĩ chẩn đoán hình ảnh cho bệnh nhân trưởng thành trên ảnh DICOM đã bóc tách định danh trong mạng nội bộ; không dùng cho bệnh nhi hoặc mục đích khác và bác sĩ duyệt, ký kết luận cuối cùng."
+    },
+    "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bệnh viện vận hành nội bộ và là bên triển khai, bên kiểm soát/xử lý dữ liệu; hồ sơ không xác định bệnh viện là nhà cung cấp hệ thống AI rủi ro cao, là chủ thể chịu nghĩa vụ lập và lưu nhật ký theo quy tắc này."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Khi có yêu cầu sửa, bệnh viện cập nhật hồ sơ nguồn và bản ghi AI đang hoạt động; kết quả phân vùng và thông tin hiển thị dùng dữ liệu đã sửa. Nhật ký ghi nhận yêu cầu và thay đổi, không bị sửa hoặc xóa."
+    }
+  }
+}

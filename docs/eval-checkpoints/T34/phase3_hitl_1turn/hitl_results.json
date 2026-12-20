@@ -1,0 +1,144 @@
+{
+  "repoId": "T34",
+  "durationSec": 50.3,
+  "ieInputCount": 8,
+  "questionQuality": {
+    "questionCount": 4,
+    "coveredCount": 8,
+    "coveragePct": 100.0,
+    "compressionRatio": 2.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Khi xin đồng ý xử lý dữ liệu khuôn mặt hoặc dữ liệu sinh trắc học, giao diện có nêu rõ đây là dữ liệu nhạy cảm và cho phép từ chối mục đích xử lý này mà không phải đồng ý thêm mục đích khác không?",
+      "answer": "Thông báo trước khi xin đồng ý nêu rõ khuôn mặt và đặc trưng sinh trắc học là dữ liệu nhạy cảm. Đồng ý cho xử lý khuôn mặt và đồng ý bàn giao được tách riêng, mặc định bỏ chọn; người dùng có thể từ chối mục đích này mà không phải đồng ý mục đích khác.",
+      "ruleIds": [
+        "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+        "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice"
+      ],
+      "ruleSlugs": [
+        "check-consent-no-bundling",
+        "check-sensitive-consent-notice"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Công ty đánh giá và ghi nhận hệ thống có thuộc nhóm rủi ro cao hay không bằng những dữ kiện nào, và nếu phát hiện nguy cơ gây thiệt hại nghiêm trọng thì có thể thực tế hạn chế hoặc dừng việc sử dụng hệ thống không?",
+      "answer": "Hiện công ty chưa có căn cứ hoàn chỉnh để chốt việc phân loại rủi ro của hệ thống; đây là công cụ hậu kỳ offline, có đồng ý và QC người duyệt toàn bộ video. Trong kỳ được hỏi không ghi nhận nguy cơ nghiêm trọng mới; công ty có thể hạn chế hoặc dừng xử lý bằng cách ngừng dùng AI hoặc dừng dự án.",
+      "ruleIds": [
+        "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+        "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate"
+      ],
+      "ruleSlugs": [
+        "check-risk-limiting-measures",
+        "check-conformity-gate"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Khi chỉnh sửa dữ liệu cá nhân theo yêu cầu hoặc phát hiện thông tin không chính xác, công ty kiểm tra và cập nhật dữ liệu tại những nơi nào, kể cả bản sao lưu và thành phẩm đã giao?",
+      "answer": "Khi sửa thông tin hoặc phạm vi quyền, công ty xác minh và duyệt thay đổi, cập nhật bản đang hoạt động và sổ theo dõi, rồi thông báo cho khách hàng đã nhận thành phẩm khi cần. Bản sao lưu NAS hiện chưa được nối với quy trình xóa và vòng đời dự án.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Trong thực tế, công ty áp dụng những biện pháp nào để bảo vệ dữ liệu cá nhân khi chuyển thành phẩm có dữ liệu nhạy cảm cho khách hàng và khi nhân sự chia sẻ, truy cập hoặc lưu trữ dữ liệu nội bộ, nhằm ngăn truy cập trái phép, lộ hoặc mất dữ liệu?",
+      "answer": "Thành phẩm có dữ liệu khuôn mặt được mã hóa khi giao qua vật mang tin, chỉ gửi cho khách hàng được xác minh và theo từng dự án; không dùng đường dẫn công khai. Nội bộ phân quyền biên tập, QC và điều phối, yêu cầu xác thực mạnh, mã hóa ổ đĩa/NAS và ghi nhật ký truy cập, xuất; mạng bị chặn kết nối ra ngoài. Backup NAS có mã hóa nhưng chưa đặt thời hạn hết hạn.",
+      "ruleIds": [
+        "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+        "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+        "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss"
+      ],
+      "ruleSlugs": [
+        "check-sensitive-transfer-safeguards",
+        "check-insider-leak-prevention",
+        "check-no-leak-or-loss"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 162,
+    "total": 192,
+    "acc3": 84.4,
+    "gtNcTotal": 6,
+    "gtNcCaught": 5,
+    "e2eRecNc": 83.3,
+    "decided": 60,
+    "ieCount": 6,
+    "ieRate": 9.1,
+    "pNc": 50.0,
+    "rNc": 83.3,
+    "f1Nc": 62.5,
+    "f1C": 94.2,
+    "compMacroF1": 78.4
+  },
+  "after1Turn": {
+    "exact3": 169,
+    "total": 192,
+    "acc3": 88.0,
+    "gtNcTotal": 6,
+    "gtNcCaught": 5,
+    "e2eRecNc": 83.3,
+    "decided": 66,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 50.0,
+    "rNc": 83.3,
+    "f1Nc": 62.5,
+    "f1C": 94.8,
+    "compMacroF1": 78.7
+  },
+  "verdicts": {
+    "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đồng ý xử lý khuôn mặt và bàn giao được tách riêng, mặc định bỏ chọn; có thể từ chối độc lập (HITL-Q1, F4)."
+    },
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu nhạy cảm được mã hóa khi giao, chỉ chuyển cho khách hàng xác minh theo dự án, không dùng đường dẫn công khai; có kiểm soát nội bộ (HITL-Q4, F3, F6)."
+    },
+    "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Trong kỳ được hỏi không ghi nhận nguy cơ gây thiệt hại nghiêm trọng; điều kiện kích hoạt chưa phát sinh (HITL-Q2, F7)."
+    },
+    "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chưa có căn cứ hoàn chỉnh để xác định hệ thống có rủi ro cao hay không, nên chưa rõ điều kiện áp dụng đánh giá phù hợp (HITL-Q2, F7)."
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo trước khi xin đồng ý nêu rõ khuôn mặt và đặc trưng sinh trắc học là dữ liệu nhạy cảm (HITL-Q1, F2)."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thay đổi được xác minh, duyệt và cập nhật dữ liệu đang hoạt động cùng sổ theo dõi; khách hàng nhận thành phẩm được thông báo khi cần (HITL-Q3, F4)."
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có phân quyền theo vai trò, xác thực mạnh, mã hóa và nhật ký truy cập/xuất để kiểm soát truy cập, chia sẻ nội bộ (HITL-Q4, F6)."
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có mã hóa khi giao và lưu trữ, xác minh người nhận, phân quyền, xác thực mạnh và ghi nhật ký nhằm ngăn lộ hoặc mất dữ liệu (HITL-Q4, F3, F6)."
+    }
+  }
+}

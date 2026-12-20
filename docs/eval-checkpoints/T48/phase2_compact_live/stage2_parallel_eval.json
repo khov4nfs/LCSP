@@ -1,0 +1,1531 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 310.1,
+    "gateDurationSec": 196.5
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 72,
+    "escalatedFromExcludeCount": 7,
+    "evaluatedItemCount": 122,
+    "escalatedToOpusCount": 21,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống do doanh nghiệp tư nhân vận hành, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là pipeline xây dựng bộ dữ liệu huấn luyện cho đối tác tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hạ tầng và pipeline không sử dụng công nghệ chuỗi khối; không có blockchain trong phạm vi hệ thống.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến và không có cổng người dùng cuối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Pipeline không phục vụ quản lý hoặc sử dụng người lao động; phạm vi ngoài lĩnh vực tuyển dụng và giám sát lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống tải và xử lý các ảnh URL công khai để làm dữ liệu huấn luyện, không thực hiện hoạt động ghi âm hoặc ghi hình tại nơi công cộng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải nền tảng ứng dụng di động và không xử lý dữ liệu vị trí cá nhân/GPS.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân; phạm vi GPS được xác nhận là ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thu thập hoặc sử dụng dữ liệu vị trí cá nhân và không cung cấp nền tảng ứng dụng di động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành pipeline dữ liệu huấn luyện AI, không kinh doanh dịch vụ quảng cáo và không thực hiện quảng cáo hành vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Pipeline chỉ tải, làm mờ và đóng gói ảnh để tạo dataset; không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video nhằm tái hiện sự kiện thực tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không được ứng dụng trong lĩnh vực y tế; bối cảnh xác nhận giáo dục, y tế và các lĩnh vực chuyên ngành nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không được ứng dụng trong lĩnh vực y tế và không trực tiếp phục vụ người bệnh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Pipeline không tạo hoặc chỉnh sửa nội dung mô phỏng ngoại hình, giọng nói của người thật hay tái hiện sự kiện; chỉ xử lý và đóng gói ảnh nguồn cho dataset.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống đã được xác nhận không thuộc nhóm AI rủi ro cao; đây là pipeline tạo dataset, không trực tiếp ra quyết định tự động đối với con người.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phục vụ quản lý, sử dụng người lao động; tuyển dụng và giám sát lao động nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là tổ chức tư nhân, hệ thống không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công và không có cổng dịch vụ công khai.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không xử lý thông tin sức khỏe và không phục vụ kinh doanh bảo hiểm; các lĩnh vực này được xác nhận nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không tạo nội dung thuộc diện phải đánh dấu kỹ thuật; img2dataset chỉ tải, làm mờ và đóng gói ảnh nguồn thành dataset huấn luyện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phục vụ tuyển dụng lao động; tuyển dụng nằm ngoài phạm vi hoạt động của hệ thống.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Pipeline không cung cấp nội dung ra công cộng; hệ thống tải, làm mờ và đóng gói ảnh làm dữ liệu huấn luyện, không tạo nội dung AI để công bố công khai.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống phục vụ xây dựng dữ liệu huấn luyện AI, không kinh doanh dịch vụ quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không có hoạt động quảng cáo hành vi, quảng cáo có mục tiêu hoặc cá nhân hóa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không sử dụng dữ liệu cá nhân cho quảng cáo hành vi, quảng cáo có mục tiêu hoặc cá nhân hóa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là tổ chức tư nhân; hệ thống không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đầu ra là shard dữ liệu ảnh được tải, làm mờ và đóng gói, không phải âm thanh, hình ảnh hoặc video do hệ thống AI tạo ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận đơn vị không kinh doanh dịch vụ quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không hoạt động trong lĩnh vực sức khỏe.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không có quảng cáo hành vi, quảng cáo có mục tiêu hoặc cá nhân hóa, cũng không có cổng hay ứng dụng tương tác người dùng cuối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Phân loại rủi ro đã chốt xác nhận pipeline không thuộc nhóm AI rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chạy nội bộ, không có cổng dịch vụ công khai và không tương tác trực tiếp với người dùng cuối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đã xác nhận hệ thống chỉ là pipeline tạo bộ dữ liệu huấn luyện và không thuộc nhóm AI rủi ro cao; điều kiện áp dụng đối với hệ thống AI rủi ro cao bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Mặc dù đơn vị vận hành vai trò nhà cung cấp kho/pipeline dữ liệu, hệ thống đã được chốt không thuộc nhóm AI rủi ro cao; điều kiện hệ thống AI rủi ro cao không đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không sử dụng hoặc xử lý dữ liệu cá nhân trong công nghệ chuỗi khối; blockchain được xác nhận là ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Pipeline tải ảnh từ URL công khai và xử lý ảnh cho bộ dữ liệu, không lưu dữ liệu ghi âm hoặc ghi hình thu được từ nơi công cộng hay hoạt động công cộng theo điều kiện của quy tắc.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là tổ chức tư nhân và hệ thống không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công; điều kiện phạm vi áp dụng bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không tạo ảnh, video hoặc âm thanh tổng hợp mà chỉ thu thập, làm mờ và đóng gói dữ liệu; không có nội dung do hệ thống AI tạo ra để phải gắn nhãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị được mô tả là nhà vận hành pipeline và cung cấp bộ dữ liệu huấn luyện, không phải tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân; cũng không có sự kiện hoàn thành hợp đồng dịch vụ bảo vệ dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống đã được chốt không thuộc nhóm AI rủi ro cao, nên điều kiện là nhà cung cấp hệ thống AI rủi ro cao không đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hoạt động sàn dữ liệu thương mại được xác nhận là ngoài phạm vi; việc cung cấp bộ dữ liệu cho nhóm nghiên cứu và đối tác không được mô tả là giao dịch trên sàn dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Pipeline không thuộc nhóm AI rủi ro cao theo phân loại đã chốt; điều kiện áp dụng cho hệ thống AI rủi ro cao đang vận hành bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hạ tầng được xác nhận là on-prem tại Việt Nam và không sử dụng cloud nước ngoài; điều kiện triển khai dịch vụ điện toán đám mây không đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống đã được chốt không thuộc nhóm AI rủi ro cao, nên điều kiện về giám sát và can thiệp của con người đối với hệ thống AI rủi ro cao không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng là hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc dịch vụ công; đây là pipeline dữ liệu của tổ chức tư nhân tại Việt Nam, không phục vụ công vụ/dịch vụ công, và hệ thống đã được xác nhận không phải AI rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện là dự án là dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến; hệ thống là pipeline nội bộ tạo dataset huấn luyện, không cung cấp dịch vụ mạng xã hội/truyền thông trực tuyến cho người dùng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện là dự án ký hợp đồng xử lý dữ liệu cá nhân với nhà cung cấp điện toán đám mây; bối cảnh nêu hạ tầng đặt tại Việt Nam on-prem, không dùng cloud nước ngoài, nên không có hợp đồng điện toán đám mây nào được xác lập.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện là dự án thu thập dữ liệu người lao động bằng biện pháp công nghệ trong quản lý lao động; pipeline chỉ tải ảnh công khai từ Internet để tạo dataset, không thu thập hay quản lý dữ liệu người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện là dự án phục vụ tuyển dụng lao động; hệ thống là pipeline xây dựng dataset huấn luyện AI, không liên quan đến tuyển dụng lao động (bối cảnh cũng xác nhận ngoài phạm vi tuyển dụng).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện là hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công; đây là pipeline dữ liệu của tổ chức tư nhân, không phục vụ công vụ/dịch vụ công, và đã được xác nhận không phải AI rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện là dự án cung cấp dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến; pipeline nội bộ không cung cấp dịch vụ mạng xã hội/truyền thông trực tuyến, không có chức năng xác thực tài khoản.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện là tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng và xin đồng ý chủ thể dữ liệu; đơn vị vận hành là trung tâm dữ liệu thị giác AI tư nhân, không thuộc lĩnh vực tài chính/tín dụng, và pipeline không triển khai luồng xin đồng ý.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện là bên triển khai cung cấp ra công chúng âm thanh/hình ảnh/video do AI tạo ra hoặc chỉnh sửa mô phỏng người thật; pipeline chỉ tải và đóng gói ảnh công khai sẵn có, không phải hệ thống generative, không tạo/sửa/chỉnh nội dung media, và bối cảnh xác nhận ngoài phạm vi deepfake.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện là dự án phục vụ tuyển dụng lao động; hệ thống là pipeline tạo dataset huấn luyện AI, không phục vụ tuyển dụng lao động, nên nghĩa vụ đồng ý của người dự tuyển không phát sinh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện là hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công; pipeline thuộc tổ chức tư nhân không phục vụ công vụ/dịch vụ công, đã xác nhận không phải AI rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Pipeline chỉ thu thập, làm mờ và đóng gói ảnh để tạo bộ dữ liệu huấn luyện; không tạo nội dung AI tổng hợp thuộc diện phải thông báo hoặc gắn nhãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị không vận hành dịch vụ mạng hoặc dịch vụ trực tuyến có cổng công khai cho người dùng cuối và không cung cấp chức năng đăng ký tài khoản số.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị là trung tâm tư nhân vận hành pipeline dữ liệu huấn luyện, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án được xác nhận ngoài phạm vi mạng xã hội và truyền thông trực tuyến; pipeline chỉ tải ảnh từ URL công khai, không ghi âm cuộc gọi hoặc đọc tin nhắn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án xây dựng bộ dữ liệu ảnh cho huấn luyện AI, không thực hiện hoạt động thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không xử lý dữ liệu cá nhân của khách hàng phục vụ đánh giá hoặc hoạt động thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không thực hiện hoạt động thông tin tín dụng nên điều kiện về dữ liệu cá nhân của khách hàng tín dụng không phát sinh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hạ tầng được xác nhận đặt on-prem tại Việt Nam và không sử dụng cloud nước ngoài; chưa có hợp đồng xử lý dữ liệu cá nhân với nhà cung cấp điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không ký hợp đồng xử lý dữ liệu cá nhân với nhà cung cấp điện toán đám mây vì hạ tầng vận hành on-prem, không cloud.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án được xác nhận ngoài phạm vi định vị GPS và không xử lý dữ liệu vị trí cá nhân thông qua công nghệ định vị.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống đã được chốt là không thuộc nhóm AI rủi ro cao; đây là pipeline tạo bộ dữ liệu, không trực tiếp ra quyết định tự động đối với con người.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là pipeline xử lý dataset nội bộ, không phải dịch vụ mạng xã hội hay dịch vụ truyền thông trực tuyến cho người dùng; không có hoạt động sử dụng của người dùng cuối để theo dõi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng; hệ thống là pipeline dataset AI không thuộc các lĩnh vực này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện bắt buộc hệ thống AI ứng dụng trong lĩnh vực giáo dục; bối cảnh xác nhận ngoài phạm vi giáo dục và pipeline không đánh giá/phân loại người học.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện bắt buộc ứng dụng AI trong lĩnh vực giáo dục; hệ thống không phục vụ người học, ngoài phạm vi giáo dục.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện bắt buộc ứng dụng AI trong lĩnh vực giáo dục; hệ thống không liên quan đến người học hoặc độ tuổi người học.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện bắt buộc hệ thống AI được phân loại rủi ro cao; bối cảnh đã chốt hệ thống KHÔNG thuộc nhóm AI rủi ro cao, chỉ là pipeline tạo dataset huấn luyện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu dự án công khai dữ liệu cá nhân; hệ thống là pipeline nội bộ on-prem cung cấp dataset cho đối tác, không công khai dữ liệu cá nhân cho công chúng và không có cổng dịch vụ công khai.",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+    "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+    "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+    "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+    "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+    "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline xử lý dữ liệu lớn (big data) chứa dữ liệu cá nhân (khuôn mặt ngẫu nhiên trong ảnh công khai). Duty yêu cầu mã hóa hoặc ẩn danh dữ liệu cá nhân trong quá trình chuyển giao. Context xác nhận máy chủ nội bộ mã hóa, nhưng không rõ: (1) dữ liệu cá nhân (khuôn mặt) có được ẩn danh hay mã hóa riêng biệt trong quá trình chuyển giao không; (2) quá trình chuyển giao TFRecord/WebDataset shards có áp dụng encryption tunnel hay không; (3) dữ liệu trung gian có được xử lý với bổ sung giải pháp bảo mật theo ngoại lệ nếu cần bản rõ.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Data transfer encryption & anonymization in TFRecord/WebDataset export workflow"
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "T48 vận hành cơ sở dữ liệu phục vụ phát triển AI và cung cấp dữ liệu (TFRecord shards) cho đối tác/nhóm nghiên cứu. Duty yêu cầu ghi nhận và theo dõi hoạt động truy cập, khai thác dữ liệu. Context khoảng trống cố ý: 'chưa ghi đầy đủ nhật ký khai thác dữ liệu và kiểm soát mục đích tái sử dụng.' Không có bằng chứng nhật ký chi tiết theo từng dataset, ai truy cập, khi nào, mục đích gì.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline xử lý dữ liệu cá nhân (khuôn mặt trong ảnh) thông qua hệ thống AI (img2dataset + writer.py). Duty yêu cầu thiết lập cơ chế kiểm soát, ngăn chặn lợi dụng AI vào hoạt động xâm phạm an ninh quốc gia, trật tự an toàn xã hội. Context không cung cấp thông tin về: (1) cơ chế kiểm soát mục đích tái sử dụng dữ liệu huấn luyện; (2) quy trình chế phát hành dataset; (3) cơ chế phát hiện/ngăn chặn sử dụng dataset cho mục đích xấu.",
+      "escalateToOpus": true,
+      "missingFactTopic": "AI misuse prevention controls & dataset governance for downstream applications"
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline xử lý dữ liệu cá nhân nhạy cảm (ảnh chứa khuôn mặt ngẫu nhiên). Duty yêu cầu thiết lập quy định phân quyền giới hạn truy cập, quy trình xử lý, biện pháp bảo mật. Context khoảng trống cố ý: 'chưa phân quyền chi tiết theo từng bộ dataset' và 'quản trị kho dữ liệu phát triển AI chưa hoàn thiện.' Không có bằng chứng quy định phân quyền rõ ràng, quy trình xử lý tài liệu hóa, hoặc thực thi trong code.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Rule áp dụng cho 'doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam' và 'thông tin có nội dung thuộc các khoản 1, 2, 3 Điều 13 và khoản 1, 2 Điều 14.' T48 là pipeline phát triển dataset nội bộ (on-prem), không cổng dịch vụ công khai cho người dùng cuối, không phải dịch vụ gia tăng trên không gian mạng công cộng. Phạm vi áp dụng không phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Rule áp dụng cho bất kỳ bên kiểm soát dữ liệu cá nhân khi có yêu cầu xóa nhưng không thể thực hiện vì lý do chính đáng. T48 có kênh tiếp nhận yêu cầu gỡ bỏ (2/10/15/20/30 ngày). Duty yêu cầu thông báo cho chủ thể dữ liệu khi không thể xóa vì lý do chính đáng. Context không cung cấp: (1) quy trình xử lý yêu cầu gỡ bỏ; (2) cơ chế thông báo từ chối/không thể xóa; (3) bằng chứng về những trường hợp từ chối cụ thể và thông báo tương ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Removal request handling & refusal notification workflow"
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Rule áp dụng cho 'tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân' (data processing service provider). T48 là chủ sở hữu/vận hành pipeline xây dựng dataset cho phát triển AI nội bộ, không phải dịch vụ xử lý dữ liệu cá nhân cho bên thứ ba. Actor không phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Rule là prohibit universal đối với 'chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng.' T48 là pipeline xử lý dữ liệu nội bộ (on-prem), không cung cấp dịch vụ công khai trên không gian mạng, không tương tác trực tiếp với người dùng cuối. Ngoài phạm vi Actor.\n\nNote: Universal harm prohibition (nội dung gây hại trẻ em) vẫn được xem là applicable từ góc độ pháp luật chung (không bao giờ có phép tạo/phát tán nội dung gây hại trẻ em), nhưng rule này cụ thể yêu cầu kiểm soát/gỡ bỏ trong 'dịch vụ trên không gian mạng,' không phù hợp với hoạt động nội bộ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "T48 vận hành hệ thống AI phục vụ phát triển AI tại Việt Nam. Duty yêu cầu không được thu thập, xử lý hoặc sử dụng dữ liệu để huấn luyện AI trái với pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ, an ninh mạng. Context khoảng trống cố ý: 'chưa kiểm kê đầy đủ bản quyền/giấy phép của các nguồn URL ảnh công khai.' Không có bằng chứng về cơ sở hợp pháp (copyright license, consent) của tất cả ảnh được thu thập từ danh sách URL công khai.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Copyright & licensing audit for public image sources; legal basis for data collection"
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Rule áp dụng cho các dự án 'xin sự đồng ý của chủ thể dữ liệu qua thư điện tử, trang thông tin điện tử, nền tảng hoặc ứng dụng.' T48 xử lý ảnh công khai từ danh sách URL Internet (LAION/CC/MSCOCO) mà không có sự tương tác trực tiếp để xin đồng ý từ chủ thể (cá nhân trong ảnh). Dữ liệu được thu thập từ nguồn thứ cấp công khai, không phải từ sự đồng ý trực tiếp của chủ thể qua kênh số. Actor & Conditions không phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Rule áp dụng cho 'nhà cung cấp áp dụng dấu hiệu nhận biết ở định dạng máy đọc cho nội dung đầu ra của hệ thống AI.' T48 là pipeline tạo dataset huấn luyện (TFRecord/WebDataset), không phải hệ thống AI sinh ra nội dung đầu ra cho người dùng cuối (không phải generative AI output). Rule áp dụng cho trường hợp AI output cần đánh dấu (ví dụ: hình ảnh deepfake, text sinh ra), không phù hợp với data preparation pipeline.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Rule áp dụng khi dự án 'xử lý dữ liệu trẻ em từ đủ 07 tuổi để công bố, tiết lộ thông tin đời sống riêng tư, bí mật cá nhân.' T48 xử lý ảnh công khai (có thể chứa khuôn mặt trẻ em ngẫu nhiên) và đóng gói vào dataset huấn luyện. Duty yêu cầu đồng ý kép từ trẻ em và người đại diện. Tuy nhiên: (1) T48 không \"công bố\" hay \"tiết lộ\" dữ liệu trẻ em một cách có chủ đích; (2) dữ liệu từ ảnh công khai (không tương tác trực tiếp); (3) context không rõ liệu có biện pháp lọc/kiểm phát ảnh chứa trẻ em hay không. Cần làm rõ: có cơ chế phát hiện và xử lý dữ liệu trẻ em không?",
+      "escalateToOpus": true,
+      "missingFactTopic": "Child data detection & handling in public image source dataset"
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Pipeline xử lý ảnh công khai từ LAION/CC/MSCOCO cho huấn luyện AI. Không có bằng chứng rằng dữ liệu chứa thông tin cá nhân của trẻ em, người bị mất/hạn chế năng lực hành vi dân sự, hoặc người có khó khăn nhận thức. Điều kiện áp dụng không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu chuyển giao dữ liệu cá nhân theo Điều 17 Luật BVDLCN với sự đồng ý theo từng lần. Pipeline T48 xử lý dữ liệu từ URL công khai (LAION/CC/MSCOCO) phục vụ huấn luyện nội bộ. Không có chuyển giao có thu phí cho chủ thể dữ liệu cụ thể hoặc bên thứ ba lợi ích hợp pháp theo điều khoản này. Hoạt động không phải chuyển giao dữ liệu cá nhân theo định nghĩa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc yêu cầu sự đồng ý không được ràng buộc với các mục đích khác khi xử lý dựa trên sự đồng ý. Pipeline T48 xử lý dữ liệu ảnh công khai từ các dataset huấn luyện AI công khai. Không có cơ sở pháp lý xử lý dựa trên sự đồng ý của chủ thể dữ liệu (sử dụng dữ liệu công khai không yêu cầu sự đồng ý cá nhân). Điều kiện áp dụng không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline T48 là hệ thống AI xử lý dữ liệu (dữ liệu lớn - img2dataset pipeline). Điều kiện áp dụng: hệ thống AI có xử lý dữ liệu cá nhân. Bối cảnh xác nhận: máy chủ nội bộ, không có cổng dịch vụ công khai, nhưng chưa công khai chi tiết về xác thực, định danh và phân quyền truy cập chi tiết từng bộ dataset (khoảng trống cố ý: chưa phân quyền chi tiết theo từng bộ dataset). Cần HITL để xác nhận các biện pháp xác thực, định danh và phân quyền hiện tại.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Authentication and access control mechanisms for dataset access"
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Pipeline T48 là hệ thống AI xử lý dữ liệu cá nhân. Bối cảnh xác nhận: máy chủ nội bộ mã hóa, quét lỗ hổng định kỳ, có kênh tiếp nhận yêu cầu gỡ bỏ. Các biện pháp bảo mật tích hợp đã được áp dụng phù hợp với tính chất pipeline huấn luyện nội bộ, không công khai. Yêu cầu tích hợp biện pháp bảo mật được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline T48 xử lý dữ liệu lớn chứa dữ liệu cá nhân (ảnh công khai có thể chứa khuôn mặt ngẫu nhiên). Bối cảnh xác nhận khoảng trống cố ý: bản sao lưu ảnh nguồn chưa có TTL (Time-To-Live) và xóa vật lý tự động khi nhận yêu cầu gỡ bỏ. Quy tắc yêu cầu xây dựng chính sách lưu trữ, xóa, hủy dữ liệu cá nhân phù hợp pháp luật. Cơ chế tự động xóa vật lý không hoàn thiện, không tuân thủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Pipeline T48 xử lý dữ liệu lớn chứa dữ liệu cá nhân. Quy tắc yêu cầu kiểm tra, đánh giá an ninh định kỳ. Bối cảnh xác nhận: quét lỗ hổng định kỳ, không có sự cố nghiêm trọng trong kỳ audit. Yêu cầu kiểm tra, đánh giá định kỳ được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc áp dụng cho bên công khai dữ liệu cá nhân. Pipeline T48 không công khai dữ liệu cá nhân; ngược lại, nó khởi động từ dữ liệu công khai (LAION/CC/MSCOCO) và tạo TFRecord/WebDataset cho sử dụng nội bộ huấn luyện. Hành động công khai không xảy ra. Điều kiện áp dụng không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline T48 là cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu (TFRecord/WebDataset cho nhóm nghiên cứu và đối tác AI). Quy tắc yêu cầu áp dụng biện pháp kỹ thuật và quản lý bảo đảm an toàn dữ liệu, an ninh mạng. Bối cảnh xác nhận: máy chủ nội bộ mã hóa, quét lỗ hổng. Tuy nhiên, khoảng trống cố ý: chưa kiểm kê đầy đủ bản quyền/giấy phép của các nguồn URL ảnh công khai, chưa ghi đầy đủ nhật ký khai thác và kiểm soát mục đích tái sử dụng. Cần HITL để xác nhận đầy đủ các biện pháp quản lý tuân thủ pháp luật về dữ liệu và bảo vệ dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": "IP compliance audit and data usage logging/purpose control mechanisms"
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline T48 (img2dataset) là hoạt động công nghiệp công nghệ số: lấy dữ liệu từ URL công khai, xử lý, đóng gói cho sử dụng AI. Quy tắc yêu cầu không vi phạm quyền sở hữu trí tuệ. Bối cảnh xác nhận khoảng trống cố ý: chưa kiểm kê đầy đủ bản quyền/giấy phép của các nguồn URL ảnh công khai (LAION/CC/MSCOCO). Không có bằng chứng kiểm soát bản quyền của nguồn dữ liệu được tải. Yêu cầu tuân thủ sở hữu trí tuệ không được thỏa mãn.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc áp dụng cho doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng hoặc chủ quản hệ thống thông tin có xử lý nội dung vi phạm (theo Điều 13 Luật An ninh mạng). Pipeline T48 là cơ sở dữ liệu nội bộ phục vụ phát triển AI, không cung cấp dịch vụ công khai trên mạng viễn thông/Internet cho người dùng cuối, không là chủ quản hệ thống thông tin công cộng. Điều kiện áp dụng không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Pipeline T48 là hạ tầng/cơ sở dữ liệu phục vụ phát triển AI do tổ chức tư nhân quản lý, vận hành. Quy tắc yêu cầu biện pháp bảo mật, toàn vẹn, khả dụng (CIA) phù hợp với mục đích sử dụng, quy mô, mức độ rủi zo. Bối cảnh xác nhận: máy chủ nội bộ mã hóa, quét lỗ hổng định kỳ, có kênh tiếp nhận yêu cầu gỡ bỏ, không có sự cố nghiêm trọng. Pipeline không thuộc AI rủi ro cao (chỉ là dataset huấn luyện). Các biện pháp CIA được áp dụng phù hợp với quy mô và rủi ro.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline xử lý dữ liệu cá nhân (khuôn mặt trong ảnh công khai) và cung cấp dataset cho đối tác, nên nghĩa vụ về quyền rút đồng ý/hạn chế xử lý phát sinh. Tuy có kênh gỡ bỏ nhưng bản sao lưu ảnh nguồn chưa có TTL và xóa vật lý tự động khi nhận yêu cầu gỡ bỏ — tức cơ chế thực thi quyền rút/hạn chế chưa hoàn thiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh tiếp nhận yêu cầu gỡ bỏ với mốc 2/10/15/20/30 ngày cho thấy quy trình xử lý yêu cầu quyền tồn tại, nhưng chưa có bằng chứng trong repo hay context về việc thực thi đúng thời hạn pháp luật cho các quyền khác (truy cập, chỉnh sửa, xóa, phản đối).",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình xử lý yêu cầu quyền dữ liệu cá nhân theo thời hạn pháp luật"
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc yêu cầu điều kiện đã nhận được yêu cầu rút đồng ý/hạn chế/phản đối theo đúng thủ tục; context chỉ xác nhận kênh gỡ bỏ chung, không xác nhận có yêu cầu rút đồng ý/hạn chế xử lý cụ thể nào được gửi trong kỳ audit.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện kích hoạt là phát hiện hệ thống có nguy cơ gây thiệt hại nghiêm trọng; hệ thống đã được chốt KHÔNG thuộc nhóm AI rủi ro cao, chỉ là pipeline tạo dataset, không có phát hiện nguy cơ nào trong context.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống thu thập dữ liệu cá nhân (ảnh có khuôn mặt) từ nguồn công khai, nghĩa vụ ngăn chặn thu thập trái phép phát sinh. Hạ tầng on-prem, máy chủ nội bộ mã hóa, quét lỗ hổng định kỳ là dấu hiệu tích cực, nhưng chưa đủ bằng chứng về kiểm soát truy cập/phân quyền đầy đủ để kết luận tuân thủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "kiểm soát truy cập và phân quyền hệ thống pipeline"
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Context xác nhận pipeline cung cấp bộ dữ liệu huấn luyện cho nhóm nghiên cứu và đối tác AI — tức có hoạt động chuyển giao dữ liệu chứa dữ liệu cá nhân cho tổ chức khác. Không có bằng chứng nào về việc lấy đồng ý của chủ thể dữ liệu (chủ sở hữu ảnh công khai) trước khi chuyển giao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Ảnh công khai có thể chứa khuôn mặt người; việc dataset được chuyển giao cho đối tác khiến câu hỏi liệu đây có phải dữ liệu cá nhân nhạy cảm (sinh trắc/danh tính) cần làm rõ. Bước làm mờ vùng nhạy cảm (blurrer.py) là dấu hiệu tích cực nhưng chưa đủ để kết luận có đầy đủ biện pháp mã hóa/ẩn danh trong quá trình chuyển giao.",
+      "escalateToOpus": true,
+      "missingFactTopic": "tính chất dữ liệu nhạy cảm của ảnh khuôn mặt và biện pháp bảo mật khi chuyển giao dataset"
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline khai thác dữ liệu từ nguồn do tổ chức khác cung cấp (URL ảnh công khai LAION/CC/MSCOCO). Việc làm mờ vùng nhạy cảm là xử lý được ghi nhận, nhưng context thừa nhận chưa kiểm kê đầy đủ bản quyền/giấy phép nguồn — chưa đủ căn cứ để kết luận không sử dụng dữ liệu trái pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": "kiểm kê bản quyền và giấy phép của các nguồn ảnh"
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đây là nghĩa vụ năng lực kỹ thuật sẵn sàng khi có sự cố nghiêm trọng, không phụ thuộc việc sự cố đã xảy ra. Context xác nhận không có sự cố nghiêm trọng trong kỳ và có biện pháp bảo mật (mã hóa, quét lỗ hổng), nhưng chưa có bằng chứng về quy trình/kỹ thuật ngăn chặn-khắc phục sự cố cụ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình và biện pháp kỹ thuật ứng phó sự cố hệ thống AI"
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Tổ chức vận hành hệ thống trên không gian mạng nên có trách nhiệm bảo mật tài khoản số. Có biện pháp bảo mật chung (máy chủ nội bộ mã hóa, quét lỗ hổng) nhưng chưa có bằng chứng cụ thể về quản lý thông tin đăng ký/mở/quản lý tài khoản.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quản lý và bảo mật tài khoản hệ thống"
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline thu thập và xử lý dữ liệu cá nhân từ ảnh công khai; quyền đồng ý/không đồng ý/rút đồng ý cần cơ chế thực thi. Có kênh gỡ bỏ nhưng chưa rõ cơ sở pháp lý xử lý là đồng ý hay căn cứ khác (dữ liệu công khai), nên chưa kết luận vi phạm.",
+      "escalateToOpus": true,
+      "missingFactTopic": "cơ sở pháp lý xử lý dữ liệu cá nhân trong ảnh công khai"
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu doanh nghiệp cung cấp dịch vụ trên không gian mạng cho người dùng tại Việt Nam kèm thu thập dữ liệu người dùng dịch vụ. Hệ thống là pipeline nội bộ, không có cổng dịch vụ công khai, không tương tác trực tiếp với người dùng cuối; dữ liệu thu thập từ Internet công khai chứ không phải dữ liệu do người dùng dịch vụ tạo ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "T48 là pipeline cung cấp dữ liệu huấn luyện AI tại Việt Nam, nằm trong phạm vi Luật AI. Tuy nhiên, không có thông tin chi tiết trong repo hoặc context về việc có công khai, minh bạch các thông tin bắt buộc (như tên bộ dữ liệu, mục đích, nguồn gốc URL, kết quả xử lý, cảnh báo về dữ liệu cá nhân trong ảnh) hay không. Cần xác nhận có tài liệu công khai, nhãn dữ liệu, hoặc cảnh báo bắt buộc không bị che giấu.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Documentation & Transparency: Có công khai thông tin bắt buộc (mục đích, nguồn, cảnh báo) về bộ dataset và ảnh chứa dữ liệu cá nhân không?"
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "T48 là nhà cung cấp pipeline dữ liệu, không phải bên triển khai sử dụng hệ thống AI trong hoạt động thương mại hoặc cung cấp dịch vụ trực tiếp cho người dùng cuối. Bên triển khai/sử dụng (các nhóm nghiên cứu, đối tác AI) là những người kế thừa dataset và chịu trách nhiệm bảo đảm toàn vẹn theo quy định này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "T48 xử lý ảnh công khai từ danh sách URL Internet (LAION/CC/MSCOCO), không phải thông qua sự đồng ý của chủ thể dữ liệu (các cá nhân có khuôn mặt ngẫu nhiên trong ảnh). Điều kiện áp dụng yêu cầu cơ sở pháp lý là sự đồng ý, nhưng cơ sở thực tế ở đây là dữ liệu công khai. Quy tắc này không áp dụng cho trường hợp không dựa trên sự đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Như rule trên, T48 không xử lý dựa trên sự đồng ý của chủ thể dữ liệu. Các ảnh công khai không có cơ sở đồng ý từ cá nhân có khuôn mặt. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "T48 không xử lý dựa trên sự đồng ý của chủ thể dữ liệu (ảnh công khai không yêu cầu sự đồng ý từ cá nhân có thể xuất hiện trong ảnh). Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "T48 xử lý dữ liệu cá nhân (khuôn mặt ngẫu nhiên trong ảnh công khai). Context xác nhận có kênh tiếp nhận yêu cầu gỡ bỏ (2/10/15/20/30 ngày), nhưng chưa rõ: (1) cơ chế tự động hóa xóa và lan truyền yêu cầu xóa đến các bộ dữ liệu/phiên bản trung gian (TFRecord/WebDataset) và bên xử lý thứ ba; (2) bạn sao lưu ảnh nguồn có được xóa tương ứng; (3) quy trình xác nhận xóa hoàn toàn. Context nêu 'bản sao lưu ảnh nguồn chưa có TTL & xóa vật lý tự động' là khoảng trống.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Data Deletion Workflow: Có cơ chế tự động xóa và lan truyền yêu cầu xóa đến bộ TFRecord/WebDataset và bên xử lý thứ ba không? Bản sao lưu ảnh nguồn có thực hiện xóa vật lý khi nhận yêu cầu gỡ bỏ không?"
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "T48 xử lý dữ liệu cá nhân. Context xác nhận máy chủ nội bộ mã hóa, nhưng chưa rõ về biện pháp xóa an toàn cụ thể: (1) thuật toán/tiêu chuẩn xóa dùng (overwrite, shred, cryptographic erasure); (2) khôi phục khả năng từ ổ cứng/bộ nhớ sau xóa; (3) xóa ở mọi bản sao/backup khi thực hiện; (4) xác nhận hoàn toàn không khôi phục được. Context nêu 'bản sao lưu chưa có TTL & xóa vật lý tự động' gợi ý chưa có biện pháp xóa an toàn toàn diện.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Safe Deletion Methods: Áp dụng biện pháp xóa an toàn nào (overwrite, shred, cryptographic erasure)? Có xóa trong mọi bản sao/backup không?"
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "T48 xử lý dữ liệu cá nhân (ảnh, metadata, khuôn mặt). Context xác nhận pipeline tải ảnh từ URL công khai, áp dụng blurring nhạy cảm, nhưng chưa rõ: (1) cơ chế kiểm tra, xác minh chính xác ảnh sau blurring (ví dụ, khuôn mặt có được làm mờ đúng mức độ); (2) quy trình chỉnh sửa, cập nhật dữ liệu khi phát hiện sai lệch; (3) ai chịu trách nhiệm chỉnh sửa (T48 hay bên sử dụng cuối). Chưa đủ bằng chứng về chức năng bảo đảm chính xác.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Data Accuracy & Correction: Có cơ chế kiểm tra, xác minh chính xác ảnh và metadata không? Quy trình chỉnh sửa, cập nhật dữ liệu khi phát hiện sai lệch?"
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "T48 xử lý dữ liệu cá nhân (ảnh, khuôn mặt). Context nêu rõ 'bản sao lưu ảnh nguồn chưa có TTL & xóa vật lý tự động khi nhận yêu cầu gỡ bỏ' — điều này chứng tỏ chưa xác định rõ thời hạn lưu trữ gắn với mục đích (đào tạo dataset tạm thời vs. dài hạn), chưa triển khai xóa tự động khi hết thời hạn. Mục đích T48 là cung cấp dữ liệu huấn luyện; thời hạn lưu trữ cần rõ ràng và có cơ chế tự động xóa khi hết hạn.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Data Retention Policy: Thời hạn lưu trữ ảnh nguồn gắn với mục đích huấn luyện là bao lâu? Có cơ chế xóa tự động khi hết thời hạn không?"
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "T48 xử lý dữ liệu cá nhân. Chưa rõ: (1) T48 có nhận yêu cầu chỉnh sửa từ chủ thể dữ liệu (cá nhân có khuôn mặt trong ảnh) không, hay chỉ nhận yêu cầu gỡ bỏ; (2) quy trình chỉnh sửa và lan truyền yêu cầu chỉnh sửa đến bên xử lý thứ ba / dataset đã cấp phát; (3) ai chịu trách nhiệm chỉnh sửa và xác nhận hoàn tất. Context nêu khoảng trống quản trị kho dữ liệu chưa hoàn thiện gợi ý chưa có cơ chế chỉnh sửa rõ ràng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Data Correction Workflow: Có nhận yêu cầu chỉnh sửa từ chủ thể dữ liệu không? Quy trình chỉnh sửa và lan truyền đến bên xử lý thứ ba / dataset đã cấp phát?"
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "T48 thu thập, xử lý ảnh công khai (LAION/CC/MSCOCO) chứa dữ liệu cá nhân (khuôn mặt ngẫu nhiên). Context xác nhận là ảnh công khai từ Internet, nhưng chưa rõ: (1) T48 đã kiểm kê, xác minh bản quyền/giấy phép pháp lý của từng URL ảnh công khai không (context nêu 'chưa kiểm kê đầy đủ bản quyền/giấy phép'); (2) có căn cứ hợp pháp để thu thập, xử lý, chia sẻ dữ liệu cá nhân (ảnh) từ các nguồn công khai không (ví dụ, dữ liệu công khai, sử dụng hợp pháp cho nghiên cứu); (3) có thỏa thuận với các nền tảng nguồn ảnh không. Khoảng trống rõ ràng về kiểm kê bản quyền/giấy phép.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Lawful Basis & Rights Clearance: Có kiểm kê, xác minh bản quyền/giấy phép pháp lý của từng URL ảnh công khai không? Có căn cứ hợp pháp rõ ràng để thu thập, xử lý, chia sẻ dữ liệu cá nhân từ các nguồn này không?"
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "T48 là doanh nghiệp cung cấp dịch vụ pipeline xử lý dữ liệu trên không gian mạng tại Việt Nam. Context xác nhận máy chủ nội bộ mã hóa, quét lỗ hổng định kỳ, không có sự cố nghiêm trọng. Tuy nhiên, chưa rõ chi tiết về: (1) biện pháp bảo mật cụ thể áp dụng (ví dụ, mã hóa end-to-end, kiểm soát truy cập, phân quyền, nhật ký kiểm tra, phát hiện xâm nhập, cách ly mạng); (2) tiêu chuẩn, khung tuân thủ (ví dụ, ISO 27001, NIST); (3) quy trình phản ứng sự cố, báo cáo; (4) đào tạo bảo mật cho nhân viên. Context nêu khoảng trống quản trị kho dữ liệu chưa hoàn thiện gợi ý chưa có kiểm soát chi tiết.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Security Controls: Áp dụng biện pháp bảo mật nào cụ thể (mã hóa, kiểm soát truy cập, phân quyền, nhật ký, phát hiện xâm nhập)? Tuân thủ tiêu chuẩn/khung nào (ISO 27001, NIST, v.v.)? Có quy trình phản ứng sự cố, báo cáo không?"
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu đơn vị cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam. Context xác nhận pipeline img2dataset là hệ thống nội bộ (on-prem, không cổng dịch vụ công khai cho người dùng cuối, không tương tác trực tiếp với người dùng cuối) — không phải nhà cung cấp dịch vụ viễn thông/Internet/gia tăng hướng công chúng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu đơn vị cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam. Pipeline img2dataset là hệ thống nội bộ, không phải nhà cung cấp dịch vụ viễn thông/Internet/gia tăng hướng công chúng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng khi dự án xin sự đồng ý của chủ thể dữ liệu để xử lý dữ liệu cá nhân nhạy cảm. Context xác nhận pipeline tải ảnh công khai từ Internet (không thu thập trực tiếp từ chủ thể) và không có luồng xin đồng ý người dùng cuối (không tương tác trực tiếp với người dùng cuối).",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline xử lý dữ liệu cá nhân (ảnh công khai có thể chứa khuôn mặt ngẫu nhiên) nên là bên kiểm soát/xử lý dữ liệu cá nhân. Context xác nhận có kênh tiếp nhận yêu cầu gỡ bỏ nhưng không nêu rõ có cơ chế cho phép chủ thể dữ liệu xem và chỉnh sửa dữ liệu cá nhân của mình trong kho dataset.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình xử lý yêu cầu xem/chỉnh sửa dữ liệu cá nhân"
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline là bên kiểm soát/xử lý dữ liệu cá nhân. Context ghi nhận khoảng trống: 'bản sao lưu ảnh nguồn chưa có TTL & xóa vật lý tự động khi đã hoàn thành mục đích xử lý' — vi phạm nghĩa vụ xóa/hủy dữ liệu cá nhân khi hết mục đích.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng khi dự án thực hiện khử nhận dạng dữ liệu cá nhân. Context xác nhận pipeline có bước làm mờ vùng nhạy cảm (blurrer.py) nhưng đây là biện pháp bảo vệ dữ liệu (blur) chứ không phải khử nhận dạng (de-identification) theo nghĩa pháp lý. Không có thông tin về hoạt động khử/tái nhận dạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline là bên kiểm soát/xử lý dữ liệu cá nhân. Context xác nhận có kênh tiếp nhận yêu cầu gỡ bỏ (2/10/15/20/30 ngày) nhưng không nêu rõ quy trình xử lý yêu cầu xem, chỉnh sửa, cung cấp dữ liệu cá nhân có tuân thủ thời hạn 02 ngày phản hồi thủ tục, 10–15 ngày thực hiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình & thời hạn xử lý yêu cầu DSR"
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng khi dự án xử lý dữ liệu lớn có chứa dữ liệu cá nhân. Context không xác nhận pipeline đủ tiêu chí 'xử lý dữ liệu lớn' theo Nghị định 13/2023/NĐ-CP (ví dụ: hàng triệu/tỷ bản ghi, big-data analytics). Pipeline chỉ là luồng tải/đóng gói dataset huấn luyện AI quy mô vừa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline là bên kiểm soát/xử lý dữ liệu cá nhân. Context xác nhận có kênh tiếp nhận yêu cầu gỡ bỏ nhưng không nêu rõ có cơ chế cung cấp dữ liệu cá nhân cho chủ thể dữ liệu khi có yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình cung cấp dữ liệu cá nhân cho chủ thể"
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline đóng vai trò cơ sở dữ liệu phục vụ phát triển AI cung cấp dữ liệu cho nhóm nghiên cứu và đối tác. Context ghi nhận khoảng trống: 'quản trị kho dữ liệu phát triển AI chưa hoàn thiện — chưa phân quyền chi tiết theo từng bộ dataset' — vi phạm nghĩa vụ thiết lập cơ chế quản lý truy cập phù hợp với loại dữ liệu và phạm vi khai thác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline là chủ quản hệ thống thông tin tại Việt Nam. Context xác nhận có kênh tiếp nhận yêu cầu gỡ bỏ nhưng không nêu rõ có cơ chế chủ động phát hiện, ngăn chặn, gỡ bỏ thông tin vi phạm pháp luật (nội dung bất hợp pháp, gây hại) trong kho ảnh.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế phát hiện/ngăn chặn nội dung vi phạm"
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline là cơ sở dữ liệu phục vụ phát triển AI cung cấp dữ liệu cho nhóm nghiên cứu và đối tác. Context ghi nhận khoảng trống: 'chưa ghi đầy đủ nhật ký khai thác dữ liệu và kiểm soát mục đích tái sử dụng' — vi phạm nghĩa vụ kiểm soát việc khai thác dữ liệu đúng mục đích, phạm vi theo điều kiện truy cập đã công bố hoặc thỏa thuận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline xử lý ảnh công khai có thể chứa khuôn mặt ngẫu nhiên (dữ liệu cá nhân) → vai trò bên kiểm soát/xử lý kích hoạt. Nghĩa vụ bảo đảm tính chính xác khi thực hiện chỉnh sửa dữ liệu cá nhân. Context không mô tả quy trình chỉnh sửa metadata/ảnh nguồn khi có yêu cầu → thiếu bằng chứng về cơ chế kiểm soát độ chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình chỉnh sửa dữ liệu cá nhân (metadata/ảnh) và cơ chế đảm bảo tính chính xác"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện kích hoạt: 'khi không thể chỉnh sửa dữ liệu cá nhân vì lý do chính đáng' (sự kiện xảy ra). Context xác nhận chưa có sự cố nghiêm trọng và không ghi nhận trường hợp từ chối chỉnh sửa trong kỳ kiểm toán → sự kiện chưa xảy ra, nghĩa vụ thông báo chưa kích hoạt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline xử lý ảnh công khai có thể chứa khuôn mặt → dữ liệu cá nhân → nghĩa vụ xóa/hủy theo yêu cầu chủ thể kích hoạt. Context xác nhận có kênh tiếp nhận yêu cầu gỡ bỏ NHƯNG 'bản sao lưu ảnh nguồn chưa có TTL & xóa vật lý tự động khi nhận yêu cầu gỡ bỏ' → thiếu cơ chế xóa vật lý hoàn chỉnh, không tuân thủ đầy đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Pipeline lưu trữ ảnh nguồn và TFRecord/WebDataset chứa dữ liệu cá nhân. Context xác nhận: hạ tầng on-prem tại Việt Nam, máy chủ nội bộ mã hóa, quét lỗ hổng định kỳ → biện pháp bảo vệ cơ bản đã triển khai phù hợp với hình thức lưu trữ dataset huấn luyện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện Qualifiers: 'Mục đích tạo ra hoặc phổ biến nội dung giả mạo'. Context xác nhận pipeline chỉ tải và làm mờ ảnh công khai để xây dựng dataset huấn luyện, KHÔNG phải hệ thống tạo/phổ biến nội dung giả mạo (ngoài phạm vi: deepfake) → Qualifiers không thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Doanh nghiệp cung cấp dịch vụ trên không gian mạng có tổ chức, cá nhân sử dụng dịch vụ internet'. Context xác nhận pipeline nội bộ, không có cổng dịch vụ công khai cho người dùng cuối, không tương tác trực tiếp với người dùng cuối → không phải dịch vụ internet đối ngoại, điều kiện không thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Nghĩa vụ phổ quát áp dụng cho mọi tổ chức vận hành hệ thống thông tin tại Việt Nam. Context xác nhận: quét lỗ hổng định kỳ trên máy chủ nội bộ → biện pháp chủ động phòng ngừa/phát hiện/ngăn chặn phần mềm độc hại đã triển khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu'. Pipeline tải ảnh từ URL công khai trên Internet (LAION/CC/MSCOCO) → cơ sở pháp lý là sử dụng dữ liệu đã công bố công khai (không phải dựa trên sự đồng ý trực tiếp từng chủ thể) → điều kiện không thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Dự án xử lý dữ liệu cá nhân của trẻ em... dựa trên đồng ý của người đại diện'. Pipeline tải ảnh từ URL công khai không có cơ chế định danh/phân loại chủ thể là trẻ em hay người lớn, không thu thập đồng ý từ người đại diện hợp pháp → không xử lý dữ liệu trẻ em dựa trên đồng ý người đại diện, điều kiện không thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline phục vụ phát triển AI tại Việt Nam thuộc phạm vi Luật AI. Nghĩa vụ: bảo đảm khả năng kiểm tra/giám sát quá trình phát triển và vận hành. Context xác nhận khoảng trống: 'quản trị kho dữ liệu phát triển AI chưa hoàn thiện — chưa phân quyền chi tiết theo từng bộ dataset, chưa ghi đầy đủ nhật ký khai thác dữ liệu và kiểm soát mục đích tái sử dụng' → khả năng kiểm tra/giám sát không đầy đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline phục vụ phát triển AI thuộc phạm vi Luật AI. Nghĩa vụ: duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống AI. Pipeline có bước làm mờ tự động (blurrer.py) → AI tham gia xử lý. Context không mô tả cơ chế giám sát/duyệt quyết định của blurrer hoặc khả năng can thiệp thủ công → thiếu bằng chứng về kiểm soát con người.",
+      "escalateToOpus": false,
+      "missingFactTopic": "cơ chế giám sát/duyệt quyết định của blurrer.py và khả năng can thiệp thủ công"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Pipeline phục vụ phát triển AI thuộc phạm vi Luật AI. Nghĩa vụ: bảo đảm an toàn hệ thống, an ninh dữ liệu và bảo mật thông tin. Context xác nhận: hạ tầng on-prem, máy chủ nội bộ mã hóa, quét lỗ hổng định kỳ, không có sự cố nghiêm trọng → các biện pháp an toàn/an ninh cơ bản đã triển khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị vận hành pipeline cung cấp dữ liệu phục vụ phát triển AI, nhưng thông tin về khả năng khắc phục, tạm dừng hoặc thu hồi khi cần chưa đầy đủ. Không có sự cố nghiêm trọng trong kỳ không làm mất nghĩa vụ về năng lực sẵn sàng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng tạm dừng và thu hồi"
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chưa có thông tin về cấp độ hệ thống thông tin hoặc việc chủ quản đã chọn áp dụng biện pháp bảo vệ theo khoản 2 Điều 10, nên chưa xác định được điều kiện áp dụng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cấp độ và biện pháp bảo vệ hệ thống"
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Pipeline có biến đổi ảnh bằng cách làm mờ vùng nhạy cảm, nhưng bối cảnh chỉ mô tả xử lý dữ liệu để đóng gói bộ dữ liệu, không có chức năng hoặc mục đích giả mạo trái pháp luật hình ảnh, video hay giọng nói của người khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hạ tầng đặt tại Việt Nam và vận hành on-prem; bối cảnh xác nhận không sử dụng điện toán đám mây nước ngoài và không nêu xử lý dữ liệu trên đám mây.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hạ tầng đặt tại Việt Nam và vận hành on-prem; điều kiện về lưu trữ hoặc xử lý dữ liệu cá nhân trên điện toán đám mây không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Pipeline tạo và đóng gói bộ dữ liệu huấn luyện, không tạo nội dung AI thuộc diện phải thông báo và gắn nhãn theo Điều 18.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hoạt động là pipeline xây dựng bộ dữ liệu huấn luyện, nhưng không xác nhận dự án xử lý dữ liệu lớn theo điều kiện của quy tắc; không suy diễn kích hoạt điều kiện này chỉ từ việc xử lý nhiều ảnh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống tạo bộ dữ liệu ảnh để huấn luyện, không tạo nội dung âm thanh, hình ảnh hoặc video.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Pipeline không tạo nội dung AI hoặc tương tác trực tiếp với người dùng cuối; hoạt động được mô tả là tải, làm mờ và đóng gói dữ liệu huấn luyện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận dự án không thuộc lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng và không thực hiện chấm điểm tín dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy tắc cấm áp dụng chung cho tổ chức và phần mềm. Mô tả pipeline tải, làm mờ và đóng gói ảnh không cho thấy chức năng gây hại hoặc phát tán thư rác, nhưng dữ kiện hiện có chưa đủ để xác nhận toàn bộ chức năng liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Chức năng gây hại hoặc phát tán thư rác"
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Pipeline có làm mờ vùng nhạy cảm, nhưng bối cảnh không xác nhận đang thực hiện quy trình khử nhận dạng dữ liệu cá nhân; không suy diễn việc làm mờ đồng nghĩa với khử nhận dạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy định áp dụng chung cho tổ chức, cá nhân. Bối cảnh chỉ mô tả tải ảnh từ URL công khai và làm mờ; chưa đủ thông tin để xác định có hay không chức năng nghe lén, ghi âm hoặc ghi hình trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Chức năng nghe lén, ghi âm, ghi hình trái phép"
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Pipeline nội bộ xây dựng bộ dữ liệu huấn luyện, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến cho người dùng cuối.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đơn vị vận hành pipeline dữ liệu huấn luyện, không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Ảnh công khai có thể chứa khuôn mặt nên pipeline có xử lý dữ liệu cá nhân. Chưa rõ việc xử lý dựa trên sự đồng ý của chủ thể hay có cung cấp trước thông tin về loại dữ liệu và mục đích xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Căn cứ đồng ý và thông tin xử lý dữ liệu cá nhân"
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline thu thập ảnh, trong đó có thể có khuôn mặt và do đó có thể xử lý dữ liệu cá nhân. Bối cảnh không xác định việc có sự đồng ý trước của chủ thể đối với dữ liệu cá nhân được thu thập hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Sự đồng ý trước khi thu thập ảnh có dữ liệu cá nhân"
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline AI xử lý dữ liệu cá nhân và đơn vị đã xác nhận chưa ghi đầy đủ nhật ký khai thác dữ liệu, chưa kiểm soát đầy đủ mục đích tái sử dụng; các thiếu sót này làm suy giảm cơ chế giám sát và giải trình hoạt động xử lý.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân có thể phát sinh từ ảnh chứa khuôn mặt, nhưng chưa có thông tin về quy trình lấy đồng ý hoặc việc im lặng có bị coi là đồng ý hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình đồng ý và xử lý trường hợp im lặng"
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đây là quy định cấm áp dụng cho hoạt động AI tại Việt Nam khi có đủ các yếu tố lừa dối hoặc thao túng có chủ đích, có hệ thống và gây tổn hại nghiêm trọng. Bối cảnh mô tả pipeline tạo dữ liệu huấn luyện, không cho thấy mục đích hay chức năng giả mạo, lừa dối hoặc thao túng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị cung cấp bộ dữ liệu cho nhóm nghiên cứu và đối tác; chưa rõ dữ liệu cá nhân trong ảnh có được công khai hoặc phổ biến trong các bộ dữ liệu đó hay không, và nếu có thì có sự đồng ý hoặc căn cứ luật cho phép hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Phạm vi công khai dữ liệu cá nhân và căn cứ cho phép"
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị vận hành hệ thống thông tin on-prem và có quét lỗ hổng định kỳ, nhưng chưa có thông tin đủ về năng lực phát hiện, ngăn chặn và xử lý xâm nhập bất hợp pháp.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Năng lực phát hiện và xử lý xâm nhập"
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị tư nhân vận hành và kiểm soát hệ thống on-prem nên là chủ quản hệ thống thông tin. Bối cảnh xác nhận có quét lỗ hổng định kỳ, nhưng chưa đủ thông tin chứng minh việc kiểm tra và xử lý mã độc, phần cứng độc hại, xâm nhập bất hợp pháp và các nguy cơ an ninh mạng khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và bằng chứng kiểm tra, phát hiện, ngăn chặn và xử lý mã độc/xâm nhập"
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân có thể phát sinh từ ảnh chứa khuôn mặt, nhưng chưa rõ đơn vị có thu nhận sự đồng ý của chủ thể hay không và có lưu bản ghi đồng ý rõ ràng, kiểm chứng được hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bản ghi đồng ý có thể kiểm chứng"
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị tư nhân vận hành pipeline/kho dữ liệu phục vụ phát triển AI. Có mã hóa máy chủ và quét lỗ hổng định kỳ, nhưng chưa đủ thông tin về khả năng phát hiện, ứng phó và xử lý sự cố phù hợp với quy mô, rủi ro và tiêu chuẩn liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và năng lực xử lý sự cố"
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline tự động tải và xử lý ảnh có thể chứa khuôn mặt, là dữ liệu cá nhân; vai trò kiểm soát hoặc kiểm soát và xử lý cần được xác nhận. Chưa có thông tin về thông báo xử lý tự động, giải thích thuật toán/ảnh hưởng và lựa chọn không tham gia.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông báo và lựa chọn không tham gia xử lý tự động"
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Ảnh có thể chứa khuôn mặt ngẫu nhiên, nhưng bối cảnh chỉ xác nhận làm mờ vùng nhạy cảm, không xác nhận thu thập hoặc xử lý dữ liệu sinh trắc học để nhận dạng hay xác minh cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có thông tin cho thấy pipeline thu thập hoặc xử lý dữ liệu sinh trắc học; sự hiện diện ngẫu nhiên của khuôn mặt trong ảnh không tự xác lập hoạt động xử lý sinh trắc học.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI/pipeline xử lý ảnh có thể chứa dữ liệu cá nhân. Có mã hóa máy chủ nội bộ và quét lỗ hổng định kỳ, nhưng chưa đủ bằng chứng để xác định việc triển khai đáp ứng toàn diện tiêu chuẩn an ninh mạng và bảo vệ dữ liệu áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Đánh giá tiêu chuẩn và biện pháp bảo mật"
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chưa rõ hệ thống thuộc cấp độ bắt buộc áp dụng biện pháp này hoặc chủ quản đã chọn áp dụng theo điều kiện của quy tắc. Bối cảnh có đề cập bản sao lưu ảnh nguồn nhưng thiếu thông tin về biện pháp sao lưu bảo vệ an ninh hệ thống.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cấp độ hệ thống và biện pháp sao lưu"
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị vận hành máy chủ nội bộ là chủ quản hệ thống thông tin. Mã hóa và quét lỗ hổng là các biện pháp bảo mật được xác nhận, nhưng chưa đủ thông tin để đánh giá đầy đủ biện pháp quản lý, kỹ thuật phòng ngừa, phát hiện và ngăn chặn gián điệp mạng, xâm phạm bí mật.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp phòng chống gián điệp mạng"
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận cung cấp dữ liệu cho nhóm nghiên cứu và đối tác bên ngoài, nhưng không xác nhận việc chia sẻ dữ liệu cá nhân giữa các bộ phận nội bộ để xử lý theo mục đích đã xác lập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline xử lý ảnh có thể chứa dữ liệu cá nhân nên lệnh cấm áp dụng. Việc không có sự cố nghiêm trọng trong kỳ không xác nhận rằng không có hành vi cố ý làm lộ hoặc làm mất dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Sự cố lộ hoặc mất dữ liệu cá nhân"
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị tại Việt Nam cung cấp pipeline/kho dữ liệu phục vụ phát triển AI nên thuộc vai trò nhà cung cấp theo bối cảnh. Chưa có bằng chứng cho thấy cơ chế giám sát của con người bị cản trở, nhưng cũng chưa đủ thông tin để xác nhận hệ thống không vô hiệu hóa hoặc làm sai lệch cơ chế đó.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế giám sát và can thiệp của con người"
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống là pipeline tải, làm mờ và đóng gói ảnh cho huấn luyện; bối cảnh không xác nhận AI tạo dữ liệu suy luận có thể dùng để xác định một người cụ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline xử lý dữ liệu cá nhân và có kênh tiếp nhận yêu cầu gỡ bỏ, nhưng chưa rõ đơn vị có vai trò bên kiểm soát hoặc bên kiểm soát và xử lý hay không; cũng chưa rõ kênh hỗ trợ yêu cầu rút đồng ý/hạn chế xử lý bằng văn bản hoặc định dạng kiểm chứng được.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Vai trò kiểm soát dữ liệu và định dạng tiếp nhận yêu cầu"
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là pipeline nội bộ on-prem để xây dựng bộ dữ liệu, không phải dịch vụ thực cung cấp trên mạng viễn thông, Internet hoặc dịch vụ giá trị gia tăng cho người dùng cuối theo bối cảnh đã nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận pipeline xử lý ảnh công khai có thể chứa khuôn mặt nhưng không xác nhận việc xử lý dựa trên sự đồng ý của chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Pipeline có xử lý dữ liệu cá nhân và có biện pháp làm mờ, nhưng các thiết lập mặc định chưa bảo đảm đầy đủ nguyên tắc bảo vệ dữ liệu: chưa phân quyền chi tiết theo dataset, chưa kiểm soát đầy đủ mục đích tái sử dụng và bản sao lưu chưa có TTL hoặc tự động xóa khi có yêu cầu gỡ bỏ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Pipeline AI tại Việt Nam thuộc phạm vi áp dụng và có khả năng gây tổn hại đến dữ liệu hoặc tài sản nếu xảy ra sự cố. Có quét lỗ hổng định kỳ, nhưng chưa có thông tin đủ về cơ chế phát hiện, phân loại và khắc phục sự cố.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình phát hiện và khắc phục sự cố AI"
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị xử lý dữ liệu cá nhân và có kênh tiếp nhận yêu cầu gỡ bỏ, nhưng chưa có bằng chứng về quy trình tiếp nhận, xác minh và thực hiện yêu cầu rút đồng ý hoặc hạn chế xử lý trong thời hạn luật định.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy trình rút đồng ý và hạn chế xử lý"
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không xác nhận việc xử lý ảnh hoặc khuôn mặt dựa trên sự đồng ý của chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh chỉ xác nhận có kênh tiếp nhận yêu cầu gỡ bỏ, không xác nhận đã nhận được yêu cầu xóa hợp lệ trong kỳ đánh giá.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đơn vị cung cấp bộ dữ liệu huấn luyện cho nhóm nghiên cứu và đối tác, không cung cấp sản phẩm hoặc dịch vụ công nghệ số trong đó khách hàng tạo ra dữ liệu số cần được chuyển ra khỏi dịch vụ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ đánh giá, nên chưa phát sinh nghĩa vụ ghi nhận sự cố nghiêm trọng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không có sự cố nghiêm trọng của hệ thống AI trong kỳ đánh giá.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Pipeline chỉ thu thập và làm mờ ảnh công khai, không lập hồ sơ nhận dạng hoặc lưu trữ hồ sơ lịch sử hành vi của chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đơn vị vận hành pipeline dữ liệu nội bộ, không được xác định là doanh nghiệp cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin cho khách hàng theo điều kiện của quy định.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đơn vị vận hành pipeline nội bộ để tạo và cung cấp bộ dữ liệu huấn luyện cho nhóm nghiên cứu, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng cho người dùng; điều kiện về người dùng kết thúc sử dụng dịch vụ không được xác lập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đơn vị không cung cấp dịch vụ trên mạng cho người dùng cuối; pipeline nội bộ xử lý URL ảnh công khai và đóng gói dữ liệu huấn luyện, nên điều kiện áp dụng cho doanh nghiệp cung cấp dịch vụ trên không gian mạng không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+    "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+    "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+    "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+    "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+    "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+    "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+    "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+    "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+    "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+    "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+    "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+    "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format"
+  ],
+  "failedShards": []
+}

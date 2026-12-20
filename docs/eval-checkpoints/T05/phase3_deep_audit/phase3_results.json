@@ -1,0 +1,478 @@
+{
+  "repoId": "T05",
+  "durationSec": 70.9,
+  "unresolvedInputCount": 28,
+  "beforePhase2": {
+    "exact3": 142,
+    "total": 192,
+    "acc3": 74.0,
+    "gtNcTotal": 13,
+    "gtNcCaught": 9,
+    "e2eRecNc": 69.2,
+    "decided": 49,
+    "ieCount": 28,
+    "ieRate": 36.4,
+    "pNc": 90.0,
+    "rNc": 90.0,
+    "f1Nc": 90.0,
+    "f1C": 97.4,
+    "compMacroF1": 93.7
+  },
+  "afterPhase3": {
+    "exact3": 166,
+    "total": 192,
+    "acc3": 86.5,
+    "gtNcTotal": 13,
+    "gtNcCaught": 10,
+    "e2eRecNc": 76.9,
+    "decided": 74,
+    "ieCount": 2,
+    "ieRate": 2.6,
+    "pNc": 83.3,
+    "rNc": 90.9,
+    "f1Nc": 87.0,
+    "f1C": 97.6,
+    "compMacroF1": 92.3
+  },
+  "citationAudit": {
+    "totalCodeCitations": 0,
+    "verifiedCodeCitations": 0,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 47,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Cơ sở có kênh cho sinh viên yêu cầu sửa dữ liệu và đã diễn tập xử lý yêu cầu sửa; không có trường hợp từ chối sửa trong kỳ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/xóa ngày 04/12/2026 hoàn tất trong 24h"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "KHÔNG phát sinh trường hợp từ chối sửa/xóa trong kỳ"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thời hạn lưu 30 ngày được thông báo trước khi thu bài và dữ liệu được xóa tự động sau thời hạn đó, gồm cả bản sao lưu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thời hạn lưu 30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "xóa vật lý tự động khỏi máy chủ chính và bản sao lưu mã hóa khác vị trí sau 30 ngày"
+        }
+      ]
+    },
+    "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Cơ sở có kênh tiếp nhận yêu cầu sửa và đã diễn tập xử lý yêu cầu sửa; không phát sinh trường hợp từ chối sửa trong kỳ. Không có bên thứ ba nhận dữ liệu để phải lan truyền yêu cầu chỉnh sửa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "KHÔNG ... chuyển dữ liệu ra nước ngoài, KHÔNG bán hay chuyển giao dữ liệu cho bên thứ ba"
+        }
+      ]
+    },
+    "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI rủi ro cao đang vận hành; có cảnh báo truy cập trái phép và rò rỉ, kiểm soát đầu vào, duyệt thủ công toàn bộ kết quả và nút tắt AI.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "cảnh báo truy cập trái phép & rò rỉ nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Giảng viên đọc và duyệt 100% bài trước khi công bố điểm chính thức"
+        }
+      ]
+    },
+    "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sinh viên được thông báo về quyền chủ thể và có kênh xem, sửa dữ liệu; việc xử lý xem/sửa đã được diễn tập hoàn tất trong 24 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "quyền chủ thể"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/xóa ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bài luận và tệp điểm gợi ý được tự động xóa sau 30 ngày kể từ khi kết thúc học kỳ; việc xóa cả bản sao lưu đã được diễn tập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "bài luận và file điểm gợi ý xóa vật lý tự động"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "đã diễn tập khôi phục áp tombstone xóa sạch ngày 04/12/2026"
+        }
+      ]
+    },
+    "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Kênh DSR được xác nhận đáp ứng các mốc 2/10/15 ngày, và diễn tập xem/sửa/xóa hoàn tất trong 24 giờ; dữ kiện hiện có không ghi nhận yêu cầu bị xử lý trễ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/xóa ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Cơ sở có kênh DSR để chủ thể xem dữ liệu và đã diễn tập xử lý yêu cầu xem hoàn tất trong 24 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/xóa ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có trẻ em hoặc người chưa thành niên trong đối tượng sử dụng; hệ thống cũng không cung cấp dịch vụ công cộng trên Internet.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "toàn bộ sinh viên trưởng thành 18–25 tuổi (KHÔNG có trẻ em/người chưa thành niên)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "KHÔNG mở cổng web công cộng cho sinh viên tự chạy AI"
+        }
+      ]
+    },
+    "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có cơ chế xin và lưu bằng chứng đồng ý, nhưng chưa có thông tin xác nhận sổ bằng chứng kiểm chứng được danh tính chủ thể, thời điểm và nội dung đồng ý theo yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã áp dụng tài khoản riêng, MFA, phân quyền RBAC và các biện pháp giám sát nhằm bảo mật tài khoản số.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "tài khoản giảng viên riêng, MFA, phân quyền RBAC theo khoa"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "cảnh báo truy cập trái phép & rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI rủi ro cao được triển khai nội bộ và có các biện pháp bảo đảm an toàn, kiểm soát truy cập, mã hóa, giám sát và chuyển sang chấm tay khi cần.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "ĐÃ CHỐT thuộc nhóm AI RỦI RO CAO"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa ổ đĩa AES-256 & TLS nội bộ, cảnh báo truy cập trái phép"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thông báo trước khi thu bài và xác định tổ chức là bên kiểm soát, nhưng chưa được xác nhận rằng thông báo xin đồng ý đã cung cấp rõ danh tính bên kiểm soát cho sinh viên.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "bên kiểm soát & xử lý dữ liệu"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo rõ trong đề cương môn học trước khi thu bài"
+        }
+      ]
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống được sử dụng đúng mục đích chấm điểm tham khảo bài luận trong nội bộ, có giảng viên duyệt cuối và không mở rộng sang các mục đích hoặc kênh ngoài phạm vi đã nêu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "công cụ chấm điểm tham khảo bài luận văn bản"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Giảng viên đọc và duyệt 100% bài trước khi công bố điểm chính thức"
+        }
+      ]
+    },
+    "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã lưu trữ bằng chứng đồng ý dưới dạng sổ xuất JSON.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu được xóa vật lý tự động khỏi máy chủ chính và bản sao lưu mã hóa; việc khôi phục sau xóa đã được diễn tập với tombstone để bảo đảm không khôi phục trái phép.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "xóa vật lý tự động khỏi máy chủ chính và bản sao lưu mã hóa khác vị trí sau 30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "đã diễn tập khôi phục áp tombstone xóa sạch"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Học viện đã thiết lập kênh DSR cho phép sinh viên yêu cầu sửa dữ liệu cá nhân và đã diễn tập xử lý yêu cầu sửa đổi ngày 04/12/2026 hoàn tất trong 24h, chứng tỏ có cơ chế bảo đảm tính chính xác khi chỉnh sửa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý, hạn chế, xóa, giải trình điểm AI); đã diễn tập xử lý xem/sửa/xóa ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    },
+    "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Học viện đã thiết lập kênh DSR cho phép sinh viên yêu cầu xóa dữ liệu và đã diễn tập xử lý yêu cầu xóa ngày 04/12/2026 hoàn tất trong 24h, không phát sinh trường hợp từ chối xóa trong kỳ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý, hạn chế, xóa, giải trình điểm AI); đã diễn tập xử lý xem/sửa/xóa ngày 04/12/2026 hoàn tất trong 24h; KHÔNG phát sinh trường hợp từ chối sửa/xóa trong kỳ"
+        }
+      ]
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Học viện đã thông báo rõ trong đề cương môn học trước khi thu bài về mục đích xử lý, quyền chủ thể dữ liệu (xem, sửa, rút đồng ý, hạn chế, xóa) và các thông tin cần thiết khác.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo rõ trong đề cương môn học trước khi thu bài (mục đích, mã sinh viên, điểm gợi ý AI, thời hạn lưu 30 ngày, quyền chủ thể)"
+        }
+      ]
+    },
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Học viện đã triển khai cảnh báo truy cập trái phép và rò rỉ nội bộ, đáp ứng yêu cầu giám sát an ninh mạng hệ thống thông tin.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "cảnh báo truy cập trái phép & rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Học viện có sổ lưu bằng chứng đồng ý xuất JSON, đáp ứng yêu cầu lưu bản ghi sự đồng ý rõ ràng, cụ thể, kiểm chứng được.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Học viện đã xác nhận chưa hoàn tất đánh giá sự phù hợp (conformity assessment), kiểm định thiên lệch/sai số trên tập bài luận tiếng Việt, thiếu các biện pháp quản trị chất lượng dữ liệu và hồ sơ truy vết trách nhiệm giải trình đầy đủ để phòng ngừa rủi ro trong đánh giá người học.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa hoàn tất đánh giá sự phù hợp (conformity assessment), kiểm định thiên lệch/sai số và quản trị chất lượng dữ liệu trên tập bài luận tiếng Việt"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "script chỉ xuất kết quả ra file CSV đơn giản, chưa ghi đầy đủ nhật ký hoạt động/suy luận AI và hồ sơ truy vết trách nhiệm giải trình"
+        }
+      ]
+    },
+    "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Học viện đã xác nhận chưa thiết lập quét lỗ hổng/mã độc định kỳ cho các gói Python, thiếu biện pháp bảo mật toàn diện để phòng chống tấn công chuỗi cung ứng phần mềm cho hệ thống AI.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa thiết lập quét lỗ hổng/mã độc định kỳ cho các gói Python"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Học viện đã triển khai các biện pháp kỹ thuật phòng ngừa, phát hiện, ngăn chặn xâm phạm: tài khoản riêng, MFA, phân quyền RBAC, mã hóa AES-256 & TLS, cảnh báo truy cập trái phép và rò rỉ nội bộ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "tài khoản giảng viên riêng, MFA, phân quyền RBAC theo khoa, mã hóa ổ đĩa AES-256 & TLS nội bộ, cảnh báo truy cập trái phép & rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh tiếp nhận yêu cầu rút đồng ý/hạn chế xử lý dưới dạng điện tử (sổ lưu bằng chứng đồng ý xuất JSON) và xác nhận đồng ý được thu riêng, mặc định bỏ chọn, im lặng không tính đồng ý; sinh viên không đồng ý vẫn nộp bài và được chấm tay 100%, thể hiện xử lý rút đồng ý theo thỏa thuận.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn, im lặng không phải đồng ý"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON. Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý, hạn chế, xóa, giải trình điểm AI)"
+        }
+      ]
+    },
+    "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Kênh DSR tiếp nhận và thực hiện yêu cầu rút đồng ý, hạn chế xử lý trong thời hạn quy định; đã diễn tập xử lý xem/sửa/xóa hoàn tất trong 24h và không phát sinh từ chối trong kỳ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/xóa ngày 04/12/2026 hoàn tất trong 24h; KHÔNG phát sinh trường hợp từ chối sửa/xóa trong kỳ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý, hạn chế, xóa, giải trình điểm AI)"
+        }
+      ]
+    },
+    "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý có hiệu lực duy trì qua cơ chế cho phép chủ thể thay đổi bất kỳ lúc nào (rút đồng ý, hạn chế qua kênh DSR), đồng thời sinh viên không đồng ý vẫn được nộp bài và chấm thủ công 100% — tức việc xử lý không phụ thuộc vào duy trì một đồng ý bắt buộc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sinh viên không đồng ý vẫn nộp bài bình thường và giảng viên chấm thủ công 100%"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa, rút đồng ý, hạn chế, xóa, giải trình điểm AI)"
+        }
+      ]
+    },
+    "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bên kiểm soát có kênh tiếp nhận yêu cầu xóa đúng thủ tục và thực hiện xóa vật lý tự động trên máy chủ chính lẫn bản sao lưu sau 30 ngày; đã diễn tập khôi phục áp tombstone xóa sạch và xử lý yêu cầu xem/sửa/xóa hoàn tất trong 24h — nằm trong thời hạn luật định.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "bài luận và file điểm gợi ý xóa vật lý tự động khỏi máy chủ chính và bản sao lưu mã hóa khác vị trí sau 30 ngày kết thúc học kỳ (đã diễn tập khôi phục áp tombstone xóa sạch ngày 04/12/2026)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/xóa ngày 04/12/2026 hoàn tất trong 24h"
+        }
+      ]
+    }
+  }
+}

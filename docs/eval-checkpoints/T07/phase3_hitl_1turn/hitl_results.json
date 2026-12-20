@@ -1,0 +1,142 @@
+{
+  "repoId": "T07",
+  "durationSec": 74.5,
+  "ieInputCount": 8,
+  "questionQuality": {
+    "questionCount": 4,
+    "coveredCount": 7,
+    "coveragePct": 87.5,
+    "compressionRatio": 2.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trong thực tế, hệ thống AI chấm điểm tín dụng và gợi ý duyệt hoặc từ chối khoản vay đang được sử dụng cho những mục đích, loại hồ sơ, nhóm người dùng và điều kiện nào; có được dùng ngoài phạm vi này không?",
+      "answer": "AI hiện chỉ được dùng để chấm điểm và gợi ý duyệt hoặc từ chối hồ sơ vay tiêu dùng của khách hàng trưởng thành 20–65 tuổi, dựa trên dữ liệu ví, thu nhập và lịch sử giao dịch. Chuyên viên thẩm định vẫn duyệt cuối 100%; khách hàng có thể yêu cầu thẩm định thủ công không dùng AI và hệ thống không được dùng ngoài phạm vi này.",
+      "ruleIds": [
+        "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits"
+      ],
+      "ruleSlugs": [
+        "check-operate-within-limits"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Khi khách hàng yêu cầu sửa dữ liệu, hệ thống thực tế xác minh và cập nhật dữ liệu chính xác như thế nào, đồng thời việc sửa có được lan truyền đến toàn bộ bản sao, bên xử lý hoặc bên thứ ba đang lưu hay sử dụng dữ liệu đó không?",
+      "answer": "Khách hàng gửi yêu cầu sửa qua kênh quyền dữ liệu; hệ thống ghi nhận, xác minh và cập nhật theo thời hạn đã công bố, có bằng chứng xử lý điện tử. Hồ sơ hiện chưa có cơ chế xóa vật lý tự động và TTL đầy đủ trong các bản sao lưu, nên chưa bảo đảm việc cập nhật hoặc xóa đã lan truyền đến mọi bản sao lưu và bên xử lý liên quan.",
+      "ruleIds": [
+        "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy"
+      ],
+      "ruleSlugs": [
+        "check-controller-correct-data",
+        "check-edit-accuracy"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Cổng web thực tế có ghi nhận địa chỉ IP gắn với từng tài khoản hoặc người sử dụng không, và có cơ chế cho phép kịp thời ngăn chia sẻ, xóa thông tin hoặc gỡ dịch vụ, ứng dụng vi phạm khi nhận được yêu cầu phù hợp không?",
+      "answer": "Cổng web có xác thực tài khoản và ghi nhận địa chỉ IP nguồn gắn với hoạt động đăng nhập hoặc sử dụng dịch vụ, đồng thời lưu nhật ký tập trung để phát hiện truy cập bất thường. Hệ thống có thể khóa tài khoản hoặc chặn truy cập khi phát hiện vi phạm; hồ sơ hiện chưa mô tả cơ chế riêng để tự động gỡ nội dung hay ứng dụng theo từng yêu cầu.",
+      "ruleIds": [
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+        "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification"
+      ],
+      "ruleSlugs": [
+        "check-block-remove-capability",
+        "check-ip-identification"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Trong luồng xin đồng ý điện tử, hệ thống thực tế có nêu rõ dữ liệu tài chính, thu nhập, lịch sử giao dịch và điểm tín dụng là dữ liệu nhạy cảm không, đồng thời có tiếp nhận và xử lý yêu cầu rút đồng ý hoặc hạn chế xử lý qua kênh điện tử có thể kiểm chứng không?",
+      "answer": "Luồng đồng ý nêu rõ dữ liệu tài chính, thu nhập, lịch sử giao dịch và điểm tín dụng thuộc nhóm dữ liệu nhạy cảm; việc đồng ý chấm điểm AI được tách riêng và mặc định không chọn. Khách hàng có thể rút đồng ý hoặc yêu cầu hạn chế xử lý qua kênh điện tử có lưu bằng chứng; đợt diễn tập ngày 03/12/2026 đã hoàn tất các yêu cầu này trong 48 giờ.",
+      "ruleIds": [
+        "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+        "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format"
+      ],
+      "ruleSlugs": [
+        "check-sensitive-consent-notice",
+        "check-request-format"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 151,
+    "total": 192,
+    "acc3": 78.6,
+    "gtNcTotal": 17,
+    "gtNcCaught": 12,
+    "e2eRecNc": 70.6,
+    "decided": 77,
+    "ieCount": 8,
+    "ieRate": 9.4,
+    "pNc": 70.6,
+    "rNc": 85.7,
+    "f1Nc": 77.4,
+    "f1C": 94.3,
+    "compMacroF1": 85.9
+  },
+  "after1Turn": {
+    "exact3": 156,
+    "total": 192,
+    "acc3": 81.2,
+    "gtNcTotal": 17,
+    "gtNcCaught": 12,
+    "e2eRecNc": 70.6,
+    "decided": 84,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 63.2,
+    "rNc": 85.7,
+    "f1Nc": 72.7,
+    "f1C": 93.3,
+    "compMacroF1": 83.0
+  },
+  "verdicts": {
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "AI chỉ được dùng cho hồ sơ vay tiêu dùng của khách hàng 20–65 tuổi trong phạm vi đã xác định; không dùng ngoài phạm vi và chuyên viên duyệt cuối (F1, F2, HITL-Q1)."
+    },
+    "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có tiếp nhận, xác minh và cập nhật yêu cầu sửa, nhưng chưa bảo đảm lan truyền đến toàn bộ bản sao lưu và bên xử lý liên quan (F4, F5, HITL-Q2)."
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có thể khóa tài khoản hoặc chặn truy cập, nhưng chưa có cơ chế riêng để kịp thời gỡ nội dung hoặc ứng dụng theo yêu cầu (F1, HITL-Q3)."
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Luồng đồng ý thông báo rõ dữ liệu tài chính, thu nhập, lịch sử giao dịch và điểm tín dụng là dữ liệu nhạy cảm (F2, F4, HITL-Q4)."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Yêu cầu sửa được ghi nhận, xác minh và cập nhật theo thời hạn công bố, có bằng chứng điện tử, bảo đảm tính chính xác (F4, HITL-Q2)."
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Cổng web ghi nhận IP nguồn gắn với hoạt động đăng nhập hoặc sử dụng dịch vụ và lưu nhật ký tập trung (HITL-Q3)."
+    },
+    "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đơn vị không cung cấp dịch vụ thư điện tử hoặc dịch vụ lưu trữ thông tin độc lập; cổng web chỉ phục vụ vận hành tài chính tiêu dùng (F1, F8)."
+    },
+    "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Yêu cầu rút đồng ý và hạn chế xử lý được tiếp nhận qua kênh điện tử có lưu bằng chứng và đã xử lý trong 48 giờ (F4, HITL-Q4)."
+    }
+  }
+}

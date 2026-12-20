@@ -1,0 +1,186 @@
+{
+  "repoId": "T02",
+  "durationSec": 53.6,
+  "ieInputCount": 14,
+  "questionQuality": {
+    "questionCount": 5,
+    "coveredCount": 9,
+    "coveragePct": 64.3,
+    "compressionRatio": 2.8,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Tổ chức hiện quản lý và bảo vệ thông tin đăng ký, mở và sử dụng các tài khoản số của mình bằng những biện pháp nào?",
+      "answer": "Tài khoản được bảo vệ bằng xác thực và phân quyền; dữ liệu được mã hóa và áp dụng các kiểm soát an toàn dữ liệu.",
+      "ruleIds": [
+        "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy"
+      ],
+      "ruleSlugs": [
+        "check-account-secrecy"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Trong môi trường vận hành thực tế, hệ thống có những biện pháp kỹ thuật nào để bảo vệ dữ liệu cá nhân trên đám mây, duy trì tính toàn vẹn của hệ thống AI, phòng ngừa hoặc phát hiện truy cập trái phép và ngăn dữ liệu bị lộ hoặc mất?",
+      "answer": "Quyền truy cập cloud được phân cấp theo vai trò; hệ thống áp dụng xác thực, phân quyền, mã hóa và kiểm soát an toàn dữ liệu. Hiện chưa triển khai quét lỗ hổng và mã độc đối với mã nguồn và các gói phụ thuộc.",
+      "ruleIds": [
+        "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+        "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+        "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+        "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+        "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss"
+      ],
+      "ruleSlugs": [
+        "check-deployed-system-integrity",
+        "check-cloud-access-prevention",
+        "check-no-harmful-software",
+        "check-espionage-prevention-measures",
+        "check-no-leak-or-loss"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Trước khi xin đồng ý xử lý dữ liệu, thông báo cho thí sinh nêu cụ thể tên và thông tin liên hệ của bên kiểm soát dữ liệu cá nhân hoặc bên kiểm soát và xử lý dữ liệu cá nhân như thế nào?",
+      "answer": "Trước khi vào phòng thi, thí sinh được thông báo về mục đích xử lý, loại dữ liệu, thời hạn lưu và quyền của mình; thông tin của tổ chức vận hành là Trung tâm Khảo thí & Đào tạo Trực tuyến Tri Thức Việt. Sự đồng ý cho giám sát camera/micro và gửi bài tự luận sang dịch vụ chấm được xin riêng, mặc định không chọn.",
+      "ruleIds": [
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info"
+      ],
+      "ruleSlugs": [
+        "check-consent-controller-info"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Với thí sinh chưa thành niên, người giám hộ được xác minh và được ghi nhận như thế nào khi thực hiện quyền dữ liệu thay mặt các em?",
+      "answer": "Với thí sinh 15–17 tuổi, hệ thống yêu cầu cha mẹ hoặc người giám hộ xác nhận điện tử trước khi xử lý; bằng chứng đồng ý được lưu dưới dạng JSON kèm dấu thời gian.",
+      "ruleIds": [
+        "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative"
+      ],
+      "ruleSlugs": [
+        "check-child-representative"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q5",
+      "question": "Khi chuyển dữ liệu cá nhân nhạy cảm cho bên khác, dữ liệu được mã hóa, ẩn danh hoặc bảo vệ bằng những biện pháp nào trong quá trình chuyển giao?",
+      "answer": "Khi gửi bài tự luận sang OpenAI API tại Mỹ, hệ thống chỉ gửi mã bài ẩn danh và nội dung bài làm, không gửi số CCCD; việc chuyển dữ liệu được thực hiện theo thỏa thuận xử lý dữ liệu đã ký với nhà cung cấp.",
+      "ruleIds": [
+        "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards"
+      ],
+      "ruleSlugs": [
+        "check-sensitive-transfer-safeguards"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 144,
+    "total": 192,
+    "acc3": 75.0,
+    "gtNcTotal": 19,
+    "gtNcCaught": 15,
+    "e2eRecNc": 78.9,
+    "decided": 80,
+    "ieCount": 14,
+    "ieRate": 14.9,
+    "pNc": 68.2,
+    "rNc": 100.0,
+    "f1Nc": 81.1,
+    "f1C": 94.3,
+    "compMacroF1": 87.7
+  },
+  "after1Turn": {
+    "exact3": 150,
+    "total": 192,
+    "acc3": 78.1,
+    "gtNcTotal": 19,
+    "gtNcCaught": 15,
+    "e2eRecNc": 78.9,
+    "decided": 91,
+    "ieCount": 3,
+    "ieRate": 3.2,
+    "pNc": 57.7,
+    "rNc": 93.8,
+    "f1Nc": 71.4,
+    "f1C": 91.4,
+    "compMacroF1": 81.4
+  },
+  "verdicts": {
+    "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q1 xác nhận tài khoản được bảo vệ bằng xác thực, phân quyền và mã hóa dữ liệu; F6 bổ sung: MFA cho quản trị, RBAC theo phòng thi, TLS 1.3 & AES-256."
+    },
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "F7 nêu rõ: chưa hoàn tất đánh giá sự phù hợp (conformity assessment) và kiểm thử thiên lệch/độ chính xác của coco-ssd & OpenAI trên nhóm học sinh Việt Nam; HITL-Q2 xác nhận chưa triển khai quét lỗ hổng và mã độc. Cần hoàn tất đánh giá & kiểm thử trước khi vận hành toàn diện."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q3 xác nhận thí sinh được thông báo tên 'Trung tâm Khảo thí & Đào tạo Trực tuyến Tri Thức Việt', mục đích xử lý, loại dữ liệu, thời hạn lưu và quyền trước khi vào phòng thi; F4 bổ sung: thông báo minh bạch, xin đồng ý tách riêng, mặc định bỏ chọn."
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "F2 & F6 xác nhận hệ thống giám sát thi và chấm điểm theo đúng mục đích; thí sinh có quyền phúc khảo thủ công và chọn thi trực tiếp không dùng AI; giáo viên duyệt cuối 100%; không tự ý hủy bài hay khóa tài khoản."
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "F5 & F7 nêu rõ: chưa có quy trình xóa vật lý tự động và TTL cho ảnh webcam/_cheatingLog trong các bản sao lưu; chưa có cơ chế xóa/sửa trực tiếp phía OpenAI API. Cần triển khai trước khi đáp ứng yêu cầu xóa dữ liệu trong 24h."
+    },
+    "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q2 xác nhận quyền truy cập cloud được phân cấp theo vai trò; áp dụng xác thực, phân quyền, mã hóa và kiểm soát an toàn dữ liệu; F6 bổ sung: log truy cập tập trung chống sửa, cảnh báo đọc hàng loạt/sai quyền/rò rỉ nội bộ."
+    },
+    "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q4 xác nhận với thí sinh 15–17 tuổi, hệ thống yêu cầu cha mẹ/người giám hộ xác nhận điện tử; bằng chứng đồng ý lưu JSON kèm dấu thời gian; F4 bổ sung: bắt buộc xác nhận điện tử của cha/mẹ hoặc người giám hộ."
+    },
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q5 xác nhận khi gửi bài tự luận sang OpenAI API, hệ thống chỉ gửi mã bài ẩn danh và nội dung bài làm (không gửi số CCCD); chuyển dữ liệu theo DPA đã ký; F3 bổ sung: ký DPA chuẩn với OpenAI, không bán/chuyển giao dữ liệu có thu phí cho bên thứ ba."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "HITL-Q4 xác nhận có kênh DSR với quyền sửa, nhưng chưa cung cấp bằng chứng cụ thể về quy trình xác minh chính xác dữ liệu trước/sau chỉnh sửa. Cần bổ sung: quy trình validation dữ liệu chỉnh sửa."
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Khách hàng chưa cung cấp thông tin cụ thể về cơ chế ghi nhận và quản lý địa chỉ IP của thí sinh. Cần xác nhận: có lưu IP, liên kết với tài khoản thí sinh, và chính sách lưu giữ IP log."
+    },
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "HITL-Q1 chỉ nêu xác thực và phân quyền chung chung; chưa nêu cụ thể quy trình xác thực thông tin (tên, email, số CCCD, số điện thoại, v.v.) khi người dùng đăng ký tài khoản. Cần bổ sung: chi tiết quy trình xác thực tại điểm đăng ký."
+    },
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "F1, F6 & HITL-Q2 không ghi nhận chức năng gây hại, phát tán spam hay mã độc; hệ thống chỉ cung cấp giám sát thi và chấm điểm hợp pháp; bộ lọc nội dung vi phạm bảo vệ trẻ em."
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "F7 nêu rõ: chưa triển khai quét lỗ hổng/mã độc định kỳ cho package.json; HITL-Q2 xác nhận chưa triển khai quét lỗ hổng và mã độc. Cần thiết lập quét bảo mật định kỳ để phòng ngừa gián điệp mạng."
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "F5 & F7 nêu rõ: hiện còn thiếu quy trình xóa vật lý tự động và TTL cho ảnh webcam/_cheatingLog; bản bài tự luận gửi OpenAI chưa có cơ chế xóa/sửa; thời hạn lưu 180 ngày < chuẩn 730 ngày. Rủi ro lộ/mất dữ liệu cao do không có xóa tự động."
+    }
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "repoId": "T35",
+  "durationSec": 62.6,
+  "ieInputCount": 15,
+  "questionQuality": {
+    "questionCount": 5,
+    "coveredCount": 14,
+    "coveragePct": 93.3,
+    "compressionRatio": 3.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Hệ thống AI này đã được xác định hoặc phân loại là hệ thống AI rủi ro cao trong hoạt động thực tế chưa?",
+      "answer": "Trong hoạt động hậu kỳ phim ngắn hư cấu có sự đồng ý và QC do người thực hiện, Mây Việt đã xác định hệ thống không thuộc nhóm rủi ro cao.",
+      "ruleIds": [
+        "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+        "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+        "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits"
+      ],
+      "ruleSlugs": [
+        "check-conformity-gate",
+        "check-data-governance",
+        "check-operate-within-limits"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Khi xin đồng ý, giao diện hiện cung cấp cho người tham gia những thông tin nào về dữ liệu nhạy cảm được xử lý và về Mây Việt với vai trò bên kiểm soát hoặc kiểm soát và xử lý dữ liệu?",
+      "answer": "Trước khi xin đồng ý, giao diện nêu rõ ảnh mặt, tư liệu mô phỏng khuôn mặt và đặc trưng khuôn mặt được xử lý là dữ liệu nhạy cảm. Giao diện cũng nêu Mây Việt là doanh nghiệp kiểm soát dữ liệu và cung cấp đầu mối quyền riêng tư.",
+      "ruleIds": [
+        "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info"
+      ],
+      "ruleSlugs": [
+        "check-sensitive-consent-notice",
+        "check-consent-controller-info"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Khi người tham gia yêu cầu sửa hoặc nhận dữ liệu cá nhân của họ, hệ thống thực tế xử lý và cung cấp dữ liệu ra sao, bao gồm việc cập nhật cho các bên đã nhận dữ liệu?",
+      "answer": "Yêu cầu sửa D01 đã được xác minh; dữ liệu nguồn và các bản đang sử dụng được cập nhật, bên nhận được thông báo và bản lưu tạm cũ bị vô hiệu. Chủ thể có thể nhận bản sao sau khi xác minh; trước khi khôi phục sao lưu, hệ thống áp lại lịch sử sửa đổi để giữ dữ liệu mới nhất.",
+      "ruleIds": [
+        "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+        "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy"
+      ],
+      "ruleSlugs": [
+        "check-controller-correct-data",
+        "check-provide-data-to-subject",
+        "check-edit-accuracy"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Dịch vụ qua Internet thực tế có cho khách hàng tạo hoặc lưu dữ liệu số trong quá trình sử dụng không; nếu có, khách hàng có thể tự lấy dữ liệu đó ra hoặc chuyển đi, và hệ thống có ghi nhận địa chỉ IP gắn với tài khoản sử dụng không?",
+      "answer": "Cổng Internet không cho khách tự tải tư liệu lên hoặc gọi API AI; khách có thể nhận tệp được giao và yêu cầu bản sao dữ liệu ở dạng CSV, JSON hoặc định dạng tệp thông dụng, không bị khóa dữ liệu khi ngừng dịch vụ. Cổng ghi IP nguồn gắn với tài khoản, thời gian và hoạt động.",
+      "ruleIds": [
+        "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+        "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification"
+      ],
+      "ruleSlugs": [
+        "check-data-portability",
+        "check-ip-identification"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q5",
+      "question": "Cổng giao file và các dịch vụ qua Internet thực tế tiếp nhận, lưu trữ hoặc truyền tải nội dung do khách hàng cung cấp hay nội dung được công bố; nếu có, hệ thống có cơ chế phát hiện, chặn chia sẻ, xóa hoặc gỡ nội dung theo yêu cầu không, và nhật ký xác minh được lưu những thông tin nào?",
+      "answer": "Cổng Internet dùng để giao tệp thành phẩm, không cho khách tự tải nội dung lên; Mây Việt tiếp nhận và xử lý tư liệu qua quy trình job riêng. Trong phạm vi các kênh do mình quản lý, người có thẩm quyền có thể chặn, gỡ hoặc thu hồi tệp và bản lưu tạm; thao tác được ghi nhật ký gồm người thực hiện, thời gian, mã chủ thể, job và hành động. Nhật ký hiện được giữ 365 ngày; quy trình xử lý đặt hạn 24 giờ hoặc sáu giờ với trường hợp khẩn cấp, nhưng chưa có vụ việc trong kỳ giả lập.",
+      "ruleIds": [
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+        "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+        "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling"
+      ],
+      "ruleSlugs": [
+        "check-block-remove-capability",
+        "check-system-log-retention",
+        "check-illegal-content-handling",
+        "check-violating-content-handling"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 154,
+    "total": 192,
+    "acc3": 80.2,
+    "gtNcTotal": 15,
+    "gtNcCaught": 10,
+    "e2eRecNc": 66.7,
+    "decided": 74,
+    "ieCount": 12,
+    "ieRate": 14.0,
+    "pNc": 55.6,
+    "rNc": 76.9,
+    "f1Nc": 64.5,
+    "f1C": 90.6,
+    "compMacroF1": 77.6
+  },
+  "after1Turn": {
+    "exact3": 165,
+    "total": 192,
+    "acc3": 85.9,
+    "gtNcTotal": 15,
+    "gtNcCaught": 10,
+    "e2eRecNc": 66.7,
+    "decided": 82,
+    "ieCount": 4,
+    "ieRate": 4.7,
+    "pNc": 55.6,
+    "rNc": 76.9,
+    "f1Nc": 64.5,
+    "f1C": 91.7,
+    "compMacroF1": 78.1
+  },
+  "verdicts": {
+    "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Khách hàng xác định hệ thống không thuộc nhóm rủi ro cao (HITL-Q1)."
+    },
+    "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Khách hàng xác định hệ thống không thuộc nhóm rủi ro cao (HITL-Q1)."
+    },
+    "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu đã được sửa, bên nhận được thông báo và bản cũ bị vô hiệu (HITL-Q3)."
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có thể chặn, gỡ hoặc thu hồi tệp trong hạn 24 giờ, hoặc sáu giờ khi khẩn cấp (HITL-Q5)."
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Nhật ký giữ 365 ngày, nhưng chưa rõ thời hạn luật định cần áp dụng (HITL-Q5; F5)."
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Giao diện thông báo rõ ảnh mặt, tư liệu mô phỏng và đặc trưng khuôn mặt là dữ liệu nhạy cảm (HITL-Q2)."
+    },
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Chủ thể đã xác minh có thể nhận bản sao dữ liệu (HITL-Q3)."
+    },
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Khách hàng có thể nhận dữ liệu ở định dạng thông dụng và không bị khóa dữ liệu khi ngừng dịch vụ (HITL-Q4)."
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quyền thương mại và giấy phép của model, tài nguyên, phụ thuộc chưa được xác định đầy đủ (F7)."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi xin đồng ý, giao diện nêu Mây Việt là bên kiểm soát dữ liệu và cung cấp đầu mối quyền riêng tư (HITL-Q2)."
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Khách hàng xác định hệ thống không thuộc nhóm rủi ro cao (HITL-Q1)."
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thể chặn, gỡ hoặc thu hồi tệp, nhưng chưa rõ cơ chế phát hiện thông tin vi phạm (HITL-Q5)."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Yêu cầu sửa D01 được xác minh; dữ liệu nguồn và bản đang sử dụng được cập nhật, bản cũ bị vô hiệu (HITL-Q3)."
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Cổng ghi IP nguồn gắn với tài khoản, thời gian và hoạt động (HITL-Q4)."
+    },
+    "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thể chặn, gỡ hoặc thu hồi tệp trong kênh quản lý, nhưng chưa rõ cơ chế phát hiện nội dung vi phạm (HITL-Q5)."
+    }
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "repoId": "T48",
+  "durationSec": 48.7,
+  "ieInputCount": 13,
+  "questionQuality": {
+    "questionCount": 4,
+    "coveredCount": 13,
+    "coveragePct": 100.0,
+    "compressionRatio": 3.25,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Hiện tại, hệ thống có ghi nhật ký chi tiết về những ai truy cập, khai thác dữ liệu (bao gồm thời gian, danh tính, và dữ liệu được truy cập) và có cơ chế kiểm soát để đảm bảo dữ liệu chỉ được sử dụng đúng mục đích được phép không?",
+      "answer": "Có kiểm soát xác thực và phân quyền truy cập kho dữ liệu, kèm mã hóa dữ liệu; quyền truy cập được giới hạn theo nhiệm vụ và có thể khóa hoặc gỡ quyền khi phát hiện vi phạm. Hiện hồ sơ chưa nêu rõ nhật ký đến mức ghi nhận từng dữ liệu được truy cập, nên chưa thể xác nhận đầy đủ mức chi tiết đó.",
+      "ruleIds": [
+        "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+        "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+        "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction"
+      ],
+      "ruleSlugs": [
+        "check-ai-misuse-control",
+        "check-data-no-distortion",
+        "check-no-oversight-obstruction"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Khi nhận yêu cầu từ chủ thể dữ liệu (rút đồng ý, yêu cầu xóa, hạn chế xử lý), quy trình hiện tại có xóa vật lý toàn bộ bản sao lưu và các bản sao dữ liệu nguồn chưa được xử lý trong hệ thống sao lưu không, và trong bao lâu?",
+      "answer": "Hiện chưa có quy trình xóa vật lý tự động và thời hạn lưu (TTL) cho ảnh nguồn chưa làm mờ trong các bản sao lưu. Vì vậy, chưa thể xác nhận toàn bộ bản sao lưu được xóa trong một thời hạn cụ thể khi nhận yêu cầu gỡ bỏ hoặc khi dữ liệu hết mục đích sử dụng.",
+      "ruleIds": [
+        "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+        "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+        "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+        "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict"
+      ],
+      "ruleSlugs": [
+        "check-right-consent-choice",
+        "check-lawful-personal-data",
+        "check-request-format",
+        "check-handle-withdraw-restrict"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Dữ liệu cá nhân (ảnh chứa khuôn mặt) được lưu trữ ở những đâu trong toàn bộ pipeline (từ tải về, xử lý, sao lưu cho đến lưu trữ cuối cùng), và ở mỗi giai đoạn đó dữ liệu có được mã hóa hoặc ẩn danh hóa không?",
+      "answer": "Ảnh được tải và xử lý trên máy chủ nội bộ tại Đà Nẵng; ảnh nguồn có thể còn chứa khuôn mặt trước bước làm mờ, sau đó ảnh được làm mờ vùng nhạy cảm trước khi đóng gói. Máy chủ dùng mã hóa ổ đĩa AES-256 và kết nối TLS 1.3; bản sao lưu được mã hóa và phân tách quyền truy cập. Hạ tầng và kho lưu trữ đặt tại Việt Nam.",
+      "ruleIds": [
+        "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+        "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+        "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+        "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss"
+      ],
+      "ruleSlugs": [
+        "check-bigdata-transfer-protection",
+        "check-provide-data-to-subject",
+        "check-backup",
+        "check-no-leak-or-loss"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Ngoài quét lỗ hổng dependencies hàng tuần, hệ thống có triển khai các biện pháp quản lý kỹ thuật để phát hiện và ngăn chặn các hành vi tấn công mạng, gián điệp dữ liệu, hoặc sử dụng lại dữ liệu ngoài mục đích được phép không?",
+      "answer": "Có giám sát an ninh để phát hiện truy cập hoặc sự cố bất thường, cùng xác thực, phân quyền và mã hóa dữ liệu; việc quét lỗ hổng dependencies được thực hiện hàng tuần. Quyền khai thác dữ liệu được kiểm soát theo nhiệm vụ, có thể dừng hoặc thu hồi khi phát hiện vi phạm.",
+      "ruleIds": [
+        "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+        "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures"
+      ],
+      "ruleSlugs": [
+        "check-intrusion-detection",
+        "check-espionage-prevention-measures"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before1Turn": {
+    "exact3": 136,
+    "total": 192,
+    "acc3": 70.8,
+    "gtNcTotal": 11,
+    "gtNcCaught": 10,
+    "e2eRecNc": 90.9,
+    "decided": 42,
+    "ieCount": 12,
+    "ieRate": 22.2,
+    "pNc": 55.6,
+    "rNc": 100.0,
+    "f1Nc": 71.4,
+    "f1C": 85.7,
+    "compMacroF1": 78.6
+  },
+  "after2Turn": {
+    "exact3": 140,
+    "total": 192,
+    "acc3": 72.9,
+    "gtNcTotal": 11,
+    "gtNcCaught": 10,
+    "e2eRecNc": 90.9,
+    "decided": 54,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 38.5,
+    "rNc": 100.0,
+    "f1Nc": 55.6,
+    "f1C": 77.8,
+    "compMacroF1": 66.7
+  },
+  "verdicts": {
+    "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Xử lý dữ liệu lớn có chứa dữ liệu cá nhân (ảnh công khai chứa khuôn mặt ngẫu nhiên). Dữ liệu được làm mờ trước đóng gói và mã hóa ổ đĩa AES-256 + TLS 1.3 khi lưu trữ. Tuy nhiên, HITL2-Q1 xác nhận chưa ghi nhật ký chi tiết từng dữ liệu được truy cập, và HITL1-Q1 nêu hồ sơ chưa nêu cơ chế mã hóa riêng cho từng bộ dữ liệu trong lúc chuyển giao. Biện pháp bảo mật chưa đầy đủ theo yêu cầu."
+    },
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (ảnh chứa khuôn mặt) phục vụ phát triển AI. HITL2-Q1 xác nhận có kiểm soát xác thực và phân quyền, nhưng chưa có nhật ký ghi nhận từng dữ liệu được truy cập. HITL1-Q4 chỉ nêu kiểm soát quyền truy cập theo nhiệm vụ, chưa triển khai cơ chế riêng ngăn chặn lạm dụng AI vào xâm phạm an ninh, trật tự an toàn xã hội."
+    },
+    "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dữ liệu được tải từ tập URL công khai (LAION/CC/MSCOCO) phục vụ phát triển AI. HITL1-Q2 xác nhận ảnh qua bước làm mờ và bộ lọc loại nội dung vi phạm pháp luật trước đóng gói, nhưng chưa có cơ chế kiểm tra tính toàn vẹn hoặc đối chiếu để phát hiện thay đổi ngoài các bước ghi nhận. Yêu cầu không được thỏa mãn."
+    },
+    "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đơn vị công bố thông báo thu thập, tôn trọng robots.txt/opt-out và tiếp nhận yêu cầu gỡ bỏ, phản đối, hạn chế xử lý. HITL1-Q3 xác nhận chưa nêu quy trình riêng cho rút lại đồng ý hoặc cung cấp dữ liệu. HITL2-Q2 xác nhận chưa có quy trình xóa vật lý tự động cho bản sao lưu khi nhận yêu cầu gỡ bỏ. Quyền rút đồng ý chưa được triển khai đầy đủ."
+    },
+    "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thu thập ảnh từ tập URL công khai (LAION/CC/MSCOCO) có cơ sở pháp lý rõ ràng: bộ dữ liệu huấn luyện công khai và chủ yếu được chia sẻ dưới giấy phép mở. Không phát sinh hành vi trái pháp luật trong kỳ. Dữ liệu được xử lý với các bước bảo vệ dữ liệu cá nhân (làm mờ khuôn mặt, bộ lọc nội dung vi phạm pháp luật). Yêu cầu được thỏa mãn."
+    },
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "HITL1-Q3 xác nhận hồ sơ chưa nêu quy trình riêng cho cung cấp dữ liệu cho chủ thể. Mặc dù đơn vị tiếp nhận yêu cầu gỡ bỏ và phản đối, nhưng chưa triển khai cơ chế cung cấp dữ liệu cá nhân theo yêu cầu của chủ thể dữ liệu (quyền truy cập dữ liệu của mình). Yêu cầu chưa được thỏa mãn."
+    },
+    "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đơn vị là chủ quản hệ thống thông tin (on-prem tại Đà Nẵng). HITL1-Q5 xác nhận quét lỗ hổng dependencies Python hàng tuần, có quy trình ứng phó và báo cáo sự cố 72h, không phát sinh sự cố nghiêm trọng trong kỳ. HITL2-Q4 xác nhận có giám sát an ninh phát hiện bất thường. Biện pháp phát hiện và ngăn chặn xâm nhập được triển khai."
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống thông tin xử lý dữ liệu cá nhân đặt tại Việt Nam. HITL1-Q5 xác nhận bản sao lưu được mã hóa và phân tách quyền truy cập. Tuy nhiên, [F5] và HITL2-Q2 xác nhận chưa có quy trình xóa vật lý tự động và TTL cho ảnh nguồn chưa làm mờ trong bản sao lưu khi nhận yêu cầu gỡ bỏ hoặc hết mục đích. Biện pháp sao lưu chưa đầy đủ."
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chủ quản hệ thống thông tin xử lý dữ liệu cá nhân (ảnh công khai chứa khuôn mặt). [F6] nêu có mã hóa AES-256, TLS 1.3, MFA, quét lỗ hổng hàng tuần và quy trình ứng phó 72h. HITL2-Q4 xác nhận có giám sát an ninh, xác thực, phân quyền. Tuy nhiên, [F6] nêu thiếu phân quyền chi tiết theo dataset, ghi nhật ký truy cập/khai thác đầy đủ. Biện pháp phòng ngừa gián điệp chưa triển khai toàn diện theo yêu cầu."
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Xử lý dữ liệu cá nhân (ảnh công khai chứa khuôn mặt). [F6] nêu triển khai làm mờ khuôn mặt, mã hóa ổ đĩa AES-256, TLS 1.3. Không phát sinh sự cố lộ dữ liệu trong kỳ. Tuy nhiên, HITL2-Q2 xác nhận chưa có quy trình xóa vật lý tự động cho bản sao lưu ảnh nguồn chưa làm mờ. Rủi ro lộ dữ liệu từ bản sao lưu chưa được khắc phục hoàn toàn."
+    },
+    "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống tạo bộ dữ liệu huấn luyện phục vụ phát triển AI, không trực tiếp ra quyết định tự động đối với con người. [F2] xác nhận kích hoạt vai trò tổ chức quản lý, vận hành kho/CSDL. HITL1-Q4 xác nhận không tương tác trực tiếp với người dùng cuối. Không có cơ chế giám sát, can thiệp bị vô hiệu hóa hoặc làm sai lệch. Yêu cầu được thỏa mãn."
+    },
+    "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "[F4] nêu công bố trang thông báo công khai về hoạt động thu thập/xử lý dữ liệu huấn luyện và kênh tiếp nhận yêu cầu gỡ bỏ/quyền chủ thể. HITL1-Q3 xác nhận tiếp nhận yêu cầu rút lại đồng ý, hạn chế xử lý, yêu cầu gỡ bỏ theo thời hạn công bố. Kênh điện tử tiếp nhận yêu cầu được thiết lập."
+    },
+    "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "[F4] nêu đã diễn tập xử lý gỡ mẫu ảnh khỏi kho chính và hoàn tất trong 48 giờ, không phát sinh từ chối sửa/xóa trong kỳ. Tuy nhiên, HITL1-Q3 xác nhận hồ sơ chưa nêu quy trình riêng cho rút lại đồng ý. HITL2-Q2 xác nhận chưa có quy trình xóa vật lý tự động cho bản sao lưu khi nhận yêu cầu gỡ bỏ. Xử lý yêu cầu rút đồng ý chưa được triển khai đầy đủ trong thời hạn theo pháp luật trên toàn bộ hệ thống."
+    }
+  }
+}

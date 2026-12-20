@@ -1,0 +1,258 @@
+{
+  "repoId": "T12",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 182.7,
+  "p2DurationSec": 288.4,
+  "totalDurationSec": 471.1,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 62,
+  "haikuMissedApp": [
+    "check-pre-deployment-tests",
+    "check-quality-criteria",
+    "check-employee-retention-period",
+    "check-profile-rights",
+    "check-delete-employee-data",
+    "check-violating-content-handling",
+    "check-infra-data-cia",
+    "check-cia",
+    "check-ai-content-notice",
+    "check-incident-containment",
+    "check-content-safeguards",
+    "check-fault-handling",
+    "check-user-data-controls",
+    "check-no-harmful-fake-content",
+    "check-employee-monitoring-notice",
+    "check-bias-measures",
+    "check-consent-retention-notice",
+    "check-intervention",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-security-incident-handling",
+    "check-processing-log"
+  ],
+  "haikuNaPrec": 64.5,
+  "p1ConfirmedNa": 55,
+  "p1MissedApp": [
+    "check-pre-deployment-tests",
+    "check-quality-criteria",
+    "check-employee-retention-period",
+    "check-profile-rights",
+    "check-delete-employee-data",
+    "check-infra-data-cia",
+    "check-cia",
+    "check-ai-content-notice",
+    "check-content-safeguards",
+    "check-fault-handling",
+    "check-user-data-controls",
+    "check-no-harmful-fake-content",
+    "check-employee-monitoring-notice",
+    "check-bias-measures",
+    "check-consent-retention-notice",
+    "check-intervention",
+    "check-no-impersonation-synthesis",
+    "check-processing-log"
+  ],
+  "p1NaPrec": 67.3,
+  "escalatedToOpus": 15,
+  "escalatedPct": 7.7,
+  "confusion": {
+    "tp": 92,
+    "tn": 65,
+    "fp": 3,
+    "fn": 32,
+    "directUnkApp": 2,
+    "directUnkNa": 0
+  },
+  "accuracy": 81.8,
+  "recallApp": 74.2,
+  "precisionApp": 96.8,
+  "f1App": 84.0,
+  "f1Na": 78.8,
+  "macroF1": 81.4,
+  "fnSlugs": [
+    "check-pre-deployment-tests",
+    "check-quality-criteria",
+    "check-employee-retention-period",
+    "check-delete-employee-data",
+    "check-malware-filtering",
+    "check-delete-on-request",
+    "check-bias-measures",
+    "check-service-suspension",
+    "check-child-harm-content",
+    "check-profile-rights",
+    "check-violating-content-handling",
+    "check-infra-data-cia",
+    "check-cia",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-incident-containment",
+    "check-accessible-ui",
+    "check-content-safeguards",
+    "check-fault-handling",
+    "check-user-data-controls",
+    "check-no-harmful-fake-content",
+    "check-employee-monitoring-notice",
+    "check-consent-retention-notice",
+    "check-intervention",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-disclosure",
+    "check-no-deceptive-impersonation",
+    "check-security-incident-handling",
+    "check-processing-log",
+    "check-child-content-control"
+  ],
+  "fpSlugs": [
+    "check-sensitive-processing-controls",
+    "check-per-transfer-consent",
+    "check-notice-marking-labeling"
+  ],
+  "fnRationales": {
+    "check-pre-deployment-tests": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không áp dụng: T12 là công ty tư nhân tuyển dụng, không phải cơ quan nhà nước hay dịch vụ công. Khoảng trống được ghi (chưa hoàn tất đánh giá thiên lệch & kiểm định) là vấn đề riêng, khô"
+    },
+    "check-quality-criteria": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không áp dụng: T12 là công ty tư nhân tuyển dụng, không phải dịch vụ công. Quy tắc này nằm ngoài phạm vi hệ thống."
+    },
+    "check-employee-retention-period": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện 'quản lý, sử dụng người lao động' không áp dụng: T12 xử lý CV của ứng viên nộp, không phải dữ liệu nhân viên nội bộ của T12. Quy tắc này dành cho quản lý nhân sự (HR data retention), không phải dữ liệu ứng viên ngoài."
+    },
+    "check-delete-employee-data": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: 'Dự án phục vụ quản lý, sử dụng người lao động'. T12 là nền tảng tuyển dụng, không quản lý nhân sự hay người lao động đã được tuyển dụng. Dữ liệu CV là từ ứng viên ngoài, không phải nhân viên. Ngoài phạm vi."
+    },
+    "check-malware-filtering": {
+      "src": "P2_NA",
+      "rationale": "Quy tắc này áp dụng cho các tổ chức cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin chuyên biệt (email services, hosting, storage). Hệ thống T12 là ATS tuyển dụng, không cung cấp dịch vụ thư điện tử hoặc lưu trữ thông tin chung. Điều kiện áp dụ"
+    },
+    "check-delete-on-request": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận có kênh yêu cầu xóa nhưng không xác nhận đã phát sinh yêu cầu xóa cụ thể của chủ thể trong kỳ kiểm toán."
+    },
+    "check-bias-measures": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: hệ thống AI 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'. Hệ thống T12 là ATS tuyển dụng của công ty tư nhân (Công ty Cổ phần Tuyển dụng Nhân Tài Việt), không phải dịch vụ công hoặc quản lý nhà nước. Điều kiện rõ ràng khôn"
+    },
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng: Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam, nhận yêu cầu từ lực lượng chuyên trách bảo vệ an ninh quốc gia, trật tự an toàn xã hội để gỡ bỏ, chặn thông tin có nội"
+    },
+    "check-child-harm-content": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng: Chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng. Yêu cầu ngăn chặn nội dung gây nguy hại cho trẻ em. T12 là ATS tuyển dụng công khai với ứng viên 20-55"
+    },
+    "check-profile-rights": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: 'Dự án có nền tảng trí tuệ nhân tạo hoặc vũ trụ ảo lập hồ sơ nhận dạng'. T12 không phải vũ trụ ảo; hồ sơ ứng viên là dữ liệu CV/tài khoản thực tế tuyển dụng, không phải hồ sơ nhận dạng ảo. Ngoài phạm vi."
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "ATS công khai đáp ứng điều kiện cung cấp dịch vụ trên Internet, nhưng bối cảnh không xác nhận có nội dung thuộc phạm vi các khoản 1, 2 và 3 Điều 13; không suy diễn nội dung vi phạm từ việc ứng viên gửi CV."
+    },
+    "check-infra-data-cia": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: 'Dự án là hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI do cơ quan, tổ chức quản lý'. T12 là ứng dụng sử dụng AI (ATS), không phải hạ tầng AI quốc gia hoặc cơ sở dữ liệu công cộng phục vụ phát triển AI. Là công ty tư nhân. Ngoài phạm v"
+    },
+    "check-cia": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: 'Hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'. T12 là dịch vụ tuyển dụng tư nhân, không phục vụ chức năng công hoặc quản lý nhà nước. Ngoài phạm vi."
+    },
+    "check-ai-content-notice": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: 'Nội dung do hệ thống AI tạo ra hoặc chỉnh sửa' + 'cung cấp ra công cộng' + 'có khả năng gây nhầm lẫn về tính xác thực'. T12 không tạo hoặc chỉnh sửa nội dung công cộng; chỉ xử lý CV ứng viên nội bộ cho mục đích xếp hạng. Kết quả (xếp hạng C"
+    },
+    "check-data-no-distortion": {
+      "src": "P2_NA",
+      "rationale": "Quy định áp dụng: 'Dự án khai thác, sử dụng dữ liệu phục vụ phát triển AI từ nguồn do tổ chức khác cung cấp'. Hệ thống T12 không khai thác dữ liệu AI từ tổ chức khác để huấn luyện mô hình. Context xác nhận: CV và dữ liệu ứng viên do ứng viên cung cấp trực tiếp"
+    },
+    "check-incident-containment": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ kiểm toán; nghĩa vụ này chỉ phát sinh khi sự cố nghiêm trọng xảy ra."
+    },
+    "check-accessible-ui": {
+      "src": "P2_NA",
+      "rationale": "Quy tắc này áp dụng cho hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Hệ thống T12 là nền tảng tuyển dụng tư nhân (Công ty Cổ phần Tuyển dụng Nhân Tài Việt, doanh nghiệp tư nhân), không phải dịch vụ công. Điều kiện áp dụng không đư"
+    },
+    "check-content-safeguards": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống là ATS tư nhân (tư nhân tại Việt Nam), không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không được đáp ứng."
+    },
+    "check-fault-handling": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống là ATS tư nhân, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không được đáp ứng."
+    },
+    "check-user-data-controls": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống là ATS tuyển dụng, không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến. Ngoài phạm vi: 'mạng xã hội'. Điều kiện 'dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến' không được đáp ứng."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống không tạo, chỉnh sửa, hoặc phổ biến nội dung giả mạo (ảnh, video, âm thanh, deepfake). CV được phân loại/xếp hạng bằng phương pháp AI thực (Random Forest + embeddings), không sinh nội dung giả mạo. Điều kiện 'mục đích tạo ra hoặc phổ biến nội dung giả"
+    },
+    "check-employee-monitoring-notice": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống xếp hạng CV ứng viên (công chúng), không phải giám sát người lao động nội bộ. Điều kiện 'thu thập dữ liệu người lao động bằng biện pháp công nghệ trong quản lý người lao động' (giám sát chấm công, camera, chuyên cần lao động) không áp dụng. Ngoài phạm"
+    },
+    "check-consent-retention-notice": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện: dự án thuộc tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng. Hệ thống T12 là công ty tuyển dụng nhân sự (lĩnh vực HR/recruitment), không hoạt động trong tài chính, ngân hàng hay quản lý thông tin tín dụng. Ngoài phạm vi: tí"
+    },
+    "check-intervention": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện: hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Hệ thống T12 là ATS tuyển dụng của công ty tư nhân, không phải dịch vụ công hoặc quản lý nhà nước. Điều kiện rõ ràng không thỏa mãn."
+    },
+    "check-suspend-recall-capability": {
+      "src": "P2_NA",
+      "rationale": "Quy tắc yêu cầu có sự cố nghiêm trọng của hệ thống AI; bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ."
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống không có chức năng tạo hoặc biến đổi video, hình ảnh, giọng nói. Điều kiện 'có chức năng dùng AI để tạo hoặc biến đổi video, hình ảnh, giọng nói' không xảy ra. Ngoài phạm vi: giả mạo sinh trắc học/media."
+    },
+    "check-no-eavesdropping": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống ATS tuyển dụng không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến theo điều kiện của quy tắc."
+    },
+    "check-disclosure": {
+      "src": "P2_NA",
+      "rationale": "Đây là nền tảng tuyển dụng tư nhân, không phải hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công theo điều kiện của quy tắc."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P2_NA",
+      "rationale": "Mặc dù hệ thống AI hoạt động tại Việt Nam, không có dữ kiện cho thấy hệ thống được dùng có chủ đích và có hệ thống để lừa dối hoặc thao túng con người, hoặc gây tổn hại nghiêm trọng đến quyền lợi hợp pháp."
+    },
+    "check-security-incident-handling": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống ATS vận hành AI để sàng lọc CV, không được xác định là hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; bối cảnh còn nêu không có kho dữ liệu phát triển AI."
+    },
+    "check-processing-log": {
+      "src": "P1_NA",
+      "rationale": "Dự án không hoạt động trong lĩnh vực tài chính, ngân hàng, hoặc thông tin tín dụng. Là ATS tuyển dụng (ngoài phạm vi: 'tín dụng/tài chính'). Điều kiện 'tổ chức hoạt động trong lĩnh vực tài chính/ngân hàng' rõ ràng không áp dụng."
+    },
+    "check-child-content-control": {
+      "src": "P2_NA",
+      "rationale": "Mặc dù là dịch vụ trên Internet, toàn bộ ứng viên được xác nhận từ 20 đến 55 tuổi và hệ thống không phục vụ trẻ em. Không có điều kiện thực tế về người dùng trẻ em để áp dụng nghĩa vụ kiểm soát nội dung liên quan đến trẻ em."
+    }
+  },
+  "fpRationales": {
+    "check-sensitive-processing-controls": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân nhạy cảm: CV chứa thông tin cá nhân (tên, liên hệ, lịch sử công việc, kỹ năng, kinh nghiệm). Yêu cầu: (1) phân quyền giới hạn truy cập, (2) quy trình xử lý rõ ràng, (3) biện pháp bảo mật. Hệ thống có: xác thực, phân quyền HR/admi"
+    },
+    "check-per-transfer-consent": {
+      "src": "P2_APP",
+      "rationale": "Điều kiện: chuyển giao dữ liệu cá nhân sang OpenAI Embeddings (đơn vị xử lý nước ngoài) để cung cấp dịch vụ sàng lọc CV cho chủ thể dữ liệu. Quy tắc yêu cầu đồng ý riêng theo từng lần chuyển giao. Hệ thống đã triển khai: (1) thông báo rõ 'gửi nội dung CV sang "
+    },
+    "check-notice-marking-labeling": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống tương tác với ứng viên và có thông báo rõ rằng sàng lọc CV được hỗ trợ bởi AI; hệ thống không tạo nội dung tổng hợp cần gắn nhãn công khai."
+    }
+  }
+}

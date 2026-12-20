@@ -1,0 +1,181 @@
+{
+  "repoId": "T50",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 188.8,
+  "p2DurationSec": 289.4,
+  "totalDurationSec": 478.2,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 65,
+  "haikuMissedApp": [
+    "check-service-suspension",
+    "check-recording-notice",
+    "check-data-processing-security",
+    "check-block-remove-capability",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping"
+  ],
+  "haikuNaPrec": 87.7,
+  "p1ConfirmedNa": 54,
+  "p1MissedApp": [
+    "check-service-suspension",
+    "check-block-remove-capability",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-no-eavesdropping"
+  ],
+  "p1NaPrec": 90.7,
+  "escalatedToOpus": 10,
+  "escalatedPct": 5.2,
+  "confusion": {
+    "tp": 65,
+    "tn": 102,
+    "fp": 5,
+    "fn": 20,
+    "directUnkApp": 3,
+    "directUnkNa": 0
+  },
+  "accuracy": 87.0,
+  "recallApp": 76.5,
+  "precisionApp": 92.9,
+  "f1App": 83.9,
+  "f1Na": 89.1,
+  "macroF1": 86.5,
+  "fnSlugs": [
+    "check-malware-filtering",
+    "check-service-suspension",
+    "check-processing-unauthorized-access",
+    "check-consent-verifiability",
+    "check-consent-no-bundling",
+    "check-infra-data-cia",
+    "check-data-no-distortion",
+    "check-data-processing-security",
+    "check-block-remove-capability",
+    "check-illegal-content-handling",
+    "check-no-harmful-fake-content",
+    "check-consent-rights-info",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-consent-data-purpose-info",
+    "check-security-incident-handling",
+    "check-processing-log",
+    "check-ai-inference-protection"
+  ],
+  "fpSlugs": [
+    "check-incident-recording",
+    "check-data-localization",
+    "check-edit-refusal-notice",
+    "check-user-record-retention",
+    "check-automated-processing-optout"
+  ],
+  "fnRationales": {
+    "check-malware-filtering": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện: 'Tổ chức, doanh nghiệp cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin [như một dịch vụ công cộng]'. Hệ thống T50 là ứng dụng phát hiện vật thể nội bộ, không cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin công cộng. "
+    },
+    "check-service-suspension": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng cho 'doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng'. T50 là hệ thống on-premise riêng biệt tại kho, không phải cung cấp dịch vụ công khai trên mạng viễn thông/Internet. Scope dịch"
+    },
+    "check-processing-unauthorized-access": {
+      "src": "P2_NA",
+      "rationale": "Công ty triển khai AI nội bộ cho hoạt động kho, không được xác định là tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân."
+    },
+    "check-consent-verifiability": {
+      "src": "P2_NA",
+      "rationale": "Không có thông tin cho thấy công ty xin sự đồng ý qua email, website, nền tảng hoặc ứng dụng có thiết lập kỹ thuật xin đồng ý; biển thông báo camera không tự nó xác lập điều kiện này."
+    },
+    "check-consent-no-bundling": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh chỉ xác nhận có biển thông báo camera an toàn lao động, không xác nhận việc xử lý dữ liệu dựa trên sự đồng ý của chủ thể dữ liệu."
+    },
+    "check-infra-data-cia": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống là ứng dụng phân tích video nội bộ, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; bối cảnh cũng loại trừ kho dữ liệu phát triển AI."
+    },
+    "check-data-no-distortion": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện: 'Dự án khai thác, sử dụng dữ liệu phục vụ phát triển AI từ nguồn do tổ chức khác cung cấp'. Hệ thống T50 là triển khai on-prem sử dụng mô hình được huấn luyện sẵn (Ultralytics YOLO), không phải khai thác/phát triển dữ liệu từ bên thứ ba. Dữ liệu vid"
+    },
+    "check-data-processing-security": {
+      "src": "P2_NA",
+      "rationale": "Doanh nghiệp vận hành hệ thống phân tích video nội bộ tại kho, không cung cấp dịch vụ trên không gian mạng."
+    },
+    "check-block-remove-capability": {
+      "src": "P1_NA",
+      "rationale": "Đơn vị chỉ vận hành phân tích video nội bộ tại kho, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam."
+    },
+    "check-illegal-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng yêu cầu chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng. T50 là hệ thống phân tích video on-prem nội bộ tại kho hàng (không cung cấp dịch vụ công cộng t"
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P2_NA",
+      "rationale": "Quy định cấm phát triển/cung cấp/triển khai/sử dụng AI để tạo nội dung giả mạo gây nguy hại (deepfake, giả mạo nhân dân sự, v.v.). T50 chỉ phát hiện vật thể và cảnh báo an toàn (mũ bảo hộ, xe nâng, pallet), không tạo, chỉnh sửa hay phổ biến nội dung giả mạo. Đ"
+    },
+    "check-consent-rights-info": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống giám sát công nhân tại kho nội bộ không dựa trên sự đồng ý tự nguyện của chủ thể dữ liệu (người lao động). Đây là triển khai bắt buộc của chủ sử dụng lao động trong quản lý an toàn công sở theo Luật Lao động, không phải dựa trên cơ sở đồng ý riêng. Đi"
+    },
+    "check-consent-retention-notice": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng. Thực tế: Công ty Logistics Kho Vận Đông Nam hoạt động trong lĩnh vực logistics kho vận, đã xác nhận ngoài phạm vi tài chính/ngân hàng/tín dụng."
+    },
+    "check-user-data-protection": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam (phục vụ công chúng với tài khoản người dùng bên ngoài). Thực tế: hệ thống vận hành on-prem nội bộ, không có tài khoản người dùn"
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chỉ phát hiện vật thể và đếm pallet; không có chức năng tạo hoặc biến đổi video, hình ảnh hay giọng nói."
+    },
+    "check-no-eavesdropping": {
+      "src": "P2_NA",
+      "rationale": "Luật An ninh mạng cấm nghe lén, ghi âm, ghi hình trái phép trên không gian mạng. Hệ thống YOLO xử lý video từ camera an toàn lao động tại kho nội bộ, không ghi âm (business context xác nhận 'không ghi âm'), không nghe lén đàm thoại (không có chức năng audio). "
+    },
+    "check-consent-data-purpose-info": {
+      "src": "P2_NA",
+      "rationale": "Giống như check-consent-rights-info: hệ thống giám sát công nhân tại kho nội bộ không dựa trên sự đồng ý tự nguyện của chủ thể dữ liệu. Đây là triển khai bắt buộc của chủ sử dụng lao động trong quản lý an toàn công sở, không phải dựa trên cơ sở đồng ý riêng. Đ"
+    },
+    "check-security-incident-handling": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện yêu cầu 'hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI'. Hệ thống này là ứng dụng sản xuất (phát hiện an toàn kho), không phải hạ tầng/cơ sở dữ liệu phát triển AI hay kho dữ liệu huấn luyện mô hình. Context xác nhận 'ngoài phạm vi: kho dữ liệu "
+    },
+    "check-processing-log": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện yêu cầu 'tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng'. Công ty là Logistics Kho Vận (không tài chính/ngân hàng). Context xác nhận 'ngoài phạm vi: tín dụng/tài chính'."
+    },
+    "check-ai-inference-protection": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống YOLO phát hiện đối tượng (mũ bảo hộ, xe nâng, pallet) không tạo ra dữ liệu suy luận dùng để 'xác định hoặc giúp xác định một con người cụ thể'. Context xác nhận rõ KHÔNG có nhận dạng khuôn mặt/sinh trắc học, KHÔNG tự động chấm công hay kỷ luật cá nhân"
+    }
+  },
+  "fpRationales": {
+    "check-incident-recording": {
+      "src": "P2_APP",
+      "rationale": "Context xác nhận 'không có sự cố nghiêm trọng trong kỳ', nhưng quy tắc yêu cầu nghĩa vụ standing capability 'kịp thời ghi nhận sự cố nghiêm trọng khi xảy ra'. Việc không có sự cố không làm miễn trừ nghĩa vụ có sẵn cơ chế ghi nhận (incident log/ticket system). "
+    },
+    "check-data-localization": {
+      "src": "P2_APP",
+      "rationale": "Điều kiện: doanh nghiệp trong nước (Công ty Logistics Kho Vận Đông Nam tại Việt Nam) cung cấp dịch vụ trên không gian mạng tại Việt Nam, có hoạt động thu thập dữ liệu cá nhân (video kho). Hệ thống T50 vận hành on-prem tại kho Việt Nam, không gửi video ra nước "
+    },
+    "check-edit-refusal-notice": {
+      "src": "P2_APP",
+      "rationale": "Quy định chỉ áp dụng khi có refusal (không thể chỉnh sửa vì lý do chính đáng). Bối cảnh xác nhận có kênh yêu cầu quyền nhưng không ghi nhận refusal nào trong kỳ. Vì NOT_APPLICABLE nếu không có refusal xảy ra, nhưng cần xác minh xem cơ chế notice refusal có đượ"
+    },
+    "check-user-record-retention": {
+      "src": "P2_APP",
+      "rationale": "T50 là hệ thống logistics on-prem tại Việt Nam vận hành bởi doanh nghiệp trong nước. Quy định yêu cầu lưu trữ thông tin người dùng và dữ liệu phát sinh theo thời hạn pháp luật sau khi kết thúc sử dụng dịch vụ. Bối cảnh xác nhận rõ: 'video kho hàng trong bản sa"
+    },
+    "check-automated-processing-optout": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống xử lý tự động video nhân viên kho (phát hiện mũ bảo hộ, xe nâng) là xử lý dữ liệu cá nhân tự động bằng AI. Đã có biển thông báo camera an toàn lao động nhưng ngữ cảnh không xác nhận rõ có thông báo về nguyên tắc thuật toán, ảnh hưởng quyền lợi ích hợp"
+    }
+  }
+}

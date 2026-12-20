@@ -1,0 +1,1542 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 289.4,
+    "gateDurationSec": 188.8
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 54,
+    "escalatedFromExcludeCount": 11,
+    "evaluatedItemCount": 140,
+    "escalatedToOpusCount": 10,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng chỉ dành cho 'hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'. T50 là hệ thống nội bộ của công ty Logistics tư nhân (Công ty Logistics Kho Vận Đông Nam), không phục vụ quản lý nhà nước hay dịch vụ công. Điều kiện Actor không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng chỉ dành cho 'hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'. T50 là hệ thống nội bộ của công ty Logistics tư nhân, không phục vụ quản lý nhà nước hay dịch vụ công. Điều kiện scope không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho 'dự án xử lý dữ liệu cá nhân trong công nghệ chuỗi khối (blockchain)'. T50 sử dụng YOLO/ONNX Runtime on-premise, không liên quan đến blockchain hoặc công nghệ chuỗi khối. Scope blockchain không được áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho 'dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến'. T50 là hệ thống phát hiện vật thể và an toàn lao động on-premise cho kho vận, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến. Scope không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho 'cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu (cơ quan, tổ chức quản lý, vận hành CSDL phát triển AI)'. T50 là hệ thống on-prem sử dụng mô hình YOLO/ONNX để suy luận, không phải cơ sở dữ liệu công khai cung cấp dữ liệu cho bên thứ ba phát triển AI. Scope actor không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho 'doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng'. T50 là hệ thống on-premise riêng biệt tại kho, không phải cung cấp dịch vụ công khai trên mạng viễn thông/Internet. Scope dịch vụ mạng không được áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho 'nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân'. T50 là hệ thống phát hiện vật thể on-premise sử dụng camera cố định, không phải ứng dụng di động và không xử lý dữ liệu vị trí GPS. Scope ứng dụng di động không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng cho 'dự án xử lý thông tin sức khỏe hoặc phục vụ kinh doanh bảo hiểm'. T50 là hệ thống phát hiện mũ bảo hộ, xe nâng, pallet không xử lý thông tin sức khỏe cá nhân hoặc dữ liệu bảo hiểm. Scope sức khỏe/bảo hiểm không được áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ phát hiện vật thể/cảnh báo an toàn, không tạo nội dung đầu ra thuộc diện phải đánh dấu kỹ thuật theo Điều 17, nên điều kiện áp dụng bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phục vụ tuyển dụng lao động; đây là hệ thống giám sát an toàn kho nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận vận hành on-prem, không gửi video/dữ liệu ra bên thứ ba, không có hoạt động chuyển giao dữ liệu cá nhân cho tổ chức khác.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có chuyển giao dữ liệu cá nhân nhạy cảm; hệ thống không thu thập dữ liệu sinh trắc học/khuôn mặt và không chia sẻ ra ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ phân tích video nội bộ, không cung cấp nội dung do AI tạo/chỉnh sửa ra công chúng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Quảng cáo hành vi nằm ngoài phạm vi; dự án là phân tích video an toàn kho, không kinh doanh dịch vụ quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Phân loại rủi ro AI đã chốt KHÔNG thuộc nhóm rủi ro cao, nên điều kiện 'hệ thống rủi ro cao' bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Quy tắc yêu cầu hệ thống AI rủi ro cao theo Điều 9; hệ thống đã được xác nhận không thuộc nhóm rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Blockchain nằm ngoài phạm vi; hệ thống không xử lý dữ liệu cá nhân trong công nghệ chuỗi khối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Camera đặt tại kho hàng tư nhân của doanh nghiệp, không phải nơi công cộng hay hoạt động công cộng, nên điều kiện phạm vi bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện phạm vi yêu cầu hệ thống phục vụ quản lý nhà nước hoặc dịch vụ công; đây là doanh nghiệp tư nhân triển khai nội bộ tại kho.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị chỉ vận hành phân tích video nội bộ tại kho, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Doanh nghiệp vận hành hệ thống on-prem nội bộ, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam; log truy cập nội bộ không làm phát sinh điều kiện cung cấp dịch vụ này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ phát hiện vật thể và cảnh báo an toàn nội bộ, không tạo nội dung AI để người tiếp nhận tiếp cận nên điều kiện gắn nhãn nội dung do AI tạo ra không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty triển khai AI nội bộ, không được xác định là tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân; cũng không có dữ kiện về hợp đồng dịch vụ bảo vệ dữ liệu cá nhân đã hoàn thành.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống đã được xác nhận không thuộc nhóm AI rủi ro cao, nên điều kiện áp dụng nghĩa vụ nhật ký cho nhà cung cấp AI rủi ro cao bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu được xử lý on-prem, không tham gia giao dịch dữ liệu cá nhân trên sàn dữ liệu; sàn dữ liệu cũng được nêu rõ là ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được xác nhận không thuộc nhóm AI rủi ro cao, nên nghĩa vụ giám sát vận hành dành cho hệ thống AI rủi ro cao không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống vận hành hoàn toàn on-prem, không triển khai dịch vụ điện toán đám mây; do đó điều kiện xử lý dữ liệu cá nhân qua dịch vụ cloud không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được xác nhận không thuộc nhóm AI rủi ro cao, nên nghĩa vụ giám sát và can thiệp của con người dành cho hệ thống rủi ro cao không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ngữ cảnh nêu rõ big data ngoài phạm vi; hệ thống là phân tích video kho on-prem, không được xác định là dự án xử lý dữ liệu lớn có chứa dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống dùng cho an toàn lao động và đếm pallet tại kho, không phục vụ tuyển dụng lao động; tuyển dụng CV được nêu rõ là ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Doanh nghiệp tư nhân triển khai AI nội bộ tại kho, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công; điều kiện phạm vi áp dụng nêu trong guidance bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: xử lý dữ liệu cá nhân của trẻ em, người bị mất/hạn chế năng lực hành vi dân sự, người có khó khăn nhận thức. Thực tế: hệ thống chỉ phục vụ nhân viên kho hàng trưởng thành 18-60 tuổi, không có trẻ em, không có các đối tượng được bảo vệ theo điều kiện quy định.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: dự án cung cấp dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến. Thực tế: hệ thống phân tích video kho hàng nội bộ, không phải dịch vụ mạng xã hội hay truyền thông trực tuyến, đã xác nhận ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng. Thực tế: Công ty Logistics Kho Vận Đông Nam hoạt động trong lĩnh vực logistics kho vận, đã xác nhận ngoài phạm vi tài chính/ngân hàng/tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: bên triển khai cung cấp ra công cộng âm thanh/hình ảnh/video do AI tạo ra hoặc chỉnh sửa mô phỏng người thật. Thực tế: hệ thống YOLO chỉ phát hiện vật thể (mũ bảo hộ, xe nâng, pallet), không tạo/chỉnh sửa nội dung tổng hợp, không có chức năng generative AI, đã xác nhận ngoài phạm vi deepfake/tạo ảnh/video/âm thanh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: dự án phục vụ tuyển dụng lao động. Thực tế: hệ thống phục vụ giám sát an toàn kho hàng, không phục vụ tuyển dụng, đã xác nhận ngoài phạm vi tuyển dụng CV.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Thực tế: Công ty Logistics Kho Vận Đông Nam là tổ chức tư nhân, hệ thống triển khai nội bộ cho an toàn kho hàng, không phục vụ quản lý nhà nước hay dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: nội dung do hệ thống AI tạo ra thuộc diện phải gắn nhãn hiển thị. Thực tế: hệ thống YOLO chỉ phát hiện vật thể, không tạo nội dung tổng hợp, không có nghĩa vụ gắn nhãn vì không có nội dung generative cần gắn nhãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam (phục vụ công chúng). Thực tế: hệ thống vận hành hoàn toàn on-prem nội bộ kho hàng, không có cổng dịch vụ công khai, không cung cấp dịch vụ trên không gian mạng ra bên ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam (phục vụ công chúng với tài khoản người dùng bên ngoài). Thực tế: hệ thống vận hành on-prem nội bộ, không có tài khoản người dùng công cộng, không phải dịch vụ trên không gian mạng ra bên ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: dữ liệu cá nhân được lưu trữ hoặc xử lý trên điện toán đám mây. Thực tế: hệ thống vận hành hoàn toàn on-prem tại kho Việt Nam, không sử dụng cloud, đã xác nhận không cloud nước ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: dữ liệu cá nhân được lưu trữ hoặc xử lý trên điện toán đám mây. Thực tế: hệ thống vận hành hoàn toàn on-prem tại kho Việt Nam, không sử dụng cloud, không có dữ liệu trên đám mây cần phân quyền theo quy tắc này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ phát hiện vật thể, mũ bảo hộ, xe nâng và đếm pallet; không tạo nội dung âm thanh, hình ảnh hoặc video tổng hợp cần thông báo và gắn nhãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống phân tích video nội bộ, không phải dự án xử lý dữ liệu lớn; bối cảnh xác nhận rõ big data nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty là bên triển khai hệ thống phân tích, nhưng hệ thống không tạo nội dung âm thanh, hình ảnh hoặc video; không đáp ứng điều kiện áp dụng về nội dung đa phương tiện do AI tạo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ phân tích video camera để phát hiện vật thể và cảnh báo an toàn nội bộ, không tạo nội dung hoặc tương tác với người dùng thuộc diện phải thông báo, đánh dấu kỹ thuật hay gắn nhãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phục vụ tài chính, ngân hàng hoặc thông tin tín dụng và không thực hiện chấm điểm tín dụng; các lĩnh vực này được xác nhận ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống vận hành nội bộ tại kho, không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến; chỉ phân tích video an toàn lao động trong mạng LAN nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty là doanh nghiệp tư nhân và hệ thống chỉ phục vụ an toàn kho nội bộ, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến, không ghi âm cuộc gọi và không đọc tin nhắn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thực hiện hoạt động thông tin tín dụng; lĩnh vực tín dụng được xác nhận ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thực hiện hoạt động thông tin tín dụng và không xử lý dữ liệu khách hàng cho đánh giá tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thực hiện hoạt động thông tin tín dụng; do đó điều kiện về dữ liệu cá nhân phục vụ thông tin tín dụng không phát sinh.",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+    "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+    "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+    "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+    "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+    "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+    "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+    "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+    "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+    "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+    "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống là công cụ phân tích video nội bộ tại kho, không được mô tả là sản phẩm hoặc dịch vụ công nghệ số cung cấp cho khách hàng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "AI xử lý video có thể chứa dữ liệu cá nhân; hệ thống có kiểm soát truy cập và giám sát mạng, nhưng chưa có thông tin cụ thể về cơ chế ngăn chặn lạm dụng AI nhằm xâm phạm an ninh quốc gia hoặc trật tự, an toàn xã hội.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế ngăn chặn lạm dụng AI"
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không dùng nhận dạng khuôn mặt hoặc sinh trắc học; không có dữ kiện cho thấy hệ thống xử lý dữ liệu cá nhân nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống được triển khai tại nơi làm việc và xử lý video có thể nhận diện nhân viên. Có khoảng trống về TTL và xóa tự động đối với bản sao lưu, nhưng chưa có thông tin về thời hạn lưu theo luật hoặc thỏa thuận để xác định tuân thủ yêu cầu này.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thời hạn lưu dữ liệu nhân viên"
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây không phải nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân; bối cảnh cũng xác nhận không dùng định vị GPS.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây không phải nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân; bối cảnh xác nhận không dùng định vị GPS.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công ty không kinh doanh dịch vụ quảng cáo và hệ thống không dùng quảng cáo hành vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công ty triển khai AI nội bộ cho hoạt động kho, không được xác định là tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ; điều kiện phát sinh nghĩa vụ lưu giữ hồ sơ sự cố không xảy ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị là chủ quản hệ thống thông tin; quy định nêu nghĩa vụ chung ngăn chặn và xóa bỏ nội dung gây hại cho trẻ em, không loại trừ chỉ vì hiện không có người dùng là trẻ em. Hệ thống phân tích video nội bộ không lưu hành nội dung trên mạng, nhưng chưa có thông tin đủ để xác định cách áp dụng nghĩa vụ ngăn chặn, xử lý nội dung đối với hệ thống này.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Phạm vi nghĩa vụ xử lý nội dung gây hại"
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty triển khai hệ thống AI tại Việt Nam và video kho có thể chứa dữ liệu nhận diện nhân viên. Có biển thông báo camera, nhưng chưa đủ thông tin về căn cứ hợp pháp cho việc thu thập, xử lý và sử dụng video.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Căn cứ hợp pháp xử lý video nhân viên"
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có thông tin cho thấy công ty xin sự đồng ý qua email, website, nền tảng hoặc ứng dụng có thiết lập kỹ thuật xin đồng ý; biển thông báo camera không tự nó xác lập điều kiện này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ phân tích video nội bộ để phát hiện vật thể, mũ bảo hộ và đếm pallet; không tạo hoặc chỉnh sửa nội dung đa phương tiện cần dấu hiệu xác nhận AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Toàn bộ người trong phạm vi vận hành là nhân viên trưởng thành 18-60 tuổi; không xử lý dữ liệu trẻ em.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống chỉ vận hành với nhân viên trưởng thành và không có dữ liệu của trẻ em hoặc người thuộc nhóm cần người đại diện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống vận hành hoàn toàn on-prem tại Việt Nam, không gửi video hoặc dữ liệu cho bên thứ ba và không có hoạt động chuyển giao dữ liệu có thu phí như điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh chỉ xác nhận có biển thông báo camera an toàn lao động, không xác nhận việc xử lý dữ liệu dựa trên sự đồng ý của chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video nhằm tái hiện sự kiện thực tế; chức năng được xác nhận chỉ là phân tích video và cảnh báo an toàn nội bộ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu video có thể gắn với nhân viên; bối cảnh xác nhận có tài khoản quản lý riêng, xác thực/phân quyền truy cập và log truy cập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân trong môi trường on-prem; đã có mạng LAN kín, mã hóa ổ đĩa, tài khoản quản lý riêng, log truy cập và cảnh báo bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không thuộc phạm vi big data; đây là hệ thống phân tích video nội bộ tại ba kho hàng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không được ứng dụng trong lĩnh vực y tế và không xử lý dữ liệu sức khỏe.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không được ứng dụng trong lĩnh vực y tế hoặc cho người bệnh; chức năng là an toàn lao động và đếm pallet trong kho.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video để mô phỏng người thật hoặc tái hiện sự kiện thực tế; không có hoạt động phân phối nội dung tổng hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận dự án không thuộc phạm vi big data; điều kiện xử lý dữ liệu lớn có chứa dữ liệu cá nhân không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống camera vận hành nội bộ, không có cổng dịch vụ công khai; bối cảnh không cho thấy công ty công khai dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công ty vận hành hệ thống phân tích nội bộ, không quản lý cơ sở dữ liệu phục vụ phát triển AI và không cung cấp dữ liệu từ cơ sở dữ liệu đó.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ phát hiện vật thể và đồ bảo hộ, không nhận dạng danh tính hoặc lập hồ sơ nhận dạng chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống đã được xác nhận không thuộc nhóm AI rủi ro cao, nên điều kiện áp dụng nghĩa vụ này không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống được dùng tại nơi làm việc và xử lý video có thể nhận diện nhân viên; chưa có thông tin về việc xóa, hủy dữ liệu cá nhân của người lao động khi chấm dứt hợp đồng. Việc sao lưu chưa có TTL hoặc tự động xóa vật lý không tự nó xác nhận cách xử lý dữ liệu khi chấm dứt hợp đồng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Xóa dữ liệu khi chấm dứt hợp đồng"
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dự án dùng Ultralytics YOLO (AGPLv3) cho vận hành thương mại nhưng chưa xác minh giấy phép thương mại và chưa hoàn tất kiểm kê giấy phép/attribution, nên chưa bảo đảm tuân thủ quyền sở hữu trí tuệ.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là chủ quản hệ thống thông tin nội bộ. Bối cảnh không cho biết hệ thống có cơ chế phát hiện và xử lý nội dung vi phạm thuộc phạm vi điều luật được dẫn chiếu; hệ thống không tạo deepfake không đủ để loại trừ điều kiện này.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cơ chế xử lý nội dung vi phạm thuộc phạm vi điều luật"
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống là ứng dụng phân tích video nội bộ, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; bối cảnh cũng loại trừ kho dữ liệu phát triển AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống phục vụ an toàn kho nội bộ của doanh nghiệp tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Video và log gắn với người lao động có thể là dữ liệu cá nhân; công ty có kênh yêu cầu quyền nhưng chưa rõ kênh này hỗ trợ yêu cầu rút lại đồng ý và hạn chế xử lý, hoặc cách thực hiện các yêu cầu đó.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Xử lý yêu cầu rút đồng ý và hạn chế xử lý"
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý video có thể gắn với nhân viên và công ty có kênh yêu cầu quyền với các thời hạn 2/10/15/20/30 ngày. Chưa có thông tin về quy trình thực hiện, theo dõi và đáp ứng yêu cầu thực tế trong các thời hạn pháp luật quy định.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và kết quả xử lý yêu cầu quyền đúng hạn"
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (video kho hàng chứa hình ảnh nhân viên). Điều kiện 'Nhận được yêu cầu theo đúng thủ tục của chủ thể dữ liệu' được áp dụng khi nhân viên yêu cầu rút đồng ý, hạn chế hoặc phản đối xử lý. Bối cảnh xác nhận có 'kênh yêu cầu quyền (2/10/15/20/30 ngày)' nhưng không ghi rõ: (1) quy trình xử lý DSR trong code/tài liệu, (2) giao diện yêu cầu rút đồng ý, (3) xác minh tuân thủ thời hạn 15/20 ngày, (4) thông báo refusal nếu không thực hiện được. Cần HITL để xác nhận chi tiết quy trình DSR.",
+      "escalateToOpus": false,
+      "missingFactTopic": "DSR_workflow_implementation"
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống phát hiện vật thể/cảnh báo an toàn kho, không nhận dạng danh tính. Bối cảnh rõ: 'Không có sự cố nghiêm trọng trong kỳ'. Quy tắc yêu cầu khả năng áp dụng biện pháp hạn chế rủi zo khi phát hiện nguy cơ. Hệ thống có: mạng LAN kín, tài khoản quản lý riêng, mã hóa ổ đĩa, log/cảnh báo, không cloud nước ngoài. Khả năng kiểm soát toàn bộ trong phạm vi on-prem của công ty. Mặc dù chưa xảy ra sự cố, standing capability để áp dụng biện pháp hạn chế (tắt camera, hạn chế truy cập, cô lập mạng) là sẵn sàng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (video kho). Quy tắc yêu cầu ngăn chặn thu thập dữ liệu trái phép. Bối cảnh xác nhận mạng LAN kín, quản lý tài khoản, không gửi video ra bên thứ ba, không cổng dịch vụ công khai. Tuy nhiên, không rõ: (1) kiểm soát truy cập chi tiết vào hệ thống video (ai có quyền xem, tải xuống), (2) kỹ thuật ngăn chặn trích xuất dữ liệu trái phép (ví dụ: vô hiệu hóa export, mã hóa, watermarking), (3) audit log & cảnh báo cố gắng truy cập trái phép. Cần HITL xác minh chi tiết kiểm soát truy cập & ngăn chặn trích xuất.",
+      "escalateToOpus": false,
+      "missingFactTopic": "unauthorized_access_prevention_controls"
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Dự án khai thác, sử dụng dữ liệu phục vụ phát triển AI từ nguồn do tổ chức khác cung cấp'. Hệ thống T50 là triển khai on-prem sử dụng mô hình được huấn luyện sẵn (Ultralytics YOLO), không phải khai thác/phát triển dữ liệu từ bên thứ ba. Dữ liệu video kho nội bộ được thu thập tại chỗ, không từ nguồn tổ chức khác. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Quy tắc yêu cầu khả năng kỹ thuật ngăn chặn, hạn chế, khắc phục sự cố nghiêm trọng. Bối cảnh: 'Không có sự cố nghiêm trộn trong kỳ', nhưng quy tắc áp dụng standing capability (sẵn sàng ứng phó khi sự cố xảy ra). Hệ thống có: mạng LAN riêng biệt (cô lập), tài khoản quản lý đặc quyền, mã hóa, log/cảnh báo, on-prem (không cloud). Có khả năng tắt camera, cô lập mạng, roll-back, phục hồi từ backup. Standing capability để ngăn chặn & khắc phục là sẵn sàng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy tắc: cơ quan, tổ chức sử dụng không gian mạng phải bảo mật thông tin tài khoản số. Hệ thống T50 vận hành on-prem với tài khoản quản lý riêng. Bối cảnh xác nhận mạng LAN kín và 'tài khoản quản lý riêng', nhưng không ghi rõ: (1) chính sách mật khẩu (độ dài, phức tạp, hết hạn), (2) lưu trữ thông tin đăng nhập (plaintext vs. hash), (3) sao lưu/khôi phục mật khẩu an toàn, (4) audit log truy cập tài khoản. Cần HITL để xác minh chi tiết bảo mật tài khoản.",
+      "escalateToOpus": false,
+      "missingFactTopic": "account_security_policy"
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (video kho chứa hình ảnh nhân viên). Quy tắc: nhân viên có quyền đồng ý, không đồng ý, rút lại sự đồng ý xử lý dữ liệu cá nhân. Bối cảnh: có biển thông báo camera an toàn lao động, kênh yêu cầu quyền tồn tại, nhưng không rõ: (1) giao diện cho nhân viên chọn đồng ý/không đồng ý khi tuyển dụng hoặc trong hệ thống, (2) thời điểm lựa chọn có trước/sau thu thập, (3) xác minh lựa chọn, (4) giao diện rút đồng ý. Cần HITL để xác minh quy trình lựa chọn & rút đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "consent_choice_UI_workflow"
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Dự án sử dụng dữ liệu cá nhân để quảng cáo theo hành vi, có mục tiêu cụ thể hoặc cá nhân hóa quảng cáo'. Hệ thống T50 là phần mềm phát hiện vật thể/cảnh báo an toàn kho nội bộ, hoàn toàn on-prem, không sử dụng dữ liệu để quảng cáo. Điều kiện không khớp; quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Dự án sử dụng dữ liệu cá nhân để quảng cáo theo hành vi, có mục tiêu cụ thể hoặc cá nhân hóa quảng cáo'. Hệ thống T50 không liên quan đến quảng cáo; điều kiện không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Điều kiện: doanh nghiệp trong nước (Công ty Logistics Kho Vận Đông Nam tại Việt Nam) cung cấp dịch vụ trên không gian mạng tại Việt Nam, có hoạt động thu thập dữ liệu cá nhân (video kho). Hệ thống T50 vận hành on-prem tại kho Việt Nam, không gửi video ra nước ngoài. Tuy nhiên, bối cảnh không ghi rõ: (1) dữ liệu video được lưu trữ ở đâu chính xác (máy chủ nội bộ, kho lạnh ngoài địa phương), (2) sao lưu dữ liệu có lưu trữ ở nước ngoài không, (3) thời hạn lưu trữ cụ thể theo quy định Chính phủ. Cần HITL xác minh chi tiết địa chỉ lưu trữ & thời hạn theo quy định.",
+      "escalateToOpus": false,
+      "missingFactTopic": "data_storage_location_and_retention_policy"
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Tổ chức, doanh nghiệp cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin [như một dịch vụ công cộng]'. Hệ thống T50 là ứng dụng phát hiện vật thể nội bộ, không cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin công cộng. Quy tắc này dành cho nhà cung cấp dịch vụ email, cloud storage, ISP, không áp dụng cho ứng dụng AI nội bộ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Hệ thống trí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'. Hệ thống T50 là ứng dụng phát hiện vật thể/cảnh báo an toàn kho nội bộ của công ty tư nhân Logistics, hoàn toàn on-prem, không phục vụ quản lý nhà nước hoặc dịch vụ công. Điều kiện rõ ràng không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ phân tích video đầu vào để phát hiện vật thể và không tạo âm thanh, hình ảnh hoặc video đầu ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống dùng nội bộ cho an toàn kho và đếm pallet, không kinh doanh dịch vụ quảng cáo hay dùng dữ liệu cho quảng cáo.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống T50 là triển khai AI tại Việt Nam của công ty tư nhân, nên thuộc phạm vi Luật AI Việt Nam. Nghĩa vụ không che giấu thông tin/nhãn/cảnh báo bắt buộc áp dụng cho bên triển khai (Công ty Logistics). Bối cảnh xác nhận có biển thông báo camera an toàn lao động rõ ràng tại kho. Tuy nhiên, không có bằng chứng chi tiết về: (1) việc công khai đầy đủ nhãn/cảnh báo về xử lý dữ liệu video trong hệ thống AI (mục đích, lưu trữ, quyền hạn nhân viên); (2) liệu thông tin về YOLO/ONNX, chính sách dữ liệu, hoặc giới hạn hệ thống có bị che giấu hoặc làm sai lệch; (3) các thông tin bắt buộc khác theo Luật AI (nếu có). Khoảng trống ý định về chưa xác minh giấy phép AGPL và chưa hoàn tất attribution cũng liên quan đến minh bạch thông tin. Do vậy, cần bằng chứng bổ sung về độ đầy đủ của các thông tin/nhãn/cảnh báo bắt buộc được công khai cho người lao động và bên liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": "mandatory-labeling-and-transparency-audit"
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty triển khai hệ thống AI trong hoạt động thương mại. Mạng LAN kín, tài khoản quản lý riêng, mã hóa ổ đĩa và giám sát là biện pháp bảo vệ đã nêu, nhưng chưa đủ căn cứ đánh giá toàn vẹn hệ thống trong vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp bảo đảm toàn vẹn hệ thống"
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không hoạt động trong lĩnh vực sức khỏe; bối cảnh xác nhận y tế nằm ngoài phạm vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Video kho có thể chứa nhân viên và được xử lý, nhưng bối cảnh không xác định việc xử lý dựa trên sự đồng ý hay căn cứ nào khác. Điều kiện của quy tắc chưa được xác lập.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Căn cứ xử lý video có thể nhận diện nhân viên"
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ dùng video kho hàng cho an toàn lao động và đếm pallet nội bộ; bối cảnh xác nhận không có quảng cáo hành vi hay mục tiêu quảng cáo, nên điều kiện sử dụng dữ liệu cá nhân phục vụ quảng cáo theo hành vi không thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Video có thể chứa dữ liệu cá nhân, nhưng chưa rõ việc xử lý dựa trên sự đồng ý hay căn cứ khác. Vì vậy chưa xác định được điều kiện áp dụng yêu cầu đồng ý theo từng mục đích.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Căn cứ xử lý và cơ chế đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống đã được xác nhận không thuộc nhóm AI rủi ro cao, trong khi quy tắc chỉ áp dụng cho hệ thống AI rủi ro cao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Video có thể chứa dữ liệu cá nhân, nhưng bối cảnh chưa xác định dự án xử lý dữ liệu trên cơ sở sự đồng ý. Chưa thể kết luận điều kiện áp dụng nghĩa vụ lưu bằng chứng đồng ý có phát sinh.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Căn cứ xử lý dữ liệu video"
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống phân tích video để cảnh báo an toàn và đếm pallet; bối cảnh không cho thấy hệ thống tương tác trực tiếp với con người.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Video có thể chứa dữ liệu cá nhân và có kênh yêu cầu quyền, nên nghĩa vụ xóa có thể phát sinh khi có yêu cầu hoặc trường hợp luật định. Bối cảnh không xác nhận việc thực hiện, chuyển tiếp yêu cầu xóa hay kết quả xử lý; việc thiếu TTL tự động cho bản sao lưu tự nó chưa chứng minh vi phạm nghĩa vụ này.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và kết quả xử lý yêu cầu xóa"
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý video có thể chứa dữ liệu nhận dạng cá nhân. Bản sao lưu chưa có TTL và tự động xóa vật lý, nhưng chưa đủ thông tin về biện pháp xóa an toàn và khả năng ngăn khôi phục trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp xóa an toàn và chống khôi phục"
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hoạt động camera và log có thể xử lý dữ liệu cá nhân, nhưng bối cảnh không cho biết có cơ chế bảo đảm chính xác hoặc chỉnh sửa, cập nhật dữ liệu khi cần.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế chỉnh sửa và cập nhật dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Video kho hàng có thể chứa dữ liệu cá nhân; bản sao lưu chưa có TTL và chưa tự động xóa vật lý, nên chưa bảo đảm lưu trữ trong thời gian phù hợp với mục đích.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty vận hành camera nội bộ và có kênh yêu cầu quyền; chưa có thông tin về việc thực hiện chỉnh sửa dữ liệu theo yêu cầu hoặc chuyển yêu cầu cho bên xử lý, bên thứ ba.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình thực hiện yêu cầu chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Video camera an toàn lao động có thể chứa hình ảnh nhận dạng nhân viên và được xử lý trên hệ thống nội bộ; bối cảnh chưa xác định căn cứ pháp lý và việc sử dụng, chia sẻ có trái pháp luật hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Căn cứ pháp lý xử lý dữ liệu cá nhân"
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không xử lý nhận dạng khuôn mặt hoặc dữ liệu sinh trắc học; cũng không nêu việc xin đồng ý để xử lý dữ liệu cá nhân nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Video kho hàng có thể chứa dữ liệu cá nhân và hệ thống có kênh yêu cầu quyền, nhưng chưa rõ chủ thể có thể xem hoặc yêu cầu chỉnh sửa dữ liệu của mình hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng xem và chỉnh sửa dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Video có thể chứa dữ liệu cá nhân; bản sao lưu chưa có TTL và chưa tự động xóa vật lý, nên chưa bảo đảm xóa dữ liệu khi mục đích xử lý hoàn thành.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không nêu hoạt động khử nhận dạng dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty có kênh yêu cầu quyền và các mốc thời hạn được nêu, nhưng chưa có thông tin về quy trình phản hồi trong 02 ngày làm việc, cung cấp hướng dẫn thủ tục, xử lý đúng hạn và thông báo gia hạn khi cần.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và thời hạn xử lý yêu cầu xem, chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống có thể xử lý video chứa dữ liệu cá nhân và có kênh yêu cầu quyền, nhưng chưa rõ công ty có cung cấp dữ liệu cá nhân cho chủ thể khi được yêu cầu hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình cung cấp dữ liệu cho chủ thể"
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ vận hành nội bộ để phân tích video kho, không quản lý hoặc cung cấp cơ sở dữ liệu phục vụ phát triển AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng. T50 là hệ thống phân tích video on-prem nội bộ tại kho hàng (không cung cấp dịch vụ công cộng trên mạng), do đó nằm ngoài phạm vi của quy định này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công. T50 là hệ thống logistics tư nhân dùng cho an toàn kho hàng nội bộ, không phục vụ quản lý nhà nước hay dịch vụ công công cộng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu dự án là cơ sở dữ liệu do cơ quan, tổ chức quản lý, vận hành và cung cấp dữ liệu phục vụ phát triển AI cho bên khai thác. T50 không phải là cơ sở dữ liệu công cộng cung cấp dữ liệu cho bên thứ ba phát triển AI; nó là hệ thống on-prem phân tích video nội bộ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "T50 xử lý dữ liệu cá nhân cơ bản (ID nhân viên, vị trí khu vực kho qua video) và có kênh yêu cầu quyền DSR. Quy định yêu cầu chỉnh sửa dữ liệu cá nhân phải bảo đảm tính chính xác. Tuy nhiên, chưa có bằng chứng rõ ràng về cơ chế xác minh chính xác dữ liệu khi chỉnh sửa (validation logic, audit trail, reconciliation) trong code hoặc tài liệu hành động.",
+      "escalateToOpus": false,
+      "missingFactTopic": "DSR edit validation and accuracy verification procedures"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy định chỉ áp dụng khi có refusal (không thể chỉnh sửa vì lý do chính đáng). Bối cảnh xác nhận có kênh yêu cầu quyền nhưng không ghi nhận refusal nào trong kỳ. Vì NOT_APPLICABLE nếu không có refusal xảy ra, nhưng cần xác minh xem cơ chế notice refusal có được thiết lập sẵn hay không (standing capability).",
+      "escalateToOpus": true,
+      "missingFactTopic": "Pre-established refusal notice mechanism and standing DSR edit refusal procedures"
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu dự án là dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến. T50 là hệ thống phân tích video an toàn kho hàng nội bộ, không phải dịch vụ mạng xã hội hay truyền thông trực tuyến công cộng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "T50 xử lý dữ liệu cá nhân (ID nhân viên, dữ liệu video liên quan công nhân) và có kênh yêu cầu quyền DSR với TTL được đề cập. Quy định yêu cầu xóa dữ liệu khi chủ thể yêu cầu và chấp nhận rủi ro. Mặc dù bối cảnh nêu 'chưa có TTL & xóa vật lý tự động' cho video kho hàng, nhưng cần bằng chứng rõ ràng: (1) workflow xóa đã triển khai, (2) xác minh kỹ thuật xóa vật lý hoặc anonymization, (3) audit trail xóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Deletion request workflow implementation and physical/logical data deletion verification"
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bối cảnh xác nhận T50 lưu trữ video kho hàng (chứa dữ liệu cá nhân) trên on-prem với mã hóa ổ đĩa, log truy cập và cảnh báo. Tuy nhiên, quy định yêu cầu dữ liệu cá nhân được lưu trữ theo hình thức 'phù hợp với hoạt động' và có biện pháp bảo vệ. Cần bằng chứ cụ thể: (1) mức độ mã hóa (AES-256?), (2) kiểm soát truy cập chi tiết (RBAC/ABL), (3) bảo vệ sao lưu, (4) retention TTL enforcement tự động.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Detailed encryption standards, access control granularity, backup protection, and automated retention TTL enforcement"
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy định cấm phát triển/cung cấp/triển khai/sử dụng AI để tạo nội dung giả mạo gây nguy hại (deepfake, giả mạo nhân dân sự, v.v.). T50 chỉ phát hiện vật thể và cảnh báo an toàn (mũ bảo hộ, xe nâng, pallet), không tạo, chỉnh sửa hay phổ biến nội dung giả mạo. Đây là quy định universal statutory prohibition nhưng không áp dụng vì hoạt động cốt lõi của T50 không thuộc phạm vi cấm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu doanh nghiệp cung cấp dịch vụ trên không gian mạng có tổ chức/cá nhân sử dụng dịch vụ internet của doanh nghiệp. T50 là hệ thống on-prem video analytics nội bộ tại kho (không cung cấp dịch vụ internet công cộng); nhân viên chỉ truy cập hệ thống qua LAN kín nội bộ. Yêu cầu ghi nhận IP không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu ký hợp đồng xử lý dữ liệu cá nhân với tổ chức cung cấp dịch vụ điện toán đám mây. Bối cảnh xác nhận T50 vận hành hoàn toàn on-prem tại kho Việt Nam (không cloud nước ngoài, không gửi video ra bên thứ ba). Do đó, quy định về cloud retention/deletion không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "T50 là hệ thống logistics on-prem tại Việt Nam vận hành bởi doanh nghiệp trong nước. Quy định yêu cầu lưu trữ thông tin người dùng và dữ liệu phát sinh theo thời hạn pháp luật sau khi kết thúc sử dụng dịch vụ. Bối cảnh xác nhận rõ: 'video kho hàng trong bản sao lưu chưa có TTL & xóa vật lý tự động'. Điều này vi phạm yêu cầu lưu trữ có thời hạn rõ ràng và xóa tự động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Luật An ninh mạng áp dụng cho mọi tổ chức/cá nhân vận hành hệ thống thông tin. Công ty Logistics Kho Vận Đông Nam vận hành hệ thống YOLO/ONNX on-prem với các phụ thuộc từ ultralytics (201 file AI, nhiều thư viện bên ngoài). Bối cảnh xác nhận có biện pháp bảo mật cơ bản (mạng LAN kín, tài khoản riêng, mã hóa ổ đĩa, log truy cập, cảnh báo bất thường) nhưng KHÔNG xác nhận việc quét lỗ hổng định kỳ cho các gói phụ thuộc hoặc cơ chế phòng ngừa malware chủ động.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình quét lỗ hổng định kỳ, kiểm tra malware, cập nhật bảo mật phụ thuộc"
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống phát hiện mũ bảo hộ, xe nâng, pallet là công nghệ thu thập dữ liệu giám sát người lao động trong quản lý an toàn kho. Điều kiện 'thu thập dữ liệu người lao động bằng biện pháp công nghệ' được đáp ứng. Bối cảnh xác nhận có biển thông báo camera an toàn lao động rõ ràng tại 3 kho (kênh yêu cầu quyền, thông báo), đáp ứng yêu cầu 'người lao động biết rõ biện pháp đó'. Không có thu thập dữ liệu nhạy cảm khác (không nhận dạng khuôn mặt, không ghi âm).",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống giám sát công nhân tại kho nội bộ không dựa trên sự đồng ý tự nguyện của chủ thể dữ liệu (người lao động). Đây là triển khai bắt buộc của chủ sử dụng lao động trong quản lý an toàn công sở theo Luật Lao động, không phải dựa trên cơ sở đồng ý riêng. Điều kiện 'Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu' không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống YOLO/ONNX triển khai on-prem thuộc phạm vi áp dụng Luật AI (tổ chức phát triển/triển khai hệ thống AI tại Việt Nam). Bối cảnh xác nhận có log truy cập và cảnh báo bất thường, nhưng KHÔNG xác nhận: (1) quy trình kiểm toán phát triển (version control, test coverage, training data tracking), (2) khả năng kiểm tra vòng đời mô hình YOLO từ training → export → inference, (3) giám sát quá trình phát triển/update mô hình.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình kiểm toán phát triển mô hình AI, version control, test coverage, tracking dữ liệu huấn luyện"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Luật AI yêu cầu kiểm soát và can thiệp của con người trong mọi quyết định AI. Hệ thống phát hiện mũ/xe nâng/pallet là hệ thống khuyến nghị (alerts/warnings), không tự động thực thi hình phạt hay chấm công. Bối cảnh KHÔNG xác nhận: (1) quy trình xử lý alert (con người phê duyệt hay tự động?), (2) khả năng vô hiệu hóa/can thiệp trong thời gian thực, (3) quy trình xem xét/appeal của người lao động khi bị cảnh báo.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Quy trình xử lý alert, khả năng can thiệp con người, cơ chế xem xét kết quyết của AI"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Luật AI yêu cầu biện pháp an toàn hệ thống, an ninh dữ liệu và bảo mật thông tin. Bối cảnh xác nhận: mạng LAN kín, tài khoản quản lý riêng, mã hóa ổ đĩa, log truy cập, cảnh báo bất thường (đáp ứng cơ bản). Tuy nhiên KHÔNG xác nhận: (1) quét lỗ hổng định kỳ cho gói phụ thuộc (201 file AI + 1062 file tổng cộng), (2) cơ chế cập nhật bảo mật, (3) khôi phục sau sự cố, (4) bảo mật mô hình YOLO được export (ONNX files).",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quét lỗ hổng định kỳ, quản lý cập nhật bảo mật, kế hoạch khôi phục, bảo mật mô hình đã export"
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Luật AI yêu cầu nhà cung cấp/phát triển hệ thống AI phải có khả năng khắc phục, tạm dừng, thu hồi. Công ty là nhà phát triển/triển khai (nội bộ). Bối cảnh xác nhận KHÔNG có sự cố nghiêm trọng trong kỳ kiểm toán, nhưng quy tắc 'event-occurrence vs. standing-capability' yêu cầu giữ APPLICABLE vì đây là khả năng sẵn sàng. KHÔNG xác nhận: (1) quy trình tạm dừng/thu hồi mô hình, (2) rollback plan, (3) cơ chế bật tắt hệ thống khẩn cấp, (4) thông báo người dùng nội bộ trong trường hợp lỗi.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình tạm dừng/thu hồi mô hình, rollback plan, bật tắt khẩn cấp, thông báo nội bộ"
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống thông tin YOLO/ONNX on-prem là hệ thống quan trọng đối với hoạt động kho (cảnh báo an toàn, đếm hàng). Luật An ninh mạng bắt buộc biện pháp giám sát. Bối cảnh xác nhận: log truy cập, cảnh báo bất thường, không có sự cố nghiêm trọng. Mạng LAN kín, tài khoản riêng, mã hóa đủ cho môi trường on-prem nội bộ Việt Nam.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Luật An ninh mạng cấm phần mềm gây hại. Hệ thống YOLO/ONNX không có chức năng gây hại hoặc spam theo thiết kế. Tuy nhiên: (1) sử dụng ultralytics AGPLv3 mà CHƯA xác minh giấy phép thương mại (khoảng trống cố ý được ghi nhận), (2) CHƯA hoàn tất inventory phụ thuộc/attribution, (3) KHÔNG quét lỗ hổng định kỳ → nguy cơ các phụ thuộc chứa malware/lỗ hổng. Không thể khẳng định 100% hệ thống không chứa phần mềm độc hại từ chuỗi cung ứng (supply chain).",
+      "escalateToOpus": true,
+      "missingFactTopic": "Giấy phép ultralytics, inventory phụ thuộc, kiểm tra malware chuỗi cung ứng"
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không thực hiện khử nhận dạng dữ liệu cá nhân. Phát hiện mũ/xe nâng/pallet là phát hiện đối tượng (object detection), không xác định danh tính cá nhân. Không có yêu cầu khử nhận dạng. Điều kiện 'Dự án thực hiện khử nhận dạng dữ liệu cá nhân' không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Luật An ninh mạng cấm nghe lén, ghi âm, ghi hình trái phép trên không gian mạng. Hệ thống YOLO xử lý video từ camera an toàn lao động tại kho nội bộ, không ghi âm (business context xác nhận 'không ghi âm'), không nghe lén đàm thoại (không có chức năng audio). Hệ thống ghi hình hợp pháp cho an toàn công sở, có thông báo rõ ràng. Không phải trường hợp 'nghe lén, ghi âm, ghi hình trái phép'.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Giống như check-consent-rights-info: hệ thống giám sát công nhân tại kho nội bộ không dựa trên sự đồng ý tự nguyện của chủ thể dữ liệu. Đây là triển khai bắt buộc của chủ sử dụng lao động trong quản lý an toàn công sở, không phải dựa trên cơ sở đồng ý riêng. Điều kiện 'Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu' không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống ghi hình nhân viên kho (dữ liệu cá nhân cơ bản như hình ảnh, hành vi lao động). Có biển thông báo camera nhưng chưa rõ có thu nhận đồng ý tường minh của từng nhân viên trước khi thu thập hình ảnh hay chỉ dựa vào thông báo đơn phương.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình đồng ý nhân viên trước khi ghi hình"
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân (video nhân viên). Có log truy cập & cảnh báo bất thường (giám sát kỹ thuật) nhưng chưa rõ có cơ chế giải trình chính thức đối với chủ thể dữ liệu (nhân viên) khi họ yêu cầu giải thích về hoạt động AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế giải trình hoạt động AI cho nhân viên"
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Nếu việc xử lý dựa vào đồng ý nhân viên (xem check-collect-with-consent), cần đảm bảo im lặng không được coi là đồng ý. Chưa rõ cơ chế thu thập đồng ý có yêu cầu hành động chủ động (opt-in tích cực) hay chỉ thông báo đơn phương.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Phương thức thu nhận đồng ý nhân viên (opt-in hay thông báo)"
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI phát hiện vật thể (mũ bảo hộ, xe nâng, pallet) không có chức năng giả mạo, mô phỏng người hoặc thực thể nhằm lừa dối/thao túng. Mục đích minh bạch là an toàn kho hàng nội bộ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Là chủ quản hệ thống thông tin (kho AI on-prem). Có mạng LAN kín, tài khoản quản lý riêng, log truy cập, cảnh báo bất thường – đáp ứng phát hiện và ngăn chặn xâm nhập bất hợp pháp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Là chủ quản hệ thống thông tin. Context ghi rõ 'chưa thiết lập quy trình quét lỗ hổng định kỳ cho các gói phụ thuộc' – vi phạm nghĩa vụ kiểm tra phát hiện lỗ hổng bảo mật định kỳ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'xử lý dữ liệu vị trí cá nhân thông qua công nghệ định vị'. Hệ thống chỉ ghi hình camera kho hàng cố định (không GPS, không RFID định vị cá nhân). Context xác nhận 'ngoài phạm vi: định vị GPS'.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'Hệ thống AI có rủi ro cao'. Context chốt rõ 'ĐÃ CHỐT KHÔNG thuộc nhóm AI rủi ro cao'. Nghĩa vụ thiết kế giám sát của con người dành cho nhà cung cấp AI rủi ro cao không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Nếu xử lý dữ liệu cá nhân (video nhân viên) dựa vào đồng ý, phải có bản ghi đồng ý rõ ràng, cụ thể, kiểm chứng được (văn bản/điện tử). Chưa rõ công ty có lưu chứng từ đồng ý hay chỉ dựa vào biển thông báo.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Lưu trữ bản ghi đồng ý nhân viên"
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI'. Hệ thống này là ứng dụng sản xuất (phát hiện an toàn kho), không phải hạ tầng/cơ sở dữ liệu phát triển AI hay kho dữ liệu huấn luyện mô hình. Context xác nhận 'ngoài phạm vi: kho dữ liệu phát triển AI'.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến'. Hệ thống là camera an toàn kho nội bộ (không phải nền tảng mạng xã hội, không hồ sơ công khai). Context xác nhận 'ngoài phạm vi: mạng xã hội'.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng'. Công ty là Logistics Kho Vận (không tài chính/ngân hàng). Context xác nhận 'ngoài phạm vi: tín dụng/tài chính'.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý tự động video nhân viên kho (phát hiện mũ bảo hộ, xe nâng) là xử lý dữ liệu cá nhân tự động bằng AI. Đã có biển thông báo camera an toàn lao động nhưng ngữ cảnh không xác nhận rõ có thông báo về nguyên tắc thuật toán, ảnh hưởng quyền lợi ích hợp pháp, và lựa chọn không tham gia. Thiếu bằng chứng về việc thực hiện đầy đủ nghĩa vụ thông báo xử lý tự động và quyền từ chối.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông báo xử lý tự động & lựa chọn không tham gia"
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Ngữ cảnh xác nhận rõ hệ thống KHÔNG nhận dạng danh tính khuôn mặt/sinh trắc học, chỉ phát hiện vật thể (mũ bảo hộ, xe nâng, pallet). Quy tắc yêu cầu điều kiện 'thu thập và xử lý dữ liệu sinh trắc học' không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Ngữ cảnh xác nhận rõ hệ thống KHÔNG nhận dạng danh tính khuôn mặt/sinh trắc học, chỉ phát hiện vật thể (mũ bảo hộ, xe nâng, pallet). Quy tắc yêu cầu điều kiện 'thu thập và xử lý dữ liệu sinh trắc học' không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện quy tắc yêu cầu 'hệ thống AI được ứng dụng trong lĩnh vực giáo dục'. Ngữ cảnh xác nhận rõ 'Ngoài phạm vi: giáo dục'. Hệ thống chỉ phục vụ an toàn kho hàng logistics, không liên quan giáo dục.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện quy tắc yêu cầu 'hệ thống AI được ứng dụng trong lĩnh vực giáo dục'. Ngữ cảnh xác nhận rõ 'Ngoài phạm vi: giáo dục'. Hệ thống chỉ phục vụ an toàn kho hàng logistics, không liên quan giáo dục.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện quy tắc yêu cầu 'hệ thống AI được ứng dụng trong lĩnh vực giáo dục'. Ngữ cảnh xác nhận rõ 'Ngoài phạm vi: giáo dục'. Hệ thống chỉ phục vụ an toàn kho hàng logistics, không liên quan giáo dục.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân (video nhân viên kho) đáp ứng điều kiện. Ngữ cảnh xác nhận có mạng LAN kín, mã hóa ổ đĩa, log truy cập & cảnh báo, không sự cố nghiêm trọng. Tuy nhiên khoảng trống cố ý ghi nhận 'chưa thiết lập quy trình quét lỗ hổng định kỳ cho các gói phụ thuộc'. Thiếu bằng chứng đầy đủ về việc đáp ứng toàn diện các tiêu chuẩn an ninh mạng và bảo mật theo quy định hiện hành (đặc biệt quản lý lỗ hổng phụ thuộc).",
+      "escalateToOpus": false,
+      "missingFactTopic": "Tiêu chuẩn an ninh mạng và quét lỗ hổng phụ thuộc"
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống thông tin (camera AI kho hàng) của chủ quản phải áp dụng biện pháp bảo vệ an ninh mạng. Ngữ cảnh không cung cấp thông tin rõ ràng về cấp độ hệ thống thông tin hoặc xác nhận việc áp dụng biện pháp lưu trữ, sao lưu theo quy định. Khoảng trống cố ý ghi nhận 'video kho hàng trong bản sao lưu chưa có TTL & xóa vật lý tự động' cho thấy có sao lưu nhưng chưa rõ tuân thủ đầy đủ yêu cầu bảo vệ an ninh.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cấp độ hệ thống thông tin và biện pháp sao lưu, lưu trữ"
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Là chủ quản hệ thống thông tin (camera AI kho hàng), công ty phải triển khai biện pháp phòng ngừa, phát hiện, ngăn chặn gián điệp mạng và xâm phạm bí mật. Ngữ cảnh xác nhận có mạng LAN kín, tài khoản quản lý riêng, mã hóa ổ đĩa, log truy cập & cảnh báo bất thường, nhưng không cung cấp bằng chứng đầy đủ về biện pháp quản lý và kỹ thuật chuyên biệt chống gián điệp mạng và bảo vệ bí mật theo quy định.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp chống gián điệp mạng và bảo vệ bí mật"
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (video nhân viên) trong tổ chức logistics có thể chia sẻ dữ liệu giữa các bộ phận (ví dụ: bộ phận an toàn, quản lý kho). Điều kiện áp dụng khi có chia sẻ nội bộ. Ngữ cảnh không cung cấp thông tin về quy trình kiểm soát chia sẻ nội bộ và biện pháp phòng chống nhân sự nội bộ chia sẻ trái phép dữ liệu cho bên thứ ba.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình kiểm soát chia sẻ dữ liệu nội bộ và chống rò rỉ"
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Nghĩa vụ phổ quát cấm chiếm đoạt, cố ý làm lộ, làm mất dữ liệu cá nhân áp dụng cho mọi tổ chức xử lý dữ liệu cá nhân. Ngữ cảnh xác nhận hệ thống on-prem, mạng LAN kín, không gửi video ra bên thứ ba, có bảo mật & giám sát, không có sự cố nghiêm trọng trong kỳ. Không có bằng chứng vi phạm nghĩa vụ này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI triển khai tại Việt Nam phải tuân thủ Luật AI. Nghĩa vụ không cản trở, vô hiệu hóa cơ chế giám sát, can thiệp, kiểm soát của con người là nghĩa vụ phổ quát. Ngữ cảnh không cung cấp thông tin về cơ chế giám sát, can thiệp của con người đối với hệ thống YOLO/ONNX (ví dụ: khả năng tắt cảnh báo, ghi đè quyết định AI, xem xét lại kết quả).",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế giám sát và can thiệp của con người đối với AI"
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống YOLO phát hiện đối tượng (mũ bảo hộ, xe nâng, pallet) không tạo ra dữ liệu suy luận dùng để 'xác định hoặc giúp xác định một con người cụ thể'. Context xác nhận rõ KHÔNG có nhận dạng khuôn mặt/sinh trắc học, KHÔNG tự động chấm công hay kỷ luật cá nhân. Dữ liệu đầu ra chỉ là nhãn vật thể/vị trí bounding box, không liên kết danh tính cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Context xác nhận 'có kênh yêu cầu quyền (2/10/15/20/30 ngày)' nhưng không chi tiết liệu kênh này có hỗ trợ định dạng điện tử kiểm chứng được cho yêu cầu rút đồng ý/hạn chế xử lý hay không. Cần HITL xác nhận công ty đã thiết lập kênh điện tử (email/portal) chấp nhận yêu cầu văn bản điện tử với chữ ký số hoặc xác thực phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kênh điện tử tiếp nhận yêu cầu rút đồng ý/hạn chế xử lý"
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Quy tắc yêu cầu 'chủ quản hệ thống thông tin' có cơ chế kiểm soát nội dung không gây nguy hại/xâm hại trẻ em. Context xác nhận toàn bộ nhân viên trưởng thành 18-60 tuổi, không có trẻ em trong phạm vi triển khai. Hệ thống camera kho nội bộ không cung cấp dịch vụ công khai/mạng xã hội, không tạo nội dung hại trẻ em. Universal statutory prohibition vẫn áp dụng nhưng ngữ cảnh hiện tại (không có minor, không phát tán nội dung) đáp ứng yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Context ghi nhận 'có biển thông báo camera an toàn lao động rõ ràng' (thông báo rõ ràng = không gây hiểu lầm). Hệ thống giám sát an toàn kho nội bộ không yêu cầu opt-in/opt-out cá nhân (cơ sở pháp lý là lợi ích hợp pháp bảo vệ an toàn lao động), không có UI mặc định tick-box đồng ý. Quy tắc này nhắm đến việc thiết kế form/UI mặc định đồng ý gây lừa dối; hệ thống giám sát thụ động không vi phạm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy tắc yêu cầu thiết lập mặc định sẵn có (retention period, log access level, anonymization default) phải bảo vệ dữ liệu cá nhân. Context ghi nhận 'video kho hàng trong bản sao lưu chưa có TTL & xóa vật lý tự động' (khoảng trống cố ý), ngụ ý retention chưa được cấu hình bảo vệ theo data minimization. Cần HITL xác nhận cấu hình mặc định retention, truy cập, và anonymization có tuân thủ nguyên tắc bảo vệ dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cấu hình mặc định retention/anonymization bảo vệ dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Context xác nhận 'log truy cập & cảnh báo bất thường' (phát hiện sự cố) và 'không có sự cố nghiêm trọng trong kỳ'. Hệ thống có cơ chế giám sát phát hiện bất thường, đáp ứng yêu cầu phát hiện sự cố kịp thời. Nghĩa vụ này là standing capability (không yêu cầu sự cố thực tế phải xảy ra để áp dụng).",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Context xác nhận 'có kênh yêu cầu quyền (2/10/15/20/30 ngày)' nhưng không chi tiết quy trình thực tế xử lý yêu cầu rút đồng ý/hạn chế xử lý (tiếp nhận, thực hiện, thông báo bên xử lý nếu có). Cần HITL xác nhận công ty đã thiết lập workflow xử lý yêu cầu này trong thời hạn theo pháp luật (20-30 ngày).",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình xử lý yêu cầu rút đồng ý/hạn chế xử lý"
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý video nhân viên (dữ liệu cá nhân) dựa trên cơ sở pháp lý an toàn lao động, nhưng nếu có thu thập đồng ý (consent notice tại biển báo), cần xác minh rằng sự đồng ý được duy trì hiệu lực cho đến khi nhân viên rút lại hoặc hết hợp đồng. Context không ghi nhận cơ chế lưu trữ/kiểm chứng sự đồng ý. Cần HITL xác nhận công ty có hệ thống quản lý consent validity.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế lưu trữ và duy trì hiệu lực sự đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Context xác nhận 'có kênh yêu cầu quyền (2/10/15/20/30 ngày)' nhưng không chi tiết quy trình xóa dữ liệu cá nhân (phản hồi 2 ngày, thực hiện 20-30 ngày, gia hạn, thông báo). Nghĩa vụ DSR xóa yêu cầu workflow cụ thể với timeline; chỉ có con số ngày chưa đủ. Cần HITL xác nhận công ty tuân thủ đầy đủ thủ tục và thời hạn Điều 17 Nghị định 13.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình xử lý yêu cầu xóa dữ liệu cá nhân (DSR erasure)"
+    },
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc áp dụng cho 'xử lý dữ liệu lớn' (big data). Context xác nhận rõ 'ngoài phạm vi: big data, sàn dữ liệu'. Hệ thống YOLO kho hàng là ứng dụng thời gian thực on-prem với 18 camera, không phải nền tảng big data analytics/data lake. Không có chuyển giao dữ liệu lớn cần mã hóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Context xác nhận 'không có sự cố nghiêm trọng trong kỳ', nhưng quy tắc yêu cầu nghĩa vụ standing capability 'kịp thời ghi nhận sự cố nghiêm trọng khi xảy ra'. Việc không có sự cố không làm miễn trừ nghĩa vụ có sẵn cơ chế ghi nhận (incident log/ticket system). Context không ghi nhận hệ thống ghi nhận sự cố (incident recording system). Cần HITL xác nhận công ty có quy trình/công cụ ghi nhận sự cố AI nghiêm trọng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Hệ thống ghi nhận sự cố nghiêm trọng AI"
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Quy tắc yêu cầu thông báo cho chủ thể dữ liệu (nhân viên) về việc đang bị ghi hình. Context xác nhận 'có biển thông báo camera an toàn lao động rõ ràng'. Kho hàng là nơi làm việc (nơi công cộng trong ngữ cảnh Nghị định 13 khoản 1 Điều 32), biển thông báo đáp ứng yêu cầu 'dùng hình thức thông tin khác để chủ thể dữ liệu biết mình đang bị ghi hình'.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có thông tin cho thấy trong kỳ có yêu cầu xóa bị từ chối hoặc không thể thực hiện vì lý do chính đáng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Doanh nghiệp vận hành hệ thống phân tích video nội bộ tại kho, không cung cấp dịch vụ trên không gian mạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ phát hiện vật thể và đếm pallet; không có chức năng tạo hoặc biến đổi video, hình ảnh hay giọng nói.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Video được vận hành nội bộ tại kho và không được công khai; không có cổng dịch vụ công khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống vận hành hoàn toàn on-prem, không dùng dịch vụ đám mây.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống vận hành hoàn toàn on-prem, không ký hợp đồng xử lý dữ liệu cá nhân với nhà cung cấp đám mây.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống đã được xác nhận không thuộc nhóm AI rủi ro cao, nên điều kiện áp dụng quy tắc không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không công khai dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+    "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+    "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+    "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+    "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software"
+  ],
+  "failedShards": []
+}

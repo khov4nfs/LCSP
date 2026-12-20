@@ -1,0 +1,45 @@
+{
+  "runId": "T31-distilled-v3",
+  "repositoryId": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+  "commitSha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+  "sourcePathPrefix": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot",
+  "stages": {
+    "stage1_code_scan": "stage1_code_scan.json",
+    "stage2_gate": "stage2_gate.json",
+    "stage2_decisions": "stage2_decisions.json"
+  },
+  "summary": {
+    "elapsedSec": 283.8,
+    "tier2Tokens": {
+      "in": 68773,
+      "out": 11021
+    },
+    "counts": {
+      "0": 111,
+      "1-1": 16,
+      "1-0": 66,
+      "?": 1
+    },
+    "accuracyVsR02": 85.1,
+    "macroF1VsR02": 78.4,
+    "perClass": {
+      "1-0": {
+        "precision": 81.8,
+        "recall": 83.1,
+        "f1": 82.4
+      },
+      "1-1": {
+        "precision": 62.5,
+        "recall": 62.5,
+        "f1": 62.5
+      },
+      "0": {
+        "precision": 91.0,
+        "recall": 89.4,
+        "f1": 90.2
+      }
+    },
+    "citationRatePct": 96.4,
+    "unknownsBeforeSecondPass": 3
+  }
+}

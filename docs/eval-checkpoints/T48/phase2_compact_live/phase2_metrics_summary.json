@@ -1,0 +1,226 @@
+{
+  "repoId": "T48",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 196.5,
+  "p2DurationSec": 310.1,
+  "totalDurationSec": 506.6,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 79,
+  "haikuMissedApp": [
+    "check-malware-filtering",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-no-eavesdropping",
+    "check-processing-log"
+  ],
+  "haikuNaPrec": 93.7,
+  "p1ConfirmedNa": 72,
+  "p1MissedApp": [
+    "check-consent-retention-notice",
+    "check-no-eavesdropping",
+    "check-processing-log"
+  ],
+  "p1NaPrec": 95.8,
+  "escalatedToOpus": 21,
+  "escalatedPct": 10.8,
+  "confusion": {
+    "tp": 60,
+    "tn": 97,
+    "fp": 10,
+    "fn": 25,
+    "directUnkApp": 3,
+    "directUnkNa": 0
+  },
+  "accuracy": 81.8,
+  "recallApp": 70.6,
+  "precisionApp": 85.7,
+  "f1App": 77.4,
+  "f1Na": 84.7,
+  "macroF1": 81.1,
+  "fnSlugs": [
+    "check-dsr-erasure",
+    "check-service-suspension",
+    "check-processing-unauthorized-access",
+    "check-child-harm-content",
+    "check-consent-verifiability",
+    "check-consent-no-bundling",
+    "check-violating-content-handling",
+    "check-dsr-withdraw-restrict-object",
+    "check-risk-limiting-measures",
+    "check-malware-filtering",
+    "check-deployed-system-integrity",
+    "check-consent-controller-info",
+    "check-consent-per-purpose",
+    "check-consent-storage",
+    "check-block-remove-capability",
+    "check-no-harmful-fake-content",
+    "check-consent-rights-info",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-processing-log",
+    "check-insider-leak-prevention",
+    "check-ai-inference-protection",
+    "check-child-content-control",
+    "check-no-default-consent",
+    "check-consent-validity"
+  ],
+  "fpSlugs": [
+    "check-bigdata-transfer-protection",
+    "check-sensitive-processing-controls",
+    "check-notify-cannot-delete",
+    "check-child-private-life-consent",
+    "check-bigdata-retention",
+    "check-big-data-security-testing",
+    "check-transfer-with-consent",
+    "check-sensitive-transfer-safeguards",
+    "check-publish-with-consent",
+    "check-automated-processing-optout"
+  ],
+  "fnRationales": {
+    "check-dsr-erasure": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh chỉ xác nhận có kênh tiếp nhận yêu cầu gỡ bỏ, không xác nhận đã nhận được yêu cầu xóa hợp lệ trong kỳ đánh giá."
+    },
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Rule áp dụng cho 'doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam' và 'thông tin có nội dung thuộc các khoản 1, 2, 3 Điều 13 và khoản 1, 2 Điều 14.' T48 là pipeline phát triển dataset nộ"
+    },
+    "check-processing-unauthorized-access": {
+      "src": "P2_NA",
+      "rationale": "Rule áp dụng cho 'tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân' (data processing service provider). T48 là chủ sở hữu/vận hành pipeline xây dựng dataset cho phát triển AI nội bộ, không phải dịch vụ xử lý dữ liệu cá nhân cho bên thứ ba. Actor không phù hợp."
+    },
+    "check-child-harm-content": {
+      "src": "P2_NA",
+      "rationale": "Rule là prohibit universal đối với 'chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng.' T48 là pipeline xử lý dữ liệu nội bộ (on-prem), không cung cấp dịch vụ công khai trê"
+    },
+    "check-consent-verifiability": {
+      "src": "P2_NA",
+      "rationale": "Rule áp dụng cho các dự án 'xin sự đồng ý của chủ thể dữ liệu qua thư điện tử, trang thông tin điện tử, nền tảng hoặc ứng dụng.' T48 xử lý ảnh công khai từ danh sách URL Internet (LAION/CC/MSCOCO) mà không có sự tương tác trực tiếp để xin đồng ý từ chủ thể (cá"
+    },
+    "check-consent-no-bundling": {
+      "src": "P2_NA",
+      "rationale": "Quy tắc yêu cầu sự đồng ý không được ràng buộc với các mục đích khác khi xử lý dựa trên sự đồng ý. Pipeline T48 xử lý dữ liệu ảnh công khai từ các dataset huấn luyện AI công khai. Không có cơ sở pháp lý xử lý dựa trên sự đồng ý của chủ thể dữ liệu (sử dụng dữ "
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Quy tắc áp dụng cho doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng hoặc chủ quản hệ thống thông tin có xử lý nội dung vi phạm (theo Điều 13 Luật An ninh mạng). Pipeline T48 là cơ sở dữ liệu nội bộ phục vụ phát triển AI, khô"
+    },
+    "check-dsr-withdraw-restrict-object": {
+      "src": "P2_NA",
+      "rationale": "Quy tắc yêu cầu điều kiện đã nhận được yêu cầu rút đồng ý/hạn chế/phản đối theo đúng thủ tục; context chỉ xác nhận kênh gỡ bỏ chung, không xác nhận có yêu cầu rút đồng ý/hạn chế xử lý cụ thể nào được gửi trong kỳ audit."
+    },
+    "check-risk-limiting-measures": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện kích hoạt là phát hiện hệ thống có nguy cơ gây thiệt hại nghiêm trọng; hệ thống đã được chốt KHÔNG thuộc nhóm AI rủi ro cao, chỉ là pipeline tạo dataset, không có phát hiện nguy cơ nào trong context."
+    },
+    "check-malware-filtering": {
+      "src": "P2_NA",
+      "rationale": "Đơn vị vận hành pipeline dữ liệu nội bộ, không được xác định là doanh nghiệp cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin cho khách hàng theo điều kiện của quy định."
+    },
+    "check-deployed-system-integrity": {
+      "src": "P2_NA",
+      "rationale": "T48 là nhà cung cấp pipeline dữ liệu, không phải bên triển khai sử dụng hệ thống AI trong hoạt động thương mại hoặc cung cấp dịch vụ trực tiếp cho người dùng cuối. Bên triển khai/sử dụng (các nhóm nghiên cứu, đối tác AI) là những người kế thừa dataset và chịu "
+    },
+    "check-consent-controller-info": {
+      "src": "P2_NA",
+      "rationale": "T48 xử lý ảnh công khai từ danh sách URL Internet (LAION/CC/MSCOCO), không phải thông qua sự đồng ý của chủ thể dữ liệu (các cá nhân có khuôn mặt ngẫu nhiên trong ảnh). Điều kiện áp dụng yêu cầu cơ sở pháp lý là sự đồng ý, nhưng cơ sở thực tế ở đây là dữ liệu "
+    },
+    "check-consent-per-purpose": {
+      "src": "P2_NA",
+      "rationale": "Như rule trên, T48 không xử lý dựa trên sự đồng ý của chủ thể dữ liệu. Các ảnh công khai không có cơ sở đồng ý từ cá nhân có khuôn mặt. Quy tắc này không áp dụng."
+    },
+    "check-consent-storage": {
+      "src": "P2_NA",
+      "rationale": "T48 không xử lý dựa trên sự đồng ý của chủ thể dữ liệu (ảnh công khai không yêu cầu sự đồng ý từ cá nhân có thể xuất hiện trong ảnh). Quy tắc này không áp dụng."
+    },
+    "check-block-remove-capability": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng yêu cầu đơn vị cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam. Context xác nhận pipeline img2dataset là hệ thống nội bộ (on-prem, không cổng dịch vụ công khai cho người dùng cuối, không"
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện Qualifiers: 'Mục đích tạo ra hoặc phổ biến nội dung giả mạo'. Context xác nhận pipeline chỉ tải và làm mờ ảnh công khai để xây dựng dataset huấn luyện, KHÔNG phải hệ thống tạo/phổ biến nội dung giả mạo (ngoài phạm vi: deepfake) → Qualifiers không thỏ"
+    },
+    "check-consent-rights-info": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện: 'Việc xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể dữ liệu'. Pipeline tải ảnh từ URL công khai trên Internet (LAION/CC/MSCOCO) → cơ sở pháp lý là sử dụng dữ liệu đã công bố công khai (không phải dựa trên sự đồng ý trực tiếp từng chủ thể) → đ"
+    },
+    "check-consent-retention-notice": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện là tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng và xin đồng ý chủ thể dữ liệu; đơn vị vận hành là trung tâm dữ liệu thị giác AI tư nhân, không thuộc lĩnh vực tài chính/tín dụng, và pipeline không triển khai luồng xin đồng"
+    },
+    "check-user-data-protection": {
+      "src": "P2_NA",
+      "rationale": "Đơn vị không cung cấp dịch vụ trên mạng cho người dùng cuối; pipeline nội bộ xử lý URL ảnh công khai và đóng gói dữ liệu huấn luyện, nên điều kiện áp dụng cho doanh nghiệp cung cấp dịch vụ trên không gian mạng không được đáp ứng."
+    },
+    "check-processing-log": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng yêu cầu tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng; hệ thống là pipeline dataset AI không thuộc các lĩnh vực này."
+    },
+    "check-insider-leak-prevention": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận cung cấp dữ liệu cho nhóm nghiên cứu và đối tác bên ngoài, nhưng không xác nhận việc chia sẻ dữ liệu cá nhân giữa các bộ phận nội bộ để xử lý theo mục đích đã xác lập."
+    },
+    "check-ai-inference-protection": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống là pipeline tải, làm mờ và đóng gói ảnh cho huấn luyện; bối cảnh không xác nhận AI tạo dữ liệu suy luận có thể dùng để xác định một người cụ thể."
+    },
+    "check-child-content-control": {
+      "src": "P2_NA",
+      "rationale": "Đây là pipeline nội bộ on-prem để xây dựng bộ dữ liệu, không phải dịch vụ thực cung cấp trên mạng viễn thông, Internet hoặc dịch vụ giá trị gia tăng cho người dùng cuối theo bối cảnh đã nêu."
+    },
+    "check-no-default-consent": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận pipeline xử lý ảnh công khai có thể chứa khuôn mặt nhưng không xác nhận việc xử lý dựa trên sự đồng ý của chủ thể dữ liệu."
+    },
+    "check-consent-validity": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận việc xử lý ảnh hoặc khuôn mặt dựa trên sự đồng ý của chủ thể dữ liệu."
+    }
+  },
+  "fpRationales": {
+    "check-bigdata-transfer-protection": {
+      "src": "P2_APP",
+      "rationale": "Pipeline xử lý dữ liệu lớn (big data) chứa dữ liệu cá nhân (khuôn mặt ngẫu nhiên trong ảnh công khai). Duty yêu cầu mã hóa hoặc ẩn danh dữ liệu cá nhân trong quá trình chuyển giao. Context xác nhận máy chủ nội bộ mã hóa, nhưng không rõ: (1) dữ liệu cá nhân (kh"
+    },
+    "check-sensitive-processing-controls": {
+      "src": "P2_APP",
+      "rationale": "Pipeline xử lý dữ liệu cá nhân nhạy cảm (ảnh chứa khuôn mặt ngẫu nhiên). Duty yêu cầu thiết lập quy định phân quyền giới hạn truy cập, quy trình xử lý, biện pháp bảo mật. Context khoảng trống cố ý: 'chưa phân quyền chi tiết theo từng bộ dataset' và 'quản trị k"
+    },
+    "check-notify-cannot-delete": {
+      "src": "P2_APP",
+      "rationale": "Rule áp dụng cho bất kỳ bên kiểm soát dữ liệu cá nhân khi có yêu cầu xóa nhưng không thể thực hiện vì lý do chính đáng. T48 có kênh tiếp nhận yêu cầu gỡ bỏ (2/10/15/20/30 ngày). Duty yêu cầu thông báo cho chủ thể dữ liệu khi không thể xóa vì lý do chính đáng. "
+    },
+    "check-child-private-life-consent": {
+      "src": "P2_APP",
+      "rationale": "Rule áp dụng khi dự án 'xử lý dữ liệu trẻ em từ đủ 07 tuổi để công bố, tiết lộ thông tin đời sống riêng tư, bí mật cá nhân.' T48 xử lý ảnh công khai (có thể chứa khuôn mặt trẻ em ngẫu nhiên) và đóng gói vào dataset huấn luyện. Duty yêu cầu đồng ý kép từ trẻ em"
+    },
+    "check-bigdata-retention": {
+      "src": "P2_APP",
+      "rationale": "Pipeline T48 xử lý dữ liệu lớn chứa dữ liệu cá nhân (ảnh công khai có thể chứa khuôn mặt ngẫu nhiên). Bối cảnh xác nhận khoảng trống cố ý: bản sao lưu ảnh nguồn chưa có TTL (Time-To-Live) và xóa vật lý tự động khi nhận yêu cầu gỡ bỏ. Quy tắc yêu cầu xây dựng c"
+    },
+    "check-big-data-security-testing": {
+      "src": "P2_APP",
+      "rationale": "Pipeline T48 xử lý dữ liệu lớn chứa dữ liệu cá nhân. Quy tắc yêu cầu kiểm tra, đánh giá an ninh định kỳ. Bối cảnh xác nhận: quét lỗ hổng định kỳ, không có sự cố nghiêm trọng trong kỳ audit. Yêu cầu kiểm tra, đánh giá định kỳ được thỏa mãn."
+    },
+    "check-transfer-with-consent": {
+      "src": "P2_APP",
+      "rationale": "Context xác nhận pipeline cung cấp bộ dữ liệu huấn luyện cho nhóm nghiên cứu và đối tác AI — tức có hoạt động chuyển giao dữ liệu chứa dữ liệu cá nhân cho tổ chức khác. Không có bằng chứng nào về việc lấy đồng ý của chủ thể dữ liệu (chủ sở hữu ảnh công khai) t"
+    },
+    "check-sensitive-transfer-safeguards": {
+      "src": "P2_APP",
+      "rationale": "Ảnh công khai có thể chứa khuôn mặt người; việc dataset được chuyển giao cho đối tác khiến câu hỏi liệu đây có phải dữ liệu cá nhân nhạy cảm (sinh trắc/danh tính) cần làm rõ. Bước làm mờ vùng nhạy cảm (blurrer.py) là dấu hiệu tích cực nhưng chưa đủ để kết luận"
+    },
+    "check-publish-with-consent": {
+      "src": "P2_APP",
+      "rationale": "Đơn vị cung cấp bộ dữ liệu cho nhóm nghiên cứu và đối tác; chưa rõ dữ liệu cá nhân trong ảnh có được công khai hoặc phổ biến trong các bộ dữ liệu đó hay không, và nếu có thì có sự đồng ý hoặc căn cứ luật cho phép hay không."
+    },
+    "check-automated-processing-optout": {
+      "src": "P2_APP",
+      "rationale": "Pipeline tự động tải và xử lý ảnh có thể chứa khuôn mặt, là dữ liệu cá nhân; vai trò kiểm soát hoặc kiểm soát và xử lý cần được xác nhận. Chưa có thông tin về thông báo xử lý tự động, giải thích thuật toán/ảnh hưởng và lựa chọn không tham gia."
+    }
+  }
+}

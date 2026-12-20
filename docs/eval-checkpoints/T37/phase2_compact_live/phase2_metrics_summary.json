@@ -1,0 +1,111 @@
+{
+  "repoId": "T37",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 218.4,
+  "p2DurationSec": 275.8,
+  "totalDurationSec": 494.2,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 121,
+  "haikuMissedApp": [
+    "check-child-harm-content",
+    "check-profile-rights",
+    "check-violating-content-handling",
+    "check-illegal-content-handling",
+    "check-no-harmful-fake-content",
+    "check-no-deceptive-impersonation",
+    "check-child-content-control"
+  ],
+  "haikuNaPrec": 94.2,
+  "p1ConfirmedNa": 106,
+  "p1MissedApp": [
+    "check-child-harm-content",
+    "check-violating-content-handling",
+    "check-illegal-content-handling",
+    "check-no-harmful-fake-content",
+    "check-no-deceptive-impersonation",
+    "check-child-content-control"
+  ],
+  "p1NaPrec": 94.3,
+  "escalatedToOpus": 8,
+  "escalatedPct": 4.1,
+  "confusion": {
+    "tp": 66,
+    "tn": 115,
+    "fp": 1,
+    "fn": 10,
+    "directUnkApp": 1,
+    "directUnkNa": 0
+  },
+  "accuracy": 94.3,
+  "recallApp": 86.8,
+  "precisionApp": 98.5,
+  "f1App": 92.3,
+  "f1Na": 95.4,
+  "macroF1": 93.9,
+  "fnSlugs": [
+    "check-profile-rights",
+    "check-consent-verifiability",
+    "check-illegal-content-handling",
+    "check-child-harm-content",
+    "check-security-monitoring",
+    "check-child-content-control",
+    "check-violating-content-handling",
+    "check-no-deceptive-impersonation",
+    "check-no-harmful-fake-content",
+    "check-notice-marking-labeling"
+  ],
+  "fpSlugs": [
+    "check-no-eavesdropping"
+  ],
+  "fnRationales": {
+    "check-profile-rights": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống đối chiếu khuôn mặt 1:1 tại quầy; bối cảnh không xác nhận đây là nền tảng AI hoặc vũ trụ ảo lập hồ sơ nhận dạng."
+    },
+    "check-consent-verifiability": {
+      "src": "P2_NA",
+      "rationale": "Việc xin đồng ý diễn ra tại quầy sự kiện; dữ kiện không cho thấy xin đồng ý qua email, trang thông tin điện tử, nền tảng hoặc ứng dụng có thiết lập kỹ thuật xin đồng ý."
+    },
+    "check-illegal-content-handling": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống không phải chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet, hay dịch vụ gia tăng trên không gian mạng. Đó là hệ thống sự kiện riêng trên LAN không mở Internet. Điều kiện Actor không khớp."
+    },
+    "check-child-harm-content": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống không phải dịch vụ trên mạng viễn thông, Internet, hoặc dịch vụ giá trị gia tăng trên không gian mạng. Chỉ là check-in sự kiện tư nhân trên LAN địa phương không có Internet. Điều kiện 'chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trê"
+    },
+    "check-security-monitoring": {
+      "src": "P2_NA",
+      "rationale": "Không có thông tin cho thấy hệ thống thuộc cấp độ bắt buộc áp dụng biện pháp theo khoản 2 Điều 10 hoặc chủ quản đã chọn áp dụng biện pháp đó; không suy diễn điều kiện kích hoạt từ việc hệ thống có giám sát an ninh."
+    },
+    "check-child-content-control": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống không phải chủ quản hệ thống thông tin công cộng, dịch vụ mạng viễn thông, Internet, hay dịch vụ gia tăng trên không gian mạng. Đây là hệ thống check-in nội bộ sự kiện tư nhân trên LAN riêng, không cung cấp dịch vụ công cộng trên mạng. Điều kiện về 'c"
+    },
+    "check-violating-content-handling": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống check-in nội bộ chạy trên LAN riêng, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc không gian mạng."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P1_NA",
+      "rationale": "Mục đích được xác định là xác minh check-in 1:1 có QR và nhân viên quyết định; không có chỉ dấu về mục đích lừa dối hoặc thao túng có chủ đích, có hệ thống gây tổn hại nghiêm trọng."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P1_NA",
+      "rationale": "Inventory và mô tả xác nhận hệ thống chỉ đối chiếu khuôn mặt 1:1, không tạo hoặc phổ biến nội dung giả mạo."
+    },
+    "check-notice-marking-labeling": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống không tạo nội dung AI tổng hợp; việc đối chiếu khuôn mặt nội bộ tại quầy không thuộc trường hợp nội dung tổng hợp cần đánh dấu. Thông báo đang hiển thị không làm phát sinh nghĩa vụ gắn nhãn nội dung tổng hợp."
+    }
+  },
+  "fpRationales": {
+    "check-no-eavesdropping": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống chỉ chụp ảnh tại quầy có chỉ báo để đối chiếu 1:1, có đồng ý riêng và không có chức năng nghe lén, ghi âm hoặc ghi hình trái phép cuộc đàm thoại."
+    }
+  }
+}

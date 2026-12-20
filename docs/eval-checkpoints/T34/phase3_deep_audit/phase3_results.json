@@ -1,0 +1,718 @@
+{
+  "repoId": "T34",
+  "durationSec": 151.3,
+  "unresolvedInputCount": 41,
+  "beforePhase2": {
+    "exact3": 138,
+    "total": 192,
+    "acc3": 71.9,
+    "gtNcTotal": 6,
+    "gtNcCaught": 4,
+    "e2eRecNc": 66.7,
+    "decided": 36,
+    "ieCount": 31,
+    "ieRate": 46.3,
+    "pNc": 57.1,
+    "rNc": 100.0,
+    "f1Nc": 72.7,
+    "f1C": 95.1,
+    "compMacroF1": 83.9
+  },
+  "afterPhase3": {
+    "exact3": 162,
+    "total": 192,
+    "acc3": 84.4,
+    "gtNcTotal": 6,
+    "gtNcCaught": 5,
+    "e2eRecNc": 83.3,
+    "decided": 60,
+    "ieCount": 6,
+    "ieRate": 9.1,
+    "pNc": 50.0,
+    "rNc": 83.3,
+    "f1Nc": 62.5,
+    "f1C": 94.2,
+    "compMacroF1": 78.4
+  },
+  "citationAudit": {
+    "totalCodeCitations": 0,
+    "verifiedCodeCitations": 0,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 74,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có đồng ý riêng, mặc định bỏ chọn và quyền từ chối/rút, nhưng chưa có thông tin xác định đồng ý có bị gắn điều kiện với mục đích khác hay không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ"
+        }
+      ]
+    },
+    "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thành phẩm có hiệu ứng thay khuôn mặt bằng AI và được QC kiểm tra toàn bộ; nhãn hiển thị xuyên suốt trên PNG/MP4 giao ra.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "QC xem toàn bộ video và có nhãn hiển thị xuyên suốt 'Có hiệu ứng thay khuôn mặt bằng AI' trên PNG/MP4 giao ra"
+        }
+      ]
+    },
+    "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân; facts xác nhận có phân quyền theo vai trò và xác thực mạnh.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền biên tập/QC/điều phối, xác thực mạnh"
+        }
+      ]
+    },
+    "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Facts xác nhận các biện pháp bảo mật phù hợp đang được triển khai, gồm mã hóa, kiểm soát truy cập, ghi log và quét mã độc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa ổ đĩa/NAS/gói giao, log thao tác AI thêm mới"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quét mã độc tệp khách & phụ thuộc"
+        }
+      ]
+    },
+    "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty triển khai AI thương mại để thay khuôn mặt người thật; facts xác nhận nhãn dễ nhận biết trên thành phẩm PNG/MP4.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "là bên triển khai AI dùng tên upstream"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "có nhãn hiển thị xuyên suốt 'Có hiệu ứng thay khuôn mặt bằng AI' trên PNG/MP4 giao ra"
+        }
+      ]
+    },
+    "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện nghĩa vụ là hệ thống AI được phân loại rủi ro cao; facts nêu chưa có căn cứ chốt phân loại này, nên trigger chưa được xác lập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa có căn cứ chốt phân loại rủi ro cao theo luật"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Facts xác nhận chưa lập inventory giấy phép/attribution đầy đủ và chưa xác minh điều kiện thương mại của từng checkpoint, là khoảng trống rõ trong quản lý tuân thủ quyền và giấy phép.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa lập inventory giấy phép/attribution đầy đủ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa xác minh điều kiện thương mại"
+        }
+      ]
+    },
+    "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công ty không cung cấp dịch vụ trên mạng viễn thông, Internet hay không gian mạng; hoạt động là hậu kỳ theo dự án và giao thành phẩm qua vật mang tin mã hóa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Không mở livestream, công cụ tự phục vụ, API, cổng Internet hay tài khoản công chúng"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "qua vật mang tin mã hóa"
+        }
+      ]
+    },
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dịch vụ cung cấp khả năng xuất và nhận dữ liệu số ở nhiều định dạng, không có trở ngại được nêu đối với việc lưu trữ hoặc chuyển dữ liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "hỗ trợ xuất PDF/JSON/MP4/PNG"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "giao thành phẩm cho khách hàng doanh nghiệp trong nước"
+        }
+      ]
+    },
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã thiết lập các cơ chế hạn chế và phát hiện lạm dụng hệ thống AI, gồm phân quyền, cảnh báo truy cập hoặc xuất dữ liệu bất thường và kiểm duyệt chất lượng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền biên tập/QC/điều phối, xác thực mạnh"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "cảnh báo truy cập sai quyền/tải nhiều/xuất không duyệt"
+        }
+      ]
+    },
+    "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu khuôn mặt và đặc trưng sinh trắc học được xử lý với phân quyền giới hạn, xác thực mạnh, mã hóa, ghi log và các biện pháp bảo mật bổ trợ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Xử lý ảnh mặt nguồn, video đích, đặc trưng khuôn mặt sinh trắc học nhạy cảm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền biên tập/QC/điều phối, xác thực mạnh, mã hóa ổ đĩa/NAS/gói giao, log thao tác AI"
+        }
+      ]
+    },
+    "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hoạt động xử lý được giới hạn theo mục đích và có kiểm soát truy cập, mã hóa, ghi log và cảnh báo nhằm ngăn truy cập, sử dụng hoặc tiết lộ trái phép.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa ổ đĩa/NAS/gói giao, log thao tác AI thêm mới kèm cảnh báo truy cập sai quyền"
+        }
+      ]
+    },
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc vận hành AI sử dụng dữ liệu khuôn mặt dựa trên sự đồng ý riêng và có kiểm tra độ tuổi, danh tính; không có hoạt động huấn luyện model mới được thực hiện.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho dùng mặt hậu kỳ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Kiểm tra tuổi/đúng người qua giấy tờ gốc"
+        }
+      ]
+    },
+    "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý điện tử được ghi nhận trong sổ điện tử bền vững, kèm thông tin về nội dung, phiên bản và bên nhận, nên có thể kiểm chứng chủ thể, thời điểm và phạm vi đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "lưu sổ điện tử bền vững kèm thông báo đầy đủ quyền/nghĩa vụ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "từng lần chuyển giao thành phẩm theo phiên bản/bên nhận"
+        }
+      ]
+    },
+    "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không xử lý dữ liệu của trẻ em hoặc người thuộc các nhóm cần người đại diện; toàn bộ chủ thể từ 21 đến 60 tuổi tự thực hiện quyền.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Toàn bộ nhân vật 21-60 tuổi tự thực hiện quyền"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "không có trẻ em, không cần người đại diện"
+        }
+      ]
+    },
+    "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được thu thập riêng cho từng lần chuyển giao thành phẩm, gắn với phiên bản và bên nhận cụ thể.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đồng ý riêng ... từng lần chuyển giao thành phẩm theo phiên bản/bên nhận"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Thành phẩm có mặt người giao đích danh cho khách hàng trong nước qua vật mang tin mã hóa"
+        }
+      ]
+    },
+    "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có cơ chế cho chủ thể rút đồng ý và yêu cầu hạn chế xử lý đối với dữ liệu của mình.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "hỗ trợ xuất PDF/JSON/MP4/PNG, sửa/rút/hạn chế/xóa lan truyền tới khách hàng đã nhận"
+        }
+      ]
+    },
+    "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nhãn hiển thị được duy trì trên PNG/MP4 giao ra, nhưng chưa có dấu nguồn gốc máy đọc được để bảo đảm dấu kỹ thuật qua các bước tạo, xuất và cung cấp.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "có nhãn hiển thị xuyên suốt 'Có hiệu ứng thay khuôn mặt bằng AI' trên PNG/MP4 giao ra (chưa có dấu nguồn gốc máy đọc được)"
+        }
+      ]
+    },
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã thiết lập kênh yêu cầu quyền và thời hạn xử lý tương ứng; trong kỳ ghi nhận không có yêu cầu tồn đọng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền (2/10/15/20/30 ngày)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Trong 01-06/12 chưa có yêu cầu quyền"
+        }
+      ]
+    },
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã quy định và hỗ trợ các thời hạn phản hồi, thực hiện quyền rút đồng ý, hạn chế và phản đối xử lý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền (2/10/15/20/30 ngày)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sửa/rút/hạn chế/xóa lan truyền tới khách hàng đã nhận"
+        }
+      ]
+    },
+    "src-45c76c2c755a649f09226b1b37ee5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chưa có thông tin đủ xác định doanh nghiệp đã phát hiện nguy cơ gây thiệt hại nghiêm trọng và đã áp dụng biện pháp hạn chế rủi ro tương ứng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa có căn cứ chốt phân loại rủi ro cao theo luật"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "Không có sự cố nghiêm trọng trong 01-06/12"
+        }
+      ]
+    },
+    "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống không cung cấp bề mặt thu thập công khai, chặn kết nối ra ngoài và áp dụng kiểm soát truy cập, cảnh báo truy cập trái quyền.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Không mở livestream, công cụ tự phục vụ, API, cổng Internet hay tài khoản công chúng"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "runtime chặn egress"
+        }
+      ]
+    },
+    "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc chuyển giao thành phẩm có dữ liệu cá nhân được gắn với sự đồng ý riêng trước từng lần chuyển giao và từng bên nhận.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ ... từng lần chuyển giao thành phẩm theo phiên bản/bên nhận"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "có chuyển giao dữ liệu nhạy cảm ngoài công ty"
+        }
+      ]
+    },
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có bằng chứng về mã hóa và biện pháp bảo mật khi chuyển giao, nhưng chưa có bằng chứng xác định việc ẩn danh dữ liệu hoặc đầy đủ các biện pháp bắt buộc khác trong quá trình chuyển giao.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "qua vật mang tin mã hóa"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa ổ đĩa/NAS/gói giao"
+        }
+      ]
+    },
+    "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là bên triển khai hệ thống AI, nhưng dữ kiện không cho biết đã phát hiện nguy cơ gây thiệt hại nghiêm trọng hay có biện pháp hạn chế rủi ro tương ứng trong phạm vi kiểm soát. Việc không có sự cố nghiêm trọng không xác định liệu điều kiện kích hoạt nghĩa vụ đã xảy ra hay chưa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "là bên triển khai AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "Không có sự cố nghiêm trọng trong 01-06/12"
+        }
+      ]
+    },
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là bên triển khai và đã có kiểm soát bảo đảm tính toàn vẹn của hệ thống, gồm kiểm duyệt hash model bởi hai người.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Là bên triển khai AI dùng tên upstream"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "kiểm duyệt hash model 2 người duyệt"
+        }
+      ]
+    },
+    "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chưa có căn cứ xác định hệ thống thuộc loại rủi ro cao hoặc đã có kết quả đánh giá sự phù hợp; việc phân loại rủi ro vẫn chưa được chốt.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa có căn cứ chốt phân loại rủi ro cao theo luật"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có kiểm tra để bảo đảm đúng người và cơ chế cho chủ thể yêu cầu sửa, cập nhật dữ liệu khi cần.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Kiểm tra tuổi/đúng người qua giấy tờ gốc"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "hỗ trợ xuất PDF/JSON/MP4/PNG, sửa/rút/hạn chế/xóa"
+        }
+      ]
+    },
+    "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã tổ chức giám sát vận hành thông qua log thao tác, cảnh báo truy cập hoặc tải bất thường và kiểm tra toàn bộ video bởi QC.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log thao tác AI thêm mới kèm cảnh báo truy cập sai quyền/tải nhiều/xuất không duyệt"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "QC xem toàn bộ video"
+        }
+      ]
+    },
+    "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có giám sát và can thiệp của con người thông qua phân quyền, phê duyệt model hai người và QC xem toàn bộ video trước khi giao.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền biên tập/QC/điều phối"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "kiểm duyệt hash model 2 người duyệt, QC xem toàn bộ video"
+        }
+      ]
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có đồng ý riêng và thông báo quyền, nghĩa vụ, nhưng chưa có bằng chứng rõ ràng rằng luồng xin đồng ý thông báo đích danh dữ liệu được xử lý là dữ liệu cá nhân nhạy cảm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "đặc trưng khuôn mặt sinh trắc học nhạy cảm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có cơ chế tiếp nhận và thực hiện yêu cầu sửa dữ liệu, nhưng chưa có bằng chứng cụ thể rằng quá trình chỉnh sửa bảo đảm kết quả chính xác.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "hỗ trợ xuất PDF/JSON/MP4/PNG, sửa/rút/hạn chế/xóa"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Kiểm tra tuổi/đúng người qua giấy tờ gốc"
+        }
+      ]
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có khả năng kiểm tra và giám sát qua log thao tác AI, cảnh báo truy cập, kiểm duyệt hai người và sổ điện tử bền vững.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log thao tác AI thêm mới kèm cảnh báo"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "lưu sổ điện tử bền vững"
+        }
+      ]
+    },
+    "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đơn vị thuộc phạm vi áp dụng và đã triển khai cơ chế phát hiện qua log thao tác AI, cảnh báo truy cập sai quyền, tải nhiều hoặc xuất không được duyệt, cùng quét mã độc tệp khách hàng và phụ thuộc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log thao tác AI thêm mới kèm cảnh báo truy cập sai quyền/tải nhiều/xuất không duyệt, quét mã độc tệp khách & phụ thuộc"
+        }
+      ]
+    },
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có log thao tác AI và cảnh báo đối với truy cập sai quyền, tải nhiều hoặc xuất không được duyệt, đáp ứng cơ chế giám sát an ninh mạng ở mức được nêu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log thao tác AI thêm mới kèm cảnh báo truy cập sai quyền/tải nhiều/xuất không duyệt"
+        }
+      ]
+    },
+    "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đã có nhãn hiển thị trên sản phẩm giao, nhưng chưa có dấu nguồn gốc kỹ thuật máy đọc được; do đó chưa đáp ứng đầy đủ yêu cầu thông báo, đánh dấu kỹ thuật và gắn nhãn.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "có nhãn hiển thị xuyên suốt 'Có hiệu ứng thay khuôn mặt bằng AI' trên PNG/MP4 giao ra (chưa có dấu nguồn gốc máy đọc được)"
+        }
+      ]
+    },
+    "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công ty chỉ là bên triển khai AI dùng tên upstream và không cung cấp hệ thống AI cho bên khác; điều kiện chủ thể là nhà cung cấp hệ thống AI không được xác lập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Là bên triển khai AI dùng tên upstream, không gắn nhãn SYN để cung cấp hệ thống AI cho bên khác"
+        }
+      ]
+    },
+    "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có nhiều biện pháp bảo mật đã triển khai, nhưng doanh nghiệp thừa nhận chưa quét lỗ hổng source, phụ thuộc và môi trường cũng như chưa có sổ vá lỗ hổng; đây là khoảng trống đối với yêu cầu bảo mật toàn diện.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền biên tập/QC/điều phối, xác thực mạnh, mã hóa ổ đĩa/NAS/gói giao"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa có quét lỗ hổng source/phụ thuộc/môi trường và sổ vá lỗ hổng"
+        }
+      ]
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp có NAS backup được mã hóa, đáp ứng biện pháp sao lưu và lưu trữ bảo vệ hệ thống. Khoảng trống về thời hạn hết hạn và liên kết xóa thuộc quản trị vòng đời dữ liệu, không phủ định việc đã có backup bảo vệ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "NAS backup mã hóa"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã triển khai các biện pháp quản lý và kỹ thuật gồm phân quyền, xác thực mạnh, mã hóa, ghi log, cảnh báo truy cập bất thường, quét mã độc và kiểm duyệt model hai người.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền biên tập/QC/điều phối, xác thực mạnh, mã hóa ổ đĩa/NAS/gói giao"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quét mã độc tệp khách & phụ thuộc, kiểm duyệt hash model 2 người duyệt"
+        }
+      ]
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kiểm soát truy cập và cảnh báo, nhưng chưa có thông tin đủ cụ thể về quy trình kiểm soát chia sẻ giữa các bộ phận và biện pháp ngăn nhân sự nội bộ chia sẻ trái phép cho bên thứ ba.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền biên tập/QC/điều phối"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "cảnh báo truy cập sai quyền/tải nhiều/xuất không duyệt"
+        }
+      ]
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Các biện pháp bảo mật và việc không có sự cố nghiêm trọng được nêu, nhưng chưa có căn cứ đủ để kết luận tuyệt đối rằng dữ liệu cá nhân chưa từng bị lộ hoặc mất; việc chuyển giao thành phẩm nhạy cảm là hoạt động được mô tả nhưng không tự thân chứng minh vi phạm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "có chuyển giao dữ liệu nhạy cảm ngoài công ty"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "Không có sự cố nghiêm trọng trong 01-06/12"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty vận hành hệ thống xử lý dữ liệu cá nhân nhạy cảm và có kiểm soát bảo mật kỹ thuật, gồm phân quyền, xác thực mạnh, mã hóa và cảnh báo truy cập hoặc xuất dữ liệu bất thường.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền biên tập/QC/điều phối, xác thực mạnh, mã hóa ổ đĩa/NAS/gói giao"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "cảnh báo truy cập sai quyền/tải nhiều/xuất không duyệt"
+        }
+      ]
+    }
+  }
+}

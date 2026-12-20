@@ -1,0 +1,96 @@
+{
+  "repoId": "T37",
+  "durationSec": 24.0,
+  "ieInputCount": 4,
+  "questionQuality": {
+    "questionCount": 2,
+    "coveredCount": 4,
+    "coveragePct": 100.0,
+    "compressionRatio": 2.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trong thực tế, khách hàng có thể tự lấy và chuyển dữ liệu số do họ tạo ra khi sử dụng hệ thống sang dịch vụ khác không; nếu có, hệ thống hỗ trợ những dữ liệu nào và bằng cách nào?",
+      "answer": "Hiện đã triển khai: khách và nhà tổ chức nhận dữ liệu do họ tạo ra dưới dạng CSV, JSON hoặc ảnh gốc thông dụng, không khóa định dạng và không giữ dữ liệu để ràng buộc chuyển dịch vụ. Ngoài ra có kênh yêu cầu quyền để chủ thể tự lấy bản sao dữ liệu sau xác minh.",
+      "ruleIds": [
+        "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability"
+      ],
+      "ruleSlugs": [
+        "check-data-portability"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Khi nhận yêu cầu hợp lệ của khách về xem, nhận hoặc chỉnh sửa dữ liệu cá nhân, hiện nay hệ thống và nhân viên xử lý yêu cầu ra sao, trong thời hạn nào, và dữ liệu đã chỉnh sửa được cập nhật ở những nơi nào?",
+      "answer": "Hiện đã triển khai: có kênh tiếp nhận yêu cầu quyền với thời hạn tách 2/10/15/20/30 ngày, quy trình xác minh, chỉ cho gia hạn một lần có thông báo; yêu cầu thực tế D01 đã được phản hồi 24/11 và hoàn tất 25/11. Khi sửa dữ liệu nguồn sẽ đồng bộ tới các nơi đang sử dụng, và trước khi khôi phục bản sao lưu phải áp lại sổ sửa để đảm bảo bản sao lưu không ghi đè dữ liệu mới nhất.",
+      "ruleIds": [
+        "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+        "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy"
+      ],
+      "ruleSlugs": [
+        "check-dsr-access-correct",
+        "check-provide-data-to-subject",
+        "check-edit-accuracy"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before1Turn": {
+    "exact3": 173,
+    "total": 192,
+    "acc3": 90.1,
+    "gtNcTotal": 11,
+    "gtNcCaught": 8,
+    "e2eRecNc": 72.7,
+    "decided": 62,
+    "ieCount": 4,
+    "ieRate": 6.1,
+    "pNc": 80.0,
+    "rNc": 80.0,
+    "f1Nc": 80.0,
+    "f1C": 96.2,
+    "compMacroF1": 88.1
+  },
+  "after2Turn": {
+    "exact3": 177,
+    "total": 192,
+    "acc3": 92.2,
+    "gtNcTotal": 11,
+    "gtNcCaught": 8,
+    "e2eRecNc": 72.7,
+    "decided": 66,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 80.0,
+    "rNc": 80.0,
+    "f1Nc": 80.0,
+    "f1C": 96.4,
+    "compMacroF1": 88.2
+  },
+  "verdicts": {
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dịch vụ công nghệ số cho khách hàng; khách có thể nhận và chuyển dữ liệu do họ tạo ra dưới dạng CSV, JSON hoặc ảnh gốc thông dụng, không bị khóa định dạng hay cản trở chuyển dịch vụ."
+    },
+    "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh tiếp nhận, xác minh và thời hạn xử lý 2/10/15/20/30 ngày, chỉ gia hạn một lần có thông báo; yêu cầu D01 hoàn tất ngày 25/11. Sửa dữ liệu được đồng bộ và áp lại sổ sửa trước khi khôi phục backup."
+    },
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh để chủ thể, sau xác minh, tự yêu cầu và nhận bản sao dữ liệu cá nhân; hỗ trợ các định dạng CSV, JSON hoặc ảnh gốc thông dụng."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Yêu cầu sửa D01 đã hoàn tất; dữ liệu nguồn sau chỉnh sửa được đồng bộ tới các nơi đang sử dụng và sổ sửa được áp lại trước khi khôi phục bản sao lưu để giữ dữ liệu mới nhất."
+    }
+  }
+}

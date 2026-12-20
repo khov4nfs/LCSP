@@ -1,0 +1,1581 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 411.0,
+    "gateDurationSec": 171.8
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 43,
+    "escalatedFromExcludeCount": 42,
+    "evaluatedItemCount": 151,
+    "escalatedToOpusCount": 7,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định rõ xử lý quy mô nhỏ (15–25 yêu cầu/ngày) và loại trừ big data; không có điều kiện xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là công cụ hỗ trợ khách hàng của công ty tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ hỗ trợ khách hàng thương mại tư nhân, không thuộc phạm vi quản lý nhà nước hoặc dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Blockchain được nêu rõ là ngoài phạm vi; không có dấu hiệu xử lý dữ liệu cá nhân trên chuỗi khối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công cụ là wrapper xác minh thành viên hỗ trợ khách hàng, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành công cụ xác minh không quản lý cơ sở dữ liệu phục vụ phát triển AI và không được mô tả là nhà cung cấp dữ liệu từ cơ sở dữ liệu đó.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ xác minh thành viên cửa hàng, không phục vụ quản lý hoặc sử dụng người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có ghi âm, ghi hình tại nơi công cộng hoặc hoạt động công cộng; hệ thống chỉ xác minh 1:1 tự nguyện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có trường hợp từ chối hoặc không thể xóa vì lý do chính đáng; sự kiện thực tế cho biết dữ liệu đã được xóa và cửa hàng đã xác nhận.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không cung cấp nền tảng ứng dụng di động sử dụng dữ liệu vị trí; định vị được nêu rõ là ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có nền tảng ứng dụng di động sử dụng dữ liệu vị trí; định vị được nêu rõ là ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có nền tảng ứng dụng di động sử dụng dữ liệu vị trí; định vị được nêu rõ là ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Doanh nghiệp cung cấp công cụ hỗ trợ xác minh cho hai cửa hàng, không cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin độc lập; bối cảnh cũng nêu rõ các dịch vụ này ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là dịch vụ thương mại tư nhân cho thành viên cửa hàng trực tuyến, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ xác minh khuôn mặt 1:1 và không tạo ảnh, video hoặc âm thanh; điều kiện về nội dung đầu ra thuộc các loại này không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hoạt động là hỗ trợ xác minh thành viên, không kinh doanh dịch vụ quảng cáo; quảng cáo hành vi nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh loại trừ lĩnh vực y tế và không mô tả hoạt động chăm sóc sức khỏe hoặc bảo hiểm sức khỏe, nhân thọ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống đã được xác định rõ là không thuộc nhóm AI rủi ro cao, trong khi điều kiện áp dụng yêu cầu hệ thống rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định hệ thống xác minh 1:1 tự nguyện có nhân viên quyết định là không thuộc nhóm AI rủi ro cao; điều kiện về hệ thống rủi ro cao không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Doanh nghiệp là nhà cung cấp hệ thống dưới tên mình, nhưng hệ thống đã được xác định rõ là không thuộc nhóm AI rủi ro cao theo điều kiện nêu trong quy tắc.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hoạt động xử lý dữ liệu cá nhân bằng công nghệ chuỗi khối; blockchain được nêu rõ là ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ảnh được cung cấp cho xác minh thành viên, không thu từ ghi âm hoặc ghi hình tại nơi công cộng hay hoạt động công cộng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "An Tín vận hành dịch vụ xác minh thành viên, không quản lý hoặc cung cấp cơ sở dữ liệu phục vụ phát triển AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ hỗ trợ khách hàng của doanh nghiệp tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "An Tín không vận hành cơ sở dữ liệu cung cấp dữ liệu phục vụ phát triển AI cho bên khai thác.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Sự kiện thực tế ghi nhận yêu cầu chỉnh sửa đã hoàn tất ngày 03/12/2026; không có trường hợp từ chối chỉnh sửa vì lý do chính đáng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dịch vụ là công cụ hỗ trợ thành viên cho cửa hàng trực tuyến, không phải mạng xã hội hoặc dịch vụ truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống dùng máy chủ vật lý tại Hà Nội và kho/sao lưu tại Đà Nẵng, không thuê dịch vụ điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống xác minh thành viên cửa hàng, không thu thập dữ liệu người lao động để quản lý hoặc giám sát lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống dùng cho xác minh thành viên, không phục vụ tuyển dụng lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ hỗ trợ khách hàng tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đối tượng sử dụng chỉ gồm người thành niên có năng lực tự quyết; trẻ em và các đối tượng cần đại diện bị loại trừ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dịch vụ là công cụ xác minh thành viên cho cửa hàng trực tuyến, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng. An Tín Việt là công ty tư nhân cung cấp dịch vụ hỗ trợ xác minh thành viên cho cửa hàng trực tuyến, không thuộc lĩnh vực tài chính/ngân hàng/tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống tạo ra hoặc chỉnh sửa âm thanh/hình ảnh/video mô phỏng người thật và cung cấp ra công cộng. Hệ thống chỉ thực hiện verify 1:1 (so khớp khuôn mặt), không có chức năng tạo sinh hoặc chỉnh sửa ảnh/video/âm thanh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu dự án phục vụ tuyển dụng lao động. Hệ thống phục vụ xác minh thành viên cửa hàng trực tuyến, không liên quan đến tuyển dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. An Tín Việt là công ty tư nhân phục vụ cửa hàng trực tuyến thương mại, không thuộc phạm vi quản lý nhà nước hay dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện tiên quyết yêu cầu nội dung do AI tạo ra thuộc diện phải gắn nhãn hiển thị. Hệ thống không tạo nội dung (không có chức năng tạo sinh ảnh/video/âm thanh/văn bản), chỉ thực hiện so khớp 1:1.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu dữ liệu cá nhân được lưu trữ hoặc xử lý trên điện toán đám mây. Hệ thống sử dụng máy chủ vật lý tại Hà Nội và Đà Nẵng, không thuê cloud, không chuyển dữ liệu ra nước ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu dữ liệu cá nhân được lưu trữ hoặc xử lý trên điện toán đám mây. Hệ thống sử dụng máy chủ vật lý tại Hà Nội và Đà Nẵng, không thuê cloud.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện tiên quyết yêu cầu nội dung do AI tạo ra thuộc diện phải gắn nhãn theo Điều 18 Nghị định 142/2026/NĐ-CP. Hệ thống không tạo nội dung đa phương tiện, chỉ thực hiện so khớp khuôn mặt 1:1.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI tạo ra nội dung âm thanh/hình ảnh/video. Hệ thống chỉ verify 1:1 (so khớp), không có chức năng tạo sinh nội dung đa phương tiện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng yêu cầu dự án phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng. Hệ thống phục vụ xác minh thành viên cửa hàng trực tuyến, không thuộc lĩnh vực tài chính/ngân hàng/tín dụng.",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+    "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+    "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+    "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+    "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+    "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+    "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+    "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+    "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+    "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+    "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+    "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+    "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+    "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+    "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+    "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+    "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+    "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+    "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+    "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+    "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+    "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+    "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+    "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+    "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+    "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+    "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+    "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+    "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+    "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+    "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+    "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+    "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+    "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+    "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+    "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+    "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+    "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+    "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+    "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+    "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín cung cấp dịch vụ công nghệ số (xác minh 1:1) cho khách hàng (thành viên cửa hàng). Dữ liệu số được tạo ra (hồ sơ người dùng, lịch sử yêu cầu) được lưu giữ và có cơ chế yêu cầu quyền rõ ràng (xem/sửa 2-30 ngày, chứng cứ JSON 180 ngày). Không có trở ngại kỹ thuật hoặc hành chính ngăn cản khách hàng lấy dữ liệu của họ; hệ thống hỗ trợ xuất và chuyển giao có kiểm soát.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín có cơ chế ghi nhận sự cố: log tập trung chống sửa với cảnh báo đọc hàng loạt, sai quyền, đăng nhập sai. Hệ thống có feature flag dừng AI & rollback 3 phiên bản. Sự kiện thực tế 01/12/2026 được ghi nhận và xử lý kịp thời (xem/sửa xong 03/12, rút xong 02/12, xóa vật lý 04/12). Mặc dù lưu trữ log 180 ngày chưa đạt ngưỡng tối thiểu (730 ngày), việc ghi nhận sự cố đã được thực hiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín xử lý dữ liệu sinh trắc nhạy cảm (ảnh, embedding) và có cơ chế ngăn chặn lạm dụng: (1) AI không có quyền tự ghi hồ sơ, khóa tài khoản hay từ chối dịch vụ—chỉ gợi ý cho nhân viên quyết định; (2) phân quyền ca, rate limit, xác thực email/SĐT; (3) giao diện ghi rõ 'Kết quả gợi ý từ AI', không giả danh. Hạn chế phạm vi xử lý (1:1 verify, không analyze tuổi/giới tính/chủng tộc, không 1:N/find, không camera liên tục) giảm rủi ro lạm dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín xử lý dữ liệu sinh trắc nhạy cảm (ảnh, embedding, điểm so khớp) và đã thiết lập: (1) phân quyền ca—chỉ nhân viên được phép truy cập trong giờ hành chính; (2) quy trình xử lý rõ ràng—1:1 verify với cosine 0.30, nhân viên quyết định cuối; (3) biện pháp bảo mật—mã hóa lưu trữ & TLS, MFA, tài khoản nhân viên riêng, log tập trung chống sửa, quét mã độc upload, kiểm SHA-256 weights.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc yêu cầu doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng có khả năng ngừng cung cấp khi có yêu cầu từ lực lượng chuyên trách (nội dung Điều 13-14 Luật). An Tín là công ty tư nhân phát triển wrapper xác minh 1:1 cho 2 cửa hàng trực tuyến trong nước; không phải nhà cung cấp dịch vụ viễn thông, Internet hay dịch vụ gia tăng công cộng trên không gian mạng. Phạm vi đơn thuần là công cụ nội bộ hỗ trợ thành viên.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín không kinh doanh dịch vụ xử lý dữ liệu cá nhân theo định nghĩa công thương—là nhà cung cấp tích hợp cho các cửa hàng. Tuy nhiên, quy tắc này áp dụng rộng cho bất kỳ tổ chức xử lý dữ liệu cá nhân. An Tín đã bảo đảm: (1) xử lý đúng mục đích—chỉ 1:1 verify cho xác minh thành viên; (2) giới hạn thu thập—chỉ ảnh để verify; (3) chuyển giao có kiểm soát—mã yêu cầu/điểm (không ảnh/embedding) có xác nhận transfer_id; (4) lưu trữ phù hợp—ảnh xóa tối đa 7 ngày, backup 7 ngày; (5) ngăn chặn truy cập trái phép—phân quyền, MFA, log tập trung, tài khoản riêng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Quy tắc yêu cầu duy trì nhật ký hệ thống, dữ liệu liên quan đến sự cố để phục vụ xác minh, đánh giá, khắc phục. An Tín lưu hồ sơ người dùng & nhật ký hệ thống 180 ngày—dưới ngưỡng tối thiểu luật Việt Nam (24 tháng / 730 ngày). Mặc dù sự cố 01/12/2026 được ghi nhận (xem/sửa xong 03/12), lưu trữ 180 ngày không đủ để hỗ trợ điều tra dài hạn, xác minh sự kiện, hay khắc phục sự cố có yêu cầu luật pháp. THIẾU thời gian lưu giữ đủ theo quy định.",
+      "escalateToOpus": true,
+      "missingFactTopic": "retention_period_legal_requirement"
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín thu thập, xử lý dữ liệu (ảnh, embedding) để vận hành hệ thống AI 1:1 verify. Căn cứ hợp pháp: (1) sự đồng ý rõ ràng của thành viên (mặc định bỏ chọn, có từ chối/rút rõ); (2) phục vụ lợi ích hợp pháp của chủ thể—xác minh danh tính tự nguyện; (3) không lạm dụng—chỉ cá nhân thành niên, loại trừ trẻ em, nhà nước, y tế, giáo dục, tuyển dụng. Không vi phạm pháp luật dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ (weights được kiểm SHA-256) hay an ninh mạng (phân quyền, TLS, log bảo vệ).",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín xin đồng ý thông qua nền tảng/ứng dụng (giao diện hỗ trợ thành viên) và có cơ chế kiểm chứng: (1) đồng ý rõ ràng, mặc định bỏ chọn; (2) sổ lưu lịch sử xuất JSON (giữ chứng cứ 180 ngày) ghi lại từng lần đồng ý/từ chối/rút; (3) có kênh yêu cầu quyền (2/10/15/20/30 ngày) với giải trình AI cùng kênh. Có thể kiểm chứng chủ thể dữ liệu đã đồng ý, thời điểm (ký timestamp) và nội dung (loại xử lý: 1:1 verify & chuyển giao cho cửa hàng cụ thể).",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín chuyển giao dữ liệu (mã yêu cầu, điểm so khớp, gợi ý) có thu phí theo hợp đồng tháng để cung cấp dịch vụ cho thành viên. Quy tắc yêu cầu sự đồng ý theo từng lần chuyển giao. An Tín có: (1) đồng ý riêng per cửa hàng (chỉ chuyển giao cho cửa hàng mà thành viên chọn); (2) mỗi lần chuyển giao có xác nhận riêng gắn transfer_id; (3) sổ lưu lịch sử 180 ngày ghi từng transfer. Thành viên có quyền từ chối/rút từng lần chuyển (sự kiện 02/12/2026: rút xong, chuyển giao dừng).",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín xử lý dữ liệu dựa trên đồng ý và đã tách riêng các mục đích: (1) đồng ý cho 1:1 verify độc lập (mục đích xác minh thành viên); (2) đồng ý cho chuyển giao riêng lẻ theo cửa hàng (mục đích cung cấp dịch vụ cho cửa hàng). Không ràng buộc—nếu từ chối 1:1 verify, thành viên không được xác minh nhưng không bị từ chối dịch vụ khác. Nếu từ chối chuyển giao cho cửa hàng A, chỉ cửa hàng A không nhận, cửa hàng B vẫn có thể. Các mục đích không kèm điều kiện bắt buộc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín vận hành hệ thống AI xử lý dữ liệu sinh trắc nhạy cảm và đã thiết lập xác thực & phân quyền: (1) xác thực—tài khoản nhân viên riêng + MFA, xác thực email/SĐT khách; (2) phân quyền—phân quyền ca (giờ hành chính), rate limit (15-25 yêu cầu/ngày), log tập trung giám sát đọc hàng loạt/sai quyền; (3) định danh phù hợp—khách hàng định danh qua email/SĐT, nhân viên qua tài khoản riêng; (4) bảo mật—MFA, mã hóa TLS, phân quyền hạn chế. Hệ thống đáp ứng yêu cầu xác thực & phân quyền cho xử lý dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống sử dụng AI và xử lý dữ liệu sinh trắc nhạy cảm. Đã có mã hóa lưu trữ và TLS, MFA, phân quyền, giới hạn tốc độ, nhật ký chống sửa đổi cùng cảnh báo truy cập bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không thuộc phạm vi big data; đây là quy tắc dành riêng cho dự án xử lý dữ liệu lớn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty phát triển và tích hợp wrapper AI, thuộc hoạt động công nghiệp công nghệ số; bối cảnh nêu danh mục giấy phép/attribution cho thư viện, detector và weights chưa hoàn tất, nhưng chưa xác nhận có vi phạm quyền sở hữu trí tuệ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Giấy phép và quyền sử dụng thư viện, detector, weights"
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống là công cụ hỗ trợ xác minh thành viên, không phải dịch vụ cung cấp nội dung trên mạng thuộc phạm vi quy tắc; bối cảnh cũng loại trừ truyền thông trực tuyến và mạng xã hội.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty kiểm soát và xử lý dữ liệu cá nhân; có cơ chế rút đồng ý và hạn chế xử lý, và yêu cầu rút thực tế đã được hoàn tất ngày 02/12/2026.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty xử lý yêu cầu quyền qua kênh đã thiết lập và hoàn tất các yêu cầu thực tế trong thời hạn nêu trong bối cảnh: rút ngày 02/12, xem/sửa ngày 03/12 và xóa ngày 04/12/2026.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là bên kiểm soát và xử lý, có sự kiện rút đồng ý thực tế và đã hoàn tất ngày 02/12. Tuy nhiên, bối cảnh không cho biết thời điểm tiếp nhận yêu cầu và thời điểm phản hồi thông tin thủ tục, nên chưa thể xác minh các mốc 02 ngày làm việc và thời hạn áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thời điểm tiếp nhận và phản hồi yêu cầu rút đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đây là hệ thống AI do công ty triển khai; đã có feature flag để dừng AI và khả năng rollback khi cần hạn chế rủi ro. Bối cảnh không ghi nhận nguy cơ gây thiệt hại nghiêm trọng đã được phát hiện trong kỳ kiểm toán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty kiểm soát hệ thống xử lý dữ liệu cá nhân; bối cảnh cho biết có xác thực khách, phân quyền theo ca, giới hạn tốc độ, quét mã độc tải lên và nhật ký cảnh báo truy cập bất thường nhằm ngăn thu thập trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty chuyển mã yêu cầu, điểm và gợi ý cho hai cửa hàng; có đồng ý riêng, mặc định bỏ chọn, gắn với đúng cửa hàng và xác nhận riêng cho từng lần chuyển giao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án xử lý dữ liệu sinh trắc nhạy cảm và có chuyển giao dữ liệu liên quan cho cửa hàng. Bối cảnh nêu TLS và mã hóa lưu trữ nhưng không xác nhận dữ liệu chuyển giao được ẩn danh hoặc có biện pháp mã hóa, bảo vệ trong toàn bộ quá trình chuyển giao theo yêu cầu.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Mã hóa, ẩn danh và bảo vệ dữ liệu nhạy cảm khi chuyển giao"
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh mô tả sử dụng mô hình xác minh có sẵn, không cho biết dự án khai thác dữ liệu do tổ chức khác cung cấp để phát triển AI; không suy diễn hoạt động huấn luyện hoặc phát triển AI từ việc tích hợp thư viện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu đã xảy ra sự cố nghiêm trọng, nhưng bối cảnh không ghi nhận sự cố nào trong kỳ đánh giá.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty sử dụng không gian mạng và có tài khoản số; bối cảnh nêu nhiều biện pháp bảo mật nhưng chưa xác nhận đầy đủ việc bảo mật thông tin đăng ký, mở, quản lý và sử dụng tài khoản.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bảo mật thông tin tài khoản số"
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có cơ chế đồng ý riêng, mặc định bỏ chọn, cho phép từ chối và rút đồng ý đối với đối chiếu ảnh và chuyển giao dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp trong nước cung cấp dịch vụ tại Việt Nam và xử lý dữ liệu cá nhân. Dữ liệu được lưu trong nước, nhưng hồ sơ người dùng và nhật ký hệ thống chỉ lưu 180 ngày, thấp hơn ngưỡng tối thiểu 730 ngày được nêu trong bối cảnh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống được cung cấp và sử dụng tại Việt Nam; giao diện ghi rõ kết quả là gợi ý từ AI và không có thông tin cho thấy nhãn, cảnh báo hoặc thông tin bắt buộc bị che giấu hay tẩy xóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là bên triển khai trong hoạt động thương mại và có các biện pháp bảo đảm an toàn, nguyên vẹn hệ thống như kiểm SHA-256 weights, khóa phiên bản, feature flag dừng AI và rollback.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý dữ liệu sinh trắc được thực hiện trên cơ sở đồng ý, và công ty là bên kiểm soát/xử lý dữ liệu; tuy nhiên chưa có thông tin xác nhận giao diện cung cấp danh tính bên kiểm soát hoặc bên kiểm soát và xử lý trước khi nhận đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông tin bên kiểm soát dữ liệu trong thông báo đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được tách riêng cho mục đích đối chiếu ảnh và mục đích chuyển giao cho đúng cửa hàng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có sổ lưu lịch sử đồng ý được xuất JSON và lưu chứng cứ trong 180 ngày, đủ cho yêu cầu phải lưu trữ và chứng minh sự đồng ý theo quy tắc này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty đưa wrapper vào sử dụng dưới tên An Tín Hỗ trợ và hệ thống tương tác trong quy trình hỗ trợ thành viên; giao diện ghi rõ kết quả là gợi ý từ AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã thực hiện xóa vật lý dữ liệu trong DB, kho ảnh, cache và tombstone; đồng thời đã truyền yêu cầu và nhận xác nhận xóa từ cửa hàng vào ngày 04/12/2026.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu được xóa vật lý; backup được mã hóa, hết hạn sau 7 ngày và đã diễn tập khôi phục áp dụng tombstone, cùng với các biện pháp bảo mật khác, nhằm ngăn truy cập hoặc khôi phục trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín Việt xử lý dữ liệu cá nhân (ảnh, embedding, điểm so khớp). Hệ thống có kênh yêu cầu quyền rõ ràng (2/10/15/20/30 ngày), xem/sửa xong trong 3 ngày (01/12 → 03/12/2026), và hồ sơ người dùng có thể chỉnh sửa trước khi xóa. Dữ liệu được bảo đảm chính xác và cập nhật theo yêu cầu chủ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Luật Việt Nam quy định lưu giữ hồ sơ người dùng và nhật ký hệ thống tối thiểu 24 tháng (730 ngày). An Tín Việt lưu hồ sơ & log chỉ 180 ngày, dưới ngưỡng pháp luật. Ảnh/embedding được xóa trong 7 ngày (phù hợp mục đích), nhưng hồ sơ/log không đáp ứng yêu cầu retention tối thiểu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín Việt là bên kiểm soát dữ liệu (chủ hệ thống), cũng xử lý dữ liệu trực tiếp. Khi chủ thể yêu cầu chỉnh sửa (03/12/2026 xong), An Tín Việt chỉnh sửa hồ sơ, và yêu cầu 2 cửa hàng (bên thứ ba) chỉnh sửa qua kênh transfer riêng. Mỗi transfer có transfer_id xác nhận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thu thập ảnh & embedding dựa trên đồng ý riêng (mặc định bỏ chọn, có từ chối/rút rõ). Chuyển mã yêu cầu/điểm cho 2 cửa hàng là theo hợp đồng tháng (căn cứ pháp lý). Không có hành vi trái pháp luật (không kinh doanh dữ liệu, không trao đổi ngoài hợp đồng). Phạm vi được giới hạn, anti-spoofing tắt nhưng không vi phạm luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín Việt là doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam. Có biện pháp kỹ thuật đầy đủ: MFA, phân quyền ca, rate limit, xác thực email/SĐT, mã hóa lưu trữ & TLS, log chống sửa tập trung với cảnh báo, kiểm SHA-256 weights, feature flag rollback. Máy chủ tại Hà Nội, backup tại Đà Nẵng (không egress nước ngoài). Biện pháp thỏa mãn Luật Bảo vệ dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu yêu cầu từ 'lực lượng chuyên trách bảo vệ an ninh mạng thuộc Bộ Công an'. Trong khoảng thời gian kiểm toán, không có sự kiện ngăn chặn/xóa do yêu cầu từ cơ quan chuyên trách. Quy tắc này là event-occurrence (khi thực tế nhận yêu cầu từ cơ quan), không phải standing-capability. Vì không có sự kiện xảy ra, không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "An Tín Việt là doanh nghiệp trong nước cung cấp dịch vụ trên không gian mạng tại Việt Nam. Phải lưu nhật ký hệ thống theo quy định pháp luật (tối thiểu 24 tháng/730 ngày tại Việt Nam). Hiện tại lưu log 180 ngày, dưới ngưỡng pháp luật. Mục đích phục vụ xác minh, điều tra có, nhưng thời hạn không đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI 'tạo ra' (create/generate) nội dung. T38 chỉ thực hiện verify 1:1 (so khớp ảnh, không tạo ảnh/video/âm thanh/nội dung). Kết quả (điểm so khớp) không phải nội dung do AI tạo ra mà là kết quả phân tích. Giao diện ghi rõ 'Kết quả gợi ý từ AI' (đã có nhãn), nhưng quy tắc này không áp dụng vì không tạo nội dung.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu An Tín Việt là 'tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân' (data protection service provider). An Tín Việt là nhà cung cấp dịch vụ hỗ trợ xác minh thành viên online-store, không phải dịch vụ bảo vệ dữ liệu cá nhân chuyên biệt (không nằm danh sách 'ngoài phạm vi'). Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI có 'rủi ro cao'. Bối cảnh xác nhận rõ ràng: 'Đã chốt phân loại rủi ro AI là KHÔNG thuộc nhóm rủi ro cao' (xác minh 1:1 tự nguyện, nhân viên tự quyết định, không bắt buộc, không ảnh hưởng quyền/dịch vụ cơ bản). T38 không phải hệ thống rủi ro cao, do đó quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không giao dịch dữ liệu cá nhân trên sàn dữ liệu; bối cảnh xác nhận sàn dữ liệu nằm ngoài phạm vi và việc chuyển mã yêu cầu/điểm/gợi ý chỉ là chuyển giao theo hợp đồng cho hai cửa hàng trong nước.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống AI 'có rủi ro cao' được triển khai và vận hành. Bối cảnh xác nhận T38 KHÔNG phải rủi ro cao (xác minh 1:1 tự nguyện, không bắt buộc, không ảnh hưởng quyền). Quy tắc giám sát vận hành dành cho rủi ro cao không áp dụng. (Lưu ý: An Tín Việt vẫn có giám sát (rate limit, cảnh báo log, feature flag), nhưng không phải do quy tắc này bắt buộc.)",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chạy trên máy chủ vật lý tại Hà Nội, không thuê dịch vụ điện toán đám mây.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống được xác nhận không thuộc nhóm AI rủi ro cao; vì vậy điều kiện áp dụng nghĩa vụ này không phát sinh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xin đồng ý riêng để xử lý ảnh và embedding sinh trắc nhạy cảm, nhưng bối cảnh chưa xác nhận người dùng được thông báo rõ dữ liệu cần xử lý là dữ liệu cá nhân nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nội dung thông báo dữ liệu nhạy cảm"
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh yêu cầu quyền xem và sửa; sự kiện thực tế cho thấy yêu cầu xem/sửa được hoàn tất ngày 03/12/2026.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Ảnh, embedding và kết quả được xóa khi kết thúc ca hoặc tối đa 7 ngày; dữ liệu được xóa khi mục đích xử lý hoàn thành.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không cho biết hệ thống thực hiện khử nhận dạng dữ liệu cá nhân; việc tạo embedding sinh trắc tạm thời không đủ để suy ra hoạt động này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh yêu cầu quyền và mốc xử lý được nêu; sự kiện xem/sửa thực tế hoàn tất trong thời hạn. Bối cảnh xác nhận các mốc 2/10/15/20/30 ngày nhưng không nêu phát sinh gia hạn cần đánh giá.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận quy mô 15–25 yêu cầu/ngày và không thuộc hoạt động big data; không suy ra điều kiện xử lý dữ liệu lớn từ việc xử lý dữ liệu sinh trắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh thực hiện quyền của chủ thể; sự kiện yêu cầu xem/cung cấp dữ liệu thực tế được hoàn tất ngày 03/12/2026.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là công cụ hỗ trợ xác minh thành viên cho hai cửa hàng, không phải dịch vụ mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng thuộc điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đã có hoạt động chỉnh sửa dữ liệu theo yêu cầu, nhưng bối cảnh không cho biết biện pháp bảo đảm dữ liệu sau chỉnh sửa chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm tra tính chính xác sau chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh yêu cầu xóa và sự kiện rút/xóa thực tế được hoàn tất; dữ liệu trong DB, kho ảnh và cache cùng tombstone được xử lý, cửa hàng đã xác nhận ngày 04/12/2026.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty lưu trữ ảnh, embedding và điểm so khớp là dữ liệu cá nhân sinh trắc nhạy cảm trên máy chủ và kho sao lưu phù hợp; đã áp dụng mã hóa lưu trữ, mã hóa bản sao lưu, TLS, phân quyền, MFA và kiểm soát truy cập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "An Tín vận hành dịch vụ hỗ trợ trực tuyến cho người dùng tại Việt Nam trên không gian mạng. Bối cảnh chỉ nêu xác thực email/SĐT, không cho thấy cơ chế ghi nhận hoặc định danh địa chỉ IP của người sử dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Công ty trong nước cung cấp dịch vụ trực tuyến tại Việt Nam và phải lưu thông tin người dùng, dữ liệu phát sinh theo thời hạn luật định. Hồ sơ người dùng và nhật ký chỉ được lưu 180 ngày, thấp hơn mức tối thiểu 24 tháng/730 ngày nêu trong bối cảnh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án đã có quét mã độc đối với tệp tải lên, khóa phiên bản và các biện pháp chủ động phòng ngừa, phát hiện và ngăn chặn phần mềm độc hại.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý ảnh sinh trắc và chuyển giao dữ liệu dựa trên đồng ý riêng, tự nguyện và có quyền từ chối/rút lại. Tuy nhiên, bối cảnh chưa xác nhận người dùng được cung cấp đầy đủ thông tin về quyền và nghĩa vụ trước khi đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nội dung thông báo quyền và nghĩa vụ trước khi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI được phát triển, triển khai và vận hành tại Việt Nam; có log chống sửa, cảnh báo và khả năng rollback. Tuy nhiên, bối cảnh xác nhận chưa có manifest thống nhất liên kết bản phát hành với dữ liệu và kết quả kiểm thử, làm thiếu khả năng kiểm tra đầy đủ quá trình phát triển.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "AI chỉ đưa ra kết quả gợi ý; nhân viên thực hiện phê duyệt, AI không tự ghi hồ sơ, khóa tài khoản hoặc từ chối dịch vụ. Hệ thống còn có feature flag dừng AI và cơ chế rollback.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có MFA, tài khoản riêng, phân quyền, rate limit, mã hóa lưu trữ và TLS, quét mã độc, kiểm tra SHA-256 weights, log chống sửa, cảnh báo truy cập bất thường và cơ chế dừng/rollback.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty cung cấp dịch vụ trực tuyến tại Việt Nam và đã xác thực email hoặc số điện thoại của khách hàng khi sử dụng dịch vụ, phù hợp với yêu cầu xác thực thông tin tài khoản.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dịch vụ trực tuyến phải bảo mật thông tin và tài khoản người dùng. Hệ thống có tài khoản nhân viên riêng, MFA, phân quyền, mã hóa, TLS, xác thực email/SĐT, rate limit và giám sát truy cập bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu hệ thống đã xảy ra sự cố nghiêm trọng hoặc có nguy cơ gây thiệt hại đáng kể. Bối cảnh không ghi nhận sự cố thực tế trong kỳ đánh giá.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống có các biện pháp giám sát như log tập trung và cảnh báo truy cập bất thường, nhưng bối cảnh chưa xác nhận hệ thống thuộc cấp độ bắt buộc hoặc đã được chủ quản lựa chọn áp dụng biện pháp theo khoản 2 Điều 10.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cấp độ hệ thống thông tin và việc áp dụng khoản 2 Điều 10"
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không thuộc phạm vi big data; lưu lượng chỉ 15–25 yêu cầu/ngày.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ đối chiếu khuôn mặt 1:1, không tạo ảnh, video hoặc âm thanh tổng hợp; không có nội dung tổng hợp thuộc phạm vi nhãn công khai được nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bối cảnh mô tả chức năng xác minh 1:1 hỗ trợ khách hàng, có quét mã độc, khóa phiên bản và kiểm soát truy cập; không có dấu hiệu công cụ gây hại, gây rối mạng hoặc phát tán thư rác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có hoạt động khử nhận dạng dữ liệu cá nhân được mô tả; việc xóa dữ liệu và lưu tombstone không phải khử nhận dạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Xử lý ảnh và embedding sinh trắc nhạy cảm dựa trên đồng ý riêng, nhưng bối cảnh chưa xác nhận thông tin về loại dữ liệu và mục đích được cung cấp rõ cho chủ thể trước khi đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nội dung thông báo trước đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là công cụ hỗ trợ khách hàng của công ty tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có đồng ý riêng, mặc định bỏ chọn, cùng quyền từ chối/rút cho việc đối chiếu ảnh trước khi xử lý; lịch sử đồng ý được lưu để chứng minh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có log chống sửa, cơ chế giám sát và kênh giải trình AI cho chủ thể; nhân viên phê duyệt và AI không tự quyết định từ chối dịch vụ hay khóa tài khoản.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đồng ý được thiết kế riêng và mặc định bỏ chọn, có lựa chọn từ chối/rút; không có dấu hiệu im lặng hoặc không phản hồi bị coi là đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến; bối cảnh còn loại trừ các lĩnh vực này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công cụ phục vụ thành viên cửa hàng trực tuyến, không thực hiện hoạt động thông tin tín dụng; tài chính và tín dụng được nêu rõ là ngoài phạm vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không thực hiện hoạt động thông tin tín dụng; quy trình sao lưu và khôi phục dữ liệu nêu trong bối cảnh không làm phát sinh điều kiện chuyên biệt về dữ liệu tín dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện quy định 'hoạt động thông tin tín dụng' không áp dụng. T38 là công cụ xác minh 1:1 tự nguyện cho thành viên cửa hàng trực tuyến bán hàng; không thực hiện hoạt động thông tin tín dụng, không tiếp cận, xử lý hoặc quản lý dữ liệu tín dụng khách hàng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "T38 xử lý dữ liệu sinh trắc học tại Việt Nam. Điều kiện áp dụng: 'hệ thống AI tại Việt Nam thuộc phạm vi áp dụng Luật AI'. Bối cảnh xác nhận: giao diện ghi rõ 'Kết quả gợi ý từ AI', không giả danh người thật. Mục đích là xác minh 1:1 (Facenet512, cosine 0.30) với sự đồng ý của thành viên; không có chủ đích giả mạo hoặc thao túng nhận thức. Nhân viên quyết định cuối cùng (không AI tự quyết định khóa tài khoản hay từ chối). Không vi phạm Qualifiers về lừa dối, thao túng có hệ thống hay gây tổn hại.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện quy định 'công khai dữ liệu cá nhân'. T38 không công khai dữ liệu cá nhân (ảnh, embedding, điểm so khớp) trên kênh công cộng. Chỉ chuyển giao mã yêu cầu/điểm/gợi ý (không ảnh/embedding) cho 2 cửa hàng là chuyển giao nội bộ theo hợp đồng; không phải công khai công cộng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện quy định 'ký kết hợp đồng liên quan tới xử lý dữ liệu cá nhân với tổ chức cung cấp dịch vụ điện toán đám mây'. Bối cảnh xác nhận: T38 sử dụng máy chủ vật lý tại Hà Nội, không thuê cloud, không chuyển dữ liệu ra nước ngoài. Không ký hợp đồng với nhà cung cấp dịch vụ điện toán đám mây; quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "T38 là chủ quản hệ thống thông tin (máy chủ tại Hà Nội). Bối cảnh xác nhận các biện pháp: log chống sửa tập trung có cảnh báo đọc hàng loạt/sai quyền/đăng nhập sai, quét mã độc upload & khóa phiên bản, kiểm SHA-256 weights trước nạp. Các biện pháp này đáp ứng yêu cầu phát hiện, ngăn chặn xâm nhập bất hợp pháp và mã độc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "T38 là chủ quản hệ thống thông tin. Bối cảnh xác nhận: quét mã độc upload, kiểm SHA-256 weights trước nạp, feature flag dừng AI & rollback 3 phiên bản. Các biện pháp này đáp ứng yêu cầu phát hiện, loại bỏ mã độc, kiểm tra lỗ hổng bảo mật và khắc phục.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện quy định 'ký hợp đồng liên quan đến xử lý dữ liệu cá nhân với tổ chức cung cấp dịch vụ điện toán đám mây'. T38 không sử dụng dịch vụ điện toán đám mây; sử dụng cơ sở hạ tầng tại chỗ (on-premises). Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "T38 xử lý dữ liệu sinh trắc học (ảnh, embedding) dựa trên sự đồng ý của thành viên. Bối cảnh xác nhận: 'Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho đối chiếu ảnh và chuyển giao cho đúng cửa hàng; sổ lưu lịch sử xuất JSON (giữ chứng cứ 180 ngày)'. Hệ thống lưu bản ghi sự đồng ý và cho phép xác minh được; đáp ứng yêu cầu về rõ ràng, cụ thể và kiểm chứng được.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "T38 xử lý dữ liệu cá nhân tự động bằng thuật toán AI (Facenet512 verify 1:1). Bối cảnh xác nhận: 'Đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho đối chiếu ảnh'. Giao diện rõ ràng ghi 'Kết quả gợi ý từ AI', giải thích hoạt động; thành viên có lựa chọn từ chối/rút lại sự đồng ý. Đáp ứng yêu cầu thông báo, giải thích, và cung cấp lựa chọn từ chối.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "T38 thu thập và xử lý dữ liệu sinh trắc học (ảnh, embedding Facenet512). Bối cảnh xác nhận: tài khoản nhân viên riêng, MFA, phân quyền ca, rate limit, mã hóa lưu trữ & TLS. Dữ liệu sinh trắc học được hạn chế quyền truy cập thông qua phân quyền ca, kiểm soát tài khoản và mã hóa. Đáp ứng yêu cầu hạn chế truy cập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "T38 thu thập và xử lý dữ liệu sinh trắc học. Bối cảnh xác nhận: log chống sửa tập trung có cảnh báo đọc hàng loạt/sai quyền/đăng nhập sai; hệ thống theo dõi phát hiện xâm phạm. Có kênh yêu cầu quyền (2/10/15/20/30 ngày, giải trình AI) cho phép chủ thể dữ liệu giám sát. Sự kiện thực tế 01/12/2026-04/12 xác nhận quy trình xác nhận xóa dữ liệu. Đáp ứng yêu cầu theo dõi, phát hiện hành vi xâm phạm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "T38 là hệ thống AI xử lý dữ liệu cá nhân sinh trắc học. Bối cảnh xác nhận các biện pháp hiện có: mã hóa lưu trữ & TLS, log chống sửa, quét mã độc, kiểm SHA-256 weights, feature flag rollback. Tuy nhiên, bối cảnh cũng công bố thiếu hạn: (1) chưa làm kiểm thử FAR/FRR, thiên lệch theo nhóm, chống giả mạo (anti-spoofing tắt) và chưa có manifest thống nhất nối bản phát hành với dữ liệu/kết quả kiểm thử; (2) chưa lập xong danh mục giấy phép/attribution cho thư viện, detector và weights. Các thiếu hạn này vi phạm tiêu chuẩn an ninh mạng toàn diện và bảo vệ dữ liệu cho hệ thống AI.",
+      "escalateToOpus": true,
+      "missingFactTopic": "AI-security-standards-and-testing-completion"
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín vận hành hệ thống thông tin xử lý dữ liệu sinh trắc nhạy cảm. Đã triển khai sao lưu mã hóa tại Đà Nẵng (khác địa điểm với máy chủ chính tại Hà Nội), hết hạn 7 ngày, và diễn tập khôi phục áp tombstone vào 04/12/2026. Biện pháp lưu trữ, sao lưu bảo vệ an ninh hệ thống thông tin được áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín là chủ quản hệ thống thông tin. Đã triển khai biện pháp kỹ thuật: (1) quản lý: tài khoản nhân viên riêng, MFA, phân quyền ca, rate limit; (2) phòng ngừa: xác thực email/SĐT, chặn egress trừ 2 API trong nước, kiểm SHA-256 weights; (3) phát hiện, ngăn chặn: log chống sửa tập trung với cảnh báo đọc hàng loạt/sai quyền/đăng nhập sai. Biện pháp phòng ngừa gián điệu mạng và xâm phạm bí mật kinh doanh được áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "An Tín chia sẻ dữ liệu cá nhân (mã yêu cầu, điểm so khớp, gợi ý) giữa 2 bộ phận (An Tín + 2 cửa hàng) để xử lý phù hợp mục đích verify 1:1. Tuy đã triển khai kiểm soát (transfer_id riêng mỗi lần chuyển, hợp đồng tháng, xác nhận riêng), nhưng thiếu biện pháp phòng chống cụ thể cho nhân sự nội bộ An Tín chia sẻ trái phép dữ liệu cho bên thứ ba (không có cơ chế audit sâu, hạn chế quyền truy cập theo kiểu 'least privilege', hoặc cảnh báo chia sẻ bất thường). Log chung không phân biệt rõ hành động chia sẻ bất thường của từng nhân viên.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Luật cấm chiếm đoạt, cố ý làm lộ, làm mất dữ liệu cá nhân. An Tín không có bằng chứng hoặc thừa nhận có hành vi này. Hệ thống có: (1) mã hóa lưu trữ & TLS; (2) log chống sửa tập trung với cảnh báo; (3) xóa vật lý ảnh, embedding, cache, tombstone khi kết thúc ca hoặc 7 ngày; (4) chặn egress trừ 2 API trong nước. Biện pháp phòng chống lộ, mất dữ liệu được áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín vận hành hệ thống AI 1:1 verify (Facenet512, cosine 0.30) thuộc phạm vi Luật AI. Không có bằng chứng vô hiệu hóa, cản trở giám sát: (1) giao diện ghi rõ 'Kết quả gợi ý từ AI', không giả danh người thật; (2) human approval bắt buộc, AI không tự quyết ghi hồ sơ, khóa tài khoản hay từ chối dịch vụ; (3) feature flag dừng AI & rollback 3 phiên bản để can thiệp. Cơ chế giám sát, can thiệp của con người được bảo vệ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI tạo ra dữ liệu suy luận (embedding, điểm so khớp) có thể xác định con người cụ thể. An Tín áp dụng bảo vệ dữ liệu cá nhân: (1) xóa vật lý embedding, kết quả khi kết thúc ca hoặc 7 ngày; (2) backup mã hóa khác địa điểm; (3) mã hóa lưu trữ & TLS; (4) log chống sửa; (5) sổ lưu lịch sử xuất JSON (giữ 180 ngày chứng cứ). Dữ liệu suy luận được bảo vệ như dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín có kênh yêu cầu quyền (2/10/15/20/30 ngày, giải trình AI cùng kênh) để rút đồng ý, hạn chế xử lý. Yêu cầu được tiếp nhận bằng văn bản điện tử (kênh yêu cầu quyền) định dạng kiểm chứng được. Sự kiện 01/12/2026 cho thấy xem/sửa xong 03/12, rút xong 02/12, xóa vật lý DB 04/12. Yêu cầu rút đồng ý được thực hiện theo hạn định và thỏa thuận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín xử lý dữ liệu cá nhân trên cơ sở sự đồng ý của chủ thể dữ liệu (thành viên cửa hàng). Quy trình: đồng ý riêng, mặc định bỏ chọn, có từ chối/rút rõ cho đối chiếu ảnh và chuyển giao cho đúng cửa hàng. 'Mặc định bỏ chọn' không phải 'mặc định đồng ý'; chủ thể phải tích cực chọn để đồng ý, không lựa chọn = không đồng ý. Hướng dẫn rõ ràng, không gây hiểu lầm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín có thiết lập mặc định sẵn có liên quan đến xử lý dữ liệu cá nhân (ảnh, embedding, điểm). Mặc định bỏ chọn cho đối chiếu ảnh và chuyển giao cho cửa hàng bảo đảm nguyên tắc bảo vệ dữ liệu cá nhân (xử lý tối thiểu, có sự đồng ý rõ ràng). Chủ thể có quyền từ chối, rút lại bất kỳ lúc nào. Thiết lập bảo vệ dữ liệu cá nhân và tôn trọng quyền chủ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Tín vận hành hệ thống AI thuộc phạm vi Luật AI. Phải phát hiện sự cố có khả năng gây tổn hại. An Tín có: (1) log chống sửa tập trung với cảnh báo đọc hàng loạt/sai quyền/đăng nhập sai; (2) quét mã độc upload; (3) kiểm SHA-256 weights trước nạp; (4) feature flag dừng AI & rollback. Tuy nhiên, không có bằng chứng về quy trình xác định, phân loại sự cố cụ thể (tỷ lệ FAR/FRR bất thường, thiên lệch nhóm, anti-spoofing fail), hoặc ngưỡng cảnh báo. Cần làm rõ cơ chế phát hiện sự cố AI cụ thể.",
+      "escalateToOpus": true,
+      "missingFactTopic": "incident_detection_procedure_and_thresholds"
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "An Tín phải tiếp nhận, thực hiện yêu cầu rút đồng ý, hạn chế xử lý trong thời gian theo pháp luật Việt Nam. Luật yêu cầu hoàn thành trong 30 ngày tính từ ngày tiếp nhận (hoặc 10 ngày nếu không phức tạp). Sự kiện 01/12/2026 cho thấy: tiếp nhận 01/12 → xem/sửa 03/12 → rút 02/12 → xóa 04/12 (3 ngày xử lý). Tuy vận hành nhanh, nhưng quy trình lưu hồ sơ người dùng sau đóng & nhật ký hệ thống chỉ 180 ngày (< 730 ngày tối thiểu tại Việt Nam theo Luật Lao động). Không rõ An Tín có theo dõi và báo cáo tuân thủ hạn 30 ngày cho từng yêu cầu hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "legal_deadline_compliance_tracking"
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín xử lý dữ liệu cá nhân dựa trên sự đồng ý của chủ thể (thành viên cửa hàng). Sự đồng ý duy trì hiệu lực cho đến khi chủ thể rút lại hoặc theo quy định pháp luật. An Tín cho phép rút lại sự đồng ý rõ ràng thông qua kênh yêu cầu quyền (2/10/15/20/30 ngày). Sự kiện 02/12/2026 rút xong, 04/12 xóa vật lý DB. Hiệu lực sự đồng ý được duy trì cho đến khi chủ thể thay đổi, không bị hủy tùy tiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Tín là bên kiểm soát và xử lý dữ liệu cá nhân (ảnh, embedding, điểm so khớp). Hệ thống có kênh yêu cầu quyền rõ ràng với thời hạn phản hồi và thực hiện. Sự kiện thực tế 01/12/2026: yêu cầu xóa nhận 01/12, phản hồi/thông báo 02/12 (1 ngày làm việc, tuân thủ 02 ngày), xóa xong 04/12 (3 ngày làm việc, trong 20 ngày), ảnh/embedding/cache/tombstone xóa vật lý DB kho hình, xác nhận cửa hàng hoàn tất. Quy trình đáp ứng tất cả điều kiện: phản hồi 02 ngày, thực hiện 20 ngày, xóa vật lý, xác nhận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Dự án kinh doanh dịch vụ quảng cáo có sử dụng dữ liệu cá nhân'. An Tín Hỗ trợ là công cụ xác minh 1:1 cho cửa hàng trực tuyến (member verification), không phải dịch vụ quảng cáo. Chuyển giao dữ liệu (mã yêu cầu/điểm/gợi ý, không ảnh/embedding) cho cửa hàng là xử lý theo đơn hàng, không phải mục đích quảng cáo. Ngoài phạm vi: quảng cáo hành vi. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ giá trị gia tăng'. An Tín Hỗ trợ là công cụ xác minh 1:1 nội bộ cho thành viên cửa hàng trực tuyến, không phải nền tảng công cộng, mạng xã hội, hoặc dịch vụ giá trị gia tăng công khai. Thêm vào đó, hệ thống rõ ràng loại trừ trẻ em ('Chỉ người thành niên'). Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện: nhà cung cấp áp dụng dấu hiệu nhận biết ở định dạng máy đọc cho nội dung đầu ra AI. An Tín Hỗ trợ đầu ra là điểm so khớp từ Facenet512 (không phải ảnh/embedding công khai). Giao diện ghi rõ 'Kết quả gợi ý từ AI' (marker văn bản), không giả danh người thật. Dấu hiệu nhận biết đã có ở mức độ áp dụng được (ghi chú rõ 'AI'), không cần dấu hiệu máy đọc bổ sung vì đầu ra là số điểm, không phải nội dung đa phương tiện hay synthesis. Tuân thủ tinh thần quy tắc (công bố nguồn AI).",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Dự án xử lý dữ liệu trẻ em từ đủ 07 tuổi để công bố, tiết lộ thông tin đời sống riêng tư'. Hệ thống rõ ràng loại trừ trẻ em ('Chỉ người thành niên có năng lực tự quyết'). Không có công bố/tiết lộ thông tin riêng tư của trẻ em. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Dự án xử lý dữ liệu cá nhân của trẻ em'. Hệ thống rõ ràng giới hạn ở người thành niên có năng lực tự quyết, loại trừ trẻ em. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Âm thanh, hình ảnh hoặc video được tạo ra hoặc chỉnh sửa bằng hệ thống AI nhằm tái hiện sự kiện thực tế'. An Tín Hỗ trợ chỉ thực hiện verify 1:1 (so khớp ảnh với embedding), không tạo/chỉnh sửa âm thanh/hình ảnh/video để tái hiện sự kiện. Ngoài phạm vi: 'KHÔNG tạo ảnh/video/âm thanh'. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Xử lý dữ liệu lớn (big data) có chứa dữ liệu cá nhân'. An Tín Hỗ trợ là công cụ xác minh 1:1 với ~15–25 yêu cầu/ngày, không phải hệ thống dữ liệu lớn (big data). Ngoài phạm vi: 'big data'. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Hệ thống AI được ứng dụng trong lĩnh vực y tế'. An Tín Hỗ trợ là công cụ xác minh thành viên cho cửa hàng trực tuyến, không phải ứng dụng y tế. Ngoài phạm vi: 'y tế'. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Hệ thống AI được ứng dụng trong lĩnh vực y tế'. An Tín Hỗ trợ không phải ứng dụng y tế. Ngoài phạm vi: 'y tế'. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Âm thanh, hình ảnh, video do AI tạo hoặc chỉnh sửa nhằm mô phỏng, giả lập ngoại hình, giọng nói người thật hoặc tái hiện sự kiện thực tế'. An Tín Hỗ trợ không tạo/chỉnh sửa nội dung đa phương tiện (ngoài phạm vi: 'KHÔNG tạo ảnh/video/âm thanh'). Chỉ thực hiện so khớp ảnh, không synthesis. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Dự án công khai dữ liệu cá nhân'. An Tín Hỗ trợ không công khai dữ liệu cá nhân (ảnh, embedding, điểm so khớp). Hệ thống lưu dữ liệu tại máy chủ riêng tại Hà Nội, backup tại Đà Nẵng, chặn egress ngoài 2 API cửa hàng trong nước. Dữ liệu không được công bố công khai. Quy tắc này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống là wrapper hỗ trợ xác minh khuôn mặt 1:1 cho cửa hàng, không phải cơ sở dữ liệu phục vụ phát triển AI và không cung cấp dữ liệu cho mục đích đó.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không phải nền tảng AI hoặc vũ trụ ảo lập hồ sơ nhận dạng; chỉ thực hiện xác minh sinh trắc 1:1 trong wrapper hỗ trợ khách hàng và không thuộc nền tảng/CSDL phát triển AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống đã được xác nhận là không thuộc nhóm rủi ro cao; do đó điều kiện áp dụng đối với bên triển khai hệ thống AI rủi ro cao không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không phục vụ quản lý, sử dụng người lao động; nhân viên chỉ vận hành và phê duyệt hỗ trợ, không phải đối tượng dữ liệu lao động được hệ thống quản lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI do tổ chức quản lý, vận hành; đây là công cụ tích hợp xác minh 1:1 cho hoạt động hỗ trợ thương mại.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công; công ty tư nhân sử dụng hệ thống cho hai cửa hàng trực tuyến.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không xử lý thông tin sức khỏe và không phục vụ kinh doanh bảo hiểm; dữ liệu được xử lý là dữ liệu sinh trắc cho xác minh thành viên.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ thực hiện xác minh khuôn mặt 1:1 và không tạo, chỉnh sửa hoặc cung cấp ảnh, video hay âm thanh thuộc diện nội dung phải đánh dấu kỹ thuật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không phục vụ tuyển dụng lao động và không xử lý dữ liệu người dự tuyển.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không tạo hoặc chỉnh sửa nội dung có khả năng gây nhầm lẫn và không cung cấp nội dung AI ra công cộng; giao diện chỉ hiển thị kết quả gợi ý xác minh trong hỗ trợ nội bộ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không kinh doanh dịch vụ quảng cáo và không sử dụng dữ liệu cá nhân để quảng cáo.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không sử dụng dữ liệu cá nhân cho quảng cáo theo hành vi, quảng cáo có mục tiêu hoặc quảng cáo cá nhân hóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không sử dụng dữ liệu cá nhân cho quảng cáo theo hành vi, quảng cáo có mục tiêu hoặc cá nhân hóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận quảng cáo hành vi và hoạt động theo dõi phục vụ quảng cáo nằm ngoài phạm vi hệ thống.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống do công ty tư nhân vận hành cho hỗ trợ thành viên cửa hàng trực tuyến, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ đối chiếu khuôn mặt 1:1 và không tạo hoặc phổ biến nội dung giả mạo; bối cảnh cũng xác nhận không có chức năng tạo ảnh, video hoặc âm thanh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không có chức năng tạo hoặc biến đổi video, hình ảnh hay giọng nói để giả mạo; ảnh chỉ được dùng làm đầu vào cho xác minh 1:1.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không có ghi âm, nghe lén hoặc ghi hình liên tục; hệ thống chỉ xử lý ảnh phục vụ xác minh 1:1 và không xử lý cuộc đàm thoại trên không gian mạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không cung cấp dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến; đây là công cụ hỗ trợ thành viên nội bộ cho hai cửa hàng trực tuyến.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không phải là dịch vụ mạng xã hội hoặc truyền thông trực tuyến theo bối cảnh được cung cấp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận định vị và theo dõi vị trí nằm ngoài phạm vi hệ thống; hệ thống chỉ thực hiện xác minh khuôn mặt 1:1.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Mặc dù công ty vận hành hệ thống dưới tên mình, bối cảnh đã chốt hệ thống thuộc nhóm không rủi ro cao; điều kiện về hệ thống AI rủi ro cao không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án là wrapper hỗ trợ xác minh khuôn mặt, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; các hạng mục hạ tầng/CSDL phát triển AI nằm ngoài phạm vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dự án không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến và không thực hiện theo dõi hoạt động sử dụng cho các dịch vụ đó.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Doanh nghiệp hoạt động trong lĩnh vực hỗ trợ thành viên của cửa hàng trực tuyến, không thuộc tài chính, ngân hàng hoặc thông tin tín dụng như điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ hỗ trợ xác minh thành viên cửa hàng trực tuyến; bối cảnh xác nhận không hoạt động trong lĩnh vực giáo dục.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không được ứng dụng trong lĩnh vực giáo dục và không xử lý dữ liệu người học theo bối cảnh đã cung cấp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ phục vụ thành viên trưởng thành của cửa hàng trực tuyến, không phải ứng dụng AI trong lĩnh vực giáo dục hoặc dành cho người học.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu hệ thống AI rủi ro cao; bối cảnh xác nhận hệ thống xác minh 1:1 tự nguyện đã được phân loại không thuộc nhóm rủi ro cao. Vai trò nhà cung cấp không làm thay đổi việc thiếu điều kiện này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ hỗ trợ thành viên qua mạng cho các cửa hàng trực tuyến, phù hợp điều kiện về dịch vụ trên Internet. Việc chỉ phục vụ người trưởng thành và loại trừ trẻ em không tự nó chứng minh đã có cơ chế kiểm soát nội dung nhằm bảo vệ trẻ em; bối cảnh không nêu đủ thông tin về các biện pháp kiểm soát nội dung liên quan.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cơ chế kiểm soát nội dung bảo vệ trẻ em"
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không cho thấy dự án công khai dữ liệu cá nhân; việc chuyển mã yêu cầu, điểm và gợi ý cho cửa hàng theo hợp đồng, có xác nhận riêng, không được mô tả là công khai dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+    "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+    "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+    "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control"
+  ],
+  "failedShards": []
+}

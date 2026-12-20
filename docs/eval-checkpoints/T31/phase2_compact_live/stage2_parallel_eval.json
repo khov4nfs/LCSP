@@ -1,0 +1,1544 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 321.8,
+    "gateDurationSec": 203.3
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 61,
+    "escalatedFromExcludeCount": 11,
+    "evaluatedItemCount": 133,
+    "escalatedToOpusCount": 19,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận dữ liệu hội thoại được chuyển cho API LLM nước ngoài, nhưng loại trừ rõ ràng phạm vi xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là chatbot thương mại điện tử tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ hỗ trợ khách hàng thương mại điện tử tư nhân, không thuộc phạm vi quản lý nhà nước hoặc dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh loại trừ rõ ràng blockchain; inventory không cho thấy thành phần xử lý dữ liệu cá nhân trên chuỗi khối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là chatbot hỗ trợ khách hàng, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành chatbot không được xác định là đơn vị quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống hỗ trợ khách hàng, không phục vụ quản lý hoặc sử dụng người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chưa có yêu cầu xóa nào được nêu; điều kiện thông báo chỉ phát sinh sau yêu cầu xóa mà bên kiểm soát không thể thực hiện vì lý do chính đáng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chatbot không được mô tả là nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có căn cứ cho thấy hệ thống là nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có căn cứ cho thấy chatbot dùng dữ liệu vị trí cá nhân trên nền tảng ứng dụng di động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định đây là chatbot hỗ trợ khách hàng, không phải dự án kinh doanh dịch vụ quảng cáo sử dụng dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận chatbot hướng tới khách hàng trưởng thành, không hướng trẻ em; không có căn cứ hệ thống xử lý dữ liệu trẻ em từ đủ 07 tuổi để công bố thông tin riêng tư.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận dự án ngoài phạm vi big data; đây là chatbot hỗ trợ khách hàng, không phải hệ thống xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận chatbot không thuộc lĩnh vực y tế và không xử lý dữ liệu y tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống là chatbot FAQ/chăm sóc khách hàng thông thường, không ứng dụng trong lĩnh vực y tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án gọi API LLM và xử lý hội thoại, không quản lý hoặc vận hành cơ sở dữ liệu phục vụ phát triển AI để cung cấp dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chatbot được xác nhận không thuộc nhóm AI rủi ro cao, nên điều kiện áp dụng nghĩa vụ cho bên triển khai hệ thống AI rủi ro cao không thỏa mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không phục vụ quản lý hoặc sử dụng người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án là chatbot thương mại dùng API LLM, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI do đơn vị quản lý, vận hành.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Doanh nghiệp là đơn vị thương mại tư nhân; chatbot không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận dự án ngoài phạm vi quảng cáo theo hành vi, quảng cáo có mục tiêu hoặc cá nhân hóa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận dự án ngoài phạm vi quảng cáo theo hành vi, quảng cáo có mục tiêu hoặc cá nhân hóa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh chỉ xác nhận chatbot chăm sóc khách hàng của doanh nghiệp thương mại điện tử, không xác nhận doanh nghiệp cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin như một dịch vụ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là chatbot của doanh nghiệp thương mại điện tử tư nhân, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận chatbot hỗ trợ khách hàng và nêu rõ dự án ngoài phạm vi quảng cáo theo hành vi; không có thông tin đây là dự án kinh doanh dịch vụ quảng cáo sử dụng dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không hoạt động trong lĩnh vực y tế/sức khỏe và không xử lý dữ liệu y tế.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được xác nhận là chatbot FAQ/chăm sóc khách hàng thông thường và không thuộc nhóm AI rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được xác nhận không thuộc loại AI rủi ro cao, nên điều kiện về đánh giá sự phù hợp trước khi đưa AI rủi ro cao vào sử dụng không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện về quản trị chất lượng dữ liệu trong guidance gắn với hệ thống AI rủi ro cao; hệ thống này được xác nhận là chatbot chăm sóc khách hàng không rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận dự án ngoài phạm vi blockchain và không có thông tin xử lý dữ liệu cá nhân trong công nghệ chuỗi khối.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống của doanh nghiệp tư nhân phục vụ chăm sóc khách hàng, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được xác nhận không phải hệ thống AI rủi ro cao; điều kiện về nhật ký hoạt động của nhà cung cấp AI rủi ro cao không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận đây là doanh nghiệp thương mại điện tử tư nhân sử dụng API LLM, không phải giao dịch dữ liệu cá nhân trên sàn dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được xác nhận là chatbot FAQ/chăm sóc khách hàng thông thường, không thuộc nhóm AI rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được xác nhận không thuộc nhóm AI rủi ro cao, nên điều kiện về giám sát và can thiệp của con người đối với AI rủi ro cao không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận dự án ngoài phạm vi xử lý dữ liệu lớn; chỉ lưu lịch sử hội thoại tạm thời trong st.session_state.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phục vụ tuyển dụng lao động; bối cảnh xác nhận không có nghiệp vụ tuyển dụng hoặc chấm công lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị triển khai là doanh nghiệp thương mại điện tử tư nhân và hệ thống không cung cấp dịch vụ công hoặc phục vụ quản lý nhà nước.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chatbot hỗ trợ khách hàng công khai không được xác định là dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến theo điều kiện của quy tắc.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận doanh nghiệp không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phục vụ tuyển dụng lao động; bối cảnh xác nhận không có nghiệp vụ tuyển dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống do doanh nghiệp thương mại điện tử tư nhân vận hành, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đã xác nhận dự án ngoài phạm vi xử lý dữ liệu lớn; hệ thống chỉ lưu tạm lịch sử hội thoại trong st.session_state.messages.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Doanh nghiệp và hệ thống không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng; không có chấm điểm tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là chatbot chăm sóc khách hàng, không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến theo phạm vi đã xác định.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là chatbot chăm sóc khách hàng, không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến theo phạm vi đã xác định.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công mà phục vụ chăm sóc khách hàng cho doanh nghiệp tư nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là chatbot hỗ trợ khách hàng, không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến và không có chức năng nghe lén, ghi âm cuộc gọi hoặc đọc tin nhắn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không thực hiện hoạt động thông tin tín dụng và không xử lý dữ liệu tín dụng để đánh giá thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không thực hiện hoạt động thông tin tín dụng nên điều kiện về khôi phục dữ liệu tín dụng không phát sinh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không thực hiện hoạt động thông tin tín dụng và không xử lý dữ liệu cá nhân phục vụ hoạt động tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không dùng định vị GPS hay công nghệ theo dõi vị trí cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chatbot FAQ/chăm sóc khách hàng được xác nhận không thuộc nhóm AI rủi ro cao, nên điều kiện về hệ thống rủi ro cao không thỏa mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là chatbot thương mại tư nhân, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI do tổ chức quản lý, vận hành.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không thu thập hoặc xử lý dữ liệu sinh trắc học.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không thu thập hoặc xử lý dữ liệu sinh trắc học.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chatbot hỗ trợ khách hàng không được ứng dụng trong lĩnh vực giáo dục.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chatbot hỗ trợ khách hàng không được ứng dụng trong lĩnh vực giáo dục và không xử lý dữ liệu người học.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chatbot hỗ trợ khách hàng không được ứng dụng trong lĩnh vực giáo dục hoặc phục vụ người học.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chatbot FAQ/chăm sóc khách hàng được xác nhận không thuộc nhóm AI rủi ro cao, nên điều kiện rủi ro cao không thỏa mãn.",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+    "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+    "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+    "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+    "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+    "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+    "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+    "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+    "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+    "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ chatbot công nghệ số cho khách hàng. Dữ liệu hội thoại cá nhân được tạo ra khi khách hàng sử dụng sản phẩm. Hiện tại chưa có cơ chế cho phép khách hàng lấy ra, xuất hoặc chuyển dữ liệu số của họ khỏi sản phẩm (không có export/download API, không có data portability UI). Điều này vi phạm quyền khả năng di động dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'xảy ra sự cố nghiêm trọng của hệ thống AI'. Bối cảnh kinh doanh không ghi nhận bất kỳ sự cố nghiêm trọng nào xảy ra trong kỳ kiểm toán. Quy tắc này là yêu cầu sự kiện (event-occurrence), không phải khả năng sẵn sàng (standing readiness). Do không có sự cố xảy ra, quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân (hội thoại, metadata khách hàng). Tuy nhiên, bối cảnh không rõ liệu có các cơ chế kiểm soát, giám sát, logging để ngăn chặn lạm dụng (ví dụ: lạm dụng để xâm phạm an ninh, trật tự an toàn xã hội). Mã nguồn không hiển thị log audit, mechanism phát hiện anomaly, hoặc access control chặt. Cần xác nhận tổ chức có các biện pháp offine/organizational để kiểm soát lạm dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Organizational security & misuse-prevention controls"
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'dự án xử lý dữ liệu cá nhân nhạy cảm'. Bối cảnh được cung cấp không ghi nhận xử lý dữ liệu sinh trắc học, y tế, giáo dục, tín dụng/tài chính, tuyển dụng/chấm công. Dữ liệu hội thoại khách hàng không được phân loại là nhạy cảm theo Luật BĐCN Việt Nam. Do không xử lý dữ liệu nhạy cảm, quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu doanh nghiệp là 'nhà cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng' và chịu yêu cầu từ 'lực lượng chuyên trách' gắn với các nội dung vi phạm Điều 13-14 Luật. Bối cảnh cho thấy T31 là chatbot hỗ trợ khách hàng công khai (customer support), không phải doanh nghiệp ISP, telco hoặc cung cấp dịch vụ gia tăng quy mô lớn. Quy tắc này không áp dụng cho ứng dụng SaaS customer-support thông thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'ghi âm, ghi hình tại nơi công cộng, hoạt động công cộng'. Chatbot là ứng dụng phần mềm (Streamlit web app), không phải hoạt động ghi âm/ghi hình tại nơi công cộng vật lý. Điều khoản này không áp dụng cho ghi lại dữ liệu hội thoại văn bản số hoặc logs. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ xử lý dữ liệu cá nhân (chatbot xử lý hội thoại khách hàng). Bối cảnh xác nhận THIẾU NGHIÊM TRỌNG: (1) chưa có phân quyền giới hạn truy cập rõ ràng trong mã (st.session_state chứa messages không có kiểm soát ACL); (2) chưa mã hóa lưu trữ; (3) chưa ghi log audit; (4) chưa có giám sát an ninh. Các biện pháp bảo mật để ngăn chặn truy cập, sử dụng, tiết lộ trái phép không được triển khai trong code hoặc xác nhận offine.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'xảy ra sự cố nghiêm trọng của hệ thống AI'. Bối cảnh kinh doanh không ghi nhận sự cố nghiêm trọng nào xảy ra. Quy tắc này là yêu cầu sự kiện (event-based), không phải khả năng sẵn sàng. Do không có sự cố xảy ra, quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ chatbot trên nền tảng web công khai. Bối cảnh cho biết 'khách hàng trưởng thành' nhưng chatbot mở công khai không có cổng kiểm tra độ tuổi chặt. Điều khoản yêu cầu ngăn chặn chia sẻ, xóa bỏ nội dung gây nguy hại cho trẻ em. Mã không hiển thị: (1) lọc nội dung input/output chống nội dung gây hại trẻ em; (2) cơ chế phát hiện/xóa nội dung vi phạm; (3) báo cáo xóa bỏ. Cần xác nhận tổ chức có policy, training, moderation controls để tuân thủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Content moderation & child-safety controls"
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Tổ chức triển khai hệ thống AI (chatbot) xử lý dữ liệu cá nhân (hội thoại khách hàng) tại Việt Nam. Quy tắc yêu cầu không được thu thập, xử lý dữ liệu trái với pháp luật về bảo vệ dữ liệu cá nhân. Bối cảnh xác nhận THIẾU NGHIÊM TRỌNG: (1) chưa có màn hình thông báo & đồng ý riêng trước khi chat (không có lawful basis/legal ground rõ ràng); (2) chuyển dữ liệu xuyên biên giới sang API LLM Mỹ mà không thông báo, đồng ý hay quy định pháp lý rõ ràng. Việc xử lý dữ liệu này vi phạm nguyên tắc hợp pháp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ chatbot trên web (nền tảng điện tử) và cần xin đồng ý chủ thể dữ liệu (khách hàng) để xử lý dữ liệu hội thoại. Bối cảnh xác nhận THIẾU NGHIÊM TRỌNG: (1) chưa có màn hình thông báo & đồng ý; (2) chưa có sổ lưu bằng chứng đồng ý, không thể kiểm chứng thời điểm, nội dung đồng ý. Mã không có UI form consent, không lưu timestamp, không lưu consent audit trail. Do vậy, không bảo đảm kiểm chứng được sự đồng ý theo yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu 'nhà cung cấp áp dụng dấu hiệu nhận biết ở định dạng máy đọc cho nội dung đầu ra của hệ thống AI'. Bối cảnh không ghi nhận T31 đưa ra nội dung hình ảnh, video, hay bất kỳ định dạng đầu ra công khai (không phải synthetic media), cũng không có phát hành nội dung đầu ra trên kênh công khai cần label. Nội dung do LLM tạo ra là văn bản trả lời trong chatbot (không phải media công khai), và không thuộc phạm vi 'dấu hiệu nhận biết máy đọc'. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Có chuyển dữ liệu hội thoại cá nhân xuyên biên giới, nhưng bối cảnh không xác nhận việc chuyển giao có thu phí để cung cấp dịch vụ hoặc phục vụ lợi ích hợp pháp theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân của khách hàng nhưng chưa có màn hình thông báo và cơ chế đồng ý riêng trước khi chat; do đó không bảo đảm sự đồng ý không bị gắn với các mục đích khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh chỉ nêu có thành phần ScriptToImages, không xác nhận âm thanh, hình ảnh hoặc video được tạo hay chỉnh sửa nhằm tái hiện một sự kiện thực tế.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đây là hệ thống AI xử lý dữ liệu cá nhân. Ứng dụng công khai không có xác thực tài khoản chặt và không thể hiện cơ chế định danh, phân quyền truy cập phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân nhưng bối cảnh xác nhận thiếu mã hóa lưu trữ, ghi log audit, giám sát an ninh và quét lỗ hổng; đây là các thiếu sót bảo mật được xác nhận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có thông tin xác nhận hệ thống tạo hoặc chỉnh sửa nội dung nhằm mô phỏng ngoại hình, giọng nói của người thật hoặc tái hiện sự kiện thực tế.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng yêu cầu 'dự án xử lý dữ liệu lớn (big data)'. Bối cảnh kinh doanh xác nhận rõ ràng: 'Ngoài phạm vi: ... big data ...'. Hệ thống T31 là chatbot hỗ trợ khách hàng công khai xử lý hội thoại cá nhân từng người dùng và chuyển sang API LLM nước ngoài — đây là xử lý dữ liệu cá nhân thông thường, KHÔNG phải xử lý big data. Luật định nghĩa big data theo quy mô, cấu trúc, tính chất dữ liệu lớn được xử lý hàng loạt; chatbot Streamlit này không đạt ngưỡng hoặc đặc tính đó.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Ứng dụng công khai trên Internet nhưng bối cảnh không xác nhận doanh nghiệp công khai dữ liệu cá nhân; việc xử lý và chuyển hội thoại đến nhà cung cấp LLM không đồng nghĩa với dự án công khai dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh chỉ xác nhận lưu tạm lịch sử hội thoại trong session state, không xác nhận nền tảng lập hồ sơ nhận dạng hoặc hồ sơ hành vi của chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án thuộc hoạt động công nghiệp công nghệ số và sử dụng nhiều thư viện, SDK, API và tài sản số. Không có bằng chứng đủ để xác định việc tuân thủ giấy phép hoặc quyền sở hữu trí tuệ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "kiểm kê giấy phép và quyền sử dụng mã nguồn, thư viện, tài sản số"
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Mặc dù chatbot là dịch vụ công khai trên Internet, bối cảnh không xác nhận có nội dung thông tin thuộc phạm vi các khoản 1, 2 hoặc 3 Điều 13 cần xử lý theo quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không xử lý dữ liệu y tế và không phục vụ hoạt động kinh doanh bảo hiểm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân (lịch sử hội thoại) của khách hàng và chuyển sang API LLM nước ngoài. Duty yêu cầu chủ thể dữ liệu có quyền rút lại đồng ý & hạn chế xử lý. Hiện tại: (1) không có giao diện cho phép người dùng rút đồng ý hoặc hạn chế xử lý; (2) không có cơ chế lưu trữ/xác minh đồng ý; (3) dữ liệu đã gửi sang LLM provider không thể kêu gọi rút lại từ bên thứ ba. Hệ thống thiếu hoàn toàn cơ sở pháp lý để tiếp tục xử lý sau khi người dùng yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều 17 Nghị định 142/2026/NĐ-CP quy định dấu kỹ thuật cho nội dung thuộc diện phải đánh dấu (ví dụ: synthetic media, deepfake). Chatbot T31 là hệ thống FAQ/hỗ trợ khách hàng công khai không tạo ra nội dung hình ảnh, video hoặc synthetic media cần đánh dấu. Lịch sử hội thoại văn bản giữa người dùng và LLM không thuộc phạm vi 'nội dung phải đánh dấu kỹ thuật' theo nghị định này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Duty yêu cầu bên kiểm soát dữ liệu (doanh nghiệp) phải xử lý kịp thời yêu cầu quyền của chủ thể dữ liệu (xem, sửa, xóa, rút đồng ý) trong thời hạn pháp luật quy định. Context không cung cấp thông tin về: (1) quy trình tiếp nhận yêu cầu từ người dùng; (2) SOP hoặc hạn thời xử lý nội bộ; (3) liệu doanh nghiệp có công khai cơ chế yêu cầu quyền hay không. Cần kiểm tra xem doanh nghiệp có quy trình & thời hạn pháp luật để xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Rights request handling SOP and timeline"
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Duty quy định: khi nhận yêu cầu rút đồng ý/hạn chế/phản đối xử lý, bên kiểm soát phải (1) phản hồi trong 02 ngày làm việc; (2) thực hiện trong 15 ngày (hoặc 20 ngày nếu cần yêu cầu bên xử lý/thứ ba); (3) có thể gia hạn tối đa 15 ngày với thông báo lý do. Hiện tại: chatbot không có giao diện/quy trình tiếp nhận yêu cầu từ người dùng, không có SOP xử lý, không có lộ trình thực hiện hay thông báo kết quả. Hệ thống cũng không thể gọi lại API LLM provider để xóa dữ liệu đã gửi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Duty yêu cầu bên triển khai phải kịp thời áp dụng biện pháp hạn chế rủi ro khi phát hiện nguy cơ gây thiệt hại nghiêm trọng (tính mạng, sức khỏe, quyền con người, an ninh mạng, v.v.). Chatbot là hệ thống FAQ thông thường không nhắm vào nhóm rủi ro cao; tuy nhiên context không xác định: (1) liệu doanh nghiệp có quy trình giám sát/phát hiện nguy cơ hay không; (2) biện pháp hạn chế rủi ro cụ thể nào đã được chuẩn bị (ví dụ: tắt chatbot, giới hạn prompt, lọc output). Cần HITL để xác nhận khả năng phát hiện & ứng phó rủi ro.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Risk monitoring and incident response capability"
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Duty yêu cầu bên kiểm soát phải ngăn chặn thu thập dữ liệu cá nhân trái phép từ hệ thống. Chatbot Streamlit mở công khai có thể bị: (1) web scraping trích xuất lịch sử hội thoại nếu không có kiểm soát truy cập; (2) injection prompt để buộc LLM tiết lộ dữ liệu khách hàng trước đó; (3) API key lộ trong UI hoặc logs. Context chưa xác định: (1) biện pháp bảo vệ endpoint (rate limiting, CAPTCHA, authentication); (2) xác thực khách hàng; (3) kiểm soát truy cập session; (4) ghi log audit các truy vấn trái phép. Cần kiểm tra controls kỹ thuật và tổ chức.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Unauthorized collection prevention mechanisms"
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc này áp dụng cho các dự án phục vụ tuyển dụng lao động (recruitment/HR systems). Hệ thống T31 là chatbot hỗ trợ khách hàng công khai (customer support), không liên quan đến tuyển dụng, không xử lý đơn ứng viên hay thông tin nhân viên. Điều kiện kích hoạt (Conditions: 'Dự án phục vụ tuyển dụng lao động') không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Duty yêu cầu chuyển giao dữ liệu cá nhân cho tổ chức/cá nhân khác phải có sự đồng ý của chủ thể dữ liệu. Chatbot chuyển giao dữ liệu hội thoại cá nhân (bao gồm thông tin liên hệ khách hàng nếu có, nội dung yêu cầu hỗ trợ) sang API LLM nước ngoài (OpenAI, Anthropic, Google, xAI, Ollama). Context xác nhận: (1) chưa có màn hình thông báo & đồng ý riêng trước khi chat; (2) không có cơ chế lưu trữ chứng minh đồng ý; (3) chuyển giao diễn ra ngầm không rõ ràng. Người dùng không có cơ hội từ chối rõ ràng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Duty yêu cầu chuyển giao dữ liệu cá nhân nhạy cảm phải có biện pháp mã hóa, ẩn danh & bảo mật khác. Dữ liệu hội thoại khách hàng có thể chứa: địa chỉ email, số điện thoại, tên riêng, chi tiết vấn đề cá nhân (cấp độ nhạy cảm tùy nội dung). Context xác nhận: (1) chưa mã hóa lưu trữ; (2) chưa xóa được dữ liệu từ LLM provider sau khi gửi; (3) không có biện pháp ẩn danh hoặc redaction; (4) truyền tải không được mô tả có TLS/mã hóa. Chuyển giao xuyên biên giới sang Mỹ mà không có biện pháp bảo mật kỹ thuật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: (1) bên triển khai cung cấp nội dung ra công cộng; (2) nội dung do AI tạo ra hoặc chỉnh sửa; (3) có khả năng gây nhầm lẫn về tính xác thực sự kiện/nhân vật/nguồn gốc. Chatbot T31 là ứng dụng riêng tư (private customer support), lịch sử hội thoại không được 'cung cấp ra công cộng'. Ngoài ra, chatbot chủ yếu phản hồi câu hỏi FAQ; không tạo nội dung hình ảnh, video, deepfake hay tài liệu tổng hợp nhằm công bố công cộng. Duty này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: khai thác/sử dụng dữ liệu phục vụ phát triển AI từ nguồn do tổ chức khác cung cấp. Chatbot T31 không được mô tả là dự án khai thác dữ liệu từ bên thứ ba để huấn luyện mô hình riêng. Hệ thống gọi trực tiếp API LLM nước ngoài (pre-trained models) thông qua LangChain; không khai thác/huấn luyện AI mới từ dữ liệu cung cấp bên ngoài. Duty này không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Duty yêu cầu khi xảy ra sự cố nghiêm trọng của AI, nhà cung cấp phải áp dụng biện pháp kỹ thuật ngăn chặn/hạn chế/khắc phục hậu quả. Điều kiện kích hoạt: sự cố thực tế phải xảy ra. Context không ghi nhận sự cố cụ thể nào (data breach, model failure, injection attack, v.v.) trong giai đoạn audit. Tuy nhiên, duty này cũng bao gồm khả năng sẵn sàng (incident response plan, containment controls). Context chưa xác định: (1) liệu doanh nghiệp có incident response SOP hay không; (2) các biện pháp kỹ thuật sẵn có (kill switch, rate limit, output filter, isolation). Cần HITL kiểm tra khả năng ứng phó sự cố.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Incident response and containment capability"
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp vận hành chatbot và có API key được nhập qua giao diện, nên có tài khoản hoặc thông tin truy cập cần bảo mật. Context không cho biết cách bảo vệ các thông tin này.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bảo mật thông tin tài khoản và API key"
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context xác nhận không có quảng cáo hành vi; chatbot hỗ trợ khách hàng không được mô tả là dịch vụ kinh doanh quảng cáo sử dụng dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý lịch sử hội thoại cá nhân và chuyển dữ liệu sang API LLM nước ngoài. Context xác nhận chưa có cơ chế cho khách hàng đồng ý, từ chối hoặc rút lại sự đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dịch vụ chatbot được cung cấp công khai tại Việt Nam, xử lý dữ liệu hội thoại do người dùng tạo và chuyển dữ liệu sang API LLM tại Mỹ. Context xác nhận chưa có chính sách lưu giữ/xóa; không có bằng chứng về lưu trữ đáp ứng yêu cầu tại Việt Nam.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot hỗ trợ khách hàng được mô tả là hệ thống hội thoại; context không xác nhận đầu ra âm thanh, hình ảnh hoặc video do hệ thống AI tạo ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp triển khai chatbot AI công khai tại Việt Nam. Context nói chưa có nhãn thông báo, nhưng không xác định đây là thông tin/nhãn bắt buộc theo phạm vi luật áp dụng; cũng không có bằng chứng về hành vi che giấu hoặc làm sai lệch thông tin bắt buộc.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Nhãn và thông tin AI bắt buộc áp dụng"
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp sử dụng chatbot AI trong hoạt động thương mại. Context xác nhận hệ thống không thuộc nhóm rủi ro cao nhưng không cung cấp thông tin về việc kế thừa phân loại của nhà cung cấp hoặc biện pháp bảo đảm an toàn, toàn vẹn hệ thống.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Phân loại và kiểm soát toàn vẹn hệ thống"
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân trong hội thoại, nhưng context xác nhận chưa có màn hình thông báo và xin đồng ý trước khi chat. Vì vậy người dùng chưa được cung cấp thông tin về bên kiểm soát trước khi đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân nhưng chưa có màn hình xin đồng ý. Do đó không có sự đồng ý riêng theo từng mục đích xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân; context xác nhận chưa có sổ lưu bằng chứng đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot công khai tương tác trực tiếp với khách hàng. Context xác nhận chưa có nhãn thông báo, nên chưa bảo đảm người dùng nhận biết họ đang tương tác với AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý và lưu tạm lịch sử hội thoại cá nhân. Context xác nhận chưa có kênh thực hiện yêu cầu xóa và không thể xóa bản sao phía nhà cung cấp LLM.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân nhưng chưa có kênh xóa và chưa xóa được bản sao phía nhà cung cấp LLM; chưa bảo đảm việc xóa an toàn, ngăn khôi phục trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân nhưng chưa có kênh để chủ thể yêu cầu xem, sửa hoặc cập nhật dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hội thoại được lưu tạm và chuyển tới nhà cung cấp LLM, nhưng chưa có chính sách lưu giữ hoặc xóa gắn với mục đích xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp xử lý dữ liệu cá nhân nhưng chưa có kênh thực hiện quyền sửa dữ liệu và chưa có cơ chế yêu cầu nhà cung cấp LLM sửa dữ liệu liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot xử lý hội thoại, không thu thập dữ liệu cá nhân bằng ghi âm hoặc ghi hình tại nơi công cộng hay hoạt động công cộng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot thu thập và chuyển dữ liệu hội thoại cá nhân cho nhà cung cấp LLM nước ngoài; thiếu thông báo và đồng ý là rủi ro đáng kể, nhưng dữ kiện chưa đủ để kết luận hành vi thu thập hoặc chuyển dữ liệu trái pháp luật theo điều kiện của quy tắc.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Căn cứ pháp lý xử lý và chuyển dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ chatbot trên Internet và xử lý dữ liệu cá nhân; bối cảnh xác nhận chưa có giám sát an ninh hoặc quét lỗ hổng và chưa mã hóa lưu trữ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot công khai tại Việt Nam thuộc phạm vi dịch vụ trên Internet; chưa có thông tin về khả năng chặn chia sẻ, xóa thông tin hoặc gỡ dịch vụ theo yêu cầu của cơ quan có thẩm quyền trong thời hạn quy định.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình đáp ứng yêu cầu chặn hoặc gỡ"
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dịch vụ chatbot hoạt động trên Internet nhưng bối cảnh xác nhận chưa ghi log audit; chưa đáp ứng yêu cầu lưu nhật ký hệ thống phục vụ xác minh, điều tra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot công khai tạo nội dung bằng AI cho người dùng tiếp cận; bối cảnh xác nhận chưa có nhãn thông báo, nên chưa thông báo hoặc gắn nhãn trước hoặc tại thời điểm tiếp cận.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dữ liệu hội thoại cá nhân được gửi tới API LLM nước ngoài, nhưng chưa đủ thông tin về biện pháp kỹ thuật và tổ chức ngăn truy cập trái phép tại các môi trường đám mây liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm soát truy cập dữ liệu trên đám mây"
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không xử lý dữ liệu cá nhân nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân trong hội thoại, nhưng chưa có kênh để chủ thể xem hoặc chỉnh sửa dữ liệu của mình.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống lưu lịch sử hội thoại có thể chứa dữ liệu cá nhân, nhưng chưa có chính sách lưu giữ/xóa hoặc cơ chế xóa khi hoàn thành mục đích xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống là bên xử lý dữ liệu cá nhân, nhưng chưa rõ trong kỳ đánh giá có nhận yêu cầu hợp lệ về xem, chỉnh sửa hoặc cung cấp dữ liệu hay chưa; đồng thời chưa có kênh thực hiện quyền.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Yêu cầu quyền truy cập hoặc chỉnh sửa đã nhận"
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân, nhưng chưa rõ có yêu cầu cung cấp dữ liệu từ chủ thể trong kỳ đánh giá hay chưa; hệ thống cũng chưa có kênh thực hiện quyền này.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Yêu cầu cung cấp dữ liệu đã nhận"
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không phải cơ sở dữ liệu cung cấp dữ liệu phục vụ phát triển AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đây là dịch vụ chatbot công khai trên Internet, thuộc phạm vi hệ thống cung cấp dịch vụ trên mạng; chưa có thông tin đủ để xác định cơ chế phát hiện, ngăn chặn và gỡ bỏ thông tin vi phạm.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cơ chế kiểm duyệt và xử lý nội dung vi phạm"
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận doanh nghiệp tư nhân và chatbot không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận dự án không phải cơ sở dữ liệu do tổ chức vận hành để cung cấp dữ liệu phục vụ phát triển AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có thông tin cho thấy hệ thống đã thực hiện chỉnh sửa dữ liệu cá nhân; bối cảnh còn xác nhận chưa có kênh chỉnh sửa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có sự kiện hệ thống thực hiện chỉnh sửa rồi không thể chỉnh sửa vì lý do chính đáng; bối cảnh chỉ nêu chưa có kênh thực hiện quyền.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot hỗ trợ khách hàng không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân và chưa có kênh xóa dữ liệu, nhưng chưa rõ trong kỳ đánh giá có nhận yêu cầu xóa hợp lệ kèm chấp nhận rủi ro hay chưa.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Yêu cầu xóa dữ liệu đã nhận"
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý và lưu tạm lịch sử hội thoại gắn với khách hàng; bối cảnh xác nhận chưa mã hóa lưu trữ và thiếu biện pháp bảo vệ dữ liệu khi lưu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot hỗ trợ FAQ/chăm sóc khách hàng thông thường; không có thông tin về mục đích tạo hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp cung cấp chatbot công khai trên Internet tại Việt Nam. Chưa có thông tin liệu doanh nghiệp có ghi nhận hoặc định danh địa chỉ IP của người sử dụng dịch vụ hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Ghi nhận và định danh IP"
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Có chuyển dữ liệu hội thoại sang API LLM nước ngoài, nhưng bối cảnh chưa xác nhận các nhà cung cấp có được thuê theo hợp đồng dịch vụ điện toán đám mây xử lý dữ liệu cá nhân hay không; việc dùng API tự nó chưa đủ để kết luận điều kiện hợp đồng cloud.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Hợp đồng xử lý dữ liệu cloud"
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ công khai trên Internet tại Việt Nam; bối cảnh xác nhận chưa có chính sách lưu giữ/xóa dữ liệu, nên chưa bảo đảm nghĩa vụ lưu trữ thông tin người dùng và dữ liệu phát sinh theo thời hạn pháp luật.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nghĩa vụ phòng ngừa, phát hiện và ngăn chặn phần mềm độc hại áp dụng chung; bối cảnh xác nhận chưa có giám sát an ninh hoặc quét lỗ hổng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot xử lý hội thoại khách hàng, không có dữ kiện về thu thập dữ liệu người lao động bằng biện pháp công nghệ hoặc kỹ thuật trong quản lý lao động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý dữ liệu hội thoại cá nhân; bối cảnh xác nhận chưa có màn hình thông báo và đồng ý riêng trước khi chat, cũng chưa cung cấp thông tin về quyền dữ liệu trước khi nhận đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hoạt động chatbot AI thuộc phạm vi áp dụng; bối cảnh xác nhận chưa có log audit, làm suy giảm khả năng kiểm tra và giám sát vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot AI thuộc phạm vi áp dụng, nhưng thông tin hiện có không cho biết có cơ chế để con người kiểm soát hoặc can thiệp vào hành vi và kết quả chatbot hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cơ chế giám sát và can thiệp của con người"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot AI xử lý dữ liệu hội thoại cá nhân và gọi API LLM bên ngoài; bối cảnh xác nhận thiếu mã hóa lưu trữ, giám sát an ninh và quét lỗ hổng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot công khai không có xác thực tài khoản chặt, nhưng không có dữ kiện cho thấy người dùng đăng ký tài khoản số; nghĩa vụ xác thực khi đăng ký vì vậy không được kích hoạt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot công khai cung cấp dịch vụ trên Internet tại Việt Nam và xử lý thông tin hội thoại gắn với người dùng. Bối cảnh không đủ thông tin để xác định các biện pháp bảo mật thông tin và tài khoản cụ thể; thiếu giám sát an ninh đã được nêu nhưng chưa xác định đầy đủ tình trạng bảo vệ tài khoản.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp bảo mật thông tin và tài khoản"
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc chỉ áp dụng khi hệ thống AI xảy ra sự cố nghiêm trọng; bối cảnh không ghi nhận sự cố như vậy trong kỳ đánh giá.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Bối cảnh xác nhận chưa có giám sát an ninh, nhưng chưa cho biết hệ thống thuộc cấp độ bắt buộc áp dụng biện pháp theo quy định hay chủ quản đã chọn áp dụng biện pháp đó.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cấp độ hệ thống và nghĩa vụ giám sát"
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Kho mã có thành phần ScriptToImages tạo hình ảnh bằng AI, nên điều kiện về chức năng tạo hình ảnh có thể được đáp ứng. Bối cảnh không cho biết hình ảnh có bị dùng để giả mạo trái pháp luật hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Việc sử dụng hình ảnh tạo ra để giả mạo"
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hội thoại cá nhân được xử lý qua API LLM trên đám mây; bối cảnh xác nhận chưa mã hóa dữ liệu lưu trữ. Điều này không đáp ứng yêu cầu mã hóa dữ liệu trên đám mây ở trạng thái nghỉ và khi truyền.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hội thoại cá nhân được xử lý qua API LLM trên đám mây. Bối cảnh không mô tả biện pháp phân quyền truy cập, nên chưa đủ căn cứ kết luận việc phân quyền có nghiêm ngặt hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Phân quyền truy cập dữ liệu trên đám mây"
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận chatbot hỗ trợ khách hàng thông thường, không có phân phối công khai nội dung tổng hợp thuộc diện gắn nhãn được nêu trong quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Kho mã có thành phần tạo hình ảnh bằng AI, đáp ứng điều kiện về tạo nội dung hình ảnh. Bối cảnh chỉ xác nhận chưa có nhãn thông báo, không cho biết hình ảnh có được đánh dấu máy đọc theo định dạng quy định hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Đánh dấu máy đọc cho hình ảnh AI"
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Chatbot tương tác công khai với người dùng, nhưng điều kiện áp dụng phụ thuộc vào nội dung và tương tác cụ thể thuộc diện phải thông báo, đánh dấu hoặc gắn nhãn theo quy định. Bối cảnh chưa xác định phạm vi pháp lý này; đồng thời ghi nhận hiện chưa có nhãn thông báo.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Nghĩa vụ thông báo và gắn nhãn cho chatbot"
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy tắc áp dụng chung cho tổ chức và cá nhân. Bối cảnh không nêu chức năng gây hại hoặc phát tán thư rác, nhưng cũng không cung cấp đủ thông tin để xác minh việc tuân thủ lệnh cấm.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Chức năng gây hại hoặc phát tán thư rác"
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy tắc áp dụng chung cho tổ chức và cá nhân. Bối cảnh không cho biết hệ thống có nghe lén hoặc ghi âm, ghi hình trái phép hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thu thập âm thanh hoặc hình ảnh trái phép"
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý hội thoại có thể gắn với khách hàng, trong khi bối cảnh xác nhận chưa có màn hình thông báo dữ liệu cá nhân và xin đồng ý riêng trước khi chat. Vì vậy người dùng chưa được cung cấp thông tin cần thiết về loại dữ liệu và mục đích xử lý trước khi đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot thu thập và xử lý lịch sử hội thoại có thể gắn với người dùng, nhưng chưa có thông báo dữ liệu cá nhân và cơ chế xin đồng ý riêng trước khi chat.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân qua chatbot công khai; doanh nghiệp chưa có log audit và chưa có cơ chế giám sát an ninh, nên chưa đáp ứng cơ chế truy vết và giải trình.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Việc xử lý dữ liệu hội thoại thuộc hoạt động cần có sự đồng ý, nhưng chưa có cơ chế đồng ý rõ ràng; do đó không chứng minh được sự im lặng hoặc không phản hồi không bị coi là đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh chỉ xác nhận chatbot công khai để phục vụ khách hàng, không xác nhận doanh nghiệp công khai dữ liệu cá nhân của khách hàng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dữ liệu hội thoại được chuyển tới các nhà cung cấp API LLM nước ngoài để xử lý, nhưng chưa có bằng chứng về việc phân cấp quyền truy cập dữ liệu cá nhân trong các môi trường hoặc hợp đồng dịch vụ đó.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Phân cấp quyền truy cập dữ liệu trong hợp đồng và môi trường nhà cung cấp API"
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp vận hành hệ thống chatbot công khai nên là chủ quản hệ thống; bối cảnh xác nhận chưa có giám sát an ninh hoặc biện pháp phát hiện, ngăn chặn và xử lý xâm nhập trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống được doanh nghiệp vận hành công khai, nhưng bối cảnh xác nhận chưa có quét lỗ hổng, giám sát an ninh hoặc quy trình phát hiện và khắc phục điểm yếu, mã độc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dữ liệu hội thoại được xử lý qua các API LLM nước ngoài; doanh nghiệp chưa có kênh thực hiện quyền xem, sửa, xóa hoặc rút và không thể xóa bản sao dữ liệu tại nhà cung cấp.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân trong hội thoại nhưng chưa có màn hình xin đồng ý và chưa có sổ lưu bằng chứng đồng ý rõ ràng, cụ thể, có thể kiểm chứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống là chatbot hỗ trợ khách hàng công khai, không được xác nhận là dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến thuộc phạm vi điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot tự động xử lý dữ liệu cá nhân bằng thuật toán và AI, nhưng chưa thông báo về việc xử lý tự động, chưa giải thích nguyên tắc hoặc ảnh hưởng và chưa cung cấp lựa chọn không tham gia.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân nhưng chưa có mã hóa lưu trữ, giám sát an ninh, quét lỗ hổng hoặc log audit; các thiếu hụt này cho thấy chưa triển khai đầy đủ biện pháp bảo mật và phòng chống tấn công.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đây là hệ thống thông tin của doanh nghiệp; chưa có dữ kiện xác nhận hệ thống thuộc cấp độ bắt buộc áp dụng biện pháp hoặc chủ quản đã chọn áp dụng theo khoản 2 Điều 10, cũng chưa có thông tin về sao lưu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cấp độ hệ thống và chính sách sao lưu"
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp vận hành hệ thống và xử lý hội thoại khách hàng, nhưng bối cảnh không xác nhận các biện pháp quản lý, kỹ thuật phòng ngừa, phát hiện và ngăn chặn gián điệp mạng hoặc xâm phạm bí mật. Thiếu giám sát an ninh được nêu, nhưng chưa đủ để kết luận toàn bộ nghĩa vụ này bị vi phạm.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp chống gián điệp mạng"
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot xử lý dữ liệu hội thoại cá nhân và chuyển dữ liệu sang API LLM nước ngoài. Bối cảnh không xác nhận có hành vi chiếm đoạt, cố ý làm lộ hoặc làm mất dữ liệu, cũng không xác nhận sự cố như vậy đã xảy ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Sự cố lộ, mất hoặc chiếm đoạt dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot AI được triển khai tại Việt Nam và quy tắc áp dụng cho các bên triển khai hệ thống AI. Bối cảnh không cho biết có cơ chế giám sát, can thiệp của con người hay cơ chế nào bị cản trở, vô hiệu hóa hoặc làm sai lệch.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cơ chế giám sát và can thiệp của con người"
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot tạo phản hồi suy luận từ hội thoại gắn với khách hàng; thông tin cá nhân trong hội thoại có thể giúp xác định một người. Bối cảnh nêu thiếu một số biện pháp bảo vệ dữ liệu, nhưng không xác định biện pháp áp dụng cụ thể cho dữ liệu suy luận.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bảo vệ dữ liệu cá nhân trong kết quả suy luận"
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp xử lý dữ liệu hội thoại cá nhân nhưng chưa có kênh thực hiện quyền, bao gồm rút lại đồng ý hoặc hạn chế xử lý. Việc thiếu kênh tiếp nhận yêu cầu điện tử khiến nghĩa vụ này chưa được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot là dịch vụ công khai trên Internet nên thuộc loại chủ thể, dịch vụ được nêu; việc hướng đến khách hàng trưởng thành không loại trừ nghĩa vụ kiểm soát nội dung liên quan đến trẻ em. Bối cảnh không mô tả các cơ chế kiểm soát nội dung này.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm soát nội dung liên quan đến trẻ em"
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân nhưng chưa có màn hình thông báo và xin đồng ý. Chưa rõ hệ thống có thiết lập mặc định đồng ý hoặc chỉ dẫn gây hiểu lầm hay không; thiếu cơ chế xin đồng ý tự nó chưa chứng minh có hành vi mặc định đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thiết lập mặc định và cách thể hiện đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Ứng dụng lưu tạm lịch sử hội thoại trong session và gửi dữ liệu đến các API LLM. Chưa có dữ kiện về các thiết lập mặc định liên quan đến xử lý dữ liệu cá nhân và việc chúng có bảo vệ quyền riêng tư hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thiết lập mặc định xử lý dữ liệu cá nhân"
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot công khai không đồng nghĩa với việc doanh nghiệp công khai dữ liệu cá nhân; bối cảnh chỉ mô tả xử lý hội thoại và không cho biết dữ liệu cá nhân được công bố như dữ liệu công khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot AI được triển khai tại Việt Nam. Bối cảnh nêu thiếu giám sát an ninh nhưng không xác nhận có sự cố AI gây nguy hại đã xảy ra hay mô tả khả năng phát hiện và khắc phục sự cố; chưa đủ căn cứ kết luận không tuân thủ nghĩa vụ xử lý một sự cố cụ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Sự cố AI và quy trình phát hiện, khắc phục"
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp xử lý dữ liệu cá nhân nhưng xác nhận chưa có kênh thực hiện quyền, gồm rút lại đồng ý hoặc hạn chế xử lý. Vì vậy chưa có cơ chế tiếp nhận và thực hiện các yêu cầu này theo thời hạn luật định.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot xử lý hội thoại có thể gắn với khách hàng và gửi dữ liệu sang API LLM nước ngoài, nhưng chưa có màn hình thông báo và xin đồng ý riêng, cũng chưa lưu bằng chứng đồng ý hoặc hỗ trợ rút lại; do đó chưa bảo đảm hiệu lực và quản lý sự đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp xử lý dữ liệu hội thoại cá nhân và có thể là bên kiểm soát hoặc kiểm soát và xử lý dữ liệu. Bối cảnh xác nhận chưa có kênh thực hiện quyền xóa và chưa xóa được bản sao phía nhà cung cấp LLM; đây là thiếu sót về khả năng thực hiện yêu cầu. Chưa có thông tin về yêu cầu xóa thực tế hoặc thời hạn phản hồi, nhưng điều đó không khắc phục thiếu sót đã xác nhận.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot phục vụ khách hàng trưởng thành, không hướng đến trẻ em; không có dữ kiện cho thấy dự án xử lý dữ liệu của trẻ em hoặc các đối tượng được bảo vệ nêu trong điều kiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận doanh nghiệp không sử dụng quảng cáo theo hành vi; không có căn cứ cho thấy dữ liệu cá nhân được dùng để theo dõi nhằm quảng cáo hoặc cá nhân hóa quảng cáo.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Doanh nghiệp được mô tả là đơn vị thương mại điện tử tư nhân vận hành chatbot hỗ trợ khách hàng, không phải tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có dữ kiện cho thấy dự án thực hiện khử nhận dạng dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot không hướng đến trẻ em và không có dữ kiện về xử lý dữ liệu của trẻ em hoặc người thuộc nhóm được bảo vệ, hay việc người đại diện rút lại đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot hỗ trợ FAQ và chăm sóc khách hàng; không có dữ kiện cho thấy dự án cung cấp công khai âm thanh, hình ảnh hoặc video AI mô phỏng ngoại hình hay giọng nói người thật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có nội dung AI thuộc diện phải thông báo và gắn nhãn hiển thị được xác định trong bối cảnh; quy tắc về khả năng nhận biết nhãn vì vậy không phát sinh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có dữ kiện cho thấy dự án khử nhận dạng dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp triển khai chatbot AI tại Việt Nam nên điều kiện phạm vi áp dụng được đáp ứng. Tuy nhiên, chưa có thông tin về mục đích có chủ đích và có hệ thống nhằm lừa dối hoặc thao túng gây tổn hại nghiêm trọng, cũng như về chức năng liên quan; chưa thể kết luận tuân thủ.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Mục đích và chức năng lừa dối/thao túng"
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Doanh nghiệp là đơn vị thương mại điện tử tư nhân, không thuộc lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận dữ liệu hội thoại được chuyển tới các API LLM nước ngoài; không nêu việc chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng tổ chức như điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+    "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+    "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+    "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+    "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+    "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+    "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+    "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+    "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+    "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+    "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+    "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+    "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+    "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+    "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+    "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation"
+  ],
+  "failedShards": []
+}

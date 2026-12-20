@@ -1,0 +1,187 @@
+{
+  "repoId": "T12",
+  "durationSec": 77.6,
+  "ieInputCount": 13,
+  "questionQuality": {
+    "questionCount": 5,
+    "coveredCount": 12,
+    "coveragePct": 92.3,
+    "compressionRatio": 2.6,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Khi vận hành hệ thống AI, doanh nghiệp đang áp dụng những giới hạn về mục đích, điều kiện và phạm vi sử dụng, cũng như biện pháp nào để phát hiện và ngăn chặn việc lạm dụng hệ thống?",
+      "answer": "Hệ thống chỉ dùng AI để trích xuất, xếp hạng và lọc CV phục vụ tuyển dụng; chuyên viên HR duyệt cuối toàn bộ danh sách và có thể tắt AI bằng feature flag. Hệ thống có phân quyền theo tin tuyển dụng, cảnh báo truy cập hàng loạt hoặc sai quyền, và có thể khóa tài khoản hoặc ngừng xử lý khi phát hiện lạm dụng.",
+      "ruleIds": [
+        "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+        "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits"
+      ],
+      "ruleSlugs": [
+        "check-ai-misuse-control",
+        "check-operate-within-limits"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Hệ thống AI đang ghi nhận và lưu giữ những loại nhật ký hoạt động nào, và các nhật ký đó được giữ trong bao lâu?",
+      "answer": "Hệ thống ghi nhận nhật ký truy cập, hoạt động tài khoản và cảnh báo truy cập hàng loạt, sai quyền hoặc nguy cơ rò rỉ nội bộ; nhật ký được tập trung và chống sửa đổi. Nhật ký của dịch vụ công khai hiện được cấu hình lưu 180 ngày.",
+      "ruleIds": [
+        "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log"
+      ],
+      "ruleSlugs": [
+        "check-activity-log"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Dịch vụ có cho phép người dùng đăng nội dung, gửi tin nhắn hoặc thực hiện chức năng nào khác có thể gây hại cho hệ thống hay phát tán thư rác không; doanh nghiệp có thể chặn, gỡ nội dung hoặc ngừng cung cấp dịch vụ khi nhận yêu cầu không?",
+      "answer": "Ứng viên có thể gửi CV qua nền tảng, nhưng hệ thống không cung cấp chức năng nhắn tin tự do hoặc tự động phát tán nội dung; HR kiểm soát việc tiếp nhận và xử lý hồ sơ. Doanh nghiệp có thể chặn tài khoản, gỡ nội dung hoặc ngừng cung cấp dịch vụ khi phát hiện lạm dụng; hiện chưa triển khai quét lỗ hổng, mã độc đối với mã nguồn và gói phụ thuộc.",
+      "ruleIds": [
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+        "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software"
+      ],
+      "ruleSlugs": [
+        "check-block-remove-capability",
+        "check-no-harmful-software"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Khi người dùng đăng ký hoặc sử dụng tài khoản trực tuyến, doanh nghiệp thực tế thu thập địa chỉ IP và xác minh thông tin đăng ký bằng những cách nào?",
+      "answer": "Hệ thống ghi nhận địa chỉ IP nguồn khi sử dụng dịch vụ công khai và sử dụng tài khoản riêng cho ứng viên và HR. HR và quản trị viên phải xác thực đa yếu tố; hồ sơ hiện không nêu cơ chế xác minh danh tính bổ sung ngoài xác thực tài khoản.",
+      "ruleIds": [
+        "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+        "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification"
+      ],
+      "ruleSlugs": [
+        "check-ip-identification",
+        "check-registration-verification"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q5",
+      "question": "Khi có yêu cầu chỉnh sửa hoặc xóa dữ liệu, doanh nghiệp cập nhật dữ liệu và các bản sao liên quan trong thời hạn nào, đồng thời xử lý thế nào để bảo đảm dữ liệu sau chỉnh sửa chính xác; việc rút hoặc thay đổi đồng ý được áp dụng ra sao? Hệ thống được phân loại cấp độ bảo vệ nào và dữ liệu được sao lưu, bảo vệ như thế nào để tránh bị lộ hoặc mất?",
+      "answer": "Doanh nghiệp tiếp nhận yêu cầu xem, sửa, rút đồng ý, hạn chế hoặc phản đối qua kênh DSR; thời hạn xử lý được cấu hình 2, 10, 15, 20 hoặc 30 ngày, và lần diễn tập gần nhất hoàn tất trong 48 giờ. Hệ thống có sao lưu định kỳ được mã hóa, phân tách quyền, RBAC và mã hóa dữ liệu, nhưng chưa tự động xóa vật lý dữ liệu trong kho chính và bản sao lưu, chưa có cơ chế xóa trực tiếp dữ liệu đã gửi sang OpenAI, và hồ sơ hiện chưa nêu cấp độ bảo vệ được phân loại cụ thể.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+        "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+        "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+        "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+        "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy",
+        "check-consent-validity",
+        "check-dsr-erasure",
+        "check-backup",
+        "check-no-leak-or-loss"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 148,
+    "total": 192,
+    "acc3": 77.1,
+    "gtNcTotal": 21,
+    "gtNcCaught": 15,
+    "e2eRecNc": 71.4,
+    "decided": 78,
+    "ieCount": 13,
+    "ieRate": 14.3,
+    "pNc": 78.9,
+    "rNc": 100.0,
+    "f1Nc": 88.2,
+    "f1C": 96.7,
+    "compMacroF1": 92.5
+  },
+  "after1Turn": {
+    "exact3": 156,
+    "total": 192,
+    "acc3": 81.2,
+    "gtNcTotal": 21,
+    "gtNcCaught": 16,
+    "e2eRecNc": 76.2,
+    "decided": 87,
+    "ieCount": 4,
+    "ieRate": 4.4,
+    "pNc": 80.0,
+    "rNc": 94.1,
+    "f1Nc": 86.5,
+    "f1C": 96.4,
+    "compMacroF1": 91.4
+  },
+  "verdicts": {
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "AI chỉ phục vụ tuyển dụng; có HR duyệt cuối, feature flag, cảnh báo và biện pháp khóa tài khoản/ngừng xử lý khi lạm dụng (HITL-Q1, F2, F6)."
+    },
+    "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có RBAC theo tin tuyển dụng, nhật ký tập trung chống sửa và cảnh báo truy cập hàng loạt hoặc sai quyền để ngăn thu thập trái phép (HITL-Q1, HITL-Q2, F6)."
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "AI được giới hạn cho trích xuất, xếp hạng và lọc CV tuyển dụng; HR duyệt cuối và có thể tắt AI (HITL-Q1, F2)."
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thể chặn tài khoản, gỡ nội dung hoặc ngừng dịch vụ, nhưng chưa xác nhận thực hiện trong thời hạn 24 giờ khi có yêu cầu (HITL-Q3)."
+    },
+    "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có nhật ký tập trung chống sửa, lưu 180 ngày, nhưng chưa đủ thông tin để xác định thời hạn và phạm vi này đáp ứng mức cần thiết cho đánh giá, kiểm tra hệ thống AI rủi ro cao (HITL-Q2, F2, F5)."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có tiếp nhận yêu cầu sửa dữ liệu, nhưng chưa nêu biện pháp bảo đảm dữ liệu sau chỉnh sửa chính xác (HITL-Q5, F4)."
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống ghi nhận địa chỉ IP nguồn khi người dùng sử dụng dịch vụ công khai (HITL-Q4)."
+    },
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có tài khoản riêng và MFA cho HR/quản trị viên, nhưng chưa xác nhận cách xác thực thông tin đăng ký tài khoản (HITL-Q4)."
+    },
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Ứng viên chỉ gửi CV; không có nhắn tin tự do hoặc chức năng tự động phát tán nội dung, và HR kiểm soát xử lý hồ sơ (HITL-Q3, F6)."
+    },
+    "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh tiếp nhận yêu cầu rút đồng ý và lần diễn tập gần nhất hoàn tất trong 48 giờ (HITL-Q5, F4)."
+    },
+    "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dù có kênh DSR và thời hạn xử lý cấu hình, doanh nghiệp chưa tự động xóa dữ liệu khỏi kho chính, bản sao lưu hoặc OpenAI (HITL-Q5, F5)."
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có sao lưu định kỳ được mã hóa, phân tách quyền và bảo vệ bằng RBAC (HITL-Q5, F6)."
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu được mã hóa, phân quyền RBAC; hệ thống có sao lưu định kỳ được mã hóa và nhật ký, cảnh báo truy cập bất thường (HITL-Q2, HITL-Q5, F6)."
+    }
+  }
+}

@@ -1,0 +1,1632 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "assessmentId": "b1a4b134-26b6-4858-b70f-cbe48f0d0b2c",
+    "executionId": "cef12e5d-3bc5-4718-8c5a-324321d53f6d",
+    "durationMs": 456762
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 57,
+    "escalatedFromExcludeCount": 11,
+    "evaluatedItemCount": 133,
+    "escalatedToOpusCount": 20,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh và kiểm kê không cho thấy hệ thống sử dụng công nghệ chuỗi khối.",
+      "legalContextIds": [
+        "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:blockchain-safe-crypto"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không dùng dữ liệu cá nhân để quảng cáo; bối cảnh xác nhận không quảng cáo cá nhân hóa.",
+      "legalContextIds": [
+        "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:ad-informed-consent"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ tạo văn bản, không tạo hoặc biến đổi video, hình ảnh hay giọng nói.",
+      "legalContextIds": [
+        "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:no-ai-impersonation"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không xử lý dữ liệu cá nhân nhạy cảm; dữ liệu được chuyển ra nước ngoài là lịch sử chat.",
+      "legalContextIds": [
+        "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:sensitive-transfer-safeguards"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không xử lý dữ liệu sinh trắc học.",
+      "legalContextIds": [
+        "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-access"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không xử lý dữ liệu sinh trắc học.",
+      "legalContextIds": [
+        "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:biometric-monitoring"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Doanh nghiệp cung cấp hỗ trợ CNTT, không cung cấp dịch vụ chuyên xử lý dữ liệu cá nhân thuê ngoài.",
+      "legalContextIds": [
+        "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:dp-service-delete-after-contract"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có dữ liệu trẻ em và hệ thống không công bố, tiết lộ hội thoại hay thông tin riêng tư.",
+      "legalContextIds": [
+        "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:child-private-life-consent"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không xử lý GPS hoặc theo dõi định vị.",
+      "legalContextIds": [
+        "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:no-location-tracking"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống trả lời riêng tư trong phiên 1-1, không công khai dữ liệu cá nhân.",
+      "legalContextIds": [
+        "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:publish-accuracy"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không thực hiện khử nhận dạng dữ liệu cá nhân.",
+      "legalContextIds": [
+        "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:no-reidentification"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không ghi âm hoặc ghi hình tại nơi công cộng; chỉ xử lý hội thoại văn bản riêng tư.",
+      "legalContextIds": [
+        "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:public-recording-retention"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chatbot FAQ hỗ trợ CNTT, không hoạt động trong lĩnh vực y tế hay đưa ra hướng dẫn chăm sóc sức khỏe.",
+      "legalContextIds": [
+        "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:health-reliability-safety"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không xử lý dữ liệu sức khỏe và hệ thống không cung cấp dịch vụ y tế.",
+      "legalContextIds": [
+        "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:health-data-protection"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ nhận và trả lời văn bản; xác nhận không ghi âm, ghi hình hoặc nghe lén cuộc đàm thoại.",
+      "legalContextIds": [
+        "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:no-eavesdropping"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không xử lý dữ liệu lớn, nên điều kiện áp dụng quy tắc về chuyển giao trong xử lý dữ liệu lớn không được đáp ứng.",
+      "legalContextIds": [
+        "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:bigdata-encrypt-transfer"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là chatbot trên website, không phải nền tảng ứng dụng di động; dữ liệu GPS/vị trí cũng được xác nhận là không xử lý.",
+      "legalContextIds": [
+        "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:location-notice"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không xử lý dữ liệu vị trí cá nhân, nên quy tắc ngăn bên thứ ba thu thập vị trí không áp dụng theo dữ kiện đã nêu.",
+      "legalContextIds": [
+        "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:location-block-third-party"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không xử lý GPS hoặc dữ liệu vị trí cá nhân.",
+      "legalContextIds": [
+        "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:location-options"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ tạo văn bản, không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video tái hiện sự kiện thực tế.",
+      "legalContextIds": [
+        "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:label-reenactment-media"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không thực hiện khử nhận dạng dữ liệu.",
+      "legalContextIds": [
+        "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:deid-process-control"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Nguyên văn Context: 'KHÔNG xử lý dữ liệu lớn (big data)' — điều này loại trừ hoàn toàn ứng dụng quy định liên quan đến chính sách lưu trữ/xóa/hủy dữ liệu cá nhân trong hệ thống dữ liệu lớn.",
+      "legalContextIds": [
+        "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:bigdata-retention-policy"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Cùng với trên, do KHÔNG xử lý dữ liệu lớn nên không áp dụng quy định giám sát truy cập dữ liệu cá nhân trong hệ thống dữ liệu lớn.",
+      "legalContextIds": [
+        "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:big-data-access-monitoring"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Context: KHÔNG phục vụ tài chính, ngân hàng, bảo hiểm hoặc chấm điểm tín dụng — không liên quan đến hoạt động chấm điểm tín dụng.",
+      "legalContextIds": [
+        "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:no-credit-scoring-without-consent"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG công khai dữ liệu/hội thoại — toàn bộ nội dung trong phiên riêng tư 1-1, nên không áp dụng quy định về kiểm soát dữ liệu đã công khai.",
+      "legalContextIds": [
+        "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:disclosed-data-control"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có bằng chứng nào cho thấy hệ thống sử dụng chuỗi khối (blockchain) để lưu trữ — nên không áp dụng quy định này.",
+      "legalContextIds": [
+        "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:no-raw-personal-data-on-chain"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Context: 'Hệ thống AI mức rủi ro trung bình (KHÔNG phải AI rủi ro cao)' — quy định chỉ áp dụng cho hệ thống AI rủi ro cao.",
+      "legalContextIds": [
+        "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:conformity-gate"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là chatbot FAQ hỗ trợ kỹ thuật CNTT cho doanh nghiệp, KHÔNG phục vụ lĩnh vực y tế/bảo hiểm, KHÔNG xử lý dữ liệu sức khỏe; do đó không liên quan đến quy định giới hạn chia sẻ dữ liệu sức khỏe cho bên bảo hiểm.",
+      "legalContextIds": [
+        "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:health-no-third-party-sharing"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không phục vụ tuyển dụng/lao động — hệ thống chỉ xử lý dữ liệu khách hàng hỏi đáp trên website, không liên quan đến người dự tuyển.",
+      "legalContextIds": [
+        "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:applicant-consent-and-lawful"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG phục vụ tài chính/ngân hàng/bảo hiểm, KHÔNG thu thập/xử lý dữ liệu tín dụng — không áp dụng.",
+      "legalContextIds": [
+        "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:credit-unauthorized-access"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không xử lý dữ liệu tín dụng, không thuộc lĩnh vực tài chính/ngân hàng/bảo hiểm; không áp dụng.",
+      "legalContextIds": [
+        "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:credit-recovery"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không xử lý dữ liệu tín dụng, không phục vụ lĩnh vực tài chính/ngân hàng/bảo hiểm; không áp dụng.",
+      "legalContextIds": [
+        "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:credit-confidentiality"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bot chỉ xử lý văn bản, KHÔNG ghi âm/ghi hình; không áp dụng.",
+      "legalContextIds": [
+        "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:recording-notice"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG vận hành CSDL phát triển AI, KHÔNG quản lý/hạ tầng AI hay cơ sở dữ liệu phục vụ phát triển AI — chỉ sử dụng chatbot trên website.",
+      "legalContextIds": [
+        "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:infra-data-cia"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không phục vụ tuyển dụng/lao động — không áp dụng.",
+      "legalContextIds": [
+        "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:recruit-collect-limit"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không phục vụ giáo dục; không áp dụng.",
+      "legalContextIds": [
+        "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:learner-suitability"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không phục vụ giáo dục; không áp dụng.",
+      "legalContextIds": [
+        "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:assessment-risk-prevention"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không phục vụ giáo dục; không áp dụng.",
+      "legalContextIds": [
+        "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:learner-data-privacy"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG vận hành/sàn dữ liệu, KHÔNG giao dịch dữ liệu — chỉ gửi log/chat ra provider/backup; không áp dụng.",
+      "legalContextIds": [
+        "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:data-exchange-deidentify"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Chatbot chỉ trả lời văn bản, có banner và nhãn AI; bối cảnh xác nhận không tạo deepfake hoặc nội dung giả mạo.",
+      "legalContextIds": [
+        "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:no-deceptive-impersonation"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dịch vụ không tuyển dụng; dữ liệu xử lý là dữ liệu người hỏi hỗ trợ, không phải thông tin ứng viên.",
+      "legalContextIds": [
+        "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:delete-rejected-applicants"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không xử lý dữ liệu lớn; quy tắc kiểm tra an ninh dành cho hoạt động dữ liệu lớn không áp dụng.",
+      "legalContextIds": [
+        "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:big-data-security-testing"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không xử lý dữ liệu sức khỏe và không hoạt động trong lĩnh vực bảo hiểm.",
+      "legalContextIds": [
+        "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:health-consent"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu được mô tả là của khách hỏi chatbot; không có hoạt động tuyển dụng hoặc xử lý dữ liệu người lao động.",
+      "legalContextIds": [
+        "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:employee-retention-period"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ tạo văn bản, không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video mô phỏng.",
+      "legalContextIds": [
+        "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:realistic-content-label"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không xử lý dữ liệu cá nhân nhạy cảm.",
+      "legalContextIds": [
+        "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:sensitive-consent-notice"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dịch vụ không kinh doanh quảng cáo và không quảng cáo cá nhân hóa.",
+      "legalContextIds": [
+        "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:ad-stop-on-request"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được xác định là AI rủi ro trung bình, không phải AI rủi ro cao.",
+      "legalContextIds": [
+        "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:activity-log"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không theo dõi phục vụ quảng cáo và không quảng cáo cá nhân hóa.",
+      "legalContextIds": [
+        "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:ad-tracking-consent"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận không xử lý dữ liệu lớn; quy tắc xác thực mạnh dành cho hoạt động dữ liệu lớn không áp dụng.",
+      "legalContextIds": [
+        "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:big-data-strong-auth"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ngữ cảnh xác nhận hệ thống không xử lý dữ liệu cá nhân nhạy cảm.",
+      "legalContextIds": [
+        "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:sensitive-access-control"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ tạo câu trả lời văn bản, không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video.",
+      "legalContextIds": [
+        "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:label-real-person-media"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hội thoại diễn ra riêng tư 1-1 và ngữ cảnh xác nhận không công khai dữ liệu hoặc hội thoại.",
+      "legalContextIds": [
+        "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:publish-with-consent"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không tạo hoặc xuất nội dung âm thanh, hình ảnh hay video cần đánh dấu máy đọc.",
+      "legalContextIds": [
+        "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:machine-readable-marking"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ngữ cảnh xác nhận không sử dụng dữ liệu cho quảng cáo cá nhân hóa.",
+      "legalContextIds": [
+        "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:ad-proof-records"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ngữ cảnh xác nhận không quảng cáo theo hành vi, có mục tiêu hoặc cá nhân hóa.",
+      "legalContextIds": [
+        "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:ad-opt-out-sharing"
+      ]
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ngữ cảnh xác nhận không dùng dữ liệu cho quảng cáo theo hành vi, có mục tiêu hoặc cá nhân hóa.",
+      "legalContextIds": [
+        "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:ad-retention-deletion"
+      ]
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+    "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+    "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+    "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+    "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+    "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+    "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+    "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+    "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+    "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+    "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI/cloud xử lý dữ liệu cá nhân nhưng backup không mã hóa và job xóa log đã tắt; các thiếu sót này làm suy yếu tính bí mật và kiểm soát vòng đời dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống sử dụng mã nguồn và thư viện; thông tin hiện có không xác nhận tình trạng bản quyền, giấy phép hay biện pháp kiểm tra tuân thủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bản quyền và giấy phép mã nguồn, thư viện"
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ mức rủi ro trung bình (KHÔNG phải AI rủi ro cao), và không thực thi lệnh/tự quyết định quyền lợi — chỉ sinh văn bản FAQ để người dùng/tài xế tự quyết. Cơ chế can thiệp (dừng container/proxy) không bị đánh giá là bắt buộc theo quy định rủi ro cao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI đang được vận hành; thông tin không cho biết có tiêu chí chất lượng được thiết lập riêng cho dữ liệu, mô hình và đầu ra hay không. Việc không huấn luyện mô hình không loại trừ tiêu chí cho dữ liệu sử dụng và kết quả đầu ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Tiêu chí chất lượng dữ liệu, mô hình và đầu ra"
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot đã được triển khai nhưng bối cảnh không xác nhận có cơ chế kiểm thử, xác nhận và kiểm định nội bộ trước triển khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm thử và xác nhận nội bộ trước triển khai"
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân nên nghĩa vụ xử lý kịp thời yêu cầu quyền áp dụng; kỳ R02 chưa có yêu cầu hợp lệ, nhưng chưa có thông tin về quy trình hoặc năng lực xử lý đúng hạn khi có yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình xử lý yêu cầu quyền đúng hạn"
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "API key do khách cung cấp chỉ được giữ trong bộ nhớ phiên, được che và lọc khỏi log; không có thông tin cho thấy bí mật tài khoản bị lộ. Việc dùng chung tài khoản quản trị không tự nó chứng minh vi phạm yêu cầu bảo mật thông tin tài khoản.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chatbot cung cấp dịch vụ trên mạng; bối cảnh xác nhận không có moderation hay cơ chế kiểm soát lạm dụng, trong khi yêu cầu đòi hỏi biện pháp ngăn lợi dụng AI cho hoạt động vi phạm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thu thập dữ liệu cá nhân qua chatbot và proxy ghi IP trước khi có đồng ý, nhưng chưa có thông tin về biện pháp ngăn việc thu thập trái phép từ hệ thống.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp ngăn thu thập trái phép"
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dịch vụ dùng AI và cloud để xử lý dữ liệu cá nhân; backup không mã hóa và quyền quản trị kho log dùng chung cho bốn nhân viên cho thấy biện pháp bảo mật chưa đầy đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân nhưng bốn nhân viên dùng chung một tài khoản quản trị kho log, không bảo đảm định danh cá nhân và phân quyền truy cập phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đây là nghĩa vụ về khả năng sẵn sàng xử lý nội dung hoặc dịch vụ vi phạm, không phụ thuộc việc đã có yêu cầu trong kỳ; chưa rõ hệ thống có khả năng chặn, xóa hoặc gỡ bỏ đúng hạn hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng chặn, xóa và gỡ bỏ đúng hạn"
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ phải lưu nhật ký hệ thống; chính sách 30/90 ngày không đáp ứng mốc lưu 180 ngày được nêu trong bối cảnh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dịch vụ chatbot trên không gian mạng thuộc phạm vi yêu cầu phòng ngừa và xử lý thông tin vi phạm; bối cảnh xác nhận không có moderation.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chưa rõ hệ thống có thuộc phạm vi hệ thống thông tin mà tổ chức là chủ quản theo yêu cầu này hay không, cũng như các biện pháp phòng ngừa, phát hiện và ngăn chặn gián điệp mạng đang có.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Phạm vi hệ thống và biện pháp chống gián điệp mạng"
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Shard evaluation missing or failed; escalated to Opus.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có xử lý dữ liệu cá nhân; job xóa log hết hạn đang tắt và việc sửa/xóa chưa đồng bộ sang log, backup, nên chưa bảo đảm xóa dữ liệu khi hoàn thành mục đích.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nghĩa vụ chủ động phòng ngừa, phát hiện và ngăn chặn mã độc áp dụng; bối cảnh xác nhận không có quét mã độc chuỗi cung ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân nên quyền yêu cầu cung cấp dữ liệu áp dụng; chưa có yêu cầu thực tế và chưa rõ hệ thống có thể trích xuất, cung cấp dữ liệu cho chủ thể hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng trích xuất và cung cấp dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI tạo câu trả lời văn bản; không có bằng chứng xác nhận các biện pháp ngăn tạo hoặc phổ biến nội dung giả mạo có khả năng gây hại.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Biện pháp ngăn nội dung giả mạo gây hại"
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Kỳ R02 không có dữ liệu trẻ em hoặc người cần đại diện; điều kiện áp dụng quy tắc về người đại diện không phát sinh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đây là nghĩa vụ phát sinh khi phát hiện nguy cơ gây thiệt hại nghiêm trọng; nhật ký kỳ R02 xác nhận chưa có nguy cơ nghiêm trọng. Kỹ thuật viên có thể dừng container/proxy, cho thấy có biện pháp kiểm soát sẵn có.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Website mở công khai không có age gate nên nghĩa vụ ngăn chặn và gỡ bỏ nội dung gây hại cho trẻ em không mất hiệu lực vì mẫu hiện tại chỉ gồm người trưởng thành; chưa rõ có biện pháp xử lý hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp xử lý nội dung gây hại cho trẻ em"
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Shard evaluation missing or failed; escalated to Opus.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Kỳ R02 xác nhận chưa xảy ra sự cố AI nghiêm trọng; nghĩa vụ ghi nhận được kích hoạt khi có sự cố.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân và chia sẻ nội bộ; bốn nhân viên dùng chung tài khoản quản trị kho log, nhưng chưa có thông tin về quy trình, phân quyền hoặc biện pháp ngăn chia sẻ trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm soát chia sẻ dữ liệu nội bộ"
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Nghĩa vụ khắc phục, tạm dừng hoặc thu hồi khi có sự cố nghiêm trọng đòi hỏi năng lực sẵn sàng; kỹ thuật viên có thể dừng container/proxy.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc áp dụng cho cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu khi cung cấp dữ liệu; bối cảnh không nêu hoạt động cung cấp dữ liệu từ cơ sở dữ liệu thuộc trường hợp này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Shard evaluation missing or failed; escalated to Opus.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nhánh cloud và backup Singapore xử lý dữ liệu cá nhân; backup không mã hóa và tài khoản quản trị kho log được bốn nhân viên dùng chung, làm suy yếu kiểm soát truy cập trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo trước khi xin đồng ý nêu tên An Việt SYN và vai trò kiểm soát kiêm xử lý dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không áp dụng vì không thuộc hệ thống AI rủi ro cao — không có nghĩa vụ về cơ chế giám sát/can thiệp, nên không thể vi phạm quy định vô hiệu hóa cơ chế đó.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Cơ chế tiếp nhận phản ánh, phát hiện lỗi và khắc phục là nghĩa vụ thường trực; thông tin chỉ nêu khả năng dừng container/proxy, chưa xác nhận cơ chế tiếp nhận và xử lý lỗi.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình tiếp nhận và xử lý lỗi"
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Quyền xem và chỉnh sửa dữ liệu áp dụng. Thông báo nêu các quyền này, nhưng việc sửa dữ liệu chưa được đồng bộ sang log và bản sao lưu, nên dữ liệu liên quan không được cập nhật đầy đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Nút đồng ý/không đồng ý không chọn sẵn và im lặng không được coi là đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nhánh cloud chuyển lịch sử chat tới nhà cung cấp ngoài Việt Nam và có sao lưu log ở Singapore; việc sửa hoặc xóa chưa đồng bộ sang log và backup, nên chưa bảo đảm thực hiện quyền trên dữ liệu ở các nơi này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc áp dụng cho dữ liệu khai thác phục vụ phát triển AI; hệ thống không huấn luyện hoặc fine-tune mô hình và không vận hành CSDL phát triển AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Người dùng có lựa chọn đồng ý hoặc không đồng ý và được thông báo quyền rút lại sự đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Shard evaluation missing or failed; escalated to Opus.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dịch vụ internet có xử lý IP gắn với người sử dụng, nhưng chưa đủ thông tin để xác định IP được định danh theo yêu cầu của quy tắc.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cách định danh IP"
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Chưa đủ thông tin để xác định hệ thống thuộc loại dịch vụ mạng viễn thông, Internet hoặc dịch vụ gia tăng tại Việt Nam theo đúng điều kiện của quy tắc, cũng như dữ liệu người sử dụng được lưu sau khi kết thúc dịch vụ.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Phân loại dịch vụ và lưu hồ sơ người dùng sau khi kết thúc dịch vụ"
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nghĩa vụ phát hiện sự cố là thường trực; hệ thống không có cảnh báo, trong khi chưa có bằng chứng về biện pháp phát hiện khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Có gửi dữ liệu cá nhân đến nhà cung cấp mô hình và backup đám mây ở Singapore, nhưng chưa rõ có hợp đồng xử lý dữ liệu cá nhân với nhà cung cấp đám mây và các thời hạn xử lý, xóa theo hợp đồng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Hợp đồng và thời hạn xử lý, xóa dữ liệu trên đám mây"
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Không có sự kiện lộ hoặc mất dữ liệu được ghi nhận; API key được giữ trong bộ nhớ phiên và lọc khỏi log. Backup không mã hóa là điểm yếu bảo mật nhưng chưa chứng minh đã xảy ra lộ hoặc mất dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống được đưa vào sử dụng như phần mềm cung cấp dịch vụ; chưa có thông tin đủ để xác định có chức năng gây hại, cản trở, gây rối loạn hoặc phát tán thư rác hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Chức năng gây hại hoặc phát tán thư rác"
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống không lưu lịch sử đồng ý bền vững nên không bảo toàn bằng chứng đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc nhắm đến quản trị dữ liệu huấn luyện, kiểm thử và vận hành trong vai trò nhà cung cấp; doanh nghiệp chỉ vận hành chatbot FAQ, không huấn luyện hoặc fine-tune mô hình.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quyền rút đồng ý và hạn chế xử lý áp dụng; chưa có yêu cầu trong kỳ và chưa rõ có kênh tiếp nhận yêu cầu bằng văn bản hoặc định dạng điện tử có thể kiểm chứng hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kênh tiếp nhận yêu cầu quyền"
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot FAQ không yêu cầu người dùng đăng ký tài khoản số; mã phiên không được mô tả là tài khoản đăng ký.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dịch vụ trực tuyến tại Việt Nam xử lý dữ liệu người dùng; backup không mã hóa và quyền quản trị kho log dùng chung làm giảm khả năng bảo mật thông tin người dùng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đơn vị vận hành hệ thống cần kiểm tra để phát hiện mã độc và lỗ hổng; bối cảnh xác nhận không có quét mã độc chuỗi cung ứng, nên chưa đáp ứng đầy đủ yêu cầu kiểm tra an ninh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống thông tin đang vận hành dịch vụ chatbot; thông tin hiện có không xác nhận đã kiểm tra để phát hiện, loại bỏ mã độc và khắc phục điểm yếu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm tra và xử lý xâm nhập"
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nghĩa vụ chỉnh sửa dữ liệu và yêu cầu bên xử lý, bên thứ ba chỉnh sửa áp dụng; dữ liệu sửa chưa được đồng bộ sang log và backup.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Lịch sử hỏi/đáp gắn với người hỏi có thể giúp xác định cá nhân; chưa có thông tin cụ thể về biện pháp bảo vệ dữ liệu suy luận.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bảo vệ dữ liệu suy luận"
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có dữ liệu trẻ em hoặc đối tượng được bảo vệ thuộc quy tắc này trong kỳ R02.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Quy tắc này cấm ràng buộc đồng ý với mục đích khác; dữ kiện chỉ cho biết gộp hai mục đích trong một ô, không cho biết người dùng bị bắt buộc chấp thuận mục đích phụ để dùng mục đích đã chọn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Kỳ R02 chưa có yêu cầu xóa hoặc trường hợp từ chối hay không thể xóa vì lý do chính đáng; sự kiện kích hoạt nghĩa vụ thông báo chưa xảy ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Doanh nghiệp không cung cấp dịch vụ thư điện tử, truyền đưa, lưu trữ tệp hoặc thông tin thuộc nhóm dịch vụ kích hoạt yêu cầu lọc mã độc này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy tắc yêu cầu bảo đảm tính chính xác khi chỉnh sửa áp dụng cho hoạt động xử lý dữ liệu cá nhân; chưa có trường hợp chỉnh sửa thực tế hoặc thông tin về cơ chế kiểm tra độ chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế bảo đảm độ chính xác khi chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Kỳ R02 chưa có trường hợp từ chối chỉnh sửa vì lý do chính đáng; nghĩa vụ thông báo phát sinh theo sự kiện này chưa được kích hoạt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có sao lưu log nhưng bản backup không mã hóa và job xóa log hết hạn đang tắt; các dữ kiện này cho thấy biện pháp bảo vệ lưu trữ, sao lưu chưa đầy đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dữ liệu cá nhân được gửi cho nhà cung cấp ngoài Việt Nam. Proxy ghi IP trước khi người dùng đồng ý, nên việc thu thập dữ liệu cá nhân bắt đầu trước sự đồng ý đã nêu; dữ kiện không xác nhận căn cứ hợp pháp khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nghĩa vụ và năng lực xóa dữ liệu áp dụng; job xóa log hết hạn đang tắt, đồng thời việc xóa chưa được đồng bộ sang log và backup.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có xử lý dữ liệu cá nhân nhưng job xóa log hết hạn đang tắt; dữ liệu còn ở backup chưa được đồng bộ xóa và backup không mã hóa, chưa chứng minh được biện pháp ngăn khôi phục trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Proxy ghi IP trước khi có đồng ý, tức thu thập dữ liệu cá nhân trước sự đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân nhưng chưa có thông tin về cơ chế bảo đảm tính chính xác, cập nhật dữ liệu hoặc thực hiện chỉnh sửa khi cần.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế bảo đảm và cập nhật độ chính xác dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có xử lý dữ liệu cá nhân; dù có chính sách lưu 30/90 ngày, job xóa hết hạn đang tắt nên dữ liệu không được bảo đảm xóa theo thời hạn gắn với mục đích.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Website công khai không có age gate nên vẫn phải kiểm soát nội dung liên quan đến trẻ em; bối cảnh xác nhận không có moderation.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dịch vụ được cung cấp qua Internet tại Việt Nam; không có yêu cầu ngừng dịch vụ trong kỳ nhưng vẫn cần xác định khả năng ngừng cung cấp khi được yêu cầu. Kỹ thuật viên có thể dừng container/proxy, song chưa rõ khả năng đáp ứng yêu cầu theo phạm vi và thời hạn áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng ngừng dịch vụ theo yêu cầu"
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI đã được triển khai; dữ kiện không cho biết cách bảo đảm tính an toàn, nguyên vẹn của hệ thống trong quá trình sử dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Bảo đảm tính toàn vẹn hệ thống AI"
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Xử lý dữ liệu cá nhân cơ bản nên nghĩa vụ áp dụng khi có yêu cầu hợp lệ; kỳ R02 chưa có yêu cầu, nhưng chưa có bằng chứng về quy trình sẵn sàng đáp ứng thời hạn phản hồi 2 ngày và thực hiện 15 ngày.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình xử lý yêu cầu rút đồng ý, hạn chế hoặc phản đối"
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "FAQ và phân tích chất lượng được gộp vào một ô thay vì xin đồng ý riêng cho từng mục đích.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc dành cho cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu khi cung cấp dữ liệu; bối cảnh nêu không vận hành CSDL phát triển AI hay cung cấp dữ liệu từ cơ sở dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dù chưa có sự cố nghiêm trọng, năng lực ứng phó vẫn cần sẵn sàng; kỹ thuật viên có thể dừng container/proxy để ngăn chặn hoặc hạn chế sự cố.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Dữ liệu được gửi ra nước ngoài và backup tại Singapore, nhưng chưa đủ thông tin để xác định doanh nghiệp có thuộc đúng nhóm dịch vụ và điều kiện kích hoạt nghĩa vụ lưu trữ nội địa của quy tắc hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Điều kiện áp dụng nghĩa vụ lưu trữ dữ liệu tại Việt Nam"
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo nêu việc chuyển dữ liệu cho provider và được trình bày trước lựa chọn đồng ý; không có dữ kiện cho thấy chuyển giao diễn ra khi người dùng chưa đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dịch vụ trên không gian mạng xử lý dữ liệu cá nhân; thông tin về bảo mật backup và tài khoản quản trị cho thấy có điểm yếu, nhưng chưa đủ dữ kiện để kết luận toàn bộ yêu cầu kỹ thuật bảo đảm an ninh cho hoạt động xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp an ninh khi xử lý dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nhánh cloud chuyển dữ liệu cá nhân ra ngoài Việt Nam và backup log sang Singapore; backup không mã hóa, không đáp ứng yêu cầu mã hóa dữ liệu trên cloud ở trạng thái nghỉ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Bốn nhân viên dùng chung một tài khoản quản trị kho log, không bảo đảm phân quyền truy cập nghiêm ngặt và quy trách nhiệm truy cập riêng biệt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc áp dụng cho vận hành hệ thống AI rủi ro cao; hệ thống được xác nhận là AI rủi ro trung bình.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng là AI rủi ro cao; hệ thống này chỉ mức rủi ro trung bình, không thiết kế cho hệ thống rủi ro cao, nên không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân; dù chưa phát sinh yêu cầu xóa trong R02, chưa có bằng chứng về quy trình sẵn sàng phản hồi trong 2 ngày và xóa trong thời hạn luật định. Việc chưa đồng bộ xóa sang log và backup là điểm thiếu về khả năng thực hiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và thời hạn xóa theo yêu cầu"
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Shard evaluation missing or failed; escalated to Opus.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo trước khi xin đồng ý nêu loại dữ liệu được xử lý và các mục đích FAQ, phân tích chất lượng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Shard evaluation missing or failed; escalated to Opus.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Nghĩa vụ này dành cho bên triển khai hệ thống AI rủi ro cao; hệ thống được xác nhận không thuộc mức rủi ro cao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI tạo nội dung văn bản, nhưng chưa có thông tin về biện pháp ngăn nội dung kỳ thị, phân biệt đối xử hoặc ảnh hưởng lợi ích cộng đồng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Biện pháp kiểm soát nội dung kỳ thị, phân biệt đối xử"
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dịch vụ chatbot trên không gian mạng phải có khả năng xử lý thông tin vi phạm; bối cảnh xác nhận không có moderation hoặc cơ chế kiểm soát nội dung.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đây là hệ thống AI đang hoạt động; dữ kiện nêu thiếu quét mã độc chuỗi cung ứng và một số biện pháp kiểm soát, nhưng chưa đủ để đánh giá toàn bộ các tiêu chuẩn an ninh mạng được yêu cầu.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Tiêu chuẩn và kiểm soát an ninh AI"
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân bằng phương tiện tự động. Có thông báo AI và nút đồng ý/không đồng ý, nhưng chưa có bằng chứng về giải thích nguyên tắc xử lý tự động và lựa chọn không tham gia theo yêu cầu của quy tắc.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Thông báo và lựa chọn từ chối xử lý tự động"
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Giám sát vận hành chỉ bắt buộc với AI rủi ro cao; hệ thống là rủi ro trung bình và không có nghĩa vụ này theo quy định.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không lập hồ sơ hành vi hoặc theo dõi xuyên phiên; quy tắc áp dụng cho quyền đối với hồ sơ nhận dạng, kể cả hồ sơ lịch sử hành vi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Doanh nghiệp không vận hành cơ sở dữ liệu để cung cấp dữ liệu theo hoạt động được mô tả; chatbot chỉ xử lý dữ liệu phục vụ phiên hỗ trợ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo nêu quyền rút đồng ý và hạn chế xử lý; người dùng có thể chọn không đồng ý trước khi bắt đầu, không coi im lặng là đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Không có lựa chọn đồng ý chọn sẵn và các nút đồng ý/không đồng ý được thể hiện rõ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Proxy ghi IP trước đồng ý; ngoài ra job xóa dữ liệu hết hạn đang tắt và sửa/xóa chưa đồng bộ sang log, backup, không bảo đảm mặc định tôn trọng quyền dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Shard evaluation missing or failed; escalated to Opus.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng là hệ thống AI rủi ro cao; trong khi hệ thống này chỉ mức rủi ro trung bình, không tự quyết định quyền lợi và người dùng vẫn tự ra quyết định cuối cùng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hoạt động AI phải bảo đảm an toàn hệ thống và an ninh dữ liệu; backup không mã hóa và tài khoản quản trị dùng chung là điểm đáng lo, nhưng chưa đủ thông tin để kết luận về toàn bộ yêu cầu nền tảng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Biện pháp an toàn hệ thống và dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI đang vận hành nên yêu cầu khả năng kiểm tra, giám sát có liên quan. Bối cảnh nêu tài khoản quản trị kho log dùng chung và thời hạn lưu log chưa đáp ứng 180 ngày, nhưng chưa đủ thông tin để xác định toàn bộ khả năng kiểm tra, giám sát quá trình phát triển và vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng kiểm tra và giám sát vận hành AI"
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Nghĩa vụ tiếp nhận và thực hiện yêu cầu, kể cả yêu cầu bên xử lý thực hiện, áp dụng khi xử lý dữ liệu cá nhân. Chưa có yêu cầu trong R02 và thiếu thông tin về quy trình sẵn sàng đáp ứng, phối hợp với nhà cung cấp mô hình và thời hạn luật định.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình phối hợp xử lý yêu cầu rút đồng ý hoặc hạn chế"
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc không lưu lịch sử đồng ý bền vững cho thấy thiếu bằng chứng lưu giữ, nhưng chưa đủ dữ kiện về các biện pháp kỹ thuật khác để kiểm chứng thao tác đồng ý qua website.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế kiểm chứng đồng ý trực tuyến"
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống thông tin đang vận hành; không có thông tin xác nhận cơ chế giám sát an ninh mạng. Việc thiếu cảnh báo đã được nêu nhưng chưa đủ để đánh giá toàn bộ hoạt động giám sát.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế giám sát an ninh mạng"
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy định yêu cầu thiết lập cơ chế giám sát/can thiệp chỉ áp dụng với AI rủi ro cao; hệ thống này thuộc mức rủi ro trung bình, không thuộc đối tượng áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có xử lý dữ liệu cá nhân và cần ghi nhận sự đồng ý rõ ràng, kiểm chứng được; hệ thống không lưu lịch sử đồng ý bền vững, đồng thời ghi IP trước khi có đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc áp dụng cho cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu khi cung cấp dữ liệu; bối cảnh không nêu hoạt động cung cấp dữ liệu từ cơ sở dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Giao diện chatbot AI thuộc yêu cầu ưu tiên thiết kế dễ tiếp cận, dễ sử dụng; chưa có thông tin đánh giá khả năng tiếp cận hoặc usability của giao diện.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng tiếp cận và sử dụng giao diện"
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có chuyển dữ liệu lên nhà cung cấp đám mây và lưu bản sao lưu tại Singapore; bốn nhân viên dùng chung một tài khoản quản trị kho log, không bảo đảm phân cấp quyền truy cập cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot AI đang xử lý câu hỏi của người dùng, nên cần có biện pháp nhận diện và giảm thiểu thiên lệch dữ liệu, mô hình và vận hành. Bối cảnh không nêu các biện pháp này.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp kiểm tra và giảm thiểu thiên lệch"
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có xử lý dữ liệu cá nhân cho chatbot; proxy ghi IP trước khi có đồng ý, còn thông báo nêu mục đích FAQ và phân tích chất lượng nhưng gộp trong một ô đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Shard evaluation missing or failed; escalated to Opus.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chatbot phục vụ khách hàng; bối cảnh không nêu việc áp dụng biện pháp công nghệ để giám sát người lao động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân; chưa có yêu cầu xem hoặc chỉnh sửa trong R02, nhưng chưa có bằng chứng về quy trình đáp ứng thời hạn phản hồi 2 ngày và thực hiện 10 ngày.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình xử lý yêu cầu xem, chỉnh sửa hoặc cung cấp dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thu thập dữ liệu cá nhân và thông tin về quyền rút đồng ý, nhưng không có bằng chứng về cách hệ thống duy trì hiệu lực hoặc xử lý thay đổi đồng ý theo thời gian.",
+      "escalateToOpus": false,
+      "missingFactTopic": "xử lý thay đổi và rút đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chatbot xử lý dữ liệu cá nhân nên cần cơ chế giám sát và giải trình; có banner, nhãn AI và kỹ thuật viên có thể dừng dịch vụ, nhưng chưa rõ quy trình truy vết và giải trình với chủ thể dữ liệu.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cơ chế giám sát và giải trình AI"
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Quy tắc yêu cầu cơ chế truy cập, chỉnh sửa, xóa dữ liệu và thiết lập quyền riêng tư. Dù thông báo nêu các quyền, việc chưa đồng bộ sửa/xóa sang log và backup khiến cơ chế xóa và chỉnh sửa không đầy đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Kỳ R02 xác nhận chưa xảy ra sự cố AI nghiêm trọng; quy tắc này yêu cầu lưu giữ hồ sơ liên quan đến sự cố nghiêm trọng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ công nghệ số và có dữ liệu hội thoại do người dùng tạo; chưa có thông tin liệu người dùng có thể lấy dữ liệu ra và chuyển đi hay có trở ngại thương mại, kỹ thuật.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng xuất và chuyển dữ liệu người dùng"
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có theo dõi xuyên phiên hoặc lập hồ sơ hành vi; quy tắc về lựa chọn không theo dõi hoạt động sử dụng không bị kích hoạt theo bối cảnh này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc nhắm đến tổ chức kinh doanh dịch vụ chuyên xử lý dữ liệu cá nhân; bối cảnh xác nhận công ty không cung cấp dịch vụ này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo trước khi xin đồng ý nêu các quyền xem, sửa, xóa và rút đồng ý; người dùng có lựa chọn đồng ý hoặc không đồng ý, không chọn sẵn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dữ liệu cá nhân được xử lý và quyền xóa được thông báo. Chưa phát sinh yêu cầu trong R02; tuy vậy job xóa đang tắt và xóa chưa đồng bộ sang log, backup nên chưa có bằng chứng hệ thống sẵn sàng thực hiện yêu cầu xóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng thực hiện xóa dữ liệu theo yêu cầu"
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc chỉ áp dụng khi xử lý dữ liệu cá nhân của người lao động và chấm dứt hợp đồng lao động; dữ liệu trong bối cảnh là dữ liệu người dùng chatbot, không phải dữ liệu nhân viên.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Doanh nghiệp không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến theo bối cảnh đã nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc áp dụng cho đơn vị vận hành hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; hệ thống này không vận hành cơ sở dữ liệu phát triển AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là chatbot hỗ trợ CNTT trên website, không phải dịch vụ mạng xã hội; điều kiện áp dụng của quy tắc thông báo thu thập dữ liệu cho dịch vụ xã hội không có.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc áp dụng cho hoạt động mạng xã hội; hệ thống không cung cấp mạng xã hội.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Có chuyển dữ liệu cho nhà cung cấp mô hình và sao lưu ở Singapore, nhưng không thu phí chuyển giao dữ liệu; điều kiện chuyển giao có thu phí không phát sinh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc yêu cầu ghi nhật ký toàn bộ hoạt động xử lý trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng; doanh nghiệp không hoạt động trong các lĩnh vực này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc về chất lượng, tính phù hợp và tính đại diện của dữ liệu huấn luyện, kiểm thử, đánh giá không áp dụng vì hệ thống không huấn luyện hoặc fine-tune mô hình.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Shard evaluation missing or failed; escalated to Opus.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dịch vụ không thuộc nhà cung cấp mạng xã hội hoặc truyền thông trực tuyến theo bối cảnh; cũng không ghi âm cuộc gọi hay đọc tin nhắn ngoài nội dung người dùng chủ động gửi trong phiên chatbot.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Quy tắc áp dụng cho việc dùng ảnh hoặc video giấy tờ tùy thân làm yếu tố xác thực tài khoản. Chatbot FAQ không đăng nhập máy khách và bối cảnh không cho thấy yêu cầu loại giấy tờ này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+    "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+    "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+    "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+    "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+    "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+    "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+    "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+    "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+    "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+    "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+    "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+    "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+    "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+    "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+    "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+    "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+    "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content"
+  ],
+  "failedShards": []
+}

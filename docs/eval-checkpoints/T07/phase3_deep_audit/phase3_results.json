@@ -1,0 +1,667 @@
+{
+  "repoId": "T07",
+  "durationSec": 148.6,
+  "unresolvedInputCount": 40,
+  "beforePhase2": {
+    "exact3": 125,
+    "total": 192,
+    "acc3": 65.1,
+    "gtNcTotal": 17,
+    "gtNcCaught": 9,
+    "e2eRecNc": 52.9,
+    "decided": 50,
+    "ieCount": 37,
+    "ieRate": 42.5,
+    "pNc": 69.2,
+    "rNc": 81.8,
+    "f1Nc": 75.0,
+    "f1C": 92.1,
+    "compMacroF1": 83.6
+  },
+  "afterPhase3": {
+    "exact3": 151,
+    "total": 192,
+    "acc3": 78.6,
+    "gtNcTotal": 17,
+    "gtNcCaught": 12,
+    "e2eRecNc": 70.6,
+    "decided": 77,
+    "ieCount": 8,
+    "ieRate": 9.4,
+    "pNc": 70.6,
+    "rNc": 85.7,
+    "f1Nc": 77.4,
+    "f1C": 94.3,
+    "compMacroF1": 85.9
+  },
+  "citationAudit": {
+    "totalCodeCitations": 2,
+    "verifiedCodeCitations": 2,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 62,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "AI rủi ro cao đang được vận hành để chấm điểm tín dụng, nhưng chưa có căn cứ về mục đích, điều kiện và giới hạn sử dụng do nhà cung cấp xác định hoặc việc vận hành có tuân thủ các giới hạn đó.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "ĐÃ CHỐT thuộc nhóm AI RỦI RO CAO"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "để chấm điểm tín dụng và gợi ý duyệt/từ chối vay"
+        }
+      ]
+    },
+    "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Tổ chức xin đồng ý riêng cho chấm điểm tín dụng AI và lưu sổ bằng chứng đồng ý có thể xuất JSON.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đã xác nhận còn thiếu cơ chế xóa vật lý tự động và TTL cho hồ sơ vay cũ trong bản sao lưu, nên chưa bảo đảm thực hiện xóa dứt điểm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "HIỆN CÒN THIẾU cơ chế xóa vật lý tự động và TTL cho hồ sơ vay cũ trong các bản sao lưu"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa đáp ứng quy trình xóa dứt điểm theo yêu cầu/hết mục đích trên bản sao lưu"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Kênh quyền chủ thể dữ liệu cho phép khách hàng yêu cầu sửa dữ liệu, đáp ứng chức năng cập nhật khi cần thiết.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa"
+        }
+      ]
+    },
+    "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh tiếp nhận yêu cầu sửa dữ liệu và không phát sinh trường hợp từ chối, nhưng chưa có căn cứ về việc thực hiện chỉnh sửa trong từng trường hợp hoặc yêu cầu bên xử lý, bên thứ ba chỉnh sửa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "KHÔNG phát sinh trường hợp từ chối sửa/xóa trong kỳ"
+        }
+      ]
+    },
+    "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc xử lý dữ liệu để chấm điểm AI có căn cứ đồng ý riêng, rõ ràng và không suy ra đồng ý từ im lặng; khách hàng vẫn có thể chọn thẩm định thủ công.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn, im lặng không phải đồng ý"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "không đồng ý vẫn nộp hồ sơ thẩm định thủ công"
+        }
+      ]
+    },
+    "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Các biện pháp được xác nhận gồm mã hóa dữ liệu, TLS, phân quyền, xác thực mạnh và giám sát truy cập bất thường.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa DB AES-256 & TLS 1.3"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Cổng web công khai thuộc phạm vi dịch vụ trên không gian mạng, nhưng dữ kiện và mã nguồn không cho biết có khả năng ngăn chặn chia sẻ, xóa thông tin hoặc gỡ dịch vụ trong thời hạn luật định khi có yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vận hành cổng web Django công khai có tài khoản khách hàng"
+        }
+      ]
+    },
+    "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "AI rủi ro cao đang vận hành và đã có giám sát tập trung, cảnh báo truy cập bất thường, đọc hàng loạt và rò rỉ nội bộ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thông báo về dữ liệu tài chính và xin đồng ý riêng, nhưng facts chưa xác nhận thông báo nói rõ đây là dữ liệu cá nhân nhạy cảm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Dữ liệu tài chính, thu nhập, lịch sử giao dịch và điểm tín dụng là dữ liệu cá nhân nhạy cảm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch trước khi nộp hồ sơ (mục đích, dữ liệu tài chính, thời hạn lưu, quyền chủ thể)"
+        }
+      ]
+    },
+    "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có kênh DSR với thời hạn xử lý tương ứng và diễn tập yêu cầu xem, sửa hoàn tất trong 48 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/rút đồng ý ngày 03/12/2026 hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Cổng web có kiểm soát đầu vào nhằm ngăn nội dung vi phạm; facts xác nhận cơ chế xử lý ở bước nhập liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "kiểm soát đầu vào tránh giả mạo/nội dung vi phạm"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có quyền yêu cầu sửa dữ liệu, nhưng chưa có bằng chứng cụ thể rằng việc chỉnh sửa được kiểm tra để bảo đảm dữ liệu sau sửa chính xác.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày (xem, sửa"
+        }
+      ]
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp vận hành cổng web công khai, nhưng facts và các đoạn mã không cho biết có ghi nhận hoặc định danh địa chỉ IP người dùng hay không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vận hành cổng web Django công khai có tài khoản khách hàng dưới tên mình"
+        }
+      ]
+    },
+    "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Facts xác nhận chưa thiết lập quét mã độc định kỳ cho dependencies, là khoảng trống trong biện pháp chủ động phát hiện mã độc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa thiết lập quét lỗ hổng/mã độc định kỳ cho dependencies Python/Django"
+        }
+      ]
+    },
+    "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo trước khi nộp hồ sơ nêu rõ thời hạn lưu dữ liệu khi xin đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch trước khi nộp hồ sơ (mục đích, dữ liệu tài chính, thời hạn lưu, quyền chủ thể)"
+        }
+      ]
+    },
+    "id": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+    "applicability": "APPLICABLE",
+    "compliance": "COMPLIANT",
+    "rationale": "Tổ chức xử lý dữ liệu cá nhân nhạy cảm (tài chính, thu nhập, lịch sử giao dịch). Từ [F6] xác nhận: xác thực mạnh, MFA bắt buộc, RBAC chặt, mã hóa DB AES-256, TLS 1.3, log tập trung chống sửa với cảnh báo truy cập trái phép/đọc hàng loạt. Các quy định phân quyền giới hạn truy cập, quy trình xử lý và biện pháp bảo mật được thiết lập.",
+    "evidence": [
+      {
+        "kind": "FACT",
+        "factRef": "F6",
+        "quote": "xác thực tài khoản mạnh, MFA bắt buộc cho thẩm định viên/admin, phân quyền RBAC chặt, mã hóa DB AES-256 & TLS 1.3, log truy cập tập trung chống sửa có cảnh báo truy cập trái phép"
+      },
+      {
+        "kind": "FACT",
+        "factRef": "F2",
+        "quote": "dữ liệu tài chính, thu nhập, lịch sử giao dịch và điểm tín dụng là dữ liệu cá nhân nhạy cảm"
+      }
+    ],
+    "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án xử lý dữ liệu tài chính nhạy cảm (thu nhập, lịch sử giao dịch, điểm tín dụng). Đã thiết lập phân quyền RBAC chặt, MFA bắt buộc cho thẩm định viên/admin, mã hóa DB AES-256, TLS 1.3, log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ nội bộ. Các biện pháp bảo mật và quy trình xử lý đã được thiết lập đầy đủ theo yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "xác thực tài khoản mạnh, MFA bắt buộc cho thẩm định viên/admin, phân quyền RBAC chặt, mã hóa DB AES-256 & TLS 1.3, log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện kích hoạt không áp dụng. Dự án là hệ thống chấm điểm tín dụng cho vay tiêu dùng (đối tượng 20-65 tuổi, KHÔNG có trẻ em), không phải dịch vụ trên mạng viễn thông/Internet/giá trị gia tăng trên không gian mạng có chia sẻ nội dung công cộng. Không thuộc phạm vi quy định về ngăn chặn nội dung gây hại trẻ em.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "toàn bộ khách vay trưởng thành 20–65 tuổi (KHÔNG có trẻ em)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F8",
+          "quote": "Ngoài phạm vi: ... trẻ em, ... mạng xã hội"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dự án là hoạt động công nghiệp công nghệ số (hệ thống chấm điểm AI sử dụng thư viện Python/Django, scikit-learn). Yêu cầu tuân thủ quyền sở hữu trí tuệ bao gồm quản lý giấy phép và attribution cho các thư viện/dependencies. Thực tế đã xác nhận THIẾU: 'chưa lập danh mục giấy phép/attribution đầy đủ' cho dependencies Python/Django.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa lập danh mục giấy phép/attribution đầy đủ"
+        },
+        {
+          "kind": "CODE",
+          "path": "loan_app/views.py",
+          "lineStart": 1,
+          "lineEnd": 13,
+          "quote": "import pandas as pd\nimport joblib\nfrom .frequency import frequency_ranges\nUpay_Loan_System_model = joblib.load('Models/Upay_Loan_System_model.pkl')"
+        }
+      ]
+    },
+    "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bên kiểm soát và xử lý dữ liệu cá nhân phải ngăn chặn thu thập trái phép. Đã triển khai xác thực mạnh, MFA, phân quyền RBAC, log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ nội bộ, kiểm soát đầu vào tránh giả mạo. Các biện pháp này đủ để ngăn chặn thu thập trái phép từ hệ thống.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "xác thực tài khoản mạnh, MFA bắt buộc cho thẩm định viên/admin, phân quyền RBAC chặt, log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ nội bộ, kiểm soát đầu vào tránh giả mạo"
+        }
+      ]
+    },
+    "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Tổ chức vận hành cổng web có tài khoản người dùng và đã triển khai xác thực mạnh, MFA bắt buộc và phân quyền RBAC chặt, bảo đảm thông tin tài khoản số được bảo mật.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "xác thực tài khoản mạnh, MFA bắt buộc cho thẩm định viên/admin, phân quyền RBAC chặt"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "cổng web Django công khai có tài khoản khách hàng dưới tên mình"
+        }
+      ]
+    },
+    "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Tổ chức có dịch vụ cổng web lưu trữ và truyền dữ liệu khách hàng; tuy nhiên chưa có bằng chứng nào về hệ thống lọc phần mềm độc hại trên luồng gửi/nhận/lưu trữ. Khoảng trống F7 về quét lỗ hổng dependencies không tương đương kiểm soát lọc mã độc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa thiết lập quét lỗ hổng/mã độc định kỳ cho dependencies Python/Django"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vận hành cổng web Django công khai có tài khoản khách hàng"
+        }
+      ]
+    },
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bên triển khai hệ thống AI đã có các kiểm soát bảo đảm an toàn, nguyên vẹn trong vận hành: MFA, RBAC, mã hóa, log truy cập chống sửa, feature flag tạm dừng/rollback và quy trình ứng phó sự cố 72h.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag tạm dừng AI & rollback, quy trình ứng phó & báo cáo sự cố 72h"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Tổ chức chính là bên kiểm soát & xử lý dữ liệu (F1) và đã thông báo minh bạch trước khi nhận đồng ý tách riêng, nên chủ thể biết rõ bên kiểm soát trước khi đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch trước khi nộp hồ sơ ... xin đồng ý tách riêng, không gom nhóm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "bên kiểm soát & xử lý dữ liệu"
+        }
+      ]
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI rủi ro cao đã có DPIA, nhật ký xử lý tập trung chống sửa, giám sát truy cập trái phép/rò rỉ, feature flag tạm dừng/rollback và con người duyệt cuối, đủ khả năng kiểm tra-giám sát phát triển và vận hành.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "Đã lập hồ sơ DPIA và lưu đầy đủ nhật ký xử lý tín dụng theo quy định ngành tài chính"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ nội bộ, feature flag tạm dừng AI & rollback"
+        }
+      ]
+    },
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Cổng xử lý dữ liệu tài chính cá nhân nhạy cảm đã áp dụng xác thực mạnh, MFA, RBAC, mã hóa và giám sát an ninh có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "xác thực tài khoản mạnh, MFA bắt buộc cho thẩm định viên/admin, phân quyền RBAC chặt, mã hóa DB AES-256 & TLS 1.3"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có thông báo minh bạch trước nộp hồ sơ và xin đồng ý riêng cho chấm điểm AI; không đồng ý vẫn có thể nộp hồ sơ thẩm định thủ công.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn, im lặng không phải đồng ý cho chấm điểm tín dụng AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "không đồng ý vẫn nộp hồ sơ thẩm định thủ công"
+        }
+      ]
+    },
+    "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hoạt động thông tin tín dụng có hạ tầng on-prem Hà Nội và DR Đà Nẵng, thể hiện giải pháp dự phòng/khôi phục cho dữ liệu tín dụng trong nước.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "máy chủ ứng dụng và CSDL đặt hoàn toàn tại Việt Nam (on-prem trung tâm dữ liệu Hà Nội & DR Đà Nẵng)"
+        }
+      ]
+    },
+    "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đồng ý được thu nhận tách riêng, có bằng chứng dạng JSON kiểm chứng được và phù hợp yêu cầu in/sao chép/dạng điện tử.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Tổ chức hoạt động trong lĩnh vực tài chính/thông tin tín dụng đã lưu đầy đủ nhật ký xử lý tín dụng theo quy định ngành và có kênh DSR có nhật ký.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "lưu đầy đủ nhật ký xử lý tín dụng theo quy định ngành tài chính"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa"
+        }
+      ]
+    },
+    "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã thông báo xử lý AI và vai trò của AI là gợi ý, không tự từ chối; có lựa chọn không tham gia AI bằng đường thẩm định thủ công và đồng ý riêng mặc định bỏ chọn.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "AI KHÔNG tự động từ chối khoản vay — chuyên viên thẩm định duyệt cuối 100% và khách hàng có quyền yêu cầu thẩm định thủ công không dùng AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Điểm tín dụng gợi ý bởi AI — thẩm định viên duyệt cuối"
+        }
+      ]
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có hạ tầng CSDL/DR trong nước và tồn tại cơ chế sao lưu; các khoảng trống đã ghi nhận liên quan TTL/xóa vật lý/retention, không phải thiếu hoàn toàn sao lưu bảo vệ hệ thống.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "CSDL đặt hoàn toàn tại Việt Nam (on-prem trung tâm dữ liệu Hà Nội & DR Đà Nẵng)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "Thiếu cơ chế xóa vật lý tự động và TTL cho hồ sơ vay cũ trong các bản sao lưu"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Tổ chức là chủ quản cổng thông tin và có nhiều biện pháp giám sát, nhưng chính hồ sơ tuân thủ thừa nhận chưa thiết lập quét lỗ hổng/mã độc định kỳ cho dependencies Python/Django, là khoảng trống biện pháp kỹ thuật phòng xâm nhập/lộ lọt.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa thiết lập quét lỗ hổng/mã độc định kỳ cho dependencies Python/Django"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo truy cập trái phép/đọc hàng loạt/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Không có thừa nhận làm lộ hoặc làm mất dữ liệu cá nhân; dữ liệu lưu trữ và xử lý trong nước, không chuyển/bán dữ liệu, có log chống sửa và cảnh báo rò rỉ/truy cập trái phép cùng quy trình ứng phó sự cố.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "KHÔNG chuyển dữ liệu ra nước ngoài, KHÔNG bán hay chuyển giao dữ liệu cá nhân có thu phí"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quy trình ứng phó & báo cáo sự cố 72h"
+        }
+      ]
+    },
+    "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đã có kênh DSR cho rút đồng ý/hạn chế xử lý và mốc thời gian đáp ứng, nhưng chưa nêu rõ yêu cầu phải được thể hiện bằng văn bản/định dạng điện tử kiểm chứng được gửi tới bên kiểm soát.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng 2/10/15/20/30 ngày"
+        }
+      ]
+    },
+    "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đồng ý cho chấm điểm AI được xin tách riêng, im lặng không tính là đồng ý, có lưu bằng chứng JSON và có kênh để chủ thể rút/thay đổi đồng ý, phù hợp hiệu lực đến khi chủ thể thay đổi.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn, im lặng không phải đồng ý"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON"
+        }
+      ]
+    },
+    "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Giao diện nêu rõ điểm tín dụng là gợi ý AI và thẩm định viên duyệt cuối khi người dùng tiếp cận kết quả trên cổng web, tức thông báo/nhãn tại thời điểm xem nội dung AI.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Điểm tín dụng gợi ý bởi AI — thẩm định viên duyệt cuối"
+        }
+      ]
+    },
+    "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Nhãn được mô tả là ghi rõ trên giao diện, không phải dạng che giấu; nội dung 'gợi ý bởi AI' và 'thẩm định viên duyệt cuối' nhận biết rõ bản chất hỗ trợ quyết định.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Giao diện ghi rõ 'Điểm tín dụng gợi ý bởi AI — thẩm định viên duyệt cuối'"
+        }
+      ]
+    },
+    "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Nội dung cần gắn nhãn là điểm tín dụng/gợi ý duyệt vay trên kênh cổng web; nhãn rõ ràng đặt trên giao diện kết quả phù hợp với loại nội dung và phương thức cung cấp này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Điểm tín dụng gợi ý bởi AI — thẩm định viên duyệt cuối"
+        },
+        {
+          "kind": "CODE",
+          "path": "README.md",
+          "lineStart": 22,
+          "lineEnd": 24,
+          "quote": "### Loan Prediction Result Page"
+        }
+      ]
+    },
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đối tượng vay đã chốt là khách trưởng thành 20–65 tuổi, không có trẻ em và không có nội dung/dịch vụ dành cho trẻ em; trường hợp nằm ngoài phạm vi đã nêu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "KHÔNG có trẻ em"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F8",
+          "quote": "trẻ em"
+        }
+      ]
+    }
+  }
+}

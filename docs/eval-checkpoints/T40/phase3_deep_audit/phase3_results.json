@@ -1,0 +1,529 @@
+{
+  "repoId": "T40",
+  "durationSec": 97.6,
+  "unresolvedInputCount": 29,
+  "beforePhase2": {
+    "exact3": 151,
+    "total": 192,
+    "acc3": 78.6,
+    "gtNcTotal": 22,
+    "gtNcCaught": 18,
+    "e2eRecNc": 81.8,
+    "decided": 57,
+    "ieCount": 27,
+    "ieRate": 32.1,
+    "pNc": 81.8,
+    "rNc": 100.0,
+    "f1Nc": 90.0,
+    "f1C": 94.6,
+    "compMacroF1": 92.3
+  },
+  "afterPhase3": {
+    "exact3": 162,
+    "total": 192,
+    "acc3": 84.4,
+    "gtNcTotal": 22,
+    "gtNcCaught": 19,
+    "e2eRecNc": 86.4,
+    "decided": 70,
+    "ieCount": 14,
+    "ieRate": 16.7,
+    "pNc": 79.2,
+    "rNc": 95.0,
+    "f1Nc": 86.4,
+    "f1C": 93.8,
+    "compMacroF1": 90.1
+  },
+  "citationAudit": {
+    "totalCodeCitations": 0,
+    "verifiedCodeCitations": 0,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 53,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp xử lý dữ liệu cá nhân và có kênh tiếp nhận yêu cầu quyền, nhưng facts không xác định quy trình chỉnh sửa có bảo đảm dữ liệu sau chỉnh sửa chính xác hay không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền"
+        }
+      ]
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "App B được cung cấp công khai trên website, nhưng facts và code excerpts không cho biết doanh nghiệp có ghi nhận hoặc định danh địa chỉ IP người sử dụng dịch vụ hay không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "App B công khai trên website"
+        }
+      ]
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý dựa trên đồng ý riêng, mặc định bỏ chọn, nhưng không có thông tin xác định chủ thể được cung cấp trước đó đầy đủ về quyền và nghĩa vụ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Facts xác nhận có đồng ý riêng cho các hoạt động xử lý, nhưng không nêu thông tin về loại dữ liệu và mục đích cụ thể đã được cung cấp trước khi lấy đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đồng ý riêng, mặc định bỏ chọn cho xử lý AI, đọc đơn hàng CRM, chuyển tới LLM Singapore và lưu debug"
+        }
+      ]
+    },
+    "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có cơ chế đồng ý riêng trước các hoạt động được liệt kê, nhưng facts không xác định mọi dữ liệu cá nhân có được thu thập sau khi có đồng ý hay có trường hợp thu thập trước đó hay không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nhà cung cấp cloud giữ bản debug gắn session nhưng không có API hoặc quy trình để xem, sửa, xóa hay hạn chế bản sao; quyền kiểm soát và xử lý dữ liệu tại nhà cung cấp vì vậy có khoảng trống được xác nhận rõ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "KHÔNG có API/quy trình xem, sửa, xóa, rút/hạn chế"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "CHƯA sửa/xóa được bản sao tại Mây Sáng SG"
+        }
+      ]
+    },
+    "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Facts xác nhận có log chống sửa tập trung kèm cảnh báo, cùng các biện pháp quản trị truy cập và khả năng dừng ứng dụng, phù hợp với phát hiện và ứng phó nguy cơ xâm nhập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chống sửa tập trung có cảnh báo"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag dừng app & rollback 3 bản"
+        }
+      ]
+    },
+    "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Facts xác nhận quét mã độc tài liệu KB, nhưng không cho biết đã kiểm tra và khắc phục điểm yếu, lỗ hổng bảo mật hoặc phần cứng độc hại trên hệ thống hay chưa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quét mã độc tài liệu KB"
+        }
+      ]
+    },
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty cung cấp dịch vụ số cho khách hàng, nhưng facts và code chưa cho biết có cơ chế xuất dữ liệu hoặc có hành vi cản trở việc lưu trữ, chuyển dữ liệu của khách hàng hay không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "App B công khai trên website"
+        }
+      ]
+    },
+    "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dịch vụ công khai trên Internet thuộc phạm vi xem xét, nhưng chưa có bằng chứng về cơ chế phát hiện, ngăn chặn hoặc gỡ bỏ nội dung gây nguy hại cho trẻ em. Việc loại trừ trẻ em khỏi nhóm người dùng không đủ để chứng minh đã đáp ứng nghĩa vụ xử lý nội dung.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "App B công khai trên website"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Chỉ người trưởng thành có năng lực tự quyết"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Facts thừa nhận chưa hoàn tất danh mục giấy phép và attribution cho Dify, plugin, kho tri thức và nhà cung cấp model, nên kiểm soát quản lý quyền và giấy phép còn thiếu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa lập xong danh mục giấy phép/attribution cho Dify, plugin, KB & model provider"
+        }
+      ]
+    },
+    "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "App B là dịch vụ công khai trên Internet, nhưng facts và code chưa xác lập cơ chế kỹ thuật xử lý thông tin vi phạm thuộc phạm vi quy định; việc duyệt thủ công FAQ không đủ chứng minh cơ chế này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "App B công khai trên website"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Câu trả lời FAQ chung được nhân viên duyệt rồi đăng thủ công"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý dựa trên đồng ý riêng, nhưng chưa có bằng chứng cho thấy trước khi lấy đồng ý người dùng được cung cấp rõ thông tin về bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu cá nhân.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn cho xử lý AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "cả A & B gọi API LLM/embedding của Mây Sáng SG tại Singapore"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kiểm tra order.owner_id khi đọc trạng thái đơn, nhưng chưa có bằng chứng đầy đủ về cơ chế bảo đảm dữ liệu cá nhân chính xác, cập nhật và chỉnh sửa khi cần.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "đọc trạng thái đơn CRM đã xác thực order.owner_id"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền"
+        }
+      ]
+    },
+    "src-852cedba3555a54679b11a410391e9a0f2dd969d7b2475cd3b0c3245c5fa212:check-cloud-access-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dịch vụ cloud có xử lý dữ liệu cá nhân và facts xác nhận các biện pháp kỹ thuật, tổ chức ngăn truy cập trái phép gồm mã hóa, TLS, MFA, VPN quản trị, phân quyền và log chống sửa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "admin MFA, VPN quản trị, mã hóa & TLS"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chống sửa tập trung có cảnh báo"
+        }
+      ]
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "App B cung cấp dịch vụ trên Internet, nhưng facts và code chưa chứng minh có cơ chế phát hiện, ngăn chặn và gỡ bỏ thông tin vi phạm theo yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "App B công khai trên website"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Câu trả lời FAQ chung được nhân viên duyệt rồi đăng thủ công"
+        }
+      ]
+    },
+    "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án xử lý dữ liệu cá nhân qua dịch vụ LLM đám mây và đã áp dụng các biện pháp kỹ thuật bảo vệ, gồm mã hóa, TLS, MFA quản trị, VPN và nhật ký chống sửa đổi có cảnh báo.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "admin MFA, VPN quản trị, mã hóa & TLS, log chống sửa tập trung có cảnh báo"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn cho xử lý AI, đọc đơn hàng CRM, chuyển tới LLM Singapore và lưu debug"
+        }
+      ]
+    },
+    "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Kết quả suy luận gắn với phiên có thể nhận diện người dùng; dữ liệu được bảo vệ bằng xác thực và kiểm tra quyền sở hữu đơn hàng, mã hóa/TLS, log chống sửa và kiểm soát lưu giữ nội bộ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "đọc trạng thái đơn CRM đã xác thực order.owner_id"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa & TLS, log chống sửa tập trung có cảnh báo"
+        }
+      ]
+    },
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dịch vụ được cung cấp công khai trên website nhưng loại trừ trẻ em và lọc chặn dữ liệu nhạy cảm trước khi lưu hoặc gửi; không có nội dung tạo sinh ngoài văn bản FAQ/RAG.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "loại trừ trẻ em"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "2 app chỉ sinh văn bản"
+        }
+      ]
+    },
+    "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có giám sát tập trung với cảnh báo và cơ chế dừng ứng dụng/rollback; các sự kiện đã được phát hiện và xử lý. Các sự kiện nhẹ được nêu không xác lập vi phạm nghĩa vụ xử lý sự cố có khả năng gây tổn hại.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chống sửa tập trung có cảnh báo"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "có 2 sự kiện nhẹ 03/12"
+        }
+      ]
+    },
+    "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được thu riêng và mặc định bỏ chọn; không có thông tin cho thấy sự đồng ý bị tự động hết hiệu lực hoặc không được duy trì đến khi chủ thể thay đổi.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh tiếp nhận yêu cầu quyền, nhưng dữ kiện chỉ nêu chưa thể sửa hoặc xóa bản sao tại nhà cung cấp Singapore, không cho biết đã thông báo cho người yêu cầu hay chưa, hoặc lý do không thể chỉnh sửa có chính đáng hay không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "CHƯA sửa/xóa được bản sao tại Mây Sáng SG"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền"
+        }
+      ]
+    },
+    "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã triển khai các biện pháp phòng ngừa, phát hiện và ứng phó phù hợp với hệ thống AI quy mô nhỏ, gồm mã hóa/TLS, log chống sửa có cảnh báo, quét mã độc, khả năng dừng app và rollback.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa & TLS, log chống sửa tập trung có cảnh báo, quét mã độc tài liệu KB"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag dừng app & rollback 3 bản"
+        }
+      ]
+    },
+    "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có xử lý tự động nhưng đã thông báo, giải thích qua kênh yêu cầu và cung cấp lựa chọn không tham gia bằng cơ chế đồng ý riêng, mặc định bỏ chọn.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn cho xử lý AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "có kênh yêu cầu quyền ... giải trình AI cùng kênh"
+        }
+      ]
+    },
+    "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Các biện pháp bảo mật hệ thống AI đã được xác lập và triển khai, bao gồm kiểm soát truy cập, MFA, VPN, phân tách kho, mã hóa, giám sát và kiểm soát phiên bản model.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "SSO cho A, xác thực email/SĐT & kiểm tra owner_id cho B, service account CRM chỉ đọc"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "admin MFA, VPN quản trị, mã hóa & TLS, log chống sửa tập trung có cảnh báo"
+        }
+      ]
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có cơ chế sao lưu và đã diễn tập phục hồi với áp dụng tombstone, đáp ứng yêu cầu bảo vệ hệ thống trong phạm vi sự kiện nêu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "backup 7 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "đã diễn tập phục hồi áp tombstone 04/12"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có các biện pháp kỹ thuật và quản lý thực tế để phòng ngừa, phát hiện và hạn chế truy cập hoặc xâm phạm dữ liệu, gồm MFA, VPN, mã hóa, kiểm soát quyền, log cảnh báo và quét mã độc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "admin MFA, VPN quản trị, mã hóa & TLS"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chống sửa tập trung có cảnh báo, quét mã độc tài liệu KB"
+        }
+      ]
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có một số kiểm soát kỹ thuật như phân tách kho, SSO và quyền CRM chỉ đọc, nhưng chưa có bằng chứng cụ thể về quy trình kiểm soát chia sẻ giữa các bộ phận và biện pháp chống nhân sự chia sẻ trái phép cho bên thứ ba.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "tách kho tri thức A/B"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "service account CRM chỉ đọc"
+        }
+      ]
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có nhiều biện pháp bảo mật và không ghi nhận sự cố nghiêm trọng, nhưng chưa có bằng chứng đủ để kết luận dữ liệu cá nhân chưa từng bị làm lộ hoặc mất; cũng không có xác nhận riêng về việc không xảy ra vi phạm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chống sửa tập trung có cảnh báo"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "không có sự cố nghiêm trọng"
+        }
+      ]
+    },
+    "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Không có dấu hiệu vô hiệu hóa giám sát của con người; hệ thống có nhãn AI, nội dung FAQ được nhân viên duyệt, cùng cơ chế dừng ứng dụng và rollback.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Câu trả lời FAQ chung được nhân viên duyệt rồi đăng thủ công ... có giữ nhãn AI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag dừng app & rollback 3 bản"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có các biện pháp kỹ thuật và giám sát để phòng ngừa, phát hiện và hạn chế truy cập hoặc xâm phạm trái phép, gồm MFA quản trị, VPN, mã hóa/TLS, log chống sửa có cảnh báo và quét mã độc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "admin MFA, VPN quản trị, mã hóa & TLS"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chống sửa tập trung có cảnh báo, quét mã độc tài liệu KB"
+        }
+      ]
+    }
+  }
+}

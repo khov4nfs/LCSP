@@ -1,0 +1,175 @@
+{
+  "repoId": "T37",
+  "durationSec": 53.1,
+  "ieInputCount": 11,
+  "questionQuality": {
+    "questionCount": 5,
+    "coveredCount": 11,
+    "coveragePct": 100.0,
+    "compressionRatio": 2.2,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trước khi khách chọn đồng ý sử dụng đối chiếu khuôn mặt, màn hình hoặc tài liệu xin đồng ý hiển thị cụ thể những loại dữ liệu được xử lý, mục đích xử lý, bên kiểm soát hoặc xử lý dữ liệu, thông tin về quyền và nghĩa vụ của khách, và việc dữ liệu sinh trắc học là dữ liệu nhạy cảm như thế nào?",
+      "answer": "Trước khi khách chọn, thông tin xin đồng ý nêu các dữ liệu được xử lý gồm mã vé, thông tin liên hệ, ảnh đăng ký và ảnh tại quầy, đặc trưng khuôn mặt cùng kết quả đối chiếu; mục đích là đối chiếu hai ảnh theo vé. Thông tin cũng nêu công ty chịu trách nhiệm xử lý, kênh thực hiện quyền, quyền rút lại và hệ quả, đồng thời cho biết ảnh và đặc trưng khuôn mặt là dữ liệu nhạy cảm.",
+      "ruleIds": [
+        "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+        "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+        "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice"
+      ],
+      "ruleSlugs": [
+        "check-consent-rights-info",
+        "check-consent-data-purpose-info",
+        "check-consent-controller-info",
+        "check-sensitive-consent-notice"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Khi khách yêu cầu xem, chỉnh sửa hoặc nhận dữ liệu cá nhân của mình, hệ thống và nhân viên đang tiếp nhận, xác minh, xử lý và phản hồi yêu cầu trong thời hạn thực tế nào, và khách có thể nhận dữ liệu ở định dạng nào?",
+      "answer": "Khách gửi yêu cầu qua kênh tiếp nhận quyền; nhân viên xác minh trước khi xử lý. Yêu cầu sửa CN-D01 được phản hồi ngày 24/11 và hoàn tất ngày 25/11; hồ sơ hiện không xác nhận thời hạn hoặc định dạng bàn giao bản sao dữ liệu cho khách.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+        "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+        "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy",
+        "check-dsr-access-correct",
+        "check-provide-data-to-subject"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Trong nội bộ công ty, những bộ phận hoặc nhân viên nào có thể truy cập hay chia sẻ dữ liệu cá nhân, và các biện pháp thực tế nào đang ngăn việc chia sẻ trái phép hoặc làm lộ, mất dữ liệu?",
+      "answer": "Nhân viên phục vụ sự kiện và người được phân quyền theo sự kiện truy cập dữ liệu cần thiết trên tài khoản riêng có MFA; việc xuất dữ liệu được ghi nhật ký và có cảnh báo khi xuất hàng loạt hoặc truy cập sai quyền. Nhà tổ chức chỉ nhận mã vé và trạng thái tham dự khi có đồng ý riêng cho lần xuất; ảnh và đặc trưng khuôn mặt không được bàn giao.",
+      "ruleIds": [
+        "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+        "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss"
+      ],
+      "ruleSlugs": [
+        "check-insider-leak-prevention",
+        "check-no-leak-or-loss"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Khách có thể tự xuất hoặc chuyển dữ liệu số do họ tạo ra khi sử dụng dịch vụ này hay không; nếu có, dữ liệu nào và bằng cách nào?",
+      "answer": "Hiện chưa có thông tin xác nhận khách có thể tự xuất dữ liệu số qua hệ thống. Việc xuất dữ liệu cho nhà tổ chức là luồng riêng, chỉ gồm mã vé và trạng thái tham dự khi có đồng ý riêng cho lần xuất.",
+      "ruleIds": [
+        "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability"
+      ],
+      "ruleSlugs": [
+        "check-data-portability"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q5",
+      "question": "Dữ liệu cá nhân nào đang được dùng để vận hành hoặc phát triển hệ thống AI, dữ liệu được thu thập từ đâu và hiện dựa trên hình thức đồng ý hoặc căn cứ xử lý thực tế nào?",
+      "answer": "Hệ thống dùng ảnh đăng ký, ảnh chụp tại quầy, đặc trưng khuôn mặt và điểm so khớp để đối chiếu một-một theo vé, dựa trên lựa chọn đồng ý riêng của khách. Dữ liệu không được dùng để huấn luyện thêm hoặc cho mục đích AI khác.",
+      "ruleIds": [
+        "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness"
+      ],
+      "ruleSlugs": [
+        "check-personal-data-lawfulness"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 166,
+    "total": 192,
+    "acc3": 86.5,
+    "gtNcTotal": 11,
+    "gtNcCaught": 8,
+    "e2eRecNc": 72.7,
+    "decided": 55,
+    "ieCount": 11,
+    "ieRate": 16.7,
+    "pNc": 80.0,
+    "rNc": 80.0,
+    "f1Nc": 80.0,
+    "f1C": 95.6,
+    "compMacroF1": 87.8
+  },
+  "after1Turn": {
+    "exact3": 173,
+    "total": 192,
+    "acc3": 90.1,
+    "gtNcTotal": 11,
+    "gtNcCaught": 8,
+    "e2eRecNc": 72.7,
+    "decided": 62,
+    "ieCount": 4,
+    "ieRate": 6.1,
+    "pNc": 80.0,
+    "rNc": 80.0,
+    "f1Nc": 80.0,
+    "f1C": 96.2,
+    "compMacroF1": 88.1
+  },
+  "verdicts": {
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "HITL-Q2 xác nhận yêu cầu sửa đã hoàn tất nhưng chưa xác nhận dữ liệu sau sửa bảo đảm chính xác."
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q1 xác nhận trước khi chọn, khách được thông tin về quyền, kênh thực hiện quyền và hệ quả rút lại."
+    },
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q1 nêu rõ loại dữ liệu được xử lý và mục đích đối chiếu hai ảnh theo vé."
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q3 xác nhận tài khoản riêng, MFA, phân quyền, nhật ký và cảnh báo xuất hàng loạt hoặc truy cập sai quyền."
+    },
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "HITL-Q4 chưa xác nhận khách có thể tự xuất hoặc chuyển dữ liệu số của mình."
+    },
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q5 xác nhận dữ liệu vận hành AI được dùng để đối chiếu theo lựa chọn đồng ý riêng, không dùng huấn luyện thêm."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q1 xác nhận thông tin xin đồng ý nêu công ty chịu trách nhiệm xử lý."
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q1 xác nhận khách được thông báo ảnh và đặc trưng khuôn mặt là dữ liệu nhạy cảm."
+    },
+    "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "HITL-Q2 chỉ nêu mốc xử lý yêu cầu sửa; chưa xác nhận thời hạn phản hồi, cung cấp dữ liệu hoặc định dạng bản sao."
+    },
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "HITL-Q2 chưa xác nhận khách được cung cấp dữ liệu cá nhân khi yêu cầu."
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q3 xác nhận kiểm soát truy cập, nhật ký và cảnh báo; dữ liệu ảnh, đặc trưng không được bàn giao cho nhà tổ chức."
+    }
+  }
+}

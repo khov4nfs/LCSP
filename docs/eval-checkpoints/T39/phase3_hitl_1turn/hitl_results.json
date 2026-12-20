@@ -1,0 +1,72 @@
+{
+  "repoId": "T39",
+  "durationSec": 24.1,
+  "ieInputCount": 2,
+  "questionQuality": {
+    "questionCount": 1,
+    "coveredCount": 2,
+    "coveragePct": 100.0,
+    "compressionRatio": 2.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trước khi nhân viên đồng ý xử lý ảnh, thông tin nào về đơn vị kiểm soát dữ liệu được cung cấp cho họ, và tài khoản số dùng để vận hành hệ thống được quản lý, cấp quyền và bảo vệ như thế nào?",
+      "answer": "Trước khi xin đồng ý, nhân viên được thông báo Ánh Việt là đơn vị quyết định việc xử lý ảnh và được cung cấp đầu mối liên hệ. Tài khoản vận hành dùng SSO, phân quyền theo nhóm và MFA cho quản trị viên; mật khẩu, token, khóa được giữ trong kho bí mật với quyền hạn chế, không ghi vào mã hoặc nhật ký, và dữ liệu truyền qua kênh mã hóa.",
+      "ruleIds": [
+        "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info"
+      ],
+      "ruleSlugs": [
+        "check-account-secrecy",
+        "check-consent-controller-info"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 171,
+    "total": 192,
+    "acc3": 89.1,
+    "gtNcTotal": 13,
+    "gtNcCaught": 12,
+    "e2eRecNc": 92.3,
+    "decided": 67,
+    "ieCount": 2,
+    "ieRate": 2.9,
+    "pNc": 60.0,
+    "rNc": 92.3,
+    "f1Nc": 72.7,
+    "f1C": 91.1,
+    "compMacroF1": 81.9
+  },
+  "after1Turn": {
+    "exact3": 173,
+    "total": 192,
+    "acc3": 90.1,
+    "gtNcTotal": 13,
+    "gtNcCaught": 12,
+    "e2eRecNc": 92.3,
+    "decided": 69,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 60.0,
+    "rNc": 92.3,
+    "f1Nc": 72.7,
+    "f1C": 91.4,
+    "compMacroF1": 82.1
+  },
+  "verdicts": {
+    "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Tài khoản dùng SSO, phân quyền nhóm, MFA cho quản trị viên; thông tin xác thực được giữ trong kho bí mật với quyền hạn chế (HITL-Q1)."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi xin đồng ý, nhân viên được thông báo Ánh Việt là đơn vị quyết định xử lý ảnh và được cung cấp đầu mối liên hệ (HITL-Q1)."
+    }
+  }
+}

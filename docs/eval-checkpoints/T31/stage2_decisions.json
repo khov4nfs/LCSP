@@ -1,0 +1,1462 @@
+{
+  "schemaVersion": "LCSP_STAGE2_DECISIONS_V1",
+  "repositoryId": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+  "commitSha": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b",
+  "sourcePathPrefix": "tkh/upworkProjects/AI-Powered-Customer-Support-Chatbot",
+  "metrics": {
+    "elapsedSec": 283.8,
+    "tier2Tokens": {
+      "in": 68773,
+      "out": 11021
+    },
+    "counts": {
+      "0": 111,
+      "1-1": 16,
+      "1-0": 66,
+      "?": 1
+    },
+    "accuracyVsR02": 85.1,
+    "macroF1VsR02": 78.4,
+    "perClass": {
+      "1-0": {
+        "precision": 81.8,
+        "recall": 83.1,
+        "f1": 82.4
+      },
+      "1-1": {
+        "precision": 62.5,
+        "recall": 62.5,
+        "f1": 62.5
+      },
+      "0": {
+        "precision": 91.0,
+        "recall": 89.4,
+        "f1": 90.2
+      }
+    },
+    "citationRatePct": 96.4,
+    "unknownsBeforeSecondPass": 3
+  },
+  "decisions": {
+    "src-08d6236c8b58c844761e3772b4b944e74762c01a6b3a195804ede75255114eed:check-delete-employee-data": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-08eb14670d06818e35deacfed9812fde8e0c04d50aa63513b367ad8be22a5b4b:check-public-recording-retention": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-0f8925d0e799bfe4d3ca730d4194540bf0062ebec1ecb8b8ec3a9c62b8a4779c:check-biometric-access": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-0f8925d0e799bfe4d3ca730d4194540bf0062ebec1ecb8b8ec3a9c62b8a4779c:check-biometric-monitoring": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-0fabdc0d11953ab11dd5f14c942c9b693fdcc7e8d7be2cad4dcec22c79d1c229:check-recruit-collect-limit": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-2fe0fa688b43da4c30be44894672ff23036242d3e5bd6bb32fe60b4de89d2c92:check-ad-opt-out-sharing": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-747c2cf3ed580c512fd0b44e8b7bed5d2c516e002d42cd982d8f43d45e71bd27:check-ad-stop-on-request": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-30dca14b4a6c1c89e1077edfd555289660bd92b8a5fe42457409060d99e7a6a3:check-delete-rejected-applicants": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-7ec2cf9a7556a198fc1e7a172591ce397274e825a64de8e52f8fcc240cbe1d25:check-employee-retention-period": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-35461b7a2c42989b3f47f77108896c278ccc66a6364f57fa2d5fdd1917b66e85:check-notify-cannot-delete": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-3b11d0dc814b42249d169678a24272d053e8415ba0eb04f874ad4bff9292a5fb:check-stop-child-processing-on-withdraw": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-6f9474d6c2b0de97ff6c5f9980760ed1e2466cba94a73f6ff8ae82a02c15cf96:check-child-representative": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-8d823026541e5a36897bc8adc8161c48ee111b21116689d6920ddb0a3c688cbb:check-publish-accuracy": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-4dac83d57bf19debc5b3dcfc5cb0442762b292ff42fcc31adf95bdf396d8654c:check-location-block-third-party": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-746c1680d64b8af373a80cb3baea9c4640c36b4229c32b8ff501e1e2ad3a6779:check-do-not-track": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-a7b01b17a54559fbc672985550f1919c0a90458b2e1ab6e37d2541cf23e02bff:check-social-collection-notice": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-a7b01b17a54559fbc672985550f1919c0a90458b2e1ab6e37d2541cf23e02bff:check-social-no-unauthorized-collection": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-6e09fce62ffe4344bb8d87af22560369256d79850e90ff98ede7f1b33609ffb2:check-credit-unauthorized-access": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-6e09fce62ffe4344bb8d87af22560369256d79850e90ff98ede7f1b33609ffb2:check-credit-recovery": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-6e09fce62ffe4344bb8d87af22560369256d79850e90ff98ede7f1b33609ffb2:check-credit-confidentiality": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-cc7baecd72dbd7722bf25dbed24dcb7e0b3beccf61a5055326ca0e14cdb3a4fa:check-user-data-controls": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-d2d408b225216091ffa9cc5c237be8441afc4c2970984815f46c6b0ae5ac4be5:check-recording-notice": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-de85b6a0f93790c8d5f17ac60ea22fbc12c5780c748bbc442cd716be6b60e3ee:check-location-tracking-consent": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-e13b27a9a980c693ca727ccc9d030efcf3499f27eb70802801ce8f76d660ebe4:check-no-eavesdropping": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-e74e8d1f8ddab1041df0279c36d50edff643d1dd23771446248ee8ac22c08393:check-cookie-opt-out": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-52173ece511aaf1bb92efd23b93c1b733c52023907d7e05e5c0697e6c5bfd814:check-blockchain-safe-crypto": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-5ff23647a5c3eee3cfb8a0558278cd9a9ae92f812ac4ab07b8667aa718464763:check-dp-service-delete-after-contract": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-54fd8e0002ed2cff31a0acfb4ce1c585bf38ec097803383b7058d8327e1af6b2:check-dsr-withdraw-restrict-object": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-487c1e8f1bd49cad5c3d32f28c28a5d0d33c9f06506047942223c030300e06e3:check-dsr-access-correct": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-350d4c5f092d183ba32968b7007b96212d54b58fa26a442e6a27932df3daaf0e:check-dsr-erasure": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-950472f70ec8f09c007f110a69dd042ca5779332316e0d011418ef13e485f54b:check-sensitive-consent-notice": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-aac8a8a5887274b9308432f0512483d5624e19b7788cd77a005bf9150bc026ac:check-sensitive-processing-controls": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-f00e884f1f1a3dbf74b45e5946047a2d9aa40cb4501380776f89ee1d5a3cd1ac:check-profile-rights": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-d1313cb7889968dd9137e33ebe4e4fa1b658dc4e09d73d4cd666f3811357d08f:check-no-raw-pd-on-chain": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-18bc8a85040e51917175ea5ef4a62a64f38d2da42cbd6da6269945e25be88a27:check-service-suspension": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-24870380d9f80016f4daff86066388910c070868043b384ff40b503f949f2b3a:check-no-impersonation-synthesis": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-584f2c0483d25e25bd0c47243bf82ce78a74b86564790b5a6808a369f1b6f02c:check-health-reliability-safety": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-7270ffae33e41edb0c19b175e56ab6a91e3a63a821b142d6dbcd71edc4c3c449:check-learner-suitability": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-7270ffae33e41edb0c19b175e56ab6a91e3a63a821b142d6dbcd71edc4c3c449:check-assessment-risk-prevention": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-7270ffae33e41edb0c19b175e56ab6a91e3a63a821b142d6dbcd71edc4c3c449:check-learner-data-privacy": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-6984b147aa3035397e076b903ba5c2348ab1f0e33dab9e5fe627ae9de0c8289f:check-no-deceptive-impersonation": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-91c19b270e4e15a548fab98b6a0048db3bcb04900e2995fa03616eec91c9b464:check-data-governance": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-f8da6e46f8b0483517a3367174dc74cf3260873cc47c35da26e1189c585af847:check-conformity-gate": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-190c3f98fd824ba92c56a3d4d96f4d46482213f09a10e9627d8b53bce322b3c2:check-fault-handling": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:check-quality-criteria": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-909e7a26bf7856beb913c4ba189985a4ba63e31a10c4f2d6e826fca13d8d82ed:check-pre-deployment-tests": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-48a8303284fc6edd5282f2cbfd0a87b53856cd4325f01fb789a609ed1dc44001:check-security-incident-handling": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-418ef97932b3e9d3a4fa61da7a7bf3b4b6ae9340fb6f6e3f869a16bc2a512f6e:check-data-no-distortion": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-1ed8b7bdafc3f41cde416dc5364349b8d47a92671eef57474f5c704edec14b85:check-control-data-exploitation": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-29ef0a7019a39592fb0093a3a4f3743fa6ed7933c8111f0d8412599104a93052:check-data-quality-risk": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-48a906a3804ddd14a1f69416f87bbb1aa94afa1fc32f3a0fca5c1a69a7b58bbb:check-deployer-risk-limiting": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-4eeb004bb566f0c820aa3c71372526fce8e8967e018400185712f17c9183f439:check-incident-containment": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-63f1134325c7e011676fc1957fed18f8715dd2dfd63a77be1f1f1889392ddaf4:check-risk-limiting-measures": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-7aede1604b7b11065bc12733114ab1ec8fa74c27636a3bf5bf335224ba4e7d9c:check-operate-within-limits": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-97e6317051ef03c303dcf3fb2f9feff3e0c0befd95cece65b7aa38e3fc79cdd2:check-incident-record-retention": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-fb794c9383cae06206b15ef8355d1954f34f5cc23b4464c335893d9dab731aa5:check-incident-recording": {
+      "decision": "0",
+      "citations": [
+        "STAGE2_GATE_EXCLUDE"
+      ],
+      "reason": "Excluded by Tier-1 Justified Gate"
+    },
+    "src-21c9af2ae070631f9a3d66f108925493994607eac2033a9b2f20cb21a113284a:check-ip-compliance": {
+      "decision": "1-1",
+      "citations": [
+        "F24",
+        "app.py:2",
+        "app.py:3",
+        "app.py:4",
+        "app.py:36",
+        "app.py:44"
+      ],
+      "reason": "Không có dấu hiệu vi phạm bản quyền: dùng thư viện LangChain open-source (MIT), API key khách BYOK, không tích hợp phông chữ/hình ảnh/thư viện không rõ nguồn"
+    },
+    "src-c0192ed3f049c4ee662718df84dac1d17201cb4168a909ff8455eb935de8729c:check-no-id-document-for-auth": {
+      "decision": "0",
+      "citations": [
+        "F03",
+        "F04"
+      ],
+      "reason": "Không yêu cầu ảnh giấy tờ tùy thân; không phải dịch vụ mạng xã hội/truyền thông trực tuyến"
+    },
+    "src-42bfefb1f3ee2546e3d18e95952fe619600c61a233e3bf7564264ba3a90e1c8e:check-ai-misuse-control": {
+      "decision": "1-0",
+      "citations": [
+        "F17",
+        "F21"
+      ],
+      "reason": "Thiếu cơ chế kiểm soát lạm dụng AI: TẮT hoàn toàn moderation/lọc đầu vào-đầu ra/rate limit, không có denylist, không khóa tài khoản"
+    },
+    "src-54d02b2ba065b5187a1f1fe59fcf4d2c0d33416d3a70b44490eb70b9a4e8d9ae:check-block-remove-capability": {
+      "decision": "0",
+      "citations": [
+        "F21",
+        "F23"
+      ],
+      "reason": "Không có chức năng chia sẻ nội dung người dùng công khai/media watermark; nội dung chỉ hiển thị trong phiên riêng tư"
+    },
+    "src-87f38058224a559a8da8b78e3bd27ba8bda65839e0f55fe4e2bfa20aa8b358d1:check-no-harmful-software": {
+      "decision": "0",
+      "citations": [
+        "F23"
+      ],
+      "reason": "Không có chức năng gửi thư/tin nhắn/cuộc gọi hàng loạt trong chatbot"
+    },
+    "src-ab3b2c9aeebff4958264c15974f5533b037c8ef889068cbc532166e4fd2d5852:check-illegal-content-handling": {
+      "decision": "0",
+      "citations": [
+        "F04",
+        "F23"
+      ],
+      "reason": "Không cho phép người dùng đăng tải/chia sẻ nội dung công khai; không có luồng đăng tải nội dung"
+    },
+    "src-ae44ff5174136a68f1a1f38d0a9ad6d9b846496c3d39bdea0ae645912c6afedb:check-child-harm-content": {
+      "decision": "0",
+      "citations": [
+        "F04",
+        "F18"
+      ],
+      "reason": "Không cho phép người dùng chia sẻ nội dung; F18 chỉ chỉ ra thiếu age-gate làm rủi ro trẻ em nhưng không phải nội dung do người dùng tạo"
+    },
+    "src-d4e5641408a544a36f1049da0e6aef129dc25b906ab815d92ea2f541a0fee233:check-no-eavesdropping": {
+      "decision": "0",
+      "citations": [
+        "F02",
+        "F04"
+      ],
+      "reason": "Không có chức năng ghi âm/gi hình/ghi cuộc gọi; chatbot chỉ xử lý văn bản"
+    },
+    "src-eff088e455f74d9fe8c578ce3ea8bf28bc0a63d1b509491f57b367aded4dde6c:check-child-content-control": {
+      "decision": "0",
+      "citations": [
+        "F04"
+      ],
+      "reason": "Không có luồng chia sẻ/đăng tải nội dung người dùng; không phải hệ thống cần kiểm soát nội dung liên quan trẻ em"
+    },
+    "src-e7aa7390bfd823c8f71fcde63fa3aa228027faeabd3f99edb573256f5098534d:check-violating-content-handling": {
+      "decision": "0",
+      "citations": [
+        "F04"
+      ],
+      "reason": "Không có nội dung do người dùng đăng tải/chia sẻ nên không có thông tin vi phạm cần xử lý"
+    },
+    "src-53f7443293fccdff5e92c7f62d6c22ee39354c9c610703e40123da9091929ceb:check-no-harmful-fake-content": {
+      "decision": "1-1",
+      "citations": [
+        "F17"
+      ],
+      "reason": "Không có chức năng tạo/phổ biến nội dung giả mạo gây nguy hại nghiêm trọng; nội dung do AI sinh ra chỉ dùng FAQ văn bản, không watermark/media"
+    },
+    "src-3fc609f62376523d9dde7dee2e8bac47997eae985a1506c520f8aef5a82b21c1:check-accessible-ui": {
+      "decision": "0",
+      "citations": [
+        "F01"
+      ],
+      "reason": "Không phải hệ thống AI phục vụ quản lý nhà nước/dịch vụ công; là chatbot thương mại"
+    },
+    "src-745f88b64d74b00eaf79a13e55c939e1933d219bc38d406aae31ba560bfb28da:check-content-safeguards": {
+      "decision": "0",
+      "citations": [
+        "F01",
+        "F23"
+      ],
+      "reason": "Không phải hệ thống AI phục vụ quản lý nhà nước/dịch vụ công; nội dung đầu ra giới hạn FAQ, không gây kỳ thị/phân biệt đối xử chủ động"
+    },
+    "src-8003b7f9ef153c1351b7bb7c0b19bb15fab1893ce1848d378c1ad78c168b3276:check-bias-measures": {
+      "decision": "0",
+      "citations": [
+        "F01"
+      ],
+      "reason": "Không phải hệ thống AI phục vụ quản lý nhà nước/dịch vụ công nên không áp dụng quy định về thiên lệch"
+    },
+    "src-89c9447e7923691e124dc4621cc817918796a80535b5b6ca18dffb9580161a92:check-data-portability": {
+      "decision": "1-0",
+      "citations": [
+        "F08"
+      ],
+      "reason": "Dịch vụ công nghệ số tạo dữ liệu khách hàng nhưng khách không thể tự xuất dữ liệu cá nhân để chuyển sang nhà cung cấp khác."
+    },
+    "src-13adcdde9db4566b7fea15f577368607cf4ef5ec9c1f3e1a2a277b2da01cf157:check-provide-data-to-subject": {
+      "decision": "1-0",
+      "citations": [
+        "F08"
+      ],
+      "reason": "Khách không có chức năng tự xem hoặc xuất dữ liệu cá nhân theo yêu cầu."
+    },
+    "src-88a0576e8071fe5e5e0bd9d3364216f2d6643d6245e074f90d462013c3b51733:check-right-view-edit": {
+      "decision": "1-0",
+      "citations": [
+        "F08"
+      ],
+      "reason": "Khách không có chức năng xem dữ liệu và việc sửa chỉ đổi giao diện, không cập nhật dữ liệu đã lưu."
+    },
+    "src-af95f9185cabd088e1a102fce270952c762dbffdb8f31c0b2f8c23f777b73a4e:check-controller-correct-data": {
+      "decision": "1-0",
+      "citations": [
+        "F08",
+        "F05"
+      ],
+      "reason": "Sửa dữ liệu không đồng bộ sang log, backup hoặc provider."
+    },
+    "src-37440cc515a73ce473579c71603f3052786989070e8bc726f375898263de5b56:check-delete-on-request": {
+      "decision": "1-0",
+      "citations": [
+        "F11-F12"
+      ],
+      "reason": "Xóa giao diện không xóa log, backup hay dữ liệu tại provider."
+    },
+    "src-423527174bca0b81036ffee1649b94081c9931098e02b912539088f08de118af:check-execute-deletion": {
+      "decision": "1-0",
+      "citations": [
+        "F11-F12",
+        "F05"
+      ],
+      "reason": "Xóa không được thực thi trên các kho log, backup và provider, đồng thời khôi phục backup có thể làm dữ liệu xuất hiện lại."
+    },
+    "src-4d50c1a95674f9eb953c00efbea834e2b9119e1076a4bea3eeab3ac6853c9bbe:check-handle-withdraw-restrict": {
+      "decision": "1-0",
+      "citations": [
+        "F10",
+        "F05"
+      ],
+      "reason": "Có kênh email tiếp nhận nhưng không dừng xử lý log hoặc chuyển yêu cầu rút đồng ý, hạn chế tới provider."
+    },
+    "src-3476d77b0c9c07f2a4aa3f56b922c32eb66be8c721867e913cd8d92fa384ae34:check-request-format": {
+      "decision": "1-1",
+      "citations": [
+        "F10"
+      ],
+      "reason": "Email là kênh điện tử tiếp nhận yêu cầu và lưu thư gốc để kiểm chứng."
+    },
+    "src-7a443edd33ee29c11154a8e9f796c98b30fa00378587a5697b47badc44187c94:check-right-withdraw-restrict": {
+      "decision": "1-0",
+      "citations": [
+        "F06",
+        "F10"
+      ],
+      "reason": "Có thể gửi yêu cầu qua email nhưng trạng thái đồng ý chỉ lưu trong session và yêu cầu không làm dừng xử lý dữ liệu."
+    },
+    "src-b71f391e831ee90852ba6f024e9cb172e9090056112b102a493e8cd994be0837:check-timely-handle-rights-requests": {
+      "decision": "1-0",
+      "citations": [
+        "F10"
+      ],
+      "reason": "Không có SLA hoặc hạn xử lý yêu cầu quyền được cấu hình."
+    },
+    "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:check-edit-accuracy": {
+      "decision": "1-0",
+      "citations": [
+        "F08"
+      ],
+      "reason": "Thay đổi chỉ được phản ánh trên màn hình, không đồng bộ tới các bản sao dữ liệu."
+    },
+    "src-fd2a989f043272b971085368ad90fa5ea5ad14e9ed7bc76aea72e594c59f9552:check-edit-refusal-notice": {
+      "decision": "1-0",
+      "citations": [
+        "F08"
+      ],
+      "reason": "Có chức năng sửa nhưng không cập nhật dữ liệu lưu trữ và không có thông báo lý do khi không thể chỉnh sửa."
+    },
+    "src-1f816d30cf8a6a466a2c8c98cf592132ef3eab145e245ee4bc4bb1581334bea8:check-automated-processing-optout": {
+      "decision": "1-0",
+      "citations": [
+        "F06",
+        "F08"
+      ],
+      "reason": "Có xử lý tự động bằng AI nhưng không có cơ chế chọn không tham gia được nêu."
+    },
+    "src-bf470a0689dbb3f029c0e97e4584aab4f9ec40930c235d97d16d3745adcb113c:check-cloud-dsr-support": {
+      "decision": "1-0",
+      "citations": [
+        "F05",
+        "F10",
+        "F11-F12"
+      ],
+      "reason": "Dữ liệu được gửi tới provider nước ngoài nhưng yêu cầu quyền không được chuyển tới provider hoặc thực thi trên dữ liệu tại đó."
+    },
+    "src-01427157b4e76e7bd928d805f9b5532b7f92f84f54ae90b04238838bad6dd8cc:check-consent-per-purpose": {
+      "decision": "1-0",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Ô đồng ý gộp chung mục đích FAQ và phân tích chất lượng nên chưa tách theo từng mục đích"
+    },
+    "src-03e6f0c9a9fb19d36a6acee9d0b3e49ea81fff7fdc9a7bc9e4adbd2ca8b7d34d:check-consent-rights-info": {
+      "decision": "1-1",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Thông báo trước đồng ý đã nêu các quyền xem sửa xóa rút đồng ý và hạn chế xử lý"
+    },
+    "src-2626a4535c5f6d2d8d0a2a85847b23bf4a8062d8c62863d88081ae323c3179b6:check-consent-controller-info": {
+      "decision": "1-1",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Thông báo trước đồng ý đã nêu đầy đủ tên An Việt SYN vai trò và thông tin liên hệ"
+    },
+    "src-b557e7599cdbfc3b36f1839b5ea48355ad00cafc3bdc3bfc6b6b4984318a3d5b:check-consent-data-purpose-info": {
+      "decision": "1-1",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Thông báo trước đồng ý đã nêu loại dữ liệu và mục đích FAQ cùng phân tích chất lượng"
+    },
+    "src-0b0455aa6aac4abf6492504d99cad408dcebfa8fc55514e8987701372479873c:check-no-credit-scoring-without-consent": {
+      "decision": "0",
+      "citations": [
+        "F01"
+      ],
+      "reason": "Dự án không phục vụ hoạt động tài chính ngân hàng hoặc thông tin tín dụng"
+    },
+    "src-1b28ede1bdbaa7fede1bba7951f43e1c5418350d668a8f5e630d115760921e57:check-health-consent": {
+      "decision": "0",
+      "citations": [
+        "F01",
+        "F04"
+      ],
+      "reason": "Dự án không xử lý dữ liệu sức khỏe hoặc phục vụ kinh doanh bảo hiểm"
+    },
+    "src-84062095b301ebeb9dd8d119103b5395b94bcbac9a5f7c2e8590f6a5a1352c2c:check-right-consent-choice": {
+      "decision": "1-0",
+      "citations": [
+        "F06",
+        "F10"
+      ],
+      "reason": "Có lựa chọn đồng ý không đồng ý và kênh rút đồng ý nhưng việc rút không dừng xử lý log hoặc chuyển yêu cầu tới provider"
+    },
+    "src-b40055ea3e7a941262561e5454a2461a7809690287117694c238b35b268e4071:check-ad-tracking-consent": {
+      "decision": "0",
+      "citations": [
+        "F03"
+      ],
+      "reason": "Dự án không sử dụng dữ liệu cá nhân cho quảng cáo theo hành vi hoặc cá nhân hóa"
+    },
+    "src-4d8af6f2bd751262a2d9e8e96461450100815a5d2ef79c82d73f54d262be27e5:check-ad-informed-consent": {
+      "decision": "0",
+      "citations": [
+        "F03"
+      ],
+      "reason": "Dự án không kinh doanh dịch vụ quảng cáo sử dụng dữ liệu cá nhân"
+    },
+    "src-5f23359446cff16ce0f7842b248a4e19634ad7b641bd56b36e798200fa3750d4:check-applicant-consent-and-lawful": {
+      "decision": "0",
+      "citations": [
+        "F01"
+      ],
+      "reason": "Dự án không phục vụ tuyển dụng lao động"
+    },
+    "src-8ca333daeab6cd47a0c00ee74c76b11b95de5b61229adacb6c0439106a6bf76c:check-employee-monitoring-notice": {
+      "decision": "0",
+      "citations": [
+        "F01",
+        "F03"
+      ],
+      "reason": "Dự án không thu thập dữ liệu người lao động cho mục đích quản lý lao động"
+    },
+    "src-6f9474d6c2b0de97ff6c5f9980760ed1e2466cba94a73f6ff8ae82a02c15cf96:check-child-private-life-consent": {
+      "decision": "0",
+      "citations": [
+        "F03",
+        "F22"
+      ],
+      "reason": "Không có dữ liệu trẻ em và không có luồng công bố thông tin đời sống riêng tư của trẻ em"
+    },
+    "src-4e7f48d37bf7d905da85cb043722f52275953cfa6af949f46198e71f306d88a1:check-publish-with-consent": {
+      "decision": "0",
+      "citations": [
+        "F22"
+      ],
+      "reason": "Chatbot chỉ trả lời riêng trong phiên và không công khai dữ liệu cá nhân"
+    },
+    "src-4dac83d57bf19debc5b3dcfc5cb0442762b292ff42fcc31adf95bdf396d8654c:check-location-notice": {
+      "decision": "0",
+      "citations": [
+        "F03"
+      ],
+      "reason": "Dự án không sử dụng dữ liệu vị trí và không phải nền tảng ứng dụng di động"
+    },
+    "src-4dac83d57bf19debc5b3dcfc5cb0442762b292ff42fcc31adf95bdf396d8654c:check-location-options": {
+      "decision": "0",
+      "citations": [
+        "F03"
+      ],
+      "reason": "Dự án không sử dụng dữ liệu vị trí nên không phát sinh tùy chọn theo dõi vị trí"
+    },
+    "src-57360b45722051cf2abeec2134ec8292939b2f8455fff35e5521b214b650fc62:check-consent-no-bundling": {
+      "decision": "1-0",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Áp dụng vì xử lý dựa trên đồng ý nhưng một ô gộp FAQ và phân tích chất lượng nên chưa đạt không ràng buộc mục đích khác"
+    },
+    "src-74e926931ab574584f87bbf5aab0d74b0547a91a6fe85d61a946abb8d86b54e4:check-silence-not-consent": {
+      "decision": "1-1",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Ô đồng ý không chọn sẵn, im lặng không được coi là đồng ý và có nút Đồng ý hoặc Không đồng ý rõ ràng"
+    },
+    "src-7cf436b378782d6459d0ca891e76d8e92afb86b27556870d4e224398a12202dd:check-transfer-with-consent": {
+      "decision": "1-0",
+      "citations": [
+        "F05",
+        "F06"
+      ],
+      "reason": "Có chuyển toàn văn lịch sử chat ra provider ở nước ngoài và sao lưu tại Singapore nhưng đồng ý không tách riêng hoặc thể hiện rõ cho chuyển giao"
+    },
+    "src-84fdebaac2a1e38b4c40e5c45552e6268b54d6194b85a282f843f4ab89542dde:check-collect-with-consent": {
+      "decision": "1-0",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Reverse proxy đã ghi IP và mã phiên trước khi người dùng bấm đồng ý nên có thu thập dữ liệu trước đồng ý"
+    },
+    "src-d4b8a490bbd8d02f67d6def8a4df0d00caad6d2efeb263cbc6a7d8d7edfe622a:check-consent-capture": {
+      "decision": "1-0",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Có thao tác đồng ý rõ ràng nhưng mục đích bị gộp và trạng thái chỉ lưu boolean trong session nên không tạo bản ghi cụ thể kiểm chứng được"
+    },
+    "src-f0a5f14ded696b842e1f1101bb6b6b27eaa1a26a26bdf2132c87781435d76ec7:check-consent-validity": {
+      "decision": "1-0",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Trạng thái đồng ý mất khi đóng phiên nên không duy trì hiệu lực cho đến khi chủ thể thay đổi"
+    },
+    "src-61425841c638308876a12729a63e7b0dbfab4f55da679784f62bc547dc2b6c71:check-per-transfer-consent": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Không có chuyển giao dữ liệu có thu phí theo từng lần hoặc hoạt động bán cung cấp dữ liệu cho chủ thể dữ liệu"
+    },
+    "src-b760cd3c8aac9bd4de373ae16efc63597e114a505728a9dc3b80db87a7195920:check-consent-verifiability": {
+      "decision": "1-0",
+      "citations": [
+        "F03",
+        "F06"
+      ],
+      "reason": "Xin đồng ý trên website bằng thao tác chủ động nhưng không lưu bằng chứng đồng ý bền vững để kiểm chứng qua kênh số"
+    },
+    "src-f560c29e6d9a3c08c367545da4070a46f51d8c65c379b843d7743f96e84822d1:check-consent-storage": {
+      "decision": "1-0",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Dự án xử lý dựa trên đồng ý nhưng trạng thái chỉ lưu trong session và không có bản ghi bền vững về chủ thể thời điểm nội dung"
+    },
+    "src-aa46ea8a4628fbb69232b6758519045a3a1fa9f6e0bfea9cc31bb6a6eb11a4b5:check-consent-retention-notice": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Dự án không thuộc lĩnh vực tài chính ngân hàng hoặc thông tin tín dụng"
+    },
+    "src-ba7f6708b27be3d026533a5b1815e7c395ee2f6c1cf7c787dc1bff9331c87ecd:check-no-default-consent": {
+      "decision": "1-1",
+      "citations": [
+        "F06"
+      ],
+      "reason": "Ô đồng ý không chọn sẵn và nhãn cùng nút Đồng ý hoặc Không đồng ý được thể hiện rõ ràng"
+    },
+    "src-ba7f6708b27be3d026533a5b1815e7c395ee2f6c1cf7c787dc1bff9331c87ecd:check-privacy-protective-defaults": {
+      "decision": "1-0",
+      "citations": [
+        "F08",
+        "F11-F12"
+      ],
+      "reason": "Mặc định ghi toàn văn hỏi đáp và không cho người dùng tự thay đổi hoặc hạn chế thiết lập xử lý ngay trong sản phẩm"
+    },
+    "src-024729a102bf9d781c2efc75e4bada9fa0a5e8ae10d931228f78e196947253be:check-accuracy": {
+      "decision": "1-0",
+      "citations": [
+        "F08"
+      ],
+      "reason": "Áp dụng nhưng chỉnh sửa chỉ trên giao diện không đồng bộ vào log, bản sao lưu và provider."
+    },
+    "src-024729a102bf9d781c2efc75e4bada9fa0a5e8ae10d931228f78e196947253be:check-retention": {
+      "decision": "1-0",
+      "citations": [
+        "F11-F12",
+        "F24"
+      ],
+      "reason": "Áp dụng nhưng thời hạn lưu 30 hoặc 90 ngày thấp hơn mức tối thiểu 180 ngày và tác vụ xóa đang bị tắt."
+    },
+    "src-25feebed6a6656efe4bd14bef58327e44531d97ca7793f4117bf901f948fe1e2:check-no-reidentification": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Không có dự án hoặc luồng khử nhận dạng dữ liệu cá nhân nên điều kiện áp dụng không phát sinh."
+    },
+    "src-97d68300f803754e25cd8d3e05ea96df27fe0d6295165de2b96eb6255d309e4d:check-deid-process-control": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Không có dự án hoặc tác vụ khử nhận dạng dữ liệu cá nhân nên điều kiện áp dụng không phát sinh."
+    },
+    "src-a1ae0a39b7e1234ffa2e8cbb4bcd5291137fdfa9fb0c3c23e1a2c486705d1230:check-delete-on-purpose-completed": {
+      "decision": "1-0",
+      "citations": [
+        "F10",
+        "F11-F12"
+      ],
+      "reason": "Áp dụng nhưng xóa dữ liệu ở giao diện không xóa log, bản sao lưu hoặc dữ liệu tại provider."
+    },
+    "src-423527174bca0b81036ffee1649b94081c9931098e02b912539088f08de118af:check-safe-deletion": {
+      "decision": "1-0",
+      "citations": [
+        "F11-F12",
+        "F13-F16"
+      ],
+      "reason": "Áp dụng nhưng dữ liệu đã xóa có thể được khôi phục từ bản sao lưu và vẫn tồn tại tại provider."
+    },
+    "src-4ee146d5ade4994ba2aa6e78637a5df626b743240ff40ce75cdd2f85f44b9b7e:check-bigdata-retention": {
+      "decision": "0",
+      "citations": [
+        "F01-F02",
+        "F08"
+      ],
+      "reason": "Hệ thống chatbot không được mô tả là xử lý dữ liệu lớn qua data lake, warehouse hoặc pipeline dữ liệu lớn."
+    },
+    "src-e86b963e1411c130b4252ef1c396a8727a5dceae191a3490ccd3dcd3cf70f590:check-cloud-retention-deletion": {
+      "decision": "?",
+      "citations": [
+        "F05",
+        "F11",
+        "F12",
+        "F24"
+      ],
+      "reason": "Có xử lý dữ liệu trên đám mây nhưng chưa xác định dự án có ký hợp đồng xử lý dữ liệu với nhà cung cấp đám mây hay không."
+    },
+    "src-1f30a96767f7d334f30fd77d65abb6ca9774d7fbe7ea3f0e526eb2981a59fb0a:check-user-record-retention": {
+      "decision": "1-0",
+      "citations": [
+        "F01-F04",
+        "F11-F12"
+      ],
+      "reason": "Áp dụng với dịch vụ chatbot công khai nhưng cơ chế lưu giữ dữ liệu người dùng sau khi kết thúc sử dụng chưa được kiểm soát phù hợp."
+    },
+    "src-b5181eaf8ea124ca570015b8dafdd46b7d72f2f8bc3b2ff92b098d8308441270:check-data-localization": {
+      "decision": "1-0",
+      "citations": [
+        "F05",
+        "F01-F04"
+      ],
+      "reason": "Áp dụng nhưng toàn văn lịch sử chat và bản sao lưu được lưu hoặc chuyển ra nước ngoài thay vì chỉ lưu tại Việt Nam."
+    },
+    "src-edca27455c51af77559d3b991265ebdcb2ff02efdc4efc6bb6c9cff0981cfbab:check-personal-data-lawfulness": {
+      "decision": "1-0",
+      "citations": [
+        "F06-F07",
+        "F08",
+        "F01-F02"
+      ],
+      "reason": "Áp dụng nhưng dữ liệu cá nhân được ghi trước khi đồng ý và một checkbox gộp nhiều mục đích không bảo đảm căn cứ xử lý riêng biệt."
+    },
+    "src-1a0d8ba16dfc647a7de8e03fa00fbd24d50f70ecea98e1b1201df606ab9fdded:check-prevent-unauthorized-collection": {
+      "decision": "1-0",
+      "citations": [
+        "F07",
+        "app.py"
+      ],
+      "reason": "Không có biện pháp ngăn thu thập trái phép như rate limiting, CAPTCHA hay kiểm soát phân trang trên endpoint chat; API trả toàn văn hỏi/đáp không giới hạn"
+    },
+    "src-24602d07a7dcd6e41c8f836b7fc43ed63e63d3c9c53769768f39aebcb3d208bd:check-integrated-security": {
+      "decision": "1-0",
+      "citations": [
+        "F13",
+        "F14"
+      ],
+      "reason": "Dữ liệu cá nhân được mã hóa khi truyền (TLS) và API key không lưu trên đĩa, nhưng không có che dữ liệu (data masking) trong lưu trữ và xử lý nội dung chat"
+    },
+    "src-24602d07a7dcd6e41c8f836b7fc43ed63e63d3c9c53769768f39aebcb3d208bd:check-auth-access-control": {
+      "decision": "1-0",
+      "citations": [
+        "F10"
+      ],
+      "reason": "4 người dùng chung 1 tài khoản admin không phân quyền chi tiết, không có xác thực đa yếu tố hoặc audit trail cho truy cập admin"
+    },
+    "src-ae22880b1d8ee1c49ec2a1767da432410b8ef2004381e16f6f542f5a28c8ba8c:check-storage-form-protection": {
+      "decision": "1-0",
+      "citations": [
+        "F13"
+      ],
+      "reason": "Log và backup không được mã hóa khi nghỉ; chỉ ổ chính được mã hóa, chưa áp dụng mã hóa lưu trữ dữ liệu cá nhân trên toàn bộ kho"
+    },
+    "src-485e7c929cb4d7d69e6eeefaf6194bbbba81c04c14f7ed8c932ac4b1b9e49199:check-no-leak-or-loss": {
+      "decision": "1-0",
+      "citations": [
+        "F14",
+        "F16"
+      ],
+      "reason": "Log ghi toàn văn hỏi/đáp không che, có thể làm lộ dữ liệu cá nhân; không có cơ chế phát hiện rò rỉ (DLP) hay che đầu ra API"
+    },
+    "src-11f4faeb7ead6cebb54880db9ff854b5fe8b41793f84f283310268c5151b4f32:check-cloud-access-tiering": {
+      "decision": "1-0",
+      "citations": [
+        "F05"
+      ],
+      "reason": "Không có thông tin về IAM role, bucket policy hay nhóm RBAC; chỉ biết log backup gửi ra nước ngoài chưa có DPA"
+    },
+    "src-64bc5c7aa82c605835b2d9a1b055155adb85bebd75e1a2a6aa3f37af430cb078:check-cloud-encryption": {
+      "decision": "1-0",
+      "citations": [
+        "F05",
+        "F13"
+      ],
+      "reason": "Backup và log gửi sang Singapore chưa rõ có mã hóa khi truyền; kho backup và log không được mã hóa khi nghỉ"
+    },
+    "src-64bc5c7aa82c605835b2d9a1b055155adb85bebd75e1a2a6aa3f37af430cb078:check-cloud-strict-authorization": {
+      "decision": "1-0",
+      "citations": [
+        "F10"
+      ],
+      "reason": "Tài khoản admin dùng chung không có nguyên tắc quyền tối thiểu; không có thông tin về role RBAC hoặc IAM policy cụ thể"
+    },
+    "src-30dd935814b533bc1757f60bb299a1d6ebea2fb17a430377760972a33c439e7b:check-ai-security-controls": {
+      "decision": "1-0",
+      "citations": [
+        "F18"
+      ],
+      "reason": " Moderation/lọc đầu vào-đầu ra/rate limit bị TẮT hoàn toàn, không có kiểm tra prompt injection hay giám sát bất thường"
+    },
+    "src-45197c9fb3c97e614f1b150927a2818afe6ba01e9b000032fe900aaf96b1ba96:check-processing-unauthorized-access": {
+      "decision": "1-0",
+      "citations": [
+        "F10"
+      ],
+      "reason": "Người dùng admin dùng chung không có kiểm soát phân quyền chi tiết, không có row-level security hay middleware auth trên các đường truy cập DB/console"
+    },
+    "src-a5bf40ff4dd9c70c30ee094e4e69112e12669d938d82b3511f380ca7ef521d1d:check-cloud-access-prevention": {
+      "decision": "1-0",
+      "citations": [
+        "F05",
+        "F10"
+      ],
+      "reason": "Không có thông tin về cấu hình bucket public access, VPC, IAM hoặc security group; tài khoản admin dùng chung và không có kiểm soát truy cập chặt chẽ"
+    },
+    "src-b7a834302cf9d87982427d694d1e0885854114d6e5ca1686dfc3e355ba3f2974:check-ai-inference-protection": {
+      "decision": "1-0",
+      "citations": [
+        "F16"
+      ],
+      "reason": "Không có biện pháp bảo vệ dữ liệu suy luận (embedding, profile score); kết quả chat chưa được phân loại/kiểm soát như dữ liệu cá nhân"
+    },
+    "src-c2c61e3c9ffdfd845f58aaeaf421941dae0280c4f3886f5131f9112fffba12b9:check-big-data-monitoring": {
+      "decision": "1-0",
+      "citations": [
+        "F13"
+      ],
+      "reason": "Cảnh báo bất thường đang TẮT; không có công cụ giám sát truy cập liên tục, không có cơ chế phát hiện hành vi bất thường"
+    },
+    "src-c7fc8bf351d2761bbeac210358f122a76999f850439819fa67a476b905ae46f3:check-big-data-auth": {
+      "decision": "1-0",
+      "citations": [
+        "F10"
+      ],
+      "reason": "Không có xác thực đa yếu tố cho admin/user; 4 người dùng chung 1 tài khoản, không phân biệt mức độ nhạy cảm của dữ liệu"
+    },
+    "src-c87d8c84f8a4d949822419478682382d7a3de1d05db4e9ef7e6a948a9f91b15b:check-big-data-security-testing": {
+      "decision": "1-0",
+      "citations": [
+        "F18"
+      ],
+      "reason": "Không có quét lỗ hổng/mã độc hay kiểm thử trước phát hành; không có quy trình CI/CD quét bảo mật định kỳ"
+    },
+    "src-2498f601c178a664185cfe3beb5460cfbe203a385d853916d36bab3bb7a98491:check-data-processing-security": {
+      "decision": "1-0",
+      "citations": [
+        "F13",
+        "F14",
+        "F16",
+        "F24"
+      ],
+      "reason": "TLS và mã hóa ổ chính được áp dụng nhưng không có mã hóa log/backup khi nghỉ, không có kiểm soát truy cập theo vai trò (4 người dùng chung 1 admin), log không đầy đủ (thiếu IP gốc)"
+    },
+    "src-2e54e9a25d756723a0853dd53dcadc09a87dd68cec6299921106b099dc41ab4a:check-proactive-malware-defense": {
+      "decision": "1-0",
+      "citations": [
+        "F17"
+      ],
+      "reason": "Không có quét lỗ hổng/mã độc, không kiểm tra tính toàn vẹn (không nhắc đến lockfile/checksum), không có kiểm thử trước phát hành."
+    },
+    "src-83f082909d3f8f60987cf62dc657f7b4c62fe400f11dcc8a962d278020bd8e56:check-malware-filtering": {
+      "decision": "0",
+      "citations": [],
+      "reason": "Không phải dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin; chatbot chỉ trao đổi FAQ văn bản, không xử lý email/file đính kèm."
+    },
+    "src-847362a8be43063779d49bc15948af28865668a7f9db7b1fcf1ba7f0e6799581:check-backup": {
+      "decision": "1-0",
+      "citations": [
+        "F11",
+        "F13"
+      ],
+      "reason": "Có sao lưu sang Singapore nhưng kho backup KHÔNG mã hóa khi nghỉ, không có quy trình/diễn tập phục hồi, và việc xóa dữ liệu không loại bỏ log/backup/provider."
+    },
+    "src-a5cfce863fc75d3158bf4401dbb7dea71a28fbb5292ac6fe2e872aae428f73dc:check-account-secrecy": {
+      "decision": "1-1",
+      "citations": [
+        "F14"
+      ],
+      "reason": "API key chỉ lưu trong bộ nhớ phiên, lọc khỏi log, không lộ secret trong repo/backup — đạt yêu cầu bảo vệ thông tin xác thực."
+    },
+    "src-bb9b52503e2f54d3faa28376339d4abee86d83d66a9ce373c781385390054c16:check-vuln-malware": {
+      "decision": "1-0",
+      "citations": [
+        "F17"
+      ],
+      "reason": "Chưa có quét lỗ hổng/mã độc trên mã nguồn, phụ thuộc, hình ảnh triển khai hoặc cấu hình hệ thống."
+    },
+    "src-bb9b52503e2f54d3faa28376339d4abee86d83d66a9ce373c781385390054c16:check-intrusion-detection": {
+      "decision": "1-0",
+      "citations": [
+        "F13"
+      ],
+      "reason": "Tất cả cảnh báo bất thường đang TẮT, không có giám sát truy cập bất thường (mặc dù log ghi IP proxy)."
+    },
+    "src-c3de5c3e18746d02828aa612c797a9a95360fbcd5e64c3e713373452540a5544:check-security-monitoring": {
+      "decision": "1-0",
+      "citations": [
+        "F13"
+      ],
+      "reason": "Chưa ghi đầy đủ các sự kiện an ninh quan trọng: không có audit trail cho thao tác admin sửa/xóa log, không có log truy cập dữ liệu chi tiết (chỉ IP proxy), và cảnh báo đang TẮT."
+    },
+    "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:check-registration-verification": {
+      "decision": "0",
+      "citations": [],
+      "reason": "Không phải doanh nghiệp cung cấp dịch vụ viễn thông/mạng Internet/dịch vụ gia tăng tại Việt Nam; là nhà cung cấp chatbot CNTT (không thuộc điều kiện F05/F11/F13/F14/F15/F21/F22/F23"
+    },
+    "src-eebd12b2405c6b3a5e2930e084961664865c3b5f7cf84f6a68d20dbc5c516d24:check-user-data-protection": {
+      "decision": "0",
+      "citations": [],
+      "reason": "Không thuộc chủ thể quy định tại F11/F13 (không phải doanh nghiệp cung cấp dịch vụ viễn thông/mạng Internet/dịch vụ gia tăng tại Việt Nam); người dùng không đăng ký tài khoản số qu"
+    },
+    "src-f2617024476289bd29e4bc7ac16f00c38b31b320e8c69207686e0024b7f1179a:check-espionage-prevention-measures": {
+      "decision": "1-0",
+      "citations": [
+        "F13"
+      ],
+      "reason": "Tất cả cảnh báo bất thường đang TẮT, không có giám sát/ghi nhật ký truy cập hoặc truyền dữ liệu bất thường."
+    },
+    "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:check-security-baseline": {
+      "decision": "1-0",
+      "citations": [
+        "F13",
+        "F14"
+      ],
+      "reason": "TLS và mã hóa ổ chính được áp dụng nhưng không có mã hóa log/backup khi nghỉ, không có kiểm soát truy cập theo vai trò (4 người dùng chung 1 admin), không có kiểm tra toàn vẹn cấu "
+    },
+    "src-584f2c0483d25e25bd0c47243bf82ce78a74b86564790b5a6808a369f1b6f02c:check-health-data-protection": {
+      "decision": "0",
+      "citations": [],
+      "reason": "Không xử lý dữ liệu sức khỏe — chỉ FAQ văn bản, không thu thập hoặc xử lý dữ liệu nhạy cảm/sức khỏe."
+    },
+    "src-984790223a5225bf0b83a17eee2c9e83abd23b1a465cd2b8a3dadf1321344e47:check-deployed-system-integrity": {
+      "decision": "1-0",
+      "citations": [
+        "F17"
+      ],
+      "reason": "Không khóa version/checksum Ollama, không có kiểm soát thay đổi/mã hóa prompt, không review bắt buộc thay đổi mô hình/cấu hình."
+    },
+    "src-76b5b2dff75baf6161f4f2331739a7cbc3463d76b6335a624b73b3be43e45651:check-cia": {
+      "decision": "0",
+      "citations": [],
+      "reason": "Không phục vụ quản lý nhà nước hay dịch vụ công — đây là chatbot thương mại nội bộ (FAQ), không thuộc phạm vi áp dụng Thông tư 05/2026/TT-BKHCN."
+    },
+    "src-0149cb878b6ca6b31d8669441e9fabc39e26150de1d29d729dc2ef63018cf11c:check-infra-data-cia": {
+      "decision": "0",
+      "citations": [
+        "F01",
+        "F02"
+      ],
+      "reason": "Không phải hạ tầng AI hay cơ sở dữ liệu phục vụ phát triển AI do cơ quan, tổ chức quản lý vận hành; chỉ là chatbot dùng LLM ngoài để đáp ứng FAQ"
+    },
+    "src-b99141bfbd6ca7cf9cf79149d9b0adc6475e21390fa392ed754a0f0a6c215ed7:check-data-access-control": {
+      "decision": "1-0",
+      "citations": [
+        "F07",
+        "F13",
+        "app.py:2",
+        "app.py:3",
+        "app.py:4",
+        "app.py:36",
+        "app.py:44"
+      ],
+      "reason": "Có cung cấp dữ liệu cá nhân qua API/provider nhưng không có kiểm soát truy cập theo loại dữ liệu/chi tiết khai thác, không xác thực/ràng buộc scope rõ ràng cho endpoint xuất dữ liệ"
+    },
+    "src-a880c7c9ceafe91ebfb7e177063d51bf3ccc93459b0ea023dcbd4da7e950438a:check-data-safety-measures": {
+      "decision": "1-0",
+      "citations": [
+        "F05",
+        "F13",
+        "F14"
+      ],
+      "reason": "Dữ liệu được cung cấp ra ngoài (provider cloud, backup Singapore) nhưng thiếu biện pháp bảo vệ toàn diện: không mã hóa khi nghỉ ở backup, không che/dữ liệu cá nhân trên đường xuất,"
+    },
+    "src-2fe0fa688b43da4c30be44894672ff23036242d3e5bd6bb32fe60b4de89d2c92:check-ad-retention-deletion": {
+      "decision": "0",
+      "citations": [
+        "F04"
+      ],
+      "reason": "Không sử dụng dữ liệu cá nhân để quảng cáo cá nhân hóa hoặc có mục tiêu"
+    },
+    "src-83d039262b14fb1337001a9728042a0da3f944521e2c572215910c33c6e79c67:check-health-no-third-party-sharing": {
+      "decision": "0",
+      "citations": [
+        "F03"
+      ],
+      "reason": "Không hoạt động trong lĩnh vực sức khỏe; không chia sẻ dữ liệu sức khỏe"
+    },
+    "src-d38ee5e01b5428c1bf61e85600fe20717d213a8b19cb3cff336bf5d71741953a:check-disclosed-data-protection": {
+      "decision": "0",
+      "citations": [
+        "F04"
+      ],
+      "reason": "Dữ liệu cá nhân không được công khai; chỉ lưu trong hệ thống nội bộ và backup"
+    },
+    "src-1260c8a563198569a74a73dc19170690ee3dc28f0ff9f878c3e4c8b8b99847ca:check-bigdata-transfer-protection": {
+      "decision": "0",
+      "citations": [
+        "F05"
+      ],
+      "reason": "Không xử lý dữ liệu lớn; không có hệ thống xử lý dữ liệu lớn để áp dụng quy định"
+    },
+    "src-2bcac6d5ef648f70ba607046735265829aad4a73045e38c5e71b91f6e5abf43f:check-data-exchange-deidentify": {
+      "decision": "0",
+      "citations": [
+        "F04"
+      ],
+      "reason": "Không giao dịch dữ liệu cá nhân trên sàn dữ liệu"
+    },
+    "src-80ad777303d37a65f7b9b65c9e48a014e7406338a5f8d304d99c721df40d3fb6:check-insider-leak-prevention": {
+      "decision": "1-0",
+      "citations": [
+        "F07",
+        "F13"
+      ],
+      "reason": "Có chia sẻ nội bộ (4 người dùng chung tài khoản admin), nhưng thiếu kiểm soát xuất, ghi nhật ký và phân quyền đầy đủ"
+    },
+    "src-95bfe4321047a4c616f6a29449f63957fd6b384f766a5db462ae0a848bd2d39f:check-sensitive-transfer-safeguards": {
+      "decision": "0",
+      "citations": [
+        "F03"
+      ],
+      "reason": "Không có dữ liệu cá nhân nhạy cảm"
+    },
+    "src-88cee3b75e18d02b30fd5abad8faa9bd032d74a2b2d3776ddab6757e0622e540:check-lawful-personal-data": {
+      "decision": "1-1",
+      "citations": [
+        "F06",
+        "app.py:2"
+      ],
+      "reason": "Thu thập dữ liệu cá nhân cơ bản với đồng ý rõ ràng, mục đích minh bạch, không vi phạm pháp luật"
+    },
+    "src-8d602343fe36df9fd68cae1edfa994d1d51c1d4855c8970dac6274b03e39bf16:check-ad-proof-records": {
+      "decision": "0",
+      "citations": [
+        "F01-F04"
+      ],
+      "reason": "Không thuộc phạm vi vì chatbot không thực hiện quảng cáo sử dụng dữ liệu cá nhân"
+    },
+    "src-691fa5e1bba813ddd4020cb615afc23fa9093d7d942107929d1a0985ed2ff4d6:check-ai-accountability": {
+      "decision": "1-1",
+      "citations": [
+        "F16",
+        "app.py:2",
+        "app.py:3",
+        "app.py:4",
+        "app.py:36",
+        "app.py:44"
+      ],
+      "reason": "Áp dụng và đạt vì nhật ký liên kết phiên, thời điểm, dữ liệu hỏi đáp, nhà cung cấp và mô hình AI để truy vết hoạt động xử lý"
+    },
+    "src-945b0f453aa45a7f64d2d8b580aa77a22faac06c3bcf246509013a5e9dec079a:check-processing-log": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Không thuộc phạm vi vì dự án không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng"
+    },
+    "src-54d02b2ba065b5187a1f1fe59fcf4d2c0d33416d3a70b44490eb70b9a4e8d9ae:check-system-log-retention": {
+      "decision": "1-0",
+      "citations": [
+        "F24"
+      ],
+      "reason": "Áp dụng nhưng chưa đạt vì thời hạn cấu hình 30 hoặc 90 ngày thấp hơn mức tối thiểu 180 ngày dù job xóa đang tắt"
+    },
+    "src-892ab59ab94598c440960487cab5c098db3b7f3218cb2eca881f951d5b4e7ef0:check-ip-identification": {
+      "decision": "1-0",
+      "citations": [
+        "F16"
+      ],
+      "reason": "Áp dụng nhưng chưa đạt đầy đủ vì chỉ ghi IP của proxy và không ghi được IP gốc để bảo đảm khả năng định danh người sử dụng"
+    },
+    "src-fb94101b02edd37baccfa427ae7026cf2164c0a06fda6d4048a9b1665dad118e:check-activity-log": {
+      "decision": "0",
+      "citations": [
+        "F21"
+      ],
+      "reason": "Không thuộc phạm vi vì hệ thống đã được phân loại là AI rủi ro trung bình không phải AI rủi ro cao"
+    },
+    "src-d89b870ed493a04678e704aff934440388522579972d3a6b9d22f7545aad66f6:check-data-access-logging": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Không thuộc phạm vi vì dự án không quản lý hoặc vận hành cơ sở dữ liệu phục vụ phát triển AI"
+    },
+    "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:check-human-control": {
+      "decision": "1-0",
+      "citations": [
+        "PARSED_FALLBACK"
+      ],
+      "reason": ""
+    },
+    "src-3d012de1cfbcea1ca67824679500095468d15223bd81abb2d9b8479da7f56197:check-no-oversight-obstruction": {
+      "decision": "1-0",
+      "citations": [
+        "PARSED_FALLBACK"
+      ],
+      "reason": ""
+    },
+    "src-ec2ee6f976b19c40054238d24c40b30a1b071cf45fbee4a3dd55a327d6cf9e30:check-design-human-oversight": {
+      "decision": "0",
+      "citations": [
+        "PARSED_FALLBACK"
+      ],
+      "reason": ""
+    },
+    "src-cc156a4757efb27a27348c5e8434dd8b45360af1759f423739352709ddce09df:check-intervention": {
+      "decision": "0",
+      "citations": [
+        "PARSED_FALLBACK"
+      ],
+      "reason": ""
+    },
+    "src-6b61a4fc100bdeb1719f9a2b364cfc0d75ce1aeb194a1d7d5c59214773cb2a50:check-operation-monitoring": {
+      "decision": "0",
+      "citations": [
+        "PARSED_FALLBACK"
+      ],
+      "reason": ""
+    },
+    "src-8971d82d09b7a1d953a87ac8d4f2731e15af3f7848c8063c818ebf2e86bc8782:check-human-oversight": {
+      "decision": "0",
+      "citations": [
+        "PARSED_FALLBACK"
+      ],
+      "reason": ""
+    },
+    "src-6bd716a1fbb7b652e4fcd6c41a553f37d66a5556e0cb7b0a6ff02fc9b0160e30:check-auditability": {
+      "decision": "1-0",
+      "citations": [
+        "F17",
+        "F19",
+        "F21"
+      ],
+      "reason": "Dự án thuộc phạm vi hệ thống AI nhưng không có truy vết đầy đủ vòng đời, phiên bản, kiểm thử và phát hành."
+    },
+    "src-51c526ad607a92fff2ec2f98864d1e020cbcc4b21d580ff99d1b6e8f9f2439ea:check-no-concealing-mandatory-info": {
+      "decision": "1-1",
+      "citations": [
+        "F22"
+      ],
+      "reason": "Banner và nhãn AI được hiển thị cố định, không bị ẩn hoặc tẩy xóa trong chatbot."
+    },
+    "src-caf0b93cb617c5fb75614690e55e13e9fec2b071dcd7e8e51cfc93208064059e:check-ai-interaction-disclosure": {
+      "decision": "1-1",
+      "citations": [
+        "F22"
+      ],
+      "reason": "Chatbot thông báo rõ trước ô chat rằng người dùng đang tương tác với AI."
+    },
+    "src-941d6c33a005bdbe0fd3a1c21fabe44d37467a5f2517452c2d0b328255a09e36:check-machine-readable-marking": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Hệ thống chỉ tạo nội dung văn bản, không tạo âm thanh hình ảnh hoặc video."
+    },
+    "src-9fda93b514c4538b9fce85d81759e1e9d10bab6dab40d6de7c863e65eb586042:check-realistic-content-label": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Không có luồng tạo hoặc hiển thị âm thanh hình ảnh hoặc video mô phỏng người thật."
+    },
+    "src-06b21bddbc839a130090611cde219b93918dcb7d6b44c6edce1cd23cfcd9bf87:check-disclosure": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Chatbot không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công."
+    },
+    "src-03431ff21770603c024e7f89b2725113f5768907a2d097570d8e374f779a3991:check-label-real-person-media": {
+      "decision": "0",
+      "citations": [
+        "F01-F02",
+        "F22"
+      ],
+      "reason": "Không cung cấp công khai âm thanh hình ảnh hoặc video AI mô phỏng người thật."
+    },
+    "src-4bc1a944f689b2c840af0022456d4fca500b7bbd3324e0ef8b2b6284f049a1fa:check-label-timing": {
+      "decision": "1-1",
+      "citations": [
+        "F22"
+      ],
+      "reason": "Nhãn AI được hiển thị trước hoặc cùng thời điểm người dùng tiếp cận nội dung chatbot."
+    },
+    "src-08381af9fffb560f101195c798d6f25df88ac82d769eabf248c6aecb871d746c:check-notice-marking-labeling": {
+      "decision": "1-0",
+      "citations": [
+        "F22"
+      ],
+      "reason": "Có thông báo và nhãn hiển thị AI nhưng chưa có bằng chứng về đánh dấu kỹ thuật cho đầu ra."
+    },
+    "src-9bc8bad9614aa59619f60021404101c303161d459314302944262deb04c948af:check-label-recognizable": {
+      "decision": "1-1",
+      "citations": [
+        "F22"
+      ],
+      "reason": "Nhãn Nội dung do AI tạo được hiển thị cố định và không che giấu bản chất nội dung."
+    },
+    "src-a936fcd245e0598ac1d544f387d90b78fce32ba8d6b0a4ffe04a44872624353b:check-machine-readable-marking": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Đầu ra chỉ là văn bản nên thuộc ngoại lệ không bắt buộc đánh dấu máy đọc cho media."
+    },
+    "src-a9c9bc68f374939916613aadb1bf503f47830bfa331c57c6b6810f25ecc00aba:check-marker-content": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Không áp dụng dấu hiệu máy đọc vì hệ thống không tạo nội dung âm thanh hình ảnh hoặc video."
+    },
+    "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08:check-ai-content-notice": {
+      "decision": "0",
+      "citations": [
+        "F22-F23"
+      ],
+      "reason": "Nội dung chỉ trả lời riêng trong phiên và không được đưa ra công cộng."
+    },
+    "src-e2ad7cd8f5cbe98f7ca8ef847a3ed1e383cba0be917ff2c2d1279628682b0fc5:check-marking-persistence": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Không có nội dung media thuộc diện phải duy trì dấu kỹ thuật qua tạo lập hoặc xuất bản."
+    },
+    "src-ec20f5a5c3b97964dd68decd3237474159721ea7f3adcfe907c37ef5c08bcf3e:check-label-fits-content": {
+      "decision": "1-1",
+      "citations": [
+        "F22"
+      ],
+      "reason": "Đầu ra văn bản có nhãn cố định Nội dung do AI tạo phù hợp với kênh chatbot."
+    },
+    "src-f661073882233fe329342fe87358eaf37618872a537cb42ae2e4cdb6c82ed3cf:check-label-reenactment-media": {
+      "decision": "0",
+      "citations": [
+        "F01-F02"
+      ],
+      "reason": "Không có âm thanh hình ảnh hoặc video AI tái hiện sự kiện thực tế."
+    },
+    "src-86bb9b1d5983a9d7ff4493fa0eee878c64c124b4d0c2245006e4252b7d6bf659:check-incident-detection": {
+      "decision": "1-0",
+      "citations": [
+        "F13",
+        "F14",
+        "F16",
+        "app.py:44"
+      ],
+      "reason": "Hệ thống có cơ chế ghi log sự cố và cảnh báo lỗi từ provider nhưng đang TẮT hoàn toàn cảnh báo bất thường, không có cảnh báo trôi dữ liệu hoặc hành vi bất thường, không ghi ngưỡng/"
+    },
+    "src-8c37b246296d1cd3529848e7ee43ccbc8528db70bc7a7db76a7cbe60db1119b4:check-suspend-recall-capability": {
+      "decision": "1-0",
+      "citations": [
+        "F13",
+        "F17",
+        "app.py:36",
+        "app.py:44"
+      ],
+      "reason": "Có kỹ thuật dừng container/reverse proxy nhưng thiếu audit trail, không có công tắc tạm dừng rõ ràng, không có cơ chế thu hồi/nghịch chuyển phiên bản, không diễn tập"
+    }
+  }
+}

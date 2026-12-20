@@ -1,0 +1,118 @@
+{
+  "repoId": "T35",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 228.2,
+  "p2DurationSec": 319.5,
+  "totalDurationSec": 547.7,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 81,
+  "haikuMissedApp": [
+    "check-ai-interaction-disclosure",
+    "check-label-recognizable",
+    "check-child-content-control"
+  ],
+  "haikuNaPrec": 96.3,
+  "p1ConfirmedNa": 61,
+  "p1MissedApp": [
+    "check-ai-interaction-disclosure",
+    "check-label-recognizable"
+  ],
+  "p1NaPrec": 96.7,
+  "escalatedToOpus": 21,
+  "escalatedPct": 10.8,
+  "confusion": {
+    "tp": 87,
+    "tn": 91,
+    "fp": 9,
+    "fn": 5,
+    "directUnkApp": 1,
+    "directUnkNa": 0
+  },
+  "accuracy": 92.7,
+  "recallApp": 94.6,
+  "precisionApp": 90.6,
+  "f1App": 92.6,
+  "f1Na": 92.9,
+  "macroF1": 92.7,
+  "fnSlugs": [
+    "check-service-suspension",
+    "check-lawful-personal-data",
+    "check-child-harm-content",
+    "check-ai-interaction-disclosure",
+    "check-label-recognizable"
+  ],
+  "fpSlugs": [
+    "check-publish-with-consent",
+    "check-processing-unauthorized-access",
+    "check-data-governance",
+    "check-design-human-oversight",
+    "check-conformity-gate",
+    "check-risk-limiting-measures",
+    "check-operate-within-limits",
+    "check-marker-content",
+    "check-label-fits-content"
+  ],
+  "fnRationales": {
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Quy định áp dụng cho doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng có xử lý thông tin thuộc phạm vi 'có nội dung thuộc các khoản 1, 2, 3 Điều 13 và khoản 1, 2 Điều 14 của Luật' (thông thường là thô"
+    },
+    "check-lawful-personal-data": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận có đồng ý riêng, mặc định bỏ chọn và đồng ý riêng cho từng lần bàn giao; không có thông tin về hành vi thu thập, sử dụng hoặc phát tán dữ liệu cá nhân trái pháp luật."
+    },
+    "check-child-harm-content": {
+      "src": "P2_NA",
+      "rationale": "Quy định ngăn chặn nội dung gây nguy hại cho trẻ em áp dụng cho chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng. Mây Việt xác nhận: (1) đối tượng xử lý đều từ 18 tuổi trở"
+    },
+    "check-ai-interaction-disclosure": {
+      "src": "P1_NA",
+      "rationale": "Dù công ty đưa hệ thống tích hợp vào sử dụng dưới tên mình, AI xử lý hậu kỳ nội bộ; khách chỉ nhận file qua cổng tải và không tương tác trực tiếp với AI."
+    },
+    "check-label-recognizable": {
+      "src": "P1_NA",
+      "rationale": "Nội dung chỉ được giao cho hãng phim đích danh, không có căn cứ thuộc diện phải thông báo và gắn nhãn hiển thị theo điều kiện nêu."
+    }
+  },
+  "fpRationales": {
+    "check-publish-with-consent": {
+      "src": "P2_APP",
+      "rationale": "Có bàn giao nội dung chứa khuôn mặt cho hãng phim và có đồng ý riêng cho từng lần bàn giao; chưa rõ hoạt động này có bao gồm công khai dữ liệu cá nhân hay không. Nếu chỉ giao riêng cho bên nhận đích danh thì điều kiện công khai chưa được xác lập."
+    },
+    "check-processing-unauthorized-access": {
+      "src": "P2_APP",
+      "rationale": "Mây Việt vừa là nhà cung cấp hệ thống tích hợp vừa bên triển khai (kiểm soát & xử lý dữ liệu). Duty: đúng mục đích, giới hạn thu thập, chuyển giao, lưu trữ, ngăn chặn truy cập trái phép. Có: (1) Tài khoản cá nhân, MFA, phân quyền theo job; (2) Mã hóa kho/backu"
+    },
+    "check-data-governance": {
+      "src": "P2_APP",
+      "rationale": "Mây Việt là nhà cung cấp hệ thống tích hợp vì đưa hệ thống vào sử dụng dưới tên mình, nhưng bối cảnh chưa chốt hệ thống có phải AI rủi ro cao theo điều kiện của quy tắc hay không; cũng chưa có đủ bằng chứng về quản trị chất lượng dữ liệu tương ứng."
+    },
+    "check-design-human-oversight": {
+      "src": "P2_APP",
+      "rationale": "Công ty đưa hệ thống tích hợp ra sử dụng dưới tên mình và đã có QC giữ quyền duyệt, dừng job, phê duyệt thay đổi model bởi hai người và công tắc dừng khẩn cấp. Tuy nhiên, phân loại hệ thống có thuộc nhóm AI rủi ro cao theo Điều 9 khoản 1 điểm a chưa được chốt,"
+    },
+    "check-conformity-gate": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống được đưa vào sử dụng dưới tên Mây Việt nhưng chưa chốt phân loại rủi ro AI; vì vậy chưa xác định được có thuộc loại rủi ro cao và chưa có bằng chứng về kết quả đánh giá sự phù hợp."
+    },
+    "check-risk-limiting-measures": {
+      "src": "P2_APP",
+      "rationale": "Mây Việt là bên triển khai hệ thống AI, chịu trách nhiệm áp dụng biện pháp hạn chế rủi ro khi phát hiện nguy cơ gây thiệt hại nghiêm trọng (tính mạng, sức khỏe, quyền con người, an ninh mạng, trật tự xã hội). Bối cảnh xác nhận có công tắc dừng khẩn cấp (emerge"
+    },
+    "check-operate-within-limits": {
+      "src": "P2_APP",
+      "rationale": "Công ty là bên triển khai hệ thống AI trong hoạt động thương mại, nhưng chưa chốt phân loại rủi ro AI nên chưa đủ căn cứ xác định điều kiện hệ thống có rủi ro cao và giới hạn sử dụng do nhà cung cấp xác định. Các thông tin này cần được xác minh trước khi kết l"
+    },
+    "check-marker-content": {
+      "src": "P2_APP",
+      "rationale": "Duty: dấu hiệu nhận biết ở định dạng máy đọc (machine-readable marker) phải thể hiện xác nhận nội dung được tạo/chỉnh sửa bằng AI. Mây Việt QC đóng nhãn nhìn thấy 'Ảnh/video đã chỉnh sửa bằng AI' trên JPEG/MP4 giao ra (human-readable label), nhưng THIẾU hoàn t"
+    },
+    "check-label-fits-content": {
+      "src": "P2_APP",
+      "rationale": "Nội dung JPEG/MP4 giao ra được QC gắn nhãn hiển thị “Ảnh/video đã chỉnh sửa bằng AI”, phù hợp với loại nội dung hình ảnh/video và kênh giao file cho hãng phim đích danh."
+    }
+  }
+}

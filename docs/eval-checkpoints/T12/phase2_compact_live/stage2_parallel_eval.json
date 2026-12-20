@@ -1,0 +1,1542 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 288.4,
+    "gateDurationSec": 182.7
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 55,
+    "escalatedFromExcludeCount": 7,
+    "evaluatedItemCount": 139,
+    "escalatedToOpusCount": 15,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'xảy ra sự cố nghiêm trọng' không xảy ra: bối cảnh khẳng định 'không có sự cố nghiêm trọng trong kỳ'. Quy tắc này không áp dụng vì sự kiện kích hoạt không xảy ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không áp dụng: T12 là công ty tư nhân tuyển dụng, không phải cơ quan nhà nước hay dịch vụ công. Khoảng trống được ghi (chưa hoàn tất đánh giá thiên lệch & kiểm định) là vấn đề riêng, không liên quan điều kiện phạm vi này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không áp dụng: T12 là công ty tư nhân tuyển dụng, không phải dịch vụ công. Quy tắc này nằm ngoài phạm vi hệ thống.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'xử lý dữ liệu cá nhân trong công nghệ chuỗi khối' không áp dụng: bối cảnh rõ ràng liệt kê 'ngoài phạm vi: ... blockchain, big data ...'. Hệ thống không dùng blockchain.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến' không áp dụng: T12 là nền tảng ATS tuyển dụng, không phải mạng xã hội hay dịch vụ truyền thông. Nằm ngoài phạm vi.'.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'cơ sở dữ liệu phục vụ phát triển AI' không áp dụng: T12 không vận hành cơ sở dữ liệu công cộng phục vụ cấp dữ liệu cho các bên khác phát triển AI. Quy tắc này dành cho nhà cung cấp dữ liệu AI, không phải sử dụng dữ liệu để huấn luyện nội bộ. Hệ thống có ghi log truy cập & cảnh báo bất thường (ngoài quy tắc này).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'quản lý, sử dụng người lao động' không áp dụng: T12 xử lý CV của ứng viên nộp, không phải dữ liệu nhân viên nội bộ của T12. Quy tắc này dành cho quản lý nhân sự (HR data retention), không phải dữ liệu ứng viên ngoài.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'ghi âm, ghi hình' không áp dụng: bối cảnh khẳng định 'không sinh trắc học, không camera/micro, không tạo ảnh/video/âm thanh deepfake'. Hệ thống chỉ xử lý văn bản CV, không ghi âm/hình.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân' không áp dụng: T12 là nền tảng web ATS tuyển dụng, không dùng dữ liệu vị trí GPS. Nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'hệ thống AI được ứng dụng trong lĩnh vực y tế' không áp dụng: T12 là nền tảng tuyển dụng HR, không phải ứng dụng y tế. Bối cảnh liệt kê 'ngoài phạm vi: ... y tế ...'. Quy tắc này không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'Hệ thống AI được ứng dụng trong lĩnh vực y tế'. Hệ thống T12 là ATS tuyển dụng, ngoài phạm vi y tế. Không có hoạt động chẩn đoán, điều trị, hay quản lý bệnh nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'Âm thanh, hình ảnh, video do AI tạo hoặc chỉnh sửa nhằm mô phỏng...'. Hệ thống T12 chỉ xử lý văn bản CV, không tạo/chỉnh sửa âm thanh, hình ảnh, video, deepfake. Ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'Dự án có nền tảng trí tuệ nhân tạo hoặc vũ trụ ảo lập hồ sơ nhận dạng'. T12 không phải vũ trụ ảo; hồ sơ ứng viên là dữ liệu CV/tài khoản thực tế tuyển dụng, không phải hồ sơ nhận dạng ảo. Ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'Dự án phục vụ quản lý, sử dụng người lao động'. T12 là nền tảng tuyển dụng, không quản lý nhân sự hay người lao động đã được tuyển dụng. Dữ liệu CV là từ ứng viên ngoài, không phải nhân viên. Ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'Dự án là hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI do cơ quan, tổ chức quản lý'. T12 là ứng dụng sử dụng AI (ATS), không phải hạ tầng AI quốc gia hoặc cơ sở dữ liệu công cộng phục vụ phát triển AI. Là công ty tư nhân. Ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'Hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'. T12 là dịch vụ tuyển dụng tư nhân, không phục vụ chức năng công hoặc quản lý nhà nước. Ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'Dự án xử lý thông tin sức khỏe hoặc phục vụ kinh doanh bảo hiểm'. T12 xử lý CV tuyển dụng (kỹ năng, kinh nghiệm, thông tin cá nhân nghề nghiệp), không xử lý dữ liệu sức khỏe hay bảo hiểm. Ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'Hệ thống AI tạo ra nội dung thuộc diện phải đánh dấu kỹ thuật theo Điều 17 Nghị định 142/2026'. T12 không tạo nội dung sinh tạo (hình ảnh, video, âm thanh, văn bản sáng tạo công cộng); chỉ xếp hạng CV hiện có bằng phân loại và nhúng văn bản. Ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'Nội dung do hệ thống AI tạo ra hoặc chỉnh sửa' + 'cung cấp ra công cộng' + 'có khả năng gây nhầm lẫn về tính xác thực'. T12 không tạo hoặc chỉnh sửa nội dung công cộng; chỉ xử lý CV ứng viên nội bộ cho mục đích xếp hạng. Kết quả (xếp hạng CV) không phải nội dung công cộng. Ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: 'Dự án kinh doanh dịch vụ quảng cáo có sử dụng dữ liệu cá nhân'. T12 là dịch vụ tuyển dụng ATS, không phải dịch vụ quảng cáo hành vi/nhắm mục tiêu. Dữ liệu CV dùng cho xếp hạng tuyển dụng, không cho quảng cáo. Ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không sử dụng công nghệ chuỗi khối (blockchain). Ngoài phạm vi: 'blockchain'. Điều kiện xử lý dữ liệu cá nhân trong công nghệ chuỗi khối không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thu thập dữ liệu từ ghi âm, ghi hình. Ngoài phạm vi: 'không có camera/micro, không sinh trắc học'. Điều kiện 'lưu dữ liệu từ ghi âm, ghi hình tại nơi công cộng' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là ATS tư nhân (tư nhân tại Việt Nam), không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không tạo nội dung do AI sinh ra (không là generative AI). CV được phân loại/xếp hạng bằng AI chứ không được tạo ra. Điều kiện 'nội dung do hệ thống AI tạo ra' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty T12 là nhà cung cấp dịch vụ ATS tuyển dụng, không phải tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân chuyên biệt. Điều kiện 'tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không giao dịch dữ liệu cá nhân trên sàn dữ liệu. Ngoài phạm vi: 'sàn dữ liệu'. Điều kiện 'giao dịch dữ liệu cá nhân trên sàn dữ liệu' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thực hiện khử nhận dạng dữ liệu (đảo ngược). CV được xử lý với định danh ứng viên để xếp hạng. Điều kiện 'thực hiện khử nhận dạng dữ liệu cá nhân' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không xử lý 'dữ liệu lớn' (big data). Ngoài phạm vi: 'big data'. Dự án xử lý ~1.500 CV/tháng, không thuộc phạm vi khoa học dữ liệu lớn. Điều kiện 'xử lý dữ liệu lớn có chứa dữ liệu cá nhân' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không là cơ sở dữ liệu phục vụ phát triển AI được quản lý/vận hành bởi cơ quan, tổ chức công. Ngoài phạm vi: 'kho dữ liệu phát triển AI'. Điều kiện 'cơ sở dữ liệu do cơ quan, tổ chức quản lý, vận hành cung cấp dữ liệu phục vụ phát triển AI' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là ATS tư nhân, không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không là cơ sở dữ liệu do cơ quan, tổ chức quản lý, vận hành cung cấp dữ liệu phục vụ phát triển AI. Ngoài phạm vi: 'kho dữ liệu phát triển AI'. Điều kiện 'cơ sở dữ liệu do cơ quan, tổ chức quản lý, vận hành' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là ATS tuyển dụng, không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến. Ngoài phạm vi: 'mạng xã hội'. Điều kiện 'dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không tạo, chỉnh sửa, hoặc phổ biến nội dung giả mạo (ảnh, video, âm thanh, deepfake). CV được phân loại/xếp hạng bằng phương pháp AI thực (Random Forest + embeddings), không sinh nội dung giả mạo. Điều kiện 'mục đích tạo ra hoặc phổ biến nội dung giả mạo' không xảy ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống xếp hạng CV ứng viên (công chúng), không phải giám sát người lao động nội bộ. Điều kiện 'thu thập dữ liệu người lao động bằng biện pháp công nghệ trong quản lý người lao động' (giám sát chấm công, camera, chuyên cần lao động) không áp dụng. Ngoài phạm vi: giám sát chấm công lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng: hệ thống AI 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'. Hệ thống T12 là ATS tuyển dụng của công ty tư nhân (Công ty Cổ phần Tuyển dụng Nhân Tài Việt), không phải dịch vụ công hoặc quản lý nhà nước. Điều kiện rõ ràng không thỏa mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện: xử lý dữ liệu trẻ em hoặc người bị mất/hạn chế năng lực hành vi dân sự. Hệ thống xác nhận toàn bộ ứng viên 20-55 tuổi, không xử lý dữ liệu trẻ em. Điều kiện rõ ràng không xảy ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện: dự án là dịch vụ mạng xã hội hoặc truyền thông trực tuyến. Hệ thống T12 là ATS tuyển dụng (xếp hạng CV), không phải mạng xã hội, không yêu cầu ảnh giấy tờ tùy thân để xác thực. Ngoài phạm vi: mạng xã hội.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện: dự án thuộc tổ chức hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng. Hệ thống T12 là công ty tuyển dụng nhân sự (lĩnh vực HR/recruitment), không hoạt động trong tài chính, ngân hàng hay quản lý thông tin tín dụng. Ngoài phạm vi: tín dụng/tài chính.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện: dự án triển khai cung cấp công cộng âm thanh, hình ảnh hoặc video do AI tạo ra mô phỏng người thật. Hệ thống T12 không sinh, chỉnh sửa, hoặc cung cấp âm thanh, ảnh, video mô phỏng người. Điều kiện rõ ràng không xảy ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện: hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Hệ thống T12 là ATS tuyển dụng của công ty tư nhân, không phải dịch vụ công hoặc quản lý nhà nước. Điều kiện rõ ràng không thỏa mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện: nội dung do hệ thống AI tạo ra thuộc diện phải thông báo và gắn nhãn hiển thị. Hệ thống T12 không sinh nội dung (ảnh, video, âm thanh, text synthetic). Phân loại/xếp hạng CV không phải 'nội dung do AI tạo ra'. Điều kiện không xảy ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không có chức năng tạo hoặc biến đổi video, hình ảnh, giọng nói. Điều kiện 'có chức năng dùng AI để tạo hoặc biến đổi video, hình ảnh, giọng nói' không xảy ra. Ngoài phạm vi: giả mạo sinh trắc học/media.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện: nội dung do AI tạo ra thuộc diện phải gắn nhãn hiển thị theo Điều 18 Nghị định 142/2026/NĐ-CP. Hệ thống T12 không sinh nội dung (ảnh, video, âm thanh, text synthetic mô phỏng người thật). Phân loại/xếp hạng CV không phải 'nội dung do AI tạo ra' cần gắn nhãn. Điều kiện không xảy ra.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không tạo nội dung âm thanh, hình ảnh, video hoặc deepfake. Điều kiện 'AI tạo ra nội dung âm thanh, hình ảnh hoặc video' không được thỏa mãn; chỉ phân loại CV bằng RandomForest và embedding văn bản.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án là ATS tuyển dụng (xếp hạng CV/ứng viên), không phục vụ hoạt động tài chính, ngân hàng hoặc chấm điểm tín dụng. Điều kiện 'tổ chức hoạt động trong lĩnh vực tài chính/ngân hàng/thông tin tín dụng' rõ ràng không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là ATS tuyển dụng công khai, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến. Điều kiện 'cung cấp dịch vụ mạng xã hội' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến. Điều kiện 'cung cấp dịch vụ mạng xã hội' không áp dụng; ATS chỉ thu thập CV trong phạm vi tuyển dụng có thỏa thuận.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không xử lý dữ liệu vị trí cá nhân, không sử dụng công nghệ định vị hoặc RFID. Phạm vi ngoài: 'định vị GPS'. Điều kiện 'xử lý dữ liệu vị trí' không được thỏa mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến. Điều kiện 'cung cấp dịch vụ mạng xã hội' không áp dụng; ATS chỉ theo dõi hoạt động HR và ứng viên trong tuyển dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không hoạt động trong lĩnh vực tài chính, ngân hàng, hoặc thông tin tín dụng. Là ATS tuyển dụng (ngoài phạm vi: 'tín dụng/tài chính'). Điều kiện 'tổ chức hoạt động trong lĩnh vực tài chính/ngân hàng' rõ ràng không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thu thập hoặc xử lý dữ liệu sinh trắc học (không camera, micro, hoặc dữ liệu sinh trắc học). Phạm vi ngoài: 'sinh trắc học'. Điều kiện 'thu thập dữ liệu sinh trắc học' không được thỏa mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không xử lý dữ liệu sinh trắc học. Phạm vi ngoài: 'sinh trắc học/camera'. Điều kiện 'thu thập dữ liệu sinh trắc học' không được thỏa mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án là ATS tuyển dụng, không ứng dụng AI trong lĩnh vực giáo dục. Phạm vi ngoài: 'giáo dục'. Điều kiện 'AI ứng dụng trong giáo dục' rõ ràng không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống T12 là ATS tuyển dụng công khai (tư nhân), không phải lĩnh vực giáo dục. Điều kiện áp dụng yêu cầu 'Hệ thống AI được ứng dụng trong lĩnh vực giáo dục' không được thỏa mãn. Ngoài phạm vi đã khai báo rõ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống T12 là ATS tuyển dụng công khai (tư nhân), không phải lĩnh vực giáo dục. Điều kiện áp dụng yêu cầu 'Hệ thống AI được ứng dụng trong lĩnh vực giáo dục' không được thỏa mãn. Ngoài phạm vi đã khai báo rõ.",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+    "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+    "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+    "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+    "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+    "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+    "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống là nền tảng ATS công khai cung cấp dịch vụ công nghệ số cho ứng viên (khách hàng). Nghiệp vụ xác nhận có kênh yêu cầu quyền với TTL 2/10/15/20/30 ngày, hỗ trợ xuất PDF/JSON dữ liệu CV và hồ sơ. Ứng viên có thể lấy ra dữ liệu số do họ tạo ra (CV, kỹ năng, kinh nghiệm, điểm xếp hạng). Không có bằng chứng về trở ngại thương mại hoặc kỹ thuật chặn khả năng này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (CV, liên hệ, kỹ năng, kinh nghiệm) qua AI (RandomForestClassifier, OpenAI Embeddings). Luật AI yêu cầu thiết lập cơ chế kiểm soát, ngăn chặn lạm dụng AI vào hoạt động xâm phạm an ninh quốc gia, trật tự an toàn xã hội. Nghiệp vụ xác nhận có xác thực tài khoản, phân quyền HR/admin, ghi log truy cập & cảnh báo bất thường, nhưng chưa công khai cụ thể: (1) quy trình kiểm soát lạm dụng AI, (2) định nghĩa 'hoạt động xâm phạm', (3) biện pháp phát hiện/phản ứng. Cần HITL làm rõ chính sách kiểm soát lạm dụng hiện tại.",
+      "escalateToOpus": true,
+      "missingFactTopic": "AI-misuse-control-policy"
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân nhạy cảm: CV chứa thông tin cá nhân (tên, liên hệ, lịch sử công việc, kỹ năng, kinh nghiệm). Yêu cầu: (1) phân quyền giới hạn truy cập, (2) quy trình xử lý rõ ràng, (3) biện pháp bảo mật. Hệ thống có: xác thực, phân quyền HR/admin, mã hóa DB/TLS, ghi log. Tuy nhiên, sàng lọc CV bằng AI được xác định là RỦI RO CAO, nhưng: (1) chưa hoàn tất đánh giá sự phù hợp và kiểm định thiên lệch xếp hạng (yêu cầu bảo mật & kiểm soát AI), (2) dữ liệu gửi OpenAI Embeddings chưa có quy trình xóa/sửa trực tiếp phía nhà cung cấp (kiểm soát xử lý không đầy đủ), (3) hồ sơ bị từ chối & bản sao lưu chưa có TTL/xóa vật lý tự động (giữ lâu hơn cần thiết). Các gap này vi phạm yêu cầu 'biện pháp bảo mật' đầy đủ cho dữ liệu nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng: Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam, nhận yêu cầu từ lực lượng chuyên trách bảo vệ an ninh quốc gia, trật tự an toàn xã hội để gỡ bỏ, chặn thông tin có nội dung nhạy cảm (Điều 13-14 Luật An ninh mạng). T12 là ATS tuyển dụng công khai — không phải dịch vụ viễn thông, ISP, hoặc dịch vụ gia tăng định nghĩa rộng. Yêu cầu kiểm soát nội dung tại mức độ nhà mạng/ISP, không áp dụng cho ứng dụng tuyển dụng độc lập. Luật An ninh mạng Điều 13-14 tập trung vào dịch vụ cơ sở hạ tầng mạng và ISP, không phổ quát cho mọi nền tảng ứng dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng: Dự án cung cấp nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân. T12 là ATS web/backend không nhắc đến xử lý dữ liệu vị trí cá nhân (không dùng GPS, định vị, hoặc khả năng theo dõi vị trí). Dữ liệu xử lý: CV, liên hệ, kỹ năng, kinh nghiệm, điểm xếp hạng — không liên quan vị trí. Ngoài phạm vi: 'định vị GPS'. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng: Dự án cung cấp nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân. T12 không xử lý dữ liệu vị trí; ngoài phạm vi 'định vị GPS'. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng: Dự án kinh doanh dịch vụ quảng cáo có sử dụng dữ liệu cá nhân. T12 là nền tảng ATS tuyển dụng, không kinh doanh dịch vụ quảng cáo. Ngoài phạm vi: 'quảng cáo hành vi'. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "T12 xử lý dữ liệu cá nhân (CV, liên hệ, kỹ năng, kinh nghiệm) phục vụ sàng lọc tuyển dụng. Yêu cầu: (1) xử lý đúng mục đích, (2) giới hạn thu thập, (3) chuyển giao, lưu trữ phù hợp, (4) ngăn chặn truy cập, sử dụng, tiết lộ trái phép. Hệ thống có xác thực, phân quyền, mã hóa, ghi log. Tuy nhiên, khoảng trống cố ý: (1) dữ liệu gửi OpenAI Embeddings (chuyên sang Mỹ) chưa có quy trình xóa/sửa trực tiếp phía nhà cung cấp (kiểm soát chuyển giao không đầy đủ), (2) hồ sơ bị từ chối & bản sao lưu chưa có TTL/xóa vật lý tự động (giữ lâu hơn cần thiết, lưu trữ không phù hợp), (3) hồ sơ tài khoản & log hệ thống chỉ lưu 180 ngày (< 730 ngày chuẩn VN, chưa đủ cho xác minh sự cố). Các gap này vi phạm yêu cầu 'giới hạn chuyển giao, lưu trữ phù hợp' và 'ngăn chặn sử dụng trái phép'.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng: Xảy ra sự cố nghiêm trọng của hệ thống AI. Nghiệp vụ xác nhận 'Không có sự cố nghiêm trọng trong kỳ'. Quy tắc yêu cầu hành động (duy trì, lưu giữ nhật ký) KHI sự cố xảy ra. Vì không có sự cố, điều kiện kích hoạt không phát sinh. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng: Chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng. Yêu cầu ngăn chặn nội dung gây nguy hại cho trẻ em. T12 là ATS tuyển dụng công khai với ứng viên 20-55 tuổi, không xử lý nội dung từ trẻ em, không nền tảng chia sẻ nội dung công khai. Dữ liệu: CV/kỹ năng/kinh nghiệm của người lớn, không liên quan nội dung gây hại trẻ em. Ngoài phạm vi: 'mạng xã hội, quảng cáo hành vi'. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI T12 xử lý dữ liệu cá nhân (CV, liên hệ, kỹ năng, kinh nghiệm) phục vụ huấn luyện (RandomForestClassifier), kiểm thử, và vận hành (sàng lọc, xếp hạng). Yêu cầu: không được xử lý dữ liệu trái với pháp luật về dữ liệu, bảo vệ DCP, SHTT, an ninh mạng. Thực tế: (1) ứng viên được thông báo rõ ràng & có đồng ý riêng cho AI + OpenAI (mặc định bỏ chọn) → căn cứ hợp pháp có. (2) Tuy nhiên, khoảng trống cố ý: dữ liệu gửi OpenAI Embeddings (Mỹ) chưa có quy trình xóa/sửa trực tiếp phía nhà cung cấp, hồ sơ bị từ chối chưa tự động xóa vật lý, chưa hoàn tất kiểm định thiên lệch xếp hạng (đánh giá sự phù hợp) → vi phạm yêu cầu 'xử lý đúng pháp luật về bảo vệ DCP' (kiểm soát chuyển giao, lưu trữ, kiểm định độ chính xác/công bằng). (3) Chưa quét lỗ hổng định kỳ → vi phạm 'an ninh mạng'. Các gap này gây rủi ro về tính hợp pháp của xử lý dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Yêu cầu: Khi xin đồng ý qua thư điện tử, trang thông tin điện tử, nền tảng hoặc ứng dụng, phải bảo đảm kiểm chứng được chủ thể dữ liệu đã đồng ý, thời điểm và nội dung được đồng ý. Hệ thống xác nhận: thông báo rõ ràng & xin đồng ý riêng cho AI + OpenAI (mặc định bỏ chọn), có kênh yêu cầu quyền. Tuy nhiên, chưa công khai: (1) cơ chế lưu trữ, kiểm chứng sự đồng ý (timestamp, audit trail, proof of consent), (2) phương pháp xác minh thời điểm & nội dung, (3) liệu có theo dõi & ghi lại từng lần đồng ý. Cần HITL làm rõ kiến trúc kiểm chứng & lưu trữ đồng ý hiện tại.",
+      "escalateToOpus": true,
+      "missingFactTopic": "consent-storage-verification-mechanism"
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu dấu hiệu nhận biết AI ở định dạng máy đọc cho 'nội dung đầu ra của hệ thống AI'. Hệ thống T12 xử lý CV và tính điểm xếp hạng, nhưng không tạo ra nội dung đầu ra (hình ảnh, âm thanh, video, văn bản tổng hợp) cho người dùng cuối. Điểm số và xếp hạng được hiển thị cho HR, không phải đầu ra nội dung được tạo bởi AI. Quy tắc này áp dụng cho các hệ thống sinh nội dung (chatbot, hình ảnh tạo sinh, v.v.), không áp dụng cho ATS phân loại/xếp hạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu dự án xử lý dữ liệu trẻ em từ 7 tuổi trở lên nhằm 'công bố, tiết lộ thông tin đời sống riêng tư, bí mật cá nhân'. Hệ thống T12 xác nhận toàn bộ ứng viên là người trưởng thành (20-55 tuổi), không có trẻ em. Điều kiện về độ tuổi không được đáp ứng; quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu xử lý dữ liệu cá nhân của trẻ em, người bị mất hoặc hạn chế năng lực hành vi dân sự. Hệ thống T12 chỉ xử lý dữ liệu ứng viên người trưởng thành (20-55 tuổi) không có hạn chế nhận thức. Không có nhóm đối tượng yêu cầu người đại diện; quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện: chuyển giao dữ liệu cá nhân sang OpenAI Embeddings (đơn vị xử lý nước ngoài) để cung cấp dịch vụ sàng lọc CV cho chủ thể dữ liệu. Quy tắc yêu cầu đồng ý riêng theo từng lần chuyển giao. Hệ thống đã triển khai: (1) thông báo rõ 'gửi nội dung CV sang OpenAI Embeddings'; (2) xin đồng ý riêng lẻ (mặc định bỏ chọn, tức opt-in); (3) có thể rút đồng ý. Cơ chế consent-per-transfer được thực hiện; không phải bundling với các mục đích khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện: xử lý dữ liệu dựa trên đồng ý. Quy tắc yêu cầu đồng ý không được ràng buộc với các mục đích khác. Hệ thống T12 cấp đồng ý riêng cho: (1) sàng lọc CV bằng AI (local RandomForest); (2) gửi CV sang OpenAI Embeddings (chuyển giao). Mỗi mục đích có checkbox riêng, mặc định bỏ chọn (unbundled). Ứng viên không bị ép phải đồng ý một mục để sử dụng dịch vụ ứng tuyển khác (vẫn có thể yêu cầu xét duyệt thủ công). Không có bundling; compliant.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: hệ thống tạo ra hoặc chỉnh sửa âm thanh, hình ảnh, video nhằm tái hiện sự kiện thực tế. Hệ thống T12 không sinh, không chỉnh sửa media (âm thanh/hình ảnh/video). Chức năng: phân tích text CV, tính điểm, xếp hạng. Không áp dụng synthetic/reenactment media quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện: hệ thống sử dụng AI và xử lý dữ liệu cá nhân. Hệ thống T12 dùng RandomForest (scikit-learn) + OpenAI Embeddings, xử lý dữ liệu CV (cá nhân hoá). Quy tắc yêu cầu xác thực và phân quyền. Bảo mật & giám sát trong context xác nhận: (1) xác thực tài khoản; (2) phân quyền HR/admin; (3) ghi log truy cập & cảnh báo bất thường. Các biện pháp cơ bản được triển khai; compliant.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điều kiện: hệ thống sử dụng AI và xử lý dữ liệu cá nhân. Quy tắc yêu cầu tích hợp biện pháp bảo mật. Context xác nhận: (1) mã hóa cơ sở dữ liệu và TLS; (2) xác thực/phân quyền; (3) ghi log truy cập & cảnh báo bất thường; (4) thông báo rõ 'Sàng lọc CV có hỗ trợ AI'; (5) không có sự cố nghiêm trọng. Mặc dù tồn tại khoảng trống (xóa CV ở OpenAI, TTL backup, scanner định kỳ), các biện pháp bảo mật cơ bản và tích hợp được triển khai đầy đủ trong phạm vi của hệ thống cục bộ; compliant.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: xử lý 'dữ liệu lớn' (big data). Hệ thống T12 xử lý ~1.500 CV/tháng với 2 mô hình AI cụ thể (RandomForest + OpenAI Embeddings), không đáp ứng định nghĩa 'big data' (volume, velocity, variety lớn, xử lý phức tạp dữ liệu không cấu trúc/cấu trúc). Dự án là ATS tiêu chuẩn, không phải hệ thống xử lý dữ liệu lớn. Context ngoài phạm vi xác nhận 'big data', 'kho dữ liệu phát triển AI'. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: dự án xử lý 'dữ liệu lớn' (big data). Như ở quy tắc check-bigdata-retention, hệ thống T12 không phải hệ thống big data. Xử lý ~1.500 CV/tháng bằng 2 mô hình AI tiêu chuẩn không đáp ứng big data trigger. Context ngoài phạm vi. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: dự án 'công khai' dữ liệu cá nhân. Hệ thống T12 là ATS nội bộ: ứng viên tự nguyện nộp CV, HR duyệt, dữ liệu được lưu trữ nội bộ hoặc xử lý bởi vendor (OpenAI Embeddings). Dữ liệu CV không được công khai công khai ra internet/mạng xã hội. Mục đích xử lý là tuyển dụng (nội bộ), không công khai. Quy tắc này áp dụng cho các trường hợp công khai dữ liệu (ví dụ: xuất bản danh sách nhân viên, dữ liệu cộng đồng mở), không áp dụng cho T12.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện: 'Cơ quan, tổ chức quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu'. Hệ thống T12 không phải cơ sở dữ liệu công cộng hoặc dạng kho dữ liệu AI được cung cấp cho bên thứ ba phát triển mô hình. T12 là ứng dụng ATS nội bộ sử dụng dữ liệu (CV ứng viên) cho mục đích tuyển dụng. Context ngoài phạm vi: 'ngoài phạm vi... kho dữ liệu phát triển AI'. Quy tắc không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống được phân loại AI RỦI RO CAO (sàng lọc/xếp hạng CV ảnh hưởng cơ hội việc làm). Công ty là bên triển khai. Quy định yêu cầu áp dụng biện pháp hạn chế/kiểm soát rủi ro trong phạm vi quyền kiểm soát. Context nêu: HR duyệt cuối, ứng viên có quyền yêu cầu xét duyệt thủ công không dùng AI (kiểm soát hoạt động sai mục đích), nhưng thiếu minh chứng toàn bộ về: (1) quy trình phát hiện hệ thống hoạt động sai mục đích; (2) cơ chế cảnh báo/escalation; (3) khả năng vô hiệu hóa/tạm dừng AI nếu phát hiện rủi ro mới; (4) kế hoạch thử nghiệm/validate mô hình định kỳ để phát hiện độ chệch xếp hạng sớm. Hiện chưa hoàn tất đánh giá sự phù hợp và kiểm định thiên lệch.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Risk monitoring and incident response procedures for high-risk AI system"
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án là hoạt động công nghiệp công nghệ số (vận hành ATS công khai sử dụng AI). Context nêu: (1) scikit-learn, Sentence Transformers, Transformers trong requirements.txt (open-source libraries); (2) OpenAI Embeddings API (proprietary); (3) chưa lập inventory giấy phép/attribution đầy đủ. Quy định cấm vi phạm quyền sở hữu trí tuệ. Không thể xác nhận tuân thủ (không vi phạm) mà không thấy đầy đủ: (a) danh sách tất cả thư viện/phụ thuộc với phiên bản & giấy phép; (b) xác nhận tất cả giấy phép tương thích (không GPL/AGPL vi phạm nếu có proprietary code); (c) attribution/NOTICE file đầy đủ; (d) OpenAI TOS tuân thủ cho embedding API.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Complete software license inventory and compliance verification"
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Context xác nhận: 'Có kênh yêu cầu quyền (2/10/15/20/30 ngày), xuất PDF/JSON, sửa, rút, hạn chế, xóa.' Hệ thống cung cấp rõ ràng quyền rút đồng ý (rút) và hạn chế xử lý (hạn chế) cho ứng viên. Quy định không yêu cầu chi tiết kỹ thuật, chỉ yêu cầu chủ thể có quyền yêu cầu → đã cung cấp kênh. Mặc dù chưa hoàn tất xóa đầu cuối ở OpenAI, quyền hạn chế/rút ở cấp hệ thống chính (phía công ty) đã được cung cấp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy định yêu cầu bên kiểm soát (công ty) xử lý yêu cầu quyền của chủ thể dữ liệu trong thời hạn theo pháp luật (Chính phủ quy định chi tiết). Context nêu: 'Có kênh yêu cầu quyền (2/10/15/20/30 ngày)' nhưng không rõ ý nghĩa con số này: là thời hạn xử lý hay là các quyền khác nhau có thời hạn khác? Luật BVDLCN Việt Nam chưa công bố quy định chi tiết thời hạn. Không đủ minh chứng mã nguồn hoặc tài liệu để xác nhận SLA xử lý yêu cầu rút/hạn chế/xóa cụ thể.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Documented SLA and time limits for data subject rights requests processing"
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy định yêu cầu: (1) phản hồi trong 02 ngày làm việc + thông báo thủ tục ngừng xử lý; (2) thực hiện trong 15 ngày, 20 ngày nếu cần bên xử lý/thứ ba; (3) gia hạn tối đa 01 lần không quá 15 ngày. Context nêu: công ty có kênh yêu cầu và 'Có kênh yêu cầu quyền (2/10/15/20/30 ngày)' nhưng không minh chứng: (a) quy trình phản hồi 02 ngày làm việc; (b) thời hạn thực hiện 15/20 ngày được ghi nhận trong code/SLA; (c) gia hạn tối đa 15 ngày nếu cần; (d) thủ tục thông báo rõ ràng. Chưa có tài liệu hoặc code workflow để xác nhận.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Data subject rights request processing workflow with documented timelines and notification procedures"
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy định yêu cầu: khi phát hiện hệ thống có nguy cơ gây thiệt hại nghiêm trọng (tính mạng, sức khỏe, quyền con người, tài sản, an ninh mạng, trật tự, an toàn xã hội, lợi ích công cộng), bên triển khai phải kịp thời áp dụng biện pháp hạn chế rủi ro. Context: hệ thống sàng lọc/xếp hạng CV (ảnh hưởng quyền con người—cơ hội việc làm, không phân biệt). Chưa rõ: (1) quy trình giám sát/phát hiện nguy cơ; (2) định nghĩa \"thiệt hại nghiêm trọng\" trong bối cảnh tuyển dụng; (3) biện pháp hạn chế cụ thể (ví dụ: tạm dừng AI, manual review 100%, rollback). HR duyệt cuối & quyền xét duyệt thủ công là một biện pháp nhưng không đủ minh chứng về quy trình phát hiện/escalation khi nguy cơ được xác định.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Risk detection and emergency mitigation procedures for high-risk AI hiring system"
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy định yêu cầu bên kiểm soát ngăn chặn thu thập dữ liệu cá nhân trái phép từ hệ thống. Context: hệ thống ATS lưu CV, tài khoản ứng viên, liên hệ, kỹ năng, kinh nghiệm. Bảo mật hiện tại: xác thực, phân quyền HR/admin, mã hóa DB/TLS, ghi log truy cập. Nhưng chưa rõ: (1) biện pháp ngăn scraping/bulk export trái phép; (2) rate limiting, anti-bot; (3) audit trail chi tiết cho dữ liệu cá nhân (access logs); (4) phát hiện/cảnh báo bất thường. Context nêu \"ghi log truy cập & cảnh báo bất thường\" nhưng không minh chứng code/cơ chế cụ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Technical controls preventing unauthorized data collection and data exfiltration"
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dự án là tuyển dụng lao động (ATS công khai xử lý CV ứng viên). Quy định yêu cầu: phải xóa, hủy thông tin do người dự tuyển cung cấp khi không tuyển dụng. Context xác nhận khoảng trống cố ý: '(2) hồ sơ ứng viên bị từ chối & bản sao lưu chưa có TTL/xóa vật lý tự động'. Không có quy trình xóa tự động sau kỳ từ chối hoặc thời hạn lưu giữ định kỳ. Quy định không nêu ngoại lệ cho bản sao lưu hoặc lịch sử—yêu cầu \"xóa, hủy\". Hành động không tuân thủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án chuyển giao dữ liệu cá nhân (CV text) cho OpenAI Embeddings API (tổ chức thứ ba). Quy định yêu cầu có đồng ý chủ thể dữ liệu. Context nêu: 'thông báo rõ và xin đồng ý riêng cho sàng lọc CV bằng AI và gửi nội dung CV sang OpenAI Embeddings (mặc định bỏ chọn)'. Có thông báo rõ, có đồng ý riêng, mặc định bỏ chọn (opt-in). Tuân thủ quy định về đồng ý trước khi chuyển giao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án chuyển giao dữ liệu cá nhân nhạy cảm (CV text chứa tên, liên hệ, kinh nghiệm, kỹ năng—có thể suy luận thông tin nhạy cảm như tình trạng sức khỏe, chính trị, tôn giáo từ tiểu sử) sang OpenAI API (Mỹ, cloud). Quy định yêu cầu: mã hóa, ẩn danh, biện pháp bảo mật khác. Context nêu: 'mã hóa DB/TLS' (cấp hệ thống chính) nhưng chưa rõ: (1) dữ liệu được ẩn danh trước khi gửi OpenAI hay là full CV text?; (2) OpenAI API endpoint có TLS (tiêu chuẩn) nhưng không nêu mã hóa end-to-end hoặc redaction; (3) chưa rõ OpenAI có policy xóa CV sau xử lý embeddings. Context nêu khoảng trống: '(1) văn bản CV gửi sang OpenAI API chưa có API/quy trình xóa/sửa trực tiếp phía nhà cung cấp cloud'.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Data anonymization and encryption procedures for cross-border transfer to OpenAI API"
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy định áp dụng: 'Dự án khai thác, sử dụng dữ liệu phục vụ phát triển AI từ nguồn do tổ chức khác cung cấp'. Hệ thống T12 không khai thác dữ liệu AI từ tổ chức khác để huấn luyện mô hình. Context xác nhận: CV và dữ liệu ứng viên do ứng viên cung cấp trực tiếp (không từ tổ chức thứ ba). Dữ liệu được sử dụng để xếp hạng (inference) không phải huấn luyện/phát triển mô hình mới. Model RandomForestClassifier được huấn luyện offline (không rõ nguồn dữ liệu huấn luyện nhưng context không nêu từ tổ chức khác).",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Quy định yêu cầu bảo mật thông tin đăng ký, mở, quản lý, sử dụng tài khoản số (tài khoản HR/admin, tài khoản ứng viên). Context nêu: 'xác thực tài khoản, phân quyền HR/admin, mã hóa DB/TLS, ghi log truy cập'. Các biện pháp cơ bản có nhưng chưa rõ chi tiết: (1) loại xác thực (password-based, MFA?); (2) password policy (độ dài, phức tạp, hết hạn); (3) quản lý phiên (session timeout, logout); (4) ai có quyền reset tài khoản; (5) audit trail cho các hoạt động tài khoản (login, logout, permission changes). Context không nêu khoảng trống cụ thể nhưng cũng không minh chứ chi tiết an toàn tài khoản.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Authentication and account security procedures documentation"
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xin đồng ý riêng cho sàng lọc CV bằng AI và gửi dữ liệu sang OpenAI Embeddings (mặc định bỏ chọn). Ứng viên có quyền yêu cầu rút đồng ý thông qua kênh yêu cầu quyền (2/10/15/20/30 ngày). Đáp ứng yêu cầu về lựa chọn đồng ý, không đồng ý và rút đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống T12 không sử dụng dữ liệu cá nhân cho quảng cáo theo hành vi, mục tiêu cụ thể hoặc cá nhân hóa quảng cáo. Phạm vi của dự án là tuyển dụng (ATS & xếp hạng CV), nằm ngoài hoạt động quảng cáo. Điều kiện áp dụng không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không hoạt động trong lĩnh vực quảng cáo theo hành vi, mục tiêu cụ thể hoặc cá nhân hóa. Điều kiện áp dụng (xử lý dữ liệu cá nhân cho quảng cáo) không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống cung cấp dịch vụ trên mạng Internet tại Việt Nam, thu thập và xử lý dữ liệu cá nhân (CV, liên hệ, kỹ năng). Tuy nhiên, văn bản CV được gửi trực tiếp sang OpenAI Embeddings REST API tại Mỹ (chuyển dữ liệu xuyên biên giới). Điều này vi phạm yêu cầu lưu trữ dữ liệu tại Việt Nam theo quy định.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Data localization compliance for OpenAI API transfers"
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc này áp dụng cho các tổ chức cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin chuyên biệt (email services, hosting, storage). Hệ thống T12 là ATS tuyển dụng, không cung cấp dịch vụ thư điện tử hoặc lưu trữ thông tin chung. Điều kiện áp dụng không phù hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc này áp dụng cho hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Hệ thống T12 là nền tảng tuyển dụng tư nhân (Công ty Cổ phần Tuyển dụng Nhân Tài Việt, doanh nghiệp tư nhân), không phải dịch vụ công. Điều kiện áp dụng không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc này yêu cầu đánh dấu máy đọc cho nội dung âm thanh, hình ảnh, video do hệ thống AI tạo ra. Hệ thống T12 chỉ xử lý văn bản CV, tính toán điểm xếp hạng số, không sinh ra âm thanh, hình ảnh hoặc video. Điều kiện áp dụng (nội dung đầu ra là audio/image/video) không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc này áp dụng cho các tổ chức kinh doanh dịch vụ quảng cáo. Hệ thống T12 là ATS tuyển dụng, không hoạt động trong lĩnh vực quảng cáo. Điều kiện áp dụng (kinh doanh dịch vụ quảng cáo có sử dụng dữ liệu cá nhân) không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống T12 thuộc phạm vi áp dụng Luật AI (hệ thống AI rủi ro cao cho sàng lọc CV). Thông báo rõ 'Sàng lọc CV có hỗ trợ AI' cho ứng viên, không che giấu thông tin bắt buộc. Ứng viên được thông báo về quyền xét duyệt thủ công không dùng AI. Không có bằng chứng tẩy xóa hoặc làm sai lệch thông tin bắt buộc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống T12 là bên triển khai hệ thống AI (vận hành ATS công khai). Yêu cầu bảo đảm an toàn, nguyên vẹn của hệ thống AI trong quá trình sử dụng. Có bằng chứng về xác thực, phân quyền, mã hóa, ghi log và cảnh báo. Tuy nhiên, thiếu thông tin về: (1) quy trình xóa/sửa dữ liệu tại nhà cung cấp cloud (OpenAI); (2) xóa vật lý tự động cho hồ sơ từ chối; (3) quét lỗ hổng định kỳ; (4) đánh giá sự phù hợp và kiểm định thiên lệch.",
+      "escalateToOpus": true,
+      "missingFactTopic": "System integrity controls including vulnerability scanning and bias validation"
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc này áp dụng cho các tổ chức hoạt động trong lĩnh vực sức khỏe. Hệ thống T12 là ATS tuyển dụng, xử lý dữ liệu CV và tuyển dụng, không hoạt động trong lĩnh vực sức khỏe. Điều kiện áp dụng (hoạt động trong lĩnh vực sức khỏe) không được thỏa mãn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xin đồng ý cho sàng lọc CV bằng AI và gửi dữ liệu sang OpenAI. Yêu cầu chủ thể dữ liệu phải biết rõ bên kiểm soát dữ liệu (công ty Tuyển dụng Nhân Tài Việt) trước khi xin đồng ý. Có bằng chứng thông báo rõ về sàng lọc AI, nhưng thiếu xác nhận chi tiết về: (1) danh tính bên kiểm soát dữ liệu được công khai rõ ràng trong UI đồng ý; (2) thông tin bên kiểm soát & xử lý (OpenAI) được cung cấp trước khi nhận đồng ý.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Consent UI disclosure of data controller and processor information"
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống T12 là ATS tuyển dụng công khai dùng AI để sàng lọc và xếp hạng CV ứng viên. Điều kiện của quy tắc yêu cầu dự án sử dụng dữ liệu cá nhân cho quảng cáo theo hành vi, có mục tiêu cụ thể hoặc cá nhân hóa quảng cáo. T12 không thực hiện theo dõi, quảng cáo hành vi, cá nhân hóa quảng cáo hay phục vụ mục đích quảng cáo. Hệ thống xử lý CV cho mục đích tuyển dụng, không phục vụ quảng cáo.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân (CV, kỹ năng, kinh nghiệm) dựa trên sự đồng ý. Bối cảnh xác nhận: thông báo rõ và xin đồng ý riêng cho (1) sàng lọc CV bằng AI và (2) gửi nội dung CV sang OpenAI Embeddings (mặc định bỏ chọn, opt-in). Hai mục đích được xin đồng ý riêng biệt, không gộp chung.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI có rủi ro cao (sàng lọc, xếp hạng CV ảnh hưởng trực tiếp cơ hội việc làm) đang vận hành. Quy tắc yêu cầu vận hành đúng mục đích, điều kiện và giới hạn sử dụng do nhà cung cấp model xác định. Bối cảnh không tiết lộ: (1) giới hạn, điều kiện sử dụng công khai từ OpenAI cho Embeddings API; (2) tài liệu kỹ thuật về giới hạn/điều kiện của scikit-learn RandomForest hay Sentence Transformers; (3) chứng minh vận hành tuân thủ các giới hạn đó. Cần xác nhận chi tiết từ nhà cung cấp model.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Model usage terms and operating constraints from OpenAI and scikit-learn documentation"
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân dựa trên sự đồng ý ứng viên (AI sàng lọc, gửi dữ liệu sang OpenAI). Quy tắc yêu cầu lưu trữ bằng chứng đồng ý để chứng minh khi tranh chấp. Bối cảnh xác nhận có yêu cầu và xin đồng ý riêng, nhưng không tiết lộ: (1) cơ chế lưu trữ, định dạng bằng chứng đồng ý (database, audit log); (2) thời hạn lưu giữ bằng chứng; (3) cách truy cập/xác thực bằng chứng khi tranh chấp. Cần xác nhận chi tiết lưu trữ bằng chứng từ hệ thống.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Consent evidence storage mechanism, format, retention period, and verification process"
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "T12 là nhà cung cấp hệ thống AI tuyển dụng công khai, tương tác trực tiếp với ứng viên qua giao diện web (xem kết quả xếp hạng AI, yêu cầu xét duyệt thủ công). Bối cảnh xác nhận hệ thống thông báo rõ 'Sàng lọc CV có hỗ trợ AI' cho ứng viên. Điều này đáp ứng yêu cầu thiết kế và vận hành để người dùng nhận biết tương tác với AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI T12 thuộc loại có rủi ro cao (sàng lọc, xếp hạng CV). Quy tắc yêu cầu hệ thống chỉ được đưa vào sử dụng khi đã có kết quả đánh giá sự phù hợp. Bối cảnh xác nhận: (1) hệ thống đang vận hành công khai xử lý ~1.500 CV/tháng; (2) khoảng trống cố ý: 'chưa hoàn tất đánh giá sự phù hợp và kiểm định thiên lệch xếp hạng CV'. Do không có bằng chứng đánh giá sự phù hợp hoàn tất trước khi đưa vào sử dụng, hệ thống không tuân thủ cổng điều kiện này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân ứng viên (CV, kỹ năng, liên lạc). Ứng viên có quyền yêu cầu xóa (khoảng 2/10/15/20/30 ngày). Quy tắc yêu cầu bên kiểm soát xóa dữ liệu hoặc yêu cầu bên thứ ba xóa. Bối cảnh xác nhận: (1) khoảng trống cố ý: 'văn bản CV gửi sang OpenAI API chưa có API/quy trình xóa/sửa trực tiếp phía nhà cung cấp cloud'; (2) 'hồ sơ ứng viên bị từ chối & bản sao lưu chưa có TTL/xóa vật lý tự động'. Hệ thống không có quy trình để yêu cầu OpenAI xóa dữ liệu ứng viên, và không xóa bản sao lưu khi ứng viên yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Khi thực hiện xóa dữ liệu ứng viên, quy tắc yêu cầu dùng biện pháp an toàn, ngăn chặn xâm nhập và khôi phục trái phép. Bối cảnh xác nhận: (1) hệ thống có mã hóa DB/TLS, ghi log truy cập; (2) nhưng chưa tiết lộ cơ chế xóa cụ thể (xóa logic hay vật lý, thuật toán xóa, xác thực quyền hạn trước xóa). Cần xác nhận chi tiết kỹ thuật xóa an toàn.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Secure deletion mechanism (physical vs. logical), cryptographic erasure method, and verification process"
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân ứng viên (CV, kỹ năng, kinh nghiệm, điểm xếp hạng). Quy tắc yêu cầu dữ liệu chính xác, có chức năng chỉnh sửa/cập nhật khi cần. Bối cảnh xác nhận: (1) ứng viên có quyền yêu cầu sửa hồ sơ; (2) nhưng không tiết lộ: cơ chế kiểm tra tính chính xác dữ liệu, quy trình validation nhập liệu, cách ứng viên chỉnh sửa CV, thời gian xử lý yêu cầu chỉnh sửa. Cần xác nhận chi tiết quy trình đảm bảo chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Data accuracy validation mechanism, CV edit workflow, and accuracy verification process"
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân ứng viên. Quy tắc yêu cầu lưu trữ dữ liệu chỉ trong khoảng thời gian phù hợp với mục đích xử lý. Bối cảnh xác nhận khoảng trống cố ý: (1) 'hồ sơ tài khoản & log hệ thống lưu 180 ngày (< 730 ngày chuẩn VN)' — không rõ có phải 180 ngày là phù hợp với mục đích tuyển dụng hay không, chuẩn pháp lý VN có yêu cầu khác; (2) 'hồ sơ ứng viên bị từ chối & bản sao lưu chưa có TTL/xóa vật lý tự động' — không có thời hạn lưu trữ rõ ràng cho hồ sơ từ chối. Không có bằng chứng chính sách lưu trữ gắn rõ ràng với mục đích xử lý.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Retention policy justification, legal basis for 180-day retention, and TTL for rejected candidate profiles"
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "T12 là nhà cung cấp hệ thống AI có rủi ro cao (sàng lọc, xếp hạng CV ảnh hưởng cơ hội việc làm). Quy tắc yêu cầu quản trị chất lượng dữ liệu (dữ liệu huấn luyện phải đại diện, không thiên lệch, kiểm định độc lập). Bối cảnh xác nhận khoảng trống cố ý: (1) 'chưa hoàn tất đánh giá sự phù hợp và kiểm định thiên lệch xếp hạng CV'; (2) 'chưa quét lỗ hổng định kỳ' — không có bằng chứng kiểm định thiên lệch, đánh giá chất lượng dữ liệu huấn luyện RandomForest hay Embeddings. Hệ thống không hoàn tất quản trị chất lượng dữ liệu yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân ứng viên. Quy tắc yêu cầu bên kiểm soát (T12) chỉnh sửa dữ liệu sau yêu cầu ứng viên hoặc theo pháp luật, và yêu cầu bên xử lý (OpenAI) chỉnh sửa. Bối cảnh xác nhận: (1) ứng viên có quyền yêu cầu sửa; (2) nhưng chưa tiết lộ: cơ chế yêu cầu chỉnh sửa OpenAI khi CV được gửi sang API, thời gian xử lý, cách xác thực yêu cầu, liệu OpenAI có hỗ trợ chỉnh sửa dữ liệu. Cần xác nhận chi tiết quy trình lan truyền yêu cầu chỉnh sửa đến OpenAI.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Data correction request propagation process to OpenAI, SLA for correction, and OpenAI API support for data updates"
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty xử lý CV và chuyển nội dung CV sang OpenAI; bối cảnh xác nhận có thông báo rõ và xin đồng ý riêng, mặc định bỏ chọn, cho cả hai hoạt động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đây là ATS công khai cung cấp dịch vụ trên không gian mạng; có xác thực, phân quyền, mã hóa DB/TLS, ghi log truy cập và cảnh báo bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty cung cấp dịch vụ Internet tại Việt Nam, nhưng bối cảnh không cho biết có cơ chế chặn hoặc gỡ nội dung theo yêu cầu của lực lượng chuyên trách trong thời hạn quy định.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế chặn/gỡ theo yêu cầu cơ quan chức năng"
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "ATS cung cấp dịch vụ trên không gian mạng tại Việt Nam; hồ sơ tài khoản và log hệ thống chỉ lưu 180 ngày, trong khi bối cảnh xác nhận chuẩn Việt Nam là 730 ngày.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống đã được xác nhận là AI rủi ro cao. Có log truy cập, nhưng chưa rõ có nhật ký hoạt động AI cần thiết cho đánh giá sự phù hợp và kiểm tra sau triển khai hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nhật ký hoạt động AI rủi ro cao"
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "AI rủi ro cao đang vận hành; có cảnh báo bất thường nhưng chưa rõ cơ chế giám sát có phát hiện sai lệch, rủi ro và sự cố của hệ thống AI trong vận hành hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Giám sát sai lệch và rủi ro AI khi vận hành"
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu cá nhân được xử lý qua dịch vụ đám mây/OpenAI; bối cảnh xác nhận có xác thực, phân quyền và mã hóa DB/TLS nhằm bảo vệ dữ liệu khỏi truy cập trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HR duyệt cuối trước khi loại ứng viên và ứng viên có quyền yêu cầu xét duyệt thủ công không dùng AI, thể hiện cơ chế giám sát và can thiệp của con người.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không xác nhận ATS xử lý dữ liệu cá nhân nhạy cảm; không suy đoán loại dữ liệu này từ nội dung CV.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Ứng viên có kênh yêu cầu quyền và có thể xem/xuất dữ liệu, sửa hồ sơ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dữ liệu cá nhân phải được xóa khi hoàn thành mục đích xử lý; bối cảnh xác nhận hồ sơ ứng viên bị từ chối và bản sao lưu chưa có TTL hoặc xóa vật lý tự động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "ATS nhận và xử lý yêu cầu của chủ thể dữ liệu; bối cảnh nêu các mốc 2/10/15/20/30 ngày nhưng chưa xác định cách áp dụng cho yêu cầu xem, chỉnh sửa, cung cấp dữ liệu, việc thông báo thủ tục và gia hạn theo quy định.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và thời hạn xử lý yêu cầu xem/chỉnh sửa/cung cấp dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là bên kiểm soát/xử lý dữ liệu cá nhân và đã có kênh cho ứng viên yêu cầu, xuất dữ liệu dưới dạng PDF/JSON.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "ATS là dịch vụ Internet công khai tại Việt Nam, thuộc phạm vi áp dụng. Bối cảnh chưa cho biết có cơ chế phát hiện, ngăn chặn và gỡ bỏ thông tin vi phạm.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Cơ chế xử lý nội dung vi phạm"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty xử lý dữ liệu cá nhân và có chức năng sửa hồ sơ, nhưng chưa có thông tin xác nhận dữ liệu sau chỉnh sửa được bảo đảm chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kiểm soát tính chính xác sau chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không ghi nhận trường hợp thực tế nào không thể chỉnh sửa dữ liệu vì lý do chính đáng trong kỳ kiểm toán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận có kênh yêu cầu xóa nhưng không xác nhận đã phát sinh yêu cầu xóa cụ thể của chủ thể trong kỳ kiểm toán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty và các bên liên quan lưu trữ dữ liệu cá nhân; hệ thống có xác thực, phân quyền, mã hóa cơ sở dữ liệu/TLS, ghi log truy cập và cảnh báo bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "ATS là doanh nghiệp cung cấp dịch vụ trên không gian mạng cho người dùng có tài khoản, nhưng chưa có thông tin xác nhận việc định danh hoặc ghi nhận địa chỉ IP gắn với người sử dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Ghi nhận và định danh địa chỉ IP"
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống gửi CV chứa dữ liệu cá nhân tới OpenAI Embeddings qua dịch vụ đám mây xuyên biên giới. Bối cảnh xác nhận chưa có quy trình hoặc API để xóa/sửa trực tiếp dữ liệu tại nhà cung cấp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp cung cấp ATS trên Internet tại Việt Nam; hồ sơ tài khoản và log chỉ lưu 180 ngày, thấp hơn thời hạn chuẩn được nêu là 730 ngày.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Nghĩa vụ áp dụng cho tổ chức vận hành hệ thống, nhưng bối cảnh và inventory chưa cung cấp bằng chứng về biện pháp chủ động phòng ngừa, phát hiện và ngăn chặn phần mềm độc hại.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp phòng chống phần mềm độc hại"
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc sàng lọc CV bằng AI và gửi CV sang OpenAI dựa trên sự đồng ý riêng, mặc định bỏ chọn; bối cảnh xác nhận có thông báo rõ và cung cấp các kênh thực hiện quyền của chủ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án phục vụ tuyển dụng; các dữ liệu được xử lý gồm CV, liên hệ, kỹ năng, kinh nghiệm và điểm xếp hạng, đều gắn với mục đích tuyển dụng đã nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đây là dịch vụ tuyển dụng; công ty thông báo rõ và xin đồng ý riêng, mặc định bỏ chọn, cho việc sàng lọc CV bằng AI và chuyển CV sang OpenAI Embeddings.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có ghi log truy cập, cảnh báo bất thường và thông báo rõ việc sàng lọc CV có hỗ trợ AI, hỗ trợ kiểm tra, giám sát vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HR duyệt cuối trước khi loại ứng viên; ứng viên cũng có thể yêu cầu xét duyệt thủ công không dùng AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có xác thực tài khoản, phân quyền HR/admin, mã hóa DB và TLS, ghi log truy cập và cảnh báo bất thường; context không nêu vi phạm an toàn hoặc an ninh dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty cung cấp cổng tuyển dụng công khai có tài khoản ứng viên, nhưng context chỉ xác nhận xác thực tài khoản, chưa cho biết thông tin người dùng được xác thực khi đăng ký.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Xác thực thông tin khi đăng ký tài khoản"
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dịch vụ xử lý dữ liệu CV và tài khoản người dùng; có xác thực, phân quyền, mã hóa DB/TLS, ghi log truy cập và cảnh báo bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có ghi log truy cập và cảnh báo bất thường, nhưng chưa có thông tin về cấp độ hệ thống hoặc việc chủ quản chọn áp dụng biện pháp theo khoản 2 Điều 10 để xác định điều kiện áp dụng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cấp độ hệ thống và lựa chọn áp dụng biện pháp"
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dữ liệu cá nhân được gửi và xử lý qua OpenAI Embeddings trên cloud; context xác nhận TLS và mã hóa DB nhưng không xác nhận mã hóa dữ liệu ở trạng thái nghỉ tại cloud.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Mã hóa dữ liệu ở trạng thái nghỉ tại cloud"
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "CV được xử lý qua OpenAI Embeddings trên cloud; có phân quyền HR/admin nhưng context không xác nhận phân quyền nghiêm ngặt đối với dữ liệu tại môi trường cloud.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Phân quyền truy cập dữ liệu trên cloud"
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống tương tác với ứng viên và có thông báo rõ rằng sàng lọc CV được hỗ trợ bởi AI; hệ thống không tạo nội dung tổng hợp cần gắn nhãn công khai.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Lệnh cấm áp dụng chung; inventory AI và mô tả chức năng không nêu công cụ gây hại hay phát tán thư rác, nhưng cũng chưa đủ dữ kiện về toàn bộ phần mềm và hành vi liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Chức năng gây hại hoặc phát tán thư rác"
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context xác nhận không thực hiện khử nhận dạng dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống không sử dụng camera, micro hoặc chức năng nghe lén, ghi âm, ghi hình trái phép; phạm vi xử lý chỉ gồm CV và dữ liệu tuyển dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu dựa trên sự đồng ý và đã có thông báo rõ, xin đồng ý riêng cho sàng lọc CV bằng AI và gửi CV sang OpenAI Embeddings, với lựa chọn mặc định bỏ chọn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là nền tảng tuyển dụng tư nhân, không phải hệ thống phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "ATS công khai thu thập CV, thông tin liên hệ, kỹ năng và kinh nghiệm của ứng viên; bối cảnh xác nhận đồng ý riêng cho sàng lọc AI và chuyển CV sang OpenAI nhưng chưa xác nhận rõ đã có sự đồng ý trước khi thu thập toàn bộ dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Sự đồng ý trước khi thu thập dữ liệu cá nhân"
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân và có cơ chế giám sát gồm HR duyệt cuối, quyền yêu cầu xét duyệt thủ công không dùng AI, phân quyền, ghi log truy cập và cảnh báo bất thường.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Các lựa chọn đồng ý được thiết kế mặc định bỏ chọn và yêu cầu hành động đồng ý riêng, nên không coi im lặng hoặc không phản hồi là đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống ATS tuyển dụng không phải dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không thực hiện hoạt động thông tin tín dụng; đây là hệ thống tuyển dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không thực hiện hoạt động thông tin tín dụng; đây là hệ thống tuyển dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không thực hiện hoạt động thông tin tín dụng; đây là hệ thống tuyển dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Mặc dù hệ thống AI hoạt động tại Việt Nam, không có dữ kiện cho thấy hệ thống được dùng có chủ đích và có hệ thống để lừa dối hoặc thao túng con người, hoặc gây tổn hại nghiêm trọng đến quyền lợi hợp pháp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "ATS có cổng công khai để ứng viên đăng nhập và nộp hồ sơ, nhưng bối cảnh không xác nhận dữ liệu CV hoặc dữ liệu cá nhân được công khai cho công chúng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống gửi CV chứa dữ liệu cá nhân tới OpenAI API qua dịch vụ đám mây. Có phân quyền HR/admin và mã hóa, nhưng chưa có thông tin về phân cấp quyền truy cập dữ liệu tại nhà cung cấp hoặc điều khoản hợp đồng liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Phân quyền dữ liệu tại nhà cung cấp đám mây và hợp đồng"
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đơn vị vận hành hệ thống thông tin; bối cảnh xác nhận chưa quét lỗ hổng định kỳ, trong khi nghĩa vụ yêu cầu kiểm tra an ninh để phát hiện và khắc phục điểm yếu, lỗ hổng cũng như phát hiện, ngăn chặn xâm nhập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đơn vị vận hành hệ thống thông tin và xác nhận chưa quét lỗ hổng định kỳ; đây là thiếu sót trực tiếp đối với nghĩa vụ kiểm tra, phát hiện và khắc phục điểm yếu, lỗ hổng bảo mật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "CV cá nhân được chuyển tới OpenAI Embeddings API. Dù có kênh thực hiện quyền chủ thể, chưa có API hoặc quy trình xóa/sửa dữ liệu phía nhà cung cấp cloud nên chưa bảo đảm đầy đủ các quyền đối với dữ liệu đã chuyển.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đây là hệ thống AI rủi ro cao dùng trong tuyển dụng. HR duyệt cuối trước khi loại ứng viên và ứng viên có thể yêu cầu xét duyệt thủ công không dùng AI, đáp ứng cơ chế giám sát và can thiệp của con người được nêu trong bối cảnh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý CV bằng AI và gửi CV tới OpenAI dựa trên đồng ý riêng, mặc định bỏ chọn. Bối cảnh xác nhận có xin đồng ý nhưng chưa cho biết bản ghi đồng ý được lưu ở dạng rõ ràng, có thể sao chép hoặc kiểm chứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Lưu và kiểm chứng bản ghi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống tự động chấm điểm và xếp hạng CV. Có thông báo hỗ trợ AI và lựa chọn xét duyệt thủ công không dùng AI, nhưng chưa có dữ kiện xác nhận ứng viên được giải thích nguyên tắc hoạt động của thuật toán và ảnh hưởng tới quyền, lợi ích hợp pháp.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Giải thích thuật toán và ảnh hưởng tới ứng viên"
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "AI xử lý dữ liệu cá nhân. Có xác thực, phân quyền, mã hóa DB/TLS, log truy cập và cảnh báo bất thường; tuy nhiên chưa có đủ bằng chứng về việc đáp ứng toàn diện các tiêu chuẩn an ninh mạng và bảo vệ dữ liệu áp dụng cho hệ thống AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Đánh giá tiêu chuẩn an ninh mạng và bảo vệ dữ liệu AI"
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống có bản sao lưu, nhưng chưa có thông tin về cấp độ hệ thống thông tin hoặc việc chủ quản đã lựa chọn áp dụng biện pháp bảo vệ theo điều kiện của quy tắc; cũng chưa đủ dữ kiện đánh giá biện pháp sao lưu bảo vệ an ninh hệ thống.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cấp độ hệ thống và biện pháp sao lưu bảo vệ"
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Đơn vị là chủ quản hệ thống thông tin. Có một số biện pháp bảo mật như phân quyền, mã hóa và cảnh báo bất thường, nhưng chưa đủ thông tin để xác nhận các biện pháp quản lý, kỹ thuật chuyên biệt nhằm phòng ngừa, phát hiện và ngăn chặn gián điệp mạng, xâm phạm bí mật.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp phòng chống gián điệp mạng"
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "HR và admin có thể truy cập dữ liệu ứng viên, tạo khả năng chia sẻ dữ liệu giữa các bộ phận trong tổ chức. Có phân quyền, nhưng chưa có thông tin về quy trình kiểm soát chia sẻ, sử dụng và phòng chống nhân sự chia sẻ trái phép cho bên thứ ba.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình kiểm soát chia sẻ nội bộ"
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân; bối cảnh có các biện pháp bảo mật và không ghi nhận sự cố nghiêm trọng trong kỳ, nhưng chưa đủ dữ kiện để xác nhận không có hành vi cố ý làm lộ hoặc làm mất dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Sự cố lộ hoặc mất dữ liệu cá nhân"
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống đã được xác nhận là AI rủi ro cao và doanh nghiệp là nhà cung cấp hệ thống. Tuy nhiên, việc đánh giá sự phù hợp và kiểm định thiên lệch đối với dữ liệu/xếp hạng CV chưa hoàn tất, nên chưa chứng minh được chất lượng, tính phù hợp và tính đại diện của dữ liệu huấn luyện, kiểm thử và đánh giá.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HR duyệt cuối trước khi loại ứng viên và ứng viên có quyền yêu cầu xét duyệt thủ công không dùng AI. Không có thông tin cho thấy cơ chế giám sát hoặc can thiệp của con người bị cản trở hay vô hiệu hóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điểm và thứ hạng ứng viên do AI suy luận có thể gắn với người cụ thể nên phải được bảo vệ như dữ liệu cá nhân. Hệ thống có xác thực, phân quyền, mã hóa DB/TLS, log truy cập, cảnh báo bất thường và cơ chế quyền chủ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có kênh điện tử để ứng viên thực hiện yêu cầu rút đồng ý và hạn chế xử lý, phù hợp với yêu cầu về hình thức văn bản điện tử hoặc định dạng kiểm chứng được.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Mặc dù là dịch vụ trên Internet, toàn bộ ứng viên được xác nhận từ 20 đến 55 tuổi và hệ thống không phục vụ trẻ em. Không có điều kiện thực tế về người dùng trẻ em để áp dụng nghĩa vụ kiểm soát nội dung liên quan đến trẻ em.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc đồng ý cho sàng lọc CV bằng AI và gửi CV sang OpenAI được tách riêng, mặc định bỏ chọn và có thông báo rõ ràng, không tạo ra sự đồng ý mặc định hoặc gây hiểu lầm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có thiết lập mặc định liên quan đến xử lý dữ liệu cá nhân; các lựa chọn đồng ý được mặc định bỏ chọn và có cơ chế thực hiện các quyền sửa, rút, hạn chế, xóa và xuất dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Cổng ATS được mô tả là công khai về khả năng truy cập dịch vụ, nhưng không có thông tin cho thấy doanh nghiệp công khai dữ liệu cá nhân của ứng viên.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI được vận hành tại Việt Nam và có log truy cập cùng cảnh báo bất thường để phát hiện sự cố có khả năng gây hại. Không có sự cố nghiêm trọng nào được ghi nhận trong kỳ, nhưng nghĩa vụ về cơ chế phát hiện vẫn áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống có kênh tiếp nhận yêu cầu rút đồng ý và hạn chế xử lý cùng các mốc thời hạn, nhưng chưa có bằng chứng đầy đủ rằng các yêu cầu thực tế luôn được thực hiện và yêu cầu bên xử lý như OpenAI thực hiện trong thời hạn pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": "quy_trình_thực_hiện_yêu_cầu_rút_và_hạn_chế"
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý CV và chuyển CV sang OpenAI dựa trên sự đồng ý riêng của ứng viên. Tuy nhiên, chưa có thông tin đầy đủ về cơ chế lưu trữ, kiểm chứng và duy trì hiệu lực của sự đồng ý cho đến khi ứng viên thay đổi hoặc rút lại sự đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "lưu_trữ_và_quản_lý_vòng_đời_sự_đồng_ý"
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp có kênh yêu cầu xóa và thời hạn xử lý, nhưng chưa xác nhận có yêu cầu xóa cụ thể nào đã được tiếp nhận trong kỳ. Đồng thời, việc xóa CV đã gửi cho OpenAI và hồ sơ bị từ chối/bản sao lưu chưa có quy trình thực hiện đầy đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "yêu_cầu_xóa_đã_tiếp_nhận_và_khả_năng_xóa_toàn_diện"
+    },
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không xử lý dữ liệu lớn; việc xử lý CV và chuyển dữ liệu sang OpenAI không tự tạo ra điều kiện dữ liệu lớn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc chỉ phát sinh khi đã nhận yêu cầu xóa và không thể thực hiện vì lý do chính đáng. Bối cảnh nêu hạn chế xóa phía nhà cung cấp và bản sao lưu, nhưng không xác nhận đã có yêu cầu xóa nào bị từ chối hoặc không thể thực hiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "ATS công khai đáp ứng điều kiện cung cấp dịch vụ trên Internet, nhưng bối cảnh không xác nhận có nội dung thuộc phạm vi các khoản 1, 2 và 3 Điều 13; không suy diễn nội dung vi phạm từ việc ứng viên gửi CV.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ kiểm toán; nghĩa vụ này chỉ phát sinh khi sự cố nghiêm trọng xảy ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc yêu cầu có sự cố nghiêm trọng của hệ thống AI; bối cảnh xác nhận không có sự cố nghiêm trọng trong kỳ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hoạt động xử lý không thuộc phạm vi dữ liệu lớn, nên nghĩa vụ giám sát truy cập dành riêng cho dự án dữ liệu lớn không áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống ATS vận hành AI để sàng lọc CV, không được xác định là hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; bối cảnh còn nêu không có kho dữ liệu phát triển AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+    "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+    "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+    "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+    "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+    "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk"
+  ],
+  "failedShards": []
+}

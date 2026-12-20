@@ -1,0 +1,383 @@
+{
+  "repoId": "T36",
+  "durationSec": 62.4,
+  "unresolvedInputCount": 22,
+  "beforePhase2": {
+    "exact3": 159,
+    "total": 192,
+    "acc3": 82.8,
+    "gtNcTotal": 10,
+    "gtNcCaught": 6,
+    "e2eRecNc": 60.0,
+    "decided": 72,
+    "ieCount": 22,
+    "ieRate": 23.4,
+    "pNc": 75.0,
+    "rNc": 100.0,
+    "f1Nc": 85.7,
+    "f1C": 98.5,
+    "compMacroF1": 92.1
+  },
+  "afterPhase3": {
+    "exact3": 170,
+    "total": 192,
+    "acc3": 88.5,
+    "gtNcTotal": 10,
+    "gtNcCaught": 8,
+    "e2eRecNc": 80.0,
+    "decided": 84,
+    "ieCount": 8,
+    "ieRate": 8.7,
+    "pNc": 80.0,
+    "rNc": 88.9,
+    "f1Nc": 84.2,
+    "f1C": 98.0,
+    "compMacroF1": 91.1
+  },
+  "citationAudit": {
+    "totalCodeCitations": 1,
+    "verifiedCodeCitations": 1,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 35,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Nhiên cung cấp dịch vụ số cho khách hàng, nhưng facts và trích đoạn mã không cho biết khách hàng có thể xuất, lưu trữ hoặc chuyển dữ liệu do họ tạo ra hay có bị cản trở không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "đưa hệ thống tích hợp 'An Nhiên FAQ' vào sử dụng"
+        }
+      ]
+    },
+    "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dịch vụ loại trừ trẻ em và được dùng qua tổng đài hỗ trợ, không phải dịch vụ chia sẻ nội dung trên không gian mạng thuộc phạm vi quy tắc này.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Khách hàng/diễn viên đều đủ 18 tuổi trở lên (loại trừ trẻ em)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "IVR/tổng đài PSTN và hàng đợi nhân viên"
+        }
+      ]
+    },
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu giọng diễn viên để tổng hợp giọng FAQ; facts nêu đồng ý riêng nhưng không xác lập đầy đủ căn cứ hợp pháp đối với mọi dữ liệu và mục đích AI. Không có bằng chứng khẳng định việc xử lý trái pháp luật.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "raw audio, embedding nhạy cảm — chỉ để tổng hợp giọng FAQ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Facts xác nhận chưa chốt đầy đủ quyền thương mại/giấy phép của checkpoint, tài sản và phụ thuộc, nhưng chưa xác nhận có vi phạm quyền sở hữu trí tuệ. README nêu OpenVoice được phát hành theo MIT và miễn phí sử dụng thương mại, song không giải quyết quyền đối với mọi thành phần.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa rõ đầy đủ quyền thương mại/giấy phép của checkpoint, tài sản và phụ thuộc"
+        },
+        {
+          "kind": "CODE",
+          "path": "README.md",
+          "lineStart": 35,
+          "lineEnd": 36,
+          "quote": "Starting from April 2024, both V2 and V1 are released under MIT License. Free for commercial use."
+        }
+      ]
+    },
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh yêu cầu quyền và các mốc xử lý, nhưng facts không đối chiếu các mốc đó với thời hạn luật định áp dụng; do đó chưa thể kết luận tuân thủ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền (2/10/15/20/30 ngày"
+        }
+      ]
+    },
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Facts ghi nhận kênh yêu cầu quyền và sự kiện rút FAQ-A07, nhưng không xác nhận thời điểm phản hồi, thông tin thủ tục ngừng xử lý hoặc việc các mốc thực hiện đáp ứng đầy đủ thời hạn cụ thể của quy tắc.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sự kiện thực tế AN-D02 (rút FAQ-A07 26/11)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền (2/10/15/20/30 ngày"
+        }
+      ]
+    },
+    "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu dịch vụ được lưu trong hạ tầng tại Hà Nội và Đà Nẵng, không chuyển ra nước ngoài.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "IVR và kho backup đặt tại nhà cung cấp cloud/thoại trong nước (Hạ Tầng Sen Việt: Hà Nội & Đà Nẵng)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "không chuyển ra nước ngoài"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có cơ chế đồng ý riêng và lựa chọn mặc định bỏ chọn, nhưng facts không xác nhận thông tin về An Nhiên với tư cách bên kiểm soát và xử lý đã được cung cấp cho chủ thể trước khi lấy đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "là bên kiểm soát & xử lý dữ liệu"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống phân loại thời hạn lưu giữ theo từng mục đích và có cơ chế xóa đồng bộ khi hết mục đích hoặc rút đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "Lưu giữ & xóa đồng bộ: raw audio/VAD 30 ngày, file ngừng phát 7 ngày rollback, ticket 30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "Wrapper lan truyền xóa/sửa tới cả local, PBX, replica, cache và cloud."
+        }
+      ]
+    },
+    "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc xử lý có đồng ý riêng của chủ thể và dữ liệu được lưu trữ, xử lý trong nước theo quan hệ bên kiểm soát và bên xử lý; không có căn cứ cho thấy thu thập hoặc chia sẻ trái pháp luật.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, hai nút ngang nhau cho tạo giọng, phát danh mục FAQ và lưu chứng cứ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "không mua dữ liệu, không chuyển ra nước ngoài"
+        }
+      ]
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có lưu nhật ký an ninh 365 ngày nhưng doanh nghiệp thừa nhận chưa đối chiếu thời hạn này với thời hạn luật định, nên chưa bảo đảm nghĩa vụ lưu nhật ký theo luật.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "hồ sơ dịch vụ & log an ninh giữ 365 ngày (chưa đối chiếu hạn luật định)"
+        }
+      ]
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có dữ liệu giọng nói và embedding nhạy cảm cùng cơ chế đồng ý riêng, nhưng chưa có bằng chứng cho thấy luồng xin đồng ý thông báo rõ dữ liệu cần xử lý là dữ liệu cá nhân nhạy cảm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "raw audio, embedding nhạy cảm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu trên cloud có thời hạn lưu giữ, cơ chế xóa đồng bộ tới cloud và đã có xác nhận xóa từ nhà xử lý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "Wrapper lan truyền xóa/sửa tới cả local, PBX, replica, cache và cloud."
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "nhận xác nhận từ nhà xử lý"
+        }
+      ]
+    },
+    "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có quy định lưu hồ sơ dịch vụ và log an ninh 365 ngày, nhưng doanh nghiệp thừa nhận chưa đối chiếu thời hạn với quy định pháp luật; do đó chưa bảo đảm thời hạn lưu sau khi người dùng kết thúc dịch vụ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "hồ sơ dịch vụ & log an ninh giữ 365 ngày (chưa đối chiếu hạn luật định)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "giữ chứng cứ 180 ngày sau rút"
+        }
+      ]
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh thực hiện quyền và giải trình AI, nhưng chưa có bằng chứng các quyền và nghĩa vụ của chủ thể được cung cấp trước khi nhận sự đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền (2/10/15/20/30 ngày, giải trình AI cùng kênh)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có giám sát an ninh thông qua log chỉ ghi thêm, cảnh báo và tài khoản nhân viên chuyên trách IAM/log an ninh.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chỉ ghi thêm kèm cảnh báo"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Có tài khoản nhân viên chỉ cho IAM/log an ninh"
+        }
+      ]
+    },
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống yêu cầu đồng ý riêng cho tạo giọng và phát FAQ, cung cấp thông tin về loại dữ liệu (giọng diễn viên, raw audio, embedding) và mục đích (tổng hợp giọng FAQ) trước khi thu thập sự đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, hai nút ngang nhau cho tạo giọng, phát danh mục FAQ và lưu chứng cứ"
+        }
+      ]
+    },
+    "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu cá nhân (giọng diễn viên, raw audio) được thu thập sau khi chủ thể đồng ý riêng, mặc định bỏ chọn, trước khi thực hiện thu thập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn, hai nút ngang nhau cho tạo giọng, phát danh mục FAQ và lưu chứng cứ"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống triển khai biện pháp kỹ thuật phòng ngừa: MFA, phân quyền theo job, mã hóa TLS/SFTP, log chỉ ghi thêm kèm cảnh báo, quét mã độc đầu vào và gói phụ thuộc, khóa phiên bản và quản lý lỗ hổng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "tài khoản cá nhân, MFA, phân quyền theo job, mã hóa kho chính/backup/TLS/SFTP, log chỉ ghi thêm kèm cảnh báo, quét mã độc đầu vào & gói phụ thuộc, khóa phiên bản & quản lý lỗ hổng"
+        }
+      ]
+    },
+    "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không công khai dữ liệu cá nhân ra bên ngoài; dữ liệu chỉ dùng nội bộ cho tổng hợp giọng FAQ qua tổng đài PSTN, không có dự án công khai dữ liệu cá nhân.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "giọng 1 diễn viên trưởng thành (raw audio, embedding nhạy cảm — chỉ để tổng hợp giọng FAQ, không nhận dạng người gọi)"
+        }
+      ]
+    },
+    "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý yêu cầu quyền trong 2/10/15/20/30 ngày theo kênh yêu cầu, bao gồm xóa dữ liệu. Sự kiện AN-D03 cho thấy xóa đồng bộ kho chính/replica/cache và hủy khóa backup trong 23-25/11, đáp ứng thời hạn xử lý yêu cầu xóa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền (2/10/15/20/30 ngày, giải trình AI cùng kênh); sự kiện thực tế AN-D03 (xóa kho chính/replica/cache & hủy khóa backup 23-25/11, nhận xác nhận từ nhà xử lý)"
+        }
+      ]
+    },
+    "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống sử dụng giọng 1 diễn viên trưởng thành duy nhất với sự đồng ý riêng để tổng hợp giọng FAQ hợp pháp, không mạo danh người khác. IVR phát thông báo 'Đây là giọng tổng hợp bằng AI' trước mỗi FAQ, minh bạch về nguồn gốc giọng nói.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Dùng giọng 1 diễn viên trưởng thành (raw audio, embedding nhạy cảm — chỉ để tổng hợp giọng FAQ, không nhận dạng người gọi)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "IVR phát thông báo nghe được 'Đây là giọng tổng hợp bằng AI' trước FAQ & đầu mỗi WAV (không thể bỏ qua, phát ra công chúng qua số hỗ trợ)"
+        }
+      ]
+    }
+  }
+}

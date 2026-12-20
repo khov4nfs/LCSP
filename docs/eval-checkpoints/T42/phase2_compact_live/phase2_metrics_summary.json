@@ -1,0 +1,180 @@
+{
+  "repoId": "T42",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 202.0,
+  "p2DurationSec": 352.3,
+  "totalDurationSec": 554.3,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 96,
+  "haikuMissedApp": [
+    "check-service-suspension",
+    "check-processing-unauthorized-access",
+    "check-infra-data-cia",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-malware-filtering",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-security-incident-handling",
+    "check-processing-log",
+    "check-data-quality-risk"
+  ],
+  "haikuNaPrec": 86.5,
+  "p1ConfirmedNa": 74,
+  "p1MissedApp": [
+    "check-service-suspension",
+    "check-processing-unauthorized-access",
+    "check-infra-data-cia",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-malware-filtering",
+    "check-consent-retention-notice",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping"
+  ],
+  "p1NaPrec": 87.8,
+  "escalatedToOpus": 6,
+  "escalatedPct": 3.1,
+  "confusion": {
+    "tp": 77,
+    "tn": 92,
+    "fp": 1,
+    "fn": 22,
+    "directUnkApp": 1,
+    "directUnkNa": 0
+  },
+  "accuracy": 88.0,
+  "recallApp": 77.8,
+  "precisionApp": 98.7,
+  "f1App": 87.0,
+  "f1Na": 88.9,
+  "macroF1": 87.9,
+  "fnSlugs": [
+    "check-data-quality-risk",
+    "check-service-suspension",
+    "check-processing-unauthorized-access",
+    "check-child-harm-content",
+    "check-violating-content-handling",
+    "check-infra-data-cia",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-malware-filtering",
+    "check-ai-interaction-disclosure",
+    "check-data-processing-security",
+    "check-block-remove-capability",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-suspend-recall-capability",
+    "check-no-impersonation-synthesis",
+    "check-no-deceptive-impersonation",
+    "check-design-human-oversight",
+    "check-processing-log",
+    "check-backup",
+    "check-insider-leak-prevention",
+    "check-child-content-control"
+  ],
+  "fpSlugs": [
+    "check-notice-marking-labeling"
+  ],
+  "fnRationales": {
+    "check-data-quality-risk": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống đã được xác nhận là AI rủi ro cao, nhưng bối cảnh mô tả bệnh viện triển khai hệ thống để sử dụng, không xác nhận bệnh viện là nhà cung cấp hệ thống AI theo điều kiện của quy tắc."
+    },
+    "check-service-suspension": {
+      "src": "P1_NA",
+      "rationale": "Bệnh viện triển khai AI nội bộ on-prem, không được xác định là nhà cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng."
+    },
+    "check-processing-unauthorized-access": {
+      "src": "P1_NA",
+      "rationale": "Bệnh viện là bên triển khai hệ thống nội bộ, không được xác nhận là tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân cho khách hàng bên ngoài."
+    },
+    "check-child-harm-content": {
+      "src": "P2_NA",
+      "rationale": "Pipeline nội bộ chỉ phân vùng ảnh CT/MRI, không phải dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ giá trị gia tăng trên không gian mạng theo phạm vi điều kiện của quy tắc; cũng không có chức năng chia sẻ nội dung."
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng: doanh nghiệp cung cấp dịch vụ trên mạng viễn thông/Internet/dịch vụ gia tăng trên không gian mạng hoặc chủ quản hệ thống thông tin (mục đích quản lý nội dung vi phạm). Context xác nhận bệnh viện triển khai hệ thống AI y tế nội bộ hoàn toàn o"
+    },
+    "check-infra-data-cia": {
+      "src": "P1_NA",
+      "rationale": "Đây là pipeline AI phục vụ chẩn đoán tại bệnh viện, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; kho dữ liệu phát triển AI được nêu rõ là ngoài phạm vi."
+    },
+    "check-ai-content-notice": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống phân vùng ảnh nội bộ, không tạo hoặc chỉnh sửa nội dung để cung cấp ra công cộng."
+    },
+    "check-data-no-distortion": {
+      "src": "P1_NA",
+      "rationale": "Dự án triển khai và sử dụng mô hình hỗ trợ chẩn đoán, không khai thác dữ liệu từ tổ chức khác để phát triển AI; kho dữ liệu phát triển AI nằm ngoài phạm vi."
+    },
+    "check-malware-filtering": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chỉ là pipeline AI nội bộ của bệnh viện, không được xác nhận là dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin cung cấp cho người dùng; điều kiện và Actor đặc thù không được đáp ứng."
+    },
+    "check-ai-interaction-disclosure": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện actor yêu cầu 'nhà cung cấp hệ thống AI đưa hệ thống ra thị trường/dưới tên thương hiệu của mình'. Bệnh viện chỉ là bên triển khai nội bộ hệ thống MONAI mã nguồn mở, không phải nhà cung cấp đưa hệ thống AI ra thị trường; việc tương tác AI chỉ là hỗ t"
+    },
+    "check-data-processing-security": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng: 'doanh nghiệp cung cấp dịch vụ trên không gian mạng'. Bệnh viện tư nhân triển khai hệ thống on-prem nội bộ hỗ trợ chẩn đoán y tế, không phải nhà cung cấp dịch vụ trên không gian mạng (không cung cấp dịch vụ công khai cho người dùng bên ngoài"
+    },
+    "check-block-remove-capability": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng: 'doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam'. Bệnh viện triển khai hệ thống on-prem nội bộ, không cung cấp dịch vụ công khai trên không gian mạng. Quy tắc không á"
+    },
+    "check-consent-retention-notice": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: tổ chức hoạt động trong tài chính, ngân hàng, thông tin tín dụng. T42 là bệnh viện tư nhân hoạt động trong lĩnh vực y tế, không phải tài chính/ngân hàng/tín dụng. Điều này nằm ngoài phạm vi."
+    },
+    "check-user-data-protection": {
+      "src": "P2_NA",
+      "rationale": "Context chỉ xác nhận bệnh viện vận hành hệ thống AI y tế nội bộ, không xác nhận bệnh viện là doanh nghiệp cung cấp dịch vụ trên không gian mạng thuộc phạm vi của quy tắc này."
+    },
+    "check-suspend-recall-capability": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện yêu cầu hệ thống AI đã xảy ra sự cố nghiêm trọng; ngữ cảnh xác nhận không có sự cố nghiêm trọng trong kỳ."
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P1_NA",
+      "rationale": "Điều kiện áp dụng: dự án có chức năng tạo/biến đổi video, hình ảnh, giọng nói. T42 phân vùng tổn thương trên ảnh DICOM, không tạo hay biến đổi hình ảnh/video/giọng nói để giả mạo người thật. Điều này nằm ngoài phạm vi."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống hỗ trợ phân vùng ảnh y tế; bối cảnh không cho thấy mục đích lừa dối hoặc thao túng có chủ đích, có hệ thống và gây tổn hại nghiêm trọng theo các điều kiện của quy tắc."
+    },
+    "check-design-human-oversight": {
+      "src": "P2_NA",
+      "rationale": "Bệnh viện được mô tả là bên triển khai hệ thống MONAI nội bộ; không có dữ kiện cho thấy bệnh viện đưa hệ thống ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu của mình với tư cách nhà cung cấp theo điều kiện quy tắc."
+    },
+    "check-processing-log": {
+      "src": "P2_NA",
+      "rationale": "Bệnh viện hoạt động trong lĩnh vực y tế, không thuộc tài chính, ngân hàng hoặc thông tin tín dụng."
+    },
+    "check-backup": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh chưa xác nhận hệ thống thuộc cấp độ bắt buộc áp dụng biện pháp này hoặc bệnh viện đã lựa chọn áp dụng theo khoản 2 Điều 10; việc hệ thống là AI rủi ro cao không tự xác lập điều kiện đó."
+    },
+    "check-insider-leak-prevention": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận có hoạt động chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng tổ chức; việc nhiều bác sĩ sử dụng hệ thống không đủ để xác lập điều kiện chia sẻ liên bộ phận."
+    },
+    "check-child-content-control": {
+      "src": "P2_NA",
+      "rationale": "Chương trình chỉ áp dụng cho bệnh nhân từ 18 đến 85 tuổi và bối cảnh xác nhận không có trẻ em; do đó không phát sinh điều kiện kiểm soát nội dung liên quan đến trẻ em."
+    }
+  },
+  "fpRationales": {
+    "check-notice-marking-labeling": {
+      "src": "P2_APP",
+      "rationale": "Kết quả AI được hiển thị rõ là gợi ý phân vùng và bác sĩ duyệt cuối; ngữ cảnh cũng xác nhận có thông báo cho bệnh nhân về xử lý ảnh y tế bằng AI."
+    }
+  }
+}

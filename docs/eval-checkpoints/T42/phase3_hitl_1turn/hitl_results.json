@@ -1,0 +1,137 @@
+{
+  "repoId": "T42",
+  "durationSec": 47.4,
+  "ieInputCount": 7,
+  "questionQuality": {
+    "questionCount": 4,
+    "coveredCount": 7,
+    "coveragePct": 100.0,
+    "compressionRatio": 1.75,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trước khi bệnh nhân đồng ý, bệnh viện cung cấp những thông tin nào về đơn vị kiểm soát hoặc xử lý dữ liệu, mục đích dùng dữ liệu cho AI và các lựa chọn của bệnh nhân; ngoài sự đồng ý đó, dữ liệu còn được dùng theo căn cứ hoặc mục đích thực tế nào khác?",
+      "answer": "Trước khi xin đồng ý riêng, bệnh viện thông báo trên phiếu tiếp nhận rằng Bệnh viện Đa khoa Quốc tế Tâm An vận hành công cụ AI nội bộ để hỗ trợ bác sĩ đọc phim, nêu thời hạn lưu và quyền của bệnh nhân. Bệnh nhân có thể từ chối dùng AI mà vẫn được chụp và bác sĩ đọc thủ công; ô đồng ý mặc định bỏ chọn, im lặng không được tính là đồng ý. Ngoài mục đích hỗ trợ bác sĩ đọc phim theo đồng ý, hồ sơ hiện không nêu việc dùng dữ liệu cho mục đích AI nào khác; bệnh án chính vẫn được lưu theo thời hạn lưu y tế.",
+      "ruleIds": [
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+        "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness"
+      ],
+      "ruleSlugs": [
+        "check-consent-controller-info",
+        "check-personal-data-lawfulness"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Trong vận hành thực tế, hệ thống được dùng cho những mục đích, nhóm người dùng và loại dữ liệu nào; bệnh viện áp dụng những giới hạn hoặc biện pháp nào để ngăn việc sử dụng ngoài phạm vi đó?",
+      "answer": "Công cụ hỗ trợ phân vùng tổn thương trên ảnh CT/MRI của bệnh nhân trưởng thành 18–80 tuổi; bác sĩ chẩn đoán hình ảnh xem, chỉnh sửa và ký kết luận cuối cùng. Bác sĩ có tài khoản riêng, MFA và quyền truy cập theo khoa; dữ liệu đã bóc tách định danh được xử lý trên máy chủ GPU trong mạng nội bộ, không gửi ra Internet hoặc bên thứ ba. Giao diện PACS ghi rõ đây là kết quả gợi ý; bệnh viện có thể tắt lớp phủ AI ngay lập tức và rollback, nhưng hồ sơ không nêu thêm cơ chế chặn sử dụng ngoài phạm vi.",
+      "ruleIds": [
+        "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+        "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control"
+      ],
+      "ruleSlugs": [
+        "check-operate-within-limits",
+        "check-ai-misuse-control"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Đơn vị nào phát triển hoặc cung cấp hệ thống, những sự kiện hoạt động nào được ghi nhật ký và lưu trong bao lâu, và bệnh viện theo dõi giấy phép của các phần mềm, thư viện và tài sản số được sử dụng ra sao?",
+      "answer": "Bệnh viện vận hành nội bộ công cụ dùng MONAI/PyTorch; hồ sơ không nêu đơn vị phát triển hoặc nhà cung cấp cụ thể. Hệ thống ghi tập trung nhật ký truy cập, có cảnh báo truy cập trái phép hoặc rò rỉ nội bộ, nhưng thời hạn lưu nhật ký chưa được nêu. Bệnh viện quét lỗ hổng và mã độc trong container, thư viện hàng tuần; hồ sơ cho biết việc kiểm kê giấy phép và ghi nhận nguồn gốc của mô hình, dữ liệu và thư viện chưa hoàn tất.",
+      "ruleIds": [
+        "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+        "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance"
+      ],
+      "ruleSlugs": [
+        "check-activity-log",
+        "check-ip-compliance"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Khi dữ liệu cá nhân được yêu cầu chỉnh sửa, bệnh viện thực hiện và kiểm tra việc cập nhật thông tin đó trong các hệ thống, bản sao lưu và kết quả AI như thế nào?",
+      "answer": "Bệnh viện có kênh tiếp nhận yêu cầu xem, sửa và rút đồng ý với các thời hạn xử lý được quy định; đợt diễn tập ngày 04/12/2026 hoàn tất trong 24 giờ và trong kỳ chưa có trường hợp từ chối sửa hoặc xóa. Hồ sơ chưa nêu cách kiểm tra việc cập nhật thông tin trong bản sao lưu máy chủ AI hoặc kết quả phân vùng; hiện còn thiếu cơ chế xóa vật lý tự động và TTL cho ảnh tạm, kết quả nháp trong bản sao lưu khi hết mục đích hoặc bệnh nhân rút đồng ý.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 158,
+    "total": 192,
+    "acc3": 82.3,
+    "gtNcTotal": 11,
+    "gtNcCaught": 9,
+    "e2eRecNc": 81.8,
+    "decided": 66,
+    "ieCount": 7,
+    "ieRate": 9.6,
+    "pNc": 100.0,
+    "rNc": 100.0,
+    "f1Nc": 100.0,
+    "f1C": 100.0,
+    "compMacroF1": 100.0
+  },
+  "after1Turn": {
+    "exact3": 161,
+    "total": 192,
+    "acc3": 83.9,
+    "gtNcTotal": 11,
+    "gtNcCaught": 10,
+    "e2eRecNc": 90.9,
+    "decided": 69,
+    "ieCount": 4,
+    "ieRate": 5.5,
+    "pNc": 100.0,
+    "rNc": 100.0,
+    "f1Nc": 100.0,
+    "f1C": 100.0,
+    "compMacroF1": 100.0
+  },
+  "verdicts": {
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi xin đồng ý, bệnh viện nêu rõ đơn vị vận hành và mục đích dùng AI; bệnh nhân được thông báo lựa chọn từ chối (HITL-Q1, F1, F4)."
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có giới hạn đối tượng, dữ liệu và bác sĩ duyệt, nhưng hồ sơ không nêu giới hạn sử dụng do nhà cung cấp xác định hoặc cơ chế bảo đảm vận hành đúng giới hạn đó (HITL-Q2, F2, F6)."
+    },
+    "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Chưa rõ bệnh viện có vai trò nhà cung cấp hay không; nhật ký truy cập có ghi nhưng thời hạn lưu chưa nêu (HITL-Q3, F1, F6)."
+    },
+    "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có phân quyền, MFA và khả năng tắt AI, nhưng hồ sơ chưa nêu cơ chế ngăn lợi dụng AI xâm phạm an ninh quốc gia hoặc trật tự, an toàn xã hội (HITL-Q2, F6)."
+    },
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu được dùng hỗ trợ đọc phim theo đồng ý riêng; khách hàng không nêu mục đích AI khác, và bệnh án chính lưu theo thời hạn y tế (HITL-Q1, F3, F4)."
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Việc kiểm kê giấy phép và ghi nhận nguồn gốc mô hình, dữ liệu, thư viện chưa hoàn tất (HITL-Q3, F7)."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh tiếp nhận và xử lý yêu cầu sửa, nhưng chưa nêu cách kiểm tra tính chính xác của cập nhật trong bản sao lưu hoặc kết quả AI (HITL-Q4, F4, F5)."
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "repoId": "T35",
+  "durationSec": 40.8,
+  "ieInputCount": 4,
+  "questionQuality": {
+    "questionCount": 3,
+    "coveredCount": 4,
+    "coveragePct": 100.0,
+    "compressionRatio": 1.33,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Hệ thống sử dụng những thư viện, mã nguồn mở hoặc tài sản số nào? Các thư viện đó có giấy phép gì (ví dụ GPL, MIT, Apache) và công ty hiện đang tuân thủ điều kiện giấy phép của chúng như thế nào?",
+      "answer": "Hiện chưa hoàn tất kiểm kê thư viện, mã nguồn mở, mô hình và tài sản số đang sử dụng; chưa xác minh, lưu hồ sơ giấy phép hoặc attribution cho từng thành phần. Vì vậy, công ty chưa thể xác nhận đầy đủ điều kiện giấy phép đã được đáp ứng.",
+      "ruleIds": [
+        "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance"
+      ],
+      "ruleSlugs": [
+        "check-ip-compliance"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Khi phát hiện nội dung vi phạm (ví dụ nội dung bất hợp pháp, lạm dụng), hệ thống có cơ chế kỹ thuật nào để tự động ngăn chặn, gỡ bỏ hoặc báo cáo thông tin đó không?",
+      "answer": "Hệ thống hiện chưa tự động phát hiện, chặn hoặc báo cáo nội dung vi phạm. Người có thẩm quyền tiếp nhận phản ánh, duyệt nội dung và có thể giữ, chặn hoặc gỡ nội dung trên các kênh do công ty quản lý; thao tác được ghi nhật ký.",
+      "ruleIds": [
+        "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+        "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling"
+      ],
+      "ruleSlugs": [
+        "check-violating-content-handling",
+        "check-illegal-content-handling"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Hiện tại, nhật ký hệ thống (logs) ghi lại những ai truy cập, khi nào, hành động gì được lưu giữ bao lâu và có khả năng truy xuất cho cơ quan chức năng điều tra vi phạm không?",
+      "answer": "Nhật ký hiện ghi nhận tài khoản truy cập, thời điểm và hành động; công ty có thể truy xuất để xử lý sự cố và cung cấp khi có yêu cầu hợp lệ của cơ quan chức năng. Nhật ký an ninh hiện lưu 365 ngày; chưa cấu hình lưu tối thiểu 730 ngày.",
+      "ruleIds": [
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention"
+      ],
+      "ruleSlugs": [
+        "check-system-log-retention"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before1Turn": {
+    "exact3": 165,
+    "total": 192,
+    "acc3": 85.9,
+    "gtNcTotal": 15,
+    "gtNcCaught": 10,
+    "e2eRecNc": 66.7,
+    "decided": 82,
+    "ieCount": 4,
+    "ieRate": 4.7,
+    "pNc": 55.6,
+    "rNc": 76.9,
+    "f1Nc": 64.5,
+    "f1C": 91.7,
+    "compMacroF1": 78.1
+  },
+  "after2Turn": {
+    "exact3": 167,
+    "total": 192,
+    "acc3": 87.0,
+    "gtNcTotal": 15,
+    "gtNcCaught": 12,
+    "e2eRecNc": 80.0,
+    "decided": 86,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 54.5,
+    "rNc": 80.0,
+    "f1Nc": 64.9,
+    "f1C": 90.4,
+    "compMacroF1": 77.6
+  },
+  "verdicts": {
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Mây Việt tham gia hoạt động công nghiệp công nghệ số; chưa kiểm kê và xác minh giấy phép, attribution của các thành phần nên chưa bảo đảm điều kiện sử dụng."
+    },
+    "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Mây Việt cung cấp cổng giao tệp qua Internet nhưng hệ thống chưa có cơ chế kỹ thuật tự động phát hiện, chặn hoặc báo cáo thông tin vi phạm; xử lý hiện chỉ do người có thẩm quyền thực hiện."
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dịch vụ được cung cấp qua Internet tại Việt Nam; nhật ký an ninh chỉ lưu 365 ngày, chưa đạt thời hạn tối thiểu 730 ngày được nêu cho quy tắc này."
+    },
+    "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Mây Việt quản lý hệ thống và cổng giao tệp qua Internet; chưa có cơ chế kỹ thuật tự động phát hiện, ngăn chặn hoặc gỡ thông tin vi phạm, dù có thể xử lý thủ công."
+    }
+  }
+}

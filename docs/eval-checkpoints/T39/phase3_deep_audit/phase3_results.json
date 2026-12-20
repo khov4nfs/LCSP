@@ -1,0 +1,261 @@
+{
+  "repoId": "T39",
+  "durationSec": 92.1,
+  "unresolvedInputCount": 12,
+  "beforePhase2": {
+    "exact3": 164,
+    "total": 192,
+    "acc3": 85.4,
+    "gtNcTotal": 13,
+    "gtNcCaught": 8,
+    "e2eRecNc": 61.5,
+    "decided": 57,
+    "ieCount": 12,
+    "ieRate": 17.4,
+    "pNc": 57.1,
+    "rNc": 100.0,
+    "f1Nc": 72.7,
+    "f1C": 93.5,
+    "compMacroF1": 83.1
+  },
+  "afterPhase3": {
+    "exact3": 171,
+    "total": 192,
+    "acc3": 89.1,
+    "gtNcTotal": 13,
+    "gtNcCaught": 12,
+    "e2eRecNc": 92.3,
+    "decided": 67,
+    "ieCount": 2,
+    "ieRate": 2.9,
+    "pNc": 60.0,
+    "rNc": 92.3,
+    "f1Nc": 72.7,
+    "f1C": 91.1,
+    "compMacroF1": 81.9
+  },
+  "citationAudit": {
+    "totalCodeCitations": 0,
+    "verifiedCodeCitations": 0,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 21,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "F5 nêu rõ chưa có job/tombstone xóa ở kho phụ và backup lịch sử, dù có diễn tập phục hồi. Hệ thống sao lưu tồn tại nhưng thiếu cơ chế xóa dữ liệu cá nhân (ảnh, embedding, kết quả) từ bản sao lịch sử khi cá nhân yêu cầu xóa hoặc TTL hết hạn, vi phạm bảo vệ an ninh thông tin mạng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "chưa có job/tombstone xóa ở kho phụ và backup lịch sử"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "yêu cầu xóa CHƯA hoàn tất"
+        }
+      ]
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "F6 nêu rõ có phân quyền nhóm, log chống sửa tập trung với cảnh báo đọc hàng loạt/sai quyền, VPN quản trị, feature flag dừng AI & rollback. Các biện pháp này đủ kiểm soát chia sẻ dữ liệu giữa các bộ phận (6 nghiên cứu viên) và phòng chống nhân sự nội bộ chia sẻ trái phép.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền nhóm, log chống sửa tập trung (180 ngày) có cảnh báo đọc hàng loạt/sai quyền"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "VPN quản trị, feature flag dừng AI & rollback"
+        }
+      ]
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "F4 và F5 ghi nhận sự cố thực tế: yêu cầu xóa dữ liệu cá nhân (ảnh, embedding, kết quả) ngày 01/12/2026 chưa hoàn tất vì embedding còn ở kho phụ và ảnh ở bản sao lịch sử. Điều này vi phạm cấm làm lộ, làm mất dữ liệu cá nhân—lưu giữ dữ liệu không được phép sau yêu cầu xóa là hình thức làm mất kiểm soát dữ liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "yêu cầu xóa CHƯA hoàn tất; còn embedding ở kho phụ và ảnh ở bản sao lịch sử"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "xóa thủ công chỉ soft-delete embedding, chưa có job/tombstone xóa ở kho phụ và backup lịch sử"
+        }
+      ]
+    },
+    "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "F5 và F6 cho thấy: (1) embedding (kết quả suy luận AI) chưa có TTL/xóa tự động và bị lưu giữ ở kho phụ/backup sau yêu cầu xóa; (2) chưa đầy đủ kiểm thử FAR/FRR/thiên lệch và chưa có manifest nối weights/dữ liệu/kết quả test; (3) embedding có thể dùng để xác định người (1:1 so sánh) nhưng không được áp dụng biện pháp bảo vệ dữ liệu cá nhân đầy đủ—thiếu cơ chế xóa, thiếu kiểm chứng, thiếu inventory.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "chưa chọn lịch TTL/xóa tự động cho ảnh, embedding & kết quả R&D"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa kiểm thử FAR/FRR/thiên lệch/liveness và chưa có manifest nối weights/dữ liệu/kết quả test"
+        }
+      ]
+    },
+    "id": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+    "applicability": "APPLICABLE",
+    "compliance": "INSUFFICIENT_EVIDENCE",
+    "rationale": "Dự án sử dụng buffalo_l (mô hình nhận diện khuôn mặt) và nhiều thư viện open source (numpy, opencv-python, onnxruntime, scikit-learn, scipy, torch, mxnet). Code cho thấy dùng insightface package và tải mô hình từ URL công bố upstream (F3), nhưng thiếu manifest/inventory đầy đủ về quyền buffalo_l, danh sách attribution/giấy phép của tất cả dependencies và tài sản số được sử dụng (F7 nêu rõ 'chưa rõ quyền weights buffalo_l & chưa lập đầy đủ inventory giấy phép/attribution'). Setup.py và requirements.txt không ghi rõ license hoặc checksum xác thực của từng thư viện.",
+    "evidence": [
+      {
+        "kind": "FACT",
+        "factRef": "F7",
+        "quote": "THIẾU: ... (3) chưa rõ quyền weights buffalo_l & chưa lập đầy đủ inventory giấy phép/attribution."
+      },
+      {
+        "kind": "CODE",
+        "path": "python-package/setup.py",
+        "lineStart": 40,
+        "lineEnd": 45,
+        "quote": "requirements = [\n    'numpy',\n    'onnx>=1.13',\n    'onnxruntime',\n    'opencv-python',\n    'tqdm',"
+      }
+    ],
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dự án sử dụng mã nguồn, thư viện và weights; facts xác nhận chưa rõ quyền đối với weights buffalo_l và chưa lập đầy đủ inventory giấy phép/attribution, tạo khoảng trống quản lý quyền sở hữu trí tuệ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa rõ quyền weights buffalo_l & chưa lập đầy đủ inventory giấy phép/attribution"
+        }
+      ]
+    },
+    "src-3acb5b3b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hạ tầng và kho dữ liệu AI có các biện pháp bảo mật, toàn vẹn và giám sát phù hợp với triển khai R&D nội bộ, gồm kiểm soát truy cập, MFA, mã hóa, TLS, log chống sửa, cảnh báo và khả năng dừng/khôi phục.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "SSO, admin MFA, phân quyền nhóm, mã hóa lưu trữ & TLS, log chống sửa tập trung"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "VPN quản trị, feature flag dừng AI & rollback"
+        }
+      ]
+    },
+    "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kiểm soát truy cập và MFA, nhưng facts và code excerpts không xác định cụ thể việc bảo mật thông tin đăng ký, mở và quản lý tài khoản số hoặc không để lộ các thông tin đó.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "SSO, admin MFA, phân quyền nhóm"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có đồng ý riêng và mặc định bỏ chọn, nhưng chưa có bằng chứng cho thấy trước khi nhận đồng ý chủ thể được cung cấp rõ thông tin về bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn cho xử lý ảnh nghiên cứu và demo nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "Tự phát triển wrapper và đưa vào dùng nội bộ dưới tên mình"
+        }
+      ]
+    },
+    "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dự án vận hành API/kho dữ liệu nội bộ phục vụ phát triển AI nên điều kiện áp dụng được đáp ứng. Các biện pháp bảo mật, toàn vẹn và khả dụng đã được nêu rõ ở mức phù hợp với R&D nội bộ quy mô nhỏ: SSO/MFA, phân quyền, mã hóa/TLS, log chống sửa, cảnh báo bất thường, quét mã độc, khóa dependencies, VPN và cơ chế dừng/rollback.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "SSO, admin MFA, phân quyền nhóm, mã hóa lưu trữ & TLS, log chống sửa tập trung"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "quét mã độc ảnh tải lên & khóa dependencies, VPN quản trị, feature flag dừng AI & rollback"
+        }
+      ]
+    },
+    "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "F4 xác nhận rõ ràng có cơ chế đồng ý riêng (mặc định bỏ chọn) cho từng mục đích xử lý ảnh nghiên cứu và demo nội bộ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định bỏ chọn cho xử lý ảnh nghiên cứu và demo nội bộ"
+        }
+      ]
+    },
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "F5 thừa nhận khoảng trống cụ thể: chưa chọn lịch TTL/xóa tự động cho ảnh, embedding và kết quả R&D; xóa thủ công chỉ soft-delete embedding mà chưa có job xóa ở kho phụ và backup lịch sử.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F5",
+          "quote": "Khoảng trống lưu giữ & xóa: chưa chọn lịch TTL/xóa tự động cho ảnh, embedding & kết quả R&D; xóa thủ công chỉ soft-delete embedding, chưa có job/tombstone xóa ở kho phụ và backup lịch sử"
+        }
+      ]
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "F7 thừa nhận ba khoảng trống kiểm tra: (1) đường dựng demo không kiểm checksum/digest của buffalo_l từ URL ngoài và không quét/cách ly artifact mới; (2) chưa kiểm thử FAR/FRR/thiên lệch/liveness; (3) chưa có manifest nối weights/dữ liệu/kết quả test. Những khoảng trống này làm giảm khả năng kiểm tra vòng đời phát triển mô hình AI.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "THIẾU: (1) đường dựng demo tự tải buffalo_l từ URL ngoài mà KHÔNG kiểm checksum/digest đã duyệt và không quét/cách ly artifact mới; (2) chưa kiểm thử FAR/FRR/thiên lệch/liveness và chưa có manifest nối weights/dữ liệu/kết quả test"
+        }
+      ]
+    },
+    "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "F6 mô tả chi tiết các biện pháp phòng ngừa (SSO, MFA, mã hóa, VPN, feature flag, rollback), phát hiện (log tập trung chống sửa, cảnh báo đọc hàng loạt/sai quyền/lỗi mô hình, quét mã độc) và xử lý (khóa dependencies, cách ly backup). F7 xác nhận chỉ có 1 lỗi thường ngày và không có sự cố nghiêm trọng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "Bảo mật & giám sát: SSO, admin MFA, phân quyền nhóm, mã hóa lưu trữ & TLS, log chống sửa tập trung (180 ngày) có cảnh báo đọc hàng loạt/sai quyền/lỗi mô hình, quét mã độc ảnh tải lên & khóa dependencies, VPN quản trị, feature flag dừng AI & rollback"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "Có 1 lỗi thường ngày 03/12 (ảnh nhiều mặt bị từ chối), không có sự cố nghiêm trọng"
+        }
+      ]
+    }
+  }
+}

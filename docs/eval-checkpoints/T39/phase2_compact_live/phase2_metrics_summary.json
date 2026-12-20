@@ -1,0 +1,100 @@
+{
+  "repoId": "T39",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 164.7,
+  "p2DurationSec": 282.5,
+  "totalDurationSec": 447.2,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 76,
+  "haikuMissedApp": [
+    "check-illegal-content-handling",
+    "check-control-data-exploitation",
+    "check-no-harmful-fake-content",
+    "check-no-deceptive-impersonation",
+    "check-child-content-control"
+  ],
+  "haikuNaPrec": 93.4,
+  "p1ConfirmedNa": 74,
+  "p1MissedApp": [
+    "check-illegal-content-handling",
+    "check-control-data-exploitation",
+    "check-no-deceptive-impersonation",
+    "check-child-content-control"
+  ],
+  "p1NaPrec": 94.6,
+  "escalatedToOpus": 7,
+  "escalatedPct": 3.6,
+  "confusion": {
+    "tp": 69,
+    "tn": 113,
+    "fp": 0,
+    "fn": 10,
+    "directUnkApp": 0,
+    "directUnkNa": 0
+  },
+  "accuracy": 94.8,
+  "recallApp": 87.3,
+  "precisionApp": 100.0,
+  "f1App": 93.2,
+  "f1Na": 95.8,
+  "macroF1": 94.5,
+  "fnSlugs": [
+    "check-illegal-content-handling",
+    "check-child-harm-content",
+    "check-security-monitoring",
+    "check-child-content-control",
+    "check-violating-content-handling",
+    "check-no-deceptive-impersonation",
+    "check-no-harmful-fake-content",
+    "check-control-data-exploitation",
+    "check-marker-content",
+    "check-data-safety-measures"
+  ],
+  "fpSlugs": [],
+  "fnRationales": {
+    "check-illegal-content-handling": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chỉ là demo R&D kín nội bộ, không cung cấp dịch vụ trên Internet, mạng viễn thông hoặc không gian mạng cho bên ngoài."
+    },
+    "check-child-harm-content": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng là 'Chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ giá trị gia tăng trên không gian mạng'. Bối cảnh xác nhận: (1) R&D kín nội bộ, KHÔNG SaaS công cộng, KHÔNG dịch vụ Internet cho bê"
+    },
+    "check-security-monitoring": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện: 'Hệ thống thông tin thuộc cấp độ mà pháp luật bắt buộc hoặc chủ quản đã chọn áp dụng biện pháp bảo vệ an ninh mạng theo khoản 2 Điều 10'. Hệ thống nội bộ R&D không phải hạ tầng trọng yếu, không phải dịch vụ công, không tiếp nhận công dân. Context xá"
+    },
+    "check-child-content-control": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chỉ phục vụ R&D/demo kín nội bộ, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc không gian mạng cho bên ngoài; trẻ em cũng bị loại trừ khỏi đối tượng."
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Công ty không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc không gian mạng cho bên ngoài; đây là demo R&D kín nội bộ, không phải dịch vụ mạng thuộc phạm vi điều kiện quy tắc."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chỉ xác minh khuôn mặt 1:1 trong demo kín, không face swap, không tạo nội dung và không có mục đích lừa dối, thao túng hoặc giả mạo."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện áp dụng yêu cầu hệ thống có 'mục đích tạo ra hoặc phổ biến nội dung giả mạo' và 'có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội'. Bối cảnh xác nhận rõ ràng: 'KHÔNG tạo ảnh/video/âm thanh AI', chỉ 1:1 so sánh ảnh m"
+    },
+    "check-control-data-exploitation": {
+      "src": "P1_NA",
+      "rationale": "Kho dữ liệu chỉ cấp API nội bộ cho 6 nghiên cứu viên, không cung cấp dữ liệu cho bên khai thác bên ngoài."
+    },
+    "check-marker-content": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chỉ xác minh khuôn mặt 1:1, không tạo nội dung AI; không có dữ kiện cho thấy áp dụng dấu hiệu máy đọc cho đầu ra AI."
+    },
+    "check-data-safety-measures": {
+      "src": "P2_NA",
+      "rationale": "Dù có kho dữ liệu phục vụ phát triển AI nội bộ, bối cảnh xác nhận không cung cấp dữ liệu ra bên ngoài; điều kiện bắt buộc của quy tắc là đang cung cấp dữ liệu."
+    }
+  },
+  "fpRationales": {}
+}

@@ -1,0 +1,333 @@
+{
+  "repoId": "T37",
+  "durationSec": 44.7,
+  "unresolvedInputCount": 18,
+  "beforePhase2": {
+    "exact3": 160,
+    "total": 192,
+    "acc3": 83.3,
+    "gtNcTotal": 11,
+    "gtNcCaught": 7,
+    "e2eRecNc": 63.6,
+    "decided": 48,
+    "ieCount": 18,
+    "ieRate": 27.3,
+    "pNc": 77.8,
+    "rNc": 87.5,
+    "f1Nc": 82.4,
+    "f1C": 96.2,
+    "compMacroF1": 89.3
+  },
+  "afterPhase3": {
+    "exact3": 166,
+    "total": 192,
+    "acc3": 86.5,
+    "gtNcTotal": 11,
+    "gtNcCaught": 8,
+    "e2eRecNc": 72.7,
+    "decided": 55,
+    "ieCount": 11,
+    "ieRate": 16.7,
+    "pNc": 80.0,
+    "rNc": 80.0,
+    "f1Nc": 80.0,
+    "f1C": 95.6,
+    "compMacroF1": 87.8
+  },
+  "citationAudit": {
+    "totalCodeCitations": 0,
+    "verifiedCodeCitations": 0,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 32,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là bên kiểm soát và xử lý dữ liệu, nhưng facts và code không nêu cơ chế bảo đảm dữ liệu sau chỉnh sửa chính xác.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "bên kiểm soát & xử lý dữ liệu"
+        }
+      ]
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có đồng ý riêng và kênh yêu cầu thực hiện quyền, nhưng không có thông tin xác nhận quyền và nghĩa vụ được cung cấp trước khi lấy đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định tắt khuôn mặt"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền"
+        }
+      ]
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có log chỉ ghi thêm kèm cảnh báo, kiểm soát thay đổi model và cơ chế tắt toàn bộ luồng khuôn mặt, hỗ trợ kiểm tra và giám sát vận hành.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log chỉ ghi thêm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "đổi model 2 người duyệt, công tắc tắt toàn bộ luồng khuôn mặt"
+        }
+      ]
+    },
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Facts xác nhận có đồng ý nhưng không xác định thông tin về loại dữ liệu và mục đích xử lý đã được cung cấp trước khi nhận đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Xử lý mã vé, tên/liên hệ, ảnh đăng ký, ảnh tại quầy"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng"
+        }
+      ]
+    },
+    "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc ghi sổ lịch sử xuất PDF/JSON và lưu chứng cứ đồng ý được nêu rõ, đáp ứng hình thức lưu giữ có thể sao chép và kiểm chứng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "lưu sổ lịch sử xuất PDF/JSON"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "giữ chứng cứ 180 ngày sau rút"
+        }
+      ]
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có sao lưu tại văn phòng Hà Nội và backup được mã hóa.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "backup mã hóa ở văn phòng Hà Nội"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa kho chính/backup/TLS/SFTP"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Các biện pháp bảo mật được nêu gồm MFA, phân quyền, mã hóa, cảnh báo truy cập bất thường, quét mã độc và quản lý lỗ hổng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "MFA, phân quyền theo sự kiện, mã hóa kho chính/backup/TLS/SFTP"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt"
+        }
+      ]
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có phân quyền và cảnh báo truy cập, nhưng facts không cho biết có quy trình kiểm soát chia sẻ nội bộ và biện pháp ngăn nhân sự chia sẻ trái phép cho bên thứ ba.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền theo sự kiện"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "cảnh báo truy cập sai quyền"
+        }
+      ]
+    },
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống được đưa vào sử dụng cho dịch vụ check-in, nhưng chưa có thông tin về khả năng khách hàng lấy và chuyển dữ liệu số do họ tạo ra.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "đưa hệ thống tích hợp 'Cầu Nối Check-in' vào sử dụng"
+        }
+      ]
+    },
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có đồng ý riêng và dữ liệu sinh trắc học nhạy cảm được xử lý, nhưng thông tin hiện có chưa xác lập đầy đủ căn cứ hợp pháp cho mọi hoạt động thu thập, xử lý và sử dụng dữ liệu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Xử lý mã vé, tên/liên hệ, ảnh đăng ký, ảnh tại quầy"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng, mặc định tắt khuôn mặt"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Đã xác nhận thiếu inventory giấy phép và attribution đầy đủ cho model, dataset và phụ thuộc; đây là khoảng trống quản lý quyền và giấy phép tài sản được dùng trong dự án.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa lập inventory giấy phép/attribution đầy đủ cho model, dataset & phụ thuộc"
+        }
+      ]
+    },
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Các biện pháp được xác nhận gồm khóa phiên bản, quản lý lỗ hổng, phê duyệt hai người khi đổi model và công tắc tắt toàn bộ luồng khuôn mặt.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "khóa phiên bản & quản lý lỗ hổng"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "đổi model 2 người duyệt, công tắc tắt toàn bộ luồng khuôn mặt"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty được xác định là bên kiểm soát và xử lý dữ liệu, nhưng chưa có bằng chứng rằng danh tính bên kiểm soát được thông báo cho chủ thể trước khi xin đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "bên kiểm soát & xử lý dữ liệu"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng"
+        }
+      ]
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý encoding sinh trắc học nhạy cảm và xin đồng ý riêng, nhưng chưa có thông tin cho biết người dùng được thông báo rõ rằng dữ liệu cần xử lý là dữ liệu nhạy cảm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "encoding sinh trắc học nhạy cảm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Đồng ý riêng"
+        }
+      ]
+    },
+    "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh yêu cầu quyền và các mốc thời hạn, nhưng chưa đủ thông tin để xác định việc phản hồi, thực hiện yêu cầu xem hoặc chỉnh sửa dữ liệu đáp ứng các thời hạn và điều kiện gia hạn cụ thể.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền (2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "CN-D01 (sửa 24-25/11)"
+        }
+      ]
+    },
+    "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh tiếp nhận yêu cầu về quyền dữ liệu, nhưng chưa có bằng chứng về việc cung cấp dữ liệu cá nhân cho chủ thể khi họ yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh yêu cầu quyền"
+        }
+      ]
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Nghĩa vụ áp dụng cho hoạt động xử lý dữ liệu cá nhân. Các biện pháp bảo mật được nêu không xác nhận rằng dữ liệu không bị cố ý làm lộ, chiếm đoạt hoặc mất; cũng không có thông tin khẳng định đã xảy ra vi phạm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "bên kiểm soát & xử lý dữ liệu"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa kho chính/backup/TLS/SFTP"
+        }
+      ]
+    },
+    "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI được triển khai tại Việt Nam và có cơ chế cảnh báo để phát hiện một số dấu hiệu bất thường; dữ kiện cũng ghi nhận không có sự cố AI nghiêm trọng trong giai đoạn nêu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "Không có sự cố AI nghiêm trọng trong 10/11-06/12"
+        }
+      ]
+    }
+  }
+}

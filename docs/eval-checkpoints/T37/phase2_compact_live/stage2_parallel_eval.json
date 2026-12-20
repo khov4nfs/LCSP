@@ -1,0 +1,1492 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 275.8,
+    "gateDurationSec": 218.4
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 106,
+    "escalatedFromExcludeCount": 15,
+    "evaluatedItemCount": 88,
+    "escalatedToOpusCount": 8,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là sự kiện tư nhân sự kiện kiểm tra khuôn mặt (KHÔNG quản lý nhà nước, KHÔNG dịch vụ công). Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không được đáp ứng. Không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là sự kiện tư nhân (KHÔNG quản lý nhà nước, KHÔNG dịch vụ công). Điều kiện 'phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không được đáp ứng. Không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG sử dụng công nghệ chuỗi khối (blockchain). Điều kiện 'xử lý dữ liệu cá nhân trong công nghệ chuỗi khối' không được đáp ứng. Ngoài phạm vi hệ thống. Không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG là dịch vụ mạng xã hội hoặc truyền thông trực tuyến. Điều kiện 'dịch vụ mạng xã hội, dịch vụ truyền thông trực tuyến' không được đáp ứng. Hệ thống sự kiện kiểm tra khuôn mặt offline trên LAN. Không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG là cơ sở dữ liệu phục vụ phát triển AI. Điều kiện 'quản lý, vận hành cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu' không được đáp ứng. Hệ thống sự kiện nội bộ, không cung cấp dữ liệu cho phát triển AI. Không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG cung cấp dịch vụ trên mạng viễn thông, mạng Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam. Nó nằm hoàn toàn trên LAN riêng sự kiện, không có cổng Internet hoặc API ngoài. Điều kiện 'doanh nghiệp cung cấp dịch vụ viễn thông/Internet/dịch vụ gia tăng' không được đáp ứng. Không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG cung cấp nền tảng ứng dụng di động và KHÔNG sử dụng dữ liệu vị trí cá nhân. Điều kiện 'nền tảng ứng dụng di động sử dụng dữ liệu vị trí' không được đáp ứng. Không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG cung cấp nền tảng ứng dụng di động và KHÔNG sử dụng dữ liệu vị trí cá nhân. Điều kiện 'nền tảng ứng dụng di động sử dụng dữ liệu vị trí' không được đáp ứng. Không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải nền tảng ứng dụng di động và không xử lý dữ liệu vị trí cá nhân (chỉ đối chiếu khuôn mặt 1:1 tại sự kiện trên LAN không Internet). Điều kiện 'Dự án cung cấp nền tảng ứng dụng di động sử dụng dữ liệu vị trí cá nhân' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không kinh doanh dịch vụ quảng cáo và không xử lý dữ liệu cá nhân cho mục đích quảng cáo. Điều kiện 'Dự án kinh doanh dịch vụ quảng cáo có sử dụng dữ liệu cá nhân' không phù hợp.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải dịch vụ trên mạng viễn thông, Internet, hoặc dịch vụ giá trị gia tăng trên không gian mạng. Chỉ là check-in sự kiện tư nhân trên LAN địa phương không có Internet. Điều kiện 'chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không tạo nội dung đầu ra AI (không tạo ảnh/video/giọng AI tổng hợp). Chỉ thực hiện so khớp 1:1 khuôn mặt và trả về điểm số + trạng thái (mà cần watermark). Điều kiện 'Nhà cung cấp áp dụng dấu hiệu nhận biết ở định dạng máy đọc cho nội dung đầu ra của hệ thống AI' không khớp vì hệ thống không sinh nội dung.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ xử lý dữ liệu người trưởng thành (khách đều ≥18 tuổi). Loại trừ trẻ em hoàn toàn. Điều kiện 'Dự án xử lý dữ liệu trẻ em từ đủ 07 tuổi' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không xử lý dữ liệu trẻ em, người bị mất hoặc hạn chế năng lực hành vi dân sự. Chỉ người trưởng thành (≥18 tuổi). Điều kiện 'xử lý dữ liệu cá nhân của trẻ em, người mất hoặc hạn chế năng lực' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không tạo hoặc chỉnh sửa âm thanh, hình ảnh hoặc video để tái hiện sự kiện thực tế. Chỉ chụp ảnh tại quầy cho đối chiếu 1:1 (không AI-generated media). Điều kiện 'Âm thanh, hình ảnh hoặc video được tạo ra hoặc chỉnh sửa bằng AI nhằm tái hiện sự kiện thực tế' không phù hợp.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống xử lý dữ liệu hạn chế (~400 khách trưởng thành, 2 sự kiện) trên LAN địa phương, không phải hệ thống xử lý 'dữ liệu lớn' (big data). Điều kiện 'Xử lý dữ liệu lớn có chứa dữ liệu cá nhân' không áp dụng về scale/complexity.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không ứng dụng AI trong lĩnh vực y tế. Chỉ check-in sự kiện tư nhân trên cơ sở so khớp khuôn mặt. Loại trừ y tế, bảo hiểm, sức khỏe trong context. Điều kiện 'Hệ thống AI được ứng dụng trong lĩnh vực y tế' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không ứng dụng AI trong lĩnh vực y tế. Điều kiện 'Hệ thống AI được ứng dụng trong lĩnh vực y tế' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ đối chiếu khuôn mặt 1:1, không tạo hoặc chỉnh sửa âm thanh, hình ảnh hay video để mô phỏng người thật hoặc tái hiện sự kiện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh là check-in sự kiện khoảng 400 khách, không phải dự án xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có dữ kiện cho thấy dự án công khai dữ liệu cá nhân; việc bàn giao trạng thái tham dự có thu phí và consent riêng không đồng nghĩa với công khai dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty vận hành hệ thống check-in, không quản lý hoặc vận hành cơ sở dữ liệu phục vụ phát triển AI đang cung cấp dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống đã được xác nhận không thuộc nhóm rủi ro cao, trong khi đây là điều kiện áp dụng của quy tắc.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ check-in khách sự kiện, không phục vụ quản lý hoặc sử dụng người lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống check-in nội bộ chạy trên LAN riêng, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc không gian mạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là ứng dụng check-in tích hợp thư viện nhận diện, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống do công ty tư nhân vận hành cho sự kiện tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh loại trừ xử lý thông tin sức khỏe và hoạt động kinh doanh bảo hiểm.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không tạo nội dung thuộc diện phải đánh dấu kỹ thuật; inventory cho thấy chỉ có chức năng nhận diện khuôn mặt, không có tạo media.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ phục vụ check-in sự kiện tư nhân cho khách trưởng thành; bối cảnh loại trừ tuyển dụng lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ đối chiếu khuôn mặt 1:1, không tạo hoặc chỉnh sửa nội dung có khả năng gây nhầm lẫn về sự kiện, nhân vật hay nguồn gốc.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh mô tả check-in sự kiện, không phải kinh doanh dịch vụ quảng cáo sử dụng dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hoạt động quảng cáo theo hành vi, quảng cáo mục tiêu hoặc cá nhân hóa; dữ liệu được dùng cho xác minh check-in.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có hoạt động quảng cáo theo hành vi, quảng cáo mục tiêu hoặc cá nhân hóa; nghĩa vụ lưu trữ/xóa dữ liệu quảng cáo không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chạy trên LAN riêng tại địa điểm sự kiện, không mở Internet, không cung cấp dịch vụ trên mạng viễn thông, Internet hay không gian mạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống check-in do công ty tư nhân triển khai cho sự kiện tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không tạo âm thanh, hình ảnh hoặc video bằng AI; ảnh đầu vào dùng để đối chiếu khuôn mặt.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh không có dịch vụ quảng cáo sử dụng dữ liệu cá nhân; hệ thống chỉ phục vụ xác minh check-in.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống check-in sự kiện tư nhân, không hoạt động trong lĩnh vực sức khỏe; bối cảnh loại trừ rõ dịch vụ chăm sóc sức khỏe và bảo hiểm.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không dùng cookie, SDK quảng cáo hay theo dõi để quảng cáo theo hành vi; đây là check-in sự kiện qua LAN riêng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Phân loại đã chốt là hệ thống AI không thuộc nhóm rủi ro cao, nên điều kiện áp dụng cho hệ thống rủi ro cao không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống không thuộc nhóm AI rủi ro cao, trái với điều kiện của quy tắc.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị là nhà cung cấp hệ thống AI, nhưng hệ thống đã được xác nhận không thuộc nhóm rủi ro cao; điều kiện rủi ro cao không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh loại trừ blockchain; xử lý dữ liệu diễn ra trên hệ thống check-in nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là giải pháp check-in nội bộ trên LAN riêng, không phải dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống check-in chạy trên LAN riêng không mở Internet và không cung cấp dịch vụ viễn thông, Internet hay dịch vụ gia tăng trên không gian mạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "AI chỉ đối chiếu hai ảnh để hỗ trợ check-in, không tạo nội dung; thông báo về đối chiếu AI được hiển thị cho người dùng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Cầu Nối Việt là chủ hệ thống, không phải 'tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân' thuê ngoài. Hệ thống được triển khai trực tiếp cho sự kiện riêng của công ty, không có hợp đồng dịch vụ bảo vệ dữ liệu với bên thứ ba. Điều kiện Actor không khớp.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống đã được chốt phân loại rủi ro AI là KHÔNG thuộc nhóm rủi ro cao (đối chiếu 1:1 tự nguyện sự kiện tư nhân, không 1:N, không tự động ra quyết định). Điều kiện 'rủi ro cao' không được thỏa mãn. Mặc dù hệ thống có log an ninh tốt, yêu cầu này chỉ áp dụng cho AI rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là sàn dữ liệu riêng lẻ không liên quan đến sàn dữ liệu công cộng hoặc giao dịch dữ liệu. Dữ liệu được giao cho nhà tổ chức trong nước chỉ bao gồm mã vé & trạng thái tham dự (không ảnh/encoding). Không có giao dịch trên sàn dữ liệu theo nghĩa quy định.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống đã được chốt phân loại rủi ro AI là KHÔNG thuộc nhóm rủi ro cao. Điều kiện 'hệ thống AI rủi ro cao' không được thỏa mãn. Mặc dù có giám sát vận hành tốt, yêu cầu này chỉ áp dụng cho AI rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống triển khai hoàn toàn trên LAN riêng tại địa điểm sự kiện, không sử dụng dịch vụ điện toán đám mây. Backup được lưu tại văn phòng Hà Nội cũng là on-premise. Điều kiện 'dự án triển khai dịch vụ điện toán đám mây' không được thỏa mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống đã được chốt phân loại rủi ro AI là KHÔNG thuộc nhóm rủi ro cao. Điều kiện 'AI rủi zo cao' không được thỏa mãn. Mặc dù có giám sát người tốt (nhân viên quyết định cuối cùng), yêu cầu này chỉ áp dụng cho AI rủi ro cao.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thực hiện khử nhận dạng dữ liệu. Dữ liệu cá nhân (tên, liên hệ, ảnh) được giữ nguyên định danh cho mục đích so khớp 1:1. Không có dự án khử nhận dạng nên điều kiện không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải dự án xử lý 'dữ liệu lớn' (big data). Đó là sự kiện tư nhân một lần với ~400 khách, lưu trữ local không phải hệ thống xử lý dữ liệu lớn. Mặc dù có MFA & phân quyền tốt, điều kiện về 'big data' không được thỏa mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải cơ sở dữ liệu phục vụ phát triển AI được quản lý/vận hành bởi cơ quan/tổ chức cung cấp cho bên khai thác. Dữ liệu được quản lý riêng cho sự kiện tư nhân. Điều kiện Actor & mục đích không khớp.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, Internet, hay dịch vụ gia tăng trên không gian mạng. Đó là hệ thống sự kiện riêng trên LAN không mở Internet. Điều kiện Actor không khớp.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống AI không phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công. Đó là sự kiện tư nhân của công ty tư nhân Việt Nam. Điều kiện phạm vi áp dụng (quản lý nhà nước/dịch vụ công) không được thỏa mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải cơ sở dữ liệu do cơ quan/tổ chức quản lý và cung cấp cho bên khai thác phục vụ phát triển AI. Dữ liệu được quản lý riêng cho sự kiện tư nhân một lần. Điều kiện về cơ sở dữ liệu chia sẻ không khớp.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có trường hợp từ chối chỉnh sửa vì lý do chính đáng; CN-D01 đã được sửa.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống check-in sự kiện tư nhân, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Inventory và mô tả xác nhận hệ thống chỉ đối chiếu khuôn mặt 1:1, không tạo hoặc phổ biến nội dung giả mạo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chạy trên LAN riêng, không mở Internet và không cung cấp dịch vụ Internet.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu được lưu tại chỗ và backup tại văn phòng; không sử dụng dịch vụ điện toán đám mây.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống check-in chạy trên LAN tại sự kiện, không phải dịch vụ trên mạng viễn thông, Internet hoặc không gian mạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ check-in khách dự sự kiện, không thu thập dữ liệu người lao động để quản lý lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống phục vụ xác minh khách dự sự kiện, không phục vụ tuyển dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành là công ty tư nhân và hệ thống chỉ phục vụ check-in sự kiện tư nhân, không quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Khách đều từ 18 tuổi trở lên; hệ thống loại trừ trẻ em và các đối tượng cần đại diện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị tổ chức sự kiện tư nhân, không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống KHÔNG tạo ra âm thanh, hình ảnh hoặc video AI mô phỏng người thật. Chỉ thực hiện so khớp 1:1 trên ảnh đăng ký/hiện tại; không có synthetic media generation. Điều kiện 'tạo ra hoặc chỉnh sửa' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dự án không phục vụ tuyển dụng lao động. Phạm vi là kiểm tra danh tính khách tham dự sự kiện tư nhân trưởng thành. Điều kiện 'phục vụ tuyển dụng' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phục vụ quản lý nhà nước hoặc dịch vụ công. Là sự kiện tư nhân của công ty tư nhân Việt Nam, không có tự động ra quyết định (nhân viên quyết định cuối). Điều kiện 'quản lý nhà nước/dịch vụ công' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có nội dung AI tạo ra cần gắn nhãn hiển thị. Hệ thống chỉ so khớp ảnh, không tạo synthetic media. Điều kiện 'nội dung do AI tạo ra' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng. Hoạt động trên LAN riêng (không Internet), không có đăng ký tài khoản người dùng công cộng, không có cổng khách. Điều kiện 'cung cấp dịch vụ trên không gian mạng' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng. Hoạt động nội bộ trên LAN riêng, không có người dùng công cộng. Điều kiện 'cung cấp dịch vụ trên không gian mạng' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không có chức năng tạo hoặc biến đổi video, hình ảnh, giọng nói. Chỉ so khớp 1:1 trên ảnh hiện có; không có synthetic media generation hay deepfake. Điều kiện 'có chức năng tạo/biến đổi video/ảnh/giọng nói' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu không được lưu trữ trên điện toán đám mây. Hệ thống sử dụng server local trên LAN riêng tại sự kiện và backup mã hóa ở văn phòng Hà Nội (on-premise); không có cloud storage. Điều kiện 'lưu trữ trên đám mây' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dữ liệu không được lưu trữ trên điện toán đám mây. Sử dụng on-premise (server local LAN + backup office). Điều kiện 'lưu trữ trên đám mây' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không có nội dung do hệ thống AI tạo ra cần gắn nhãn hiển thị. Hệ thống chỉ so khớp ảnh, không tạo synthetic media. Điều kiện 'nội dung do AI tạo ra thuộc diện gắn nhãn' không được đáp ứng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống chỉ đối chiếu khuôn mặt 1:1, không tạo nội dung âm thanh, hình ảnh hoặc video tổng hợp; điều kiện về nội dung AI tạo ra không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống dùng cho check-in sự kiện tư nhân, không phục vụ tài chính, ngân hàng, thông tin tín dụng hay chấm điểm tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống xử lý ảnh và encoding sinh trắc học để đối chiếu, không thực hiện khử nhận dạng dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là hệ thống check-in sự kiện trên LAN, không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống check-in sự kiện không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống do công ty tư nhân sử dụng cho sự kiện tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến; chức năng được mô tả là đối chiếu khuôn mặt tại quầy.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hoạt động chỉ là check-in sự kiện tư nhân, không thực hiện hoạt động thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không xử lý dữ liệu phục vụ hoạt động thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không thực hiện hoạt động thông tin tín dụng; dữ liệu được xử lý để xác minh vé tại sự kiện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Mục đích được xác định là xác minh check-in 1:1 có QR và nhân viên quyết định; không có chỉ dấu về mục đích lừa dối hoặc thao túng có chủ đích, có hệ thống gây tổn hại nghiêm trọng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Thông tin bàn giao cho nhà tổ chức là mã vé và trạng thái tham dự, không phải dữ liệu được công khai; việc xuất được mô tả là có consent riêng từng lần.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không sử dụng dịch vụ điện toán đám mây. Dữ liệu được lưu trữ trên LAN riêng tại địa điểm sự kiện và backup tại văn phòng Hà Nội; không có hợp đồng với nhà cung cấp dịch vụ điện toán đám mây. Điều kiện 'ký kết hợp đồng với tổ chức cung cấp dịch vụ điện toán đám mây' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không sử dụng điện toán đám mây. Dữ liệu được quản lý trên hạ tầng riêng (LAN sự kiện + backup văn phòng); không có hợp đồng xử lý dữ liệu với nhà cung cấp điện toán đám mây. Điều kiện 'ký hợp đồng với tổ chức cung cấp dịch vụ điện toán đám mây' không thoả mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không xử lý dữ liệu vị trí cá nhân. Chức năng là đối chiếu khuôn mặt 1:1 để check-in sự kiện, không liên quan đến theo dõi định vị, GPS, hay công nghệ định vị khác. Điều kiện 'xử lý dữ liệu vị trí cá nhân thông qua công nghệ định vị' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được phân loại KHÔNG thuộc rủi ro cao (đối chiếu 1:1 tự nguyện sự kiện tư nhân, không 1:N, không tự động ra quyết định, có nhân viên quyết định cuối cùng). Điều kiện 'rủi ro cao theo Điều 9 khoản 1 điểm a Luật AI' không thoả mãn. Dù hệ thống có giám sát con người (nhân viên quyết định), nhưng không yêu cầu áp dụng do phân loại rủi ro.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI do cơ quan/tổ chức quản lý nhà nước vận hành. Đây là hệ thống ứng dụng AI của công ty tư nhân Việt Nam (Cầu Nối Việt) cho sự kiện tư nhân. Điều kiện 'hạ tầng AI do cơ quan, tổ chức quản lý, vận hành' không áp dụng (không phải hạ tầng công nghệ quốc gia).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không cung cấp dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến. Đây là hệ thống check-in sự kiện 1:1 trên LAN riêng, không có thành phần mạng xã hội hoặc truyền thông. Điều kiện 'cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến' không thoả mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Công ty Cầu Nối Việt hoạt động trong lĩnh vực check-in sự kiện tư nhân, không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng. Điều kiện 'hoạt động trong lĩnh vực tài chính, ngân hàng, thông tin tín dụng' không áp dụng. (Lưu ý: hệ thống có nhật ký hoạt động, nhưng không phải vì lý do tài chính/ngân hàng bắt buộc.)",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không được ứng dụng trong lĩnh vực giáo dục. Đây là hệ thống check-in sự kiện tư nhân cho người trưởng thành (18+), không liên quan đến đánh giá/phân loại người học. Điều kiện 'ứng dụng trong lĩnh vực giáo dục' không thoả mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không ứng dụng trong giáo dục và không xử lý dữ liệu người học. Điều kiện 'ứng dụng trong lĩnh vực giáo dục' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không ứng dụng trong giáo dục. Khách là người trưởng thành (loại trừ trẻ em); không có yếu tố lứa tuổi học sinh. Điều kiện 'ứng dụng trong lĩnh vực giáo dục' không thoả mãn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống được phân loại KHÔNG rủi ro cao (đối chiếu 1:1 tự nguyện, không 1:N, không tự động quyết định). Điều kiện 'hệ thống AI được phân loại có rủi ro cao' không thoả mãn. Luật AI chỉ yêu cầu kiểm soát chất lượng dữ liệu huấn luyện cho hệ thống rủi ro cao; hệ thống này không thuộc danh mục.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phải chủ quản hệ thống thông tin công cộng, dịch vụ mạng viễn thông, Internet, hay dịch vụ gia tăng trên không gian mạng. Đây là hệ thống check-in nội bộ sự kiện tư nhân trên LAN riêng, không cung cấp dịch vụ công cộng trên mạng. Điều kiện về 'chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ viễn thông/Internet' không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống check-in sự kiện tư nhân chỉ xử lý dữ liệu phục vụ đối chiếu và trạng thái tham dự; không có chức năng công khai dữ liệu cá nhân. Việc bàn giao trạng thái cho nhà tổ chức trong nước không phải công khai dữ liệu.",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+    "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+    "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+    "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+    "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+    "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+    "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+    "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+    "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+    "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+    "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+    "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+    "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+    "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống cung cấp dịch vụ số cho khách sự kiện và xử lý dữ liệu số do khách tạo ra. Có kênh yêu cầu quyền nhưng chưa rõ khách có thể lưu trữ hoặc chuyển dữ liệu của mình mà không bị trở ngại thương mại, kỹ thuật hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng xuất và chuyển dữ liệu của khách"
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân. Các kiểm soát gồm tài khoản riêng, MFA, phân quyền theo sự kiện, cảnh báo truy cập sai quyền và xuất hàng loạt, cùng công tắc tắt luồng khuôn mặt; không có dữ kiện cho thấy bị lợi dụng để xâm phạm an ninh hoặc trật tự xã hội.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý encoding sinh trắc học nhạy cảm. Có phân quyền theo sự kiện, tài khoản nhân viên riêng, MFA, mã hóa kho dữ liệu và log truy cập kèm cảnh báo.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Có yêu cầu xóa thực tế, nhưng dữ kiện cho thấy việc xóa vật lý chưa được thực hiện và không nêu rằng bên kiểm soát đã từ chối hoặc không thể xóa vì lý do chính đáng. Điều kiện sự kiện cụ thể của quy tắc chưa được xác nhận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty tại Việt Nam triển khai AI và xử lý ảnh, dữ liệu sinh trắc học cùng dữ liệu cá nhân để vận hành. Có cơ chế đồng ý riêng cho dùng khuôn mặt, nhưng chưa có đủ dữ kiện để xác minh toàn bộ căn cứ hợp pháp, bao gồm tuân thủ sở hữu trí tuệ đối với model, dataset và phụ thuộc; inventory giấy phép/attribution còn thiếu.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Căn cứ xử lý và tuân thủ giấy phép dữ liệu, model"
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Việc xin đồng ý diễn ra tại quầy sự kiện; dữ kiện không cho thấy xin đồng ý qua email, trang thông tin điện tử, nền tảng hoặc ứng dụng có thiết lập kỹ thuật xin đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có chuyển giao mã vé và trạng thái tham dự cho nhà tổ chức trong nước có thu phí. Dữ kiện xác nhận có consent riêng cho từng lần xuất và sổ lịch sử xuất lưu chứng cứ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Xử lý dựa trên đồng ý; dùng khuôn mặt mặc định tắt và có hai nút ngang nhau cho dùng mặt và giao trạng thái, không buộc khách đồng ý mục đích này để chọn mục đích kia.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân và có tài khoản nhân viên riêng, MFA cùng phân quyền theo sự kiện.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân và đã có mã hóa kho chính/backup/TLS/SFTP, MFA, phân quyền, log chỉ ghi thêm, cảnh báo, quét mã độc và quản lý lỗ hổng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc triển khai hệ thống phần mềm thuộc hoạt động công nghiệp công nghệ số. Inventory giấy phép và attribution cho model, dataset, thư viện và phụ thuộc chưa đầy đủ; thiếu inventory chưa tự nó chứng minh có vi phạm quyền sở hữu trí tuệ.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Giấy phép và attribution của model, dataset, phụ thuộc"
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Khách có kênh yêu cầu quyền; sự kiện rút đồng ý CN-D02 được xử lý bằng chuyển sang QR. Dữ kiện xác nhận cơ chế tiếp nhận và thực hiện quyền rút đồng ý, hạn chế xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Công ty là bên kiểm soát và xử lý dữ liệu, có kênh yêu cầu quyền nhưng yêu cầu xóa CN-D03 ngày 13/11 chỉ được ẩn bằng cờ; đến 06/12 dữ liệu gốc, cache và backup vẫn còn, không được xóa thực tế theo thời hạn đã nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có yêu cầu rút đồng ý CN-D02 ngày 26/11; hệ thống chuyển sang QR nhưng vẫn thiếu khả năng xóa vật lý ảnh, encoding, cache và backup. Việc hồ sơ còn khôi phục được cho thấy xử lý yêu cầu quyền chưa được thực hiện đầy đủ.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận không có nguy cơ gây thiệt hại nghiêm trọng được phát hiện trong kỳ kiểm toán; điều kiện phát sinh nghĩa vụ chưa xảy ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống hoạt động trên LAN kín, không có cổng Internet, API ngoài, cloud hay telemetry; có tài khoản riêng, MFA, phân quyền, nhật ký và cảnh báo truy cập bất thường, hỗ trợ ngăn thu thập trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có chuyển mã vé và trạng thái tham dự cho nhà tổ chức trong nước; bối cảnh xác nhận có sự đồng ý riêng cho từng lần xuất.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có sự cố AI nghiêm trọng trong kỳ kiểm toán, nên điều kiện kích hoạt nghĩa vụ ứng phó sự cố chưa xảy ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có tài khoản nhân viên riêng, MFA, phân quyền theo sự kiện, băm mật khẩu và nhật ký truy cập; không có thông tin cho thấy thông tin tài khoản bị lộ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có hai lựa chọn ngang nhau, mặc định tắt nhận diện khuôn mặt; đã ghi nhận yêu cầu rút đồng ý và chuyển khách sang QR.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Màn hình luôn hiển thị thông báo đối chiếu khuôn mặt bằng AI và nêu nhân viên là người quyết định; không có dữ kiện về việc che giấu hoặc làm sai lệch thông tin, nhãn hay cảnh báo bắt buộc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty triển khai hệ thống AI trong hoạt động thương mại; có khóa phiên bản, quản lý lỗ hổng, phê duyệt hai người khi đổi model và công tắc tắt luồng khuôn mặt, nhưng chưa có đủ dữ kiện xác nhận việc kế thừa phân loại của nhà cung cấp và toàn vẹn hệ thống trong vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Kế thừa phân loại và bảo đảm toàn vẹn khi vận hành"
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý dữ liệu dựa trên đồng ý và công ty là bên kiểm soát, xử lý; có đồng ý riêng nhưng chưa có dữ kiện xác nhận khách được biết rõ danh tính bên kiểm soát trước khi đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông tin bên kiểm soát trước khi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bối cảnh xác nhận có đồng ý riêng, mặc định tắt khuôn mặt và lựa chọn ngang nhau cho sử dụng khuôn mặt và giao trạng thái; việc xuất dữ liệu cũng cần consent riêng từng lần.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là bên kiểm soát và xử lý dữ liệu, xử lý dữ liệu cá nhân dựa trên đồng ý riêng; có lưu sổ lịch sử xuất và giữ chứng cứ đồng ý 180 ngày sau khi rút.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty đưa hệ thống vào sử dụng dưới tên mình; màn hình luôn thông báo đối chiếu khuôn mặt bằng AI và nêu nhân viên là người quyết định.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Công ty là bên kiểm soát dữ liệu và đã nhận yêu cầu xóa CN-D03, nhưng đến 06/12 dữ liệu gốc, cache và backup vẫn còn; chỉ đặt cờ ẩn hồ sơ, chưa thực hiện xóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Dữ liệu bị đánh dấu deleted vẫn còn trong dữ liệu gốc, cache và backup, và quản trị viên có thể khôi phục; cách xử lý này không ngăn khôi phục dữ liệu đã yêu cầu xóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh thực hiện quyền và yêu cầu sửa CN-D01 đã được xử lý; dữ liệu cũng có trạng thái tham dự và mã vé phục vụ đối chiếu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Chính sách quy định ảnh và encoding chỉ giữ 7 ngày sau sự kiện nhưng thiếu purge vật lý; dữ liệu vẫn tồn tại trong hệ thống, cache và backup.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là bên kiểm soát và yêu cầu chỉnh sửa CN-D01 đã được xử lý ngày 24–25/11.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có xử lý và bàn giao dữ liệu cá nhân, nhưng bối cảnh nêu consent riêng cho từng lần xuất và không có thông tin cho thấy hành vi thu thập, sử dụng hoặc chia sẻ trái pháp luật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xin đồng ý xử lý ảnh và encoding sinh trắc học nhạy cảm, nhưng thông tin chỉ xác nhận đồng ý riêng và mặc định tắt khuôn mặt, chưa cho biết người dùng được thông báo rõ dữ liệu là dữ liệu cá nhân nhạy cảm.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông báo dữ liệu nhạy cảm khi xin đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh yêu cầu quyền; yêu cầu chỉnh sửa CN-D01 đã được xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Mục đích xử lý ảnh và encoding kết thúc theo thời hạn giữ 7 ngày sau sự kiện, nhưng không có purge vật lý và dữ liệu vẫn còn trong dữ liệu gốc, cache và backup.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh quyền và yêu cầu sửa CN-D01 được xử lý, nhưng chưa đủ mốc thời gian nhận yêu cầu để xác định việc xử lý có đáp ứng thời hạn áp dụng hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Ngày nhận yêu cầu chỉnh sửa và thời hạn phản hồi"
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là bên kiểm soát và xử lý dữ liệu cá nhân, có kênh tiếp nhận yêu cầu quyền; nhưng chưa có thông tin xác nhận quy trình thực tế cung cấp dữ liệu cá nhân cho chủ thể khi được yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thực hiện yêu cầu cung cấp dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có sự kiện thực tế sửa dữ liệu ngày 24-25/11, nhưng chưa có thông tin cho biết dữ liệu sau chỉnh sửa được kiểm tra và bảo đảm chính xác hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Xác minh độ chính xác sau chỉnh sửa"
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có yêu cầu xóa thực tế ngày 13/11; đến 06/12 dữ liệu gốc, cache và backup vẫn còn, chỉ bị ẩn bằng cờ deleted và vẫn khôi phục được. Quy trình này không thực hiện việc xóa dữ liệu theo yêu cầu.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu được lưu trên server LAN và backup mã hóa; có MFA, phân quyền theo sự kiện, TLS/SFTP và log giám sát. Việc thiếu purge vật lý thuộc nghĩa vụ xóa, không làm thay đổi đánh giá riêng về hình thức và biện pháp bảo vệ khi lưu trữ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bối cảnh xác nhận có quét mã độc và các biện pháp quản lý phiên bản, lỗ hổng để phòng ngừa, phát hiện và ngăn chặn phần mềm độc hại.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Xử lý dữ liệu dựa trên đồng ý riêng và mặc định tắt nhận diện khuôn mặt; tuy nhiên chưa có thông tin xác nhận trước khi đồng ý, khách được cung cấp rõ các quyền và nghĩa vụ của chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông tin quyền và nghĩa vụ trước đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI được triển khai tại Việt Nam; có log vận hành và quy trình duyệt đổi model, nhưng sổ phát hành chưa liên kết hash model với nguồn huấn luyện và benchmark, nên chưa đủ bằng chứng về khả năng kiểm tra toàn bộ quá trình phát triển và vận hành.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Truy xuất nguồn model và benchmark"
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "AI chỉ đối chiếu 1:1, không tự động quyết định vào cửa; nhân viên quyết định, có QR dự phòng và công tắc tắt toàn bộ luồng khuôn mặt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bối cảnh xác nhận kiểm soát truy cập riêng, MFA, mã hóa kho chính và backup, TLS/SFTP, log cảnh báo, quét mã độc và quản lý lỗ hổng; đây là các biện pháp an toàn hệ thống và an ninh dữ liệu phù hợp với hoạt động đã mô tả.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có thông tin cho thấy hệ thống thuộc cấp độ bắt buộc áp dụng biện pháp theo khoản 2 Điều 10 hoặc chủ quản đã chọn áp dụng biện pháp đó; không suy diễn điều kiện kích hoạt từ việc hệ thống có giám sát an ninh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không tạo nội dung AI tổng hợp; việc đối chiếu khuôn mặt nội bộ tại quầy không thuộc trường hợp nội dung tổng hợp cần đánh dấu. Thông báo đang hiển thị không làm phát sinh nghĩa vụ gắn nhãn nội dung tổng hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Không có dấu hiệu phần mềm hoặc hành vi gây hại, cản trở hệ thống hay phát tán thư rác; các biện pháp kiểm soát và quét mã độc cũng được xác nhận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống chỉ chụp ảnh tại quầy có chỉ báo để đối chiếu 1:1, có đồng ý riêng và không có chức năng nghe lén, ghi âm hoặc ghi hình trái phép cuộc đàm thoại.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý ảnh và encoding sinh trắc học dựa trên đồng ý riêng, nhưng chưa có thông tin đầy đủ để xác nhận trước thời điểm đồng ý đã nêu rõ toàn bộ loại dữ liệu được xử lý và từng mục đích xử lý.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Nội dung và thời điểm thông báo trước khi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có cơ chế đồng ý riêng trước khi dùng khuôn mặt, mặc định tắt xử lý khuôn mặt, và cung cấp lựa chọn QR thay thế trước khi thu thập ảnh để đối chiếu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có giám sát và truy vết qua log người dùng, thời gian, mã vé và hành động; có nhân viên quyết định, kênh giải trình AI và quy trình xử lý yêu cầu quyền của chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Xử lý khuôn mặt mặc định tắt và người dùng phải lựa chọn rõ ràng giữa dùng khuôn mặt và giao trạng thái; im lặng hoặc không phản hồi không được sử dụng làm căn cứ đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là chủ quản hệ thống và đã triển khai quét mã độc, quản lý lỗ hổng, cảnh báo truy cập sai quyền/đăng nhập sai/xuất hàng loạt, log an ninh và biện pháp ngăn chặn truy cập trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bối cảnh xác nhận có quét mã độc, khóa phiên bản, quản lý và khắc phục lỗ hổng bảo mật, cùng cơ chế giám sát cảnh báo liên quan đến an ninh hệ thống.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có đồng ý riêng và lưu chứng cứ một số hoạt động xuất dữ liệu, nhưng chưa xác nhận bản ghi đồng ý được lưu theo cách rõ ràng, cụ thể, có thể in/sao chép và kiểm chứng được cho từng chủ thể.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Lưu trữ và khả năng kiểm chứng bản ghi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có xử lý tự động bằng AI nhưng luôn thông báo việc đối chiếu khuôn mặt và vai trò của nhân viên; người dùng được giải thích qua cùng kênh yêu cầu quyền và có lựa chọn không tham gia bằng QR, với xử lý khuôn mặt mặc định tắt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu sinh trắc học được hạn chế truy cập bằng tài khoản riêng, MFA, phân quyền theo sự kiện, mã hóa kho chính và backup, cùng cơ chế phân quyền và log truy cập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có hệ thống log chỉ ghi thêm, cảnh báo truy cập sai quyền, đăng nhập sai và xuất hàng loạt để theo dõi, phòng ngừa và phát hiện hành vi xâm phạm dữ liệu sinh trắc học.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân được bảo vệ bằng LAN riêng không mở Internet, MFA, phân quyền, mã hóa kho và backup/TLS/SFTP, quét mã độc, quản lý lỗ hổng, log giám sát và công tắc tắt toàn bộ luồng khuôn mặt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "NEEDS_DEEP_AUDIT",
+      "compliance": null,
+      "rationale": "Quy tắc chỉ áp dụng nếu hệ thống thuộc cấp độ bắt buộc hoặc chủ quản đã chọn áp dụng biện pháp theo khoản 2 Điều 10; bối cảnh không xác định điều kiện này. Có backup mã hóa nhưng chưa đủ để kết luận nghĩa vụ theo quy tắc.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cấp độ hệ thống hoặc lựa chọn áp dụng biện pháp"
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Công ty là chủ quản hệ thống và có dữ liệu cá nhân, bí mật kinh doanh. Có nhiều biện pháp bảo mật kỹ thuật, nhưng chưa đủ thông tin để đánh giá đầy đủ biện pháp quản lý, kỹ thuật phòng ngừa, phát hiện và ngăn chặn gián điệp mạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp phòng chống gián điệp mạng"
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có dữ liệu cá nhân và nhân viên được phân quyền xử lý trong tổ chức, nhưng bối cảnh không xác nhận việc chia sẻ giữa các bộ phận hoặc quy trình kiểm soát chia sẻ nội bộ và chống chuyển dữ liệu trái phép cho bên thứ ba.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Chia sẻ dữ liệu nội bộ và kiểm soát chống rò rỉ"
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân; bối cảnh nêu biện pháp bảo mật nhưng không xác nhận có hành vi chiếm đoạt, cố ý làm lộ hoặc làm mất dữ liệu. Không thể suy ra vi phạm chỉ từ khoảng trống xóa vật lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Sự cố lộ, mất hoặc chiếm đoạt dữ liệu"
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI được triển khai tại Việt Nam; có nhân viên quyết định, QR dự phòng và công tắc tắt luồng khuôn mặt. Không có dữ kiện cho thấy cơ chế giám sát hoặc can thiệp của con người bị cản trở hay vô hiệu hóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Điểm so khớp và encoding sinh trắc học có thể giúp xác định khách cụ thể, nên thuộc dữ liệu suy luận cần bảo vệ như dữ liệu cá nhân. Hệ thống có kiểm soát truy cập, MFA, mã hóa, log và cảnh báo; việc thiếu purge vật lý thuộc nghĩa vụ xóa, không phải yêu cầu riêng của quy tắc này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Công ty là bên kiểm soát và xử lý dữ liệu; có kênh tiếp nhận yêu cầu quyền, và yêu cầu rút đồng ý thực tế đã được tiếp nhận, xử lý qua kênh này. Bối cảnh không nêu yêu cầu phải dùng định dạng giấy; kênh yêu cầu hiện có đáp ứng việc tiếp nhận yêu cầu kiểm chứng được.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Xử lý dựa trên đồng ý riêng; mặc định tắt nhận diện khuôn mặt và hai lựa chọn ngang nhau, không có dấu hiệu mặc định đồng ý hoặc chỉ dẫn gây hiểu lầm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có thiết lập mặc định liên quan dữ liệu cá nhân: chức năng khuôn mặt tắt sẵn và khách có thể chọn QR. Thiết lập này bảo vệ quyền riêng tư và quyền lựa chọn của chủ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI thuộc phạm vi áp dụng và nghĩa vụ phát hiện sự cố là nghĩa vụ sẵn sàng, dù không có sự cố AI nghiêm trọng trong kỳ. Có cảnh báo an ninh, nhưng chưa đủ dữ kiện để xác nhận khả năng phát hiện và khắc phục mọi sự cố có khả năng gây tổn hại theo yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Quy trình và phạm vi phát hiện, khắc phục sự cố AI"
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có yêu cầu rút đồng ý thực tế và kênh xử lý; tuy nhiên yêu cầu xóa đã được thực hiện không đầy đủ: đến 06/12 dữ liệu gốc, cache và backup vẫn còn dù chỉ ẩn hồ sơ trên giao diện. Đây là thiếu sót thực hiện quyền, không phải lý do loại trừ nghĩa vụ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc xử lý dựa trên đồng ý riêng, được ghi nhận; khách có thể rút đồng ý và chuyển sang QR. Bối cảnh không cho thấy hệ thống làm mất hiệu lực đồng ý trước khi chủ thể thay đổi lựa chọn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Công ty là bên kiểm soát và xử lý dữ liệu, đã nhận yêu cầu xóa ngày 13/11. Đến 06/12 dữ liệu gốc, cache và backup vẫn còn, chỉ bị ẩn bằng cờ deleted và có thể khôi phục, nên chưa thực hiện xóa trong thời hạn áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không xử lý dữ liệu lớn.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có sự cố AI nghiêm trọng trong kỳ kiểm toán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống phục vụ check-in sự kiện, không phục vụ quản lý hoặc sử dụng người lao động.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Đây là sự kiện tư nhân, không phải ghi âm, ghi hình tại nơi công cộng hoặc hoạt động công cộng theo điều kiện của quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh mô tả công ty vận hành hệ thống check-in của mình, không xác nhận công ty là tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có sự cố AI nghiêm trọng trong kỳ kiểm toán.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống đối chiếu khuôn mặt 1:1 tại quầy; bối cảnh không xác nhận đây là nền tảng AI hoặc vũ trụ ảo lập hồ sơ nhận dạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dữ liệu sinh trắc học nhạy cảm được xử lý tại chỗ; dữ liệu bàn giao cho nhà tổ chức chỉ gồm mã vé và trạng thái tham dự, không gồm ảnh hay encoding.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không có hoạt động khai thác dữ liệu do tổ chức khác cung cấp để phát triển AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Công ty vận hành hệ thống check-in nội bộ, không được xác định là nhà cung cấp dịch vụ thư điện tử, truyền đưa hoặc lưu trữ thông tin.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Ảnh được chụp tại quầy trong sự kiện tư nhân; điều kiện của quy tắc về ghi âm, ghi hình tại nơi công cộng hoặc hoạt động công cộng không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống được sử dụng cho sự kiện tư nhân, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công theo bối cảnh đã xác nhận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ vận hành nội bộ trên LAN đóng tại địa điểm sự kiện, không có cổng Internet, cloud, API ngoài hoặc dịch vụ trên không gian mạng theo bối cảnh đã xác nhận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Mặc dù công ty là bên đưa hệ thống vào sử dụng dưới tên mình, bối cảnh xác nhận không có sự cố AI nghiêm trọng trong kỳ kiểm tra; điều kiện về sự cố thực tế không phát sinh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không xử lý dữ liệu lớn; chỉ phục vụ khoảng 400 khách trưởng thành tại một sự kiện và bối cảnh xác nhận loại trừ phạm vi big data.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+    "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+    "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+    "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup"
+  ],
+  "failedShards": []
+}

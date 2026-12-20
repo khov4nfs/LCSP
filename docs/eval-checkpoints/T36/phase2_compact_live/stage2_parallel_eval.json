@@ -1,0 +1,1519 @@
+{
+  "schemaVersion": "LCSP_STAGE2_PARALLEL_EVAL_V1",
+  "metadata": {
+    "durationSec": 372.9,
+    "gateDurationSec": 223.0
+  },
+  "summary": {
+    "confirmedNotApplicableCount": 73,
+    "escalatedFromExcludeCount": 6,
+    "evaluatedItemCount": 121,
+    "escalatedToOpusCount": 11,
+    "failedShardCount": 0
+  },
+  "confirmedNotApplicable": [
+    {
+      "assessmentRuleId": "src-031f0a4709c74e4e809cb697a478b920f9678cfcb3c361efbda6a191b163d8e4:check-bigdata-transfer-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định ngoài phạm vi big data; hệ thống FAQ IVR dùng dữ liệu cho quy mô vận hành nhỏ, không có xử lý dữ liệu lớn.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-pre-deployment-tests",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống do công ty tư nhân cung cấp FAQ qua IVR, không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-055167d9843a67372848c647fcaa7ff8b6189bda9e629ea06f4f6f26cc97bb68:check-quality-criteria",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống FAQ thương mại của công ty tư nhân không thuộc phạm vi AI phục vụ quản lý nhà nước hoặc dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-05e98ef7e7a0c7a5817972cf88f8252174808a54d680c236c87e81c5a6287681:check-no-raw-pd-on-chain",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh nêu rõ blockchain ngoài phạm vi; không có dự án xử lý dữ liệu cá nhân trên blockchain.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-06a5ea18ed6c7165f9e4cce32d1951fcf0ac61fa3150001bf414f9acadf3bcc1:check-cookie-opt-out",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là dịch vụ FAQ qua PSTN, không phải mạng xã hội hoặc dịch vụ truyền thông trực tuyến; cookies theo dõi cũng nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-08504d0bb26c168549c7ded15604fde271b5a8e066e9d2ae3355e66bfbd34136:check-data-access-logging",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị vận hành cung cấp dịch vụ FAQ IVR, không quản lý cơ sở dữ liệu phục vụ phát triển AI; kho dữ liệu vận hành không được mô tả là cơ sở dữ liệu thuộc điều kiện này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ba1b7187056e5dc7809bca9b9be053adcec04dee2b0e1f84c93f52267897251:check-employee-retention-period",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không phục vụ quản lý hoặc sử dụng người lao động; nhân viên chỉ nhận chuyển cuộc gọi và phạm vi quản lý lao động nằm ngoài phạm vi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0cbe306adeb64b15b16d01739768ca5a8e51a2a3f2f89a85fa0a2e1b16094da0:check-recording-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không ghi âm cuộc gọi và không ghi âm, ghi hình tại nơi công cộng hoặc hoạt động công cộng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Các sự kiện được nêu cho thấy yêu cầu xóa đã được thực hiện đồng bộ và có xác nhận từ nhà xử lý; không có trường hợp từ chối hoặc không thể xóa vì lý do chính đáng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-block-third-party",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là IVR/PSTN, không phải nền tảng ứng dụng di động sử dụng dữ liệu vị trí.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống IVR/PSTN không sử dụng dữ liệu vị trí và không cung cấp nền tảng ứng dụng di động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0dc2e228836ca842a7a9594f838888ebb4ca9475e07cc0d6b77b2dede437ddf7:check-location-options",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống IVR/PSTN không cung cấp nền tảng ứng dụng di động hoặc chức năng theo dõi vị trí.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-0f098e3b8f6aa0f21ae0447de59bbb23606fb87800fdbada43609d1cb05e9501:check-ad-informed-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là IVR FAQ tạo và phát giọng tổng hợp, không phải dự án kinh doanh dịch vụ quảng cáo và không xử lý dữ liệu để giới thiệu sản phẩm quảng cáo.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-110cb2dc1732d0a45cfa89bb35ee80162104fa4ef270f6c4eb5babb135dae9eb:check-processing-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "An Nhien là bên kiểm soát và xử lý dữ liệu cho hệ thống của mình, không kinh doanh dịch vụ xử lý dữ liệu cá nhân; nhà cung cấp cloud/PBX chỉ là bên xử lý theo hợp đồng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-private-life-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Khách hàng và diễn viên đều từ đủ 18 tuổi; bối cảnh xác nhận loại trừ trẻ em nên không có xử lý dữ liệu trẻ em để công bố đời sống riêng tư hoặc bí mật cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận loại trừ trẻ em, người cần đại diện và các chủ thể mất hoặc hạn chế năng lực hành vi dân sự; không có căn cứ áp dụng điều kiện về người đại diện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-1dc36bdfe2574645550123c1ad56b2d15e571e089e7a998250564c4ea81f1edf:check-label-reenactment-media",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống tạo giọng tổng hợp để đọc FAQ, không tạo hoặc chỉnh sửa âm thanh nhằm tái hiện một sự kiện thực tế; vì vậy điều kiện về nội dung tái hiện sự kiện không phát sinh.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-266ab01b0fc4642233a455026ebf9cdc5481cb63d8e049ca7a1d03b346f52ce3:check-bigdata-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận ngoài phạm vi dữ liệu lớn; hệ thống chỉ vận hành quy mô nhỏ khoảng 80 cuộc gọi/ngày, không phải dự án xử lý dữ liệu lớn có dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-data-protection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không được ứng dụng trong lĩnh vực y tế và bối cảnh xác nhận loại trừ dữ liệu sức khỏe; dữ liệu giọng chỉ dùng để tổng hợp FAQ, không phục vụ chăm sóc hoặc điều trị.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-2b239561bccd37244c02dae4919cee7604b171bbed0f5bd87fead1cc3c4fd9ab:check-health-reliability-safety",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không được ứng dụng trong lĩnh vực y tế và bối cảnh xác nhận loại trừ lĩnh vực sức khỏe; điều kiện về an toàn, độ tin cậy của AI y tế không áp dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-31da397f51f8933749553057dd799098f4b83b3c57b859e3369da78c637189ba:check-big-data-security-testing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận hệ thống ngoài phạm vi xử lý dữ liệu lớn; quy mô IVR nhỏ và không có dự án dữ liệu lớn chứa dữ liệu cá nhân.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-371a97701dc1c7e1d3e4b0f5f9ad88c80a0b51de39109831bf37f3c0d70fe4a3:check-data-safety-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "An Nhien không quản lý hoặc vận hành cơ sở dữ liệu phục vụ phát triển AI và bối cảnh xác nhận ngoài phạm vi nền tảng tính toán/cơ sở dữ liệu phát triển AI; hệ thống chỉ dùng model TTS cục bộ để vận hành dịch vụ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-378f75f12908f003ade82e63682fa52e2e1f0d53289ab9078e8b919cad0cbf46:check-profile-rights",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không có nền tảng AI hoặc vũ trụ ảo lập hồ sơ nhận dạng hay hồ sơ lịch sử hành vi; mã khách, số điện thoại, PIN OTP và lựa chọn FAQ chỉ phục vụ xác thực và định tuyến cuộc gọi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3882ecdc20597f852e123b669425738d90666d3a599e1b1418586f6144e1779d:check-delete-employee-data",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện áp dụng 'Dự án phục vụ quản lý, sử dụng người lao động' không đúng — hệ thống là IVR FAQ hỗ trợ khách hàng qua tổng đài, không phải quản lý lao động/chấm công/lương (đã xác nhận ngoài phạm vi).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3acb593b90e085c3edd9223e21bb0f78ae297121fd6c8d8efc01d3d09d49cb5b:check-infra-data-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI' không đúng — An Nhiên là công ty tích hợp triển khai hệ thống TTS FAQ thương mại cho khách hàng cuối, không cung cấp nền tảng tính toán/CSDL phát triển AI cho bên thứ ba (đã xác nhận ngoài phạm vi).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3c1bcf9f9de8ab27b7bd2029e04af6cfdadc0b740c9aa94e53121e56053c6929:check-cia",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không đúng — An Nhiên là công ty tư nhân, hệ thống IVR FAQ phục vụ khách hàng thương mại, không phải quản lý nhà nước/dịch vụ công/hạ tầng trọng yếu (đã xác nhận ngoài phạm vi).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-3cbf7c70d497022800dcabc22553ce32696a54b2fb250fdcd8db8fb5194b0117:check-health-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'xử lý thông tin sức khỏe hoặc phục vụ kinh doanh bảo hiểm' không đúng — hệ thống IVR FAQ chỉ phục vụ hỗ trợ khách hàng qua tổng đài, không xử lý dữ liệu sức khỏe/bảo hiểm (đã xác nhận loại trừ sức khỏe, bảo hiểm).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-497fd127a81266e3f40f3b7fe5a4b80b4bc3184f5c3d496240077b0b08f2a555:check-delete-rejected-applicants",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'dự án phục vụ tuyển dụng lao động' không đúng — hệ thống là IVR FAQ hỗ trợ khách hàng, không phục vụ tuyển dụng (đã xác nhận ngoài phạm vi tuyển dụng).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4e808c947ce319e1a428405e354ce1567b1280d510ab7a049f119a60171de57d:check-data-no-distortion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'khai thác, sử dụng dữ liệu phục vụ phát triển AI từ nguồn do tổ chức khác cung cấp' không đúng — An Nhiên sử dụng raw audio diễn viên nội bộ và mô hình OpenVoice offline tại chỗ, không mua/khai thác dữ liệu từ bên thứ ba để phát triển AI (đã xác nhận không mua dữ liệu).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-4fdfc4ef3ae1109c2dffbe6ef9738a733bdd6b5e74f8c26d6eea067b944fbb78:check-ad-proof-records",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'kinh doanh dịch vụ quảng cáo có sử dụng dữ liệu cá nhân' không đúng — hệ thống IVR FAQ chỉ phát câu trả lời hỗ trợ khách hàng qua tổng đài, không kinh doanh quảng cáo (đã xác nhận ngoài phạm vi SDK quảng cáo, cookie theo dõi).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-opt-out-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'sử dụng dữ liệu cá nhân để quảng cáo theo hành vi, có mục tiêu cụ thể hoặc cá nhân hóa quảng cáo' không đúng — hệ thống không thực hiện quảng cáo (đã xác nhận ngoài phạm vi SDK quảng cáo, cookie theo dõi).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-50f58f324201d826c83035d113654ebf4b099d944deeb6edf8c28f18d5dd56f3:check-ad-retention-deletion",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'sử dụng dữ liệu cá nhân để quảng cáo theo hành vi, có mục tiêu cụ thể hoặc cá nhân hóa quảng cáo' không đúng — hệ thống không thực hiện quảng cáo (đã xác nhận ngoài phạm vi SDK quảng cáo, cookie theo dõi).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-59eb2719c14144480d35ca6eb73123b4a698cbdd3d17dbc79cfc42d31ab3ecb7:check-accessible-ui",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công' không đúng — An Nhiên là công ty tư nhân, hệ thống IVR FAQ phục vụ khách hàng thương mại, không phải quản lý nhà nước/dịch vụ công (đã xác nhận ngoài phạm vi).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5db41941b5554626f2fdfecfcf30105af71bd383be4448e88a0bdd414567bfa0:check-ad-stop-on-request",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'kinh doanh dịch vụ quảng cáo có sử dụng dữ liệu cá nhân' không đúng — hệ thống IVR FAQ không kinh doanh quảng cáo (đã xác nhận ngoài phạm vi SDK quảng cáo, cookie theo dõi).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-5fab5026d10990f7228ad54d0b0e8058b51ec8cffc35988a0994b510c0b8c118:check-health-no-third-party-sharing",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện 'hoạt động trong lĩnh vực sức khỏe' không đúng — hệ thống IVR FAQ chỉ phục vụ hỗ trợ khách hàng qua tổng đài, không hoạt động trong lĩnh vực sức khỏe/bảo hiểm (đã xác nhận loại trừ sức khỏe, bảo hiểm).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-75bc03706c78d226fb5780699dfa2b28b626506317a1bbefa72b4410cc22b6f4:check-blockchain-safe-crypto",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không sử dụng công nghệ chuỗi khối (blockchain); điều kiện áp dụng yêu cầu 'xử lý dữ liệu cá nhân trong công nghệ chuỗi khối' rõ ràng không phù hợp với kiến trúc IVR/PBX/cloud truyền thống của An Nhiên.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-77e319075e92c7489b73cc25a78772ff8c7a21f8fe1dd2c0237bc64754d4bf3f:check-public-recording-retention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'ghi âm, ghi hình tại nơi công cộng hoặc hoạt động công cộng'; hệ thống An Nhiên không ghi âm cuộc gọi PSTN, chỉ phát FAQ tổng hợp trước (không phải thu giọng người gọi từ nơi công cộng). Raw audio chỉ từ diễn viên trưởng thành được lưu riêng với chính sách riêng (30 ngày).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-78dc44759203fdaf03b16c1695fb63f54fd85556c6f163688ee2d6cd5a7be1ca:check-content-safeguards",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'; An Nhiên là doanh nghiệp tư nhân cung cấp IVR FAQ thương mại cho khách hàng riêng, không phải dịch vụ công hoặc quản lý nhà nước.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-800ca50d56ae8d2f217307a7102a1ea3c146d0c0c53d3930cb34e1d79030e177:check-dp-service-delete-after-contract",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'tổ chức cung cấp dịch vụ bảo vệ dữ liệu cá nhân'; An Nhiên là nhà cung cấp hệ thống IVR tích hợp và bên kiểm soát/xử lý dữ liệu riêng, không phải dịch vụ bảo vệ dữ liệu ủy thác (data protection service provider theo Luật BVDLCN).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-81484c94b39cc4965b48f875c54fbbefa1999ee8c18a7d009bbb9afb5b10c3c2:check-data-exchange-deidentify",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'giao dịch dữ liệu cá nhân trên sàn dữ liệu'; An Nhiên không giao dịch, buôn bán dữ liệu trên sàn dữ liệu công cộng hoặc nền tảng giao dịch dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-8d8a16114763c48ef22fd45e935870f206ceef012e8dc9c993157abffba8ad54:check-no-reidentification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'dự án thực hiện khử nhận dạng dữ liệu cá nhân'; An Nhiên không thực hiện quy trình khử nhận dạng; dữ liệu khách hàng được mã hóa và quản lý toàn vòng đời bình thường theo BVDLCN, không phải khử nhận dạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-93c511c77806b956cebf0b3fa623f8c9264b93a98d1924ab46a467fb9176937b:check-big-data-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'dự án xử lý dữ liệu lớn (big data) có chứa dữ liệu cá nhân'; An Nhiên xử lý FAQ IVR (~80 cuộc gọi/ngày, 30 FAQ, 6 nhân viên) ở quy mô tương đối nhỏ, không phải 'dữ liệu lớn'. Tuy nhiên, hệ thống đã triển khai MFA, phân quyền job, mã hóa vượt yêu cầu tối thiểu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-99035dd868a250e96333c270aac36396f94ed4cebd318d66c2be46fda9daa2e1:check-data-access-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'cơ sở dữ liệu do cơ quan, tổ chức quản lý, vận hành cung cấp dữ liệu phục vụ phát triển AI'; An Nhiên không phải cơ sở dữ liệu công cộng phục vụ phát triển AI, chỉ là hệ thống IVR tích hợp sử dụng mô hình OpenVoice offline (không phát triển/huấn luyện mô hình từ dữ liệu khách hàng).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9a3c2d53ce2f817a427310f840124997e039c55c305b3eef9b8c25aa618fa1eb:check-fault-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'hệ thống AI phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công'; An Nhiên là IVR thương mại tư nhân (FAQ FAQ, không quyết định hành chính hay dịch vụ công). Tuy nhiên, hệ thống đã có quy trình khắc phục 24h/6h khẩn cấp vượt yêu cầu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9b3abc731ea3f9734080df472aeca5c378eb8a7b61e36e20aab792dcb3ee0c8c:check-control-data-exploitation",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'cơ sở dữ liệu do cơ quan, tổ chức quản lý, vận hành và cung cấp dữ liệu phục vụ phát triển AI cho bên khai thác'; An Nhiên không quản lý cơ sở dữ liệu công cộng cung cấp cho bên thứ ba phát triển AI, chỉ xử lý dữ liệu khách hàng riêng để phục vụ IVR FAQ nội bộ.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-9efc3e10e9128a9098efbd600cc2b7f1e05f5b3952f9ed26e77efa4093abdf23:check-user-data-controls",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Điều kiện yêu cầu 'dịch vụ mạng xã hội hoặc dịch vụ truyền thông trực tuyến'; An Nhiên là hệ thống IVR/FAQ thoại, không phải nền tảng mạng xã hội hoặc dịch vụ truyền thông trực tuyến (không có hồ sơ công khai, bạn bè, bình luận, chia sẻ nội dung công cộng).",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dịch vụ là IVR/PSTN; khách gọi không có IP Internet gốc và hệ thống không cung cấp dịch vụ trên không gian mạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-aa65a40916348fed5bf8ce7875a459981f67c6ef9b6b07e967bea262cb8b4fe0:check-employee-monitoring-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Có tài khoản nhân viên chỉ cho IAM/log an ninh, đã báo trước; không có keylogger hoặc giám sát màn hình, nên không có biện pháp công nghệ thu thập dữ liệu người lao động trong quản lý lao động được mô tả.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ac94e52feaa6f331f80a128e65918941242230439b5b46b168d2b646da04d539:check-recruit-collect-limit",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống FAQ/IVR không phục vụ tuyển dụng lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad0fdbfdc7432e7b1d5fae9715490b1a5872ba095e134c56b5f93dac7fb7796b:check-bias-measures",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "An Nhiên là công ty tư nhân; hệ thống FAQ thương mại không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-ad6253cfdabe2ae41d3848fbf5fb89d3992e0708bb043ff997a3a912ffa34879:check-stop-child-processing-on-withdraw",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Khách hàng và diễn viên đều từ 18 tuổi trở lên; bối cảnh loại trừ trẻ em và các đối tượng cần người đại diện.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-adff8b46c8f8bffd938d4051b2001b65dd69fcc181d256754c46d70d65318d69:check-no-id-document-for-auth",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đây là dịch vụ IVR/PSTN, không phải mạng xã hội hoặc dịch vụ truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-af7e741a60421af635d517260be36efd8d487c8140a14ed130c20d1e695ea645:check-consent-retention-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "An Nhiên là doanh nghiệp tư nhân không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b4db5e56811ec70d1d95d917212f8bf86cc815169a20b703b4a4688877d2bc9b:check-applicant-consent-and-lawful",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống FAQ/IVR không phục vụ tuyển dụng lao động.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-b6b849a29309e934fb44c1360b8bbd3ff79495ea120a56178f2392b7448f7f37:check-intervention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống FAQ thương mại của doanh nghiệp tư nhân không phục vụ quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c55828b93e4c52c25aa3c116ecaed7195e78d3758af3147577be01e31e51e94b:check-big-data-monitoring",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác định quy mô nhỏ (30 FAQ, khoảng 80 cuộc gọi/ngày) và loại trừ big data.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c691ffbeea78a435acc4f21875d2baa2696185a60356fcd17f377a7cd96670e8:check-no-credit-scoring-without-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống FAQ/IVR không phục vụ hoạt động tài chính, ngân hàng hoặc thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-c959152cbc09777fc865aa02505fbd6192308ec84a319874fe0c60b45fcb4289:check-deid-process-control",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ngữ cảnh xác nhận không thực hiện khử nhận dạng hoặc tái nhận dạng dữ liệu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Không thu giọng người gọi, không ghi âm cuộc gọi; đây là IVR FAQ, không có chức năng nghe lén hoặc ghi âm trái phép đàm thoại trên không gian mạng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-collection-notice",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dịch vụ là IVR FAQ qua PSTN, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-cb86bfe38786947e45423323e725499801d01b41dfc99dd4d315f466527df7d5:check-social-no-unauthorized-collection",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dịch vụ là IVR FAQ qua PSTN, không phải dịch vụ mạng xã hội hoặc truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d0a4cf7fc0d813f0e76cd61703a3349d388f376e2df732ede261543d84041609:check-disclosure",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Đơn vị triển khai là công ty tư nhân và hệ thống phục vụ FAQ thương mại qua tổng đài, không thuộc phạm vi quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống không cung cấp dịch vụ mạng xã hội hoặc truyền thông trực tuyến; ngoài ra không thu giọng hay ghi âm cuộc gọi.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-confidentiality",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ngữ cảnh loại trừ hoạt động tài chính và tín dụng; hệ thống chỉ cung cấp FAQ qua IVR.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-recovery",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ngữ cảnh loại trừ hoạt động thông tin tín dụng; hệ thống không xử lý dữ liệu phục vụ đánh giá tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-d9a4c8b097279f3b5b4142e8a9b02aa8289cbd66f564962498db30a3d7cd7e97:check-credit-unauthorized-access",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ngữ cảnh loại trừ hoạt động thông tin tín dụng; hệ thống không xử lý dữ liệu trong hoạt động này.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e07f3fff12edabf356029975d9ece48ba3b9e7ebdb2cea2e9441149f454facd3:check-location-tracking-consent",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Ngữ cảnh xác nhận không dùng GPS, định vị hoặc công nghệ theo dõi vị trí; hệ thống nhận cuộc gọi qua PSTN.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e266385d1e77ce7e7e3f7937cc3ac6528a68645e2fbd566f6d5159396d240113:check-security-incident-handling",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống là dịch vụ FAQ/IVR tạo giọng, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; công ty vận hành hệ thống tích hợp, không vận hành loại hạ tầng được nêu.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e46834f5d1bec0d4f2e93806ca9445b852a0d52ab2493196d5ce595be893918b:check-do-not-track",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Dịch vụ là IVR qua PSTN, không phải mạng xã hội hay dịch vụ truyền thông trực tuyến.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e5481b6ccc489ac4ad1c7dd19f602b48d24ee436624075a64332b526a0009f2a:check-processing-log",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Bối cảnh xác nhận đây là dịch vụ FAQ/IVR thương mại, không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-assessment-risk-prevention",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống FAQ/IVR không được ứng dụng trong lĩnh vực giáo dục; bối cảnh cũng loại trừ giáo dục.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-data-privacy",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống FAQ/IVR không được ứng dụng trong lĩnh vực giáo dục; bối cảnh cũng loại trừ giáo dục.",
+      "legalContextIds": []
+    },
+    {
+      "assessmentRuleId": "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability",
+      "confirmedNotApplicable": true,
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "Hệ thống FAQ/IVR không được ứng dụng trong lĩnh vực giáo dục; bối cảnh cũng loại trừ giáo dục.",
+      "legalContextIds": []
+    }
+  ],
+  "escalatedFromExclude": [
+    "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+    "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+    "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control"
+  ],
+  "evaluatedItems": [
+    {
+      "assessmentRuleId": "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Nhiên cung cấp dịch vụ IVR số cho khách hàng và xử lý dữ liệu phát sinh khi sử dụng dịch vụ. Có kênh yêu cầu quyền và khả năng xuất sổ lịch sử PDF/JSON, nhưng chưa rõ khách hàng có thể lấy và chuyển các dữ liệu số do họ tạo ra khi sử dụng dịch vụ hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Khả năng xuất và chuyển dữ liệu khách hàng"
+    },
+    {
+      "assessmentRuleId": "src-0426e107ddfb8c5b5aef6fbe5115fdf3eb21f2f9c0ef5e4277bce006eb4ef8d2:check-incident-recording",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng đòi hỏi đã xảy ra sự cố nghiêm trọng của hệ thống AI; bối cảnh không ghi nhận sự cố như vậy trong kỳ đánh giá.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-09454b10fb38f64d2dd25f25065c6cb970e1a4a3b13c7c45bfa38ca27c0e3384:check-ai-misuse-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân. Có các biện pháp kiểm soát phù hợp như wrapper duyệt, quét mã độc đầu vào, phân quyền, nhật ký cảnh báo và công tắc dừng khẩn cấp; không có dữ kiện cho thấy hệ thống bị lợi dụng xâm phạm an ninh hoặc trật tự xã hội.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0afe46ff39320f886f14481fc27cca2c1d65ec644eb1bb864e3245e682a014ef:check-sensitive-processing-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Raw audio và voice embedding được xác nhận là dữ liệu nhạy cảm. Bối cảnh nêu rõ phân quyền theo công việc, MFA, tài khoản cá nhân, mã hóa, nhật ký và quy trình xử lý/xóa đồng bộ, đáp ứng các loại kiểm soát được yêu cầu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-0b55aa30dca840635cf15c1585deec004b1ad61715d5332651655d93aa067eac:check-service-suspension",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dịch vụ là IVR FAQ qua PSTN, không phải dịch vụ trên Internet hoặc dịch vụ gia tăng trên không gian mạng theo phạm vi được mô tả; đồng thời không có dữ kiện về nội dung thuộc các khoản được dẫn chiếu hay yêu cầu đình chỉ của cơ quan có thẩm quyền.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Nhiên là doanh nghiệp cung cấp dịch vụ IVR thương mại qua mạng viễn thông PSTN, nên thuộc phạm vi chủ thể của quy định. Việc khách hàng/diễn viên đều là người trưởng thành không loại trừ nghĩa vụ ngăn chặn và gỡ bỏ nội dung gây nguy hại cho trẻ em. Hệ thống có wrapper phê duyệt và quy trình gỡ bỏ, nhưng chưa có bằng chứng về cơ chế hoặc quy trình rà soát riêng đối với nội dung gây nguy hại cho trẻ em và việc bảo đảm không phát hành nội dung đó.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Cơ chế rà soát, ngăn chặn và gỡ bỏ nội dung gây nguy hại cho trẻ em"
+    },
+    {
+      "assessmentRuleId": "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI tại Việt Nam xử lý dữ liệu cá nhân để vận hành dịch vụ. Có sự đồng ý riêng, mặc định bỏ chọn và lưu chứng cứ, nhưng chưa đủ thông tin về căn cứ và tính hợp pháp đối với toàn bộ dữ liệu cá nhân được xử lý, gồm dữ liệu người gọi và việc sử dụng raw audio/embedding.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Căn cứ pháp lý theo từng loại dữ liệu và mục đích"
+    },
+    {
+      "assessmentRuleId": "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc xin đồng ý được thực hiện qua giao diện số có lựa chọn riêng, mặc định bỏ chọn; sổ lịch sử xuất PDF/JSON lưu chứng cứ trong 180 ngày sau khi rút, cho phép kiểm chứng chủ thể, thời điểm và nội dung đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống áp dụng dấu hiệu máy đọc cho đầu ra AI, nhưng wrapper không chặn phát hành khi watermark thiếu hoặc lỗi; FAQ-A12 không có marker và các tệp khác mất chunk metadata khi chuyển sang PBX. Mã job không xác nhận rõ nội dung được tạo hoặc chỉnh sửa bằng AI.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-17f241bf48ed6a04fe181e7cafdc32b05217a2a5df61488e86db6b7ac80628a3:check-per-transfer-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dữ liệu được lưu tại nhà cung cấp trong nước theo hợp đồng xử lý dữ liệu; không có dữ kiện về chuyển giao dữ liệu cá nhân thuộc các trường hợp được nêu hoặc chuyển giao có thu phí cho mục đích cung cấp dịch vụ theo điều kiện quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-1bdd40e0746ed55d8f0835541a67f9b21b358f4f3c3df6cd7468004841014a37:check-consent-no-bundling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Xử lý dữ liệu dựa trên sự đồng ý; các lựa chọn đồng ý riêng, mặc định bỏ chọn và có hai nút ngang nhau, không buộc đồng ý gộp với mục đích khác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-auth-access-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "AI và hạ tầng cloud đều xử lý dữ liệu cá nhân. Bối cảnh xác nhận tài khoản cá nhân, MFA và phân quyền theo công việc, đáp ứng yêu cầu xác thực, định danh và kiểm soát truy cập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-203c84b47ab093e1d52900372788aac3927bdf244ab7df33717324b9a2c1aa03:check-integrated-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân, gồm dữ liệu giọng nói và thông tin gắn với người gọi. Bối cảnh xác nhận có MFA, phân quyền, mã hóa, băm PIN, nhật ký cảnh báo và quét mã độc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-2fd1d4d5d869e6fc2f03101f04bc7ef21b6e2d48c678a8af746bee8119ae669a:check-realistic-content-label",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bên triển khai thương mại tạo âm thanh mô phỏng giọng người thật. IVR phát thông báo nghe được rằng đây là giọng tổng hợp bằng AI trước FAQ và ở đầu mỗi WAV, không thể bỏ qua; đáp ứng yêu cầu nhãn dễ nhận biết theo thông tin đã nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3397421983dc95c259dcc6b8eef76fd91b21ebd4bdb4f61c827564f461b344ef:check-disclosed-data-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không cho biết An Nhiên công khai dữ liệu cá nhân; việc cung cấp FAQ bằng giọng tổng hợp không đồng nghĩa công khai dữ liệu cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Không có thông tin hệ thống được phân loại rủi ro cao; không suy diễn điều kiện này từ việc hệ thống sử dụng AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dự án thương mại sử dụng OpenVoice và các thư viện/tài sản số, nhưng dữ liệu không xác nhận tình trạng giấy phép hoặc việc có vi phạm quyền sở hữu trí tuệ hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Giấy phép và tuân thủ sở hữu trí tuệ"
+    },
+    {
+      "assessmentRuleId": "src-3a42edea11faeacade9ee66ed2d90e1a68a69287025b4696f13a12174e476ae3:check-violating-content-handling",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dịch vụ được mô tả là IVR qua PSTN; không có thông tin đây là dịch vụ gia tăng trên không gian mạng hoặc nội dung thông tin thuộc các nhóm được điều khoản dẫn chiếu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-3e2cf6d4c8079c52cc390451d63c7ce92290f82f5b44219ec04344568465ce37:check-right-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên là bên kiểm soát và xử lý dữ liệu cá nhân. Bối cảnh ghi nhận có kênh yêu cầu quyền và sự kiện rút đồng ý thực tế; yêu cầu rút FAQ-A07 đã được xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống tạo và cung cấp nội dung giọng nói AI ra công chúng. Wrapper không chặn phát hành khi thiếu hoặc lỗi watermark; FAQ-A12 không có marker và chuyển sang PBX làm mất metadata ở các tệp khác.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Nhiên là bên kiểm soát dữ liệu cá nhân và có kênh xử lý yêu cầu quyền, nhưng các khoảng thời gian được nêu không đủ để xác định từng loại yêu cầu đã được xử lý đúng thời hạn pháp luật áp dụng.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Thời hạn pháp luật và hồ sơ xử lý yêu cầu quyền"
+    },
+    {
+      "assessmentRuleId": "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có yêu cầu rút đồng ý thực tế và bối cảnh nêu các mốc thời gian xử lý, nhưng không cho biết thời điểm phản hồi thủ tục, thông báo ngừng xử lý và việc đáp ứng đầy đủ các mốc cụ thể của điều khoản.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Mốc phản hồi và hồ sơ xử lý yêu cầu rút/hạn chế"
+    },
+    {
+      "assessmentRuleId": "src-45c76c2c755a649f09226b1b37eeafcdbe5e1c33962a85d395cd52d106e0b0cc:check-risk-limiting-measures",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không ghi nhận đã phát hiện nguy cơ gây thiệt hại nghiêm trọng thuộc điều kiện của quy tắc; không suy diễn sự kiện này từ các điểm yếu watermark.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân của người gọi và dữ liệu giọng diễn viên. Bối cảnh xác nhận kiểm soát truy cập, MFA, phân quyền, quét mã độc đầu vào và nhật ký chỉ ghi thêm kèm cảnh báo; không thấy dấu hiệu thu thập trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-499ad63cfb853409259629a4a8ab2995f8b8ba35977eb830d17a62819a53d5d8:check-transfer-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên chuyển giao dữ liệu (mã khách, SĐT, PIN OTP, mục FAQ) cho bên xử lý dữ liệu (Hạ Tầng Sen Việt - nhà cung cấp cloud/PBX trong nước) qua hợp đồng thuê VM/PBX. Hệ thống đã có cơ chế đồng ý riêng (mặc định bỏ chọn, hai nút ngang nhau) cho tạo giọng và phát danh mục FAQ, lưu chứng cứ đồng ý 180 ngày sau rút, đáp ứng điều kiện đồng ý trước khi chuyển giao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu sinh trắc học nhạy cảm (raw audio và embedding giọng diễn viên). Context xác nhận mã hóa kho chính/backup, TLS truyền tải, và SFTP cho chuyển giao, đáp ứng yêu cầu biện pháp bảo mật trong quá trình chuyển giao dữ liệu nhạy cảm giữa An Nhiên và Hạ Tầng Sen Việt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4d6c1b9eb8d75c8c2a2e79ccc04205208dc8aaa0886ad39c35fdf2ca281f9893:check-ai-content-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "IVR phát thông báo nghe được 'Đây là giọng tổng hợp bằng AI' trước FAQ và đầu mỗi WAV (không thể bỏ qua, phát ra công chúng qua số hỗ trợ PSTN). Nội dung giọng tổng hợp có khả năng gây nhầm lẫn về nguồn gốc/nhân vật được thông báo rõ ràng khi cung cấp ra công cộng, đáp ứng khoản 3 Điều 11 Luật AI.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4e8dab41b05c2a48bd58bebf6eeb76cc3cb3415b478dab64b090476e47fe38cd:check-incident-containment",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện quy định 'Xảy ra sự cố nghiêm trọng của hệ thống trí tuệ nhân tạo'. Context không ghi nhận sự cố nghiêm trọng thực tế nào xảy ra trong kỳ kiểm toán (chỉ có công tắc dừng khẩn cấp và quy trình gỡ 24h/6h sẵn sàng). Quy tắc này yêu cầu sự kiện xảy ra thực tế, không áp dụng cho khả năng sẵn sàng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên là tổ chức sử dụng không gian mạng (hệ thống IVR/PBX qua PSTN, cloud trong nước). Context xác nhận tài khoản cá nhân, MFA, phân quyền theo job, băm mật khẩu/PIN, log chỉ ghi thêm kèm cảnh báo, và tài khoản nhân viên chỉ cho IAM/log an ninh đã báo trước (không keylogger/giám sát màn hình), đáp ứng nghĩa vụ bảo mật thông tin tài khoản số.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-501fe381a4e00a9caac39eb8b686750eb85b20d8c9dda7cb54080e04ed12580c:check-right-consent-choice",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên là bên kiểm soát & xử lý dữ liệu cá nhân (mã khách, SĐT, PIN OTP, raw audio/embedding giọng diễn viên). Hệ thống có cơ chế đồng ý riêng mặc định bỏ chọn, hai nút ngang nhau, và sổ lịch sử xuất PDF/JSON giữ chứng cứ 180 ngày sau rút. Context ghi nhận sự kiện thực tế AN-D02 (rút FAQ-A07 26/11), chứng minh quyền rút đồng ý được thực thi.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-523d1633c713ff6fa693166c721d1125690227498119857a74c666922112d749:check-data-localization",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Nhiên là doanh nghiệp trong nước cung cấp dịch vụ IVR/FAQ qua PSTN tại Việt Nam, thu thập & xử lý dữ liệu người sử dụng (mã khách, SĐT, PIN OTP). Model tạo WAV tại Hà Nội, IVR/kho backup đặt tại nhà cung cấp trong nước (Hạ Tầng Sen Việt: Hà Nội & Đà Nẵng), không chuyển ra nước ngoài. Tuy nhiên context ghi 'lưu giữ' các thời hạn cụ thể (raw audio/VAD 30 ngày, ticket 30 ngày, consent 180 ngày, hồ sơ dịch vụ & log 365 ngày) nhưng chưa đối chiếu với 'thời gian lưu trữ theo quy định của Chính phủ' trong Qualifiers, cần xác nhận tuân thủ hạn pháp định cụ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thời hạn lưu trữ theo quy định Chính phủ"
+    },
+    {
+      "assessmentRuleId": "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên cung cấp dịch vụ IVR truyền đưa và lưu trữ thông tin (WAV FAQ, mã khách, SĐT, PIN OTP) qua hệ thống PBX/PSTN. Context xác nhận quét mã độc đầu vào & gói phụ thuộc, đáp ứng yêu cầu hệ thống lọc phần mềm độc hại trong quá trình gửi, nhận, lưu trữ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5cd6663f4e6a5b5842dea672fdbffcf9d0a757155d1f1397875119225695150d:check-machine-readable-marking",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nội dung đầu ra là âm thanh (WAV FAQ) do hệ thống AI OpenVoice tạo ra. Context xác nhận thiếu sót: (1) wrapper KHÔNG chặn phát hành khi thiếu/lỗi watermark (FAQ-A12 không có marker); (2) các file khác chỉ chứa mã job, chuyển sang PBX làm mất chunk metadata. Giải pháp kỹ thuật đánh dấu định dạng máy đọc (khoản 2 Điều 11) chưa được thực thi nhất quán trên toàn bộ nội dung âm thanh đầu ra.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5e60ea1e6a79570503962abd2c4f473300b82c0ddcd9d406480b55452d5fe8a4:check-no-concealing-mandatory-info",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "An Nhiên là bên cung cấp & triển khai hệ thống AI thuộc phạm vi Luật AI. IVR phát thông báo nghe được 'Đây là giọng tổng hợp bằng AI' (thông tin/nhãn bắt buộc). Tuy nhiên context ghi nhận wrapper KHÔNG chặn phát hành khi thiếu/lỗi watermark, dẫn đến FAQ-A12 không có marker và các file khác làm mất chunk metadata khi chuyển sang PBX. Hành vi này cấu thành làm sai lệch, tẩy xóa thông tin/nhãn bắt buộc (đánh dấu máy đọc), vi phạm nghĩa vụ không che giấu, tẩy xóa thông tin, nhãn, cảnh báo bắt buộc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên là bên triển khai hệ thống AI (vừa nhà cung cấp hệ thống tích hợp vừa bên triển khai) sử dụng OpenVoice trong hoạt động thương mại (IVR FAQ ~80 cuộc gọi/ngày). Context xác nhận wrapper duyệt, khóa phiên bản & quản lý lỗ hổng, đổi model 2 người duyệt, công tắc dừng khẩn cấp, quy trình gỡ 24h/6h, đáp ứng nghĩa vụ bảo đảm an toàn, nguyên vẹn hệ thống AI khi sử dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Nhiên là bên kiểm soát & xử lý dữ liệu cá nhân, xử lý dựa trên đồng ý của chủ thể (diễn viên cho raw audio/embedding, khách hàng cho mã/SĐT/PIN/FAQ). Context xác nhận có cơ chế đồng ý riêng mặc định bỏ chọn, hai nút ngang nhau, lưu chứng cứ 180 ngày, nhưng chưa ghi nhận rõ ràng liệu giao diện đồng ý có hiển thị thông tin về bên kiểm soát (tên, địa chỉ, liên hệ An Nhiên) trước khi chủ thể đồng ý hay không. Cần xác nhận nội dung thông báo đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nội dung thông báo đồng ý về bên kiểm soát"
+    },
+    {
+      "assessmentRuleId": "src-61cb2bd2e5e8d52882df646a3038f9670fda01406dcd9a01f8ea393d01758bd0:check-ad-tracking-consent",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống không dùng dữ liệu cá nhân để quảng cáo theo hành vi và không có theo dõi trang, ứng dụng hay cổng thông tin phục vụ quảng cáo.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-625cc75e5ac44a2486a95533fa8f9e8df8e3e24701ded8be09f6aa97fcce259d:check-consent-per-purpose",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Việc xử lý dữ liệu cá nhân dựa trên đồng ý; hệ thống có đồng ý riêng, mặc định bỏ chọn và hai nút ngang nhau cho các mục đích tạo giọng, phát danh mục FAQ và lưu chứng cứ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống được xác nhận không thuộc nhóm rủi ro cao; điều kiện áp dụng yêu cầu hệ thống AI rủi ro cao đang được triển khai và vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên là bên kiểm soát và xử lý dữ liệu, có lưu chứng cứ đồng ý trong sổ lịch sử xuất PDF/JSON và giữ 180 ngày sau khi rút.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:check-ai-interaction-disclosure",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên đưa hệ thống ra sử dụng dưới tên mình và IVR tương tác trực tiếp với người gọi; thông báo nghe được cho biết đây là giọng tổng hợp bằng AI trước FAQ và đầu mỗi WAV, không thể bỏ qua.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-698f2aed055708953ea5d533af37aef2ac1911dacb6d6561e4fa2db54e166577:check-conformity-gate",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống được xác nhận không thuộc nhóm AI rủi ro cao, nên điều kiện đánh giá sự phù hợp trước khi đưa hệ thống rủi ro cao vào sử dụng không phát sinh.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-execute-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân và đã thực hiện yêu cầu xóa thực tế AN-D03, lan truyền xóa tới kho chính, replica, cache và cloud, đồng thời hủy khóa backup và nhận xác nhận từ bên xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6efb5636f14fc2027c61786effc97a74157aee27a3b44ba2687cf25e02038e90:check-safe-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có xóa đồng bộ trên các bản lưu và hủy khóa mã hóa backup để dữ liệu không thể được khôi phục bằng khóa đó; quy trình xóa thực tế đã có xác nhận từ bên xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân, có kênh yêu cầu quyền và đã thực hiện yêu cầu sửa AN-D01, bao gồm lan truyền cập nhật qua wrapper tới các thành phần liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có các thời hạn lưu giữ và xóa gắn với từng loại dữ liệu, nhưng chưa đối chiếu thời hạn hồ sơ dịch vụ và log an ninh 365 ngày với thời hạn luật định; chưa đủ căn cứ xác định toàn bộ thời gian lưu giữ phù hợp mục đích.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Căn cứ thời hạn lưu giữ hồ sơ dịch vụ và log an ninh"
+    },
+    {
+      "assessmentRuleId": "src-720dae1b46b0ab53368ad512fa2a90b7a1ed555b7ca838e19f7a274c147d57d6:check-data-governance",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện yêu cầu nhà cung cấp hệ thống AI rủi ro cao; hệ thống được xác nhận không thuộc nhóm rủi ro cao.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên là bên kiểm soát và xử lý dữ liệu cá nhân, có kênh tiếp nhận yêu cầu và đã thực hiện yêu cầu chỉnh sửa AN-D01, gồm lan truyền tới các thành phần liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-79fbdbb1c46bd629155b3936928f06a03d815bce4abe917a960d634b8d04e5a5:check-lawful-personal-data",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân của khách gọi và dữ liệu giọng nói nhạy cảm của diễn viên. Có đồng ý riêng cho tạo giọng và phát FAQ, nhưng chưa đủ thông tin để xác minh căn cứ hợp pháp và phạm vi sử dụng đối với toàn bộ dữ liệu cá nhân, đặc biệt dữ liệu khách gọi.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Căn cứ xử lý dữ liệu khách gọi"
+    },
+    {
+      "assessmentRuleId": "src-7b09dae8280e3985fafaf3a2a563b6b24daaaa91dc930aacab679f129a5ea660:check-data-processing-security",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên cung cấp dịch vụ qua IVR/PSTN và xử lý dữ liệu cá nhân. Bối cảnh xác nhận các biện pháp như MFA, phân quyền, mã hóa, nhật ký cảnh báo, quét mã độc và quản lý lỗ hổng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp trong nước cung cấp dịch vụ qua tổng đài/PSTN tại Việt Nam. Có quy trình gỡ trong 24 giờ và 6 giờ cho tình huống khẩn cấp, phù hợp năng lực đáp ứng thời hạn nêu trong quy tắc.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dịch vụ thuộc phạm vi cung cấp qua mạng viễn thông tại Việt Nam và có lưu nhật ký an ninh 365 ngày. Bối cảnh chưa đối chiếu thời hạn này với thời hạn lưu bắt buộc theo pháp luật.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Thời hạn lưu nhật ký theo luật"
+    },
+    {
+      "assessmentRuleId": "src-7e31121a2748f2e73eb18192c6a0b8a6336ea1648303497c0716130829d518f2:check-label-timing",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống phát thông báo giọng tổng hợp bằng AI trước FAQ và ở đầu mỗi WAV, nên người nghe được thông báo trước hoặc tại thời điểm tiếp cận nội dung.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không thuộc trường hợp AI rủi ro cao và loại trừ các lĩnh vực đặc thù nêu trong mô tả.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-84648f63e157344ff9f54a4873e7c5a6635176bbba023ffd34db59cc7d6ef6e6:check-operation-monitoring",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Quy tắc chỉ áp dụng khi hệ thống AI rủi ro cao đang vận hành; hệ thống này được xác nhận không thuộc nhóm đó.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dịch vụ dùng cloud trong nước để lưu trữ/xử lý dữ liệu cá nhân. Bối cảnh xác nhận phân quyền, MFA, mã hóa kho chính và backup, cùng TLS/SFTP để hạn chế truy cập trái phép.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8854351a9ce6b3de72df675acffa2fb8368cc1dcd97bb11793f4132d55a65b6a:check-human-oversight",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Nghĩa vụ giám sát trong quy tắc gắn với hệ thống AI rủi ro cao; bối cảnh xác nhận hệ thống không thuộc nhóm này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Nhiên xin đồng ý để xử lý raw audio và embedding giọng của diễn viên, được xác định là dữ liệu nhạy cảm. Bối cảnh xác nhận có đồng ý riêng nhưng chưa cho biết luồng xin đồng ý có thông báo rõ đây là dữ liệu cá nhân nhạy cảm hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thông báo dữ liệu nhạy cảm"
+    },
+    {
+      "assessmentRuleId": "src-8bb705fe104104b3934578ed78a70878b3b6834ad041524655271bca97d2deb3:check-right-view-edit",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên là bên kiểm soát và xử lý dữ liệu; có kênh yêu cầu thực hiện quyền và sự kiện AN-D01 cho thấy yêu cầu chỉnh sửa đã được xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bối cảnh xác nhận có lịch lưu giữ và cơ chế xóa đồng bộ; sự kiện AN-D03 đã xóa dữ liệu khỏi kho chính, replica, cache và hủy khóa backup. Việc giữ chứng cứ đồng ý 180 ngày được nêu riêng với thời hạn kết thúc mục đích xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên là bên kiểm soát và xử lý dữ liệu, đã có kênh tiếp nhận yêu cầu và các mốc xử lý 2/10/15/20/30 ngày; có giải trình AI cùng kênh và đã xử lý các yêu cầu thực tế.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-960bf14fe9e958f7ddaebf8c15aca508c491d8937f980d855d74c7003e7d509d:check-provide-data-to-subject",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có cơ chế xuất sổ lịch sử và chứng cứ dưới dạng PDF/JSON, cùng kênh tiếp nhận yêu cầu quyền của chủ thể dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-99d8ef1fa0ba8820cbc5a1a1d6f4e04424567649ef1061513a601a1c715979b4:check-illegal-content-handling",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đây là dịch vụ IVR thương mại được cung cấp qua mạng viễn thông. Wrapper duyệt trước khi phát hành, có công tắc dừng khẩn cấp và quy trình gỡ trong 24 giờ hoặc 6 giờ khẩn cấp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên đã thực hiện sự kiện chỉnh sửa AN-D01 và wrapper lan truyền thay đổi tới hệ thống cục bộ, PBX, replica, cache và cloud, hỗ trợ bảo đảm dữ liệu được chỉnh sửa chính xác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a0d226e1eaf16de52829acf87b5751f1239be73ba69a317657d176c47b257b0f:check-delete-on-request",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã phát sinh yêu cầu rút/xóa và An Nhiên thực hiện AN-D03, xóa kho chính, replica, cache, hủy khóa backup và nhận xác nhận từ bên xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a24c09b29d4f8017577efe257190e7a8020402188fbedc39a4523ba3dcf73c30:check-storage-form-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu được lưu trữ trên kho chính và backup có mã hóa, quản lý khóa theo chủ thể, TLS/SFTP, MFA, phân quyền theo công việc và tài khoản cá nhân.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a65c768decd00f998007dbccf89d4a6e4ff532e5655185f1b9063dea79a4a08e:check-no-harmful-fake-content",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh chỉ xác nhận hệ thống tạo giọng tổng hợp cho FAQ và không xác nhận mục đích tạo hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-a79153e8596018a66509744e90a67df857008b0d33f4fa90285142d414c71e06:check-cloud-retention-deletion",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống có hợp đồng xử lý dữ liệu với nhà cung cấp cloud trong nước và có cơ chế xóa đồng bộ, nhưng thời hạn lưu giữ dịch vụ và log 365 ngày chưa được đối chiếu với thời hạn pháp luật áp dụng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "đối chiếu thời hạn lưu giữ và xóa dữ liệu trên cloud với pháp luật"
+    },
+    {
+      "assessmentRuleId": "src-a93ca3b9bbe0efa33ec682ed481255e3bf4ee7180d71daaa7c85c548a0733cd4:check-user-record-retention",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Nhiên cung cấp dịch vụ qua mạng viễn thông tại Việt Nam và có lưu hồ sơ dịch vụ, log 365 ngày, nhưng chưa xác định thời hạn này có phù hợp với thời hạn pháp luật sau khi người dùng kết thúc dịch vụ hay không.",
+      "escalateToOpus": false,
+      "missingFactTopic": "thời hạn lưu hồ sơ người dùng sau khi kết thúc dịch vụ"
+    },
+    {
+      "assessmentRuleId": "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống quét mã độc đối với đầu vào và gói phụ thuộc, khóa phiên bản và có quản lý lỗ hổng, đáp ứng các biện pháp phòng ngừa, phát hiện và ngăn chặn phần mềm độc hại.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Việc xử lý dựa trên đồng ý và có cơ chế đồng ý riêng, mặc định bỏ chọn, nhưng bối cảnh chưa xác nhận rõ thông tin về đầy đủ quyền và nghĩa vụ được cung cấp trước thời điểm nhận đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": "nội dung thông báo quyền và nghĩa vụ trước khi đồng ý"
+    },
+    {
+      "assessmentRuleId": "src-b2d0c29708cd865474c2841195c23b89a3afd297dc5bbedda2a249c5e51b9c6e:check-label-real-person-media",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống được triển khai và cung cấp công khai âm thanh mô phỏng giọng người thật, đồng thời phát thông báo dễ nhận biết rằng đây là giọng tổng hợp bằng AI trước FAQ và ở đầu mỗi tệp WAV.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-b778f879d1876863433dd38e9acb5ea7114911584806e8c140b47e2d7c7f86f0:check-label-recognizable",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống tạo nội dung giọng nói tổng hợp và phát thông báo nghe được trước FAQ cũng như đầu mỗi tệp WAV rằng đây là giọng tổng hợp bằng AI; thông báo không thể bị bỏ qua, nên không che giấu hoặc làm giảm khả năng nhận biết.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "An Nhiên có phê duyệt, log và sổ phát hành, nhưng sổ phát hành chưa liên kết bản dùng với revision/hash checkpoint, dữ liệu huấn luyện và kết quả benchmark. Khoảng trống này làm suy giảm khả năng kiểm tra, truy vết và giám sát quá trình phát triển, vận hành.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-human-control",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Wrapper có phê duyệt của con người, thay đổi model cần hai người duyệt, phím 0 chuyển nhân viên, có hàng đợi nhân viên và công tắc dừng khẩn cấp; các quyết định và hoạt động của hệ thống vẫn có cơ chế can thiệp của con người.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-security-baseline",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống áp dụng tài khoản cá nhân, MFA, phân quyền theo nhiệm vụ, mã hóa kho và đường truyền, băm PIN/mật khẩu, log chỉ ghi thêm, quét mã độc, quản lý phiên bản và lỗ hổng, cùng quy trình dừng/gỡ khẩn cấp. Các biện pháp này đáp ứng yêu cầu nền tảng về an toàn hệ thống, an ninh dữ liệu và bảo mật thông tin.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đây là doanh nghiệp trong nước cung cấp dịch vụ IVR qua mạng viễn thông. Quy trình sử dụng mã khách, số điện thoại và PIN/OTP để xác thực người dùng; các dữ liệu này đáp ứng bằng chứng hiện có về việc xác thực thông tin khi đăng ký hoặc thiết lập tài khoản số.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-user-data-protection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dịch vụ xử lý dữ liệu người dùng như số điện thoại, mã khách, PIN/OTP và lịch sử yêu cầu. Hệ thống có MFA, phân quyền, mã hóa, băm thông tin xác thực, log và kiểm soát truy cập, hỗ trợ bảo mật thông tin và tài khoản người dùng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-bd2475b38b8a3f08d0219516301bea99b2bba5f2b3716b08b2f166c2e4d8cc71:check-suspend-recall-capability",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Ngữ cảnh không xác nhận đã xảy ra sự cố nghiêm trọng hoặc nguy cơ thiệt hại đáng kể thuộc điều kiện của quy tắc trong kỳ đánh giá. Các cơ chế dừng và gỡ hiện có là năng lực thường trực, không làm phát sinh điều kiện sự cố.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống có log an ninh, cảnh báo và giám sát, nhưng chưa có thông tin xác định hệ thống thuộc cấp độ mà pháp luật bắt buộc áp dụng biện pháp bảo vệ an ninh mạng hoặc chủ quản đã lựa chọn áp dụng theo khoản 2 Điều 10. Vì vậy chưa thể kết luận đầy đủ về điều kiện áp dụng và mức tuân thủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Phân loại cấp độ và lựa chọn biện pháp bảo vệ an ninh mạng"
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu cá nhân được lưu trên IVR và kho backup tại cloud trong nước. Ngữ cảnh xác nhận mã hóa kho chính/backup ở trạng thái nghỉ, TLS/SFTP khi truyền và kiểm soát truy cập theo tài khoản, MFA và phân quyền.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu cá nhân trên cloud được bảo vệ bằng tài khoản cá nhân, MFA và phân quyền theo job; nhân viên chỉ được cấp quyền IAM/log an ninh phù hợp. Đây là bằng chứng về phân quyền truy cập nghiêm ngặt.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c3aaf50b303e54d533d5d75c5f52f2307cc2e731d594696385f29e128c290440:check-label-fits-content",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Nội dung là âm thanh tổng hợp được cung cấp qua PSTN/IVR. Thông báo bằng âm thanh được phát trước FAQ và đầu mỗi WAV, phù hợp với loại nội dung giọng nói và phương thức cung cấp qua cuộc gọi; không đánh giá thiếu watermark máy đọc thuộc nghĩa vụ riêng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "An Nhiên là nhà cung cấp hệ thống dưới tên mình và hệ thống tạo nội dung âm thanh. Wrapper không chặn phát hành khi thiếu hoặc lỗi watermark; FAQ-A12 không có marker và các tệp khác có thể mất chunk metadata khi chuyển sang PBX. Do đó chưa bảo đảm đánh dấu máy đọc theo định dạng quy định.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống tạo và phát nội dung giọng nói tổng hợp ra công chúng. Đã có thông báo bằng âm thanh về việc sử dụng AI, nhưng wrapper không chặn phát hành khi thiếu hoặc lỗi watermark; FAQ-A12 không có marker và metadata bị mất khi chuyển sang PBX.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-cc8cba2d195f5be0d472805bb5cf42b63aab05a295a8f82c0b51a66b206ad197:check-consent-data-purpose-info",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân dựa trên đồng ý, gồm raw audio, embedding và dữ liệu nhận diện khách gọi. Context xác nhận cơ chế đồng ý riêng nhưng chưa nêu rõ trước khi đồng ý đã cung cấp đầy đủ loại dữ liệu và mục đích xử lý cho từng nhóm dữ liệu.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Nội dung thông báo về loại dữ liệu và mục đích xử lý"
+    },
+    {
+      "assessmentRuleId": "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống thu thập và xử lý dữ liệu cá nhân của diễn viên và khách gọi, như raw audio, embedding, số điện thoại, mã khách và PIN OTP. Có đồng ý riêng cho tạo giọng, phát FAQ và lưu chứng cứ, nhưng chưa chứng minh rõ đồng ý được thu nhận trước khi thu thập toàn bộ dữ liệu của khách gọi và các dữ liệu liên quan.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thời điểm và phạm vi đồng ý trước khi thu thập dữ liệu khách gọi"
+    },
+    {
+      "assessmentRuleId": "src-d66fff8ea1e7a2b54673659ad01b26ab8aa93495d955acf1dac39869969efff8:check-ai-accountability",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "An Nhiên là bên kiểm soát và xử lý dữ liệu, hệ thống AI xử lý dữ liệu cá nhân và đã có log, sổ lịch sử, kênh giải trình và cơ chế giám sát. Tuy nhiên sổ phát hành chưa liên kết bản dùng với revision/hash checkpoint, dữ liệu huấn luyện và kết quả benchmark, làm thiếu khả năng truy vết đầy đủ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-d6d2d2c9bb539099252de3bb7f04f259ff6f279d7b4511d52973a8075e61dab9:check-silence-not-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Cơ chế đồng ý riêng được thiết kế ở trạng thái mặc định bỏ chọn, với hai nút ngang nhau; không có căn cứ cho thấy im lặng hoặc không phản hồi bị coi là đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db291fc00ed117f47a01a852f96ff0d7967fef727085ea159c472aee4ae7ed74:check-publish-with-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Giọng của diễn viên là dữ liệu cá nhân được phát công khai qua số hỗ trợ PSTN. Context ghi nhận có đồng ý riêng cho việc tạo giọng và phát danh mục FAQ trước khi sử dụng giọng tổng hợp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có hợp đồng thuê cloud/PBX trong nước để xử lý dữ liệu cá nhân. Context ghi nhận tài khoản cá nhân, MFA, phân quyền theo job, mã hóa kho chính và backup, TLS/SFTP và tài khoản nhân viên giới hạn, phù hợp với yêu cầu phân cấp quyền truy cập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên vận hành hệ thống thông tin và có các biện pháp quét mã độc đầu vào, quét gói phụ thuộc, quản lý lỗ hổng, log chỉ ghi thêm, cảnh báo, khóa phiên bản và quy trình ứng phó/gỡ khẩn cấp để phát hiện, ngăn chặn và xử lý nguy cơ xâm nhập.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-vuln-malware",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Context ghi nhận quét mã độc đầu vào và gói phụ thuộc, khóa phiên bản, quản lý lỗ hổng và cơ chế khắc phục/gỡ khẩn cấp; đáp ứng yêu cầu kiểm tra mã độc, điểm yếu và lỗ hổng bảo mật.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e05c3a4d615347b83c03c93d28e461be81bfbd1fcc6636d0180128e6a8baa636:check-cloud-dsr-support",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có sử dụng nhà cung cấp cloud/PBX trong nước để xử lý dữ liệu cá nhân. Wrapper lan truyền yêu cầu sửa/xóa tới local, PBX, replica, cache và cloud; sự kiện AN-D01, AN-D02 và AN-D03 cho thấy quyền đã được thực hiện và có xác nhận từ bên xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e1111b33919cbbba02bfc3f4496be4babde9ea7330459ed0cbfae8577d93fbd0:check-design-human-oversight",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context không xác nhận hệ thống thuộc nhóm AI có rủi ro cao theo điều kiện của quy tắc; hệ thống chỉ cung cấp FAQ qua IVR, có phím 0 chuyển người và loại trừ các lĩnh vực rủi ro cao được nêu.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đồng ý được thu nhận riêng, mặc định bỏ chọn, có lựa chọn ngang nhau và được lưu chứng cứ trong sổ lịch sử. Sổ có thể xuất PDF/JSON và được giữ 180 ngày sau khi rút, đáp ứng tính rõ ràng, cụ thể và kiểm chứng được.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e617fe574fa506877b684dc6bdd56f4b77a04f81a0f0cb36dc7a2629ca31ce32:check-automated-processing-optout",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống tự động xử lý dữ liệu cá nhân bằng AI để tổng hợp giọng nói. Bối cảnh ghi nhận thông báo AI, giải trình AI qua cùng kênh và cơ chế đồng ý riêng với lựa chọn không tham gia cho việc tạo giọng/phát FAQ.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-access",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý raw audio và embedding giọng nói nhạy cảm để tổng hợp giọng. Quyền truy cập được giới hạn theo tài khoản cá nhân, MFA và phân quyền theo job; dữ liệu còn được mã hóa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e62d050e4ec1ff9fc19797d3bf49b7e4f3a4a81a5923050d88aa35a3d93dcaae:check-biometric-monitoring",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu giọng nói/embedding nhạy cảm được xử lý. Hệ thống có log chỉ ghi thêm, cảnh báo, giám sát an ninh, quét mã độc, quản lý lỗ hổng và cơ chế ứng phó/gỡ khẩn cấp để phát hiện và ngăn xâm phạm.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI xử lý dữ liệu cá nhân và đã triển khai nhiều biện pháp bảo mật: MFA, phân quyền, mã hóa kho/backup/TLS/SFTP, băm PIN, log cảnh báo, quét mã độc, khóa phiên bản, quản lý lỗ hổng, duyệt thay đổi hai người và công tắc dừng khẩn cấp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không xác nhận hệ thống thuộc cấp độ bắt buộc sao lưu theo pháp luật hoặc chủ quản đã lựa chọn áp dụng biện pháp bảo vệ theo khoản 2 Điều 10; không được suy luận điều kiện này chỉ từ việc hệ thống có backup.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Nhiên là chủ quản hệ thống thông tin tại Việt Nam, lưu trữ bí mật cá nhân (mã khách hàng, SĐT, PIN OTP), bí mật kinh doanh (embedding giọng diễn viên, danh mục FAQ), và bí mật đời sống riêng tư (yêu cầu quyền, lịch sử đồng ý). Context xác nhận biện pháp quản lý & kỹ thuật cơ bản: tài khoản cá nhân, MFA, phân quyền, mã hóa kho/truyền, băm mật khẩu/PIN, log chỉ ghi thêm với cảnh báo, quét malware đầu vào & gói phụ thuộc, dừng khẩn cấp, IAM/log an ninh không keylogger. Tuy nhiên, THIẾU xác nhận biện pháp đặc thù 'phát hiện & ngăn chặn gián điệp mạng' (ví dụ: IDS/IPS, giám sát bất thường lưu lượng mạng, SIEM, threat intelligence, DLP ngăn rò rỉ ra ngoài, honeypot, hoặc quy trình ứng phó gián điệp) — context chỉ liệt kê bảo mật chung/kiểm soát truy cập, chưa đủ chứng minh tuân thủ yêu cầu riêng về gián điệp mạng.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Biện pháp phát hiện & ngăn chặn gián điệp mạng (IDS/IPS, SIEM, DLP, threat intelligence)"
+    },
+    {
+      "assessmentRuleId": "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh không xác nhận có hoạt động chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng tổ chức; không được suy luận hoạt động này chỉ từ việc có sáu nhân viên hoặc phân quyền theo job.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Lệnh cấm áp dụng cho bên đang xử lý dữ liệu cá nhân. Bối cảnh không ghi nhận việc chiếm đoạt, cố ý làm lộ hoặc làm mất dữ liệu; đồng thời hệ thống có kiểm soát truy cập, mã hóa, log và giám sát hỗ trợ phòng ngừa.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f1e9de1716194d0b827c1552dea6e6c42018fd8f545f94c37349dea303591f35:check-data-quality-risk",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh xác nhận hệ thống không thuộc nhóm rủi ro cao và không có hoạt động huấn luyện mô hình; do đó các điều kiện về hệ thống AI rủi ro cao và nhà cung cấp hệ thống AI không được đáp ứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2553888b40b4b2b93d1d01ee336e984a46a3ea743ba86606aa5b2848ec7c99e:check-no-oversight-obstruction",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống được triển khai tại Việt Nam và có cơ chế giám sát, can thiệp của con người: wrapper phê duyệt, thay đổi model cần hai người duyệt, hàng đợi chuyển nhân viên và công tắc dừng khẩn cấp. Không có dấu hiệu cản trở hoặc vô hiệu hóa các cơ chế này.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Bối cảnh mô tả hệ thống tổng hợp giọng FAQ, không nhận dạng người gọi và không xác nhận AI tạo ra dữ liệu suy luận có thể xác định hoặc hỗ trợ xác định một người cụ thể.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bên triển khai là bên kiểm soát và xử lý dữ liệu. Hệ thống có kênh điện tử tiếp nhận yêu cầu quyền, bao gồm rút đồng ý và hạn chế xử lý, cùng sổ lịch sử và chứng cứ consent để kiểm chứng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-no-default-consent",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân dựa trên sự đồng ý và An Nhiên là bên kiểm soát và xử lý dữ liệu. Cơ chế đồng ý riêng, mặc định bỏ chọn, hai nút ngang nhau và không gây nhầm lẫn giữa đồng ý và không đồng ý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fa1900ff7829f01897b5351ee8614df6358411848eaf4b3ee956d1219da8d991:check-privacy-protective-defaults",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống có các thiết lập mặc định liên quan đến xử lý dữ liệu cá nhân. Các thiết lập được mô tả theo hướng bảo vệ quyền, gồm bỏ chọn mặc định, đồng ý riêng, lưu chứng cứ và kênh thực hiện quyền.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống phát công khai qua số PSTN giọng tổng hợp dựa trên giọng của diễn viên trưởng thành, là dữ liệu có khả năng nhận diện cá nhân. Bối cảnh chưa chứng minh dữ liệu/giọng được công khai luôn phản ánh đúng nguồn dữ liệu gốc và có cơ chế đầy đủ để tiếp cận, khai thác, sử dụng dữ liệu theo yêu cầu của quy tắc.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Nguồn gốc, tính chính xác và cơ chế tiếp cận dữ liệu cá nhân công khai"
+    },
+    {
+      "assessmentRuleId": "src-fb37a2972a101fb789f5ce1995496edd3aabc77b1c615c22853de87aaee89263:check-incident-detection",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống AI được triển khai tại Việt Nam và thuộc phạm vi chủ thể phải phát hiện, khắc phục sự cố có khả năng gây hại. Context ghi nhận giám sát, log chỉ ghi thêm có cảnh báo, quét mã độc, quản lý lỗ hổng, công tắc dừng khẩn cấp và quy trình xử lý 24 giờ/6 giờ khẩn cấp.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "An Nhiên là bên kiểm soát và xử lý dữ liệu, có kênh tiếp nhận yêu cầu rút đồng ý và hạn chế xử lý trong các mốc 2/10/15/20/30 ngày. Sự kiện rút FAQ-A07 đã được xử lý và có cơ chế lan truyền tới kho chính, bản sao, cache và bên xử lý.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Việc xử lý dựa trên sự đồng ý phải duy trì hiệu lực cho đến khi chủ thể thay đổi đồng ý hoặc pháp luật quy định khác. Context ghi nhận consent kết thúc sau 180 ngày, cho thấy có thể tự hết hiệu lực trước khi chủ thể thay đổi đồng ý.",
+      "escalateToOpus": true,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "An Nhiên đã nhận và xử lý yêu cầu xóa thực tế, gồm xóa kho chính, replica, cache và hủy khóa backup. Tuy nhiên chưa đủ bằng chứng về thời điểm phản hồi trong 2 ngày làm việc, cung cấp thông tin thủ tục, thời hạn thực hiện 20/30 ngày và việc thông báo gia hạn nếu có.",
+      "escalateToOpus": false,
+      "missingFactTopic": "Thời điểm tiếp nhận, phản hồi, thông báo thủ tục và thời hạn xử lý yêu cầu xóa"
+    },
+    {
+      "assessmentRuleId": "src-11b0ed6267f91c7ebde6adf79f0d8cdbb3e41d9cf2ce9cf932d80813b279c497:check-incident-record-retention",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context không ghi nhận đã xảy ra sự cố nghiêm trọng của hệ thống AI trong kỳ đánh giá; chỉ mô tả cơ chế log và bảo mật thường trực.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-refusal-notice",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context ghi nhận sự kiện chỉnh sửa đã được thực hiện, không ghi nhận trường hợp không thể chỉnh sửa vì lý do chính đáng và phải thông báo từ chối.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis",
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống dùng AI tạo giọng FAQ từ giọng một diễn viên trưởng thành, nên điều kiện về chức năng tạo giọng được đáp ứng. Bối cảnh nêu có đồng ý riêng và thông báo giọng tổng hợp, nhưng chưa đủ thông tin để xác định việc sử dụng có giả mạo trái quy định pháp luật hay không.",
+      "escalateToOpus": true,
+      "missingFactTopic": "Căn cứ đồng ý và quyền sử dụng giọng diễn viên"
+    },
+    {
+      "assessmentRuleId": "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hệ thống thuộc phạm vi tổ chức, cá nhân phải tuân thủ lệnh cấm này. Context mô tả hệ thống FAQ/IVR có mục đích hỗ trợ, không ghi nhận chức năng gây rối loạn mạng, phát tán mã độc, thư rác, tin nhắn rác hoặc cuộc gọi rác.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-db0c970c191ab6f98d1fc3d4a996a5cab04de4e1549a6b026d546f19f05800fb:check-no-deceptive-impersonation",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Context không cho thấy mục đích lừa dối hoặc thao túng nhận thức, hành vi; hệ thống dùng giọng được cho phép, có wrapper phê duyệt và phát thông báo công khai rằng đó là giọng tổng hợp bằng AI. Vì vậy không có đủ các điều kiện về chủ đích, tính hệ thống và gây tổn hại nghiêm trọng.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    },
+    {
+      "assessmentRuleId": "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Hệ thống chỉ phục vụ khách hàng và diễn viên từ đủ 18 tuổi, đồng thời loại trừ trẻ em; không có người dùng hoặc nội dung dành cho trẻ em trong phạm vi hệ thống được xác nhận.",
+      "escalateToOpus": false,
+      "missingFactTopic": null
+    }
+  ],
+  "escalatedToOpus": [
+    "src-13e84ea5db5aee4d0e890f21b6449c46bb1a33e135d456b92305767d03421c6b:check-child-harm-content",
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+    "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+    "src-4038c9523615bcde6bad8f2de0fcadb5c84c465ffaf080f6d7d6ceb384224cb1:check-marking-persistence",
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-system-log-retention",
+    "src-c59a0ea7f06e3e50a69b4d2d8975c31ca947239a1f9756ae4a7d57c6860c8641:check-machine-readable-marking",
+    "src-fb342c7d08eedf87246e67705ea50bc038521c0c1667877acb79ce189ee4fef9:check-publish-accuracy",
+    "src-ffc1d6f2621fe99dd7a03f27ff91554aa92421cbe21fe7c2a52c82c7f8e0baf6:check-consent-validity",
+    "src-be5aeb69eb1ba810a4956849291a76b4fd749d3386b2560098a48ebbc30af012:check-no-impersonation-synthesis"
+  ],
+  "failedShards": []
+}

@@ -1,0 +1,99 @@
+{
+  "repoId": "T02",
+  "durationSec": 39.4,
+  "ieInputCount": 3,
+  "questionQuality": {
+    "questionCount": 3,
+    "coveredCount": 3,
+    "coveragePct": 100.0,
+    "compressionRatio": 1.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Trong thực tế vận hành, thí sinh, giáo viên hoặc giám thị có thể yêu cầu cập nhật hoặc chỉnh sửa những dữ liệu cá nhân nào, và hệ thống đang tiếp nhận, kiểm tra, ghi nhận việc chỉnh sửa đó theo quy trình nào?",
+      "answer": "Thí sinh, giáo viên và giám thị có thể gửi yêu cầu qua kênh tiếp nhận quyền chủ thể dữ liệu để cập nhật thông tin hồ sơ cá nhân, thông tin liên hệ và thông tin định danh bị sai; yêu cầu sửa điểm hoặc nội dung bài thi được xử lý theo quy trình phúc khảo, không sửa trực tiếp dữ liệu kết quả. Nhân sự phụ trách xác minh người yêu cầu, đối chiếu thông tin cần chỉnh sửa, ghi nhận yêu cầu và kết quả xử lý, rồi phản hồi trong thời hạn áp dụng cho quyền chủ thể dữ liệu.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Khi người dùng truy cập nền tảng thi trực tuyến, hệ thống có ghi nhận địa chỉ IP gắn với tài khoản hoặc phiên sử dụng của họ không, và các bản ghi đó hiện được lưu giữ ở đâu?",
+      "answer": "Có. Khi người dùng truy cập dịch vụ công khai bằng tài khoản, hệ thống ghi nhận IP nguồn trong nhật ký truy cập; máy chủ ứng dụng và cơ sở dữ liệu đặt tại TP.HCM, Việt Nam. Hồ sơ hiện không nêu thời hạn lưu riêng cho nhật ký IP.",
+      "ruleIds": [
+        "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification"
+      ],
+      "ruleSlugs": [
+        "check-ip-identification"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Để tham gia hoặc sử dụng nền tảng, thí sinh, giáo viên và giám thị có phải đăng ký tài khoản số không; nếu có, hệ thống thực tế yêu cầu và xác thực những thông tin nào khi đăng ký?",
+      "answer": "Có, người dùng cần có tài khoản để sử dụng nền tảng. Hệ thống xác thực thông tin đăng nhập gắn với tài khoản; hồ sơ hiện không nêu cụ thể danh sách trường thông tin bắt buộc khi đăng ký hoặc phương thức xác minh danh tính riêng.",
+      "ruleIds": [
+        "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification"
+      ],
+      "ruleSlugs": [
+        "check-registration-verification"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before1Turn": {
+    "exact3": 150,
+    "total": 192,
+    "acc3": 78.1,
+    "gtNcTotal": 19,
+    "gtNcCaught": 15,
+    "e2eRecNc": 78.9,
+    "decided": 91,
+    "ieCount": 3,
+    "ieRate": 3.2,
+    "pNc": 57.7,
+    "rNc": 93.8,
+    "f1Nc": 71.4,
+    "f1C": 91.4,
+    "compMacroF1": 81.4
+  },
+  "after2Turn": {
+    "exact3": 153,
+    "total": 192,
+    "acc3": 79.7,
+    "gtNcTotal": 19,
+    "gtNcCaught": 15,
+    "e2eRecNc": 78.9,
+    "decided": 94,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 57.7,
+    "rNc": 93.8,
+    "f1Nc": 71.4,
+    "f1C": 91.8,
+    "compMacroF1": 81.6
+  },
+  "verdicts": {
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đơn vị là bên kiểm soát và xử lý dữ liệu; nhân sự xác minh người yêu cầu, đối chiếu thông tin cần sửa, ghi nhận kết quả và phản hồi theo thời hạn."
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Nền tảng cung cấp dịch vụ công khai và ghi nhận IP nguồn gắn với tài khoản trong nhật ký truy cập."
+    },
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Người dùng phải có tài khoản và hệ thống xác thực thông tin đăng nhập gắn với tài khoản khi sử dụng nền tảng."
+    }
+  }
+}

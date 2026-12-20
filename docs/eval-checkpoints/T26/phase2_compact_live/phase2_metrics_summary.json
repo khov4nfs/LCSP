@@ -1,0 +1,227 @@
+{
+  "repoId": "T26",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 209.1,
+  "p2DurationSec": 339.7,
+  "totalDurationSec": 548.8,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 73,
+  "haikuMissedApp": [
+    "check-service-suspension",
+    "check-recording-notice",
+    "check-processing-unauthorized-access",
+    "check-malware-filtering",
+    "check-data-processing-security",
+    "check-block-remove-capability",
+    "check-illegal-content-handling",
+    "check-no-harmful-fake-content",
+    "check-no-impersonation-synthesis",
+    "check-no-eavesdropping",
+    "check-security-incident-handling",
+    "check-processing-log"
+  ],
+  "haikuNaPrec": 83.6,
+  "p1ConfirmedNa": 63,
+  "p1MissedApp": [
+    "check-service-suspension",
+    "check-recording-notice",
+    "check-processing-unauthorized-access",
+    "check-malware-filtering",
+    "check-block-remove-capability",
+    "check-no-eavesdropping",
+    "check-processing-log"
+  ],
+  "p1NaPrec": 88.9,
+  "escalatedToOpus": 13,
+  "escalatedPct": 6.7,
+  "confusion": {
+    "tp": 70,
+    "tn": 89,
+    "fp": 2,
+    "fn": 31,
+    "directUnkApp": 1,
+    "directUnkNa": 0
+  },
+  "accuracy": 82.8,
+  "recallApp": 69.3,
+  "precisionApp": 97.2,
+  "f1App": 80.9,
+  "f1Na": 84.4,
+  "macroF1": 82.6,
+  "fnSlugs": [
+    "check-employee-retention-period",
+    "check-delete-employee-data",
+    "check-delete-on-purpose-completed",
+    "check-delete-on-request",
+    "check-data-quality-risk",
+    "check-dsr-erasure",
+    "check-service-suspension",
+    "check-recording-notice",
+    "check-processing-unauthorized-access",
+    "check-child-harm-content",
+    "check-violating-content-handling",
+    "check-infra-data-cia",
+    "check-ai-content-notice",
+    "check-data-no-distortion",
+    "check-incident-containment",
+    "check-malware-filtering",
+    "check-data-processing-security",
+    "check-block-remove-capability",
+    "check-dsr-access-correct",
+    "check-no-harmful-fake-content",
+    "check-employee-monitoring-notice",
+    "check-consent-retention-notice",
+    "check-user-data-protection",
+    "check-no-impersonation-synthesis",
+    "check-no-deceptive-impersonation",
+    "check-security-incident-handling",
+    "check-processing-log",
+    "check-backup",
+    "check-insider-leak-prevention",
+    "check-child-content-control",
+    "check-privacy-protective-defaults"
+  ],
+  "fpSlugs": [
+    "check-data-portability",
+    "check-location-tracking-consent"
+  ],
+  "fnRationales": {
+    "check-employee-retention-period": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện 'dự án phục vụ quản lý, sử dụng người lao động' không áp dụng. Hệ thống T26 là dự án thử nghiệm vận hành đội xe với 25 tài xế chuyên nghiệp được tuyển để kiểm thử. Tài xế không phải nhân viên của công ty 'Minh Quân Auto' mà là người thử nghiệm độc lậ"
+    },
+    "check-delete-employee-data": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh mô tả tài xế chuyên nghiệp trong đội xe nhưng không xác nhận dự án phục vụ quản lý, sử dụng người lao động hoặc có dữ liệu gắn với chấm dứt hợp đồng lao động."
+    },
+    "check-delete-on-purpose-completed": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh chưa xác nhận mục đích xử lý của dữ liệu nào đã hoàn thành trong kỳ đánh giá; khoảng trống TTL và xóa vật lý tự động của bản sao lưu chưa đủ để xác định điều kiện hoàn thành mục đích đã xảy ra."
+    },
+    "check-delete-on-request": {
+      "src": "P2_NA",
+      "rationale": "Không có sự kiện chủ thể dữ liệu yêu cầu xóa, hủy dữ liệu và chấp nhận rủi ro trong kỳ đánh giá."
+    },
+    "check-data-quality-risk": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống đã được xác nhận là AI rủi ro cao, nhưng bối cảnh chỉ xác nhận công ty triển khai thử nghiệm đội xe, không xác nhận công ty là nhà cung cấp hệ thống AI."
+    },
+    "check-dsr-erasure": {
+      "src": "P2_NA",
+      "rationale": "Có kênh tiếp nhận yêu cầu quyền, nhưng không có thông tin xác nhận đã nhận yêu cầu xóa hợp lệ trong kỳ để kích hoạt thời hạn xử lý."
+    },
+    "check-service-suspension": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống chạy edge/offline trong đội xe, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc không gian mạng tại Việt Nam."
+    },
+    "check-recording-notice": {
+      "src": "P1_NA",
+      "rationale": "Camera hồng ngoại ghi hình trong khoang lái xe; bối cảnh không mô tả ghi hình tại nơi công cộng hoặc hoạt động công cộng theo điều kiện của quy tắc."
+    },
+    "check-processing-unauthorized-access": {
+      "src": "P1_NA",
+      "rationale": "Bối cảnh xác định công ty vận hành đội xe thử nghiệm, không phải tổ chức kinh doanh dịch vụ xử lý dữ liệu cá nhân."
+    },
+    "check-child-harm-content": {
+      "src": "P2_NA",
+      "rationale": "Điều kiện 'chủ quản hệ thống thông tin hoặc doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ giá trị gia tăng trên không gian mạng' không áp dụng. Hệ thống T26 là ứng dụng edge/offline chạy trên thiết bị trong xe, không kết nối Intern"
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Dù hệ thống chạy trên thiết bị trong xe, bối cảnh không cho thấy dịch vụ hoặc hệ thống xử lý nội dung thuộc các nhóm thông tin vi phạm được nêu trong điều kiện của quy tắc."
+    },
+    "check-infra-data-cia": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận hệ thống là đội xe thử nghiệm, không phải hạ tầng hoặc cơ sở dữ liệu phục vụ phát triển AI; phạm vi này còn được nêu là ngoài phạm vi."
+    },
+    "check-ai-content-notice": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chỉ hỗ trợ lái và giám sát tài xế nội bộ trong đội xe thử nghiệm; không tạo hoặc chỉnh sửa nội dung để cung cấp ra công cộng."
+    },
+    "check-data-no-distortion": {
+      "src": "P2_NA",
+      "rationale": "Không có dự án khai thác dữ liệu do tổ chức khác cung cấp để phát triển AI; hệ thống dùng các mô hình ONNX triển khai trên thiết bị."
+    },
+    "check-incident-containment": {
+      "src": "P2_NA",
+      "rationale": "Trong kỳ không xảy ra sự cố nghiêm trọng, nên điều kiện kích hoạt nghĩa vụ ứng phó khi sự cố xảy ra chưa phát sinh."
+    },
+    "check-malware-filtering": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống là thiết bị ADAS/giám sát chạy offline trong xe, không phải dịch vụ thư điện tử hoặc dịch vụ truyền đưa, lưu trữ thông tin cho người dùng."
+    },
+    "check-data-processing-security": {
+      "src": "P2_NA",
+      "rationale": "Doanh nghiệp vận hành đội xe thử nghiệm nội bộ, không được mô tả là doanh nghiệp cung cấp dịch vụ trên không gian mạng."
+    },
+    "check-block-remove-capability": {
+      "src": "P1_NA",
+      "rationale": "Đội xe dùng hệ thống edge/offline, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng tại Việt Nam."
+    },
+    "check-dsr-access-correct": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh chỉ xác nhận có kênh yêu cầu quyền, không xác nhận đã nhận được yêu cầu hợp lệ cụ thể của chủ thể trong kỳ đánh giá để kích hoạt các thời hạn phản hồi nêu trong quy tắc."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống ADAS và giám sát tài xế không có chức năng tạo hoặc phổ biến nội dung giả mạo gây nguy hại nghiêm trọng."
+    },
+    "check-employee-monitoring-notice": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh xác nhận giám sát tài xế trong khoang lái nhưng không xác nhận các tài xế là người lao động thuộc quan hệ quản lý lao động của công ty; không thể suy diễn điều kiện quản lý người lao động."
+    },
+    "check-consent-retention-notice": {
+      "src": "P2_NA",
+      "rationale": "Doanh nghiệp không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng."
+    },
+    "check-user-data-protection": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chạy edge/offline trong xe và không cung cấp dịch vụ trên không gian mạng tại Việt Nam theo điều kiện của quy tắc."
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống không có chức năng AI tạo hoặc biến đổi video, hình ảnh hay giọng nói để giả mạo người khác."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không cho thấy hệ thống được sử dụng có chủ đích và có hệ thống để lừa dối, giả mạo hoặc thao túng nhận thức, hành vi gây tổn hại nghiêm trọng; hệ thống chỉ hỗ trợ lái và giám sát sự tập trung với cảnh báo trách nhiệm rõ ràng."
+    },
+    "check-security-incident-handling": {
+      "src": "P2_NA",
+      "rationale": "Đây là hệ thống AI chạy trên xe, không phải hạ tầng AI hoặc cơ sở dữ liệu phục vụ phát triển AI; kho dữ liệu phát triển AI cũng được xác nhận ngoài phạm vi."
+    },
+    "check-processing-log": {
+      "src": "P1_NA",
+      "rationale": "Doanh nghiệp vận hành thử nghiệm ADAS, không hoạt động trong lĩnh vực tài chính, ngân hàng hoặc thông tin tín dụng."
+    },
+    "check-backup": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận hệ thống thuộc cấp độ mà pháp luật bắt buộc áp dụng biện pháp này hoặc chủ quản đã lựa chọn áp dụng theo khoản 2 Điều 10. Không được suy đoán điều kiện kích hoạt này chỉ từ việc có bản sao lưu."
+    },
+    "check-insider-leak-prevention": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận có hoạt động chia sẻ dữ liệu cá nhân giữa các bộ phận trong cùng tổ chức."
+    },
+    "check-child-content-control": {
+      "src": "P2_NA",
+      "rationale": "Đây là hệ thống edge/offline trong đội xe tư nhân, không phải dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ giá trị gia tăng trên không gian mạng; bối cảnh cũng xác nhận không có trẻ em sử dụng."
+    },
+    "check-privacy-protective-defaults": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận hệ thống có thiết lập mặc định sẵn có liên quan đến xử lý dữ liệu cá nhân để đánh giá theo điều kiện của quy tắc."
+    }
+  },
+  "fpRationales": {
+    "check-data-portability": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống xử lý dữ liệu số từ tài xế (video khoang lái, dữ liệu giám sát tập trung, lộ trình). Điều kiện 'cung cấp sản phẩm/dịch vụ công nghệ số cho khách hàng' áp dụng. Tuy nhiên, context không ghi rõ có cơ chế nào cho phép tài xế xuất/chuyển dữ liệu được tạo "
+    },
+    "check-location-tracking-consent": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống theo dõi lộ trình/ dữ liệu vị trí trong quá trình thử nghiệm. Bối cảnh xác nhận đã đồng ý riêng cho thử nghiệm ADAS nhưng chưa nêu rõ sự đồng ý đó bao quát việc theo dõi vị trí hoặc có căn cứ pháp luật riêng."
+    }
+  }
+}

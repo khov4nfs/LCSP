@@ -1,0 +1,131 @@
+{
+  "repoId": "T33",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 205.5,
+  "p2DurationSec": 299.7,
+  "totalDurationSec": 505.2,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 105,
+  "haikuMissedApp": [
+    "check-ip-compliance",
+    "check-violating-content-handling",
+    "check-illegal-content-handling",
+    "check-no-harmful-fake-content",
+    "check-no-credit-scoring-without-consent"
+  ],
+  "haikuNaPrec": 95.2,
+  "p1ConfirmedNa": 97,
+  "p1MissedApp": [
+    "check-illegal-content-handling",
+    "check-no-harmful-fake-content",
+    "check-no-credit-scoring-without-consent"
+  ],
+  "p1NaPrec": 96.9,
+  "escalatedToOpus": 3,
+  "escalatedPct": 1.5,
+  "confusion": {
+    "tp": 56,
+    "tn": 120,
+    "fp": 3,
+    "fn": 13,
+    "directUnkApp": 0,
+    "directUnkNa": 0
+  },
+  "accuracy": 91.7,
+  "recallApp": 81.2,
+  "precisionApp": 94.9,
+  "f1App": 87.5,
+  "f1Na": 93.7,
+  "macroF1": 90.6,
+  "fnSlugs": [
+    "check-ip-compliance",
+    "check-incident-detection",
+    "check-no-credit-scoring-without-consent",
+    "check-controller-correct-data",
+    "check-backup",
+    "check-lawful-personal-data",
+    "check-illegal-content-handling",
+    "check-child-harm-content",
+    "check-security-monitoring",
+    "check-child-content-control",
+    "check-violating-content-handling",
+    "check-no-deceptive-impersonation",
+    "check-no-harmful-fake-content"
+  ],
+  "fpSlugs": [
+    "check-delete-on-request",
+    "check-dsr-access-correct",
+    "check-risk-limiting-measures"
+  ],
+  "fnRationales": {
+    "check-ip-compliance": {
+      "src": "P2_NA",
+      "rationale": "Đây là quy trình AI nội bộ của doanh nghiệp bảo hiểm, không có thông tin xác nhận hoạt động thuộc công nghiệp công nghệ số theo điều kiện của quy tắc."
+    },
+    "check-incident-detection": {
+      "src": "P2_NA",
+      "rationale": "Trong thời gian kiểm toán không xảy ra sự cố mất hoặc xâm nhập dữ liệu; điều kiện về sự cố có khả năng gây tổn hại chưa phát sinh."
+    },
+    "check-no-credit-scoring-without-consent": {
+      "src": "P1_NA",
+      "rationale": "Doanh nghiệp hoạt động trong lĩnh vực bảo hiểm nhưng đã xác nhận không xử lý thông tin hoặc chấm điểm tín dụng."
+    },
+    "check-controller-correct-data": {
+      "src": "P2_NA",
+      "rationale": "Không có yêu cầu chỉnh sửa dữ liệu thực tế trong kỳ kiểm toán; do đó chưa phát sinh nghĩa vụ thực hiện và lan truyền yêu cầu chỉnh sửa."
+    },
+    "check-backup": {
+      "src": "P2_NA",
+      "rationale": "Context không xác nhận hệ thống thuộc cấp độ mà pháp luật bắt buộc áp dụng biện pháp này hoặc doanh nghiệp đã lựa chọn áp dụng theo khoản 2 Điều 10; không được suy đoán điều kiện kích hoạt."
+    },
+    "check-lawful-personal-data": {
+      "src": "P2_NA",
+      "rationale": "Quy tắc có điều kiện về hành vi trái pháp luật. Bối cảnh cho thấy có đồng ý riêng, tự nguyện, không chia sẻ cho đối tác và không có thông tin về hành vi thu thập, sử dụng hoặc phát tán trái pháp luật."
+    },
+    "check-illegal-content-handling": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống là workflow nội bộ, chạy tách mạng ngoài, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng."
+    },
+    "check-child-harm-content": {
+      "src": "P2_NA",
+      "rationale": "Đây là quy trình shadow AI nội bộ, không phải dịch vụ cung cấp trên mạng cho công chúng; bối cảnh cũng xác nhận không có trẻ em hoặc nội dung tạo sinh cần chia sẻ."
+    },
+    "check-security-monitoring": {
+      "src": "P2_NA",
+      "rationale": "Chưa có thông tin cho thấy hệ thống thuộc cấp độ bắt buộc áp dụng biện pháp bảo vệ an ninh mạng theo khoản 2 Điều 10 hoặc chủ quản đã chọn áp dụng biện pháp đó."
+    },
+    "check-child-content-control": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống là workflow nội bộ, không phải dịch vụ công khai trên mạng viễn thông/Internet và context xác nhận chỉ xử lý đối tượng từ 18 tuổi trở lên, không có trẻ em hoặc nội dung liên quan đến trẻ em."
+    },
+    "check-violating-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống không cung cấp dịch vụ trên Internet hoặc không gian mạng cho bên ngoài và không có nội dung vi phạm thuộc phạm vi quy định."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không cho thấy mục đích lừa dối hoặc thao túng có chủ đích, có hệ thống và gây tổn hại nghiêm trọng; đây là quy trình shadow nội bộ sau khi quyết định đã khóa."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P1_NA",
+      "rationale": "Hệ thống RandomForest chỉ phân loại điểm bất thường trong workflow nội bộ sau quyết định bồi thường, không tạo ra hoặc phổ biến nội dung giả mạo và không có chức năng sinh ảnh, âm thanh, video, văn bản hay chatbot."
+    }
+  },
+  "fpRationales": {
+    "check-delete-on-request": {
+      "src": "P2_APP",
+      "rationale": "Có sự kiện rút đồng ý và đã dừng xử lý, nhưng không có thông tin về yêu cầu xóa dữ liệu kèm chấp nhận rủi ro theo điều kiện của quy tắc hoặc cách xử lý yêu cầu đó."
+    },
+    "check-dsr-access-correct": {
+      "src": "P2_APP",
+      "rationale": "Có kênh yêu cầu quyền và hạn 2/10/15/20/30 ngày, nhưng chưa có thông tin về một yêu cầu xem hoặc chỉnh sửa cụ thể và việc phản hồi, thực hiện đúng thời hạn theo từng bước."
+    },
+    "check-risk-limiting-measures": {
+      "src": "P2_APP",
+      "rationale": "Đây là hệ thống AI triển khai nội bộ xử lý hồ sơ bảo hiểm; bối cảnh chưa xác nhận có nguy cơ gây thiệt hại nghiêm trọng, cũng chưa cho biết quy trình phát hiện và áp dụng biện pháp hạn chế rủi ro khi nguy cơ đó xảy ra."
+    }
+  }
+}

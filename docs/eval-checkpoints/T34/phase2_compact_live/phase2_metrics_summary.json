@@ -1,0 +1,119 @@
+{
+  "repoId": "T34",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 194.0,
+  "p2DurationSec": 418.8,
+  "totalDurationSec": 612.8,
+  "gateFailedGroups": [
+    "CATALOG"
+  ],
+  "failedShards": [
+    "exclude-batch-1",
+    "exclude-batch-2",
+    "exclude-batch-3"
+  ],
+  "haikuExcluded": 35,
+  "haikuMissedApp": [
+    "check-child-harm-content"
+  ],
+  "haikuNaPrec": 97.1,
+  "p1ConfirmedNa": 0,
+  "p1MissedApp": [],
+  "p1NaPrec": 0.0,
+  "escalatedToOpus": 33,
+  "escalatedPct": 17.0,
+  "confusion": {
+    "tp": 67,
+    "tn": 105,
+    "fp": 11,
+    "fn": 9,
+    "directUnkApp": 19,
+    "directUnkNa": 6
+  },
+  "accuracy": 89.6,
+  "recallApp": 88.2,
+  "precisionApp": 85.9,
+  "f1App": 87.0,
+  "f1Na": 91.3,
+  "macroF1": 89.2,
+  "fnSlugs": [
+    "check-provide-data-to-subject",
+    "check-handle-withdraw-restrict",
+    "check-no-impersonation-synthesis",
+    "check-illegal-content-handling",
+    "check-child-harm-content",
+    "check-child-content-control",
+    "check-no-deceptive-impersonation",
+    "check-no-harmful-fake-content",
+    "check-label-recognizable"
+  ],
+  "fpSlugs": [
+    "check-design-human-oversight",
+    "check-conformity-gate",
+    "check-operation-monitoring",
+    "check-human-oversight",
+    "check-label-fits-content"
+  ],
+  "fnRationales": {
+    "check-provide-data-to-subject": {
+      "src": "P2_NA",
+      "rationale": "Trong kỳ 01–06/12 không có yêu cầu cung cấp dữ liệu từ chủ thể dữ liệu."
+    },
+    "check-handle-withdraw-restrict": {
+      "src": "P2_NA",
+      "rationale": "Trong kỳ 01-06/12 không có yêu cầu rút đồng ý hoặc hạn chế xử lý thực tế, nên điều kiện xử lý yêu cầu chưa phát sinh."
+    },
+    "check-no-impersonation-synthesis": {
+      "src": "P2_NA",
+      "rationale": "Dù có biến đổi hình ảnh/video bằng AI, bối cảnh xác nhận hiệu ứng thay mặt có đồng ý; không có dữ kiện cho thấy việc giả mạo trái pháp luật."
+    },
+    "check-illegal-content-handling": {
+      "src": "P2_NA",
+      "rationale": "Đây là hoạt động hậu kỳ ngoại tuyến trên file; công ty không cung cấp dịch vụ qua mạng viễn thông, Internet hoặc dịch vụ gia tăng trên không gian mạng."
+    },
+    "check-child-harm-content": {
+      "src": "P2_NA",
+      "rationale": "Đây là studio hậu kỳ offline, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc không gian mạng; không có trẻ em tham gia xử lý."
+    },
+    "check-child-content-control": {
+      "src": "P2_NA",
+      "rationale": "Đây là studio hậu kỳ ngoại tuyến, không cung cấp dịch vụ trên mạng viễn thông, Internet hoặc không gian mạng; hệ thống không mở cổng Internet hay dịch vụ tự phục vụ. Nhân vật được xử lý đều từ 21 tuổi trở lên."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P2_NA",
+      "rationale": "Dù có xử lý hoán đổi khuôn mặt, bối cảnh xác nhận hiệu ứng có đồng ý và đầu ra được gắn nhãn; không có dữ kiện về mục đích lừa dối hoặc thao túng có hệ thống gây tổn hại nghiêm trọng như điều kiện quy định."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống tạo hiệu ứng thay khuôn mặt có sự đồng ý cho hậu kỳ thương mại, nhưng bối cảnh không xác nhận mục đích hoặc nội dung có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội."
+    },
+    "check-label-recognizable": {
+      "src": "P2_NA",
+      "rationale": "Nội dung không thuộc diện phải thông báo và gắn nhãn hiển thị theo điều kiện đã nêu, vì không được cung cấp ra công cộng."
+    }
+  },
+  "fpRationales": {
+    "check-design-human-oversight": {
+      "src": "P2_APP",
+      "rationale": "Studio triển khai hệ thống AI dưới tên upstream, nhưng chưa có căn cứ chốt hệ thống có thuộc nhóm rủi ro cao theo điều kiện của quy tắc hay không. Có QC con người xem toàn bộ video, song cần xác định trước điều kiện rủi ro cao để kết luận nghĩa vụ áp dụng."
+    },
+    "check-conformity-gate": {
+      "src": "P2_APP",
+      "rationale": "Công ty đưa hệ thống AI vào sử dụng, nhưng chưa có căn cứ chốt hệ thống có thuộc loại rủi ro cao hay không; vì vậy chưa thể xác định nghĩa vụ đánh giá sự phù hợp có phát sinh."
+    },
+    "check-operation-monitoring": {
+      "src": "P2_APP",
+      "rationale": "Công ty đang triển khai và vận hành AI, nhưng chưa có căn cứ chốt hệ thống thuộc nhóm rủi ro cao; chưa đủ dữ kiện để xác định nghĩa vụ giám sát riêng cho hệ thống AI rủi ro cao."
+    },
+    "check-human-oversight": {
+      "src": "P2_APP",
+      "rationale": "Chưa có căn cứ chốt hệ thống thuộc nhóm rủi ro cao. Có QC xem toàn bộ video, nhưng thông tin này chưa đủ xác định cơ chế giám sát và can thiệp của con người theo yêu cầu áp dụng cho hệ thống rủi ro cao."
+    },
+    "check-label-fits-content": {
+      "src": "P2_APP",
+      "rationale": "Thành phẩm ảnh/video được giao có nhãn hiển thị xuyên suốt nêu rõ hiệu ứng thay khuôn mặt bằng AI, phù hợp với loại nội dung và cách giao trực tiếp cho khách hàng."
+    }
+  }
+}

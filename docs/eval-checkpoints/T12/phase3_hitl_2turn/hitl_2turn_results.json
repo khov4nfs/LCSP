@@ -1,0 +1,116 @@
+{
+  "repoId": "T12",
+  "durationSec": 50.1,
+  "ieInputCount": 4,
+  "questionQuality": {
+    "questionCount": 4,
+    "coveredCount": 4,
+    "coveragePct": 100.0,
+    "compressionRatio": 1.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Nền tảng có cho phép người dùng đăng tải hoặc chia sẻ nội dung cho người khác ngoài quy trình nộp CV không, và khi phát hiện nội dung cần gỡ hoặc ngăn chia sẻ thì hệ thống có thể chặn hoặc gỡ nội dung, dịch vụ hay ứng dụng trong thời gian nào?",
+      "answer": "Nền tảng hiện chỉ tiếp nhận CV phục vụ ứng tuyển, không có chức năng để người dùng đăng tải hoặc chia sẻ nội dung cho người khác ngoài quy trình này. Có cơ chế kiểm soát nội dung và khóa hoặc gỡ nội dung vi phạm, nhưng thời gian xử lý cụ thể chưa được xác định trong hồ sơ vận hành.",
+      "ruleIds": [
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability"
+      ],
+      "ruleSlugs": [
+        "check-block-remove-capability"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Hệ thống AI có ghi nhật ký hoạt động nào, nhật ký được lưu giữ trong bao lâu và có thể truy xuất để đánh giá hoặc kiểm tra sau khi đưa hệ thống vào sử dụng không?",
+      "answer": "HR duyệt thủ công toàn bộ danh sách rút gọn và ứng viên có thể yêu cầu HR xem hồ sơ không qua AI. Hồ sơ hiện có chưa nêu rõ các loại nhật ký AI được ghi, thời hạn lưu nhật ký hoặc cách truy xuất để kiểm tra sau triển khai.",
+      "ruleIds": [
+        "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log"
+      ],
+      "ruleSlugs": [
+        "check-activity-log"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Khi ứng viên yêu cầu sửa dữ liệu cá nhân, dữ liệu được cập nhật ở những nơi nào, bao gồm hồ sơ gốc, dữ liệu sao lưu và dữ liệu dẫn xuất dùng cho xếp hạng AI?",
+      "answer": "Kênh yêu cầu sửa dữ liệu đã được thiết lập, với thời hạn xử lý theo quy định; hiện chưa phát sinh yêu cầu sửa hoặc xóa bị từ chối. Tuy nhiên, chưa có quy trình xác nhận cập nhật đồng bộ ở dữ liệu dẫn xuất dùng cho xếp hạng và bản sao lưu; việc đặt thời hạn xóa tự động trên cơ sở dữ liệu, kho tệp và backup hiện chưa triển khai.",
+      "ruleIds": [
+        "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy"
+      ],
+      "ruleSlugs": [
+        "check-edit-accuracy"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Khi ứng viên hoặc nhân sự HR đăng ký tài khoản số, nền tảng yêu cầu và xác thực những thông tin nào trước khi cho phép sử dụng tài khoản?",
+      "answer": "Hồ sơ hiện xác nhận có xác thực tài khoản và ghi nhận IP nguồn khi sử dụng dịch vụ công khai. Các thông tin cụ thể được yêu cầu và cách xác thực riêng cho tài khoản ứng viên và tài khoản HR chưa được mô tả trong hồ sơ vận hành.",
+      "ruleIds": [
+        "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification"
+      ],
+      "ruleSlugs": [
+        "check-registration-verification"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before1Turn": {
+    "exact3": 156,
+    "total": 192,
+    "acc3": 81.2,
+    "gtNcTotal": 21,
+    "gtNcCaught": 16,
+    "e2eRecNc": 76.2,
+    "decided": 87,
+    "ieCount": 4,
+    "ieRate": 4.4,
+    "pNc": 80.0,
+    "rNc": 94.1,
+    "f1Nc": 86.5,
+    "f1C": 96.4,
+    "compMacroF1": 91.4
+  },
+  "after2Turn": {
+    "exact3": 156,
+    "total": 192,
+    "acc3": 81.2,
+    "gtNcTotal": 21,
+    "gtNcCaught": 16,
+    "e2eRecNc": 76.2,
+    "decided": 91,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 66.7,
+    "rNc": 94.1,
+    "f1Nc": 78.0,
+    "f1C": 93.6,
+    "compMacroF1": 85.8
+  },
+  "verdicts": {
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Doanh nghiệp cung cấp dịch vụ trên Internet và có cơ chế khóa, gỡ nội dung, nhưng chưa xác định thời hạn xử lý cụ thể, nên chưa chứng minh khả năng đáp ứng yêu cầu trong tối đa 24 giờ."
+    },
+    "src-801832a94dbc753cba1ff3b16157c649915b37f2dce0971a6d38c7df22955581:check-activity-log": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI rủi ro cao có ghi một số nhật ký truy cập và cảnh báo, nhưng chưa chứng minh ghi đầy đủ nhật ký hoạt động AI, thời hạn lưu và khả năng truy xuất phục vụ đánh giá sự phù hợp, kiểm tra sau triển khai."
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Có kênh tiếp nhận và xử lý yêu cầu sửa dữ liệu, nhưng chưa có quy trình bảo đảm cập nhật đồng bộ, chính xác tại dữ liệu dẫn xuất dùng để xếp hạng AI và các bản sao lưu."
+    },
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Nền tảng có tài khoản riêng và ghi nhận IP, nhưng chưa mô tả hoặc triển khai đầy đủ việc xác thực thông tin đăng ký riêng cho tài khoản ứng viên và HR ngoài xác thực tài khoản."
+    }
+  }
+}

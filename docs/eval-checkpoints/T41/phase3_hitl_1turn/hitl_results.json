@@ -1,0 +1,194 @@
+{
+  "repoId": "T41",
+  "durationSec": 60.5,
+  "ieInputCount": 14,
+  "questionQuality": {
+    "questionCount": 5,
+    "coveredCount": 13,
+    "coveragePct": 92.9,
+    "compressionRatio": 2.8,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Khi dữ liệu cá nhân được gửi tới các nhà cung cấp AI ở nước ngoài, dữ liệu nào được chuyển và dữ liệu nhạy cảm có được mã hóa, ẩn danh hoặc áp dụng biện pháp bảo mật khác trước khi chuyển không?",
+      "answer": "Workflow chỉ chuyển dữ liệu nằm trong câu hỏi, tài liệu RAG và báo cáo mà doanh nghiệp khách hàng đưa vào, có thể bao gồm dữ liệu cá nhân nếu các tài liệu đó chứa dữ liệu này. Dữ liệu được mã hóa khi truyền bằng TLS 1.3, cấu hình nhà cung cấp không dùng dữ liệu API để huấn luyện; hiện chưa có cơ chế ẩn danh hoặc giả danh hóa riêng trước khi chuyển.",
+      "ruleIds": [
+        "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards"
+      ],
+      "ruleSlugs": [
+        "check-sensitive-transfer-safeguards"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Người dùng thực tế tương tác với workflow AI ra sao, và đầu ra AI có được gắn nhãn hoặc dấu hiệu kỹ thuật máy đọc để nhận biết nội dung do AI tạo ra không?",
+      "answer": "Người dùng là nhân viên doanh nghiệp, đăng nhập vào tenant của mình để hỏi đáp tài liệu hoặc tóm tắt báo cáo; đầu ra được người dùng tự kiểm tra trước khi sử dụng. Hiện chưa có nhãn hiển thị hoặc dấu hiệu kỹ thuật máy đọc riêng để nhận biết nội dung do AI tạo ra.",
+      "ruleIds": [
+        "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity",
+        "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content",
+        "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling"
+      ],
+      "ruleSlugs": [
+        "check-deployed-system-integrity",
+        "check-marker-content",
+        "check-notice-marking-labeling"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Trước khi thu thập dữ liệu và xin đồng ý, người dùng được cung cấp những thông tin nào về tổ chức kiểm soát hoặc xử lý dữ liệu; họ gửi yêu cầu rút đồng ý hoặc hạn chế xử lý qua kênh điện tử nào?",
+      "answer": "Trước khi thu thập dữ liệu hoặc cấu hình workflow, hệ thống thông báo mục đích xử lý, tổ chức xử lý, nhà cung cấp LLM ở nước ngoài, thời hạn lưu và các quyền của người dùng; việc đồng ý được tách riêng theo từng mục đích, mặc định không chọn. Người dùng gửi yêu cầu rút đồng ý hoặc hạn chế xử lý qua kênh yêu cầu quyền chủ thể dữ liệu điện tử của hệ thống, có theo dõi và thời hạn xử lý rõ ràng.",
+      "ruleIds": [
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+        "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+        "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format"
+      ],
+      "ruleSlugs": [
+        "check-consent-controller-info",
+        "check-collect-with-consent",
+        "check-request-format"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Dịch vụ có cho phép người dùng đăng ký tài khoản số, và khi đăng ký hoặc sử dụng dịch vụ, hệ thống ghi nhận, xác thực thông tin tài khoản và địa chỉ IP như thế nào?",
+      "answer": "Dịch vụ cho phép đăng ký và sử dụng tài khoản số riêng cho từng nhân viên trong từng tenant, có xác thực tài khoản và MFA. Hệ thống ghi nhận địa chỉ IP nguồn cùng hoạt động truy cập vào nhật ký tập trung để giám sát.",
+      "ruleIds": [
+        "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+        "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification"
+      ],
+      "ruleSlugs": [
+        "check-ip-identification",
+        "check-registration-verification"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q5",
+      "question": "Dịch vụ thực tế có chức năng chia sẻ hoặc lưu trữ nội dung người dùng, cung cấp mạng xã hội hay truyền thông trực tuyến, hoặc thu âm, ghi hình, đọc tin nhắn, gửi tin nhắn hàng loạt hay chạy chức năng có thể gây hại cho mạng không?",
+      "answer": "Dịch vụ có lưu trữ câu hỏi, lịch sử chat và tài liệu RAG phục vụ workflow; có bộ lọc nội dung, cơ chế chặn lạm dụng và khóa hoặc gỡ nội dung vi phạm. Dịch vụ không cung cấp mạng xã hội, không thu âm/ghi hình, không gửi tin nhắn hàng loạt và không chạy chức năng gây hại cho mạng; hiện chưa triển khai quét lỗ hổng hoặc mã độc đối với mã nguồn và gói phụ thuộc.",
+      "ruleIds": [
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+        "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software",
+        "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping",
+        "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping"
+      ],
+      "ruleSlugs": [
+        "check-block-remove-capability",
+        "check-no-harmful-software",
+        "check-no-eavesdropping",
+        "check-no-eavesdropping"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 156,
+    "total": 192,
+    "acc3": 81.2,
+    "gtNcTotal": 15,
+    "gtNcCaught": 13,
+    "e2eRecNc": 86.7,
+    "decided": 72,
+    "ieCount": 11,
+    "ieRate": 13.3,
+    "pNc": 81.2,
+    "rNc": 100.0,
+    "f1Nc": 89.7,
+    "f1C": 97.4,
+    "compMacroF1": 93.5
+  },
+  "after1Turn": {
+    "exact3": 165,
+    "total": 192,
+    "acc3": 85.9,
+    "gtNcTotal": 15,
+    "gtNcCaught": 13,
+    "e2eRecNc": 86.7,
+    "decided": 82,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 76.5,
+    "rNc": 92.9,
+    "f1Nc": 83.9,
+    "f1C": 96.2,
+    "compMacroF1": 90.1
+  },
+  "verdicts": {
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "HITL-Q1 xác nhận có chuyển dữ liệu cá nhân sang LLM nước ngoài và chỉ có TLS 1.3/tắt training; chưa có ẩn danh/giả danh hóa trước khi chuyển."
+    },
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "F6 có MFA/RBAC cô lập tenant, mã hóa, log chống sửa, kiểm duyệt nội dung, feature flag/rollback; HITL-Q5 xác nhận có bộ lọc/chặn lạm dụng và không chức năng gây hại."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q3 xác nhận trước thu thập/cấu hình đã thông báo mục đích, tổ chức xử lý, bên nhận LLM nước ngoài, thời hạn lưu và quyền chủ thể; đồng ý tách riêng, mặc định không chọn."
+    },
+    "src-16ea362143fd37d546fbabb3b3a75f8023e65dcbc5eb116424ae7469665d9417:check-marker-content": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Điều kiện áp dụng là nhà cung cấp áp dụng dấu hiệu máy đọc; HITL-Q2 xác nhận hiện chưa có dấu hiệu kỹ thuật máy đọc."
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q5 xác nhận có bộ lọc nội dung, cơ chế chặn lạm dụng và khóa/gỡ nội dung vi phạm."
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q4 xác nhận hệ thống ghi nhận địa chỉ IP nguồn cùng hoạt động truy cập vào nhật ký tập trung."
+    },
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q4 xác nhận có đăng ký tài khoản số theo tenant/nhân viên, xác thực tài khoản và MFA."
+    },
+    "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "F6 có mã hóa DB AES-256 và TLS 1.3; HITL-Q1 xác nhận dữ liệu truyền sang LLM được mã hóa bằng TLS 1.3."
+    },
+    "src-c60a6173bd04fa17f3af8d80ef2e1318b51bfa63a3427ebf05ff9d55a826f7e9:check-notice-marking-labeling": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "HITL-Q2 xác nhận đầu ra AI chưa có nhãn hiển thị hoặc dấu hiệu máy đọc riêng để nhận biết nội dung do AI tạo ra."
+    },
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q5 xác nhận không gửi tin nhắn hàng loạt, không chạy chức năng gây hại cho mạng; F6 có kiểm duyệt và feature flag rollback."
+    },
+    "src-cb36c56d968756ddee7416be7c4178976bebffaddf99e3c785216fa0b11dde42:check-no-eavesdropping": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q5 xác nhận dịch vụ không thu âm/ghi hình trái phép."
+    },
+    "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q3 xác nhận thông báo minh bạch và xin đồng ý tách riêng trước khi thu thập dữ liệu/cấu hình workflow; F4 bổ sung bằng chứng đồng ý JSON."
+    },
+    "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "HITL-Q3 xác nhận có kênh yêu cầu quyền chủ thể điện tử, có theo dõi và thời hạn xử lý rõ ràng; F4 xác nhận DSR theo nhóm thời hạn luật."
+    },
+    "src-d87cc092c5d36e5145bc6793086387a73ae5d09dad3de2ef93dd10d31a96844f:check-no-eavesdropping": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "HITL-Q5 xác nhận dịch vụ không phải mạng xã hội/truyền thông trực tuyến, không thu âm/ghi hình/đọc tin nhắn."
+    }
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "repoId": "T36",
+  "durationSec": 46.5,
+  "ieInputCount": 8,
+  "questionQuality": {
+    "questionCount": 4,
+    "coveredCount": 8,
+    "coveragePct": 100.0,
+    "compressionRatio": 2.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Khách hàng có thể tự lấy ra hoặc chuyển sang dịch vụ khác những dữ liệu số nào được tạo ra khi họ sử dụng hệ thống, và bằng cách nào?",
+      "answer": "Khách hàng có thể yêu cầu bản sao dữ liệu liên quan đến mình ở định dạng CSV, JSON hoặc tệp thông dụng qua kênh tiếp nhận yêu cầu về quyền. Việc ngừng dịch vụ không khóa quyền truy xuất dữ liệu.",
+      "ruleIds": [
+        "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability"
+      ],
+      "ruleSlugs": [
+        "check-data-portability"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Dữ liệu cá nhân nào thực tế được thu thập, xử lý hoặc sử dụng cho hệ thống AI, và mỗi loại được thu thập hoặc sử dụng dựa trên nguồn, sự cho phép hay thỏa thuận nào?",
+      "answer": "Để tạo các tệp WAV FAQ, hệ thống xử lý âm thanh thô và đặc trưng giọng của một diễn viên trưởng thành, dựa trên đồng ý riêng, mặc định bỏ chọn; dữ liệu này chỉ dùng để tổng hợp giọng FAQ, không dùng nhận dạng người gọi hay huấn luyện thêm. Khi gọi, hệ thống xử lý mã khách, số điện thoại, PIN OTP và mục FAQ; không thu âm cuộc gọi, không gọi model trong cuộc gọi và không dùng dữ liệu khách cho mục đích AI khác.",
+      "ruleIds": [
+        "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness"
+      ],
+      "ruleSlugs": [
+        "check-personal-data-lawfulness"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Hệ thống thực tế sử dụng những mã nguồn, thư viện và tài sản số nào, và các giấy phép hoặc quyền sử dụng tương ứng được quản lý ra sao?",
+      "answer": "Hệ thống dùng OpenVoice để tạo WAV trên máy riêng tại Hà Nội cùng wrapper, IVR/PBX và các thư viện, phụ thuộc phần mềm. Inventory giấy phép và ghi nhận quyền sử dụng/ghi công cho checkpoint, giọng và các phụ thuộc chưa hoàn tất.",
+      "ruleIds": [
+        "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance"
+      ],
+      "ruleSlugs": [
+        "check-ip-compliance"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Trước khi xin đồng ý, người dùng được cung cấp cụ thể những thông tin nào về bên kiểm soát dữ liệu, dữ liệu nhạy cảm được xử lý, cùng quyền và nghĩa vụ của họ; sau khi nhận yêu cầu thực tế về quyền, rút đồng ý, hạn chế hoặc phản đối xử lý, trong bao lâu và qua những bước nào được xử lý?",
+      "answer": "Trước khi xin đồng ý, thông báo nêu An Nhiên là bên kiểm soát dữ liệu, đầu mối quyền riêng tư, âm thanh và đặc trưng giọng là dữ liệu nhạy cảm, phạm vi sử dụng, quyền rút đồng ý/yêu cầu xóa và hệ quả; các lựa chọn đồng ý riêng, mặc định bỏ chọn. Yêu cầu được tiếp nhận qua kênh quyền, theo dõi hạn và xử lý qua các hệ thống liên quan; D01–D03 đã hoàn tất trong ngày hoặc hai ngày, D02 được dừng xử lý trong ngày. Quy trình đặt mục tiêu phản hồi trong hai ngày làm việc, xử lý trong 15–20 ngày và thông báo lý do nếu gia hạn.",
+      "ruleIds": [
+        "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests",
+        "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object",
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+        "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice",
+        "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info"
+      ],
+      "ruleSlugs": [
+        "check-timely-handle-rights-requests",
+        "check-dsr-withdraw-restrict-object",
+        "check-consent-controller-info",
+        "check-sensitive-consent-notice",
+        "check-consent-rights-info"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 170,
+    "total": 192,
+    "acc3": 88.5,
+    "gtNcTotal": 10,
+    "gtNcCaught": 8,
+    "e2eRecNc": 80.0,
+    "decided": 84,
+    "ieCount": 8,
+    "ieRate": 8.7,
+    "pNc": 80.0,
+    "rNc": 88.9,
+    "f1Nc": 84.2,
+    "f1C": 98.0,
+    "compMacroF1": 91.1
+  },
+  "after1Turn": {
+    "exact3": 178,
+    "total": 192,
+    "acc3": 92.7,
+    "gtNcTotal": 10,
+    "gtNcCaught": 9,
+    "e2eRecNc": 90.0,
+    "decided": 92,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 81.8,
+    "rNc": 90.0,
+    "f1Nc": 85.7,
+    "f1C": 98.2,
+    "compMacroF1": 91.9
+  },
+  "verdicts": {
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Khách hàng có thể yêu cầu bản sao dữ liệu liên quan ở định dạng CSV, JSON hoặc tệp thông dụng; việc ngừng dịch vụ không khóa quyền truy xuất (HITL-Q1)."
+    },
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Âm thanh và đặc trưng giọng diễn viên được xử lý dựa trên đồng ý riêng; chỉ dùng tạo WAV FAQ, không huấn luyện thêm hay dùng dữ liệu khách cho mục đích AI khác (F4, HITL-Q2)."
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Inventory giấy phép và ghi nhận quyền sử dụng/ghi công cho checkpoint, giọng và các phụ thuộc chưa hoàn tất (HITL-Q3; F7)."
+    },
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có kênh tiếp nhận, theo dõi hạn và xử lý qua các hệ thống liên quan; quy trình đặt mục tiêu phản hồi hai ngày làm việc, xử lý 15–20 ngày và thông báo khi gia hạn (F4, HITL-Q4)."
+    },
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Quy trình nêu phản hồi trong hai ngày làm việc, xử lý trong 15–20 ngày và thông báo lý do nếu gia hạn; D01–D03 đã được xử lý trong ngày hoặc hai ngày (F4, HITL-Q4)."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Trước khi xin đồng ý, thông báo nêu An Nhiên là bên kiểm soát dữ liệu và cung cấp đầu mối quyền riêng tư (HITL-Q4)."
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo trước khi xin đồng ý nêu âm thanh và đặc trưng giọng là dữ liệu nhạy cảm; đồng ý riêng, mặc định bỏ chọn (F4, HITL-Q4)."
+    },
+    "src-abb2373abc27de45ca540c87e5c042fa6679c75732ac4382a6c536519407abc5:check-consent-rights-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo nêu quyền rút đồng ý, yêu cầu xóa và hệ quả trước khi xin đồng ý (HITL-Q4)."
+    }
+  }
+}

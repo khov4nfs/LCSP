@@ -1,0 +1,646 @@
+{
+  "repoId": "T02",
+  "durationSec": 94.6,
+  "unresolvedInputCount": 38,
+  "beforePhase2": {
+    "exact3": 123,
+    "total": 192,
+    "acc3": 64.1,
+    "gtNcTotal": 19,
+    "gtNcCaught": 13,
+    "e2eRecNc": 68.4,
+    "decided": 58,
+    "ieCount": 38,
+    "ieRate": 39.6,
+    "pNc": 68.4,
+    "rNc": 100.0,
+    "f1Nc": 81.3,
+    "f1C": 92.9,
+    "compMacroF1": 87.1
+  },
+  "afterPhase3": {
+    "exact3": 144,
+    "total": 192,
+    "acc3": 75.0,
+    "gtNcTotal": 19,
+    "gtNcCaught": 15,
+    "e2eRecNc": 78.9,
+    "decided": 80,
+    "ieCount": 14,
+    "ieRate": 14.9,
+    "pNc": 68.2,
+    "rNc": 100.0,
+    "f1Nc": 81.1,
+    "f1C": 94.3,
+    "compMacroF1": 87.7
+  },
+  "citationAudit": {
+    "totalCodeCitations": 4,
+    "verifiedCodeCitations": 4,
+    "codeCitationFaithfulness": 100.0,
+    "hallucinatedCodeCitations": 0,
+    "factCitations": 61,
+    "unverifiedSamples": []
+  },
+  "verdicts": {
+    "src-4fab19cdeac6f1126c2ff1b9bcc037c5d1135713349a494efb761fb4bd8b619a:check-account-secrecy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Nghĩa vụ bảo mật tài khoản số áp dụng, nhưng thông tin hiện có không xác nhận việc bảo mật thông tin đăng ký, mở và quản lý tài khoản.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vận hành nền tảng thi trực tuyến công khai dưới tên mình"
+        }
+      ]
+    },
+    "src-56a5091857b2a43d059283757073845b9ac6db03e15bc70662b844ae392f5ec3:check-malware-filtering": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Doanh nghiệp không cung cấp dịch vụ thư điện tử hoặc dịch vụ lưu trữ độc lập; nền tảng thi trực tuyến không đủ để xác lập điều kiện áp dụng được nêu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F8",
+          "quote": "dịch vụ email/lưu trữ độc lập"
+        }
+      ]
+    },
+    "src-5f82dfce70e1e071165271b22f7e40cdd4e60b0374d397e7576b22c0efcbb1ec:check-deployed-system-integrity": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp triển khai AI trong dịch vụ thương mại. Có feature flag tạm dừng và rollback nhanh, nhưng chưa đủ căn cứ xác nhận tính an toàn và toàn vẹn của hệ thống AI trong toàn bộ quá trình sử dụng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "bên triển khai"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag tạm dừng AI & rollback nhanh"
+        }
+      ]
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có thông báo trước và đồng ý riêng cho xử lý dữ liệu, nhưng chưa xác nhận thông báo nêu rõ danh tính bên kiểm soát dữ liệu trước khi xin đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch trước khi vào phòng thi"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "bên kiểm soát & xử lý dữ liệu"
+        }
+      ]
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Hệ thống AI rủi ro cao đang được triển khai, nhưng chưa có thông tin về mục đích, điều kiện và giới hạn sử dụng do nhà cung cấp xác định để đối chiếu với cách vận hành.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "thuộc nhóm AI RỦI RO CAO"
+        }
+      ]
+    },
+    "src-67cf1bf8a4cd0107753af875e7b9a7ddb17512bbe2de8b07db8cab6ccff6665f:check-consent-storage": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp lưu bằng chứng đồng ý dưới dạng JSON kèm dấu thời gian.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON kèm timestamp"
+        }
+      ]
+    },
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp cung cấp nền tảng thi trực tuyến công khai tại Việt Nam, nhưng facts và trích đoạn mã không cho biết có khả năng xử lý yêu cầu ngăn chặn chia sẻ, xóa thông tin hoặc gỡ dịch vụ theo thời hạn áp dụng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vận hành nền tảng thi trực tuyến công khai"
+        }
+      ]
+    },
+    "src-852cedba3555a54679b11a410391e9a0f2dd969d7b24755cd3b0c3245c5fa212:check-cloud-access-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xử lý dữ liệu cá nhân qua nhà cung cấp cloud bên ngoài, nhưng chưa có thông tin đủ cụ thể về biện pháp kỹ thuật và tổ chức ngăn truy cập trái phép dữ liệu cá nhân trên đám mây.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "gọi OpenAI API tại máy chủ Mỹ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa TLS 1.3 & AES-256 tại nơi lưu trữ"
+        }
+      ]
+    },
+    "src-14673e200d69012736ef5ea9667782de444897267dc5fd869cd3642ceb17ada6:check-consent-verifiability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có đồng ý riêng, mặc định bỏ chọn và sổ bằng chứng xuất JSON kèm dấu thời gian, đủ kiểm chứng chủ thể, thời điểm và nội dung đồng ý.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON kèm timestamp"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn"
+        }
+      ]
+    },
+    "src-173057e751284d90cad8b59148ba7e2981425d0699d567ffc7058baab99ae791:check-child-representative": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có xác nhận của cha mẹ hoặc người giám hộ khi thí sinh 15–17 tuổi, nhưng facts không xác định người đại diện thực hiện các quyền dữ liệu thay mặt trẻ em.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thí sinh 15–17 tuổi bắt buộc có xác nhận điện tử của cha/mẹ hoặc người giám hộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng đúng hạn"
+        }
+      ]
+    },
+    "src-37f732122cd193ef400a06262d5ca402dd41e4f568abc702df9aea6531141f59:check-deployer-risk-limiting": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Bên triển khai có hướng dẫn vận hành, giám thị duyệt cuối, quyền phúc khảo thủ công, cùng feature flag tạm dừng AI và rollback nhanh để hạn chế rủi ro trong phạm vi kiểm soát.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "giám thị duyệt cuối 100% và thí sinh có quyền phúc khảo thủ công"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag tạm dừng AI & rollback nhanh"
+        }
+      ]
+    },
+    "src-39e7f6a40f63d3b2cfbf9a94d75d0eb2e834a3efbc6fc561a20105ef0762992b:check-ip-compliance": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Facts xác nhận chưa lập xong danh mục giấy phép và attribution đầy đủ cho thư viện, mô hình được dùng; đây là khoảng trống quản lý quyền sở hữu trí tuệ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa lập xong danh mục giấy phép/attribution đầy đủ cho thư viện & mô hình"
+        },
+        {
+          "kind": "CODE",
+          "path": "frontend/package.json",
+          "lineStart": 18,
+          "lineEnd": 19,
+          "quote": "\"@tensorflow-models/coco-ssd\": \"^2.2.3\","
+        }
+      ]
+    },
+    "src-405fc55aef34c487ebfd23ca072645516bbb2b0be8dd57c3cb2d1b6dac62781b:check-timely-handle-rights-requests": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Facts xác nhận có kênh DSR theo các thời hạn quy định và đã diễn tập xử lý yêu cầu xem, sửa, rút đồng ý trong 48 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng đúng hạn 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-41baa3687536c7296598b3e12067b394c2194410b84185026abfca9f181d7af8:check-dsr-withdraw-restrict-object": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Kênh DSR được xác nhận đáp ứng thời hạn cho rút đồng ý, hạn chế và phản đối; diễn tập rút đồng ý cũng hoàn tất trong 48 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "kênh DSR đáp ứng đúng hạn 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xem/sửa/rút đồng ý ngày 05/12/2026 hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-4860adec813ca8700291b382496223b9cdcbccbd3ce6dfe54751a8aae772553d:check-prevent-unauthorized-collection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có tài khoản riêng, MFA quản trị, RBAC theo phòng thi và giám sát log tập trung với cảnh báo truy cập sai quyền, đọc hàng loạt và rò rỉ nội bộ nhằm ngăn thu thập trái phép.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "MFA cho quản trị, phân quyền RBAC theo phòng thi"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo đọc hàng loạt/sai quyền/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-4cbf71c33d1222a52aff8a451475c61a0ee2b37d59b06ba641dc77d5b70eecb3:check-sensitive-transfer-safeguards": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có chuyển dữ liệu cá nhân ra nước ngoài và chỉ gửi mã bài ẩn danh cùng văn bản bài làm, nhưng facts không xác nhận mã hóa và các biện pháp bảo mật được áp dụng trong chính quá trình chuyển giao.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "chỉ gửi mã bài ẩn danh cùng văn bản bài làm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa TLS 1.3 & AES-256 tại nơi lưu trữ"
+        }
+      ]
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có xin đồng ý riêng cho giám sát camera/micro và gửi bài sang OpenAI; thông báo trước khi vào phòng thi nêu loại dữ liệu, mục đích và quyền chủ thể, đáp ứng yêu cầu thông báo về dữ liệu nhạy cảm.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "thông báo minh bạch trước khi vào phòng thi (mục đích, loại dữ liệu, thời hạn lưu, quyền chủ thể)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Ảnh webcam, dữ liệu trẻ em và điểm số được quản lý là dữ liệu cá nhân nhạy cảm"
+        }
+      ]
+    },
+    "src-8f45cd821bda56c81c80f94c5d181fb1a44159b2032f61280ebbd91b63ad9ba7:check-dsr-access-correct": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã thiết lập kênh DSR với thời hạn xử lý được nêu rõ và đã diễn tập xem/sửa trong 48 giờ; dữ kiện xác nhận đáp ứng các mốc thời hạn yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng đúng hạn 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "đã diễn tập xử lý xem/sửa/rút đồng ý ngày 05/12/2026 hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-9bd6d1296656de416e7ba2ca17e021d25268306071d79d080cd1a9df8a5ffaa3:check-edit-accuracy": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có kênh chỉnh sửa dữ liệu nhưng facts và code không xác nhận rằng dữ liệu sau chỉnh sửa được kiểm tra để bảo đảm tính chính xác.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng đúng hạn 2/10/15/20/30 ngày (xem, sửa"
+        }
+      ]
+    },
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Doanh nghiệp cung cấp nền tảng thi trực tuyến tại Việt Nam, nhưng facts và các trích đoạn code không xác nhận việc định danh địa chỉ IP người dùng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vận hành nền tảng thi trực tuyến công khai dưới tên mình"
+        }
+      ]
+    },
+    "src-aa16893f185b05b0e18d6d5c43ed2cf88954a9c9f7c10acdb4eae65fdfbd4236:check-proactive-malware-defense": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Facts nêu rõ chưa thiết lập quét lỗ hổng/mã độc định kỳ cho package.json, là khoảng trống đối với biện pháp chủ động phát hiện và ngăn chặn phần mềm độc hại.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa thiết lập quét lỗ hổng/mã độc định kỳ cho `package.json`"
+        },
+        {
+          "kind": "CODE",
+          "path": "package.json",
+          "lineStart": 6,
+          "lineEnd": 15,
+          "quote": "\"scripts\": {"
+        }
+      ]
+    },
+    "src-bab054241e06d101a141923aa43ef6f2a2678555f50ad1e5ef4e3aae7aceb989:check-auditability": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có log truy cập tập trung chống sửa và cảnh báo các hành vi bất thường; đây là cơ chế hỗ trợ kiểm tra, giám sát vận hành AI. Giám thị cũng có hướng dẫn vận hành và quyền can thiệp thủ công.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo đọc hàng loạt/sai quyền/rò rỉ nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "Đã có tài liệu hướng dẫn vận hành cho giám thị và cơ chế can thiệp thủ công"
+        }
+      ]
+    },
+    "src-bc3dee1ef78a5d2579422914ff4ad4a37d30c18c7cbf299bdecbfff250c6d424:check-registration-verification": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Dịch vụ thuộc phạm vi cung cấp trên không gian mạng, nhưng facts và code không cho biết thông tin đăng ký tài khoản số có được xác thực hay không.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F1",
+          "quote": "vận hành nền tảng thi trực tuyến công khai dưới tên mình"
+        },
+        {
+          "kind": "CODE",
+          "path": "frontend/src/components/auth/ClerkAuthProvider.js",
+          "lineStart": 11,
+          "lineEnd": 13,
+          "quote": "  const ClerkAuthProvider = ({ children }) => {"
+        }
+      ]
+    },
+    "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-encryption": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu bài tự luận được xử lý qua OpenAI API trên máy chủ Mỹ, nên yêu cầu áp dụng; facts xác nhận mã hóa AES-256 khi lưu trữ và TLS 1.3 khi truyền.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "luồng chấm bài tự luận gọi OpenAI API tại máy chủ Mỹ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa TLS 1.3 & AES-256 tại nơi lưu trữ"
+        }
+      ]
+    },
+    "src-c05c9da6c2e4f145a190b8235d93217b0e71adc3b7c3b209e7b22f6a52ebce4d:check-cloud-strict-authorization": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dữ liệu cá nhân được xử lý qua nhà cung cấp cloud; dữ kiện xác nhận mã hóa TLS 1.3 khi truyền, AES-256 khi lưu và RBAC theo phòng thi.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa TLS 1.3 & AES-256 tại nơi lưu trữ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền RBAC theo phòng thi"
+        }
+      ]
+    },
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Các trích đoạn mã không thể hiện chức năng gây hại hoặc phát tán thư rác, nhưng cũng không đủ để xác nhận toàn bộ phần mềm không có chức năng hay hành vi bị cấm.",
+      "evidence": [
+        {
+          "kind": "CODE",
+          "path": "backend/score/score.js",
+          "lineStart": 7,
+          "lineEnd": 8,
+          "quote": "const openai = new OpenAI({\n  apiKey: process.env.OPENAI_API_KEY, // Ensure the API key is stored securely"
+        }
+      ]
+    },
+    "src-dc5010b8731a36afac12af1ad849ba79a819be504c042ce2a939cd1d1549c5d8:check-cloud-access-tiering": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Doanh nghiệp đã ký DPA với OpenAI và xác nhận áp dụng RBAC theo phòng thi để phân cấp quyền truy cập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F3",
+          "quote": "ký DPA chuẩn với OpenAI"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền RBAC theo phòng thi"
+        }
+      ]
+    },
+    "src-ded92901e3940850658c858e78bf8056d3c2e8cee1078d750aaf0c9ed3b63787:check-intrusion-detection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có log truy cập tập trung chống sửa và cảnh báo các dấu hiệu đọc hàng loạt, sai quyền hoặc rò rỉ nội bộ, đáp ứng bằng chứng về phát hiện và xử lý nguy cơ xâm nhập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo đọc hàng loạt/sai quyền/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-e22c3fcf472a84a2474f702d2199f10275db60551b4e43332585e122de313f49:check-consent-capture": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Sự đồng ý được thu riêng theo từng mục đích, mặc định bỏ chọn, và bằng chứng được lưu thành JSON kèm timestamp.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "xin đồng ý tách riêng, không gom nhóm, mặc định bỏ chọn"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "sổ lưu bằng chứng đồng ý xuất JSON kèm timestamp"
+        }
+      ]
+    },
+    "src-e8a179728f6e12bdee2aa78d4516f4b9cb07b99e11cf1f3d536517752e0e128d:check-learner-suitability": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống AI áp dụng cho người học chưa thành niên, trong khi doanh nghiệp thừa nhận chưa kiểm thử thiên lệch và độ chính xác trên nhóm học sinh Việt Nam; chưa đủ bảo đảm sự phù hợp với lứa tuổi và đặc điểm người học.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "học sinh THPT chưa thành niên (15–17 tuổi)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F7",
+          "quote": "chưa hoàn tất đánh giá sự phù hợp, kiểm thử thiên lệch/độ chính xác"
+        }
+      ]
+    },
+    "src-e8a9da7e2c448f70d1c9e64788e3d517cd47e418290d06234de01b0fc0b898e3:check-ai-security-controls": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Các dữ kiện xác nhận biện pháp bảo vệ toàn diện gồm mã hóa khi truyền và lưu, phân quyền, giám sát cảnh báo, cùng cơ chế tạm dừng AI và rollback.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa TLS 1.3 & AES-256 tại nơi lưu trữ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "feature flag tạm dừng AI & rollback nhanh"
+        }
+      ]
+    },
+    "src-eb0f0b915e5d1fb2cd535e2d29c2fd1297c578019326684d99af98cc801dd173:check-espionage-prevention-measures": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có biện pháp giám sát truy cập và cảnh báo nguy cơ rò rỉ, nhưng dữ kiện không xác nhận đầy đủ biện pháp phòng ngừa, phát hiện và ngăn chặn gián điệp mạng theo yêu cầu.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo đọc hàng loạt/sai quyền/rò rỉ nội bộ"
+        }
+      ]
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có chia sẻ và xử lý dữ liệu trong tổ chức; đã triển khai phân quyền theo phòng thi, nhật ký truy cập chống sửa và cảnh báo truy cập sai quyền hoặc rò rỉ nội bộ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo đọc hàng loạt/sai quyền/rò rỉ nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "phân quyền RBAC theo phòng thi"
+        }
+      ]
+    },
+    "src-ebf4f129128f28c433ef982ddad3bdd088b8a59776822be250cca18092c07622:check-no-leak-or-loss": {
+      "applicability": "APPLICABLE",
+      "compliance": "INSUFFICIENT_EVIDENCE",
+      "rationale": "Có biện pháp bảo mật và giám sát, nhưng dữ kiện không xác nhận việc không xảy ra mất hoặc lộ dữ liệu; không thể suy ra tuân thủ lệnh cấm chỉ từ việc chưa ghi nhận sự cố nghiêm trọng.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "log truy cập tập trung chống sửa có cảnh báo đọc hàng loạt/sai quyền/rò rỉ nội bộ"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "không phát sinh sự cố nghiêm trọng trong kỳ"
+        }
+      ]
+    },
+    "src-f26b03e3a16996e0fe9441c2ee454451d6ac112fa0ecb2435bf3076412f9db18:check-ai-inference-protection": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Kết quả giám sát và chấm điểm gắn với thí sinh có thể nhận diện được; dữ liệu cá nhân nhạy cảm được bảo vệ bằng phân quyền, mã hóa và giám sát truy cập.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "Ảnh webcam, dữ liệu trẻ em và điểm số được quản lý là dữ liệu cá nhân nhạy cảm"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "mã hóa TLS 1.3 & AES-256 tại nơi lưu trữ"
+        }
+      ]
+    },
+    "src-f8a6aecfe98ed54db4d4d3524f734aaabceaae7fb41d2523b14be2fb27d05428:check-child-content-control": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Dịch vụ trực tuyến phục vụ cả trẻ vị thành niên và đã triển khai bộ lọc nội dung vi phạm cùng biện pháp bảo vệ trẻ em trên khung trả lời.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F2",
+          "quote": "học sinh THPT chưa thành niên (15–17 tuổi)"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F6",
+          "quote": "bộ lọc nội dung vi phạm & bảo vệ trẻ em trên khung trả lời"
+        }
+      ]
+    },
+    "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Đã có kênh tiếp nhận yêu cầu rút đồng ý và hạn chế xử lý với thời hạn đáp ứng được nêu; việc diễn tập rút đồng ý hoàn tất trong 48 giờ.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "Có kênh DSR đáp ứng đúng hạn 2/10/15/20/30 ngày"
+        },
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "diễn tập xử lý xem/sửa/rút đồng ý ngày 05/12/2026 hoàn tất trong 48h"
+        }
+      ]
+    },
+    "src-fff8731cdab88566efb5d961db6a4caed8a7d7d94aad6379d0754691b2f00d1d:check-dsr-erasure": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Dữ kiện cho biết trong kỳ không phát sinh yêu cầu xóa dữ liệu; điều kiện kích hoạt nghĩa vụ xử lý yêu cầu xóa chưa xảy ra.",
+      "evidence": [
+        {
+          "kind": "FACT",
+          "factRef": "F4",
+          "quote": "KHÔNG phát sinh yêu cầu bị từ chối sửa/xóa trong kỳ"
+        }
+      ]
+    }
+  }
+}

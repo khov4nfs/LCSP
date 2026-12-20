@@ -1,0 +1,82 @@
+{
+  "repoId": "T18",
+  "durationSec": 29.3,
+  "ieInputCount": 2,
+  "questionQuality": {
+    "questionCount": 2,
+    "coveredCount": 2,
+    "coveragePct": 100.0,
+    "compressionRatio": 1.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Khi nhân viên yêu cầu sửa dữ liệu cá nhân, yêu cầu sửa hiện được áp dụng đến những hồ sơ, hệ thống lưu trữ hoặc đơn vị xử lý nào, và kết quả sửa được kiểm tra ra sao?",
+      "answer": "HR tiếp nhận và xử lý yêu cầu sửa qua kênh DSR trong thời hạn áp dụng; đã diễn tập xem/sửa và hoàn tất trong 24 giờ. Hồ sơ hiện có chưa xác định rõ việc cập nhật lan tới từng kho lưu trữ nào và cách đối soát kết quả sửa, nên chưa thể xác nhận các bước đó đã được triển khai đầy đủ.",
+      "ruleIds": [
+        "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data"
+      ],
+      "ruleSlugs": [
+        "check-controller-correct-data"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Trong thực tế, dữ liệu cá nhân được chia sẻ giữa những bộ phận nội bộ nào để phục vụ chấm công, và các biện pháp nào đang ngăn nhân sự chia sẻ dữ liệu đó trái phép?",
+      "answer": "Hồ sơ hiện có chưa liệt kê cụ thể các bộ phận nội bộ được nhận dữ liệu để phục vụ chấm công. Hệ thống đang áp dụng xác thực, phân quyền, mã hóa và kiểm soát an toàn dữ liệu; phạm vi chia sẻ theo bộ phận và cách kiểm tra việc ngăn chia sẻ trái phép chưa được nêu rõ.",
+      "ruleIds": [
+        "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention"
+      ],
+      "ruleSlugs": [
+        "check-insider-leak-prevention"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before1Turn": {
+    "exact3": 157,
+    "total": 192,
+    "acc3": 81.8,
+    "gtNcTotal": 20,
+    "gtNcCaught": 17,
+    "e2eRecNc": 85.0,
+    "decided": 76,
+    "ieCount": 2,
+    "ieRate": 2.6,
+    "pNc": 68.0,
+    "rNc": 94.4,
+    "f1Nc": 79.1,
+    "f1C": 91.7,
+    "compMacroF1": 85.4
+  },
+  "after2Turn": {
+    "exact3": 157,
+    "total": 192,
+    "acc3": 81.8,
+    "gtNcTotal": 20,
+    "gtNcCaught": 17,
+    "e2eRecNc": 85.0,
+    "decided": 78,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 63.0,
+    "rNc": 94.4,
+    "f1Nc": 75.6,
+    "f1C": 90.1,
+    "compMacroF1": 82.8
+  },
+  "verdicts": {
+    "src-75f627d9c4f0f2d83086bf219e91ab2e359be3e06bac7a5b0b8f9b915e15c8ee:check-controller-correct-data": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "HR đã tiếp nhận và xử lý yêu cầu sửa trong thời hạn, nhưng hồ sơ chưa xác định rõ việc cập nhật lan tới từng kho lưu trữ (kho ảnh chính, vector, bản sao lưu) và cách đối soát kết quả sửa; chưa có bằng chứng triển khai đầy đủ việc yêu cầu bên xử lý/bên thứ ba (nếu có) chỉnh sửa đồng bộ."
+    },
+    "src-eb30e9c3925d5e6b5b2908fc16d5c2db181b711f19c8dc47121e74d621006c21:check-insider-leak-prevention": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hồ sơ chưa liệt kê cụ thể các bộ phận nội bộ được nhận dữ liệu chấm công; mặc dù có xác thực, phân quyền RBAC và mã hóa, nhưng chưa nêu rõ quy trình kiểm soát chia sẻ giữa bộ phận và biện pháp cụ thể phòng chống nhân sự nội bộ chia sẻ trái phép."
+    }
+  }
+}

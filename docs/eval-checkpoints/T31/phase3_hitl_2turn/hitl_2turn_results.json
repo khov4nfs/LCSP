@@ -1,0 +1,72 @@
+{
+  "repoId": "T31",
+  "durationSec": 12.1,
+  "ieInputCount": 2,
+  "questionQuality": {
+    "questionCount": 1,
+    "coveredCount": 2,
+    "coveragePct": 100.0,
+    "compressionRatio": 2.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Doanh nghiệp có kế hoạch áp dụng các biện pháp bảo vệ an ninh mạng bắt buộc (sao lưu, lưu trữ, giám sát) cho hệ thống chatbot theo quy định pháp luật, hay là hiện tại chưa phân loại cấp độ bảo vệ của hệ thống này?",
+      "answer": "Hiện chưa phân loại cấp độ bảo vệ của hệ thống chatbot và chưa triển khai đầy đủ biện pháp an ninh mạng. Cảnh báo an ninh đang tắt, chưa có người tiếp nhận; nhật ký đăng nhập, thay đổi quyền và xuất dữ liệu chưa đầy đủ; bản sao lưu dùng chung tài khoản với kho dữ liệu gốc, chưa mã hóa và chưa có quy trình phục hồi được xác định.",
+      "ruleIds": [
+        "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+        "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup"
+      ],
+      "ruleSlugs": [
+        "check-security-monitoring",
+        "check-backup"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before1Turn": {
+    "exact3": 162,
+    "total": 192,
+    "acc3": 84.4,
+    "gtNcTotal": 65,
+    "gtNcCaught": 57,
+    "e2eRecNc": 87.7,
+    "decided": 71,
+    "ieCount": 2,
+    "ieRate": 2.7,
+    "pNc": 82.6,
+    "rNc": 100.0,
+    "f1Nc": 90.5,
+    "f1C": 25.0,
+    "compMacroF1": 57.7
+  },
+  "after2Turn": {
+    "exact3": 164,
+    "total": 192,
+    "acc3": 85.4,
+    "gtNcTotal": 65,
+    "gtNcCaught": 59,
+    "e2eRecNc": 90.8,
+    "decided": 73,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 83.1,
+    "rNc": 100.0,
+    "f1Nc": 90.8,
+    "f1C": 25.0,
+    "compMacroF1": 57.9
+  },
+  "verdicts": {
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống xử lý dữ liệu cá nhân cần bảo vệ an ninh mạng. Turn-2 xác nhận: cảnh báo an ninh đang tắt, chưa có người tiếp nhận, nhật ký đăng nhập/thay đổi quyền/xuất dữ liệu chưa đầy đủ. Biện pháp giám sát an ninh mạng bắt buộc chưa được triển khai."
+    },
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup": {
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "rationale": "Hệ thống lưu trữ dữ liệu cá nhân trên cloud cần bảo vệ. Turn-2 xác nhận: bản sao lưu dùng chung tài khoản với kho dữ liệu gốc, chưa mã hóa và chưa có quy trình phục hồi được xác định. Biện pháp sao lưu, lưu trữ bảo vệ an ninh thông tin chưa đáp ứng."
+    }
+  }
+}

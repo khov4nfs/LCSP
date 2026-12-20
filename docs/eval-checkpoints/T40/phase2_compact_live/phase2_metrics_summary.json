@@ -1,0 +1,96 @@
+{
+  "repoId": "T40",
+  "rulesTotal": 194,
+  "uniqueSlugsScored": 192,
+  "gtUnknownRowsExcluded": 0,
+  "gateDurationSec": 183.0,
+  "p2DurationSec": 370.3,
+  "totalDurationSec": 553.3,
+  "gateFailedGroups": [],
+  "failedShards": [],
+  "haikuExcluded": 18,
+  "haikuMissedApp": [
+    "check-no-harmful-fake-content",
+    "check-no-deceptive-impersonation"
+  ],
+  "haikuNaPrec": 88.9,
+  "p1ConfirmedNa": 15,
+  "p1MissedApp": [
+    "check-no-deceptive-impersonation"
+  ],
+  "p1NaPrec": 93.3,
+  "escalatedToOpus": 22,
+  "escalatedPct": 11.3,
+  "confusion": {
+    "tp": 84,
+    "tn": 98,
+    "fp": 4,
+    "fn": 6,
+    "directUnkApp": 2,
+    "directUnkNa": 0
+  },
+  "accuracy": 94.8,
+  "recallApp": 93.3,
+  "precisionApp": 95.5,
+  "f1App": 94.4,
+  "f1Na": 95.1,
+  "macroF1": 94.8,
+  "fnSlugs": [
+    "check-service-suspension",
+    "check-block-remove-capability",
+    "check-lawful-personal-data",
+    "check-security-monitoring",
+    "check-no-deceptive-impersonation",
+    "check-no-harmful-fake-content"
+  ],
+  "fpSlugs": [
+    "check-no-eavesdropping",
+    "check-notify-cannot-delete",
+    "check-edit-refusal-notice",
+    "check-security-incident-handling"
+  ],
+  "fnRationales": {
+    "check-service-suspension": {
+      "src": "P2_NA",
+      "rationale": "Mặc dù App B hoạt động trên website, không có thông tin về yêu cầu thực tế của lực lượng chuyên trách đối với nội dung thuộc các điều khoản nêu trong quy tắc trong kỳ kiểm toán; điều kiện sự kiện chưa phát sinh."
+    },
+    "check-block-remove-capability": {
+      "src": "P2_NA",
+      "rationale": "Mặc dù doanh nghiệp cung cấp dịch vụ trên Internet tại Việt Nam, bối cảnh không ghi nhận yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng hoặc sự kiện khẩn cấp cần chặn, xóa trong thời hạn 24 giờ trong kỳ kiểm toán."
+    },
+    "check-lawful-personal-data": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận hành vi thu thập, sử dụng hoặc chia sẻ dữ liệu cá nhân trái pháp luật; ngược lại có cơ chế đồng ý riêng cho xử lý AI, tra cứu đơn hàng, chuyển dữ liệu sang Singapore và lưu debug."
+    },
+    "check-security-monitoring": {
+      "src": "P2_NA",
+      "rationale": "Bối cảnh không xác nhận hệ thống thuộc cấp độ mà pháp luật bắt buộc hoặc chủ quản đã lựa chọn áp dụng biện pháp bảo vệ an ninh mạng theo điều kiện của quy tắc."
+    },
+    "check-no-deceptive-impersonation": {
+      "src": "P1_NA",
+      "rationale": "Không có dấu hiệu mục đích lừa dối hoặc thao túng có chủ đích, có hệ thống và gây tổn hại nghiêm trọng; chatbot được gắn nhãn rõ là trợ lý AI."
+    },
+    "check-no-harmful-fake-content": {
+      "src": "P2_NA",
+      "rationale": "Hệ thống chỉ sinh văn bản FAQ/RAG, không tạo ảnh, video hoặc âm thanh; bối cảnh không xác nhận mục đích tạo hay phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh, trật tự hoặc an toàn xã hội."
+    }
+  },
+  "fpRationales": {
+    "check-no-eavesdropping": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống chỉ xử lý tương tác văn bản; không tạo hoặc sử dụng chức năng nghe lén, ghi âm hay ghi hình trái phép. Bối cảnh cũng loại trừ việc tạo âm thanh/video."
+    },
+    "check-notify-cannot-delete": {
+      "src": "P2_APP",
+      "rationale": "Đã có yêu cầu xóa ngày 01/12 nhưng bản sao prompt/response gắn session tại Mây Sáng SG chưa thể xóa; context không nêu đã thông báo cho chủ thể dữ liệu về việc không thể xóa."
+    },
+    "check-edit-refusal-notice": {
+      "src": "P2_APP",
+      "rationale": "Sự kiện cho thấy không thể sửa bản sao dữ liệu tại Mây Sáng SG, nhưng chưa có bằng chứng xác định đây là trường hợp không thể chỉnh sửa vì lý do chính đáng và đã thông báo cho bên yêu cầu theo quy định."
+    },
+    "check-security-incident-handling": {
+      "src": "P2_APP",
+      "rationale": "Hệ thống AI và cơ sở tri thức được công ty quản lý, vận hành. Có một số biện pháp bảo mật và khả năng dừng/rollback, nhưng chưa đủ thông tin để đánh giá đầy đủ biện pháp phòng ngừa, phát hiện và xử lý sự cố theo quy mô, rủi ro và tiêu chuẩn liên quan."
+    }
+  }
+}

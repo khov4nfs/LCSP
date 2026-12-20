@@ -1,0 +1,144 @@
+{
+  "repoId": "T26",
+  "durationSec": 50.0,
+  "ieInputCount": 8,
+  "questionQuality": {
+    "questionCount": 4,
+    "coveredCount": 8,
+    "coveragePct": 100.0,
+    "compressionRatio": 2.0,
+    "customerSafeLeaks": 0
+  },
+  "qaItems": [
+    {
+      "qId": "Q1",
+      "question": "Hệ thống hiện có được cung cấp cho khách hàng bên ngoài doanh nghiệp không; nếu có, khách hàng có thể tự lấy và chuyển dữ liệu số do họ tạo ra khi sử dụng sản phẩm hoặc dịch vụ bằng cách nào?",
+      "answer": "Hệ thống chỉ thử nghiệm nội bộ trên đội xe của doanh nghiệp, không cung cấp cho khách hàng bên ngoài và không có cổng dịch vụ công khai. Vì vậy, khách hàng bên ngoài không có cách lấy hoặc chuyển dữ liệu qua hệ thống.",
+      "ruleIds": [
+        "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability"
+      ],
+      "ruleSlugs": [
+        "check-data-portability"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q2",
+      "question": "Trong thông báo và luồng xin đồng ý trước khi xử lý dữ liệu cho AI, doanh nghiệp nêu căn cứ xử lý nào, có xác định rõ bên kiểm soát dữ liệu, và có thông báo rõ dữ liệu video cabin là dữ liệu cá nhân nhạy cảm không?",
+      "answer": "Thông báo bằng văn bản trước khi tham gia nêu mục đích an toàn lái xe, việc dùng camera hồng ngoại không ghi âm, thời hạn lưu và quyền của tài xế; doanh nghiệp được xác định là bên kiểm soát và xử lý dữ liệu. Sự đồng ý được xin riêng, mặc định bỏ chọn và lưu bằng chứng; hồ sơ hiện nêu camera cabin là dữ liệu cá nhân nhạy cảm.",
+      "ruleIds": [
+        "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness",
+        "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info",
+        "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice"
+      ],
+      "ruleSlugs": [
+        "check-personal-data-lawfulness",
+        "check-consent-controller-info",
+        "check-sensitive-consent-notice"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q3",
+      "question": "Trong thực tế, hệ thống có được vận hành đúng mục đích, điều kiện và phạm vi đã thông báo cho thử nghiệm; phần mềm hoặc thiết bị có chức năng gây hại, cản trở hệ thống hay phát tán thư rác không?",
+      "answer": "Thử nghiệm được triển khai nội bộ trên đội xe 15 chiếc với 25 tài xế, suy luận offline trên thiết bị gắn xe và có tài xế giữ quyền điều khiển cuối, có thể ngắt hệ thống bằng phanh, vô-lăng hoặc công tắc cứng. Firmware và các gói phụ thuộc được quét lỗ hổng, mã độc định kỳ; hồ sơ không nêu chức năng gây hại, cản trở hệ thống hoặc phát tán thư rác.",
+      "ruleIds": [
+        "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits",
+        "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software"
+      ],
+      "ruleSlugs": [
+        "check-operate-within-limits",
+        "check-no-harmful-software"
+      ],
+      "hasLeak": false
+    },
+    {
+      "qId": "Q4",
+      "question": "Tài xế có thể gửi yêu cầu điện tử kiểm chứng được để rút đồng ý hoặc hạn chế xử lý không, và doanh nghiệp thực hiện các yêu cầu đó trong thời hạn áp dụng như thế nào?",
+      "answer": "Tài xế có kênh gửi yêu cầu xem, sửa, rút đồng ý và giải trình cảnh báo AI; doanh nghiệp lưu bằng chứng đồng ý dạng JSON và có thời hạn xử lý theo từng loại yêu cầu. Đợt diễn tập xem và rút đồng ý ngày 03/12/2026 hoàn tất trong 24 giờ; trong kỳ không có yêu cầu sửa hoặc xóa bị từ chối.",
+      "ruleIds": [
+        "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format",
+        "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict"
+      ],
+      "ruleSlugs": [
+        "check-request-format",
+        "check-handle-withdraw-restrict"
+      ],
+      "hasLeak": false
+    }
+  ],
+  "before0Turn": {
+    "exact3": 148,
+    "total": 192,
+    "acc3": 77.1,
+    "gtNcTotal": 12,
+    "gtNcCaught": 6,
+    "e2eRecNc": 50.0,
+    "decided": 60,
+    "ieCount": 7,
+    "ieRate": 10.4,
+    "pNc": 85.7,
+    "rNc": 100.0,
+    "f1Nc": 92.3,
+    "f1C": 99.1,
+    "compMacroF1": 95.7
+  },
+  "after1Turn": {
+    "exact3": 156,
+    "total": 192,
+    "acc3": 81.2,
+    "gtNcTotal": 12,
+    "gtNcCaught": 6,
+    "e2eRecNc": 50.0,
+    "decided": 67,
+    "ieCount": 0,
+    "ieRate": 0.0,
+    "pNc": 85.7,
+    "rNc": 100.0,
+    "f1Nc": 92.3,
+    "f1C": 99.2,
+    "compMacroF1": 95.7
+  },
+  "verdicts": {
+    "src-00af9e7887065e4aae3d0b0a6710ec51987990830bb92635f94518871f9980b1:check-data-portability": {
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "rationale": "Chỉ thử nghiệm nội bộ, không cung cấp dịch vụ cho khách hàng bên ngoài (HITL-Q1)."
+    },
+    "src-13ea49d27dd7b3ae69f706fec00a7b9af2526bdee91921485286c2f79f64bc56:check-personal-data-lawfulness": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có thông báo trước và xin đồng ý riêng khi xử lý dữ liệu cho AI (HITL-Q2; F4)."
+    },
+    "src-60a439b98cfcaa39a420bd48d3a60c558ed549b84f5179495afb35735cf23ecf:check-consent-controller-info": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Thông báo xác định doanh nghiệp là bên kiểm soát và xử lý dữ liệu trước khi xin đồng ý (HITL-Q2)."
+    },
+    "src-6544ff12bb7a3e87af9ac0e2e1dc27e1f70bad384277b4e7676fb0190e5bdda6:check-operate-within-limits": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Vận hành thử nghiệm nội bộ đúng phạm vi; tài xế giữ quyền điều khiển và có thể ngắt hệ thống (HITL-Q3; F1, F2)."
+    },
+    "src-8859df0f92baf281235de6848e37d9e01022b38fffb4e3f47aba96c639c9eeb4:check-sensitive-consent-notice": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hồ sơ thông báo rõ video cabin là dữ liệu cá nhân nhạy cảm khi xin đồng ý (HITL-Q2; F2, F4)."
+    },
+    "src-c9516570e5fb09a6984de44a1a2380bf86d79742501dc2e7e90d0ebc475ed7c3:check-no-harmful-software": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Hồ sơ không nêu chức năng gây hại, cản trở hoặc phát tán thư rác; firmware và gói phụ thuộc được quét định kỳ (HITL-Q3; F6)."
+    },
+    "src-f2d6210392adac8d49489b841bc348ea4f6e1eb5fd51f7759606df6c5ff85b13:check-request-format": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Tài xế có kênh gửi yêu cầu rút đồng ý, với bằng chứng đồng ý được lưu và thời hạn xử lý theo loại yêu cầu (HITL-Q4; F4)."
+    },
+    "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict": {
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "rationale": "Có quy trình và thời hạn xử lý; diễn tập rút đồng ý hoàn tất trong 24 giờ (HITL-Q4; F4)."
+    }
+  }
+}
