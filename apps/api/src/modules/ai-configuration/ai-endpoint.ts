@@ -31,7 +31,10 @@ export async function resolvePublicAiEndpoint(
     answers.some(({ address }) => !isPublicAiAddress(address))
   )
     throw new Error("Invalid public AI endpoint");
-  return { url, ...answers[0] };
+  // Prefer a validated IPv4 address on dual-stack hosts to avoid EHOSTUNREACH on
+  // environments without outbound IPv6 routing, while still rejecting if any DNS answer is non-public.
+  const preferred = answers.find((entry) => entry.family === 4) ?? answers[0];
+  return { url, ...preferred };
 }
 /**
  * Business purpose: Classify a DNS result before using it for a provider connection.

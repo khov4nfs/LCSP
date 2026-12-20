@@ -50,10 +50,15 @@ export class AiProviderHttpClient {
                 "x-correlation-id": input.correlationId,
                 ...input.headers,
               },
+              // Defer the pinned DNS lookup callback to the next tick so req.on("error")
+              // and req.on("socket") are guaranteed to be attached before Node initiates
+              // TLSSocket.connect(); prevents synchronous EHOSTUNREACH crashes on Node 24.
               lookup: (_host, _options, callback) =>
-                callback(null, [
-                  { address: target.address, family: target.family },
-                ]),
+                process.nextTick(() =>
+                  callback(null, [
+                    { address: target.address, family: target.family },
+                  ]),
+                ),
             },
             (res) => {
               stop = () => {
@@ -137,6 +142,16 @@ export class AiProviderHttpClient {
             },
           );
           stop = () => req.destroy();
+          // Attach an explicit socket-level error listener so raw TLSSocket connect
+          // failures (e.g. IPv6 EHOSTUNREACH) are classified as unavailable instead of
+          // emitting an unhandled 'error' event that terminates the NestJS process.
+          req.on("socket", (socket) => {
+            socket.on("error", () =>
+              fail(
+                new AiProviderAdapterError(AI_PROVIDER_ERROR_CODES.unavailable),
+              ),
+            );
+          });
           req.on("error", () =>
             fail(
               new AiProviderAdapterError(AI_PROVIDER_ERROR_CODES.unavailable),

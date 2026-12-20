@@ -13,7 +13,10 @@ from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
+from queue import Empty, Queue
 import re
+import threading
+import time
 from typing import Any
 
 from assessment_root.evidence_policy import (
@@ -335,6 +338,44 @@ def run_group_applicability_gate(
     )
 
 
+def compute_gate_cache_key(
+    *,
+    commit_sha: str,
+    rule_ids: list[str] | set[str],
+    context_summary: str,
+) -> str:
+    """Business purpose: Compute a deterministic cache key for Phase-2 Group-Level Applicability Gate results so unchanged `(commitSha, ruleSet, context)` runs avoid redundant LLM calls.
+
+    Business rules:
+    - Order-independent over `rule_ids` (sorted and deduplicated before hashing).
+    - Invalidates automatically whenever `commit_sha`, the selected rule set, or `context_summary` changes.
+
+    Execution flow:
+    1. Normalize `commit_sha`, sort unique `rule_ids`, and strip whitespace around `context_summary`.
+    2. Serialize the canonical JSON payload and return its SHA-256 hex digest.
+
+    Failure cases:
+    - Pure deterministic string hashing; never raises for string inputs.
+
+    Side effects:
+    - Pure in-memory hash computation; no I/O or persistence.
+    """
+    # Why: Phase 2 Haiku Gate accounts for ~3.5 min per 194-rule run; caching by (commitSha, ruleSetHash, contextHash)
+    # lets follow-up reruns on the same snapshot reuse verified gate exclusions safely.
+    # How: Hash canonical sorted rule IDs + commit SHA + context summary with SHA-256.
+    # Invariant: Any change to commit, rule set, or intake facts produces a distinct key.
+    canonical = json.dumps(
+        {
+            "commitSha": str(commit_sha or "").strip(),
+            "ruleIds": sorted({str(r).strip() for r in rule_ids if str(r).strip()}),
+            "contextHash": hashlib.sha256(str(context_summary or "").strip().encode("utf-8")).hexdigest(),
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def save_stage2_gate_checkpoint(
     path: Path | str,
     result: GroupGateResult,
@@ -436,45 +477,429 @@ def build_phase2_context_summary(
                 if summary:
                     lines.append(f"- {str(summary)[:450]}")
 
-    # Include Phase-1 repository AI inventory when available.
+    # Why: Raw json.dumps(code_inventory)[:1500] wastes budget on metadata (commitSha, scannerVersion, line numbers)
+    # and truncates mid-JSON after ~4-7 files; format_ai_inventory_compact fits ~17-24 core AI files in the same 1500 chars.
+    # How: Delegate formatting to repository_scanner.format_ai_inventory_compact while preserving the 1500-char cap.
+    # Invariant: Zero extra tokens, deterministic module-diverse ordering, no fabricated entries.
     if isinstance(code_inventory, dict) and code_inventory:
-        lines.append(f"Code AI Inventory: {json.dumps(code_inventory, ensure_ascii=False)[:1500]}")
+        from tools.common.capabilities.platform.repository_scanner import format_ai_inventory_compact
+
+        lines.append(f"Code AI Inventory:\n{format_ai_inventory_compact(code_inventory, max_chars=1500)}")
 
     return "\n".join(lines)[:6000] or "No additional business context provided; keep uncertain rules as UNKNOWN."
 
 
-def _parse_gate_json(raw_text: str) -> dict[str, Any]:
-    """Business purpose: Parse a JSON object from a lightweight classifier response tolerating markdown code fences.
+def extract_compact_applicability_guidance(
+    rule: dict[str, Any],
+    *,
+    max_chars: int = 480,
+) -> str:
+    """Business purpose: Compact a rule's `applicabilityGuidance` so LLM evaluators always receive its material `Applicability condition`, `Actor`, and `Qualifier` clauses instead of truncating them after boilerplate hashes.
 
     Business rules:
-    - Returns an empty dict on malformed output so the caller's fail-safe policy keeps all batch rules as UNKNOWN.
+    - Strips internal hash/binding noise (`LegalRequirement: src-<sha>...`, `Operative source: [...]`, `Source binding: [...]`, `Applicability mode/logic`).
+    - Places `Applicability condition` lines, `Actor`, and `Qualifier` clauses FIRST so truncation never drops scope boundaries such as public-sector (`dịch vụ công`), high-risk AI tier (`rủi ro cao`), or event-occurrence triggers.
+    - Appends `Proposition` / `Action` with remaining budget and falls back cleanly to plain `legalIntent` or raw text when unstructured.
 
     Execution flow:
-    1. Strip markdown fences if present and isolate the outermost JSON object braces.
-    2. Decode UTF-8 JSON and validate the top-level value is a dict.
+    1. Read `applicabilityGuidance` (falling back to `legalIntent`).
+    2. Parse labeled lines into prioritized buckets (`conditions`, `actor`, `qualifiers`, `proposition`).
+    3. Join prioritized sections in order and bound the final string to `max_chars`.
 
     Failure cases:
-    - Non-JSON or truncated responses return {} without raising.
+    - Missing or empty guidance returns `""` without raising.
+
+    Side effects:
+    - Pure in-memory string extraction.
+    """
+    # Why: Previously, slicing raw applicabilityGuidance[:240] cut off after the 90-char SHA-256
+    # LegalRequirement header + Proposition, blinding Phase 2 & Phase 3 LLMs to Applicability condition 1/2
+    # (e.g., TT 05/2026 public-sector scope, High-Risk AI tier, event-occurrence qualifiers).
+    # How: Strip hash/binding metadata and emit Conditions -> Actor -> Qualifiers -> Proposition first.
+    # Invariant: Never fabricates legal text; preserves verbatim Vietnamese conditions within `max_chars`.
+    raw = str(rule.get("applicabilityGuidance") or rule.get("legalIntent") or "").strip()
+    if not raw:
+        return ""
+    if "Applicability condition" not in raw and "Proposition:" not in raw and "Actor:" not in raw:
+        return raw[:max_chars]
+
+    conditions: list[str] = []
+    actors: list[str] = []
+    qualifiers: list[str] = []
+    propositions: list[str] = []
+    for raw_line in raw.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        low = line.lower()
+        if low.startswith(("legalrequirement:", "applicability mode:", "applicability logic:", "operative proposition", "operative source:", "source binding:", "modality:")):
+            continue
+        if low.startswith("applicability condition"):
+            val = line.split(":", 1)[-1].strip()
+            if val:
+                conditions.append(val)
+        elif low.startswith("actor:"):
+            val = line.split(":", 1)[-1].strip()
+            if val and val not in actors:
+                actors.append(val)
+        elif low.startswith("qualifier"):
+            val = line.split(":", 1)[-1].strip()
+            if val:
+                qualifiers.append(val)
+        elif low.startswith("proposition:"):
+            val = line.split(":", 1)[-1].strip()
+            if val:
+                propositions.append(val)
+
+    parts: list[str] = []
+    if conditions:
+        parts.append("Conditions: " + " ; ".join(conditions))
+    if actors:
+        parts.append("Actor: " + ", ".join(actors))
+    if qualifiers:
+        parts.append("Qualifiers: " + " ; ".join(qualifiers))
+    if propositions:
+        parts.append("Duty: " + " ".join(propositions))
+
+    if not parts:
+        return raw[:max_chars]
+    combined = " | ".join(parts)
+    if len(combined) <= max_chars:
+        return combined
+    return combined[: max(0, max_chars - 3)].rstrip() + "..."
+
+
+def _strip_trailing_json_commas(text: str) -> str:
+    """Business purpose: Sanitize trailing commas in LLM-emitted JSON objects/arrays before strict decoding.
+
+    Business rules:
+    - Removes commas immediately preceding closing braces/brackets without altering inner string content when possible.
+
+    Execution flow:
+    1. Apply regex substitution for commas followed by optional whitespace and `}` or `]`.
+
+    Failure cases:
+    - Pure string transformation; never raises.
+
+    Side effects:
+    - Pure in-memory string operation.
+    """
+    return re.sub(r",\s*([}\]])", r"\1", text)
+
+
+def _salvage_top_level_json_entries(text: str) -> dict[str, Any]:
+    """Business purpose: Recover all complete top-level key/value entries from a truncated LLM JSON object.
+
+    Business rules:
+    - Only preserves syntactically complete `"key": value` pairs decoded cleanly by `json.JSONDecoder.raw_decode`.
+    - Never guesses or fabricates values for the truncated tail entry.
+
+    Execution flow:
+    1. Locate the opening `{` of the top-level JSON object and scan forward past whitespace/commas.
+    2. Decode each string key, expect `:`, and decode its JSON value via `raw_decode`.
+    3. Stop cleanly at the first truncated or malformed token and return all salvaged entries.
+
+    Failure cases:
+    - Returns `{}` when no valid opening brace or complete key/value pair exists.
+
+    Side effects:
+    - Pure in-memory parsing.
+    """
+    # Why: Large Phase 2/3 shards occasionally hit output-token truncation on the last 1-2 rules,
+    # which previously caused json.loads() to fail and discard all 6-7 valid verdicts in the shard.
+    # How: Walk top-level pairs incrementally with JSONDecoder.raw_decode and keep every complete entry.
+    # Invariant: Never synthesizes partial entries; unparsed rules remain missing so split-recovery retries them.
+    start = text.find("{")
+    if start == -1:
+        return {}
+    decoder = json.JSONDecoder()
+    idx = start + 1
+    length = len(text)
+    salvaged: dict[str, Any] = {}
+    while idx < length:
+        while idx < length and text[idx] in " \t\r\n,":
+            idx += 1
+        if idx >= length or text[idx] == "}":
+            break
+        if text[idx] != '"':
+            break
+        try:
+            key, next_idx = decoder.raw_decode(text, idx)
+        except Exception:
+            break
+        idx = next_idx
+        while idx < length and text[idx] in " \t\r\n":
+            idx += 1
+        if idx >= length or text[idx] != ":":
+            break
+        idx += 1
+        while idx < length and text[idx] in " \t\r\n":
+            idx += 1
+        if idx >= length:
+            break
+        try:
+            value, next_idx = decoder.raw_decode(text, idx)
+        except Exception:
+            break
+        if isinstance(key, str):
+            salvaged[key] = value
+        idx = next_idx
+    return salvaged
+
+
+def _parse_gate_json(raw_text: str) -> dict[str, Any]:
+    """Business purpose: Parse a JSON object from a lightweight classifier or audit shard response tolerating prose prefixes, markdown fences, trailing commas, and tail truncation.
+
+    Business rules:
+    - Returns an empty dict only when zero valid top-level entries can be decoded, preserving fail-safe escalation.
+    - When a shard response is truncated mid-object, salvages all complete top-level entries so only missing rules need retry.
+
+    Execution flow:
+    1. Extract any fenced markdown JSON block even when preceded by explanatory prose.
+    2. Attempt strict JSON decoding on the outermost `{...}` span (retrying after stripping trailing commas).
+    3. On truncation or decode failure, fall back to `_salvage_top_level_json_entries` to recover complete entries.
+
+    Failure cases:
+    - Non-JSON or completely malformed responses return {} without raising.
 
     Side effects:
     - Pure in-memory string parsing.
     """
     text = (raw_text or "").strip()
-    if text.startswith("```"):
-        parts = text.split("```")
-        if len(parts) >= 2:
-            text = parts[1].lstrip()
-            if text.startswith("json"):
-                text = text[4:].lstrip()
+    # Why: Models sometimes emit a brief Vietnamese intro line before ```json ... ```,
+    # which previously bypassed `text.startswith("```")` and broke outer-brace parsing.
+    # How: Match fenced blocks anywhere in the response before slicing braces.
+    fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)(?:```|$)", text, re.IGNORECASE)
+    if fence_match and "{" in fence_match.group(1):
+        text = fence_match.group(1).strip()
+
     start = text.find("{")
     end = text.rfind("}")
-    if start == -1 or end == -1 or end <= start:
-        return {}
+    if start != -1 and end > start:
+        candidate = text[start : end + 1]
+        for attempt_text in (candidate, _strip_trailing_json_commas(candidate)):
+            try:
+                parsed = json.loads(attempt_text)
+                if isinstance(parsed, dict):
+                    return parsed
+            except Exception:
+                continue
+
+    if start != -1:
+        salvaged = _salvage_top_level_json_entries(_strip_trailing_json_commas(text[start:]))
+        if salvaged:
+            return salvaged
+    return {}
+
+
+_TRANSIENT_LLM_ERROR_MARKERS = (
+    "502",
+    "503",
+    "504",
+    "529",
+    "429",
+    "remoteprotocolerror",
+    "incomplete chunked read",
+    "stream interrupted",
+    "eof",
+    "apiconnectionerror",
+    "connection reset",
+    "timed out",
+    "timeout",
+    "cloudflare-5xx",
+)
+
+
+def _invoke_with_optional_timeout(
+    model: Any,
+    messages: list[dict[str, Any]],
+    timeout_sec: float | None,
+) -> Any:
+    """Business purpose: Execute a single `model.invoke` call with an optional hard wall-clock deadline so silent socket stalls cannot freeze workers.
+
+    Business rules:
+    - When `timeout_sec` is None or <= 0, invokes `model.invoke` directly on the caller thread.
+    - When `timeout_sec` is positive, runs the call on a daemon thread and raises `TimeoutError` immediately if the deadline expires.
+
+    Execution flow:
+    1. If no positive timeout is configured, return `model.invoke(messages)` directly.
+    2. Spawn a daemon thread writing `(ok, payload)` into a 1-slot queue and wait up to `timeout_sec`.
+    3. Re-raise worker exceptions or raise `TimeoutError` on queue expiration.
+
+    Failure cases:
+    - Raises `TimeoutError` when the upstream socket stalls past `timeout_sec`, or re-raises the underlying exception.
+
+    Side effects:
+    - Spawns at most one daemon thread per timed attempt; does not block caller teardown on hung sockets.
+    """
+    if timeout_sec is None or timeout_sec <= 0:
+        return model.invoke(messages)
+
+    # Why: Production `DEFAULT_LLM_PROVIDER_TIMEOUT_SECONDS` is None (unbounded for long agent turns),
+    # which allowed a silently stalled upstream HTTP socket (observed on T38) to hang a shard forever.
+    # How: Use a daemon thread + Queue.get(timeout=...) instead of ThreadPoolExecutor context manager
+    # because ThreadPoolExecutor.__exit__ blocks waiting for hung threads.
+    # Invariant: Always returns within `timeout_sec` and raises TimeoutError for transient retry handling.
+    result_queue: Queue[tuple[bool, Any]] = Queue(maxsize=1)
+
+    def _worker() -> None:
+        """Business purpose: Execute the blocking `model.invoke` call inside a daemon thread and publish its outcome to the bounded result queue.
+
+        Business rules:
+        - Captures both normal responses and raised exceptions as `(ok, payload)` tuples so the caller thread handles them uniformly.
+
+        Execution flow:
+        1. Call `model.invoke(messages)` and enqueue `(True, response)` on success.
+        2. On any exception, enqueue `(False, exc)` for re-raising on the caller thread.
+
+        Failure cases:
+        - Any exception raised by `model.invoke` is forwarded to the caller via the queue.
+
+        Side effects:
+        - One outbound LLM request and one queue put.
+        """
+        try:
+            result_queue.put((True, model.invoke(messages)))
+        except Exception as exc:  # pragma: no cover - forwarded directly to caller
+            result_queue.put((False, exc))
+
+    thread = threading.Thread(target=_worker, daemon=True)
+    thread.start()
     try:
-        parsed = json.loads(text[start : end + 1])
-    except Exception:
-        return {}
-    return parsed if isinstance(parsed, dict) else {}
+        ok, payload = result_queue.get(timeout=timeout_sec)
+    except Empty as exc:
+        raise TimeoutError(
+            f"LLM invoke timed out after {timeout_sec:.2f}s waiting for response"
+        ) from exc
+    if ok:
+        return payload
+    raise payload
+
+
+def invoke_model_with_transient_retry(
+    model: Any,
+    messages: list[dict[str, Any]],
+    *,
+    max_attempts: int = 3,
+    base_delay_sec: float = 1.5,
+    timeout_sec: float | None = 90.0,
+) -> Any:
+    """Business purpose: Protect Phase 2/3 rule-gate and batch-evaluation LLM calls from transient proxy/network drops and silent socket hangs without masking deterministic failures.
+
+    Business rules:
+    - Enforces a per-attempt wall-clock deadline (`timeout_sec`, default 90s) so stalled upstream sockets abort and retry rather than hanging indefinitely.
+    - Retry up to `max_attempts` times only when the raised exception matches known transient HTTP/stream/timeout markers.
+    - Non-transient errors (schema bugs, 400/401, ValueError) must fail immediately on the first attempt without sleeping or retrying.
+
+    Execution flow:
+    1. Invoke `model.invoke(messages)` inside a bounded attempt loop guarded by `_invoke_with_optional_timeout`.
+    2. On exception, inspect exception type name and message against `_TRANSIENT_LLM_ERROR_MARKERS`.
+    3. If transient and attempts remain, sleep `base_delay_sec * attempt` and retry; otherwise re-raise immediately.
+
+    Failure cases:
+    - Raises the original exception (or `TimeoutError`) when non-transient or when all retry attempts are exhausted, allowing callers to fall back fail-safe.
+
+    Side effects:
+    - Outbound LLM invocation(s) and short linear backoff sleep between transient retries; no state mutation.
+    """
+    # Why: Live 20-repo Phase 2 & Phase 3 runs experienced both intermittent 502/EOF drops and
+    # silent multi-minute socket hangs (T38) when provider timeout defaulted to None.
+    # How: Guard each attempt with a hard wall-clock timeout and retry strictly on transient error signatures.
+    # Invariant: Never swallows errors or retries non-transient logic/auth failures.
+    attempts = max(1, int(max_attempts))
+    for attempt in range(1, attempts + 1):
+        try:
+            return _invoke_with_optional_timeout(model, messages, timeout_sec)
+        except Exception as exc:
+            sig = f"{type(exc).__name__}: {exc}".lower()
+            is_transient = any(marker in sig for marker in _TRANSIENT_LLM_ERROR_MARKERS)
+            if not is_transient or attempt >= attempts:
+                raise
+            if base_delay_sec > 0:
+                time.sleep(base_delay_sec * attempt)
+    raise RuntimeError("unreachable")
+
+
+def invoke_sharded_json_with_split_recovery(
+    rules: list[dict[str, Any]],
+    evaluator: Callable[[list[dict[str, Any]]], dict[str, Any]],
+    *,
+    min_shard_size: int = 2,
+    max_depth: int = 2,
+) -> dict[str, Any]:
+    """Business purpose: Execute a JSON-returning rule-shard evaluator with automatic split-on-failure recovery so truncated or 0-verdict shards do not drop rules.
+
+    Business rules:
+    - Calls `evaluator(rules)` once on the full shard first to avoid extra LLM overhead on healthy shards.
+    - When one or more rule IDs are missing from the parsed result (including a 0-verdict truncation/parse failure), splits only the missing rules in half and retries up to `max_depth` levels until reaching `min_shard_size`.
+    - Never fabricates verdicts for rules that still fail after split recovery.
+
+    Execution flow:
+    1. Run `evaluator(rules)` and collect returned dictionary entries.
+    2. Identify rules whose `assessmentRuleId` is missing from the merged result.
+    3. If missing rules remain and splitting is allowed (`len(missing) > 1`, `len(rules) > min_shard_size`, `depth < max_depth`), bisect `missing` into two sub-shards and recurse.
+
+    Failure cases:
+    - Exceptions raised inside `evaluator` on a splittable shard trigger bisect recovery; at leaf depth exceptions return `{}` fail-safe so the caller preserves UNKNOWN/IE semantics.
+
+    Side effects:
+    - Additional bounded LLM calls via `evaluator` only when a shard returns incomplete/empty verdicts.
+    """
+    # Why: Across 20 live Phase 3 repos, ~8 shards returned 0 verdicts due to output length or JSON noise,
+    # leaving all 8 rules stuck at Phase 2 IE.
+    # How: Salvage any returned verdicts and recursively bisect only the missing rules into smaller shards.
+    # Invariant: Healthy shards incur zero extra calls; failed leaf rules remain omitted (fail-safe IE/UNKNOWN).
+    def _run(subset: list[dict[str, Any]], depth: int) -> dict[str, Any]:
+        """Business purpose: Recursively evaluate a rule subset and bisect only missing rule IDs when a shard response is truncated or empty.
+
+        Business rules:
+        - Preserves every valid verdict already returned by `evaluator` and retries only rules absent from `merged`.
+        - Stops bisecting once `depth >= max_depth` or `len(subset) <= min_shard_size`.
+
+        Execution flow:
+        1. Call `evaluator(subset)` and collect returned dict entries into `merged`.
+        2. Compute `missing` rules not yet present in `merged`.
+        3. If splittable, bisect `missing` and recurse; if only 1 rule is missing, retry that rule once.
+
+        Failure cases:
+        - Exceptions during evaluation fall back to `{}` so bisecting or fail-safe escalation handles the unrecovered rules.
+
+        Side effects:
+        - Bounded LLM calls through `evaluator` when recovery is triggered.
+        """
+        if not subset:
+            return {}
+        try:
+            raw = evaluator(subset)
+            merged: dict[str, Any] = dict(raw) if isinstance(raw, dict) else {}
+        except Exception:
+            merged = {}
+
+        missing = [
+            r for r in subset
+            if str(r.get("assessmentRuleId") or "") and str(r.get("assessmentRuleId") or "") not in merged
+        ]
+        if not missing or depth >= max_depth or len(subset) <= max(1, min_shard_size):
+            return merged
+
+        if len(missing) == 1:
+            # Retry the single missing rule once when it was dropped from a larger truncated shard.
+            try:
+                single = evaluator(missing)
+                if isinstance(single, dict):
+                    merged.update(single)
+            except Exception:
+                pass
+            return merged
+
+        mid = max(1, len(missing) // 2)
+        left = _run(missing[:mid], depth + 1)
+        right = _run(missing[mid:], depth + 1)
+        merged.update(left)
+        merged.update(right)
+        return merged
+
+    return _run(rules, 0)
 
 
 def build_haiku_group_classifier(
@@ -520,12 +945,12 @@ def build_haiku_group_classifier(
         Side effects:
         - Performs one bounded LLM inference call per sub-batch; no database mutations.
         """
-        # Build compact per-rule descriptors so a 15-rule sub-batch fits comfortably in one fast turn.
+        # Build compact per-rule descriptors preserving material Applicability Conditions & Qualifiers.
         rule_items = [
             {
                 "id": str(r.get("assessmentRuleId") or ""),
                 "concept": str(r.get("concept") or "")[:180],
-                "guidance": str(r.get("applicabilityGuidance") or r.get("legalIntent") or "")[:240],
+                "guidance": extract_compact_applicability_guidance(r, max_chars=480),
             }
             for r in rules
             if r.get("assessmentRuleId")
@@ -534,14 +959,22 @@ def build_haiku_group_classifier(
             "You are a strict, fail-safe legal applicability pre-triage filter for an AI compliance assessment.\n"
             "Classify each rule below as INCLUDE, EXCLUDE, or UNKNOWN based ONLY on the provided context.\n"
             "Rules:\n"
-            "- Use EXCLUDE ONLY when the rule clearly belongs to an unrelated sector/capability contradicted by context, AND provide a concrete 'reason'.\n"
+            "- Check EVERY `Conditions` / `Actor` / `Qualifiers` clause in `guidance`. Use EXCLUDE when a material applicability condition is clearly contradicted by context (e.g., rule requires state-management/public-service `quản lý nhà nước / dịch vụ công` on a private system, requires `rủi ro cao` High-Risk AI on a confirmed non-high-risk STANDARD/LOW system, requires a social-network/public-profile platform on a private/internal app, requires public synthetic-media labeling on an internal classifier, or applies strictly to a refusal-notice `khi không thể chỉnh sửa/xóa vì lý do chính đáng` when no refusal occurred) -> EXCLUDE with a concrete 'reason'.\n"
+            # Why: Live T02/T18 runs showed Haiku over-excluding standing Data Subject Rights (DSR) rules
+            # (erasure, access, correction, withdrawal) when treating "khi chủ thể dữ liệu yêu cầu" as a non-occurring event.
+            # How: Explicitly protect standing DSR, consent, and security readiness duties from event-based exclusion.
+            "- NEVER EXCLUDE standing Data Subject Rights (DSR) duties (access, correction, erasure, consent withdrawal, restriction, objection), consent duties, or standing security/safety/logging/incident-readiness duties (including incident containment, handling, suspension, and recall capabilities) merely because no user request or security incident has occurred yet — those are standing capabilities.\n"
+            # Why: 20-repo FN audit showed universal AI/Cybersecurity prohibitions (harmful fake content,
+            # deceptive impersonation, illegal/child-harm content) being excluded on non-generative/adult apps.
+            # How: Explicitly protect universal statutory prohibitions that apply to all AI deployers/system owners.
+            "- NEVER EXCLUDE universal AI Law / Cybersecurity Law prohibitions (e.g., prohibitions on harmful fake content, deceptive impersonation, or illegal/child-harm content whose condition applies generally to AI deployers or information-system owners in Vietnam) solely because the system is non-generative, internal, or currently serves adult users.\n"
             "- If unsure or context is missing, MUST return UNKNOWN (never guess EXCLUDE).\n"
             "- Reply ONLY with valid JSON mapping each rule id to {\"decision\": \"INCLUDE\"|\"EXCLUDE\"|\"UNKNOWN\", \"reason\": \"short reason\"}.\n\n"
             f"Group: {group_name}\n"
             f"Context:\n{context_summary}\n\n"
             f"Rules:\n{json.dumps(rule_items, ensure_ascii=False)}"
         )
-        response = model.invoke([{"role": "user", "content": user_msg}])
+        response = invoke_model_with_transient_retry(model, [{"role": "user", "content": user_msg}])
         content = getattr(response, "content", "")
         if isinstance(content, list):
             content = "".join(
@@ -734,7 +1167,7 @@ def build_dynamic_intake_clusterer(
             {
                 "idx": idx,
                 "concept": str(r.get("concept") or "")[:120],
-                "guidance": str(r.get("applicabilityGuidance") or r.get("legalIntent") or "")[:140],
+                "guidance": extract_compact_applicability_guidance(r, max_chars=240),
             }
             for idx, r in enumerate(indexed_rules, start=1)
         ]
@@ -750,7 +1183,7 @@ def build_dynamic_intake_clusterer(
             f"Current Context:\n{context_summary[:2500]}\n\n"
             f"UNKNOWN Rules:\n{json.dumps(rule_items, ensure_ascii=False)}"
         )
-        response = model.invoke([{"role": "user", "content": prompt}])
+        response = invoke_model_with_transient_retry(model, [{"role": "user", "content": prompt}])
         content = getattr(response, "content", "")
         if isinstance(content, list):
             content = "".join(

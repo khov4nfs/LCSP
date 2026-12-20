@@ -157,4 +157,25 @@ describe("bounded provider HTTP transport", () => {
     });
     expect(outbound).not.toHaveBeenCalled();
   });
+  it("handles synchronous TLSSocket connect errors (e.g. IPv6 EHOSTUNREACH) without crashing the process", async () => {
+    const { client, req } = fixture();
+    const rawSocket = new EventEmitter();
+    outbound.mockReset().mockImplementation((_url, options) => {
+      // Simulate Node 24 calling custom lookup synchronously during https.request()
+      // and immediately emitting EHOSTUNREACH on the socket before request() returns.
+      const lookupFn = options.lookup as unknown as (
+        host: string,
+        opts: unknown,
+        cb: (err: Error | null, addrs: unknown) => void,
+      ) => void;
+      lookupFn("provider.example", { all: true }, () => {
+        req.emit("socket", rawSocket);
+        rawSocket.emit("error", Object.assign(new Error("connect EHOSTUNREACH"), { code: "EHOSTUNREACH" }));
+      });
+      return req as unknown as ClientRequest;
+    });
+    await expect(client.requestJson(input)).rejects.toMatchObject({
+      code: AI_PROVIDER_ERROR_CODES.unavailable,
+    });
+  });
 });

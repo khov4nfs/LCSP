@@ -1008,6 +1008,47 @@ def test_architectural_ai_signals_detect_onnx_providers_weight_urls_and_llm_abst
     assert "ui/dropdown.py" not in t1_paths
 
 
+def test_detects_tfjs_models_excludes_interface_1hop_and_github_scripts(tmp_path):
+    from tools.common.capabilities.platform.repository_scanner import build_ai_inventory
+
+    # 1. Browser TensorFlow.js model import (@tensorflow-models/coco-ssd)
+    (tmp_path / "frontend" / "src").mkdir(parents=True)
+    (tmp_path / "frontend" / "src" / "WebCam.jsx").write_text(
+        "import * as cocossd from '@tensorflow-models/coco-ssd';\nexport default function WebCam() {}\n",
+        encoding="utf-8",
+    )
+
+    # 2. Shared Interface.ts type file must NOT anchor 1-hop caller propagation to credential schemas
+    (tmp_path / "packages" / "components" / "src").mkdir(parents=True)
+    (tmp_path / "packages" / "components" / "src" / "Interface.ts").write_text(
+        "export interface INode { template?: PromptTemplate; }\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "packages" / "components" / "credentials").mkdir(parents=True)
+    (tmp_path / "packages" / "components" / "credentials" / "AirtableApi.credential.ts").write_text(
+        "import { INode } from '../src/Interface';\nexport class AirtableApi {}\n",
+        encoding="utf-8",
+    )
+
+    # 3. CI helper scripts under .github/scripts/ must be separated into nonProductionAiFiles
+    (tmp_path / ".github" / "scripts").mkdir(parents=True)
+    (tmp_path / ".github" / "scripts" / "fuzz.py").write_text(
+        "import torch\n",
+        encoding="utf-8",
+    )
+
+    profile = scan_repository_workspace(tmp_path, "repo-batch2-fixes", "1" * 40)
+    inv = build_ai_inventory(profile)
+    t1_paths = {x["path"] for x in inv["tier1CoreAiFiles"]}
+    np_paths = {x["path"] for x in inv["nonProductionAiFiles"]}
+
+    assert "frontend/src/WebCam.jsx" in t1_paths
+    assert "packages/components/credentials/AirtableApi.credential.ts" not in t1_paths
+    assert ".github/scripts/fuzz.py" not in t1_paths
+    assert ".github/scripts/fuzz.py" in np_paths
+
+
+
 
 
 

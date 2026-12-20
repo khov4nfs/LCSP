@@ -7,6 +7,8 @@ so DeepAgents and the server-owned decision gate share identical semantics.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
+import re
 from typing import Any, Literal
 
 EVIDENCE_SUFFICIENCY_POLICY_VERSION = "LCSP_EVIDENCE_SUFFICIENCY_V1"
@@ -371,3 +373,103 @@ def build_decision_trace_record(
         "policyVersion": policy_version,
         "snapshotRevision": snapshot_revision,
     }
+
+
+def sanitize_verified_code_citations(
+    repo_dir: Path | str,
+    citations: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], int]:
+    """Business purpose: Deterministically verify and sanitize LLM-emitted CODE citations against real repository files on disk before persistence or UI rendering.
+
+    Business rules:
+    - Non-CODE citations (e.g., FACT) pass through unchanged.
+    - CODE citations must resolve strictly inside `repo_dir` (blocking path traversal), reference an existing file, and have valid 1-indexed `lineStart..lineEnd` bounds.
+    - If a CODE citation has a valid file and line span but the LLM paraphrased `quote` (e.g., wrote a Vietnamese summary instead of verbatim code), replace `quote` with the exact verbatim snippet from those lines on disk.
+    - Any CODE citation with a missing file, path traversal, or invalid line span is dropped and counted in `dropped_count`.
+
+    Execution flow:
+    1. Resolve the canonical `repo_dir` root path.
+    2. For each citation, preserve non-CODE entries and validate CODE entries against disk (`fileExists`, `linesValid`, `quoteGrounded`).
+    3. Repair paraphrased quotes with the verbatim source excerpt from `lineStart..lineEnd`, drop unresolvable CODE citations, and return `(cleaned_citations, dropped_count)`.
+
+    Failure cases:
+    - Malformed or non-dict entries are skipped; unreadable files or out-of-bounds spans are dropped safely without raising.
+
+    Side effects:
+    - Read-only filesystem inspection under `repo_dir`; no writes or mutations.
+    """
+    # Why: Live 20-repo Phase 3 runs showed 3/42 CODE citations (T38, T18) with real files & valid lines
+    # where the LLM wrote a Vietnamese paraphrase in `quote` instead of verbatim source text.
+    # How: Enforce path containment + line bounds, keep grounded quotes, and replace paraphrased quotes
+    # with the exact verbatim lines from disk; drop any hallucinated/out-of-bounds CODE citation.
+    # Invariant: Every CODE citation returned is 100% grounded in real repository lines on disk.
+    root = Path(repo_dir).resolve()
+    cleaned: list[dict[str, Any]] = []
+    dropped = 0
+    for item in citations:
+        if not isinstance(item, dict):
+            dropped += 1
+            continue
+        kind = str(item.get("kind") or "").upper()
+        if kind != "CODE":
+            cleaned.append(dict(item))
+            continue
+
+        raw_path = str(item.get("path") or "").strip().lstrip("/")
+        if not raw_path:
+            dropped += 1
+            continue
+        target = (root / raw_path).resolve()
+        try:
+            target.relative_to(root)
+        except ValueError:
+            dropped += 1
+            continue
+        if not target.is_file():
+            dropped += 1
+            continue
+
+        try:
+            lines = target.read_text(encoding="utf-8", errors="ignore").splitlines()
+            ls = int(item.get("lineStart"))  # type: ignore[arg-type]
+            le_raw = item.get("lineEnd")
+            le = int(le_raw) if le_raw is not None else ls
+        except (TypeError, ValueError, OSError):
+            dropped += 1
+            continue
+
+        if ls < 1 or le < ls or ls > len(lines):
+            dropped += 1
+            continue
+        le = min(le, len(lines))
+
+        window_text = "\n".join(lines[max(0, ls - 3) : min(len(lines), le + 2)]).lower()
+        quote = str(item.get("quote") or "").strip()
+        # Why: ASCII-only token regexes ignore Vietnamese prose words and can falsely pass paraphrases
+        # that happen to mention 1 identifier (e.g., "token"). Match Unicode words so non-verbatim prose fails grounding.
+        tokens = [
+            t for t in re.findall(r"[\w./@-]{3,}", quote.lower(), re.UNICODE)
+            if t not in {"the", "and", "for", "from", "with"}
+        ]
+        grounded = (
+            bool(quote)
+            and (
+                (sum(1 for t in tokens if t in window_text) / len(tokens) >= 0.5)
+                if tokens
+                else (quote.lower() in window_text)
+            )
+        )
+
+        entry = dict(item)
+        entry["path"] = raw_path
+        entry["lineStart"] = ls
+        entry["lineEnd"] = le
+        if not grounded:
+            verbatim = [ln.strip() for ln in lines[ls - 1 : le] if ln.strip()][:3]
+            if not verbatim:
+                dropped += 1
+                continue
+            entry["quote"] = " | ".join(verbatim)[:240]
+        cleaned.append(entry)
+
+    return cleaned, dropped

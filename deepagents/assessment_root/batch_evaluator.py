@@ -16,7 +16,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from assessment_root.rule_selector import _parse_gate_json
+from assessment_root.rule_selector import (
+    _parse_gate_json,
+    extract_compact_applicability_guidance,
+    invoke_model_with_transient_retry,
+    invoke_sharded_json_with_split_recovery,
+)
 
 BATCH_APPLICABILITY_OUTCOMES: dict[str, str] = {
     "APPLICABLE": "APPLICABLE",
@@ -194,7 +199,7 @@ def build_sonnet_exclude_verifier(
             {
                 "id": str(r.get("assessmentRuleId") or ""),
                 "concept": str(r.get("concept") or "")[:180],
-                "guidance": str(r.get("applicabilityGuidance") or r.get("legalIntent") or "")[:240],
+                "guidance": extract_compact_applicability_guidance(r, max_chars=480),
             }
             for r in rules
             if r.get("assessmentRuleId")
@@ -203,14 +208,19 @@ def build_sonnet_exclude_verifier(
             "You are a strict compliance verification reviewer auditing rules pre-flagged as NOT_APPLICABLE.\n"
             "For each rule, verify whether the provided business context & code AI inventory concretely rule it out.\n"
             "Rules:\n"
-            "- Set confirmed=true ONLY when applicability is clearly contradicted by the context/code, with a concise Vietnamese rationale.\n"
-            "- Do NOT exclude general AI harmful/misleading content rules solely because the AI generates text instead of images/audio/video.\n"
+            "- Check EVERY `Conditions` / `Actor` / `Qualifiers` clause in `guidance`. Set confirmed=true when a material applicability condition is clearly contradicted by context/code (including: state-management/public-service scope `quản lý nhà nước / dịch vụ công` on a private entity, High-Risk AI `rủi ro cao` scope on a confirmed non-high-risk STANDARD/LOW system, social-network/public-profile scope on a non-social system, public synthetic-media labeling on a non-generative/internal classifier, or refusal-only notices `khi không thể chỉnh sửa/xóa vì lý do chính đáng` when no refusal occurred), with a concise Vietnamese rationale.\n"
+            # Why: Protect standing DSR and security readiness duties from being confirmed NOT_APPLICABLE
+            # merely because no user request or incident occurred during the audit window.
+            "- NEVER confirm NOT_APPLICABLE for standing Data Subject Rights (DSR: access, correction, erasure, withdrawal, restriction), consent duties, or standing security/safety/logging/incident-readiness duties (including incident containment, handling, suspension, and recall capabilities) solely because no user request or incident occurred yet — set confirmed=false so they proceed to P2.\n"
+            # Why: Universal AI Law / Cybersecurity Law prohibitions apply to all AI deployers / system owners
+            # in Vietnam regardless of modality or current user age cohort.
+            "- NEVER confirm NOT_APPLICABLE for universal AI Law / Cybersecurity Law prohibitions (harmful fake content, deceptive impersonation, illegal/child-harm content applying generally to AI deployers or information-system owners) solely because the AI is non-generative, internal, or serves adult users.\n"
             "- If anything is uncertain or unverified, MUST set confirmed=false so it escalates to deep audit.\n"
             "- Reply ONLY with valid JSON mapping each rule id to {\"confirmed\": true|false, \"rationale\": \"...\"}.\n\n"
             f"Context:\n{context_summary}\n\n"
             f"Rules:\n{json.dumps(items, ensure_ascii=False)}"
         )
-        response = model.invoke([{"role": "user", "content": prompt_text}])
+        response = invoke_model_with_transient_retry(model, [{"role": "user", "content": prompt_text}])
         content = getattr(response, "content", "")
         if isinstance(content, list):
             content = "".join(
@@ -349,60 +359,94 @@ def build_sonnet_shard_evaluator(
     model = resolve_agent_model(model_role)
 
     def _evaluate_shard(shard_name: str, rules: list[dict[str, Any]], context_summary: str) -> dict[str, Any]:
-        """Business purpose: Evaluate one P2 rule shard against shared code AI inventory and business context.
+        """Business purpose: Evaluate one P2 rule shard against shared code AI inventory and business context with automatic split-recovery on truncated JSON responses.
 
         Business rules:
         - Returns applicability (APPLICABLE/NOT_APPLICABLE) and compliance (COMPLIANT/NON_COMPLIANT/INSUFFICIENT_EVIDENCE or null).
+        - Marks NON_COMPLIANT only on affirmative violation or explicitly admitted missing control; off-repo organizational controls absent from code remain INSUFFICIENT_EVIDENCE.
         - Marks escalate_to_opus=true whenever evidence is contradictory or requires deeper legal adjudication.
 
         Execution flow:
-        1. Build compact JSON rule payloads for the shard.
-        2. Invoke Sonnet with strict JSON schema instructions.
-        3. Decode and return the structured mapping via _parse_gate_json.
+        1. Build compact JSON rule payloads for the shard and invoke Sonnet with bounded timeout and transient retry.
+        2. Decode structured JSON via `_parse_gate_json` (salvaging complete entries if truncated).
+        3. When multi-rule shards still have missing rule IDs, recover only the missing rules via `invoke_sharded_json_with_split_recovery`.
 
         Failure cases:
-        - Malformed JSON returns {} so every rule in the shard escalates safely to Opus.
+        - Non-transient invocation errors propagate fail-fast; malformed leaf JSON returns {} so unrecovered rules escalate safely to Opus.
 
         Side effects:
-        - One bounded LLM call; no persistence.
+        - One or more bounded LLM calls (extra sub-shard calls only when a shard is truncated); no persistence.
         """
-        items = [
-            {
-                "id": str(r.get("assessmentRuleId") or ""),
-                "concept": str(r.get("concept") or "")[:180],
-                "guidance": str(r.get("applicabilityGuidance") or r.get("legalIntent") or "")[:260],
-            }
-            for r in rules
-            if r.get("assessmentRuleId")
-        ]
-        prompt_text = (
-            "You are a legal compliance evaluator assessing a shard of rules using the shared repository AI inventory and business context.\n"
-            "Scope & precision rules (domain-agnostic):\n"
-            "- Evaluate each rule strictly against its own legal trigger and the provided repository AI inventory & business context.\n"
-            "- Basic user-identifying data (such as names, emails, IP addresses, session IDs, or chat/request logs linked to a user) counts as personal data for ongoing notice, consent, and data-subject-rights duties.\n"
-            "- Do NOT infer specialized capabilities, sectors, or triggers (e.g., high-risk tier, critical infrastructure, specialized regulated sectors, big-data, de-identification, model training, third-party data services, or multimedia/public distribution) when the context explicitly states they are absent.\n"
-            "- For event-triggered rules: absence of an event during the audit period only waives rules triggered solely by an actual event occurrence (such as notifying after a refusal or reporting an actual incident). Keep standing readiness/capability obligations APPLICABLE whenever the system must maintain the capability regardless of whether an event occurred.\n"
-            "- Do not treat a lack of age/access gating on a public interface as waiving general safety or content-control duties merely because the current sample contains no restricted users.\n"
-            "- Evaluate compliance STRICTLY against each rule's own requirement; do NOT penalize an unrelated control for a deficiency belonging to a different requirement.\n"
-            "For each rule, decide:\n"
-            "- applicability: 'APPLICABLE' or 'NOT_APPLICABLE'\n"
-            "- compliance: 'COMPLIANT', 'NON_COMPLIANT', or 'INSUFFICIENT_EVIDENCE' when APPLICABLE; null when NOT_APPLICABLE\n"
-            "- rationale: concise Vietnamese explanation grounded in the provided context\n"
-            "- escalate_to_opus: true if legal interpretation is ambiguous, high-risk, or needs deeper code/HITL adjudication; false if clear-cut\n"
-            "- missing_fact_topic: short topic name if INSUFFICIENT_EVIDENCE needs a customer HITL question, else null\n"
-            "Reply ONLY with valid JSON mapping each rule id to that object.\n\n"
-            f"Shard: {shard_name}\n"
-            f"Context:\n{context_summary}\n\n"
-            f"Rules:\n{json.dumps(items, ensure_ascii=False)}"
-        )
-        response = model.invoke([{"role": "user", "content": prompt_text}])
-        content = getattr(response, "content", "")
-        if isinstance(content, list):
-            content = "".join(
-                str(block.get("text", "")) if isinstance(block, dict) else str(block)
-                for block in content
+        def _invoke_subset(subset: list[dict[str, Any]]) -> dict[str, Any]:
+            """Business purpose: Invoke Sonnet once on a bounded rule subset and decode its JSON verdict mapping.
+
+            Business rules:
+            - Enforces trigger vs. compliance separation and off-repo organizational control INSUFFICIENT_EVIDENCE rules.
+            - Uses bounded timeout and transient retry via `invoke_model_with_transient_retry`.
+
+            Execution flow:
+            1. Serialize compact rule descriptors (`id`, `concept`, `guidance`) for `subset`.
+            2. Invoke the Sonnet model with strict JSON instructions and parse the response via `_parse_gate_json`.
+
+            Failure cases:
+            - Non-transient invocation errors propagate; truncated responses return all salvaged complete entries for split recovery.
+
+            Side effects:
+            - One bounded outbound LLM call; no persistence.
+            """
+            items = [
+                {
+                    "id": str(r.get("assessmentRuleId") or ""),
+                    "concept": str(r.get("concept") or "")[:180],
+                    "guidance": extract_compact_applicability_guidance(r, max_chars=480),
+                }
+                for r in subset
+                if r.get("assessmentRuleId")
+            ]
+            prompt_text = (
+                "You are a legal compliance evaluator assessing a shard of rules using the shared repository AI inventory and business context.\n"
+                "Scope & precision rules (domain-agnostic):\n"
+                "- Evaluate each rule strictly against EVERY `Conditions` / `Actor` / `Qualifiers` clause in `guidance` and the provided repository AI inventory & business context. If ANY material condition is contradicted by context (e.g., `quản lý nhà nước / dịch vụ công` public-sector scope on a private company; `hệ thống AI có rủi ro cao` High-Risk tier on a confirmed non-high-risk STANDARD/LOW system; social-network/public-profile platform on a private/internal app; public synthetic-media labeling on an internal classifier), MUST mark `NOT_APPLICABLE`.\n"
+                "- Basic user-identifying data (such as names, emails, IP addresses, session IDs, or chat/request logs linked to a user) counts as personal data for ongoing notice, consent, and data-subject-rights duties.\n"
+                # Why: Absence of a required control (e.g., no consent UI, no consent storage, no deletion flow)
+                # previously caused P2 to misclassify APPLICABLE NON_COMPLIANT rules as NOT_APPLICABLE.
+                # How: Explicitly separate trigger activity (which determines applicability) from control presence (which determines compliance).
+                "- Missing control != NOT_APPLICABLE: absence of a required safeguard or workflow (e.g., no consent UI, no consent storage/verifiability, no unbundling option, no deletion/export workflow, no logging, or no notice) NEVER makes the obligation NOT_APPLICABLE. Whenever the underlying trigger activity occurs (such as collecting or processing personal data), keep the rule APPLICABLE and mark compliance NON_COMPLIANT (or INSUFFICIENT_EVIDENCE if facts are incomplete).\n"
+                # Why: Across 20-repo Phase 3 runs (T31, T34, T48), marking NON_COMPLIANT solely because
+                # an off-repo organizational/governance process was absent from git code caused 1-0 false positives.
+                # How: Require affirmative contradiction or explicitly admitted absence for NON_COMPLIANT; keep off-repo unknowns as INSUFFICIENT_EVIDENCE.
+                "- Organizational & off-repo controls (e.g., DPIA, DPA contracts, incident-response SOPs, staff training, cloud encryption-at-rest, or offline records): NEVER mark NON_COMPLIANT solely because they are not visible in git source code. Mark NON_COMPLIANT only when affirmatively violated in code or explicitly admitted as missing in the business context; otherwise mark INSUFFICIENT_EVIDENCE.\n"
+                "- Do NOT infer specialized capabilities, sectors, or triggers (e.g., high-risk tier, state management / public service, critical infrastructure, specialized regulated sectors, big-data, de-identification, model training, third-party data services, social/public-profile platforms, or public synthetic-media distribution) when the context explicitly states they are absent.\n"
+                "- Event-occurrence vs. standing-capability rules: when `Conditions` or `Qualifiers` require strictly a refusal-after-request notice (`khi không thể chỉnh sửa/xóa vì lý do chính đáng`) and the context confirms no such refusal occurred during the audit period, mark `NOT_APPLICABLE`. Keep standing readiness/capability obligations (including incident containment, incident handling, suspension/recall capability, and DSR workflows) APPLICABLE regardless of whether an incident or user request occurred.\n"
+                # Why: Protect universal AI Law / Cybersecurity Law prohibitions from being marked NOT_APPLICABLE
+                # on non-generative, internal, or adult-only AI systems.
+                "- Universal statutory prohibitions: NEVER mark universal AI Law / Cybersecurity Law prohibitions (harmful fake content, deceptive impersonation, illegal/child-harm content whose condition applies generally to AI deployers or information-system owners in Vietnam) as `NOT_APPLICABLE` solely because the system is non-generative, internal, or currently has no minor users.\n"
+                "- Evaluate compliance STRICTLY against each rule's own requirement; do NOT penalize an unrelated control for a deficiency belonging to a different requirement.\n"
+                "For each rule, decide:\n"
+                "- applicability: 'APPLICABLE' or 'NOT_APPLICABLE'\n"
+                "- compliance: 'COMPLIANT', 'NON_COMPLIANT', or 'INSUFFICIENT_EVIDENCE' when APPLICABLE; null when NOT_APPLICABLE\n"
+                "- rationale: concise Vietnamese explanation grounded in the provided context\n"
+                "- escalate_to_opus: true if legal interpretation is ambiguous, high-risk, or needs deeper code/HITL adjudication; false if clear-cut\n"
+                "- missing_fact_topic: short topic name if INSUFFICIENT_EVIDENCE needs a customer HITL question, else null\n"
+                "Reply ONLY with valid JSON mapping each rule id to that object.\n\n"
+                f"Shard: {shard_name}\n"
+                f"Context:\n{context_summary}\n\n"
+                f"Rules:\n{json.dumps(items, ensure_ascii=False)}"
             )
-        return _parse_gate_json(str(content))
+            response = invoke_model_with_transient_retry(model, [{"role": "user", "content": prompt_text}])
+            content = getattr(response, "content", "")
+            if isinstance(content, list):
+                content = "".join(
+                    str(block.get("text", "")) if isinstance(block, dict) else str(block)
+                    for block in content
+                )
+            return _parse_gate_json(str(content))
+
+        # Why: Keep single-rule invocations fail-fast for deterministic caller errors while enabling
+        # split-on-failure recovery on multi-rule shards that truncate or drop trailing verdicts.
+        if len(rules) <= 1:
+            return _invoke_subset(rules)
+        return invoke_sharded_json_with_split_recovery(rules, _invoke_subset, min_shard_size=2, max_depth=2)
 
     return _evaluate_shard
 

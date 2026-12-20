@@ -175,3 +175,22 @@ it("accepts an explicit Vietnamese workflow capability", () => {
     ),
   ).toBeNull();
 });
+
+// "chỉ có thể <hành động>" states a factual capability constraint, not hedging;
+// "chỉ có thể là ..." remains speculative and must stay flagged.
+it("distinguishes Vietnamese capability constraints from speculative hedging", () => {
+  expect(
+    inspectHumanFactAnswer(
+      "Người dùng gửi yêu cầu xóa dữ liệu qua kênh nào?",
+      "Hệ thống chưa có biểu mẫu tự phục vụ; khách hàng chỉ có thể gửi email thủ công cho bộ phận hỗ trợ.",
+      [],
+    ),
+  ).toBeNull();
+  expect(
+    inspectHumanFactAnswer(
+      "Dữ liệu đang được lưu ở đâu?",
+      "Tôi đoán chỉ có thể là lưu trên đám mây nước ngoài.",
+      [],
+    ),
+  ).toBe(HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW);
+});

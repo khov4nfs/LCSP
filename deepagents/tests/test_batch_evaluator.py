@@ -264,3 +264,121 @@ def test_publish_dynamic_intake_requests_skips_when_facts_or_open_requests_exist
     assert open_ids == ["req-1"]
     assert len(posted) == 1
     assert run.case_revision == 1
+
+
+def test_sonnet_shard_evaluator_retries_transient_502_and_fails_fast_on_non_transient(monkeypatch):
+    from types import SimpleNamespace
+    import assessment_root.batch_evaluator as be
+    import model_policy
+
+    calls = {"transient": 0, "fatal": 0}
+
+    class FlakyModel:
+        def invoke(self, messages, **kwargs):
+            calls["transient"] += 1
+            if calls["transient"] == 1:
+                raise RuntimeError("Error code: 502 - cloudflare-5xx upstream stream interrupted (eof)")
+            return SimpleNamespace(
+                content='{"r-1": {"applicability": "APPLICABLE", "compliance": "COMPLIANT", "rationale": "ok", "escalate_to_opus": false, "missing_fact_topic": null}}'
+            )
+
+    monkeypatch.setattr(model_policy, "resolve_agent_model", lambda role: FlakyModel())
+    evaluator = be.build_sonnet_shard_evaluator()
+    result = evaluator("SHARD#1", [{"assessmentRuleId": "r-1", "concept": "test"}], "ctx")
+    assert calls["transient"] == 2
+    assert result["r-1"]["applicability"] == "APPLICABLE"
+
+    class FatalModel:
+        def invoke(self, messages, **kwargs):
+            calls["fatal"] += 1
+            raise ValueError("Invalid JSON schema in caller code")
+
+    monkeypatch.setattr(model_policy, "resolve_agent_model", lambda role: FatalModel())
+    fatal_eval = be.build_sonnet_shard_evaluator()
+    try:
+        fatal_eval("SHARD#2", [{"assessmentRuleId": "r-2", "concept": "test"}], "ctx")
+        assert False, "Expected ValueError to propagate without retry"
+    except ValueError:
+        pass
+    assert calls["fatal"] == 1
+
+
+def test_sonnet_shard_evaluator_recovers_truncated_shard_and_includes_off_repo_ie_rubric(monkeypatch):
+    from types import SimpleNamespace
+    import assessment_root.batch_evaluator as be
+    import model_policy
+
+    prompts_seen: list[str] = []
+
+    class TruncatingModel:
+        def invoke(self, messages, **kwargs):
+            prompt = messages[0]["content"]
+            prompts_seen.append(prompt)
+            # First call has all 4 rules -> simulate truncated response missing r-3 and r-4.
+            if '"r-1"' in prompt and '"r-4"' in prompt:
+                return SimpleNamespace(
+                    content=(
+                        '{"r-1": {"applicability": "APPLICABLE", "compliance": "COMPLIANT", "rationale": "ok", "escalate_to_opus": false, "missing_fact_topic": null}, '
+                        '"r-2": {"applicability": "APPLICABLE", "compliance": "NON_COMPLIANT", "rationale": "gap", "escalate_to_opus": false, "missing_fact_topic": null}, '
+                        '"r-3": {"applicability": "APPLICABLE", "compliance": "INCOMPLETE_TRUNC'
+                    )
+                )
+            # Sub-shard recovery returns verdicts for whichever rule IDs were requested.
+            out = {}
+            for rid in ("r-3", "r-4"):
+                if f'"{rid}"' in prompt:
+                    out[rid] = {
+                        "applicability": "APPLICABLE",
+                        "compliance": "INSUFFICIENT_EVIDENCE",
+                        "rationale": "cần xác minh quy trình",
+                        "escalate_to_opus": False,
+                        "missing_fact_topic": "policy",
+                    }
+            return SimpleNamespace(content=__import__("json").dumps(out))
+
+    monkeypatch.setattr(model_policy, "resolve_agent_model", lambda role: TruncatingModel())
+    evaluator = be.build_sonnet_shard_evaluator()
+    rules = [{"assessmentRuleId": f"r-{i}", "concept": f"Rule {i}"} for i in range(1, 5)]
+    result = evaluator("SHARD#1", rules, "ctx")
+
+    assert set(result.keys()) == {"r-1", "r-2", "r-3", "r-4"}
+    assert result["r-1"]["compliance"] == "COMPLIANT"
+    assert result["r-3"]["compliance"] == "INSUFFICIENT_EVIDENCE"
+    assert result["r-4"]["compliance"] == "INSUFFICIENT_EVIDENCE"
+    assert any("off-repo" in p.lower() or "organizational" in p.lower() for p in prompts_seen)
+
+
+def test_phase2_prompts_protect_universal_ai_prohibitions_and_incident_readiness(monkeypatch):
+    """Verify Haiku Gate, P1 Cross-Verifier, and P2 Sonnet prompts protect universal AI prohibitions and incident readiness from false exclusion."""
+    from types import SimpleNamespace
+    import assessment_root.batch_evaluator as be
+    import assessment_root.rule_selector as rs
+    import model_policy
+
+    captured_prompts: dict[str, str] = {}
+
+    def make_capture_model(tag: str):
+        class CaptureModel:
+            def invoke(self, messages, **kwargs):
+                captured_prompts[tag] = messages[0]["content"]
+                return SimpleNamespace(content="{}")
+        return CaptureModel()
+
+    rule = {"assessmentRuleId": "src-1:check-no-harmful-fake-content", "concept": "Không tạo nội dung giả mạo gây hại"}
+
+    monkeypatch.setattr(model_policy, "resolve_agent_model", lambda role: make_capture_model("haiku"))
+    rs.build_haiku_group_classifier()("CATALOG", [rule], "ctx")
+
+    monkeypatch.setattr(model_policy, "resolve_agent_model", lambda role: make_capture_model("p1"))
+    be.build_sonnet_exclude_verifier()([rule], "ctx")
+
+    monkeypatch.setattr(model_policy, "resolve_agent_model", lambda role: make_capture_model("p2"))
+    be.build_sonnet_shard_evaluator()("SHARD#1", [rule], "ctx")
+
+    for tag, prompt in captured_prompts.items():
+        low = prompt.lower()
+        assert "universal" in low and "prohibition" in low, f"{tag} missing universal AI prohibition guard"
+        assert "incident" in low and ("containment" in low or "readiness" in low), f"{tag} missing incident-readiness guard"
+
+
+

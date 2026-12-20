@@ -191,6 +191,9 @@ NON_PRODUCTION_DIR_NAMES = frozenset({
     "docs",
     "doc",
     "docker",
+    # Why: CI automation scripts under .github/ (e.g. .github/scripts/fuzz.py) are not runtime
+    # production inference code and should be separated into nonProductionAiFiles while preserving auditability.
+    ".github",
 })
 
 
@@ -428,6 +431,12 @@ AI_SOURCE_SIGNAL_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ("LangChain Anthropic Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langchain_anthropic\b")),
     ("LangChain Google GenAI Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langchain_google_genai\b")),
     ("LangChain Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langchain(?:_core|_community)?\b")),
+    # Why: TypeScript/JavaScript AI apps import LangChain, MCP, vector DBs, and LLM SDKs via
+    # ES/CJS string specifiers (e.g. '@langchain/openai', '@google/generative-ai', '@modelcontextprotocol/sdk')
+    # rather than Python `import` syntax.
+    ("JS/TS AI Orchestration Import", "AI_ORCHESTRATION", re.compile(r"""(?:from\s+|require\s*\(\s*)['"](?:@langchain/|langchain(?:/|$)|@modelcontextprotocol/)[^'"]*['"]""")),
+    ("JS/TS AI Provider SDK Import", "AI_PROVIDER_SDK", re.compile(r"""(?:from\s+|require\s*\(\s*)['"](?:@google/generative-ai|@google/genai|@aws-sdk/client-bedrock[^'"]*|cohere-ai|mistralai|ollama|@ai-sdk/|ai)['"]""")),
+    ("JS/TS Vector Store Import", "AI_VECTOR_STORE", re.compile(r"""(?:from\s+|require\s*\(\s*)['"](?:@pinecone-database/|@qdrant/|chromadb|weaviate-ts-client)[^'"]*['"]""")),
     ("LangGraph Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+langgraph\b")),
     ("LlamaIndex Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+llama_index\b")),
     ("Tiktoken Import", "AI_ORCHESTRATION", re.compile(r"\b(?:from|import)\s+tiktoken\b")),
@@ -449,6 +458,10 @@ AI_SOURCE_SIGNAL_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ("scikit-learn Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+sklearn\b")),
     ("PyTorch Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:torch|torchaudio|torchvision)\b")),
     ("TensorFlow/Keras Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:tensorflow|keras)\b")),
+    # Why: Browser/Node TensorFlow.js apps frequently import pretrained models directly from
+    # @tensorflow-models/* (e.g. coco-ssd, face-detection) or @tensorflow/tfjs* without Python imports.
+    # How: Match ES/CJS imports of scoped @tensorflow/* and @tensorflow-models/* packages.
+    ("TensorFlow.js Import", "ML_FRAMEWORK", re.compile(r"""(?:from\s+|require\s*\(\s*)['"]@tensorflow(?:-models)?/[^'"]+['"]""")),
     ("MXNet Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+mxnet\b")),
     ("Transformers Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:transformers|sentence_transformers)\b")),
     ("Whisper Audio AI Import", "ML_FRAMEWORK", re.compile(r"\b(?:from|import)\s+(?:whisper|faster_whisper)\b")),
@@ -481,9 +494,13 @@ _GENERIC_MODULE_STEMS = frozenset({
     "run", "cli", "setup", "settings", "version", "globals", "state", "logger",
     "logging", "context", "metadata", "enums", "entities", "fields", "choices",
     "options", "dto", "dtos",
+    # Why: Shared TypeScript/OOP interface modules (e.g. Interface.ts) declare cross-cutting
+    # type contracts imported by hundreds of non-AI credential/UI files and are not executable AI engines.
+    "interface", "interfaces",
 })
 _SHARED_DATA_STEM_SUFFIXES = (
     "_types", "_entities", "_schemas", "_constants", "_enums", "_dto", "_dtos", "_choices", "_options",
+    "_interface", "_interfaces",
 )
 
 AI_ENV_KEY_PATTERN = re.compile(

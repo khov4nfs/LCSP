@@ -66,12 +66,14 @@ export function inspectHumanFactAnswer(
     /\b(?:(?:i )?(?:do not|don't) know|i am not sure|i'm not sure|unknown|not sure|(?:khong|chua) (?:biet|ro)|chua xac dinh|chua co xac nhan tu)\b/u.test(
       normalized,
     );
-  // In this phrase, “có thể” describes the reviewer's ability, not uncertainty.
-  // Strip it only for hedge detection and keep the submitted fact text verbatim.
-  const hedgeText = normalized.replace(
-    /\bco the (?=xem va quyet dinh\b)/gu,
-    "",
-  );
+  // Why: In Vietnamese, "có thể" inside "có thể xem và quyết định" or "chỉ có thể <hành động>"
+  // (when not followed by "là", e.g. "chỉ có thể là") states a concrete capability constraint
+  // rather than epistemic uncertainty/hedging.
+  // How: Strip those capability phrases only for hedge detection while keeping the submitted fact text verbatim.
+  // Invariant: Standalone hedging like "có thể đã triển khai" and guesses like "chỉ có thể là" remain flagged.
+  const hedgeText = normalized
+    .replace(/\bco the (?=xem va quyet dinh\b)/gu, "")
+    .replace(/\bchi co the (?!la\b)/gu, "");
   const materiallyHedged =
     /\b(?:may (?:have|be|still|not|already|currently)|might|could|possibly|perhaps|probably|potentially|uncertain|unconfirmed|unverified|not confirmed|cannot confirm|can't confirm|unable to verify|we believe|we think|it seems|appears to|as far as i know|to our knowledge|co the|co le|co kha nang|duong nhu|hinh nhu|co ve|chua xac nhan|khong the xac nhan|chua kiem chung|chua duoc xac minh|chua chac|khong chac|khong dam chac|theo toi biet|toi nghi|chung toi nghi)\b/u.test(
       hedgeText,
