@@ -13,6 +13,7 @@
    in BOTH top-level `references` AND `criteria[].references` alongside `REPOSITORY_SOURCE` and
    `SEARCH_COVERAGE`, and evaluate the remaining technical criterion from code without re-asking.
 3. Read the selected rules in groups using `get_assessment_rule(assessment_rule_ids=...)`. Keep a separate decision and evidence basis for each rule.
+   Submit each ready rule immediately (one rule at a time) instead of delaying all submissions until every rule in the batch is investigated. When an earlier exploratory search had truncated queries, run one narrow untruncated search for the current rule and call `record_search_coverage(known_gaps=[])` (without `source_evidence_ids`) so that rule gets a clean `coverageComplete: true` receipt; never put "Graphify unavailable" or unfinished-other-rule notes into `known_gaps`.
    Use `start_rule_investigation` to show progress if a pending or invalidated rule needs extended research. Submit a ready decision directly. On a fresh audit, skip prior verdict reads and progress updates when the current evidence packet suffices. To correct a specific existing decision, read
    `get_rule_decision` (newest by default, exact `revision` for history), inspect the original packet's
    support, and re-investigate without overwriting its history. A corrected submission creates the

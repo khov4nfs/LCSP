@@ -3510,6 +3510,7 @@ def build_root_tools(
         queries: list[dict[str, Any]] = []
         read_paths: set[str] = set()
         trace_gaps = list(known_gaps or [])
+        graph_failed_tools: list[str] = []
         if dropped_count:
             trace_gaps.append(
                 f"Search trace omitted {dropped_count} tool result(s) after its runtime limit."
@@ -3546,19 +3547,29 @@ def build_root_tools(
                 }
             )
             if entry.get("failed"):
-                trace_gaps.append(f"The {tool} search did not return a usable result.")
+                # Why: An unavailable or empty graph index should not poison coverage when native text/read fallbacks ran.
+                # How: Defer graph-failure gaps until after inspecting whether direct reads or untruncated native searches ran.
+                if tool in {"search_code_graph", "search_code_graph_batch", "trace_call_path", "get_repository_architecture"}:
+                    graph_failed_tools.append(tool)
+                else:
+                    trace_gaps.append(f"The {tool} search did not return a usable result.")
         entry_points = [_repo_path(p) for p in (inspected_entry_points or []) if _repo_path(p) in read_paths]
         fallbacks = [
             {"path": _repo_path(item.get("path")), "reason": str(item.get("reason") or "direct read")[:500]}
             for item in (direct_source_fallbacks or [])
             if _repo_path(item.get("path")) in read_paths
         ]
+        has_native_fallback = bool(read_paths) or any(
+            q["tool"] in {"grep", "search_code_text"} and not q["truncated"] for q in queries
+        )
+        if not has_native_fallback:
+            for failed_tool in graph_failed_tools:
+                trace_gaps.append(f"The {failed_tool} search did not return a usable result.")
         # A graph-only investigation cannot certify completeness even when the
         # graph returns an untruncated NO_MATCH or a plausible static relationship.
         if (not trace_gaps and any(q["tool"] in {"search_code_graph", "trace_call_path", "get_repository_architecture"}
                                   for q in queries)
-                and not read_paths
-                and not any(q["tool"] in {"grep", "search_code_text"} and not q["truncated"] for q in queries)):
+                and not has_native_fallback):
             trace_gaps.append("Static graph investigation requires a direct pinned-source read or native text search in this repository.")
         limits = 200
         for label, values in (("scope", list(scopes)), ("query", queries), ("entry point", entry_points), ("direct-source fallback", fallbacks)):

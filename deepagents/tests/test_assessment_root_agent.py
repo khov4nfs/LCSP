@@ -869,6 +869,29 @@ def test_failed_search_is_recorded_as_a_coverage_gap(tmp_path) -> None:
     assert body["knownGaps"] == ["The search_code_graph search did not return a usable result."]
 
 
+def test_failed_graph_search_does_not_poison_coverage_when_native_fallback_ran(tmp_path) -> None:
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    run.trace.on_tool_start(
+        {"name": "search_code_graph"}, "", run_id="graph", inputs={"name_pattern": "biometric"}
+    )
+    run.trace.on_tool_end(
+        "Codebase Memory graph is unavailable: no repository sandbox is active.", run_id="graph"
+    )
+    run.trace.on_tool_start(
+        {"name": "search_code_text"}, "", run_id="native", inputs={"pattern": "biometric", "path": "/src"}
+    )
+    run.trace.on_tool_end("No matches found", run_id="native")
+
+    out = json.loads(tools["record_search_coverage"].invoke({}))
+    body = next(body for kind, body in client.calls if kind == "evidence")
+
+    assert out["ok"] is True
+    assert out["coverageComplete"] is True
+    assert body["knownGaps"] == []
+
+
 def _relevance(rule_ids: list[str]) -> list[dict[str, str]]:
     return [{"assessmentRuleId": rule_id, "evidenceNeed": "need", "rationale": "long text"} for rule_id in rule_ids]
 
