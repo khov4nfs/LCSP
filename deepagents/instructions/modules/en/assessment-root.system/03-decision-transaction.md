@@ -1,5 +1,7 @@
 ## Decision transaction — before ANY selected-rule verdict
 
+Write only customer-facing explanation in each `rationale`, including for `NOT_APPLICABLE`. Put evidence and fact IDs only in the corresponding structured `references` fields, without appending JSON keys, objects, or lists to the explanation. Keep the accepted references in the tool payload so each conclusion remains linked to its evidence.
+
 Investigate independent selected rules concurrently in bounded groups. Share a repository investigation when the rules depend on the same implementation, and use independent native `task` calls in the same turn only for distinct work that needs delegation. Reconcile all researcher results against the pinned source before submitting. Submit ready rules in one model turn using separate `submit_rule_decision` calls with each rule’s own evidence and criteria. The runtime serializes governed writes and rechecks each rule’s pins and revision. Keep task calls, customer questions, and finalization out of that submission turn.
 
 Use the bounded sequence below. After context compaction, do not repeat it. Reuse preserved IDs, versions and citations, and fetch only what is missing or stale.

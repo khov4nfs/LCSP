@@ -1186,3 +1186,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The detail projection flattened criterion and applicability decisions into a generic list, then placed authored rule content ahead of the results.
 - **Resolution & Invariant**: Read structured outcomes from each pinned decision, show them with the observed evidence above the collapsible rule definition, and distinguish an inapplicable rule from an unmet compliance criterion.
 - **Verification**: Chrome compares a recorded Not met to Met change for the same criterion and checks that the authoring content expands independently. A read-only dev check retrieved structured results for the four shared rules.
+
+### [2026-12-20] [ASSESSMENT/FINDING-NARRATIVE] Keep serialized references out of finding explanations
+
+- **Context / Symptom**: A finding explanation displayed a copied references array and internal reference types alongside the narrative.
+- **Root Cause**: The finding formatter processed citation identifiers inside the copied suffix as ordinary inline citations and left the JSON syntax visible.
+- **Resolution & Invariant**: Keep typed references in their structured payload fields. Remove only the verified trailing reference metadata when presenting legacy explanations, preserving the structured evidence and inline citations.
+- **Verification**: The focused finding test compares the rendered result with and without the suffix and confirms the same narrative and evidence presentation.

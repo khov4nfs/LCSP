@@ -20,6 +20,7 @@ import { copy } from "./conversation-copy";
 import {
   formatFindingNarrative,
   stripApplicabilityAssumptionPrefix,
+  stripSerializedFindingReferences,
 } from "./finding-narrative";
 import { selectedAnswerLabel } from "./structured-answer-mode";
 
@@ -468,8 +469,9 @@ export function buildLegalRulePresentationModel(params: {
       : {}),
   }));
 
+  // Strip duplicated tool metadata from prose while evidenceList keeps the authoritative links.
   const formattedDecisionRationale = formatFindingNarrative(
-    decision.rationale,
+    stripSerializedFindingReferences(decision.rationale),
     narrativeContext,
   );
 

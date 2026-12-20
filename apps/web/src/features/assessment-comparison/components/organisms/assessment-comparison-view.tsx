@@ -138,14 +138,16 @@ export function AssessmentComparisonView({
   const locale = useAppLocale();
   const copy: ComparisonCopy = (key, values) =>
     reassessmentCopy(locale, key, values);
-  const query = useAssessmentComparisonQuery(baseId, targetId);
   const searchParams = useSearchParams();
+  // Prefilled pairs can have cached data; show and load results only on the submitted URL.
+  const submitted = searchParams.get("run") === "1";
+  const query = useAssessmentComparisonQuery(baseId, targetId, submitted);
   const requestedRule = searchParams.get("rule");
-  const selectedRuleKey = query.data?.rules.some(
-    (rule) => comparisonRuleKey(rule) === requestedRule,
-  )
-    ? requestedRule
-    : null;
+  const selectedRuleKey =
+    submitted &&
+    query.data?.rules.some((rule) => comparisonRuleKey(rule) === requestedRule)
+      ? requestedRule
+      : null;
   const lastSelectedRule = useRef<string | null>(null);
   const listScrollTop = useRef<number | null>(null);
   useEffect(() => {
@@ -201,7 +203,7 @@ export function AssessmentComparisonView({
           initialTargetId={targetId}
         />
       </div>
-      {query.isPending ? (
+      {submitted && query.isPending ? (
         <p
           role="status"
           className="flex items-center gap-2 text-sm text-muted-foreground"
@@ -210,7 +212,7 @@ export function AssessmentComparisonView({
           {copy("assessment.comparison.loading")}
         </p>
       ) : null}
-      {query.isError ? (
+      {submitted && query.isError ? (
         <Alert
           variant={unavailable ? "default" : "destructive"}
           className="flex flex-wrap items-center justify-between gap-3"
@@ -233,7 +235,7 @@ export function AssessmentComparisonView({
           ) : null}
         </Alert>
       ) : null}
-      {!query.isError && query.data ? (
+      {submitted && !query.isError && query.data ? (
         <AssessmentComparisonContent
           comparison={query.data}
           copy={copy}
