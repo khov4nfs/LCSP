@@ -93,6 +93,80 @@ class RootRuntimeControl(AgentMiddleware):
             self._emit_no_progress_diagnostic(stall["detection"])
         return self._pause_if_requested()
 
+    def _check_stop_requested(self) -> None:
+        """Business purpose: Interrupt execution immediately when the server has requested a cooperative Stop for this run.
+
+        Business rules:
+        - Only STOP_REQUESTED targeting this execution_id triggers a native GraphInterrupt.
+        - Transient control-read failures log a warning rather than crashing or silently hiding diagnostics.
+
+        Execution flow:
+        1. Query self.client.root_control() for the current run control state.
+        2. Log a warning if the control endpoint raises an exception.
+        3. Raise a native LangGraph interrupt with controlRequestId when STOP_REQUESTED matches this execution.
+
+        Failure cases:
+        - Control endpoint errors fall back safely without fabricating a stop signal; _pause_if_requested still enforces budget/context checks.
+
+        Side effects:
+        - Performs one HTTP GET /control read, may emit a warning log, and may raise GraphInterrupt.
+        """
+        # Why: Cooperative stop must be checked at tool and model boundaries, not only between Root model turns,
+        # so multi-tool batches halt promptly when the user clicks Pause.
+        # How: Query root_control() and emit the canonical controlRequestId interrupt if STOP_REQUESTED targets this run.
+        # Invariant: Foreign targetRunId values and non-STOP_REQUESTED states never interrupt this execution.
+        control = None
+        try:
+            control = self.client.root_control()
+        except Exception as exc:
+            logger.warning(
+                "ASSESSMENT_ROOT_CONTROL_READ_FAILED",
+                execution_id=self.execution_id,
+                error_type=type(exc).__name__,
+            )
+            control = None
+        if control and control.get("targetRunId") == self.execution_id and control.get("state") == "STOP_REQUESTED":
+            interrupt({"controlRequestId": control["requestId"], "targetExecutionId": self.execution_id})
+
+    def wrap_tool_call(self, request, handler):
+        """Business purpose: Enforce cooperative Stop before executing each Root tool call.
+
+        Business rules:
+        - Check STOP_REQUESTED before dispatching any tool so multi-tool turns pause promptly.
+
+        Execution flow:
+        1. Check server runtime control for STOP_REQUESTED.
+        2. Delegate to the wrapped tool handler when not stopped.
+
+        Failure cases:
+        - GraphInterrupt propagates to checkpoint the pending tool call cleanly.
+
+        Side effects:
+        - Reads server control state and executes the tool handler.
+        """
+        self._check_stop_requested()
+        return handler(request)
+
+    async def awrap_tool_call(self, request, handler):
+        """Business purpose: Enforce cooperative Stop before executing each asynchronous Root tool call.
+
+        Business rules:
+        - Matches synchronous wrap_tool_call behavior without blocking the event loop.
+
+        Execution flow:
+        1. Check server runtime control off-loop.
+        2. Await the wrapped tool handler when not stopped.
+
+        Failure cases:
+        - GraphInterrupt propagates to checkpoint the pending tool call cleanly.
+
+        Side effects:
+        - Reads server control state and awaits the tool handler.
+        """
+        import asyncio
+        await asyncio.to_thread(self._check_stop_requested)
+        return await handler(request)
+
     def after_model(self, state, runtime):
         """Business purpose:
         Evaluate intra-execution progress for diagnostic telemetry and check stop/budget controls after model invocation.
@@ -134,6 +208,80 @@ class RootRuntimeControl(AgentMiddleware):
         if durable_payment_decision or (run_state is not None and run_state.payment_required_after_settlement):
             interrupt({"reason": "PAYMENT_REQUIRED", "targetExecutionId": self.execution_id})
         return self._pause_if_requested()
+
+    def _check_stop_requested(self) -> None:
+        """Business purpose: Interrupt execution immediately when the server has requested a cooperative Stop for this run.
+
+        Business rules:
+        - Only STOP_REQUESTED targeting this execution_id triggers a native GraphInterrupt.
+        - Transient control-read failures log a warning rather than crashing or silently hiding diagnostics.
+
+        Execution flow:
+        1. Query self.client.root_control() for the current run control state.
+        2. Log a warning if the control endpoint raises an exception.
+        3. Raise a native LangGraph interrupt with controlRequestId when STOP_REQUESTED matches this execution.
+
+        Failure cases:
+        - Control endpoint errors fall back safely without fabricating a stop signal; _pause_if_requested still enforces budget/context checks.
+
+        Side effects:
+        - Performs one HTTP GET /control read, may emit a warning log, and may raise GraphInterrupt.
+        """
+        # Why: Cooperative stop must be checked at tool and model boundaries, not only between Root model turns,
+        # so multi-tool batches halt promptly when the user clicks Pause.
+        # How: Query root_control() and emit the canonical controlRequestId interrupt if STOP_REQUESTED targets this run.
+        # Invariant: Foreign targetRunId values and non-STOP_REQUESTED states never interrupt this execution.
+        control = None
+        try:
+            control = self.client.root_control()
+        except Exception as exc:
+            logger.warning(
+                "ASSESSMENT_ROOT_CONTROL_READ_FAILED",
+                execution_id=self.execution_id,
+                error_type=type(exc).__name__,
+            )
+            control = None
+        if control and control.get("targetRunId") == self.execution_id and control.get("state") == "STOP_REQUESTED":
+            interrupt({"controlRequestId": control["requestId"], "targetExecutionId": self.execution_id})
+
+    def wrap_tool_call(self, request, handler):
+        """Business purpose: Enforce cooperative Stop before executing each Root tool call.
+
+        Business rules:
+        - Check STOP_REQUESTED before dispatching any tool so multi-tool turns pause promptly.
+
+        Execution flow:
+        1. Check server runtime control for STOP_REQUESTED.
+        2. Delegate to the wrapped tool handler when not stopped.
+
+        Failure cases:
+        - GraphInterrupt propagates to checkpoint the pending tool call cleanly.
+
+        Side effects:
+        - Reads server control state and executes the tool handler.
+        """
+        self._check_stop_requested()
+        return handler(request)
+
+    async def awrap_tool_call(self, request, handler):
+        """Business purpose: Enforce cooperative Stop before executing each asynchronous Root tool call.
+
+        Business rules:
+        - Matches synchronous wrap_tool_call behavior without blocking the event loop.
+
+        Execution flow:
+        1. Check server runtime control off-loop.
+        2. Await the wrapped tool handler when not stopped.
+
+        Failure cases:
+        - GraphInterrupt propagates to checkpoint the pending tool call cleanly.
+
+        Side effects:
+        - Reads server control state and awaits the tool handler.
+        """
+        import asyncio
+        await asyncio.to_thread(self._check_stop_requested)
+        return await handler(request)
 
     def _evaluate_intra_execution_progress(self, state: Any) -> dict[str, Any] | None:
         """Business purpose: Track authoritative domain progress and emit non-blocking diagnostic telemetry for repeated loops.
@@ -278,13 +426,7 @@ class RootRuntimeControl(AgentMiddleware):
             self.client.heartbeat()
         except Exception:
             pass
-        control = None
-        try:
-            control = self.client.root_control()
-        except Exception:
-            control = None
-        if control and control.get("targetRunId") == self.execution_id and control.get("state") == "STOP_REQUESTED":
-            interrupt({"controlRequestId": control["requestId"], "targetExecutionId": self.execution_id})
+        self._check_stop_requested()
 
         ctx = None
         try:

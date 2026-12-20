@@ -6648,7 +6648,8 @@ export const viPages = {
       // Context shown alongside each current rule run.
       pendingResults: "Chưa có kết quả",
       noRepositoryEvidence: "Không có bằng chứng từ mã nguồn",
-      otherResults: "Kết quả khác",
+      // Display NOT_APPLICABLE outcomes explicitly as "Không áp dụng" instead of generic "Kết quả khác".
+      otherResults: "Không áp dụng",
       qualifiers: "Điều kiện giới hạn",
       investigationGoals: "Mục tiêu điều tra",
       title: "Chọn quy tắc để đánh giá",

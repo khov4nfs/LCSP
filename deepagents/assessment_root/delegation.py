@@ -384,6 +384,42 @@ class ResearcherDelegationMiddleware(DelegationMiddleware):
         super().__init__(run, root)
         self.permits = permits
 
+    def _stop_if_requested(self) -> None:
+        """Business purpose: Let a cooperative Stop interrupt a researcher at model, slot, and tool boundaries.
+
+        Business rules:
+        - Only a STOP_REQUESTED control targeting this Root execution_id interrupts.
+        - Transient control-read failures log a warning rather than swallowing diagnostics silently.
+
+        Execution flow:
+        1. Read the current control via self.run.client.root_control when available.
+        2. Log a warning if the read fails.
+        3. Raise the canonical controlRequestId interrupt when STOP_REQUESTED targets this run.
+
+        Failure cases:
+        - An unreadable control continues; the Root's own boundary still enforces Stop and budget.
+
+        Side effects:
+        - Reads the API and may checkpoint an interrupt.
+        """
+        # Why: Checking STOP_REQUESTED only in before_model lets researchers run full tool batches or wait on
+        # permits and still dispatch new LLM calls after Pause was clicked.
+        # How: Centralize the control check and invoke it in before_model, after_model, wrap_tool_call, and post-slot wrap_model_call.
+        # Invariant: Foreign controls never interrupt this execution, and any acquired permit exits cleanly on GraphInterrupt.
+        client = getattr(self.run, "client", None)
+        read_control = getattr(client, "root_control", None)
+        try:
+            control = read_control() if read_control else None
+        except Exception as exc:
+            logger.warning(
+                "RESEARCHER_CONTROL_READ_FAILED",
+                execution_id=self.run.execution_id,
+                error_type=type(exc).__name__,
+            )
+            control = None
+        if control and control.get("targetRunId") == self.run.execution_id and control.get("state") == "STOP_REQUESTED":
+            interrupt({"controlRequestId": control["requestId"], "targetExecutionId": self.run.execution_id})
+
     def before_model(self, state, runtime):
         """Business purpose: Let a Stop reach every level of the tree instead of waiting for the batch.
 
@@ -396,30 +432,82 @@ class ResearcherDelegationMiddleware(DelegationMiddleware):
         Side effects:
         - Reads the API and may checkpoint an interrupt.
         """
-        read_control = getattr(self.run.client, "root_control", None)
-        try:
-            control = read_control() if read_control else None
-        except Exception:
-            control = None
-        if control and control.get("targetRunId") == self.run.execution_id and control.get("state") == "STOP_REQUESTED":
-            interrupt({"controlRequestId": control["requestId"], "targetExecutionId": self.run.execution_id})
+        self._stop_if_requested()
         return None
+
+    def after_model(self, state, runtime):
+        """Business purpose: Interrupt a researcher immediately after a model turn if Stop was requested while the LLM call was in flight.
+
+        Business rules:
+        - Prevents a researcher from starting tool calls after STOP_REQUESTED arrives during an in-flight model response.
+
+        Execution flow:
+        1. Check server control via _stop_if_requested().
+
+        Failure cases:
+        - An unreadable control continues to the tool/next-model boundary.
+
+        Side effects:
+        - Reads the API and may checkpoint an interrupt.
+        """
+        self._stop_if_requested()
+        return None
+
+    def wrap_tool_call(self, request, handler):
+        """Business purpose: Enforce cooperative Stop before each researcher tool call.
+
+        Business rules:
+        - Interrupts before starting the next tool in a multi-tool researcher turn when STOP_REQUESTED is active.
+
+        Execution flow:
+        1. Check server control via _stop_if_requested().
+        2. Delegate to super().wrap_tool_call(request, handler).
+
+        Failure cases:
+        - GraphInterrupt propagates to checkpoint the pending tool call.
+
+        Side effects:
+        - Reads the API and delegates tool execution.
+        """
+        self._stop_if_requested()
+        return super().wrap_tool_call(request, handler)
+
+    async def awrap_tool_call(self, request, handler):
+        """Business purpose: Enforce cooperative Stop before each asynchronous researcher tool call.
+
+        Business rules:
+        - Matches synchronous wrap_tool_call without blocking the event loop.
+
+        Execution flow:
+        1. Check server control off-loop via asyncio.to_thread(self._stop_if_requested).
+        2. Await super().awrap_tool_call(request, handler).
+
+        Failure cases:
+        - GraphInterrupt propagates to checkpoint the pending tool call.
+
+        Side effects:
+        - Reads the API and awaits tool execution.
+        """
+        await asyncio.to_thread(self._stop_if_requested)
+        return await super().awrap_tool_call(request, handler)
 
     def wrap_model_call(self, request, handler):
         """Business purpose: Keep parallel researchers inside the wallet's in-flight limit.
 
         Business rules:
         - A slot is held only while this model call runs, never while waiting for children.
+        - Re-check STOP_REQUESTED after acquiring the slot so queued researchers do not dispatch new LLM calls after Pause.
         Execution flow:
-        1. Take a slot, record the wait, call the governed handler, free the slot.
+        1. Take a slot, record the wait, re-check STOP_REQUESTED, call the governed handler, free the slot.
         Failure cases:
-        - Errors free the slot and propagate.
+        - Errors and interrupts free the slot and propagate.
         Side effects:
         - May block this child until a slot is free.
         """
         waiting = time.monotonic()
         with self.permits or nullcontext():
             record_queue_wait(time.monotonic() - waiting)
+            self._stop_if_requested()
             return super().wrap_model_call(request, handler)
 
     async def awrap_model_call(self, request, handler):
@@ -427,16 +515,18 @@ class ResearcherDelegationMiddleware(DelegationMiddleware):
 
         Business rules:
         - Waiting for a slot never blocks the event loop.
+        - Re-check STOP_REQUESTED after acquiring the slot before dispatching the model call.
         Execution flow:
-        1. Take a slot off-loop, record the wait, await the governed handler, free the slot.
+        1. Take a slot off-loop, record the wait, re-check STOP_REQUESTED, await the governed handler, free the slot.
         Failure cases:
-        - Errors free the slot and propagate.
+        - Errors and interrupts free the slot and propagate.
         Side effects:
         - May suspend this child until a slot is free.
         """
         waiting = time.monotonic()
         async with self._slot():
             record_queue_wait(time.monotonic() - waiting)
+            await asyncio.to_thread(self._stop_if_requested)
             return await super().awrap_model_call(request, handler)
 
     @asynccontextmanager
