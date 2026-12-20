@@ -277,7 +277,7 @@
             "c2pa.actions"
           ],
           "negativeEvidence": [
-            "Dấu hiệu chỉ là mã/ID ngẫu nhiên hoặc tên tệp không mang ý nghĩa xác nhận nội dung do AI tạo ra (ví dụ marker = uuid không chuẩn hóa), hoặc trường cờ AI luôn để false."
+            "Dấu hiệu máy đọc không xác nhận nội dung do AI tạo hoặc chỉnh sửa, kể cả sau khi kiểm tra cấu trúc, quy ước và cơ chế phân giải có hiệu lực; hoặc giá trị dấu hiệu phủ nhận sai nguồn gốc AI."
           ]
         }
       ]

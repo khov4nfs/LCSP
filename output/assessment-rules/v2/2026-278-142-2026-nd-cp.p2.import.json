@@ -284,7 +284,7 @@
             "ai-label-collapsed"
           ],
           "negativeEvidence": [
-            "Nhãn AI bị ẩn mặc định (display:none, hidden, độ mờ thấp), thu gọn sau lần bấm, hoặc bị loại khi tải xuống/chia sẻ (strip_metadata, crop)."
+            "Trên bề mặt thuộc phạm vi, thiết kế che giấu hoặc làm giảm khả năng nhận biết bản chất của nội dung. Đối chiếu đầu ra cuối cùng khi hiển thị hoặc cung cấp; metadata bị loại chỉ là đầu mối nếu người tiếp nhận vẫn nhận được thông báo rõ qua cơ chế tương đương."
           ]
         }
       ]
@@ -371,7 +371,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình hoặc runbook cho thấy bên triển khai có thể áp dụng ngay biện pháp hạn chế rủi ro (tạm dừng, giới hạn chức năng, tăng kiểm duyệt thủ công, hạn chế đối tượng sử dụng) cho các thành phần thuộc quyền kiểm soát của mình."
+            "Khi đã phát hiện nguy cơ thuộc phạm vi, đối chiếu mốc phát hiện và biện pháp thực tế được áp dụng kịp thời trong phạm vi quyền kiểm soát của bên triển khai. Cấu hình hoặc runbook xác nhận khả năng; nhật ký, phiếu sự cố hoặc bằng chứng tương đương xác nhận việc thực hiện."
           ],
           "sourceRefs": [
             {
@@ -509,7 +509,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình hoặc tài liệu vận hành cho thấy có cơ chế giám sát hoạt động của hệ thống (nhật ký, chỉ số, cảnh báo, báo cáo định kỳ) nhằm phát hiện sai lệch, rủi ro hoặc sự cố trên các luồng thuộc phạm vi."
+            "Đối chiếu đường phát tín hiệu, kênh tiếp nhận và người chịu trách nhiệm theo cấu hình hoặc bản ghi vận hành thực tế. Xác minh tín hiệu đủ để phát hiện sai lệch, rủi ro hoặc sự cố thuộc phạm vi; nhiều cách giám sát có thể đáp ứng."
           ],
           "sourceRefs": [
             {
@@ -561,7 +561,7 @@
             "model_drift"
           ],
           "negativeEvidence": [
-            "Luồng AI chỉ có log debug cục bộ hoặc câu lệnh print, không có chỉ số, cảnh báo hay thu thập nhật ký tập trung; lỗi suy luận bị nuốt (catch rỗng)."
+            "Luồng thuộc phạm vi phát sinh sai lệch, rủi ro hoặc sự cố nhưng tín hiệu không thể đến cơ chế giám sát đang hoạt động. Kiểm tra cả hệ thống thu thập và quy trình giám sát trước khi kết luận từ log cục bộ."
           ]
         }
       ]
@@ -648,7 +648,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình hoặc test cho thấy hệ thống bị giới hạn/chặn khi sử dụng ngoài mục đích, điều kiện hoặc giới hạn đã xác định (ví dụ giới hạn loại đầu vào, phạm vi người dùng, cờ cấu hình)."
+            "Đối chiếu mục đích, điều kiện và giới hạn do nhà cung cấp xác định với cấu hình và cách vận hành thực tế. Kiểm tra biện pháp kỹ thuật hoặc quy trình thực sự giữ cách sử dụng trong giới hạn; việc thiếu một cơ chế chặn kỹ thuật riêng chưa đủ để kết luận vận hành sai."
           ],
           "sourceRefs": [
             {
@@ -847,7 +847,7 @@
             "reviewed_by"
           ],
           "negativeEvidence": [
-            "Kết quả AI tự động có hiệu lực ngay (ghi dữ liệu, gửi người dùng, thực hiện hành động) mà không có bước duyệt, dừng hoặc ghi đè nào trong mã."
+            "Trên luồng đang vận hành, người có thẩm quyền không thể giám sát hoặc can thiệp hữu hiệu trong quá trình sử dụng. Kiểm tra cơ chế dừng, giới hạn, ghi đè hoặc biện pháp tương đương theo phạm vi trước khi suy từ việc thiếu bước duyệt từng kết quả."
           ]
         }
       ]
@@ -936,7 +936,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc cấu hình ghi nhật ký cho thấy hệ thống AI ghi lại đủ sự kiện, đầu vào/đầu ra và thao tác cần thiết để xác minh, đánh giá sự cố và có cơ chế bảo toàn dữ liệu đó.",
+            "Mã nguồn hoặc cấu hình cho thấy hệ thống lưu giữ nhật ký, dữ liệu và thông tin liên quan đến sự cố phục vụ xác minh, đánh giá và khắc phục. Đối chiếu các bản ghi với sự cố thuộc phạm vi và cách bảo toàn chúng; không mặc định phải ghi mọi đầu vào hoặc đầu ra.",
             "Chính sách, runbook hoặc cấu hình lưu giữ nêu thời hạn và cách giữ nhật ký, dữ liệu liên quan đến sự cố phục vụ xác minh và khắc phục."
           ],
           "sourceRefs": [
@@ -996,7 +996,7 @@
             "archived_at"
           ],
           "negativeEvidence": [
-            "Nhật ký suy luận hoặc dữ liệu liên quan bị xóa/ghi đè tự động theo TTL ngắn hoặc log rotation không lưu trữ, hoặc đầu vào/đầu ra của AI không được ghi lại."
+            "Nhật ký, dữ liệu hoặc thông tin cần để xác minh, đánh giá và khắc phục sự cố thuộc phạm vi bị xóa, ghi đè hoặc không thể truy xuất khi cần. Đối chiếu bản ghi liên quan và cơ chế bảo toàn trước khi kết luận từ TTL hoặc log rotation."
           ]
         }
       ]

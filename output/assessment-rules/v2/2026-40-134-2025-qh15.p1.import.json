@@ -168,7 +168,7 @@
           "concept": "Cơ chế kiểm soát và can thiệp của con người",
           "requiredEvidence": [
             "Mã nguồn, cấu hình hoặc test cho thấy con người có thể dừng, ghi đè hoặc từ chối quyết định, hành vi của hệ thống AI trước hoặc sau khi có hiệu lực trên các luồng thuộc phạm vi.",
-            "Mã nguồn hoặc tài liệu cho thấy các quyết định, hành vi quan trọng của hệ thống AI không được thực thi hoàn toàn tự động mà không có điểm kiểm soát của con người."
+            "Đối chiếu người giữ thẩm quyền và trách nhiệm, cách họ giám sát và điểm họ có thể can thiệp hữu hiệu trên luồng thuộc phạm vi. Kiểm tra thực tế cơ chế kiểm soát; tự động hóa không tự chứng minh con người đã mất thẩm quyền."
           ],
           "sourceRefs": [
             {
@@ -229,7 +229,7 @@
           ],
           "negativeEvidence": [
             "Quyết định hoặc hành động của AI được thực thi trực tiếp (auto_apply, auto_execute) không có điểm dừng hay ghi đè của con người",
-            "Không có nhánh mã nào cho phép hủy hoặc đảo ngược kết quả AI sau khi đã áp dụng cho người dùng"
+            "Đường tác động quan trọng không có cách can thiệp hữu hiệu trước hoặc trong khi tác động xảy ra, và không có cách kiểm soát tương đương phù hợp với hành vi đó"
           ]
         },
         {
@@ -904,7 +904,7 @@
             "student_age"
           ],
           "negativeEvidence": [
-            "Chức năng AI dành cho người học dùng chung một cấu hình và bộ lọc nội dung cho mọi độ tuổi, không phân nhóm",
+            "Chức năng AI phục vụ nhiều nhóm tuổi người học nhưng không điều chỉnh nội dung, tương tác phù hợp với từng lứa tuổi và sự phát triển của người học",
             "Bộ lọc nội dung hoặc chế độ an toàn cho người học bị tắt trong cấu hình"
           ]
         },
@@ -1464,8 +1464,8 @@
             "purpose_code"
           ],
           "negativeEvidence": [
-            "Pipeline huấn luyện hoặc kiểm thử nạp trực tiếp bảng người dùng chứa dữ liệu cá nhân thô, bỏ qua bước lọc đồng ý hay ẩn danh",
-            "Dữ liệu cá nhân được dùng cho mục đích AI khác với mục đích đã ghi trong trường purpose khi thu thập"
+            "Pipeline huấn luyện hoặc kiểm thử nạp trực tiếp bảng người dùng chứa dữ liệu cá nhân thô mà không có căn cứ hợp pháp (như đồng ý, ẩn danh hoặc ngoại lệ theo quy định pháp luật).",
+            "Dữ liệu cá nhân được dùng cho mục đích AI khác với mục đích đã ghi khi thu thập mà không có căn cứ hợp pháp bổ sung."
           ]
         }
       ]
@@ -2036,7 +2036,7 @@
             "disclosure_enabled"
           ],
           "negativeEvidence": [
-            "Prompt hệ thống chỉ thị không được tiết lộ là AI, hoặc giao diện đặt tên, ảnh đại diện như người thật",
+            "Kiểm tra kênh tương tác thực tế, gồm thông báo của giao diện hoặc lời thoại. Prompt, tên hoặc ảnh đại diện giống người thật là đầu mối; phản chứng cần cho thấy người sử dụng không thể nhận biết đang tương tác với hệ thống trên kênh thuộc phạm vi.",
             "Cấu hình tắt thông báo tương tác với AI (disclosure=false)"
           ]
         }
@@ -2614,7 +2614,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình hoặc runbook cho thấy có cơ chế kỹ thuật để khắc phục nhanh, tạm dừng (công tắc tắt, feature flag) hoặc thu hồi/hoàn tác phiên bản hệ thống AI khi xảy ra sự cố nghiêm trọng."
+            "Khi có sự cố nghiêm trọng thuộc phạm vi, đối chiếu bản ghi thời điểm phát hiện và hành động kỹ thuật thực sự áp dụng để khắc phục, tạm dừng hoặc thu hồi hệ thống. Mã, cấu hình và runbook hỗ trợ xác minh khả năng thực hiện; dùng bản ghi vận hành để xác minh hành động và tính kịp thời."
           ],
           "sourceRefs": [
             {
@@ -2995,7 +2995,7 @@
             "human_review_required"
           ],
           "negativeEvidence": [
-            "Hệ thống AI rủi ro cao tự động áp dụng kết quả mà không có hàng đợi duyệt hay điểm dừng cho người vận hành",
+            "Thiết kế để kết quả có tác động mà người vận hành không thể theo dõi hoặc can thiệp hữu hiệu, kể cả qua cơ chế tương đương với hàng đợi duyệt hoặc điểm dừng",
             "Giao diện hoặc API vận hành không có chức năng dừng, ghi đè, từ chối nhưng vẫn có cờ auto_approve được bật"
           ]
         }

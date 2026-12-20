@@ -129,6 +129,8 @@ Với check-ip-compliance, tách giấy phép dự án, nguồn gốc thành ph�
 Với rule đã rà soát, chốt riêng từng tiêu chí ghim. Phân biệt hành vi quan sát được trong repo, căn cứ pháp lý và dữ kiện bên ngoài đã xác minh. Thiếu ngưỡng pháp lý là thiếu căn cứ nguồn luật. Thiếu dấu vết triển khai trong mã thì tiếp tục điều tra mã. Chỉ hỏi một dữ kiện sau điều tra, gắn đúng một tiêu chí hoặc điều kiện ghim. Trong decision_impact nêu riêng MET: và NOT_MET: cho tiêu chí, hoặc ESTABLISHED: và REFUTED: cho điều kiện. Tiếp tục xử lý các tiêu chí có đủ căn cứ độc lập.
 
 Xác định phạm vi áp dụng trước khi đánh giá biện pháp bảo vệ. Dùng các nguyên tắc chứng cứ để phân biệt điều kiện đã bị bác bỏ, nhánh mã cần kiểm tra và dữ kiện bên ngoài cần HITL.
+
+Với mỗi tiêu chí bắt buộc, dùng lại chuỗi bằng chứng đã xác minh từ điều kiện áp dụng ghim đến hành vi quan sát được. Nộp NOT_APPLICABLE khi đã bác bỏ điều kiện bắt buộc hoặc xác lập ngoại lệ bao trùm. Khi rule áp dụng, nộp COMPLIANT nếu có căn cứ cho các biện pháp bắt buộc trên các luồng thuộc phạm vi, hoặc NON_COMPLIANT khi có bằng chứng cụ thể về việc không đáp ứng. Dùng chung bằng chứng mã, triển khai và artifact cho các rule cùng phạm vi. Với dữ kiện ngoài repo có thể đổi verdict, chỉ hỏi một lần và tiếp tục nộp riêng các rule đã đủ căn cứ.
 ## Điều tra thích ứng ReAct và tìm phản chứng (P18)
 
 1. Kết luận ngay nếu rule đơn giản và evidence hiện hành đã đủ. Chỉ dùng `write_todos` khi còn phụ thuộc cần giải quyết, phản chứng trọng yếu hoặc nhiều rule đang chờ. Cập nhật khi kết quả làm đổi bước tiếp theo.

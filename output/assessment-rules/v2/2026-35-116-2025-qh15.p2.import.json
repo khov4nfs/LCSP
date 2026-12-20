@@ -500,7 +500,7 @@
           "concept": "Thu thập và chia sẻ dữ liệu cá nhân có căn cứ hợp pháp",
           "unresolvedConditionBindings": [],
           "requiredEvidence": [
-            "Mã nguồn, giao diện hoặc tài liệu cho thấy dữ liệu cá nhân chỉ được thu thập với mục đích, thông báo hoặc sự đồng ý phù hợp, không có thu thập ngoài mục đích đã công bố.",
+            "Đối chiếu mục đích, phạm vi và căn cứ hợp pháp của từng luồng thu thập với dữ liệu thực sự được thu. Khi căn cứ là sự đồng ý, kiểm tra bản ghi và phạm vi đồng ý; khi dựa trên căn cứ khác, xác minh căn cứ tương ứng.",
             "Mã nguồn, cấu hình hoặc tài liệu cho thấy dữ liệu cá nhân không bị chuyển giao, bán, phát tán cho bên thứ ba khi không có căn cứ hợp pháp (kiểm tra các tích hợp, API xuất dữ liệu, SDK bên thứ ba)."
           ],
           "sourceRefs": [
@@ -562,7 +562,7 @@
             "share_data=true"
           ],
           "negativeEvidence": [
-            "Dữ liệu cá nhân được gửi cho bên thứ ba (SDK quảng cáo, endpoint bán/xuất dữ liệu) mà không kiểm tra đồng ý hoặc ngoài mục đích khai báo; thu thập trường dữ liệu không dùng cho mục đích đã công bố."
+            "Bằng chứng cho thấy dữ liệu cá nhân được thu hoặc gửi cho bên thứ ba ngoài phạm vi có căn cứ hợp pháp. Việc thiếu bước kiểm tra đồng ý là phản chứng khi sự đồng ý là căn cứ cần có cho luồng đó."
           ]
         }
       ]
@@ -711,7 +711,7 @@
             "user_id ip"
           ],
           "negativeEvidence": [
-            "Mã ẩn danh hóa/che IP trước khi lưu hoặc chỉ lưu IP của proxy/load balancer (không đọc X-Forwarded-For) khiến không truy ngược được IP gốc của người dùng."
+            "Đối chiếu lượt truy cập thử với bản ghi ở điểm biên và định danh người sử dụng. Phản chứng là chuỗi xác minh chỉ trả IP của proxy hoặc không còn cách quy thuộc IP về người sử dụng trong phạm vi yêu cầu. Header là một nguồn có thể dùng khi đi qua proxy tin cậy."
           ]
         }
       ]
@@ -1506,7 +1506,7 @@
             "sarif"
           ],
           "negativeEvidence": [
-            "Bước quét lỗ hổng bị bỏ qua kết quả (continue-on-error, exit-code 0) hoặc phụ thuộc có CVE nghiêm trọng đã biết bị ghim phiên bản không cập nhật."
+            "Bước quét lỗ hổng bị bỏ qua kết quả (continue-on-error, exit-code 0) mà không có kiểm tra thay thế, hoặc phụ thuộc có CVE nghiêm trọng đã biết không có biện pháp khắc phục hay giảm thiểu tương ứng."
           ]
         },
         {

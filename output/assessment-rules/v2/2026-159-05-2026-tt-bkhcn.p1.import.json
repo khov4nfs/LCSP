@@ -496,8 +496,8 @@
             "prefers-reduced-motion"
           ],
           "negativeEvidence": [
-            "Thành phần tương tác dùng div/span có onClick nhưng không có role hoặc hỗ trợ bàn phím; ảnh không có văn bản thay thế.",
-            "Quy tắc lint hoặc test a11y bị tắt (eslint-disable jsx-a11y)."
+            "Thành phần tương tác thiếu ngữ nghĩa truy cập hoặc hỗ trợ bàn phím (ví dụ div/span có onClick không role, ảnh thiếu văn bản thay thế) mà không có cơ chế thay thế.",
+            "Tắt kiểm tra tiếp cận (như eslint-disable jsx-a11y) mà giao diện thực tế không đáp ứng khả năng tiếp cận, dễ sử dụng."
           ]
         }
       ]
@@ -947,7 +947,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, test hoặc tài liệu cho thấy có biện pháp nhận diện và giảm thiểu cả ba loại thiên lệch (dữ liệu, mô hình, vận hành)."
+            "Mã nguồn, test hoặc tài liệu cho thấy có biện pháp nhận diện và giảm thiểu cả ba loại thiên lệch (dữ liệu, mô hình, vận hành), đồng thời xem xét đầy đủ tác động đến nhóm dễ bị tổn thương (trẻ em, người cao tuổi, người khuyết tật, nhóm yếu thế)."
           ],
           "sourceRefs": [
             {
@@ -998,8 +998,8 @@
             "fairness_threshold"
           ],
           "negativeEvidence": [
-            "Thuộc tính nhạy cảm (giới tính, tuổi, dân tộc) được dùng trực tiếp làm đặc trưng quyết định mà không có kiểm tra công bằng trong mã.",
-            "Test hoặc chỉ số công bằng bị đánh dấu bỏ qua (skip) trong CI."
+            "Thuộc tính nhạy cảm (giới tính, tuổi, dân tộc) được dùng trực tiếp làm đặc trưng quyết định mà không có kiểm tra công bằng hoặc xem xét tác động đến nhóm yếu thế.",
+            "Bỏ qua kiểm thử công bằng trong CI mà không có biện pháp kiểm soát thiên lệch thay thế."
           ]
         }
       ]
@@ -1183,8 +1183,8 @@
             "eval_config"
           ],
           "negativeEvidence": [
-            "Ngưỡng chất lượng được định nghĩa nhưng test/CI không dùng để chặn (thiếu assert hoặc ngưỡng bằng 0).",
-            "Bộ đánh giá chất lượng bị comment hoặc đánh dấu skip."
+            "Không xác định được tiêu chí chất lượng có nội dung cụ thể cho một trong các đối tượng thuộc phạm vi dù đã đối chiếu tài liệu và cấu hình.",
+            "Tiêu chí chất lượng đã ghi không áp dụng cho dữ liệu, mô hình hoặc đầu ra đang đánh giá. Việc bỏ qua một bộ đánh giá cần kiểm tra ở tiêu chí kiểm thử trước triển khai."
           ]
         },
         {
@@ -1207,7 +1207,7 @@
             }
           ],
           "requiredEvidence": [
-            "Bộ test, cấu hình CI hoặc tài liệu cho thấy có kiểm thử/xác nhận/kiểm định nội bộ được thực hiện trước khi triển khai hệ thống AI."
+            "Đối chiếu cơ chế kiểm thử, xác nhận và kiểm định nội bộ với phiên bản triển khai. Dùng workflow hoặc quy trình để xác định các bước, và kết quả chạy, biên bản hoặc bản ghi tương đương để xác nhận chúng xảy ra trước triển khai."
           ],
           "sourceRefs": [
             {
@@ -1260,8 +1260,8 @@
             "eval_threshold"
           ],
           "negativeEvidence": [
-            "Job triển khai chạy không phụ thuộc job test (không có needs), hoặc test được đặt continue-on-error/skip.",
-            "Cho phép đẩy thẳng lên nhánh phát hành bỏ qua các bước kiểm tra."
+            "Luồng triển khai thực tế bỏ qua các bước kiểm thử, xác nhận hoặc kiểm định nội bộ, và không có kết quả từ cơ chế tương đương cho phiên bản triển khai.",
+            "Đối chiếu đúng phiên bản đã triển khai. Thiếu phụ thuộc giữa hai job là đầu mối kiểm tra, cần kiểm tra cả quy trình xác nhận trước khi phát hành."
           ]
         }
       ]
@@ -1443,7 +1443,7 @@
             "pause"
           ],
           "negativeEvidence": [
-            "Hành vi tự động thực thi không hoàn tác hay hủy được (auto_execute=true, không có bước xác nhận hoặc API hủy).",
+            "Hành vi tự động thuộc phạm vi đi qua toàn bộ luồng mà người có thẩm quyền không thể can thiệp ở thời điểm còn tác dụng. Kiểm tra cả cơ chế can thiệp tương đương trước khi kết luận từ cờ tự động hoặc việc thiếu API hủy.",
             "API override/dừng yêu cầu quyền mà không vai trò nào có, hoặc bị vô hiệu hóa bằng cờ."
           ]
         }

@@ -366,8 +366,8 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc cấu hình cho thấy dữ liệu nhạy cảm được mã hóa hoặc ẩn danh khi truyền và khi chuyển giao cho bên nhận trên các đường thuộc phạm vi.",
-            "Mã nguồn, cấu hình hoặc tài liệu cho thấy các biện pháp bảo mật khác (kênh truyền an toàn, xác thực bên nhận, giới hạn truy cập) được áp dụng cho hoạt động chuyển giao."
+            "Đối chiếu riêng bằng chứng mã hóa và ẩn danh dữ liệu trên đường chuyển giao thuộc phạm vi. Ghi rõ biện pháp nào thực sự áp dụng ở từng bước và giới hạn của bằng chứng; sự hiện diện của một biện pháp không tự xác lập toàn bộ yêu cầu.",
+            "Kiểm tra biện pháp bảo mật vật lý đối với thiết bị lưu trữ, truyền tải và các biện pháp bảo mật khác trong quá trình chuyển giao. Dùng cấu hình và test cho phần kỹ thuật, hồ sơ vận hành hoặc xác nhận đúng phạm vi cho phần bảo mật vật lý."
           ],
           "sourceRefs": [
             {
@@ -725,7 +725,7 @@
           ],
           "negativeEvidence": [
             "Cột hoặc trường dữ liệu nhạy cảm lưu bản rõ và mọi vai trò đều đọc được.",
-            "Endpoint trả dữ liệu nhạy cảm không kiểm tra vai trò hoặc không ghi nhật ký truy cập."
+            "Endpoint hoặc đường xử lý dữ liệu nhạy cảm không kiểm tra phân quyền giới hạn truy cập hoặc thiếu biện pháp bảo mật bảo vệ dữ liệu nhạy cảm."
           ]
         }
       ]
@@ -1768,7 +1768,7 @@
             "continue-on-error"
           ],
           "negativeEvidence": [
-            "Bước quét bảo mật trong CI bị đặt continue-on-error hoặc allow_failure nên kết quả lỗ hổng bị bỏ qua, hoặc lịch quét bị vô hiệu hóa trong workflow."
+            "Bước quét bảo mật trong CI bị bỏ qua kết quả (continue-on-error, allow_failure) hoặc lịch quét bị vô hiệu hóa mà không có cơ chế kiểm tra, đánh giá định kỳ tương đương để phát hiện và khắc phục lỗ hổng."
           ]
         }
       ]
@@ -1853,7 +1853,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc test cho thấy chủ thể dữ liệu chỉnh sửa, ẩn danh hoặc xóa được hồ sơ nhận dạng, và việc xóa, ẩn danh áp dụng cả cho lịch sử hành vi liên quan."
+            "Kiểm tra chủ thể có thể chỉnh sửa, ẩn danh hoặc xóa hồ sơ nhận dạng ngay cả khi nền tảng vẫn lưu lịch sử hành vi. Đối chiếu liên kết giữa hồ sơ và lịch sử để xác minh thao tác thực sự có hiệu lực đối với hồ sơ; việc tồn tại lịch sử không tự xác lập vi phạm tiêu chí này."
           ],
           "sourceRefs": [
             {

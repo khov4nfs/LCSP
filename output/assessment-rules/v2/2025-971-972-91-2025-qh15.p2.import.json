@@ -324,7 +324,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, giao diện, cấu hình hoặc tài liệu cho thấy hệ thống thông báo hoặc hiển thị thông tin để chủ thể dữ liệu biết đang bị ghi âm, ghi hình trên các chức năng ghi âm, ghi hình thuộc phạm vi."
+            "Mã nguồn, giao diện, cấu hình hoặc tài liệu cho thấy hệ thống thông báo hoặc bằng hình thức thông tin khác để chủ thể dữ liệu biết đang bị ghi âm, ghi hình trên các chức năng ghi âm, ghi hình thuộc phạm vi, trừ trường hợp pháp luật có quy định khác."
           ],
           "sourceRefs": [
             {
@@ -373,8 +373,8 @@
             "REC"
           ],
           "negativeEvidence": [
-            "Chức năng ghi âm/ghi hình bắt đầu mà không có chỉ báo hay thông báo nào gắn với luồng ghi trong mã giao diện hoặc cấu hình.",
-            "Cấu hình cho phép ghi ẩn (hide_indicator, silent mode) trên các luồng ghi thuộc phạm vi."
+            "Chức năng ghi âm/ghi hình thuộc phạm vi bắt đầu mà không có chỉ báo hay thông báo nào cho chủ thể dữ liệu dù không thuộc trường hợp pháp luật có quy định khác.",
+            "Cấu hình cho phép ghi ẩn (hide_indicator, silent mode) trên các luồng ghi thuộc phạm vi mà không có căn cứ pháp luật quy định khác."
           ]
         }
       ]
@@ -461,7 +461,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình hoặc test cho thấy biện pháp hạn chế truy cập, sao chép hàng loạt hoặc sửa, xóa trái phép đối với dữ liệu cá nhân đã công khai (ví dụ giới hạn tần suất, kiểm soát quyền, nhật ký truy cập)."
+            "Mã nguồn, cấu hình, kiểm thử hoặc hồ sơ vận hành cho thấy điểm công khai có kiểm soát và giám sát theo mục đích, phạm vi, đồng thời có biện pháp ngăn xử lý trái phép trong khả năng, điều kiện của bên công khai. Đối chiếu biện pháp với hành vi cần ngăn trên từng đường liên quan; nhật ký đơn thuần chỉ chứng minh việc ghi nhận."
           ],
           "sourceRefs": [
             {
@@ -1036,7 +1036,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình hoặc test cho thấy hệ thống không ghi âm cuộc gọi hoặc truy cập nội dung tin nhắn của người dùng, hoặc chỉ làm khi có sự đồng ý đã được ghi nhận của chủ thể dữ liệu."
+            "Mã nguồn, cấu hình hoặc test cho thấy hệ thống không ghi âm cuộc gọi hoặc đọc nội dung tin nhắn văn bản của người dùng khi chưa có sự đồng ý của chủ thể dữ liệu, trừ trường hợp pháp luật có quy định khác."
           ],
           "sourceRefs": [
             {
@@ -1085,8 +1085,8 @@
             "recording_consent"
           ],
           "negativeEvidence": [
-            "Ghi âm cuộc gọi hoặc đọc nội dung tin nhắn được bật mặc định (recording=true) mà không kiểm tra đồng ý.",
-            "Endpoint quản trị đọc nội dung tin nhắn người dùng không có điều kiện đồng ý và không ghi nhật ký truy cập."
+            "Ghi âm cuộc gọi hoặc đọc nội dung tin nhắn được bật mặc định (recording=true) mà không kiểm tra đồng ý và không có căn cứ pháp luật quy định khác.",
+            "Endpoint quản trị đọc nội dung tin nhắn người dùng khi không có sự đồng ý của chủ thể dữ liệu và không thuộc trường hợp pháp luật có quy định khác."
           ]
         }
       ]
@@ -1430,7 +1430,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, mẫu thông báo hoặc test cho thấy khi yêu cầu chỉnh sửa không thực hiện được vì lý do chính đáng, hệ thống thông báo kết quả và lý do cho bên yêu cầu."
+            "Mã nguồn, mẫu gửi hoặc hồ sơ xử lý xác nhận bên yêu cầu được thông báo khi không thể chỉnh sửa vì lý do chính đáng. Xác minh căn cứ từ chối và bằng chứng gửi thông báo; tiêu chí này kiểm tra nghĩa vụ thông báo, không ấn định riêng mẫu thông báo."
           ],
           "sourceRefs": [
             {

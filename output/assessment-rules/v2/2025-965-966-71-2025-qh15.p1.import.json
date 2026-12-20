@@ -114,7 +114,7 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Lập danh mục có giới hạn từ LICENSE, manifest, metadata phát hành, README và các tệp thực sự phân phối. Phân biệt thành phần đi kèm, tải riêng hoặc chỉ xuất hiện trong tài liệu.",
+            "Bắt đầu từ cấu hình phát hành và lần đến artifact thực tế. Nếu có biên nhận OCI, đối chiếu commit, digest và target phân phối rồi dùng lại kiểm kê thành phần, giấy phép và notice. Dùng manifest để định vị thành phần, sau đó đối chiếu tệp và điều khoản thực tế. Nếu mã chỉ cho thấy các target có thể build, hỏi target hoặc digest thực sự được phân phối.",
             "Theo nguồn gốc và điều khoản đúng phiên bản. Khi đã kiểm tra repo mà còn một dữ kiện có thể đổi kết luận, hỏi về nguồn hoặc điều khoản của đúng thành phần đã nêu và ghi hai hệ quả MET: và NOT_MET:. Root tự đối chiếu điều khoản với cách sử dụng."
           ],
           "keywords": [
@@ -241,7 +241,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, API, giao diện hoặc tài liệu cho thấy khách hàng có thể xuất hoặc tải về dữ liệu số do chính họ tạo ra khi dùng sản phẩm, dịch vụ, ở định dạng phổ biến, đọc được bằng công cụ khác.",
+            "Kiểm tra khách hàng có thể lấy, lưu trữ hoặc chuyển dữ liệu số do họ tạo ra khi dùng dịch vụ. Dùng kết quả thử xuất hoặc chuyển và khả năng sử dụng dữ liệu sau khi nhận; định dạng phổ biến là một cách hỗ trợ, không phải yêu cầu định dạng riêng của điều khoản.",
             "Mã nguồn, cấu hình hoặc điều khoản trong repository không có cơ chế kỹ thuật (khóa định dạng độc quyền, chặn xuất dữ liệu, vô hiệu hóa quyền truy xuất sau khi ngừng dùng dịch vụ) nhằm ngăn khách hàng lưu trữ hoặc chuyển dữ liệu sang nhà cung cấp khác."
           ],
           "sourceRefs": [

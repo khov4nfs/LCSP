@@ -315,8 +315,8 @@
           "concept": "Thời hạn lưu trữ gắn với mục đích xử lý",
           "unresolvedConditionBindings": [],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy thời hạn lưu trữ được xác định theo mục đích xử lý cho từng nhóm dữ liệu cá nhân.",
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy cơ chế (tác vụ định kỳ, TTL, quy trình) xóa hoặc xử lý dữ liệu khi hết thời hạn lưu trữ."
+            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy thời hạn lưu trữ được xác định theo mục đích xử lý cho từng nhóm dữ liệu cá nhân, trừ trường hợp pháp luật có quy định khác.",
+            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy cơ chế (tác vụ định kỳ, TTL, quy trình) xóa hoặc xử lý dữ liệu khi hết thời hạn lưu trữ, trừ trường hợp pháp luật có quy định khác."
           ],
           "sourceRefs": [
             {
@@ -378,8 +378,8 @@
             "expireAfterSeconds"
           ],
           "negativeEvidence": [
-            "Bảng hoặc kho chứa dữ liệu cá nhân không có trường hay cấu hình thời hạn và không có tác vụ xóa nào chạm tới",
-            "Cấu hình lưu trữ vô thời hạn (retention=forever, ttl=0, tắt tác vụ dọn dữ liệu) đối với dữ liệu cá nhân"
+            "Bảng hoặc kho chứa dữ liệu cá nhân không có cấu hình thời hạn và không có tác vụ xóa nào chạm tới dù không thuộc trường hợp pháp luật quy định lưu trữ bắt buộc.",
+            "Cấu hình lưu trữ vô thời hạn (retention=forever, ttl=0, tắt tác vụ dọn dữ liệu) đối với dữ liệu cá nhân không có căn cứ pháp luật quy định khác."
           ]
         }
       ]
@@ -887,7 +887,7 @@
               "legalRequirementIds": [
                 "src-08d6236c8b58c844761e3772b4b944e74762c01a6b3a195804ede75255114eed:delete-employee-data"
               ],
-              "investigationFocus": "Theo luồng chấm dứt hợp đồng và kho dữ liệu nhân sự"
+              "investigationFocus": "Theo sự kiện chấm dứt hợp đồng qua các kho dữ liệu nhân sự đến thao tác xóa hoặc hủy. Nếu có nhánh giữ lại, đối chiếu đúng loại dữ liệu và phạm vi với thỏa thuận hoặc quy định được viện dẫn; chỉ xác minh các ngoại lệ thực sự được sử dụng."
             }
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
@@ -925,8 +925,8 @@
             "anonymize_employee"
           ],
           "negativeEvidence": [
-            "Luồng đổi trạng thái nghỉ việc chỉ đặt cờ is_active=false mà không xóa hoặc ẩn danh dữ liệu nhân viên",
-            "Dữ liệu nhân viên cũ được giữ vô thời hạn trong bảng hoặc kho lưu trữ, không có tác vụ dọn dẹp"
+            "Luồng đổi trạng thái nghỉ việc chỉ đặt cờ is_active=false mà không xóa, hủy dữ liệu nhân viên dù không có thỏa thuận hoặc quy định pháp luật cho phép giữ lại.",
+            "Dữ liệu nhân viên cũ được giữ vô thời hạn trong bảng hoặc kho lưu trữ, không có tác vụ dọn dẹp và không có căn cứ giữ lại theo thỏa thuận hoặc pháp luật."
           ]
         }
       ]
@@ -1182,7 +1182,7 @@
               "legalRequirementIds": [
                 "src-0b0455aa6aac4abf6492504d99cad408dcebfa8fc55514e8987701372479873c:no-credit-scoring-without-consent"
               ],
-              "investigationFocus": "Theo các luồng chấm điểm, xếp hạng hoặc đánh giá tín dụng"
+              "investigationFocus": "Theo luồng sử dụng thông tin tín dụng để chấm điểm, xếp hạng hoặc đánh giá tín dụng, kể cả xử lý theo lô và gọi dịch vụ ngoài. Đối chiếu bản ghi đồng ý của đúng chủ thể với lần sử dụng thông tin và thời điểm kiểm tra trước khi đánh giá."
             }
           ],
           "mainGroup": "CONSENT_AND_NOTICE",
@@ -1362,7 +1362,7 @@
               "legalRequirementIds": [
                 "src-0f8925d0e799bfe4d3ca730d4194540bf0062ebec1ecb8b8ec3a9c62b8a4779c:biometric-access"
               ],
-              "investigationFocus": "Theo các đường đọc dữ liệu sinh trắc học"
+              "investigationFocus": "Xác định riêng luồng tạo, thu thập hoặc lưu mẫu sinh trắc học và luồng đọc mẫu. Kiểm tra kiểu dữ liệu, mục đích sử dụng, điểm đọc và kiểm tra quyền; tệp âm thanh hoặc ảnh thông thường chỉ là điểm cần kiểm tra. Nếu có tích hợp ngoài cấu hình được mà repo không cho thấy cách sử dụng thực tế, hỏi tích hợp nào được bật, có xử lý mẫu sinh trắc học không và vai trò nào có quyền đọc."
             }
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
@@ -2260,7 +2260,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy có xác thực người dùng hoặc dịch vụ và phân quyền truy cập trước khi xử lý dữ liệu cá nhân."
+            "Mã nguồn, cấu hình hoặc test trên luồng xử lý dữ liệu cá nhân cho thấy cách xác thực, định danh người dùng hoặc dịch vụ và phân quyền truy cập phù hợp. Đối chiếu danh tính được xác lập với quyền được kiểm tra trước khi xử lý."
           ],
           "sourceRefs": [
             {
@@ -2275,7 +2275,7 @@
               "legalRequirementIds": [
                 "src-24602d07a7dcd6e41c8f836b7fc43ed63e63d3c9c53769768f39aebcb3d208bd:auth-access-control"
               ],
-              "investigationFocus": "Theo các đường truy cập dữ liệu cá nhân"
+              "investigationFocus": "Từ điểm vào đang được cấu hình, theo luồng dữ liệu cá nhân qua API, tác vụ nền, dịch vụ và kho dữ liệu. Kiểm tra lớp xác thực và quyền trước mỗi nhánh đọc hoặc sửa có liên quan. Để xác định phạm vi áp dụng, kiểm tra công nghệ đang được bật và dữ liệu nó xử lý qua cấu hình, mã và tích hợp; danh sách dependency chỉ là điểm bắt đầu."
             }
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
@@ -2995,8 +2995,8 @@
             "notify_third_party"
           ],
           "negativeEvidence": [
-            "Cập nhật dữ liệu cá nhân chỉ sửa kho chính, các bản sao ở bên xử lý hoặc bên thứ ba không nhận sự kiện cập nhật",
-            "Không có luồng tiếp nhận yêu cầu chỉnh sửa, việc sửa chỉ làm thủ công trực tiếp trên cơ sở dữ liệu"
+            "Cập nhật dữ liệu cá nhân chỉ sửa kho chính, khi có bên xử lý hoặc bên thứ ba giữ bản sao dữ liệu nhưng không có cơ chế yêu cầu họ chỉnh sửa tương ứng",
+            "Không có luồng tiếp nhận và xử lý yêu cầu chỉnh sửa dữ liệu cá nhân"
           ]
         }
       ]
@@ -3860,7 +3860,7 @@
             "audit_trail"
           ],
           "negativeEvidence": [
-            "Bản ghi đồng ý chỉ lưu cờ true/false hiện tại, không có thời điểm, phiên bản nội dung hay nguồn",
+            "Không thể đối chiếu việc sử dụng dữ liệu của khách hàng với chiến dịch thực tế và căn cứ sử dụng qua các tài liệu hoặc bản ghi có sẵn; một trường consent đơn lẻ chỉ là đầu mối kiểm tra",
             "Chiến dịch quảng cáo dùng danh sách đối tượng không liên kết được với bản ghi đồng ý hoặc nguồn nhận dữ liệu"
           ]
         }
@@ -4505,7 +4505,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy luồng xử lý yêu cầu xóa có bước thông báo cho chủ thể dữ liệu khi yêu cầu không thể thực hiện, kèm lý do."
+            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy luồng xử lý yêu cầu xóa có bước thông báo để chủ thể dữ liệu biết khi không thể xóa, hủy vì lý do chính đáng."
           ],
           "sourceRefs": [
             {
@@ -4557,7 +4557,7 @@
             "legal_hold"
           ],
           "negativeEvidence": [
-            "Nhánh không xóa được chỉ trả lỗi chung hoặc bỏ qua yêu cầu xóa, không có bước gửi thông báo hay lý do cho chủ thể trong mã xử lý yêu cầu xóa."
+            "Nhánh không thể xóa, hủy vì lý do chính đáng chỉ trả lỗi chung hoặc bỏ qua yêu cầu xóa mà không có bước thông báo để chủ thể dữ liệu biết."
           ]
         }
       ]
@@ -4695,7 +4695,7 @@
             "acknowledge_risk"
           ],
           "negativeEvidence": [
-            "Không có đường nào để chủ thể tự yêu cầu xóa, hoặc thao tác xóa chỉ ẩn bản ghi mà không gọi bước xóa dữ liệu thật trong mã."
+            "Không có đường nào để chủ thể yêu cầu xóa, hoặc thao tác xóa chỉ ẩn bản ghi mà không có bước xóa, hủy dữ liệu thực tế hoặc căn cứ giữ lại hợp pháp."
           ]
         }
       ]
@@ -4925,7 +4925,7 @@
           "concept": "Thực hiện xóa và lan truyền yêu cầu xóa",
           "unresolvedConditionBindings": [],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy luồng xóa thực sự loại bỏ dữ liệu cá nhân khỏi kho chính.",
+            "Theo yêu cầu đến các kho dữ liệu liên quan mà bên kiểm soát trực tiếp xử lý, xác minh việc xóa hoặc hủy thực tế và biện pháp ngăn khôi phục trái phép. Khi việc thực hiện thuộc bên xử lý hoặc bên thứ ba, kiểm tra nhánh chuyển yêu cầu theo tiêu chí tương ứng.",
             "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy cơ chế yêu cầu bên xử lý, bên thứ ba xóa cùng dữ liệu."
           ],
           "sourceRefs": [
@@ -4988,7 +4988,7 @@
             "downstream_delete"
           ],
           "negativeEvidence": [
-            "Luồng xóa chỉ đặt cờ deleted/is_active=false mà dữ liệu vẫn nằm trong kho chính, hoặc dữ liệu được gửi sang bên xử lý nhưng không có lời gọi yêu cầu xóa tương ứng."
+            "Luồng xóa chỉ đặt cờ deleted/is_active=false mà không có bước xóa, hủy thực tế hoặc căn cứ giữ lại hợp pháp, hoặc dữ liệu đã chuyển cho bên xử lý, bên thứ ba nhưng không có cơ chế yêu cầu xóa tương ứng."
           ]
         },
         {
@@ -5151,7 +5151,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy khi người đại diện rút đồng ý, việc xử lý dữ liệu của đối tượng được bảo vệ bị ngừng ở các luồng xử lý."
+            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy khi người đã đồng ý rút lại sự đồng ý, việc xử lý dữ liệu của đối tượng được bảo vệ bị ngừng ở các luồng xử lý, trừ trường hợp pháp luật có quy định khác."
           ],
           "sourceRefs": [
             {
@@ -5199,7 +5199,7 @@
             "if .*consent.*withdrawn"
           ],
           "negativeEvidence": [
-            "Rút đồng ý của người đại diện chỉ ghi nhận bản ghi mà các job xử lý, phân tích hoặc chia sẻ dữ liệu của trẻ em vẫn chạy bình thường vì không kiểm tra trạng thái đồng ý."
+            "Rút đồng ý của người đã đồng ý chỉ ghi nhận bản ghi mà các luồng xử lý, phân tích hoặc chia sẻ dữ liệu của đối tượng được bảo vệ vẫn chạy dù không thuộc trường hợp pháp luật có quy định khác."
           ]
         }
       ]
@@ -5330,7 +5330,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy có luồng cho phép người đại diện theo pháp luật thực hiện quyền thay mặt chủ thể dữ liệu thuộc nhóm được bảo vệ."
+            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy có luồng cho phép người đại diện theo pháp luật thay mặt thực hiện quyền của chủ thể dữ liệu thuộc nhóm được bảo vệ, trừ các trường hợp xử lý không cần đồng ý theo khoản 1 Điều 19."
           ],
           "sourceRefs": [
             {
@@ -5378,7 +5378,7 @@
             "representative_verified"
           ],
           "negativeEvidence": [
-            "Quyền chủ thể của tài khoản trẻ em chỉ do chính tài khoản đó thao tác, không có quan hệ hay xác minh người đại diện trong mô hình dữ liệu và API."
+            "Quyền chủ thể của tài khoản trẻ em hoặc đối tượng được bảo vệ chỉ do chính tài khoản đó thao tác, không có luồng hoặc cơ chế xác minh cho người đại diện theo pháp luật thay mặt thực hiện."
           ]
         },
         {
@@ -5665,7 +5665,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy dữ liệu công khai được lấy hoặc đồng bộ trực tiếp từ nguồn gốc và cập nhật khi nguồn thay đổi."
+            "Đối chiếu dữ liệu công khai với dữ liệu nguồn trên cùng trường và bản ghi. Kiểm tra cách giữ thông tin công khai chính xác khi nguồn thay đổi, bằng đối chiếu đầu ra, test hoặc quy trình thực tế. Đồng bộ trực tiếp là một cách triển khai."
           ],
           "sourceRefs": [
             {
@@ -5717,7 +5717,7 @@
             "on_update"
           ],
           "negativeEvidence": [
-            "Bản công khai là bản sao tĩnh nhập tay hoặc import một lần, không có đồng bộ hay vô hiệu hóa cache khi dữ liệu nguồn thay đổi."
+            "Bản công khai vẫn hiển thị giá trị sai hoặc đã lỗi thời sau khi dữ liệu nguồn thay đổi. Việc nhập tay hoặc không có đồng bộ tự động chỉ là dấu hiệu cần đối chiếu."
           ]
         }
       ]
@@ -5854,7 +5854,7 @@
             "propagate_withdrawal"
           ],
           "negativeEvidence": [
-            "Yêu cầu rút đồng ý hoặc hạn chế chỉ lưu trạng thái mà các job xử lý vẫn chạy, không có hạn xử lý hay lời gọi chuyển yêu cầu tới bên xử lý."
+            "Yêu cầu rút đồng ý hoặc hạn chế chỉ lưu trạng thái mà các luồng xử lý vẫn chạy, không có theo dõi thời hạn xử lý hoặc khi có bên xử lý nhưng không có cơ chế yêu cầu thực hiện tương ứng."
           ]
         }
       ]
@@ -5927,7 +5927,7 @@
           "concept": "Kênh điện tử tiếp nhận yêu cầu rút đồng ý, hạn chế xử lý",
           "unresolvedConditionBindings": [],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy có kênh điện tử tiếp nhận yêu cầu rút đồng ý, hạn chế xử lý và lưu bản ghi kiểm chứng được của yêu cầu."
+            "Kiểm tra yêu cầu rút đồng ý hoặc hạn chế xử lý ở dạng văn bản, điện tử hoặc định dạng kiểm chứng được và cách chuyển đến bên chịu trách nhiệm. Dùng bản ghi hoặc mẫu thực tế để xác minh khả năng kiểm chứng; kênh điện tử chỉ là một hình thức."
           ],
           "sourceRefs": [
             {
@@ -7887,7 +7887,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy luồng chia sẻ dữ liệu sức khỏe cho tổ chức chăm sóc hoặc bảo hiểm chỉ chạy khi có yêu cầu bằng văn bản (hoặc bản ghi tương đương) của chủ thể."
+            "Đối chiếu bên nhận là tổ chức chăm sóc sức khỏe, bảo hiểm sức khỏe hoặc bảo hiểm nhân thọ, rồi kiểm tra yêu cầu bằng văn bản của chủ thể hoặc căn cứ cụ thể thuộc khoản 1 Điều 19. Dùng bản ghi gắn đúng giao dịch và bên nhận để xác minh nhánh ngoại lệ được sử dụng."
           ],
           "sourceRefs": [
             {
@@ -7939,7 +7939,7 @@
             "consent_given"
           ],
           "negativeEvidence": [
-            "Dữ liệu sức khỏe được gửi tự động cho đối tác chăm sóc hoặc insurance mà mã không kiểm tra yêu cầu của chủ thể trước khi gửi."
+            "Có giao dịch gửi dữ liệu cá nhân cho bên nhận thuộc điều khoản mà không có yêu cầu bằng văn bản của chủ thể và không có căn cứ ngoại lệ thuộc khoản 1 Điều 19. Chỉ riêng việc gửi tự động chưa xác định được hai căn cứ này."
           ]
         }
       ]
@@ -8260,7 +8260,7 @@
           "concept": "Xử lý yêu cầu quyền trong thời hạn",
           "unresolvedConditionBindings": [],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy quy trình hoặc chức năng theo dõi yêu cầu quyền của chủ thể, có thời hạn xử lý và cảnh báo quá hạn."
+            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy quy trình hoặc chức năng tiếp nhận, theo dõi và hoàn tất yêu cầu quyền của chủ thể trong thời hạn theo quy định của pháp luật."
           ],
           "sourceRefs": [
             {

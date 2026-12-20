@@ -832,7 +832,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc tài liệu luồng xử lý dữ liệu cho thấy dữ liệu nguồn được giữ nguyên hoặc chỉ biến đổi bằng các bước tiền xử lý được ghi nhận, và có cơ chế kiểm tra toàn vẹn (băm, so khớp) hoặc lưu vết thay đổi đối với dữ liệu thuộc phạm vi."
+            "Mã nguồn hoặc tài liệu luồng xử lý dữ liệu cho thấy dữ liệu nguồn không bị làm thay đổi, sai lệch trái quy định (ví dụ chỉ đọc hoặc sao chép sang bản riêng trước khi tiền xử lý được ghi nhận)."
           ],
           "sourceRefs": [
             {
@@ -970,7 +970,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc cấu hình cho thấy hoạt động khai thác dữ liệu được ghi nhật ký để kiểm soát việc sử dụng theo điều kiện truy cập."
+            "Mã nguồn, cấu hình hoặc tài liệu cho thấy hoạt động khai thác dữ liệu được kiểm soát đúng mục đích, phạm vi theo điều kiện truy cập đã công bố hoặc thỏa thuận (kiểm tra quyền/phạm vi và ghi nhận khai thác)."
           ],
           "sourceRefs": [
             {

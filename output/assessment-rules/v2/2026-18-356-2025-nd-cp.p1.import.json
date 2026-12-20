@@ -463,7 +463,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc cấu hình cho thấy dữ liệu cá nhân được mã hóa hoặc ẩn danh trước khi chuyển giao, cung cấp từ hệ thống dữ liệu lớn trên các đường thuộc phạm vi."
+            "Đối chiếu riêng biện pháp mã hóa và ẩn danh trên từng đường chuyển giao thuộc phạm vi. Với đường dùng bản rõ, xác minh đúng căn cứ ngoại lệ nêu trong điều khoản và bằng chứng giải pháp bảo mật bổ sung ngăn truy cập, sử dụng trái phép."
           ],
           "sourceRefs": [
             {
@@ -662,7 +662,7 @@
           ],
           "negativeEvidence": [
             "Kho hoặc topic dữ liệu lớn chứa dữ liệu cá nhân cấu hình lưu vô thời hạn (retention.ms=-1, không có lifecycle rule) và không có job xóa.",
-            "Job xóa hoặc hủy chỉ đánh dấu soft delete mà không xóa vật lý khỏi kho dữ liệu lớn."
+            "Job xóa hoặc hủy chỉ đánh dấu soft delete mà không có bước xóa, hủy thực tế khỏi kho dữ liệu lớn."
           ]
         }
       ]
@@ -1052,7 +1052,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc cấu hình cho thấy hoạt động của hệ thống AI xử lý dữ liệu cá nhân được ghi nhật ký đủ để truy vết ai, khi nào, dữ liệu nào đã được xử lý."
+            "Theo một hoạt động AI xử lý dữ liệu cá nhân đến cơ chế giám sát của cơ quan có thẩm quyền và cơ chế giải trình với chủ thể dữ liệu. Dùng nhật ký, hồ sơ truy xuất hoặc quy trình vận hành để xác minh khả năng phục vụ từng phương diện; nhật ký nội bộ riêng lẻ không đủ cho cả hai."
           ],
           "sourceRefs": [
             {
@@ -1107,7 +1107,7 @@
           ],
           "negativeEvidence": [
             "Luồng suy luận AI trên dữ liệu cá nhân không ghi bất kỳ nhật ký nào về chủ thể, thời điểm hoặc dữ liệu được xử lý.",
-            "Không có endpoint hay màn hình nào cho chủ thể dữ liệu gửi yêu cầu giải trình về xử lý AI."
+            "Không có cơ chế hữu hiệu để giải trình với chủ thể dữ liệu sau khi kiểm tra cả kênh trong hệ thống và quy trình vận hành được xác nhận."
           ]
         }
       ]
@@ -2066,7 +2066,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình hoặc quy trình cho thấy khi dịch vụ hoàn thành, dữ liệu cá nhân của khách hàng được xóa hoặc hủy khỏi các kho, bản sao lưu thuộc phạm vi, và việc xóa được ghi nhận."
+            "Mã nguồn, cấu hình hoặc quy trình cho thấy khi hoàn thành hợp đồng dịch vụ, dữ liệu cá nhân xử lý trong quá trình cung cấp dịch vụ được xóa hoặc hủy khỏi các kho, bản sao lưu thuộc phạm vi theo quy định pháp luật."
           ],
           "sourceRefs": [
             {
@@ -2121,8 +2121,8 @@
             "offboarding_status"
           ],
           "negativeEvidence": [
-            "Luồng kết thúc dịch vụ chỉ đánh dấu soft delete (deleted_at) mà không có job xóa vật lý.",
-            "Bản sao lưu hoặc kho phụ (cache, search index) chứa dữ liệu khách hàng không nằm trong phạm vi job xóa."
+            "Luồng kết thúc dịch vụ chỉ đánh dấu soft delete (deleted_at) mà không có bước xóa, hủy thực tế.",
+            "Bản sao lưu hoặc kho phụ (cache, search index) chứa dữ liệu khách hàng không nằm trong phạm vi xóa, hủy."
           ]
         }
       ]
@@ -2587,21 +2587,21 @@
               "legalRequirementIds": [
                 "src-350d4c5f092d183ba32968b7007b96212d54b58fa26a442e6a27932df3daaf0e:dsr-erasure"
               ],
-              "investigationFocus": "Theo luồng tiếp nhận và phản hồi yêu cầu của chủ thể dữ liệu"
+              "investigationFocus": "Đối chiếu thời điểm nhận yêu cầu xóa đúng thủ tục với thời điểm phản hồi và nội dung hướng dẫn. Kiểm tra mốc 02 ngày làm việc."
             },
             {
               "criterionId": "fulfil-within-deadline",
               "legalRequirementIds": [
                 "src-350d4c5f092d183ba32968b7007b96212d54b58fa26a442e6a27932df3daaf0e:dsr-erasure"
               ],
-              "investigationFocus": "Theo luồng xử lý yêu cầu xóa dữ liệu"
+              "investigationFocus": "Theo yêu cầu xóa từ lúc được tiếp nhận đúng thủ tục đến khi thực hiện. Dùng mốc 20 ngày, hoặc 30 ngày khi thực sự phải yêu cầu bên xử lý hoặc bên thứ ba thực hiện."
             },
             {
               "criterionId": "extension-notice",
               "legalRequirementIds": [
                 "src-350d4c5f092d183ba32968b7007b96212d54b58fa26a442e6a27932df3daaf0e:dsr-erasure"
               ],
-              "investigationFocus": "Theo trường hợp gia hạn xử lý yêu cầu"
+              "investigationFocus": "Nếu có gia hạn, kiểm tra số lần, thời hạn thêm không quá 20 ngày, thông báo lý do cho chủ thể và căn cứ cho thấy gia hạn cần thiết, hợp lý."
             }
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
@@ -2643,7 +2643,7 @@
             "erasure_job"
           ],
           "negativeEvidence": [
-            "Thời hạn thực hiện xóa được cấu hình vượt 20 ngày (30 ngày khi cần bên khác) hoặc không có cơ chế theo dõi hạn.",
+            "Thời hạn áp dụng vượt 20 ngày, hoặc 30 ngày khi thực sự cần bên khác, mà không có lần gia hạn hợp lệ. Nếu thiếu bộ đếm tự động, kiểm tra hồ sơ tiếp nhận, phản hồi và hoàn tất để xác định có quá hạn hay không.",
             "Luồng xóa chỉ xóa kho chính, bỏ sót bản sao, bản sao lưu hoặc bên xử lý, bên thứ ba."
           ]
         }

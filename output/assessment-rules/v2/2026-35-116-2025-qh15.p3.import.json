@@ -727,7 +727,7 @@
             "deleted_at"
           ],
           "negativeEvidence": [
-            "Quản trị viên gỡ hoặc chặn nội dung mà thao tác không được ghi nhận (không audit log), hoặc luồng nội dung do người dùng tạo không có đường ẩn/chặn/gỡ."
+            "Luồng nội dung thuộc phạm vi không có khả năng ẩn, chặn, gỡ hoặc không có đường tiếp nhận, phối hợp xử lý khi có yêu cầu của lực lượng chuyên trách."
           ]
         }
       ]
