@@ -251,6 +251,22 @@ def search_code_text(pattern: str, path: str = "/", limit: int = 100) -> str:
         if not match_path.startswith("/") or ".lcsp" in match_path.split("/") or type(line) is not int or line < 1:
             continue
         rows.append(f"  {json.dumps(match_path, ensure_ascii=False)} {line}")
+    if not rows and grep_target != "/" and hasattr(backend, "ls_info"):
+        # Why: Narrowing to a guessed directory like /src returns 0 hits and lets the agent
+        # emit a false NOT_FOUND abstention without ever searching real directories like /api or /web.
+        try:
+            root_entries = backend.ls_info("/")
+            if isinstance(root_entries, list) and root_entries:
+                top_dir = "/" + clean_scope.split("/")[0]
+                known_top = [str(e.get("path", "")) for e in root_entries if isinstance(e, dict) and e.get("path")]
+                if known_top and not any(p.rstrip("/") == top_dir for p in known_top):
+                    return (
+                        f"unavailable: path {grep_target} does not exist in this repository. "
+                        f"Actual top-level paths: {', '.join(known_top[:15])}. "
+                        "Re-run search_code_text using an actual repository path."
+                    )
+        except Exception:
+            pass
     truncated = getattr(result, "truncated", False) or len(rows) < len(matches)
     output = f"results: {len(rows)} (cols: file lines)\n" + "\n".join(rows)
     if truncated or len(output) > _MAX_OUTPUT_CHARS:
