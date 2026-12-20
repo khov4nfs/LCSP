@@ -5,6 +5,7 @@ import {
   type RuleComparison,
 } from "@lcsp/contracts/assessment-domain";
 import { revealHiddenText } from "@lcsp/contracts/shared";
+import { stripSerializedFindingReferences } from "@/features/assessment-runtime/utils/finding-narrative";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -69,10 +70,13 @@ export function ComparisonRuleDetails({
       {copy("assessment.comparison.ruleDetails.emptySection")}
     </p>
   );
+  // Both snapshots may contain copied tool metadata; the evidence row uses structured data.
   const renderRationale = (version: typeof base) =>
     version.detail ? (
       <p className="whitespace-pre-wrap">
-        {revealHiddenText(version.detail.rationale)}
+        {revealHiddenText(
+          stripSerializedFindingReferences(version.detail.rationale),
+        )}
       </p>
     ) : (
       <ComparisonRuleVersionStatus version={version} copy={copy} />

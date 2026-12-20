@@ -89,7 +89,8 @@ export function ComparisonVersionSelector({
 
   function handleCompare() {
     if (!canSubmit) return;
-    router.push(assessmentComparisonHref(baseId, targetId));
+    // Mark the submitted pair so links that merely prefill the selector stay idle.
+    router.push(`${assessmentComparisonHref(baseId, targetId)}?run=1`);
   }
 
   return (

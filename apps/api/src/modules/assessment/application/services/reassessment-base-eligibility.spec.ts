@@ -26,11 +26,13 @@ const base = (
 ) => ({ id: "base-1", lifecycleState, auditMode });
 
 describe("isReassessmentBaseEligibleInTx", () => {
-  it("always accepts a finished assessment without reading its audits", async () => {
+  it("accepts a finished or paused assessment without reading its audits", async () => {
     for (const state of [
       ASSESSMENT_LIFECYCLE_STATES.COMPLETE,
       ASSESSMENT_LIFECYCLE_STATES.FAILED,
       ASSESSMENT_LIFECYCLE_STATES.CANCELLED,
+      // A paused base can seed a separate version without resuming its run.
+      ASSESSMENT_LIFECYCLE_STATES.PAUSED,
     ]) {
       const { tx, findFirst } = txWith(null);
       await expect(
@@ -98,7 +100,7 @@ describe("isReassessmentBaseEligibleInTx", () => {
     ).resolves.toBe(false);
   });
 
-  it("refuses an active full-run assessment and every other unfinished state", async () => {
+  it("refuses an active full-run assessment and other unsupported states", async () => {
     const { tx, findFirst } = txWith(RULE_AUDIT_STATUSES.COMPLETED);
     await expect(
       isReassessmentBaseEligibleInTx(
@@ -107,7 +109,6 @@ describe("isReassessmentBaseEligibleInTx", () => {
       ),
     ).resolves.toBe(false);
     for (const state of [
-      ASSESSMENT_LIFECYCLE_STATES.PAUSED,
       ASSESSMENT_LIFECYCLE_STATES.BLOCKED,
       ASSESSMENT_LIFECYCLE_STATES.PREPARING,
       ASSESSMENT_LIFECYCLE_STATES.FINALIZING,

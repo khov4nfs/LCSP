@@ -58,26 +58,27 @@ import { RuleSetAdmissionService } from "./rule-set-admission.service.js";
 /** How long a confirmed-nowhere plan stays valid; after this the customer previews again. */
 export const REASSESSMENT_PLAN_TTL_MS = 30 * 60 * 1000;
 
-/** Terminal states a base assessment may be in; a running assessment is never a reassessment base. */
+/** Accept paused bases so users can create a separate version without resuming the original. */
 export const REASSESSMENT_ELIGIBLE_BASE_STATES: ReadonlySet<string> = new Set([
   ASSESSMENT_LIFECYCLE_STATES.COMPLETE,
   ASSESSMENT_LIFECYCLE_STATES.FAILED,
   ASSESSMENT_LIFECYCLE_STATES.CANCELLED,
+  ASSESSMENT_LIFECYCLE_STATES.PAUSED,
 ]);
 
 /**
  * Business purpose: Decide whether an assessment may be the starting point of a reassessment, so the customer can rerun
  * on new code or a new legal version without waiting for an assessment that never "finishes".
  * Business rules:
- * - A finished assessment (complete, failed or cancelled) is always eligible.
+ * - A finished or paused assessment passes the lifecycle check.
  * - A customer-selected assessment stays active between rule runs; it is eligible while active only if it has run at
  *   least once and its latest rule run is closed (completed, failed or cancelled). A run that is queued, running or
  *   waiting for the customer blocks it, so a reassessment never copies a moving target.
- * - Any other state (paused, blocked, waiting for a person, still preparing) is not eligible, and a full-run (legacy)
+ * - Any other state (blocked, waiting for a person, still preparing) is not eligible, and a full-run (legacy)
  *   assessment that is still active is not eligible.
  * - The base is only read: starting a reassessment never changes it.
  * Execution flow:
- * 1. Accept the terminal states immediately.
+ * 1. Accept finished and paused assessments immediately.
  * 2. For an active customer-selected assessment, read the status of its newest rule-audit request.
  * 3. Eligible only when that request exists and allows a new request (it is closed).
  * Failure cases:
@@ -566,7 +567,10 @@ export class ReassessmentPlanService {
           assessmentId: input.baseAssessmentId,
           currentDecisionId: { not: null },
         },
-        orderBy: [{ assessmentRule: { ordinal: "asc" } }, { assessmentRuleId: "asc" }],
+        orderBy: [
+          { assessmentRule: { ordinal: "asc" } },
+          { assessmentRuleId: "asc" },
+        ],
         select: { assessmentRuleId: true, assessmentRuleVersion: true },
       }),
     ]);

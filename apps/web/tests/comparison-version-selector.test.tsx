@@ -5,11 +5,17 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import type { AssessmentHistory } from "@lcsp/contracts/assessment-domain";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/",
   pretendToBeVisual: true,
+});
+// Next Link schedules prefetch through the browser global.
+Object.defineProperty(globalThis, "self", {
+  configurable: true,
+  value: dom.window,
 });
 
 for (const key of [
@@ -47,6 +53,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 
 const { ComparisonVersionSelector } =
   await import("../src/features/assessment-comparison/components/molecules/comparison-version-selector.tsx");
+const { AssessmentComparisonView } =
+  await import("../src/features/assessment-comparison/components/organisms/assessment-comparison-view.tsx");
 const { trackingKeys } = await import("../src/lib/api/tracking-queries.ts");
 
 const A_V1_ID = "11111111-1111-4111-8111-111111111101";
@@ -110,10 +118,14 @@ describe("ComparisonVersionSelector", () => {
     container = null;
   });
 
-  function renderSelector(props: {
-    initialBaseId?: string;
-    initialTargetId?: string;
-  }) {
+  function renderSelector(
+    props: {
+      initialBaseId?: string;
+      initialTargetId?: string;
+    },
+    showWorkspace = false,
+  ) {
+    const navigations: string[] = [];
     const queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false, staleTime: Infinity },
@@ -185,7 +197,9 @@ describe("ComparisonVersionSelector", () => {
       back: () => {},
       forward: () => {},
       refresh: () => {},
-      push: () => {},
+      push: (href: string) => {
+        navigations.push(href);
+      },
       replace: () => {},
       prefetch: () => {},
     };
@@ -194,22 +208,55 @@ describe("ComparisonVersionSelector", () => {
     document.body.appendChild(container);
     root = createRoot(container);
 
-    act(() => {
-      root!.render(
-        createElement(
-          AppRouterContext.Provider,
-          { value: router as never },
+    const renderRoute = (search = "") =>
+      act(() => {
+        root!.render(
           createElement(
-            QueryClientProvider,
-            { client: queryClient },
-            createElement(ComparisonVersionSelector, props),
+            AppRouterContext.Provider,
+            { value: router as never },
+            createElement(
+              QueryClientProvider,
+              { client: queryClient },
+              createElement(
+                SearchParamsContext.Provider,
+                { value: new URLSearchParams(search) },
+                showWorkspace
+                  ? createElement(AssessmentComparisonView, {
+                      baseId: A_V1_ID,
+                      targetId: A_V2_ID,
+                    })
+                  : createElement(ComparisonVersionSelector, props),
+              ),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      });
 
-    return { container, queryClient };
+    renderRoute();
+    return { container, queryClient, navigations, renderRoute };
   }
+
+  it("opens a preselected pair without fetching until the customer submits", () => {
+    const {
+      container: host,
+      queryClient,
+      navigations,
+      renderRoute,
+    } = renderSelector({}, true);
+    const key = ["assessment-comparison", A_V1_ID, A_V2_ID];
+    // Loading a pair URL prefills the controls but does not start the result query.
+    assert.equal(queryClient.getQueryState(key)?.fetchStatus, "idle");
+    const submit = [...host.querySelectorAll("button")].find((button) =>
+      /compare|so sánh/i.test(button.textContent ?? ""),
+    );
+    assert(submit);
+    act(() => submit.click());
+    assert.deepEqual(navigations, [
+      `/assessments/${A_V1_ID}/compare/${A_V2_ID}?run=1`,
+    ]);
+    renderRoute(new URL(navigations[0], "http://localhost").search);
+    assert.equal(queryClient.getQueryState(key)?.fetchStatus, "fetching");
+  });
 
   it("displays selected assessment names rather than raw UUIDs", () => {
     const { container: host } = renderSelector({

@@ -319,11 +319,11 @@ test("reassessment links point to the one screen and only ask for the newest com
   );
 });
 
-test("Reassess is offered only for assessments whose own lifecycle has ended", () => {
-  for (const state of ["COMPLETE", "FAILED", "CANCELLED"]) {
+test("Reassess is offered for finished or paused assessments", () => {
+  for (const state of ["COMPLETE", "FAILED", "CANCELLED", "PAUSED"]) {
     assert.equal(isReassessableLifecycle(state), true, state);
   }
-  for (const state of ["ACTIVE", "PAUSED", "BLOCKED", "WAITING_FOR_HUMAN", null, undefined]) {
+  for (const state of ["ACTIVE", "BLOCKED", "WAITING_FOR_HUMAN", null, undefined]) {
     assert.equal(isReassessableLifecycle(state), false, String(state));
   }
 });
@@ -336,14 +336,14 @@ test("the assessment page offers Reassess to an open customer-selected assessmen
   for (const latestRunStatus of ["QUEUED", "RUNNING", "WAITING_FOR_CUSTOMER", "INTERRUPTED", null, undefined]) {
     assert.equal(canOfferReassessOnAssessmentPage({ ...open, latestRunStatus }), false, String(latestRunStatus));
   }
-  // A full-run assessment that is still active, or any other unfinished state, is never offered.
+  // A full-run assessment that is still active, is never offered.
   assert.equal(
     canOfferReassessOnAssessmentPage({ lifecycleState: "ACTIVE", customerSelected: false, latestRunStatus: "COMPLETED" }),
     false,
   );
   assert.equal(
     canOfferReassessOnAssessmentPage({ lifecycleState: "PAUSED", customerSelected: true, latestRunStatus: "COMPLETED" }),
-    false,
+    true,
   );
   // A finished assessment is offered whatever its run history.
   assert.equal(

@@ -87,6 +87,7 @@ export function useAssessmentHistoryQuery(id: string) {
 /**
  * Business purpose: Load the comparison for the selected pair of published reports.
  * Business rules:
+ * - Only a submitted pair can fetch results; prefilled selections can load their version options separately.
  * - Cache by ordered pair. Refresh on return because lineage may be reviewed after the first read.
  * Execution flow:
  * 1. Resolve the pair's BFF route.
@@ -96,10 +97,15 @@ export function useAssessmentHistoryQuery(id: string) {
  * Side effects:
  * - A cancellable query reads the BFF and fills the pair's cache.
  */
-export function useAssessmentComparisonQuery(baseId: string, targetId: string) {
+export function useAssessmentComparisonQuery(
+  baseId: string,
+  targetId: string,
+  submitted: boolean,
+) {
   return useQuery({
     queryKey: ["assessment-comparison", baseId, targetId],
-    enabled: Boolean(baseId && targetId),
+    // Keep the fetch function on the shared key while the initial observer stays idle.
+    enabled: submitted && Boolean(baseId && targetId),
     retry: false,
     staleTime: 30_000,
     /**

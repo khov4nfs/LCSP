@@ -121,6 +121,33 @@ afterEach(() => {
 });
 
 describe("LCSP-456 findings UI clarity", () => {
+  it("hides serialized reference metadata while preserving the finding and its evidence", async () => {
+    const record = structuredClone(ready.case.decisions[0]);
+    const turn: DecisionTurn = {
+      kind: "DECISION",
+      id: "decision:reference-suffix",
+      sequence: 1,
+      at: "2026-10-11T10:00:40.000Z",
+      decisionId: record.decisionId,
+      assessmentRuleId: record.assessmentRuleId,
+      concept: "Reference suffix",
+      record,
+    };
+    record.decision.applicability =
+      RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE;
+    record.decision.rationale =
+      "The system only transforms user-provided media.";
+    const expected = (await renderFinding(turn)).textContent;
+    stub?.restore();
+
+    // The leaked suffix duplicates metadata; the stored references still drive evidence.
+    record.decision.rationale += `", "references": [{"id":"${EV_1}","type":"${RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE}"}]`;
+    const view = await renderFinding(turn);
+    assert.match(view.textContent ?? "", /only transforms user-provided media/);
+    assert.doesNotMatch(view.textContent ?? "", /"references":/);
+    assert.equal(view.textContent, expected);
+  });
+
   it("uses 'Cần được khắc phục' for non-compliant verdict and strips Assumption prefixes from step 2", async () => {
     const base = structuredClone(ready.case.decisions[0]);
     base.decision.compliance = RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT;
