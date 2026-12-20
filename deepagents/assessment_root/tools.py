@@ -92,6 +92,42 @@ _RULE_DETAIL_MAX_BYTES = 4096
 _RULE_INLINE_MAX_BYTES = 16_384
 
 
+def _drop_superseded_truncated_queries(queries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Business purpose: Prevent superseded exploratory truncated searches from poisoning narrowed coverage receipts.
+
+    Business rules:
+    - An un-narrowed truncated query must remain marked truncated so incomplete searches fail verification.
+    - When a truncated query is followed by an untruncated query of the same tool and pattern, the exploratory attempt is superseded.
+
+    Execution flow:
+    1. Scan queries in chronological order.
+    2. Retain every untruncated query and every truncated query that lacks a later matching untruncated follow-up.
+
+    Failure cases:
+    - Unrelated truncated queries (different tool or pattern) are never dropped.
+
+    Side effects:
+    - Pure list filtering; no external state mutation.
+    """
+    # Why: Exploratory broad searches (e.g. path="/") often truncate before the agent narrows to a subdirectory;
+    # keeping superseded broad entries in `queries` made the entire SEARCH_COVERAGE permanently invalid.
+    kept: list[dict[str, Any]] = []
+    for idx, q in enumerate(queries):
+        if q.get("truncated"):
+            q_tool = q.get("tool")
+            q_text = str(q.get("query") or "").strip().lower()
+            superseded = any(
+                not later.get("truncated")
+                and later.get("tool") == q_tool
+                and (not q_text or q_text in str(later.get("query") or "").strip().lower())
+                for later in queries[idx + 1:]
+            )
+            if superseded:
+                continue
+        kept.append(q)
+    return kept
+
+
 def _rule_inline_max_bytes() -> int:
     """Business purpose: Determine the maximum inline payload size for rule reads.
 
@@ -1923,6 +1959,7 @@ def _record_multi_repository_coverage(
     results: list[dict[str, Any]] = []
     for key in sorted(touched, key=lambda item: run.repositories[item]["ordinal"]):
         bucket = buckets[key]
+        bucket["queries"] = _drop_superseded_truncated_queries(bucket["queries"])
         located_entry_points = [located[1] for located in (_locate_source(run, value) for value in (inspected_entry_points or []))
                                 if located and located[0] == key and located[1] in bucket["read_paths"]]
         fallbacks = []
@@ -3575,6 +3612,7 @@ def build_root_tools(
                     graph_failed_tools.append(tool)
                 else:
                     trace_gaps.append(f"The {tool} search did not return a usable result.")
+        queries = _drop_superseded_truncated_queries(queries)
         entry_points = [_repo_path(p) for p in (inspected_entry_points or []) if _repo_path(p) in read_paths]
         fallbacks = [
             {"path": _repo_path(item.get("path")), "reason": str(item.get("reason") or "direct read")[:500]}

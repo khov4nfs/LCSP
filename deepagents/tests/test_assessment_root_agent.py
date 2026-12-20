@@ -892,6 +892,27 @@ def test_failed_graph_search_does_not_poison_coverage_when_native_fallback_ran(t
     assert body["knownGaps"] == []
 
 
+def test_narrowed_untruncated_search_supersedes_earlier_broad_truncated_search(tmp_path) -> None:
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    run.trace.on_tool_start(
+        {"name": "search_code_text"}, "", run_id="broad", inputs={"pattern": "auth", "path": "/"}
+    )
+    run.trace.on_tool_end('results: 20 (cols: file lines)\n[truncated; narrow the query]', run_id="broad")
+    run.trace.on_tool_start(
+        {"name": "search_code_text"}, "", run_id="narrow", inputs={"pattern": "auth", "path": "/src"}
+    )
+    run.trace.on_tool_end('results: 1 (cols: file lines)\n  "/src/app.py" 10', run_id="narrow")
+
+    out = json.loads(tools["record_search_coverage"].invoke({}))
+    body = next(body for kind, body in client.calls if kind == "evidence")
+
+    assert out["ok"] is True
+    assert out["coverageComplete"] is True
+    assert all(not q["truncated"] for q in body["queries"])
+
+
 def _relevance(rule_ids: list[str]) -> list[dict[str, str]]:
     return [{"assessmentRuleId": rule_id, "evidenceNeed": "need", "rationale": "long text"} for rule_id in rule_ids]
 

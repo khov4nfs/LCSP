@@ -215,7 +215,9 @@ class SearchCodeTextRequest(RuntimeInjectedInput):
 
 
 @tool(args_schema=SearchCodeTextRequest)
-def search_code_text(pattern: str, path: str = "/", limit: int = 20) -> str:
+# Why: Defaulting to 20 matches caused narrowed searches on medium directories to truncate and poison SEARCH_COVERAGE.
+# How: Raise the default limit to 100 while preserving explicit caller-supplied limits.
+def search_code_text(pattern: str, path: str = "/", limit: int = 100) -> str:
     """Business purpose: Find literal text in the pinned repository source within an optional scoped path.
 
     Business rules:
@@ -251,7 +253,19 @@ def search_code_text(pattern: str, path: str = "/", limit: int = 20) -> str:
         rows.append(f"  {json.dumps(match_path, ensure_ascii=False)} {line}")
     truncated = getattr(result, "truncated", False) or len(rows) < len(matches)
     output = f"results: {len(rows)} (cols: file lines)\n" + "\n".join(rows)
-    return output[:_MAX_OUTPUT_CHARS] + ("\n[truncated; narrow the search]" if truncated or len(output) > _MAX_OUTPUT_CHARS else "")
+    if truncated or len(output) > _MAX_OUTPUT_CHARS:
+        # Why: Surface top matched directories when truncated so the caller can narrow `path` in one step.
+        dirs: dict[str, int] = {}
+        for match in matches:
+            mp = str(match.get("path", "")).lstrip("/")
+            parts = mp.split("/")
+            top = "/".join(parts[:2]) if len(parts) > 2 else (parts[0] if parts else "")
+            if top and ".lcsp" not in parts:
+                dirs[top] = dirs.get(top, 0) + 1
+        top_hint = ", ".join(f"{k} ({v})" for k, v in sorted(dirs.items(), key=lambda x: -x[1])[:5])
+        suffix = f"\n[truncated; narrow `path` to one directory{': ' + top_hint if top_hint else ''}]"
+        return output[:_MAX_OUTPUT_CHARS] + suffix
+    return output
 
 
 class GetArchitectureRequest(RuntimeInjectedInput):
