@@ -938,7 +938,7 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: None)
     receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
-    monkeypatch.setattr(graphify_index, "warm_graphify_index", lambda *_args: receipt)
+    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args: receipt)
     client = FakeClient()
     claim = client.claim(ASSESSMENT)
     context = client.context()
@@ -1007,8 +1007,8 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     assert repository_sandbox.current_repository_backend() is None
 
 
-def test_root_backend_factory_does_not_wait_for_graphify(tmp_path, monkeypatch) -> None:
-    """The Root must activate the pinned source while Graphify warms in the sandbox."""
+def test_root_backend_factory_waits_for_graphify_index(tmp_path, monkeypatch) -> None:
+    """The Root must wait for Graphify to be available and indexed before running."""
     from assessment_root.boundary import sandbox_backend_factory
     from tools.common.capabilities.platform import graphify_index, repository_sandbox
 
@@ -1025,7 +1025,14 @@ def test_root_backend_factory_does_not_wait_for_graphify(tmp_path, monkeypatch) 
     client = FakeClient()
     sandbox_backend_factory(client.claim(ASSESSMENT), client.context())
 
-    assert order == ["hydrate", ("warm", True)]
+    assert order == ["hydrate", ("index", True)]
+
+    def _fail_index(_backend, _keys):
+        raise graphify_index.GraphifyIndexError("Graphify unavailable")
+
+    monkeypatch.setattr(graphify_index, "ensure_graphify_index", _fail_index)
+    with pytest.raises(graphify_index.GraphifyIndexError):
+        sandbox_backend_factory(client.claim(ASSESSMENT), client.context())
 
 
 
