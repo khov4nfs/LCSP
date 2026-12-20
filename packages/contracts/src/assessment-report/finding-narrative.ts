@@ -6,7 +6,8 @@ import { RULE_DECISION_REFERENCE_TYPES } from "../assessment/agentic-runtime.ts"
  * - Remove only a trailing serialized references field containing typed references. Inline citations remain meaningful.
  * Execution flow:
  * 1. Locate the boundary between the quoted rationale and the trailing references field.
- * 2. Validate the suffix as an array of evidence or fact references before removing it.
+ * 2. Remove an optional closing wrapper brace without rescanning whitespace.
+ * 3. Validate the suffix as an array of evidence or fact references before removing it.
  * Failure cases:
  * - Unrecognized or malformed suffixes preserve the original wording.
  * Side effects:
@@ -19,12 +20,13 @@ export function stripSerializedFindingReferences(text: string): string {
 
   try {
     // Parse the copied array so a discussion of references in normal prose stays visible.
-    const references: unknown = JSON.parse(
-      text
-        .slice(boundary.index + boundary[0].length)
-        .trim()
-        .replace(/\s*\}$/u, ""),
-    );
+    const suffix = text.slice(boundary.index + boundary[0].length).trim();
+    // Check the last character before trimming wrapper whitespace to avoid
+    // retrying the same whitespace run when the closing brace is absent.
+    const referencesJson = suffix.endsWith("}")
+      ? suffix.slice(0, -1).trimEnd()
+      : suffix;
+    const references: unknown = JSON.parse(referencesJson);
     if (
       Array.isArray(references) &&
       references.every(
