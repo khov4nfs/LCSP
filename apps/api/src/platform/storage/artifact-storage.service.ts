@@ -168,12 +168,13 @@ export class ArtifactStorageService {
    * Business rules:
    * - Chunk ID must be derived from the SHA-256 digest of content with .chunk extension.
    * - Bytes are fsynced in a request-owned temporary file before an atomic hard-link publishes the canonical path.
+   * - Directory metadata is synced outside Windows, where Node can flush directory handles.
    * - Existing files with matching content are treated as idempotent writes.
    * - The canonical content-addressed path is never overwritten or exposed while partially written.
    * Execution flow:
    * 1. Compute SHA-256 hash of incoming content string.
    * 2. Exclusively create, write, and fsync a unique temporary chunk in the storage directory.
-   * 3. Atomically hard-link the complete temporary inode to the canonical content-addressed path.
+   * 3. Atomically hard-link the complete temporary inode to the canonical path and sync directory metadata outside Windows.
    * 4. On canonical-path existence, verify the already published content matches exactly.
    * 5. Remove only the request-owned temporary link, verify round-trip reconstruction, and return the manifest.
    * Failure cases:
@@ -209,11 +210,15 @@ export class ArtifactStorageService {
         // Hard-link creation is atomic and fails rather than replacing a
         // canonical chunk already published by a concurrent same-digest call.
         await fs.promises.link(temporaryPath, chunkPath);
-        const directory = await fs.promises.open(chunksDir, "r");
-        try {
-          await directory.sync();
-        } finally {
-          await directory.close();
+        // Windows rejects directory fsync. The canonical link still points
+        // to the fully synced file and is verified below before returning.
+        if (process.platform !== "win32") {
+          const directory = await fs.promises.open(chunksDir, "r");
+          try {
+            await directory.sync();
+          } finally {
+            await directory.close();
+          }
         }
       } catch (error) {
         if (

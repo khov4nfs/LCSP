@@ -19,6 +19,10 @@ import type {
   ComparisonReportPair,
 } from "../../types/comparison.types";
 import { ComparisonDetailRow } from "./comparison-detail-row";
+import {
+  ComparisonEvidence,
+  ComparisonLegalBasis,
+} from "./comparison-rule-sources";
 import { verdictChanged } from "../../utils/comparison-view";
 import {
   ComparisonApplicabilityFindings,
@@ -199,35 +203,13 @@ export function ComparisonRuleDetails({
               ) : null,
           )
         : null}
+      {/* Keep each source card bound to the same snapshot as its verdict. */}
       {hasDetails
         ? renderRow(
             copy("assessment.comparison.ruleDetails.evidence"),
             ({ detail }) =>
               detail ? (
-                detail.evidence.length ? (
-                  <ul className="list-disc space-y-1 pl-4">
-                    {detail.evidence.map(
-                      ({ evidenceId, repository, safeLocator }) => (
-                        <li key={evidenceId}>
-                          {repository ? (
-                            <span className="font-medium">
-                              {revealHiddenText(repository)} ·{" "}
-                            </span>
-                          ) : null}
-                          {safeLocator
-                            ? revealHiddenText(safeLocator)
-                            : copy(
-                                "assessment.comparison.ruleDetails.evidenceLocationUnavailable",
-                              )}
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                ) : (
-                  <p className="text-muted-foreground">
-                    {copy("assessment.comparison.ruleDetails.noEvidence")}
-                  </p>
-                )
+                <ComparisonEvidence evidence={detail.evidence} copy={copy} />
               ) : null,
           )
         : null}
@@ -235,15 +217,10 @@ export function ComparisonRuleDetails({
         ? renderRow(
             copy("assessment.comparison.ruleDetails.citations"),
             ({ detail }) =>
-              detail?.legalReferences.length ? (
-                <ul className="list-disc space-y-1 pl-4">
-                  {detail.legalReferences.map((reference) => (
-                    <li key={JSON.stringify(reference)}>
-                      {revealHiddenText(reference.documentId)} ·{" "}
-                      {revealHiddenText(reference.locator)}
-                    </li>
-                  ))}
-                </ul>
+              detail ? (
+                <ComparisonLegalBasis
+                  legalReferences={detail.legalReferences}
+                />
               ) : null,
           )
         : null}

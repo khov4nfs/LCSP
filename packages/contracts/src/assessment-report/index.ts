@@ -1,5 +1,9 @@
 export * from "./constants.ts";
 export * from "./outcome-counts.ts";
+// Customer reports omit agent-only guidance while retaining authored notes.
+export * from "./applicability-presentation.ts";
+// Web and PDF use the same display-only cleanup for historical reasons.
+export * from "./finding-narrative.ts";
 export * from "./schemas.ts";
 export * from "./v3-schemas.ts";
 export * from "./v4-schemas.ts";

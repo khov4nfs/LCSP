@@ -2,6 +2,10 @@
 
 import { ChevronDownIcon } from "lucide-react";
 import {
+  RULE_DECISION_APPLICABILITIES,
+  RULE_DECISION_COMPLIANCE_OUTCOMES,
+} from "@lcsp/contracts/assessment";
+import {
   COMPLIANCE_RISK_LEVELS,
   RISK_ASSESSMENT_STATUSES,
   type AssessmentReportV3Presentation,
@@ -9,6 +13,7 @@ import {
   type ComplianceRiskLevel,
 } from "@lcsp/contracts/assessment-report";
 import { copy, formatReportEnum } from "../../utils/conversation-copy";
+import { stripSerializedFindingReferences } from "../../utils/finding-narrative";
 import {
   buildReportProvisionDetails,
   type CatalogRuleEntry,
@@ -27,7 +32,7 @@ type FindingRiskRow = {
   impactLevel: string | null;
   exposureLevel: string | null;
   riskLevel: ComplianceRiskLevel | null;
-  status: string;
+  riskLabel: string;
 };
 
 const SEVERITY_SORT_ORDER: Readonly<Record<string, number>> = {
@@ -53,11 +58,12 @@ function riskBadgeClasses(level: string | null): string {
  * Business purpose: Format localized compliance risk level or conservative assessment status for report badges and summary cells.
  *
  * Business rules:
+ * - A compliant or inapplicable obligation displays its outcome without assigning a risk level.
  * - Explicit levels resolve via `risk.levels`; missing levels keep `risk.status` (`NOT_ASSESSED` / `UNKNOWN`) without inferring LOW risk.
  *
  * Execution flow:
- * 1. Check whether `riskLevel` is populated.
- * 2. Return the localized severity label or fall back to the localized status label.
+ * 1. Resolve a compliant or inapplicable obligation from its recorded outcome.
+ * 2. Otherwise return the localized severity or recorded risk status.
  *
  * Failure cases:
  * - Unrecognized codes safely pass through `formatReportEnum`.
@@ -65,10 +71,23 @@ function riskBadgeClasses(level: string | null): string {
  * Side effects:
  * - None: pure read-only label lookup.
  */
-export function formatRiskLevelOrStatus(
+export function formatObligationRiskLabel(
+  obligation: { applicability: string; compliance: string | null },
   riskLevel: ComplianceRiskLevel | null | undefined,
   status: string | null | undefined,
 ): string {
+  // Both report tables use the same labels for obligations that need no severity.
+  if (
+    obligation.applicability === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE
+  ) {
+    return formatReportEnum("risk.status", obligation.applicability);
+  }
+  if (
+    obligation.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE &&
+    obligation.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT
+  ) {
+    return copy("risk.noNonCompliance");
+  }
   if (riskLevel) return formatReportEnum("risk.levels", riskLevel);
   return formatReportEnum(
     "risk.status",
@@ -82,6 +101,7 @@ export function formatRiskLevelOrStatus(
  * Business rules:
  * - Assign deterministic `NV-01..NV-nn` cross-references matching `obligationDetails` order.
  * - Prefer `reviewedBasis.impact.rationale` / `exposure.rationale` to describe what the risk is, falling back to finding rationale when unassessed.
+ * - Compliant and not-applicable obligations display their assessment outcome without assigning a severity.
  *
  * Execution flow:
  * 1. Index `model.riskAssessment.findings` by `assessmentRuleId`.
@@ -89,14 +109,14 @@ export function formatRiskLevelOrStatus(
  * 3. Sort highest-severity rows first while keeping unassessed entries deterministic by `NV` order.
  *
  * Failure cases:
- * - Missing `riskAssessment.findings` yields conservative `NOT_ASSESSED` rows without fabricating scores.
+ * - Missing risk scores on non-compliant or undetermined obligations keep the recorded status or default to `NOT_ASSESSED`.
  *
  * Side effects:
  * - None: pure in-memory projection.
  */
 // Why: Users opening the Report tab need a clear statement of what each compliance risk is and how severe it is.
 // How: Join `model.obligationDetails` with `model.riskAssessment.findings` while keeping deterministic `NV-xx` report links.
-// Invariant: Unassessed obligations keep `NOT_ASSESSED`/`UNKNOWN` states and are never coerced into `LOW`.
+// Invariant: Missing scores never imply a low severity, and legal sources remain linked independently of prose.
 function buildFindingRiskRows(
   model: V3OrV4Model,
   catalogRuleById: ReadonlyMap<string, CatalogRuleEntry>,
@@ -110,7 +130,16 @@ function buildFindingRiskRows(
 
   const rows = model.obligationDetails.map((detail, idx) => {
     const nvCode = `NV-${String(idx + 1).padStart(2, "0")}`;
-    const finding = findingByRuleId.get(detail.assessmentRuleId);
+    const compliant =
+      detail.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE &&
+      detail.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT;
+    const notApplicable =
+      detail.applicability === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE;
+    // Only obligations with a potential finding need risk dimensions or scoring.
+    const finding =
+      compliant || notApplicable
+        ? undefined
+        : findingByRuleId.get(detail.assessmentRuleId);
     const catalogRule = catalogRuleById.get(detail.assessmentRuleId);
     const title =
       detail.legalRequirements.map((req) => req.title).join("; ") ||
@@ -125,12 +154,19 @@ function buildFindingRiskRows(
       nvCode,
       assessmentRuleId: detail.assessmentRuleId,
       title,
-      riskSummary,
+      // Older reports may carry serialized citations or a closing agent tag in the rationale.
+      riskSummary: stripSerializedFindingReferences(riskSummary)
+        .replace(/\s*<\/rationale>\s*$/iu, "")
+        .trimEnd(),
       provisionDetails: buildReportProvisionDetails(detail, catalogRule),
       impactLevel: finding?.reviewedBasis?.impact.level ?? null,
       exposureLevel: finding?.reviewedBasis?.exposure.level ?? null,
       riskLevel: finding?.riskLevel ?? null,
-      status: finding?.status ?? RISK_ASSESSMENT_STATUSES.NOT_ASSESSED,
+      riskLabel: formatObligationRiskLabel(
+        detail,
+        finding?.riskLevel,
+        finding?.status,
+      ),
     };
   });
 
@@ -356,7 +392,7 @@ export function ReportRiskSection({
                     <span
                       className={`inline-flex rounded border px-2 py-0.5 text-xs font-semibold ${riskBadgeClasses(row.riskLevel)}`}
                     >
-                      {formatRiskLevelOrStatus(row.riskLevel, row.status)}
+                      {row.riskLabel}
                     </span>
                   </td>
                 </tr>

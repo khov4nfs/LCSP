@@ -103,3 +103,25 @@ export function reportSummaryStatementOf(
   }
   return ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NO_NON_COMPLIANT_FINDINGS;
 }
+
+/**
+ * Business purpose: Identify when the report can state that its assessed scope yielded no non-compliance findings.
+ * Business rules:
+ * - At least one rule must be resolved, and no reported rule may be non-compliant or undetermined.
+ * Execution flow:
+ * 1. Check for at least one compliant or not-applicable rule.
+ * 2. Exclude reports with non-compliant or insufficient-evidence outcomes.
+ * Failure cases:
+ * - Empty or unresolved outcomes return false and retain the recorded risk status.
+ * Side effects:
+ * - Pure presentation predicate; no risk score or statutory classification is assigned.
+ */
+export function hasOnlyCompliantOrNotApplicableOutcomes(
+  counts: ReportOutcomeCounts,
+): boolean {
+  return (
+    counts.applicableCompliant + counts.notApplicable > 0 &&
+    counts.applicableNonCompliant === 0 &&
+    counts.insufficientEvidence === 0
+  );
+}

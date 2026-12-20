@@ -1394,6 +1394,8 @@ export const viPages = {
         findingsColumnImpact: "Tác động",
         findingsColumnExposure: "Khả năng xảy ra",
         findingsColumnLevel: "Mức độ rủi ro",
+        // A compliant obligation has no non-compliance finding to score.
+        noNonCompliance: "Không ghi nhận vi phạm",
         findingsEmpty:
           "Chưa ghi nhận phát hiện rủi ro nào trong phiên đánh giá này.",
         // Display concise "Nguồn pháp lý" label on the provision dropdown toggle inside compliance findings.

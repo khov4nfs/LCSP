@@ -186,6 +186,8 @@ export const comparisonDecisionDetailSchema = z.strictObject({
     z.strictObject({
       documentId: z.string(),
       locator: z.string(),
+      // Published snapshots can carry a verified title; live details may only have the pinned address.
+      documentTitle: z.string().optional(),
     }),
   ),
 });

@@ -9,7 +9,53 @@ import {
 } from "@lcsp/contracts/assessment";
 
 import { FindingRiskSummary } from "../src/features/assessment-runtime/components/molecules/finding-risk-summary.tsx";
+import { ReportRiskSection } from "../src/features/assessment-runtime/components/molecules/report-risk-section.tsx";
 import { setAppLocale } from "../src/lib/locale.ts";
+
+it("renders report risk badges according to each obligation's outcome", () => {
+  setAppLocale("en");
+  // Mirror an interim report that has decisions but no risk scores yet.
+  const outcomes = [
+    [
+      RULE_DECISION_APPLICABILITIES.APPLICABLE,
+      RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
+    ],
+    [RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE, null],
+    [
+      RULE_DECISION_APPLICABILITIES.APPLICABLE,
+      RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT,
+    ],
+    [
+      RULE_DECISION_APPLICABILITIES.APPLICABLE,
+      RULE_DECISION_COMPLIANCE_OUTCOMES.INSUFFICIENT_EVIDENCE,
+    ],
+  ] as const;
+  const html = renderToStaticMarkup(
+    <ReportRiskSection
+      model={
+        {
+          riskAssessment: { findings: [] },
+          obligationDetails: outcomes.map(
+            ([applicability, compliance], index) => ({
+              assessmentRuleId: `rule-${index}`,
+              concept: `Obligation ${index}`,
+              applicability,
+              compliance,
+              rationale:
+                'Reviewed scope.</rationale>", "references": [{"id":"e1","type":"ASSESSMENT_EVIDENCE"}]',
+              legalRequirements: [],
+              legalReferences: [],
+            }),
+          ),
+        } as never
+      }
+    />,
+  );
+  assert.match(html, /No non-compliance found/);
+  assert.match(html, /Not applicable/);
+  assert.equal(html.match(/Not assessed/g)?.length, 2);
+  assert.doesNotMatch(html, /references|rationale&gt;/);
+});
 
 const dimension = (level: string, rationale: string) => ({
   level,

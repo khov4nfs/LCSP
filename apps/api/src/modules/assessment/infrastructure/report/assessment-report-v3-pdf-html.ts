@@ -7,11 +7,18 @@ import {
   ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES,
   ASSESSMENT_REPORT_SUMMARY_STATEMENTS,
   COMPLIANCE_RISK_LEVELS,
+  hasOnlyCompliantOrNotApplicableOutcomes,
   LCSP_AUTOMATIC_RISK_RUBRIC,
   RISK_ASSESSMENT_STATUSES,
   RISK_DIMENSION_LEVELS,
+  reportApplicabilityNote,
+  stripSerializedFindingReferences,
 } from "@lcsp/contracts/assessment-report";
-import type { RuleDecisionGap } from "@lcsp/contracts/assessment";
+import {
+  RULE_DECISION_APPLICABILITIES,
+  RULE_DECISION_COMPLIANCE_OUTCOMES,
+  type RuleDecisionGap,
+} from "@lcsp/contracts/assessment";
 import { ASSESSMENT_EVIDENCE_TYPES } from "@lcsp/contracts/assessment-domain";
 import { legalDocumentDisplayName } from "@lcsp/contracts/legal-source";
 import {
@@ -624,9 +631,16 @@ export function assessmentReportV3Html(
   const riskAggregate = model.riskAssessment?.aggregateFindingRisk;
   const riskStatus =
     riskAggregate?.status ?? RISK_ASSESSMENT_STATUSES.NOT_ASSESSED;
-  const findingRiskDisplayLabel = riskAggregate?.riskLevel
-    ? (copy.riskLevelLabels[riskAggregate.riskLevel] ?? riskAggregate.riskLevel)
-    : (copy.riskStatusLabels[riskStatus] ?? copy.riskStatusLabels.NOT_ASSESSED);
+  // Settled outcomes can describe the inspected scope even before risk scoring.
+  const findingRiskDisplayLabel = hasOnlyCompliantOrNotApplicableOutcomes(
+    model.summary,
+  )
+    ? copy.conclusionCompliant
+    : riskAggregate?.riskLevel
+      ? (copy.riskLevelLabels[riskAggregate.riskLevel] ??
+        riskAggregate.riskLevel)
+      : (copy.riskStatusLabels[riskStatus] ??
+        copy.riskStatusLabels.NOT_ASSESSED);
 
   const statutory = model.statutoryRiskClassification;
   const systemName =
@@ -908,6 +922,50 @@ export function assessmentReportV3Html(
   const formatLimitation = (reason: string | null | undefined) =>
     reason ? (copy.riskLimitationLabels[reason] ?? reason) : null;
 
+  /**
+   * Business purpose: Show risk severity only when the obligation's outcome warrants scoring.
+   * Business rules:
+   * - Inapplicable and compliant obligations have explicit outcome labels without severity.
+   * Execution flow:
+   * 1. Resolve an inapplicable or compliant outcome.
+   * 2. Otherwise render the recorded level or status for the finding.
+   * Failure cases:
+   * - A missing finding retains the unassessed label.
+   * Side effects:
+   * - Pure HTML presentation; no report data changes.
+   */
+  const renderObligationRisk = (obligation: {
+    assessmentRuleId: string;
+    applicability: string;
+    compliance: string | null;
+  }) => {
+    // The catalog and detail sections must agree even when no risk phase ran.
+    if (
+      obligation.applicability === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE
+    ) {
+      return riskSpan(
+        null,
+        localizedApplicability(obligation.applicability, locale),
+      );
+    }
+    if (
+      obligation.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE &&
+      obligation.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT
+    ) {
+      return riskSpan(null, copy.noNonCompliance);
+    }
+    const finding = findingByRuleId.get(obligation.assessmentRuleId);
+    return finding
+      ? riskSpan(
+          finding.riskLevel,
+          finding.riskLevel
+            ? (copy.riskLevelLabels[finding.riskLevel] ?? finding.riskLevel)
+            : (copy.riskStatusLabels[finding.status] ??
+                copy.riskStatusLabels.UNKNOWN),
+        )
+      : riskSpan(null, copy.riskStatusLabels.NOT_ASSESSED);
+  };
+
   const summaryRows = model.obligationCatalog.map((cat) => {
     const nvCode = index.nvByRuleId.get(cat.assessmentRuleId) ?? "NV-—";
     const plCodes = index.plCodesByRuleId.get(cat.assessmentRuleId) ?? [];
@@ -924,16 +982,6 @@ export function assessmentReportV3Html(
           )
           .join(", ")}</p>`
       : "";
-    const finding = findingByRuleId.get(cat.assessmentRuleId);
-    const findingRiskHtml = finding
-      ? riskSpan(
-          finding.riskLevel,
-          finding.riskLevel
-            ? (copy.riskLevelLabels[finding.riskLevel] ?? finding.riskLevel)
-            : (copy.riskStatusLabels[finding.status] ??
-                copy.riskStatusLabels.UNKNOWN),
-        )
-      : riskSpan(null, copy.riskStatusLabels.NOT_ASSESSED);
     return [
       `<a href="#finding-${escapeReportHtml(nvCode)}">${inline(nvCode)}</a>`,
       `${inline(title)}${plLinks}`,
@@ -941,7 +989,7 @@ export function assessmentReportV3Html(
       cat.compliance
         ? inline(localizedCompliance(cat.applicability, cat.compliance, locale))
         : `<span class="muted">—</span>`,
-      findingRiskHtml,
+      renderObligationRisk(cat),
     ];
   });
 
@@ -961,7 +1009,8 @@ export function assessmentReportV3Html(
         inline(title),
         inline(
           formatLimitation(finding?.limitation) ??
-            (rule.rationale || copy.riskStatusLabels.UNKNOWN),
+            (stripSerializedFindingReferences(rule.rationale) ||
+              copy.riskStatusLabels.UNKNOWN),
         ),
         inline(copy.actionDefaultAcceptance),
       ];
@@ -997,15 +1046,7 @@ export function assessmentReportV3Html(
       const outLabel = rule.compliance
         ? localizedCompliance(rule.applicability, rule.compliance, locale)
         : "—";
-      const fRiskHtml = finding
-        ? riskSpan(
-            finding.riskLevel,
-            finding.riskLevel
-              ? (copy.riskLevelLabels[finding.riskLevel] ?? finding.riskLevel)
-              : (copy.riskStatusLabels[finding.status] ??
-                  copy.riskStatusLabels.UNKNOWN),
-          )
-        : riskSpan(null, copy.riskStatusLabels.NOT_ASSESSED);
+      const fRiskHtml = renderObligationRisk(rule);
 
       // 1. Legal Issue & Obligation
       const criteriaStatements = (rule.criterionDecisions ?? [])
@@ -1090,11 +1131,11 @@ export function assessmentReportV3Html(
             conds.map((c) => [inline(c), inline(appLabel), evRefsInline]),
           )
         : "";
-      const s3Html = `${
-        rule.applicabilityGuidance
-          ? `<p>${inline(rule.applicabilityGuidance)}</p>`
-          : ""
-      }${condTableHtml}`;
+      // The structured condition table already carries the customer-facing scope.
+      const applicabilityNote = reportApplicabilityNote(
+        rule.applicabilityGuidance,
+      );
+      const s3Html = `${applicabilityNote ? `<p>${inline(applicabilityNote)}</p>` : ""}${condTableHtml}`;
 
       // 4. Confirmed Facts & Technical Evidence
       const factsHtml = allFacts.length
@@ -1131,10 +1172,12 @@ export function assessmentReportV3Html(
             ]),
           )
         : "";
-      const s5Html = `<p>${inline(rule.rationale)}</p>${criteriaTableHtml}`;
+      // Source links are built from structured evidence; strip only copied prose metadata.
+      const rationale = stripSerializedFindingReferences(rule.rationale);
+      const s5Html = `<p>${inline(rationale)}</p>${criteriaTableHtml}`;
 
       // 6. Obligation Conclusion
-      const s6Html = `<p class="verdict">${inline(outLabel)}</p><p>${inline(rule.rationale)}</p>`;
+      const s6Html = `<p class="verdict">${inline(outLabel)}</p><p>${inline(rationale)}</p>`;
 
       // 7. Finding Risk Evaluation
       const formatReviewedLegalBasis = (basis: unknown): string => {

@@ -1298,6 +1298,8 @@ export type PagesMessages = {
         findingsColumnImpact: string;
         findingsColumnExposure: string;
         findingsColumnLevel: string;
+        // A compliant obligation has no non-compliance finding to score.
+        noNonCompliance: string;
         findingsEmpty: string;
         viewProvisionContent: string;
         provisionSource: string;
@@ -6020,6 +6022,8 @@ export type AssessmentMessages = {
       evidenceLocationUnavailable: string;
       noEvidence: string;
       noCounterpart: string;
+      // Both locales provide the short label used in the sidebar verdict badge.
+      noCounterpartBadge: string;
       noDecision: string;
       unpublished: string;
       loading: string;

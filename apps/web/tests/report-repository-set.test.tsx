@@ -5,11 +5,34 @@ import React from "react";
 import type { AssessmentReportRepositoryPresentation } from "@lcsp/contracts/assessment-report";
 
 import { ReportRepositorySet } from "../src/features/assessment-runtime/components/molecules/report-repository-set.tsx";
+import { ReportApplicabilityGuidance } from "../src/features/assessment-runtime/components/molecules/report-applicability-guidance.tsx";
 import { copy } from "../src/features/assessment-runtime/utils/conversation-copy.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { render } from "./support/dom.ts";
 
 const digest = `sha256:${"7".repeat(64)}`;
+
+test("report guidance shows structured conditions and exceptions without generated metadata", () => {
+  setAppLocale("vi");
+  // Stored reports may contain both the generated agent prompt and the structured scope.
+  const view = render(
+    <ReportApplicabilityGuidance
+      detail={{
+        applicabilityGuidance:
+          "LegalRequirement: internal-id\nSource binding: internal-hash",
+        conditions: ["Nội dung được cung cấp công khai."],
+        qualifiers: [],
+        exceptions: ["Nội dung chỉ sử dụng nội bộ."],
+      }}
+    />,
+  );
+  const text = view.textContent ?? "";
+  assert.match(text, /Điều kiện áp dụng/);
+  assert.match(text, /Ngoại lệ/);
+  assert.match(text, /Nội dung được cung cấp công khai/);
+  assert.match(text, /Nội dung chỉ sử dụng nội bộ/);
+  assert.doesNotMatch(text, /LegalRequirement|internal-hash/);
+});
 
 function repository(
   overrides: Partial<AssessmentReportRepositoryPresentation> = {},
