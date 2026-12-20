@@ -112,6 +112,11 @@ def test_oversized_graph_fails_closed(cache, monkeypatch):
     assert run(identity).returncode != 0
 
 
+def test_large_monorepo_graph_within_limit_is_accepted():
+    # Dify (~244 MiB) and larger monorepos require up to 1000 MiB graph.json allowance.
+    assert graphify_index.MAX_GRAPH_BYTES >= 1000 * 1024 * 1024
+
+
 @pytest.mark.parametrize("keys", [(), ("../x",), ("a", "a"), ("", ""), ("a", "")])
 def test_invalid_repository_keys_do_not_execute(keys):
     backend = SimpleNamespace(execute=lambda *a, **kw: pytest.fail("unexpected execute"))

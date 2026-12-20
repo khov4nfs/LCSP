@@ -15,7 +15,9 @@ from .graphify_runtime import (
     graphify_identity,
 )
 
-MAX_GRAPH_BYTES = 128 * 1024 * 1024
+# Why: Large monorepos like Dify produce ~244 MiB graph.json files; 128 MiB caused valid_file to fail after extraction.
+# How: Raise the bounded graph artifact cap to 1000 MiB across index, retrieval, and code_impact callers.
+MAX_GRAPH_BYTES = 1000 * 1024 * 1024
 _KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 
 
