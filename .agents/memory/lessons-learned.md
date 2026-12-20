@@ -1200,3 +1200,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The finding formatter processed citation identifiers inside the copied suffix as ordinary inline citations and left the JSON syntax visible.
 - **Resolution & Invariant**: Keep typed references in their structured payload fields. Remove only the verified trailing reference metadata when presenting legacy explanations, preserving the structured evidence and inline citations.
 - **Verification**: The focused finding test compares the rendered result with and without the suffix and confirms the same narrative and evidence presentation.
+
+### [2026-12-20] [ASSESSMENT/PROHIBITION-SCOPE] Evaluate prohibited conduct in the criterion
+- **Context / Symptom**: Two assessments of the same pinned impersonation prohibition found no deceptive simulation and recorded different applicability outcomes.
+- **Root Cause**: The later proposal treated absence of the prohibited conduct as refutation of the operative scope, even though the pinned rule separately declared the covered actors and the criterion for the conduct.
+- **Resolution & Invariant**: Evaluate the actor and independent source-defined triggers or exceptions for applicability. For an applicable prohibition, evaluate the prohibited action against the pinned criterion and require sufficient evidence for its outcome.
+- **Verification**: Check that both registered runtime prompts carry the separation rule. A provider replay is needed to measure adherence on the original case.
