@@ -139,7 +139,7 @@ describe("SubmitRuleDecisionHandler", () => {
             };
           }) => Promise<unknown>
         >(() => Promise.resolve(overrides.replayDecision ?? null)),
-        findFirst: jest.fn(() =>
+        findFirst: jest.fn<() => Promise<unknown>>(() =>
           Promise.resolve(
             overrides.previousDecisionRevision !== undefined
               ? {

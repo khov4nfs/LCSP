@@ -4215,7 +4215,7 @@ def build_root_tools(
             if error.status == 409 and error.meta.get("reason") == "NEW_DECISION_EVIDENCE_REQUIRED":
                 return {"ok": False, "code": "NEW_DECISION_EVIDENCE_REQUIRED",
                         "hint": "Keep the accepted verdict and continue other rules unless new accepted evidence changes a finding."}
-            if error.status == 422:
+            if error.status == 422 and error.code == "ASSESSMENT_DOMAIN_REQUEST_INVALID":
                 return {"ok": False, "code": error.code,
                         "hint": "The API rejected the decision schema. Check applicability, compliance, criteria, rationale lengths (<=10000), and unique applicability_basis keys."}
             raise

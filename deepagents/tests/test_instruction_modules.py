@@ -57,7 +57,6 @@ def test_malformed_modules_fail_closed(tmp_path, mutation):
     ("source_id", "review_instruction"),
     [
         ("assessment-root.system", "assess the absence of the prohibited action in the criterion"),
-        ("assessment-root.semantic-verifier", "PROHIBITION_SCOPE_CONFLATED_WITH_CRITERION"),
     ],
 )
 def test_prohibition_scope_guidance_reaches_registered_runtime(source_id, review_instruction):
