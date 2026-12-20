@@ -4580,3 +4580,67 @@ def test_receipt_backed_rules_get_a_shared_submission_turn_before_research(tmp_p
         )
         projected = project([rule_read, reply, coverage_call, coverage_reply])
         assert [tool.name for tool in projected.tools] == (["submit_rule_decision"] if complete else [tool.name for tool in tools])
+
+
+def test_context_exposes_pending_and_decided_rules_and_submit_preflight_schema(tmp_path):
+    """Verify get_assessment_context surfaces pendingRuleIds/decidedRuleIds and submit_rule_decision catches 422 schema mismatches locally."""
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    orig_context = client.context
+
+    def _custom_context():
+        ctx = orig_context()
+        ctx["coverage"] = [
+            {"assessmentRuleId": "ER-1", "assessmentRuleVersion": "1", "resolutionState": "RESULT_READY", "currentDecisionId": "dec-1", "decisionRevision": 1},
+            {"assessmentRuleId": "ER-2", "assessmentRuleVersion": "1", "resolutionState": "PENDING", "currentDecisionId": None, "decisionRevision": 0},
+        ]
+        ctx["auditRequest"] = None
+        ctx["evidence"] = [
+            {
+                "evidenceId": "11111111-1111-1111-1111-111111111111",
+                "type": "SEARCH_COVERAGE",
+                "state": "ACCEPTED",
+                "repositoryCommit": ctx["repositoryCommit"],
+                "payload": {
+                "scopes": [{"kind": "REPOSITORY", "path": "."}],
+                "queries": [{"query": "biometric", "truncated": False}, {"query": "face", "truncated": False}],
+                "inspectedEntryPoints": ["app.py"],
+                "knownGaps": [],
+                "directSourceFallbacks": [],
+            },
+            }
+        ]
+        return ctx
+
+    client.context = _custom_context
+    tools = _tools(run)
+    ctx = json.loads(tools["get_assessment_context"].invoke({}))
+    assert ctx["coverageSummary"]["pendingRuleIds"] == ["ER-2"]
+    assert ctx["coverageSummary"]["decidedRuleIds"] == ["ER-1"]
+
+    # NOT_APPLICABLE with criteria is caught locally before API 422.
+    bad_na = json.loads(tools["submit_rule_decision"].invoke({
+        "assessment_rule_id": "ER-1",
+        "applicability": "NOT_APPLICABLE",
+        "rationale": "Not applicable.",
+        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "11111111-1111-1111-1111-111111111111"}],
+        "legal_context_ids": ["LR-1"],
+        "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "r", "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "11111111-1111-1111-1111-111111111111"}]}],
+    }))
+    assert bad_na["code"] == "NOT_APPLICABLE_WITH_CRITERIA"
+    assert [c for c in client.calls if c[0] == "decision"] == []
+
+    # NOT_APPLICABLE with stray compliance="COMPLIANT" is normalized to compliance=None and succeeds.
+    ok_na = json.loads(tools["submit_rule_decision"].invoke({
+        "assessment_rule_id": "ER-1",
+        "applicability": "NOT_APPLICABLE",
+        "compliance": "COMPLIANT",
+        "rationale": "Not applicable.",
+        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "11111111-1111-1111-1111-111111111111"}],
+        "legal_context_ids": ["LR-1"],
+        "criteria": [],
+    }))
+    assert ok_na["ok"] is True, ok_na
+    posted = [c[1] for c in client.calls if c[0] == "decision"]
+    assert len(posted) == 1
+    assert posted[0]["decision"]["compliance"] is None

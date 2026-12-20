@@ -2888,6 +2888,12 @@ def build_root_tools(
             and evidence["payload"].get("snapshotId") == context["repositorySnapshotId"]
             and not run.multi and run.source_path_prefix is None
         ]
+        pending_rule_ids = [
+            row["assessmentRuleId"] for row in coverage if row["resolutionState"] != "RESULT_READY"
+        ]
+        decided_rule_ids = [
+            row["assessmentRuleId"] for row in coverage if row["resolutionState"] == "RESULT_READY"
+        ]
         return {
             "ok": True,
             "caseRevision": context["caseRevision"],
@@ -2903,6 +2909,10 @@ def build_root_tools(
             "coverageSummary": {
                 "totalRuleCount": len(coverage),
                 "resolutionCounts": resolution_counts,
+                # Why: Surface exact pending vs decided rule IDs for bounded rule sets so Root
+                # never loses track of remaining rules or re-submits an already accepted rule (409).
+                **({"pendingRuleIds": pending_rule_ids, "decidedRuleIds": decided_rule_ids}
+                   if len(coverage) <= 50 else {}),
                 "snapshotToken": snapshot_token,
                 "pageTool": "get_assessment_coverage",
                 "defaultPageSize": _COVERAGE_DEFAULT_PAGE_SIZE,
@@ -3823,17 +3833,60 @@ def build_root_tools(
         if not selected_audit and not args.legal_context_ids:
             return {"ok": False, "code": "LEGAL_CONTEXT_IDS_REQUIRED",
                     "hint": "For a full audit, supply the LegalRequirement IDs from the pinned rule."}
-        # Do not make the model restate a value already determined by its valid
-        # criterion outcomes. Empty criteria cannot produce a positive verdict.
-        aggregate = args.compliance
-        if aggregate is None and args.applicability == "APPLICABLE" and args.criteria:
+        # Why: Catch ruleDecisionSchema invariants locally before POST /decisions so the API
+        # never returns a blind 422 ASSESSMENT_DOMAIN_REQUEST_INVALID requiring guess-and-retry.
+        if args.applicability == "NOT_APPLICABLE":
+            if args.criteria:
+                return {
+                    "ok": False, "code": "NOT_APPLICABLE_WITH_CRITERIA",
+                    "hint": "A NOT_APPLICABLE decision must have criteria=[] and compliance=None.",
+                }
+            # Normalize compliance=None for NOT_APPLICABLE so ruleDecisionSchema (compliance: z.null()) passes.
+            aggregate = None
+        else:
+            if not args.criteria:
+                return {
+                    "ok": False, "code": "APPLICABLE_REQUIRES_CRITERIA",
+                    "hint": "An APPLICABLE decision requires at least one criterion in criteria.",
+                }
             outcomes = {criterion.outcome for criterion in args.criteria}
             if "NOT_MET" in outcomes:
-                aggregate = "NON_COMPLIANT"
+                expected_aggregate = "NON_COMPLIANT"
             elif "NOT_DETERMINED" in outcomes:
-                aggregate = "INSUFFICIENT_EVIDENCE"
+                expected_aggregate = "INSUFFICIENT_EVIDENCE"
             else:
-                aggregate = "COMPLIANT"
+                expected_aggregate = "COMPLIANT"
+            aggregate = args.compliance if args.compliance is not None else expected_aggregate
+            if aggregate != expected_aggregate:
+                return {
+                    "ok": False, "code": "COMPLIANCE_CRITERIA_MISMATCH",
+                    "expectedCompliance": expected_aggregate,
+                    "hint": f"Set compliance={expected_aggregate!r} (or omit compliance) to match criterion outcomes.",
+                }
+            seen_criteria: set[str] = set()
+            dup_criteria = [c.criterion_id for c in args.criteria if c.criterion_id in seen_criteria or seen_criteria.add(c.criterion_id)]
+            if dup_criteria:
+                return {
+                    "ok": False, "code": "DUPLICATE_CRITERION_IDS", "criterionIds": dup_criteria,
+                    "hint": "Each criterionId may appear only once in criteria.",
+                }
+        seen_basis: set[tuple[str, str, int]] = set()
+        dup_basis = [
+            f"{e.legal_requirement_id}|{e.kind}|{e.index}"
+            for e in args.applicability_basis
+            if (e.legal_requirement_id, e.kind, e.index) in seen_basis
+            or seen_basis.add((e.legal_requirement_id, e.kind, e.index))
+        ]
+        if dup_basis:
+            return {
+                "ok": False, "code": "DUPLICATE_APPLICABILITY_BASIS", "keys": dup_basis,
+                "hint": "Each (legal_requirement_id, kind, index) may appear only once in applicability_basis.",
+            }
+        if not args.rationale.strip() or len(args.rationale.strip()) > 10000:
+            return {
+                "ok": False, "code": "INVALID_RATIONALE_LENGTH",
+                "hint": "rationale must be non-empty and at most 10000 characters after trimming.",
+            }
         if require_authoritative_context and aggregate == "NON_COMPLIANT" and args.risk_basis is None:
             return {
                 "ok": False, "code": "RISK_BASIS_REQUIRED",
@@ -4151,6 +4204,9 @@ def build_root_tools(
             if error.status == 409 and error.meta.get("reason") == "NEW_DECISION_EVIDENCE_REQUIRED":
                 return {"ok": False, "code": "NEW_DECISION_EVIDENCE_REQUIRED",
                         "hint": "Keep the accepted verdict and continue other rules unless new accepted evidence changes a finding."}
+            if error.status == 422:
+                return {"ok": False, "code": error.code,
+                        "hint": "The API rejected the decision schema. Check applicability, compliance, criteria, rationale lengths (<=10000), and unique applicability_basis keys."}
             raise
         run.decision_revisions[args.assessment_rule_id] = int(result["decisionRevision"])
         run.rejected_decision_outcomes.pop(args.assessment_rule_id, None)

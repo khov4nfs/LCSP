@@ -146,6 +146,13 @@ def test_resolve_working_context_policy_env_overrides(monkeypatch):
     assert policy.output_headroom_tokens == 12000
 
 
+def test_assessment_root_compaction_trigger_env_override(monkeypatch):
+    monkeypatch.setenv("LCSP_ROOT_COMPACTION_TRIGGER_TOKENS", "700000")
+    model = DummyModelWithProfile(max_input_tokens=1_000_000, max_output_tokens=65_536)
+    policy = resolve_working_context_policy(ROLE_ASSESSMENT_ROOT, model)
+    assert policy.trigger == (TRIGGER_MODE_TOKENS, 700_000)
+
+
 @pytest.mark.parametrize("role", [ROLE_ASSESSMENT_ROOT, ROLE_REPOSITORY_RESEARCHER, ROLE_RULE_SET_PREPARATION])
 def test_governed_summarization_middleware_integration(role):
     model = ChatOpenAI(model="gpt-4o", api_key="fake-test-key")
