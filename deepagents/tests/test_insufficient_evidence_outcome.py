@@ -794,3 +794,19 @@ def test_span_receipt_cannot_establish_not_found_abstention():
     # Once a bounded untruncated query is recorded, NOT_FOUND is eligible for deferral.
     coverage["payload"]["queries"] = [{"tool": "grep", "pattern": "license", "scope": ".", "resultCount": 0, "truncated": False}]
     assert _verify(not_found_abstention, evidence=evidence).verified
+
+
+def test_non_compliant_with_positive_source_allows_partial_batch_truncation():
+    # A NON_COMPLIANT decision backed by positive REPOSITORY_SOURCE violation evidence
+    # must not be rejected just because an unrelated exploratory query in the batch truncated.
+    coverage = _coverage()
+    coverage["payload"]["queries"] = [
+        {"tool": "search_code_text", "pattern": "override", "scope": ".", "resultCount": 50, "truncated": True},
+        {"tool": "search_code_text", "pattern": "audio_binary_response", "scope": "api/controllers", "resultCount": 1, "truncated": False},
+    ]
+    proposal = _decision(
+        "NON_COMPLIANT",
+        [_criterion("C-1", "NOT_MET", refs=["ev-src", "ev-cov"])],
+    )
+    result = _verify(proposal, evidence={"ev-cov": coverage, "ev-src": _source()})
+    assert result.verified, result.issues

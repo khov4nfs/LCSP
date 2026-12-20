@@ -3666,17 +3666,21 @@ def build_root_tools(
         posted = client.post_evidence(body)
         # Why: Prose notes placed in `known_gaps` silently marked completed bounded searches incomplete, causing
         # repeated COUNTEREVIDENCE_NOT_CHECKED loops; immediate structured feedback redirects the agent cleanly.
-        has_truncation = any(bool(q.get("truncated")) for q in body["queries"])
+        truncated_queries = [str(q.get("query") or q.get("tool") or "") for q in body["queries"] if q.get("truncated")]
+        has_truncation = bool(truncated_queries)
         is_complete = not body["knownGaps"] and not has_truncation
         return {
             "ok": True,
             **posted,
             "coverageComplete": is_complete,
+            **({"truncatedQueries": truncated_queries} if truncated_queries else {}),
             **({} if is_complete else {
                 "completenessNote": (
                     "knownGaps or truncated queries mark this coverage INCOMPLETE. If your bounded search actually "
                     "completed (including 0 matches or absent optional files like README.md), re-record with known_gaps=[] "
-                    "and summarize findings in direct_source_fallbacks instead."
+                    "and summarize findings in direct_source_fallbacks instead. "
+                    + (f"Narrow these truncated queries with a specific path/pattern before citing for COMPLIANT/NOT_APPLICABLE/NOT_DETERMINED: {truncated_queries}."
+                       if truncated_queries else "")
                 )
             }),
         }
