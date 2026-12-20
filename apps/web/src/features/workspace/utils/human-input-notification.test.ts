@@ -12,6 +12,7 @@ import type { CanonicalAssessmentRuntimeSnapshot } from "@lcsp/contracts/evidenc
 import {
   buildAssessmentAlertHref,
   createHumanInputAlertTracker,
+  detectHumanInputNotificationChanges,
   detectNewHumanInputAlerts,
   resolveHumanInputNotificationChannels,
 } from "./human-input-notification";
@@ -243,4 +244,66 @@ test("buildAssessmentAlertHref creates request deep links when requestId is pres
     buildAssessmentAlertHref("assessment-1", null),
     "/assessments/assessment-1",
   );
+});
+
+test("detectHumanInputNotificationChanges signals notification refresh without alerting when requests resolve or exit waiting", () => {
+  const tracker = createHumanInputAlertTracker();
+
+  const initial = detectHumanInputNotificationChanges(tracker, {
+    canonicalAssessments: [
+      makeSnapshotAssessment(ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN, 1),
+    ],
+    canonicalEvents: [],
+  });
+  assert.deepEqual(initial, { alerts: [], shouldRefreshNotifications: false });
+
+  // Request resolved in workspace/email -> assessment leaves WAITING_FOR_HUMAN and emits RESOLVED event.
+  const resolved = detectHumanInputNotificationChanges(tracker, {
+    canonicalAssessments: [
+      makeSnapshotAssessment(ASSESSMENT_LIFECYCLE_STATES.ACTIVE, 2),
+    ],
+    canonicalEvents: [
+      {
+        eventId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9",
+        assessmentId: ASSESSMENT_ID,
+        threadId: THREAD_ID,
+        sequence: 5,
+        timestamp: "2026-12-04T12:05:00.000Z",
+        eventType: AGENTIC_ASSESSMENT_EVENT_TYPES.HUMAN_RESOLUTION_CHANGED,
+        actorType: ASSESSMENT_EVENT_ACTOR_TYPES.API,
+        payload: {
+          requestId: REQUEST_ID_1,
+          fromStatus: HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN,
+          toStatus: HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED,
+          caseRevision: 2,
+        },
+      },
+    ],
+  });
+  assert.deepEqual(resolved, { alerts: [], shouldRefreshNotifications: true });
+
+  // Repeating the same steady ACTIVE state does not re-trigger notification refresh.
+  const steady = detectHumanInputNotificationChanges(tracker, {
+    canonicalAssessments: [
+      makeSnapshotAssessment(ASSESSMENT_LIFECYCLE_STATES.ACTIVE, 2),
+    ],
+    canonicalEvents: [
+      {
+        eventId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9",
+        assessmentId: ASSESSMENT_ID,
+        threadId: THREAD_ID,
+        sequence: 5,
+        timestamp: "2026-12-04T12:05:00.000Z",
+        eventType: AGENTIC_ASSESSMENT_EVENT_TYPES.HUMAN_RESOLUTION_CHANGED,
+        actorType: ASSESSMENT_EVENT_ACTOR_TYPES.API,
+        payload: {
+          requestId: REQUEST_ID_1,
+          fromStatus: HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN,
+          toStatus: HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED,
+          caseRevision: 2,
+        },
+      },
+    ],
+  });
+  assert.deepEqual(steady, { alerts: [], shouldRefreshNotifications: false });
 });

@@ -47,7 +47,7 @@ export class NotificationLifecycleService {
    *
    * Business rules:
    * - Called only on terminal transitions (`RESOLVED`, `SUPERSEDED`, `CANCELLED`); never on `doesNotKnow` or pending proposals.
-   * - Preserves `readAt` independently of `resolutionState`.
+   * - Automatically marks still-unread (`readAt === null`) notifications as read (`readAt = resolvedAt`) while preserving existing `readAt` timestamps.
    *
    * Execution flow:
    * 1. Forward target request IDs, terminal state, and `tx` to repository.
@@ -56,7 +56,7 @@ export class NotificationLifecycleService {
    * - Repository/Prisma errors propagate so the caller's transaction stays atomic.
    *
    * Side effects:
-   * - Updates `resolutionState` and `resolvedAt` on matching `Notification` rows inside `tx`.
+   * - Updates `resolutionState`, `resolvedAt`, and previously null `readAt` on matching `Notification` rows inside `tx`.
    */
   async syncHumanRequestResolutionInTx(
     tx: Prisma.TransactionClient,

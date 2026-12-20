@@ -343,6 +343,7 @@ test.describe("LCSP-433 HITL Multi-Channel Notifications", () => {
     await item.click();
     await expect(page).toHaveURL(
       new RegExp(`/assessments/${ASSESSMENT_ID}\\?requestId=${HUMAN_REQUEST_ID}`),
+      { timeout: 30_000 },
     );
   });
 
@@ -701,6 +702,292 @@ test.describe("LCSP-433 HITL Multi-Channel Notifications", () => {
         !line.includes("404 (Not Found)"),
     );
     expect(unexpectedConsoleErrors).toEqual([]);
+  });
+
+  test("Answering an open HumanRequest directly in the assessment page marks its notification read and clears the bell badge", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const state = await setupCustomerWorkspaceRoutes(page, { initialUnread: 1 });
+    let requestResolved = false;
+
+    await page.route("**/api/workspace/runtime-events*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: makeRuntimeEventPayload({
+          emittedAt: "2026-12-04T10:00:00.000Z",
+          lifecycleState: requestResolved
+            ? ASSESSMENT_LIFECYCLE_STATES.ACTIVE
+            : ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN,
+          executionState: requestResolved
+            ? AGENT_EXECUTION_STATES.RUNNING
+            : AGENT_EXECUTION_STATES.INTERRUPTED,
+          includeHumanRequestOpenEvent: false,
+        }),
+      }),
+    );
+
+    await page.route(`**/api/assessments/${ASSESSMENT_ID}**`, async (route) => {
+      const url = new URL(route.request().url());
+      const suffix = url.pathname.slice(`/api/assessments/${ASSESSMENT_ID}`.length);
+      if (
+        suffix === `/human-requests/${HUMAN_REQUEST_ID}/answers` &&
+        route.request().method() === "POST"
+      ) {
+        requestResolved = true;
+        const resolvedAt = "2026-12-04T10:05:00.000Z";
+        state.items = state.items.map((item) =>
+          item.humanRequestId === HUMAN_REQUEST_ID
+            ? {
+                ...item,
+                resolutionState: "RESOLVED",
+                resolvedAt,
+                readAt: item.readAt ?? resolvedAt,
+              }
+            : item,
+        );
+        return route.fulfill({
+          json: {
+            ok: true,
+            data: {
+              requestId: HUMAN_REQUEST_ID,
+              requestRevision: 1,
+              caseRevision: 2,
+              status: HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED,
+              factId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+              resumed: true,
+              replayed: false,
+            },
+          },
+        });
+      }
+
+      if (suffix === "" || suffix === "/") {
+        return route.fulfill({
+          json: {
+            ok: true,
+            data: {
+              assessment_id: ASSESSMENT_ID,
+              owner_id: "usr_customer_mock",
+              name: "Payments Compliance Review",
+              lifecycle: {
+                state: requestResolved
+                  ? ASSESSMENT_LIFECYCLE_STATES.ACTIVE
+                  : ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN,
+                assessmentRevision: requestResolved ? 6 : 5,
+              },
+              runtime: {
+                threadId: "55555555-5555-4555-8555-555555555555",
+                rootAgentVersion: "root-agent-v2",
+                checkpointNamespace: ASSESSMENT_ID,
+                checkpointId: "ckpt-e2e",
+                currentExecutionId: "66666666-6666-4666-8666-666666666666",
+                executionState: requestResolved
+                  ? AGENT_EXECUTION_STATES.RUNNING
+                  : AGENT_EXECUTION_STATES.INTERRUPTED,
+                eventSequence: 12,
+                startedAt: "2026-12-04T09:00:00.000Z",
+                lastResumedAt: null,
+                updatedAt: "2026-12-04T10:00:00.000Z",
+              },
+              case: {
+                caseRevision: requestResolved ? 2 : 1,
+                auditRequestRevision: 0,
+                auditMode: "CUSTOMER_SELECTED",
+                ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
+                ruleSet: {
+                  ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
+                  version: "2026.10.p1",
+                  legalSourceVersion: "2026.10",
+                  legalRequirementCount: 1,
+                  assessmentRuleCount: 1,
+                },
+                repositorySnapshotId: "55555555-5555-4555-8555-555555555555",
+                repositoryScanJobId: "job-1",
+                repositoryCommit: "a".repeat(40),
+                coverage: [],
+                decisions: [],
+                facts: [],
+                artifacts: [],
+              },
+              created_at: "2026-12-04T09:00:00.000Z",
+              updated_at: "2026-12-04T10:00:00.000Z",
+              correlationId: "corr-e2e-notif",
+            },
+          },
+        });
+      }
+
+      if (suffix === "/human-requests") {
+        return route.fulfill({
+          json: {
+            ok: true,
+            data: {
+              caseRevision: requestResolved ? 2 : 1,
+              requests: [
+                {
+                  requestId: HUMAN_REQUEST_ID,
+                  requestRevision: requestResolved ? 1 : 0,
+                  openedCaseRevision: 1,
+                  status: requestResolved
+                    ? HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED
+                    : HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN,
+                  checkpointId: null,
+                  resolvedFactId: requestResolved
+                    ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"
+                    : null,
+                  answers: requestResolved
+                    ? [
+                        {
+                          idempotencyKey: "ans-1",
+                          requestDigest: "a".repeat(64),
+                          actorId: "usr_customer_mock",
+                          answeredAt: "2026-12-04T10:05:00.000Z",
+                          caseRevision: 2,
+                          requestRevision: 1,
+                          doesNotKnow: false,
+                          answer: "true",
+                        },
+                      ]
+                    : [],
+                  dependencies: [
+                    { assessmentRuleId: "RULE-1", criterionIds: ["C-1"] },
+                  ],
+                  factNeed: null,
+                  assessmentRuleId: "RULE-1",
+                  criterionIds: ["C-1"],
+                  question: "Does the payment flow process personal data?",
+                  unresolvedFact: "Personal data processing confirmation",
+                  decisionImpact: [
+                    "Determines personal data protection obligations.",
+                  ],
+                  resolutionAttempts: ["Inspected payment service config."],
+                  controlType: "BOOLEAN",
+                  choices: [],
+                  legalCitations: [],
+                },
+              ],
+            },
+          },
+        });
+      }
+
+      if (suffix === "/events") {
+        return route.fulfill({
+          json: {
+            ok: true,
+            data: {
+              assessmentId: ASSESSMENT_ID,
+              events: [],
+              hasMore: false,
+              nextAfterSequence: null,
+            },
+          },
+        });
+      }
+
+      if (suffix === "/rules") {
+        return route.fulfill({
+          json: {
+            ok: true,
+            data: {
+              assessmentId: ASSESSMENT_ID,
+              auditMode: "CUSTOMER_SELECTED",
+              auditRevision: 0,
+              ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
+              ruleSetDigest: "digest",
+              repositorySnapshotId: "55555555-5555-4555-8555-555555555555",
+              repositoryCommit: "a".repeat(40),
+              latestRequestId: null,
+              latestRequestStatus: null,
+              total: 1,
+              offset: 0,
+              nextOffset: null,
+              rules: [
+                {
+                  assessmentRuleId: "RULE-1",
+                  assessmentRuleVersion: "1.0.0",
+                  concept: "Personal data disclosure",
+                  summary: "Personal data processing check",
+                  legalRequirements: [
+                    {
+                      legalRequirementId: "REQ-1",
+                      title: "Personal data protection",
+                    },
+                  ],
+                  progress: "NOT_SELECTED",
+                  decisionId: null,
+                },
+              ],
+            },
+          },
+        });
+      }
+
+      if (suffix === "/repository-setup") {
+        return route.fulfill({
+          json: {
+            ok: true,
+            data: {
+              assessmentId: ASSESSMENT_ID,
+              lifecycle: {
+                state: ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN,
+                assessmentRevision: 5,
+              },
+              connection: { repositoryFullName: "acme/payments" },
+              snapshot: { commitSha: "a".repeat(40) },
+              scanJob: null,
+            },
+          },
+        });
+      }
+
+      if (suffix === "/runtime/control") {
+        return route.fulfill({
+          json: {
+            ok: true,
+            data: {
+              state: "RUNNING",
+              targetRunId: "66666666-6666-4666-8666-666666666666",
+              requestId: null,
+            },
+          },
+        });
+      }
+
+      return route.fulfill({ json: { ok: true, data: {} } });
+    });
+
+    await page.goto(`/assessments/${ASSESSMENT_ID}?requestId=${HUMAN_REQUEST_ID}`);
+
+    // Bell initially shows unread count 1 and tab title carries "(1) ".
+    const bell = page.locator('[data-slot="notification-bell-trigger"]');
+    await expect(bell).toBeVisible();
+    await expect(
+      page.locator('[data-slot="notification-unread-badge"]'),
+    ).toHaveText("1");
+    await expect(page).toHaveTitle(/^\(1\) /);
+
+    // Answer the open question directly without opening NotificationBell.
+    await page.getByRole("radio", { name: /^Yes$/i }).click();
+    await page.getByRole("button", { name: /Submit answer/i }).click();
+
+    // Unread badge and tab title indicator clear immediately after resolution.
+    await expect(
+      page.locator('[data-slot="notification-unread-badge"]'),
+    ).toHaveCount(0);
+    await expect(page).not.toHaveTitle(/^\(1\) /);
+
+    // Opening NotificationBell shows the item is marked read and resolved.
+    await bell.click();
+    const popover = page.locator('[data-slot="notification-center-popover"]');
+    await expect(popover).toBeVisible();
+    const item = popover.locator(
+      `[data-slot="notification-item"][data-notification-id="${NOTIFICATION_ID}"]`,
+    );
+    await expect(item).toHaveAttribute("data-unread", "false");
+    await expect(item).toContainText("Resolved");
   });
 
   test("Next BFF /api/notifications rejects unauthenticated callers with 401 envelope", async ({

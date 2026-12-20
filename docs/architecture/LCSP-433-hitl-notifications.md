@@ -28,7 +28,7 @@ Prisma schema (`apps/api/prisma/schema.prisma`, migration `apps/api/prisma/migra
 - **Resolution Transitions**:
   - `AnswerHumanRequestHandler` marks the notification `RESOLVED` **only** when `resolvedHumanRequestId` is produced (an accepted fact resolves the `AssessmentHumanRequest`). Answers marked `doesNotKnow`, unresolved answers, or pending proposals keep `resolutionState = OPEN`.
   - `DeleteAssessmentHandler` transitions any `OPEN` notifications on the assessment to `CANCELLED`.
-  - `readAt` remains independent from `resolutionState`.
+  - Manual read state (`readAt` via Notification Center / "Mark all as read") keeps `resolutionState = OPEN`, while terminal transitions (`RESOLVED`, `SUPERSEDED`, `CANCELLED`) automatically populate `readAt` when still unread and preserve prior manual `readAt` timestamps.
 
 ## 4. Asynchronous Email Delivery & Retry Architecture
 
