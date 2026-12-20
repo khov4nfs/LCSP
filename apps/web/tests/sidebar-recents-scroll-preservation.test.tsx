@@ -104,6 +104,9 @@ test("preserves sidebar recent assessments scroll position across route-keyed sh
       '[data-slot="sidebar-recents-scroll"]',
     );
     assert.ok(initialScroller, "sidebar recents scroll container is mounted");
+    // The version list remains scrollable without displaying a native scrollbar.
+    assert.ok(initialScroller.classList.contains("overflow-y-auto"));
+    assert.ok(initialScroller.classList.contains("scrollbar-none"));
 
     // Simulate user scrolling down to select an assessment near the bottom.
     act(() => {

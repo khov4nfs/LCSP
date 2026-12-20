@@ -111,8 +111,10 @@ export function projectComparisonReportDetail(
     })),
     legalReferences: rule.legalReferences.map(
       ({ documentId, documentTitle, locator }) => ({
-        documentId: documentTitle || documentId,
+        // Preserve the real document identity and show the title only when the pinned report supplies it.
+        documentId,
         locator,
+        ...(documentTitle ? { documentTitle } : {}),
       }),
     ),
   };

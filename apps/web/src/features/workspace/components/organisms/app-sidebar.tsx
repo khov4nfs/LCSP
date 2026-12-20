@@ -290,11 +290,12 @@ export function AppSidebar({
             text={resolveAppMessage("pages.appShell.recentFilter.error")}
           />
         ) : recentAssessments.length > 0 ? (
+          // Hide the native scrollbar while keeping versions reachable and preserving scroll position.
           <div
             ref={recentsScrollRef}
             data-slot="sidebar-recents-scroll"
             onScroll={handleRecentsScroll}
-            className="mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain"
+            className="mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain scrollbar-none"
           >
             {recentGroups.map((group) => (
               <RecentAssessmentGroup

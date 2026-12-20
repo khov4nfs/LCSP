@@ -53,6 +53,23 @@ def test_malformed_modules_fail_closed(tmp_path, mutation):
         compose_instruction_asset(tmp_path, row, "en", mirror_key="englishCandidatePath")
 
 
+@pytest.mark.parametrize(
+    ("source_id", "review_instruction"),
+    [
+        ("assessment-root.system", "assess the absence of the prohibited action in the criterion"),
+        ("assessment-root.semantic-verifier", "PROHIBITION_SCOPE_CONFLATED_WITH_CRITERION"),
+    ],
+)
+def test_prohibition_scope_guidance_reaches_registered_runtime(source_id, review_instruction):
+    # The recorded impersonation decision used absence of the prohibited action to refute scope.
+    from runtime_instruction_bundle import registered_instruction_reference
+
+    instruction = registered_instruction_reference().instruction(source_id)
+    assert "PROHIBITION" in instruction
+    assert "OPERATIVE_SCOPE" in instruction
+    assert review_instruction in instruction
+
+
 def test_actual_inventory_composes_all_bilingual_assets_without_changing_runtime(tmp_path):
     from instruction_source_inventory import ROOT, INVENTORY, validate_inventory
     from runtime_instruction_bundle import registered_instruction_reference

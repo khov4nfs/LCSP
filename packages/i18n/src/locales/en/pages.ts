@@ -1393,6 +1393,8 @@ export const enPages = {
         findingsColumnImpact: "Impact",
         findingsColumnExposure: "Exposure",
         findingsColumnLevel: "Risk severity",
+        // A compliant obligation has no non-compliance finding to score.
+        noNonCompliance: "No non-compliance found",
         findingsEmpty:
           "No compliance risk findings recorded for this assessment.",
         // Match concise VI label "Nguồn pháp lý" on the provision dropdown toggle inside compliance findings.

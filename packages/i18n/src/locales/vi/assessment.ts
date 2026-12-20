@@ -49,10 +49,13 @@ export const viAssessment: AssessmentMessages = {
       rule: "Nội dung quy tắc",
       rationale: "Giải thích kết luận",
       evidence: "Bằng chứng",
-      citations: "Trích dẫn pháp lý",
+      // The comparison section presents the legal basis of the recorded outcome.
+      citations: "Cơ sở pháp lý",
       evidenceLocationUnavailable: "Không có vị trí bằng chứng",
       noEvidence: "Quy tắc này chưa có bằng chứng được ghi nhận.",
       noCounterpart: "Phiên bản này không có quy tắc tương ứng.",
+      // Compact badge for a rule absent from one version.
+      noCounterpartBadge: "Không có quy tắc",
       noDecision: "Quy tắc này chưa có kết luận được chấp nhận.",
       unpublished: "Chi tiết sẽ có sau khi báo cáo chính thức được công bố.",
       loading: "Đang tải chi tiết quy tắc…",

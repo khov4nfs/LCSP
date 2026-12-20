@@ -21,6 +21,8 @@ import {
 import {
   ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES,
   ASSESSMENT_REPORT_SUMMARY_STATEMENTS,
+  hasOnlyCompliantOrNotApplicableOutcomes,
+  stripSerializedFindingReferences,
   buildAssessmentReportPresentation,
   type AssessmentReportV1Presentation,
   type AssessmentReportV2Presentation,
@@ -35,6 +37,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { LoadingText } from "@/components/atoms/loading-text";
+import { StatusBadge, STATUS_BADGE_TONES } from "@/components/atoms/status-badge";
 import {
   useAssessmentDetailQuery,
   useAssessmentReportQuery,
@@ -44,6 +47,10 @@ import {
 import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import {
+  COMPLIANCE_OUTCOME_TONES,
+  UNDETERMINED_OUTCOME_TONE,
+} from "../../config/finding-outcome.config";
 import {
   copy,
   formatReportEnum,
@@ -67,10 +74,11 @@ import { ReassessmentHistoryList } from "@/features/assessment-reassessment/comp
 import { ReassessmentOriginBanner } from "@/features/assessment-reassessment/components/molecules/reassessment-origin-banner";
 import { CriterionGapNotice } from "../molecules/criterion-gap-notice";
 import { FindingNarrativeText } from "../molecules/finding-narrative-text";
+import { ReportApplicabilityGuidance } from "../molecules/report-applicability-guidance";
 import { ReportRepositorySet } from "../molecules/report-repository-set";
 import {
   ReportRiskSection,
-  formatRiskLevelOrStatus,
+  formatObligationRiskLabel,
 } from "../molecules/report-risk-section";
 
 // Format related legal contexts using localized relation kinds and readable legal citations instead of raw requirement IDs.
@@ -636,7 +644,10 @@ function V2Report({
               <h4 className="text-xs text-muted-foreground">
                 {labels("rationale")}
               </h4>
-              <p className="whitespace-pre-wrap text-sm">{revealHiddenText(detail.rationale)}</p>
+              {/* Copied citation metadata is omitted from prose; source links render separately. */}
+              <p className="whitespace-pre-wrap text-sm">
+                {revealHiddenText(stripSerializedFindingReferences(detail.rationale))}
+              </p>
             </div>
             <div>
               <h4 className="text-xs text-muted-foreground">
@@ -1088,16 +1099,19 @@ function V3Report({
             />
             <Field
               label={copy("risk.findings")}
+              // Rule outcomes describe the assessed scope without assigning a risk score.
               value={
-                model.riskAssessment.aggregateFindingRisk.riskLevel
-                  ? formatReportEnum(
-                      "risk.levels",
-                      model.riskAssessment.aggregateFindingRisk.riskLevel,
-                    )
-                  : formatReportEnum(
-                      "risk.status",
-                      model.riskAssessment.aggregateFindingRisk.status,
-                    )
+                hasOnlyCompliantOrNotApplicableOutcomes(model.summary)
+                  ? labels("noNonCompliant")
+                  : model.riskAssessment.aggregateFindingRisk.riskLevel
+                    ? formatReportEnum(
+                        "risk.levels",
+                        model.riskAssessment.aggregateFindingRisk.riskLevel,
+                      )
+                    : formatReportEnum(
+                        "risk.status",
+                        model.riskAssessment.aggregateFindingRisk.status,
+                      )
               }
             />
           </dl>
@@ -1324,7 +1338,9 @@ function V3Report({
                     </td>
                     <td className="p-3">{revealHiddenText(complianceLabel(item.compliance))}</td>
                     <td className="p-3">
-                      {revealHiddenText(formatRiskLevelOrStatus(
+                      {/* Match the risk register even when no severity was recorded. */}
+                      {revealHiddenText(formatObligationRiskLabel(
+                        item,
                         catalogFinding?.riskLevel,
                         catalogFinding?.status,
                       ))}
@@ -1345,6 +1361,17 @@ function V3Report({
           {copy("sections.obligationDetails")}
         </h2>
         {model.obligationDetails.map((detail) => {
+          // Use the same compliance tones as the assessment findings. Out-of-scope obligations stay muted.
+          const applies =
+            detail.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE;
+          const verdict =
+            applies && detail.compliance !== null
+              ? complianceLabel(detail.compliance)
+              : applicabilityLabel(detail.applicability);
+          const verdictTone = applies
+            ? (COMPLIANCE_OUTCOME_TONES[detail.compliance ?? ""] ??
+              UNDETERMINED_OUTCOME_TONE)
+            : STATUS_BADGE_TONES.muted;
           const detailNarrativeContext = reportDetailNarrativeContext(
             detail.evidence,
             sourceContext,
@@ -1366,11 +1393,10 @@ function V3Report({
                     detail.assessmentRuleId)}
                 </span>
               </h3>
-              <div className="flex gap-2 text-xs">
-                <span>{revealHiddenText(applicabilityLabel(detail.applicability))}</span>
-                <span>·</span>
-                <span>{revealHiddenText(complianceLabel(detail.compliance))}</span>
-              </div>
+              {/* Keep the heading to one verdict badge per obligation. */}
+              <StatusBadge tone={verdictTone}>
+                {revealHiddenText(verdict)}
+              </StatusBadge>
             </div>
             <div>
               <h4 className="text-xs text-muted-foreground">
@@ -1391,12 +1417,14 @@ function V3Report({
                 </div>
               ) : null}
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {/* Keep scope guidance readable and give the conclusion its own line. */}
+            <div className="grid gap-3">
+              <ReportApplicabilityGuidance detail={detail} />
+              {/* Source links use the report's structured evidence, independent of the prose. */}
               <Field
-                label={labels("applicabilityGuidance")}
-                value={detail.applicabilityGuidance}
+                label={labels("rationale")}
+                value={stripSerializedFindingReferences(detail.rationale)}
               />
-              <Field label={labels("rationale")} value={detail.rationale} />
             </div>
             {/* What the auditor could not establish for each undetermined criterion, and what it checked. */}
             {detail.criterionDecisions.some((criterion) => criterion.gap) ? (
@@ -1498,7 +1526,8 @@ function V3Report({
                   )}
                 </div>
               ))}
-            <div>
+            {/* Omit empty headings while preserving any facts and source links. */}
+            {detail.observedFacts.length > 0 && <div>
               <h4 className="text-xs text-muted-foreground">
                 {labels("observedFacts")}
               </h4>
@@ -1517,8 +1546,8 @@ function V3Report({
                   </li>
                 ))}
               </ul>
-            </div>
-            <div>
+            </div>}
+            {detail.evidence.length > 0 && <div>
               <h4 className="text-xs text-muted-foreground">
                 {labels("evidence")}
               </h4>
@@ -1559,7 +1588,7 @@ function V3Report({
                   );
                 })}
               </ul>
-            </div>
+            </div>}
             {detail.recommendations.length > 0 ? (
               <div>
                 <h4 className="text-xs text-muted-foreground">

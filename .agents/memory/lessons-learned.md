@@ -237,6 +237,13 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 
 ## Legal sources, Rule Sets, and artifacts
 
+### [2026-12-20] [BACKEND/ARTIFACTS] Publish fresh report chunks on Windows
+
+- **Context / Symptom**: Creating a final assessment report returned HTTP 500 with `EPERM` on Windows.
+- **Root Cause**: Immutable storage attempted to fsync the chunks directory after publishing a hard link, which Windows does not support through Node.
+- **Resolution & Invariant**: Skip directory fsync on Windows only. Flush the file before linking, verify the stored bytes, and preserve idempotent retries and directory sync on other platforms.
+- **Verification**: The regression test writes a fresh chunk with directory access denied, reads it back, and retries the same write. The scoped storage and report suites passed on Windows.
+
 - Immutable artifact publication: commit complete BUILDING authority, write/verify storage outside the DB transaction, then lock/revalidate all pins and hashes before ACTIVE. Resume same-digest retries; do not delete shared chunks. Normalize semantic pins and rebind foreign provenance to owner/parent on replay. [BACKEND/ARTIFACTS]
 - Cancellation commits/audits `CANCEL_REQUESTED` before native stop; poll outside the transaction and close only on recognized terminal status. Submit/import/catalog paths share unresolved states and authenticated Admin actor. Catalog deletion takes the same lock as submission. Test races on PostgreSQL. [COMPLIANCE-RULE-SET]
 - Rejection evidence needs unique immutable event identity and exact physical invocation plus receipt membership before `DOMAIN_REJECTED`. Preserve authorized owner-lifecycle deletion. Worker event/tool-call IDs alone are insufficient. [ASSESSMENT/RULE-REJECTION-JOURNAL]
@@ -1218,3 +1225,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The finding formatter processed citation identifiers inside the copied suffix as ordinary inline citations and left the JSON syntax visible.
 - **Resolution & Invariant**: Keep typed references in their structured payload fields. Remove only the verified trailing reference metadata when presenting legacy explanations, preserving the structured evidence and inline citations.
 - **Verification**: The focused finding test compares the rendered result with and without the suffix and confirms the same narrative and evidence presentation.
+
+### [2026-12-20] [ASSESSMENT/PROHIBITION-SCOPE] Evaluate prohibited conduct in the criterion
+- **Context / Symptom**: Two assessments of the same pinned impersonation prohibition found no deceptive simulation and recorded different applicability outcomes.
+- **Root Cause**: The later proposal treated absence of the prohibited conduct as refutation of the operative scope, even though the pinned rule separately declared the covered actors and the criterion for the conduct.
+- **Resolution & Invariant**: Evaluate the actor and independent source-defined triggers or exceptions for applicability. For an applicable prohibition, evaluate the prohibited action against the pinned criterion and require sufficient evidence for its outcome.
+- **Verification**: Check that both registered runtime prompts carry the separation rule. A provider replay is needed to measure adherence on the original case.

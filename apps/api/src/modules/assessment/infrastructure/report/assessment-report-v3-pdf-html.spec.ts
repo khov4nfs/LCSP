@@ -1,4 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
+import {
+  RULE_DECISION_APPLICABILITIES,
+  RULE_DECISION_COMPLIANCE_OUTCOMES,
+} from "@lcsp/contracts/assessment";
 import { ASSESSMENT_REPORT_SUMMARY_STATEMENTS } from "@lcsp/contracts/assessment-report";
 import { RESPONSE_LANGUAGES } from "@lcsp/contracts/shared/locale";
 import { assessmentReportV3Html } from "./assessment-report-v3-pdf-html.js";
@@ -750,7 +754,14 @@ describe("Assessment report V3 HTML characterization", () => {
             { id: "req-1", title: "Retain records only as long as needed" },
           ],
           legalReferences: [],
-          rationale: "Retention could not be established from the repository.",
+          // Historical rationale can contain a copied evidence array in its trailing prose.
+          rationale:
+            'Retention could not be established from the repository.", "references": [{"id":"internal-evidence-id","type":"ASSESSMENT_EVIDENCE"}]',
+          // The saved guidance contains machine provenance alongside the report's structured conditions.
+          applicabilityGuidance:
+            'LegalRequirement: internal-req\nProposition: Retain records\nApplicability mode: CONDITIONAL\nSource binding: ["internal-doc"]',
+          conditions: ["The service retains uploaded records."],
+          exceptions: ["Temporary records are excluded."],
           recommendations: ["Document the retention period."],
           criterionDecisions: [
             {
@@ -781,12 +792,77 @@ describe("Assessment report V3 HTML characterization", () => {
       },
     };
 
+    it("reports no non-compliance risk when all assessed rules passed or were inapplicable", () => {
+      // An interim report can have settled outcomes before the risk phase runs.
+      const html = assessmentReportV3Html(
+        {
+          ...abstentionModel,
+          summary: {
+            ...abstentionModel.summary,
+            insufficientEvidence: 0,
+            notApplicable: 1,
+            statement:
+              ASSESSMENT_REPORT_SUMMARY_STATEMENTS.NO_NON_COMPLIANT_FINDINGS,
+          },
+          obligationDetails: [],
+        } as never,
+        { locale: RESPONSE_LANGUAGES.en },
+      );
+
+      expect(html).toContain(
+        "Finding compliance risk: No non-compliant applicable obligations were recorded within inspected scope.",
+      );
+    });
+
+    it("labels settled obligations in the catalog when no risk score exists", () => {
+      // The catalog has outcomes even when the risk phase has not populated scores.
+      const html = assessmentReportV3Html(
+        {
+          ...abstentionModel,
+          obligationCatalog: [
+            {
+              assessmentRuleId: "rule-compliant",
+              applicability: RULE_DECISION_APPLICABILITIES.APPLICABLE,
+              compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
+              legalRequirements: [{ title: "Compliant catalog entry" }],
+              relatedLegalContexts: [],
+            },
+            {
+              assessmentRuleId: "rule-inapplicable",
+              applicability: RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE,
+              compliance: null,
+              legalRequirements: [{ title: "Inapplicable catalog entry" }],
+              relatedLegalContexts: [],
+            },
+          ],
+          obligationDetails: [],
+        } as never,
+        { locale: RESPONSE_LANGUAGES.en },
+      );
+
+      expect(html).toMatch(
+        /Compliant catalog entry<\/td>[^\n]*?No non-compliance found<\/span><\/td><\/tr>/,
+      );
+      expect(html).toMatch(
+        /Inapplicable catalog entry<\/td>[^\n]*?Not applicable<\/span><\/td><\/tr>/,
+      );
+    });
+
     it("counts it on its own, headlines the report honestly, and shows what was missing and tried (EN)", () => {
       const html = assessmentReportV3Html(abstentionModel as never, {
         locale: RESPONSE_LANGUAGES.en,
       });
 
       expect(html).toContain("Insufficient evidence");
+      expect(html).toContain(
+        "Retention could not be established from the repository.",
+      );
+      expect(html).not.toContain("internal-evidence-id");
+      expect(html).toContain("The service retains uploaded records.");
+      expect(html).toContain("Temporary records are excluded.");
+      expect(html).not.toMatch(
+        /LegalRequirement:|Applicability mode:|Source binding:/,
+      );
       expect(html).toMatch(/Insufficient evidence<\/[a-z]+><td class="num">1</);
       expect(html).toContain("some obligations could not be determined");
       // The clean "nothing found" headline must not appear while a rule is unsettled.

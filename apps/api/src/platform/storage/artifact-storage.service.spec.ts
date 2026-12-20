@@ -116,6 +116,40 @@ describe("ArtifactStorageService", () => {
     ).rejects.toBeInstanceOf(ArtifactStorageIntegrityError);
   });
 
+  it("publishes and verifies a fresh chunk on Windows without opening its directory for sync", async () => {
+    // Windows cannot flush directory handles through Node's fs API. Keep real
+    // file and hard-link operations so the test covers publication and retry.
+    const chunksDir = path.join(testStoragePath, "chunks");
+    const openFile = fs.promises.open;
+    const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+    Object.defineProperty(process, "platform", { value: "win32" });
+    const open = jest
+      .spyOn(fs.promises, "open")
+      .mockImplementation(async (file, flags, mode) => {
+        if (file === chunksDir) {
+          throw Object.assign(new Error("Directory sync unavailable"), {
+            code: "EPERM",
+          });
+        }
+        return openFile(file, flags, mode);
+      });
+
+    try {
+      const artifactId = crypto.randomUUID();
+      const content = `fresh Windows report ${artifactId}`;
+      const stored = await service.writeImmutableArtifact(artifactId, content);
+      await expect(service.readAndReconstruct(stored.manifest)).resolves.toBe(
+        content,
+      );
+      await expect(
+        service.writeImmutableArtifact(artifactId, content),
+      ).resolves.toEqual(stored);
+    } finally {
+      open.mockRestore();
+      Object.defineProperty(process, "platform", platform);
+    }
+  });
+
   it("converges concurrent same-content writes without exposing a partial canonical chunk", async () => {
     const content = "concurrent immutable publication";
     const stored = await Promise.all(
