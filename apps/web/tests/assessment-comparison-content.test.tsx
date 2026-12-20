@@ -52,7 +52,6 @@ test("shows both common-rule ratios, compound lineage and localized comparison l
     "80%",
     "18/30 compliant",
     "24/30 compliant",
-    "+6",
     "Combined logging control",
     "Application logging control",
     "Infrastructure logging control",
@@ -60,9 +59,8 @@ test("shows both common-rule ratios, compound lineage and localized comparison l
     assert(markup.includes(value), value);
   }
   for (const key of [
-    "assessment.comparison.improved",
-    "assessment.comparison.regressed",
-    "assessment.comparison.issueRemains",
+    "assessment.comparison.verdictChanged",
+    "assessment.comparison.verdictUnchanged",
     "assessment.comparison.applicability.BECAME_APPLICABLE",
     "assessment.comparison.scope.notEquivalent",
     "assessment.comparison.statutoryNotice",

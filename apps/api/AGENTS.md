@@ -146,6 +146,7 @@ const doc = await prisma.document.findFirst({
 
 - [ ] For GitHub Integration writes after provider I/O, lock and revalidate assessment, credential, and connection authority in the write transaction; commit snapshot/revocation audit with the mutation and verify PostgreSQL rollback/race behavior, not only mocked call order.
 - [ ] Run fast scoped test for changed file: `pnpm --filter @lcsp/api exec jest --config ./jest.config.ts <path-to-spec>` (~2s)
+- [ ] For assessment comparison, test selected audits against the full pinned catalogs. Omit matches outside both scopes after matching identities and preserve one-sided and compound lineage entries that touch either scope.
 - [ ] Run architecture boundary check: `pnpm run check:architecture`
 - [ ] Run business logic documentation audit: `pnpm run check:business-logic-docs`
 - [ ] Run import policy check: `pnpm run check:imports`

@@ -5,29 +5,44 @@ import {
   COMPARISON_TRANSITION_TONES,
   COMPARISON_VERDICT_TONES,
 } from "../../config/comparison.config";
-import type { ComparisonCopy } from "../../types/comparison.types";
+import type {
+  ComparisonCopy,
+  ComparisonRuleSelection,
+} from "../../types/comparison.types";
+import { ComparisonRuleChoice } from "./comparison-rule-choice";
+import { verdictChanged } from "../../utils/comparison-view";
 
 // Applicability is shown independently so it cannot be mistaken for a compliance improvement.
 export function ComparisonRuleRow({
   rule,
   copy,
+  ...selection
 }: {
   rule: RuleComparison;
   copy: ComparisonCopy;
-}) {
+} & ComparisonRuleSelection) {
   return (
     <li>
       <Card size="sm">
         <CardHeader className="flex flex-wrap items-start justify-between gap-2">
           <CardTitle className="min-w-0 wrap-break-word">
-            <h3>{rule.concept}</h3>
+            {/* The rule name opens its exact before/after pair, including one-sided rows. */}
+            <h3>
+              <ComparisonRuleChoice rule={rule} {...selection} />
+            </h3>
           </CardTitle>
-          <Badge
-            variant="outline"
-            className={COMPARISON_TRANSITION_TONES[rule.transition]}
-          >
-            {copy(`assessment.comparison.transition.${rule.transition}`)}
-          </Badge>
+          {verdictChanged(rule) !== null ? (
+            <Badge
+              variant="outline"
+              className={COMPARISON_TRANSITION_TONES.UNCHANGED}
+            >
+              {copy(
+                verdictChanged(rule)
+                  ? "assessment.comparison.verdictChanged"
+                  : "assessment.comparison.verdictUnchanged",
+              )}
+            </Badge>
+          ) : null}
         </CardHeader>
         <CardContent className="space-y-2">
           <dl className="grid gap-2 text-xs sm:grid-cols-2">

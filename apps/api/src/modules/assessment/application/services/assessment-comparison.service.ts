@@ -72,6 +72,26 @@ export class AssessmentComparisonService {
   ) {}
 
   /**
+   * Business purpose: Retrieve the detail behind a provisional rule verdict.
+   * Business rules:
+   * - Use the exact decision pin and require access to its assessment.
+   * Execution flow:
+   * 1. Pass the owner and selected pin to the comparison snapshot loader.
+   * Failure cases:
+   * - The loader rejects inaccessible and stale pins.
+   * Side effects:
+   * - Reads the selected comparison decision without modifying its assessment.
+   */
+  getDecisionDetail(input: {
+    assessmentId: string;
+    decisionId: string;
+    ownerId: string;
+    correlationId: string;
+  }) {
+    return this.snapshots.loadDecisionDetail(input);
+  }
+
+  /**
    * Business purpose: Show an owner verdict changes and their comparison limits across two published reports.
    * Business rules:
    * - The IDs are distinct and both owned. Only verified rule lineage can establish a new one-to-one pair.

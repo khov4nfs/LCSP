@@ -90,15 +90,18 @@ const row = (
  * Business purpose: Turn matched rules into the per-rule comparison rows a customer reads, so every row states what
  * changed and why it can or cannot be compared.
  * Business rules:
+ * - A match belongs in the comparison when at least one member was in scope. Keep all linked members of an included
+ *   match so that a one-sided audit or a catalog split cannot look like a new rule or a one-to-one verdict pair.
  * - One-to-one pairs are classified by verdict; NEW/REMOVED rules have no counterpart verdict.
  * - Split, merged and unverified-lineage rules are never one-to-one compared: each member is NOT_COMPARABLE and
  *   shares a group id.
  * - Change signals list only differences proven by stored rule data, never causes.
+ * - Provisional rows carry the decision pins from the same snapshots used for their verdicts.
  * Execution flow:
- * 1. For each match build the row(s).
- * 2. Sort rows by group, concept and ids for a stable report.
+ * 1. Skip matches entirely outside both assessments' scopes.
+ * 2. Build rows for the remaining matches and sort them by group, concept and IDs for a stable report.
  * Failure cases:
- * - Empty inputs return an empty result or the documented fallback.
+ * - When neither assessment covers any match, return an empty rule comparison.
  * Side effects:
  * - Pure calculation.
  */
@@ -107,7 +110,9 @@ export function compareMatchedRules(
 ): RuleComparison[] {
   const rows: RuleComparison[] = [];
   for (const m of matches) {
+    // Catalog-wide matching resolves identity before this scope check, preserving an out-of-scope counterpart.
     if (m.kind === K.PAIR) {
+      if (!m.base.inScope && !m.target.inScope) continue;
       const tr = classifyVerdictTransition(m.base.verdict, m.target.verdict);
       rows.push(
         row({
@@ -116,6 +121,8 @@ export function compareMatchedRules(
           currentRuleId: m.target.assessmentRuleId,
           previousVerdict: m.base.verdict,
           currentVerdict: m.target.verdict,
+          previousDecisionId: m.base.liveDecisionId,
+          currentDecisionId: m.target.liveDecisionId,
           lineageRelationship: m.relationship,
           changeSignals: pairSignals(m.base, m.target, m.relationship),
           concept: m.target.concept,
@@ -123,28 +130,38 @@ export function compareMatchedRules(
         }),
       );
     } else if (m.kind === K.BASE_ONLY) {
+      if (!m.base.inScope) continue;
       rows.push(
         row({
           transition: T.REMOVED_RULE,
           previousRuleId: m.base.assessmentRuleId,
           previousVerdict: m.base.verdict,
+          previousDecisionId: m.base.liveDecisionId,
           lineageRelationship: m.relationship,
           concept: m.base.concept,
           mainGroup: m.base.mainGroup,
         }),
       );
     } else if (m.kind === K.TARGET_ONLY) {
+      if (!m.target.inScope) continue;
       rows.push(
         row({
           transition: T.NEW_RULE,
           currentRuleId: m.target.assessmentRuleId,
           currentVerdict: m.target.verdict,
+          currentDecisionId: m.target.liveDecisionId,
           lineageRelationship: m.relationship,
           concept: m.target.concept,
           mainGroup: m.target.mainGroup,
         }),
       );
     } else {
+      // Include the entire lineage group when any of its members was selected.
+      if (
+        !m.base.some((rule) => rule.inScope) &&
+        !m.target.some((rule) => rule.inScope)
+      )
+        continue;
       const reason = m.unverified ? NR.LINEAGE_UNVERIFIED : NR.SPLIT_OR_MERGED;
       const common = {
         transition: T.NOT_COMPARABLE,
@@ -158,6 +175,7 @@ export function compareMatchedRules(
             ...common,
             previousRuleId: b.assessmentRuleId,
             previousVerdict: b.verdict,
+            previousDecisionId: b.liveDecisionId,
             concept: b.concept,
             mainGroup: b.mainGroup,
           }),
@@ -168,6 +186,7 @@ export function compareMatchedRules(
             ...common,
             currentRuleId: t.assessmentRuleId,
             currentVerdict: t.verdict,
+            currentDecisionId: t.liveDecisionId,
             concept: t.concept,
             mainGroup: t.mainGroup,
           }),
