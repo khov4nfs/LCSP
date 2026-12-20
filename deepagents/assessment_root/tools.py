@@ -3486,6 +3486,7 @@ def build_root_tools(
         - Graph coverage uses the same verified, scope-stamped hydrated view and retains original source paths.
         - Accepted pinned spans may anchor a separate bounded record without changing prior partial search evidence.
         - With source_evidence_ids the record is span-scoped: caveat fields sent with it are ignored and reported in ignoredFields, never recorded as gaps.
+        - Omit source_evidence_ids completely when recording search/grep/graph query coverage (required for NOT_APPLICABLE, COMPLIANT, NOT_FOUND, or NON_COMPLIANT).
 
         Execution flow:
         1. Bind the source scope and reject explicit caveat paths outside it.
@@ -3529,7 +3530,9 @@ def build_root_tools(
                     or (not run.multi and (key not in (None, single_pin.get("repositoryKey")) or _source_evidence_path(run, path) != path))
                 ):
                     return {"ok": False, "code": "BOUNDED_SOURCE_EVIDENCE_INVALID",
-                            "hint": "Supply current accepted repository source evidence IDs from the citation tool."}
+                            "hint": "To record search/grep/graph query coverage, OMIT source_evidence_ids completely "
+                                    "(never pass SEARCH_COVERAGE IDs). Pass source_evidence_ids ONLY with accepted "
+                                    "REPOSITORY_SOURCE evidence IDs from cite_repository_source."}
                 spans_by_repository.setdefault(key if run.multi else None, set()).add((path, evidence_id))
             coverages = []
             for key, spans in spans_by_repository.items():

@@ -37,7 +37,7 @@ CONTRACTS: dict[str, str] = {
 GRAPH_CONTRACTS: dict[str, str] = {
     "search_code_graph": "Use as a symbol/path lead only; graph coverage may be incomplete, verify pinned source.",
     "trace_call_path": "Discover possible paths and verify actual reachability and effects in pinned source.",
-    "search_code_text": "Narrow search and inspect actual source; no-hit or truncation is not proof of absence.",
+    "search_code_text": "Narrow search with specific identifiers and scoped `path`; no-hit or truncation is not proof of absence.",
     "get_repository_architecture": "Find candidate modules and entrypoints, not runtime deployment or legal status.",
 }
 
@@ -65,7 +65,7 @@ CONTRACTS_VI: dict[str, str] = {
 GRAPH_CONTRACTS_VI: dict[str, str] = {
     "search_code_graph": "Tìm symbol/caller tiềm năng; graph có thể thiếu, cần kiểm bằng source đã pin.",
     "trace_call_path": "Khám phá đường gọi có thể có; xác minh thực sự reachable và có hiệu quả trong source.",
-    "search_code_text": "Tìm kiếm có giới hạn rồi đọc source thật; không có hit hoặc truncated không chứng minh vắng mặt.",
+    "search_code_text": "Tìm kiếm hẹp bằng từ khóa cụ thể và `path` rõ ràng rồi đọc source thật; không có hit hoặc truncated không chứng minh vắng mặt.",
     "get_repository_architecture": "Xác định module/entrypoint để khảo sát, không xác nhận deployment hoặc tình trạng pháp lý.",
 }
 
@@ -96,10 +96,11 @@ TOOL_PLAYBOOKS_EN = {
         "FAILURE: README, unused code, search hits or a code index alone do not prove actual execution."
     ),
     "record_search_coverage": (
-        "WHEN: documenting negative code searches. READ: inspected entrypoints and direct source fallbacks. "
-        "NEXT: retain uncovered paths, truncation and negative controls. "
-        "FAILURE: zero hits cannot establish global absence or external organizational behavior. "
-        "source_evidence_ids (IDs from cite_repository_source) makes a span-scoped record: inspected_entry_points, known_gaps and direct_source_fallbacks sent with it are ignored, so put caveats in the rule rationale."
+        "WHEN: recording bounded search/grep/graph coverage for a rule. OMIT source_evidence_ids completely "
+        "(never pass SEARCH_COVERAGE IDs) and pass known_gaps=[] once your narrow search completes (even with 0 hits). "
+        "READ: inspected entrypoints and direct source fallbacks; put scope caveats in the rule rationale. "
+        "FAILURE: zero hits or truncated results cannot establish global absence; pass source_evidence_ids ONLY when a "
+        "verified REPOSITORY_SOURCE span settles a MET criterion without needing query coverage (caveat fields sent with it are ignored)."
     ),
     "submit_rule_decision": (
         "WHEN: either (1) APPLICABLE is supported — operative scope, qualifiers, complete pinned predicate (ALL/ANY and every materialConditionIndices entry), "
@@ -111,7 +112,7 @@ TOOL_PLAYBOOKS_EN = {
         # Explicitly require responseLanguage across nested rationale/gap fields because the EN system bundle
         # and EN repository code otherwise cause mixed-language applicability_basis narratives in UI output.
         "Write each finding once in the trusted responseLanguage (without mixing English and Vietnamese): the overall rationale is a short summary that points to the criteria instead of repeating them, each criterion rationale gives its conclusion and the decisive evidence IDs, and each applicability_basis rationale is one sentence in responseLanguage. After a rejection, resend only the fields that change; omitted fields keep your last rejected values and null or [] clears one. On INVALID_TOOL_ARGUMENTS, rebuild the rejected payload from the same rule and accepted references. "
-        "Reuse them directly for a shape-only correction. A criterion that bounded investigation could not settle, and that no plain customer fact would settle, is NOT_DETERMINED with a gap {kind NOT_OBSERVABLE|NOT_FOUND, missing_information, attempts} and the complete SEARCH_COVERAGE you cite; compliance then follows the criteria (any NOT_MET: NON_COMPLIANT; else any NOT_DETERMINED: INSUFFICIENT_EVIDENCE; else COMPLIANT). "
+        "Reuse them directly for a shape-only correction. For NON_COMPLIANT, include risk_basis {impact, exposure}; exposure=HIGH requires a HUMAN_PROVIDED deployment fact in exposure.fact_ids, otherwise rate exposure MEDIUM or LOW. A criterion that bounded investigation could not settle, and that no plain customer fact would settle, is NOT_DETERMINED with a gap {kind NOT_OBSERVABLE|NOT_FOUND, missing_information, attempts} and the complete SEARCH_COVERAGE you cite; compliance then follows the criteria (any NOT_MET: NON_COMPLIANT; else any NOT_DETERMINED: INSUFFICIENT_EVIDENCE; else COMPLIANT). "
         "FAILURE: an unknown decisive applicability fact is inferred from indicators or presumed to hold, with a rationale starting 'Assumption:' (HITL only for a plain business fact no indicator suggests); an unestablished materialConditionIndices entry blocks APPLICABLE; silence or absence of evidence proves neither COMPLIANT nor NON_COMPLIANT, so abstain with NOT_DETERMINED instead of guessing."
     ),
     "open_human_request": (
@@ -150,10 +151,11 @@ TOOL_PLAYBOOKS_VI = {
         "LỖI: README, code không chạy, search hit hoặc code graph không tự chứng minh execution."
     ),
     "record_search_coverage": (
-        "KHI DÙNG: phải mô tả cuộc tìm kiếm negative. ĐỌC: entrypoint đã kiểm và direct source fallback. "
-        "TIẾP: lưu rõ gap, truncated và negative control. "
-        "LỖI: zero hit không chứng minh không tồn tại toàn cục hoặc thực tiễn bên ngoài repo. "
-        "source_evidence_ids (ID từ cite_repository_source) tạo bản ghi theo đoạn mã: inspected_entry_points, known_gaps, direct_source_fallbacks gửi kèm sẽ bị bỏ qua, hãy đưa lưu ý vào rationale của rule."
+        "KHI DÙNG: ghi nhận phạm vi tìm kiếm search/grep/graph cho một rule. BỎ TRỐNG hoàn toàn source_evidence_ids "
+        "(không truyền ID SEARCH_COVERAGE) và truyền known_gaps=[] sau khi tìm kiếm hẹp hoàn tất (kể cả 0 kết quả). "
+        "ĐỌC: entrypoint đã kiểm và direct source fallback; ghi giới hạn phạm vi vào rationale của rule. "
+        "LỖI: zero hit hoặc truncated không chứng minh vắng mặt toàn cục; chỉ truyền source_evidence_ids khi một đoạn "
+        "REPOSITORY_SOURCE đã xác minh đủ để chốt MET mà không cần query coverage (các trường lưu ý gửi kèm sẽ bị bỏ qua)."
     ),
     "submit_rule_decision": (
         "KHI DÙNG: khi (1) APPLICABLE có căn cứ — scope, qualifier, toàn bộ biểu thức đã pin (ALL/ANY và mọi chỉ mục trong materialConditionIndices), ngoại lệ và mọi criterion applicable có chứng cứ hiện hành — hoặc (2) NOT_APPLICABLE có căn cứ — bác bỏ scope, bác bỏ toàn bộ biểu thức hoặc có ngoại lệ bao phủ — với criteria rỗng ([]). "
@@ -163,7 +165,7 @@ TOOL_PLAYBOOKS_VI = {
         # Explicitly require responseLanguage across nested rationale/gap fields because the EN system bundle
         # and EN repository code otherwise cause mixed-language applicability_basis narratives in UI output.
         "Mỗi phát hiện chỉ viết một lần bằng đúng responseLanguage (không trộn lẫn tiếng Anh và tiếng Việt): rationale chung là tóm tắt ngắn trỏ tới các criterion thay vì lặp lại chúng, rationale của mỗi criterion nêu kết luận và ID bằng chứng quyết định, rationale của mỗi applicability_basis là một câu bằng responseLanguage. Sau khi bị từ chối, chỉ gửi lại các trường cần đổi; trường bỏ trống giữ giá trị lần nộp bị từ chối trước, null hoặc [] để xóa một trường. Khi gặp INVALID_TOOL_ARGUMENTS, dựng lại payload bị từ chối từ đúng rule và nguồn tham chiếu đã chấp nhận. "
-        "Dùng lại trực tiếp các dữ liệu này nếu chỉ sai cấu trúc. Criterion mà điều tra có giới hạn không thể xác định và không dữ kiện nghiệp vụ thông thường nào giải quyết được là NOT_DETERMINED kèm gap {kind NOT_OBSERVABLE|NOT_FOUND, missing_information, attempts} và SEARCH_COVERAGE đầy đủ đã trích dẫn; compliance khi đó theo các criterion (có NOT_MET: NON_COMPLIANT; ngược lại có NOT_DETERMINED: INSUFFICIENT_EVIDENCE; ngược lại COMPLIANT). "
+        "Dùng lại trực tiếp các dữ liệu này nếu chỉ sai cấu trúc. Với NON_COMPLIANT, truyền risk_basis {impact, exposure}; exposure=HIGH bắt buộc có fact deployment HUMAN_PROVIDED trong exposure.fact_ids, nếu chưa có hãy chọn MEDIUM hoặc LOW. Criterion mà điều tra có giới hạn không thể xác định và không dữ kiện nghiệp vụ thông thường nào giải quyết được là NOT_DETERMINED kèm gap {kind NOT_OBSERVABLE|NOT_FOUND, missing_information, attempts} và SEARCH_COVERAGE đầy đủ đã trích dẫn; compliance khi đó theo các criterion (có NOT_MET: NON_COMPLIANT; ngược lại có NOT_DETERMINED: INSUFFICIENT_EVIDENCE; ngược lại COMPLIANT). "
         "LỖI: fact quyết định chưa rõ được suy luận từ dấu hiệu hoặc áp dụng suy định áp dụng với rationale mở đầu 'Giả định:' (HITL chỉ cho dữ kiện nghiệp vụ thông thường không dấu hiệu nào gợi ý); chỉ mục trong materialConditionIndices chưa ESTABLISHED sẽ chặn APPLICABLE; im lặng hoặc thiếu bằng chứng không chứng minh COMPLIANT hay NON_COMPLIANT, nên kết luận NOT_DETERMINED thay vì đoán."
     ),
     "open_human_request": (
