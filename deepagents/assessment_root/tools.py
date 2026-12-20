@@ -109,17 +109,21 @@ def _drop_superseded_truncated_queries(queries: list[dict[str, Any]]) -> list[di
     Side effects:
     - Pure list filtering; no external state mutation.
     """
-    # Why: Exploratory broad searches (e.g. path="/") often truncate before the agent narrows to a subdirectory;
-    # keeping superseded broad entries in `queries` made the entire SEARCH_COVERAGE permanently invalid.
+    # Why: Exploratory broad searches (e.g. path="/" or graph batches) often truncate before the agent narrows
+    # to a subdirectory or native text search; keeping superseded broad entries made SEARCH_COVERAGE invalid.
     kept: list[dict[str, Any]] = []
+    _graph_tools = {"search_code_graph", "search_code_graph_batch", "trace_call_path", "get_repository_architecture"}
+    _native_tools = {"search_code_text", "grep"}
     for idx, q in enumerate(queries):
         if q.get("truncated"):
             q_tool = q.get("tool")
             q_text = str(q.get("query") or "").strip().lower()
             superseded = any(
                 not later.get("truncated")
-                and later.get("tool") == q_tool
-                and (not q_text or q_text in str(later.get("query") or "").strip().lower())
+                and (
+                    (later.get("tool") == q_tool and (not q_text or q_text in str(later.get("query") or "").strip().lower()))
+                    or (q_tool in _graph_tools and later.get("tool") in _native_tools)
+                )
                 for later in queries[idx + 1:]
             )
             if superseded:

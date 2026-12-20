@@ -75,8 +75,9 @@ def research_brief_rules(description: str, selected_rule_ids: list[str] | tuple[
     - Pure parsing; a binding grants no evidence or decision authority.
     """
     # Rule IDs can contain colons; only a colon followed by whitespace separates the brief.
-    header, _, question = description.strip().partition(": ")
-    if not header.startswith(prefix) or not question.strip():
+    # Why: Normalize newlines/tabs to spaces so "Follow up <id>:\ncriterion=..." matches research_gap_digest.
+    header, _, question = " ".join(description.split()).partition(": ")
+    if not header.casefold().startswith(prefix.casefold()) or not question.strip():
         return ()
     rule_ids = tuple(value.strip() for value in header[len(prefix):].split(","))
     if len(set(rule_ids)) != len(rule_ids) or not set(rule_ids).issubset(selected_rule_ids):
