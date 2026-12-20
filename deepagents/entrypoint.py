@@ -39,6 +39,9 @@ def main() -> int:
     - Starts/stops the existing processes and sandbox reaper; does not create new workflow authority.
     """
     disable_langsmith_tracing_by_default()
+    # Why: Full Vietnamese v8.p2 rules (~10-20 KB each) exceed the 16 KiB batch default and trigger 15+ detail paging turns.
+    # How: Default runtime inline rule budget to 128 KiB so 3-4 rule batches return whole in a single tool call.
+    os.environ.setdefault("LCSP_RULE_INLINE_MAX_BYTES", "131072")
     role = _agent_runtime_role()
     reaper_stop = threading.Event()
     reaper_thread = _start_sandbox_reaper(reaper_stop)

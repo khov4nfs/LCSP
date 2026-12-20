@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import os
 import re
 import threading
 import time
@@ -89,6 +90,26 @@ _HITL_RESUME_MAX_PAGE_SIZE = 50
 _RULE_DETAIL_MAX_BYTES = 4096
 # A whole rule up to this size is returned in one reply; paging smaller rules cost one production run a third of its calls.
 _RULE_INLINE_MAX_BYTES = 16_384
+
+
+def _rule_inline_max_bytes() -> int:
+    """Business purpose: Determine the maximum inline payload size for rule reads.
+
+    Business rules:
+    - Never drop below `_RULE_INLINE_MAX_BYTES`; honor `LCSP_RULE_INLINE_MAX_BYTES` when larger.
+
+    Execution flow:
+    1. Read `LCSP_RULE_INLINE_MAX_BYTES` from the environment if numeric.
+    2. Return the maximum of the configured override and `_RULE_INLINE_MAX_BYTES`.
+
+    Failure cases:
+    - Non-numeric or unset values fall back safely to `_RULE_INLINE_MAX_BYTES`.
+
+    Side effects:
+    - Read-only environment lookup; no state mutation.
+    """
+    raw = os.environ.get("LCSP_RULE_INLINE_MAX_BYTES")
+    return max(_RULE_INLINE_MAX_BYTES, int(raw)) if raw and raw.isdigit() else _RULE_INLINE_MAX_BYTES
 _RULE_CATALOG_MAX_BYTES = 4096
 _RULE_DETAIL_MAX_POINTER = 512
 _RULE_BATCH_MAX_RULES = 4
@@ -3184,7 +3205,8 @@ def build_root_tools(
             selected = set(run.audit_request["selectedRuleIds"]) if run.audit_request is not None else None
             # Fetch the full server packet once only if any requested rule is authorized by the current lease scope.
             rule_set = client.rule_set() if selected is None or selected.intersection(assessment_rule_ids) else None
-            row_budget = (_RULE_INLINE_MAX_BYTES - _RULE_BATCH_ENVELOPE_BYTES) // len(assessment_rule_ids)
+            inline_limit = _rule_inline_max_bytes()
+            row_budget = (inline_limit - _RULE_BATCH_ENVELOPE_BYTES) // len(assessment_rule_ids)
             rows = []
             for rule_id in assessment_rule_ids:
                 payload = _read_assessment_rule(
@@ -3192,7 +3214,7 @@ def build_root_tools(
                 )
                 # Give evidence-backed rules the same inline room as a single read so Root
                 # can submit them independently. The schema still bounds the batch to four rules.
-                inline_budget = _RULE_INLINE_MAX_BYTES if payload.get("criterionEvidence") else row_budget
+                inline_budget = inline_limit if payload.get("criterionEvidence") else row_budget
                 if not payload["ok"]:
                     rows.append({"assessmentRuleId": rule_id, **payload})
                 elif len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) > inline_budget:
@@ -3206,7 +3228,7 @@ def build_root_tools(
             return {"ok": False, "code": "INVALID_TOOL_ARGUMENTS"}
         payload = _read_assessment_rule(assessment_rule_id)
         # Receipts alone should not force a second read of a rule that fits inline.
-        if not payload["ok"] or len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) <= _RULE_INLINE_MAX_BYTES:
+        if not payload["ok"] or len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) <= _rule_inline_max_bytes():
             return payload
         return _rule_detail_response(run, payload)
 
