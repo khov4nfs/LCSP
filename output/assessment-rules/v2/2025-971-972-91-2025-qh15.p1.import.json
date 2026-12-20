@@ -1961,7 +1961,7 @@
           },
           "qualifiers": [],
           "exceptions": [
-            "Trường hợp xử lý không cần sự đồng ý theo khoản 1 Điều 19 của Luật này"
+            "Trường hợp xử lý không cần sự đồng ý: các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật)"
           ],
           "nonRepositoryDuty": false,
           "sourceRefs": [
@@ -1999,7 +1999,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy việc thu thập, xử lý dữ liệu sức khỏe hoặc bảo hiểm chỉ thực hiện sau khi có bản ghi đồng ý của chủ thể, trừ trường hợp thuộc khoản 1 Điều 19."
+            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy việc thu thập, xử lý dữ liệu sức khỏe hoặc bảo hiểm chỉ thực hiện sau khi có bản ghi đồng ý của chủ thể, trừ các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật)."
           ],
           "sourceRefs": [
             {
@@ -4605,7 +4605,7 @@
             ]
           },
           "qualifiers": [
-            "Yêu cầu của chủ thể phải tuân thủ các nguyên tắc tại khoản 3 Điều 4 của Luật này"
+            "Yêu cầu của chủ thể phải tuân thủ pháp luật và nghĩa vụ hợp đồng để bảo vệ quyền, lợi ích hợp pháp của chính mình; không gây khó khăn, cản trở quyền, nghĩa vụ pháp lý của bên kiểm soát, bên xử lý và không xâm phạm quyền, lợi ích hợp pháp của Nhà nước, cơ quan, tổ chức, cá nhân khác"
           ],
           "exceptions": [],
           "nonRepositoryDuty": false,
@@ -4838,7 +4838,7 @@
           "legalRequirementId": "src-423527174bca0b81036ffee1649b94081c9931098e02b912539088f08de118af:execute-deletion",
           "applicabilityMode": "UNCONDITIONAL",
           "title": "Xóa, hủy dữ liệu và yêu cầu bên xử lý, bên thứ ba xóa",
-          "proposition": "Bên kiểm soát phải xóa, hủy dữ liệu cá nhân trong các trường hợp tại khoản 1 Điều 14 hoặc yêu cầu bên xử lý, bên thứ ba xóa, hủy dữ liệu của chủ thể.",
+          "proposition": "Bên kiểm soát phải xóa, hủy dữ liệu cá nhân khi chủ thể yêu cầu và chấp nhận rủi ro, hoàn thành mục đích xử lý, hết thời hạn lưu trữ, theo quyết định của cơ quan nhà nước có thẩm quyền, theo thỏa thuận hoặc trường hợp khác theo pháp luật, hoặc yêu cầu bên xử lý, bên thứ ba xóa, hủy dữ liệu của chủ thể.",
           "operativePropositions": [
             {
               "actor": "Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân",
@@ -5248,7 +5248,7 @@
           },
           "qualifiers": [],
           "exceptions": [
-            "Trường hợp xử lý không cần sự đồng ý theo khoản 1 Điều 19 của Luật này"
+            "Trường hợp xử lý không cần sự đồng ý: các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật)"
           ],
           "nonRepositoryDuty": false,
           "sourceRefs": [
@@ -5330,7 +5330,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy có luồng cho phép người đại diện theo pháp luật thay mặt thực hiện quyền của chủ thể dữ liệu thuộc nhóm được bảo vệ, trừ các trường hợp xử lý không cần đồng ý theo khoản 1 Điều 19."
+            "Mã nguồn, cấu hình, test hoặc tài liệu trong repository cho thấy có luồng cho phép người đại diện theo pháp luật thay mặt thực hiện quyền của chủ thể dữ liệu thuộc nhóm được bảo vệ, trừ các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật)."
           ],
           "sourceRefs": [
             {
@@ -6018,7 +6018,7 @@
           "applicabilityConditions": [],
           "qualifiers": [],
           "exceptions": [
-            "Trường hợp xử lý không cần sự đồng ý theo Điều 19 của Luật này hoặc pháp luật có quy định khác"
+            "Trường hợp xử lý không cần sự đồng ý (các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật)) hoặc pháp luật có quy định khác"
           ],
           "nonRepositoryDuty": false,
           "sourceRefs": [
@@ -7849,7 +7849,7 @@
           },
           "qualifiers": [],
           "exceptions": [
-            "Trường hợp xử lý không cần sự đồng ý theo khoản 1 Điều 19 của Luật này"
+            "Trường hợp xử lý không cần sự đồng ý: các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật)"
           ],
           "nonRepositoryDuty": false,
           "sourceRefs": [
@@ -7887,7 +7887,7 @@
             }
           ],
           "requiredEvidence": [
-            "Đối chiếu bên nhận là tổ chức chăm sóc sức khỏe, bảo hiểm sức khỏe hoặc bảo hiểm nhân thọ, rồi kiểm tra yêu cầu bằng văn bản của chủ thể hoặc căn cứ cụ thể thuộc khoản 1 Điều 19. Dùng bản ghi gắn đúng giao dịch và bên nhận để xác minh nhánh ngoại lệ được sử dụng."
+            "Đối chiếu bên nhận là tổ chức chăm sóc sức khỏe, bảo hiểm sức khỏe hoặc bảo hiểm nhân thọ, rồi kiểm tra yêu cầu bằng văn bản của chủ thể hoặc căn cứ cụ thể thuộc các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật). Dùng bản ghi gắn đúng giao dịch và bên nhận để xác minh nhánh ngoại lệ được sử dụng."
           ],
           "sourceRefs": [
             {
@@ -7939,7 +7939,7 @@
             "consent_given"
           ],
           "negativeEvidence": [
-            "Có giao dịch gửi dữ liệu cá nhân cho bên nhận thuộc điều khoản mà không có yêu cầu bằng văn bản của chủ thể và không có căn cứ ngoại lệ thuộc khoản 1 Điều 19. Chỉ riêng việc gửi tự động chưa xác định được hai căn cứ này."
+            "Có giao dịch gửi dữ liệu cá nhân cho bên nhận thuộc điều khoản mà không có yêu cầu bằng văn bản của chủ thể và không có căn cứ ngoại lệ thuộc các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật). Chỉ riêng việc gửi tự động chưa xác định được hai căn cứ này."
           ]
         }
       ]
@@ -8210,7 +8210,7 @@
           "legalRequirementId": "src-b71f391e831ee90852ba6f024e9cb172e9090056112b102a493e8cd994be0837:timely-handle-rights-requests",
           "applicabilityMode": "UNCONDITIONAL",
           "title": "Thực hiện kịp thời yêu cầu thực hiện quyền",
-          "proposition": "Bên kiểm soát phải kịp thời thực hiện yêu cầu của chủ thể dữ liệu để thực hiện các quyền tại khoản 1 Điều 4 trong thời hạn theo pháp luật.",
+          "proposition": "Bên kiểm soát phải kịp thời thực hiện yêu cầu của chủ thể dữ liệu để thực hiện các quyền (được biết; đồng ý hoặc rút đồng ý; xem, chỉnh sửa; yêu cầu cung cấp, xóa, hạn chế hoặc phản đối xử lý; khiếu nại, tố cáo, khởi kiện, yêu cầu bồi thường và yêu cầu bảo vệ dữ liệu) trong thời hạn theo pháp luật.",
           "operativePropositions": [
             {
               "actor": "Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân",

@@ -2708,7 +2708,7 @@
           ],
           "applicabilityConditions": [
             "Chủ thể là nhà cung cấp hệ thống AI (tổ chức, cá nhân đưa hệ thống AI ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu hoặc nhãn hiệu của mình, dù tự phát triển hay do bên thứ ba phát triển)",
-            "Hệ thống AI có rủi ro cao theo Điều 9 khoản 1 điểm a Luật AI (có thể gây thiệt hại đáng kể đến tính mạng, sức khỏe, quyền và lợi ích hợp pháp của tổ chức, cá nhân, lợi ích quốc gia, lợi ích công cộng, an ninh quốc gia)"
+            "Hệ thống AI có rủi ro cao (có thể gây thiệt hại đáng kể đến tính mạng, sức khỏe, quyền và lợi ích hợp pháp của tổ chức, cá nhân, lợi ích quốc gia, lợi ích công cộng, an ninh quốc gia)"
           ],
           "applicabilityLogic": {
             "version": 1,
@@ -2873,7 +2873,7 @@
           ],
           "applicabilityConditions": [
             "Chủ thể là nhà cung cấp hệ thống AI (tổ chức, cá nhân đưa hệ thống AI ra thị trường hoặc đưa vào sử dụng dưới tên, thương hiệu hoặc nhãn hiệu của mình, dù tự phát triển hay do bên thứ ba phát triển)",
-            "Hệ thống AI có rủi ro cao theo Điều 9 khoản 1 điểm a Luật AI (có thể gây thiệt hại đáng kể đến tính mạng, sức khỏe, quyền và lợi ích hợp pháp của tổ chức, cá nhân, lợi ích quốc gia, lợi ích công cộng, an ninh quốc gia)"
+            "Hệ thống AI có rủi ro cao (có thể gây thiệt hại đáng kể đến tính mạng, sức khỏe, quyền và lợi ích hợp pháp của tổ chức, cá nhân, lợi ích quốc gia, lợi ích công cộng, an ninh quốc gia)"
           ],
           "applicabilityLogic": {
             "version": 1,

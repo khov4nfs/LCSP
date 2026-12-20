@@ -187,7 +187,7 @@
             }
           ],
           "applicabilityConditions": [
-            "Hệ thống thông tin thuộc cấp độ mà pháp luật bắt buộc hoặc chủ quản đã chọn áp dụng biện pháp bảo vệ an ninh mạng theo khoản 2 Điều 10"
+            "Hệ thống thông tin thuộc cấp độ mà pháp luật bắt buộc hoặc chủ quản đã chọn áp dụng các biện pháp bảo vệ an ninh mạng (ban hành quy định, thẩm định hồ sơ thiết kế, đánh giá điều kiện an ninh mạng, áp dụng tiêu chuẩn/quy chuẩn kỹ thuật, lưu trữ sao lưu, kiểm tra giám sát tuân thủ, giám sát an ninh mạng và ứng phó khắc phục sự cố)"
           ],
           "applicabilityLogic": {
             "version": 1,
@@ -870,12 +870,12 @@
           "legalRequirementId": "src-ab3b2c9aeebff4958264c15974f5533b037c8ef889068cbc532166e4fd2d5852:block-illegal-content",
           "applicabilityMode": "CONDITIONAL",
           "title": "Biện pháp quản lý, kỹ thuật ngăn chặn, gỡ bỏ thông tin vi phạm",
-          "proposition": "Chủ quản hệ thống thông tin và doanh nghiệp cung cấp dịch vụ trên không gian mạng phải triển khai biện pháp quản lý, kỹ thuật để phòng ngừa, phát hiện, ngăn chặn, gỡ bỏ thông tin có nội dung quy định tại khoản 1, 2, 3 Điều 13 trên hệ thống thuộc phạm vi quản lý hoặc khi có yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng.",
+          "proposition": "Chủ quản hệ thống thông tin và doanh nghiệp cung cấp dịch vụ trên không gian mạng phải triển khai biện pháp quản lý, kỹ thuật để phòng ngừa, phát hiện, ngăn chặn, gỡ bỏ thông tin vi phạm an ninh mạng (chống Nhà nước, kích động bạo loạn, gây rối trật tự công cộng, làm nhục, vu khống, mạo danh tổ chức hoặc cá nhân, xuyên tạc biên giới chủ quyền hoặc phá hoại chính sách, cơ sở vật chất) trên hệ thống thuộc phạm vi quản lý hoặc khi có yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng.",
           "operativePropositions": [
             {
               "actor": "Chủ quản hệ thống thông tin; doanh nghiệp trong nước và nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng",
               "modality": "DUTY",
-              "action": "Triển khai biện pháp quản lý, kỹ thuật để phòng ngừa, phát hiện, ngăn chặn, gỡ bỏ thông tin có nội dung quy định tại khoản 1, 2, 3 Điều 13 trên hệ thống thuộc phạm vi quản lý hoặc khi có yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng",
+              "action": "Triển khai biện pháp quản lý, kỹ thuật để phòng ngừa, phát hiện, ngăn chặn, gỡ bỏ thông tin vi phạm an ninh mạng (chống Nhà nước, kích động bạo loạn, gây rối trật tự công cộng, làm nhục, vu khống, mạo danh tổ chức hoặc cá nhân, xuyên tạc biên giới chủ quyền hoặc phá hoại chính sách, cơ sở vật chất) trên hệ thống thuộc phạm vi quản lý hoặc khi có yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng",
               "sourceRefs": [
                 {
                   "documentId": "2026-35-116-2025-qh15",
@@ -1634,7 +1634,7 @@
             }
           ],
           "applicabilityConditions": [
-            "Hệ thống thông tin thuộc cấp độ mà pháp luật bắt buộc hoặc chủ quản đã chọn áp dụng biện pháp bảo vệ an ninh mạng theo khoản 2 Điều 10"
+            "Hệ thống thông tin thuộc cấp độ mà pháp luật bắt buộc hoặc chủ quản đã chọn áp dụng các biện pháp bảo vệ an ninh mạng (ban hành quy định, thẩm định hồ sơ thiết kế, đánh giá điều kiện an ninh mạng, áp dụng tiêu chuẩn/quy chuẩn kỹ thuật, lưu trữ sao lưu, kiểm tra giám sát tuân thủ, giám sát an ninh mạng và ứng phó khắc phục sự cố)"
           ],
           "applicabilityLogic": {
             "version": 1,

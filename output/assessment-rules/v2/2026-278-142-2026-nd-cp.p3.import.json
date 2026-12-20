@@ -19,7 +19,7 @@
           "legalRequirementId": "src-a936fcd245e0598ac1d544f387d90b78fce32ba8d6b0a4ffe04a44872624353b:machine-readable-marking",
           "applicabilityMode": "CONDITIONAL",
           "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
-          "proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+          "proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo quy định của Chính phủ.",
           "operativePropositions": [
             {
               "actor": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
@@ -299,7 +299,7 @@
           "legalRequirementId": "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08:notify-ai-content",
           "applicabilityMode": "CONDITIONAL",
           "title": "Thông báo rõ ràng khi đưa nội dung AI có khả năng gây nhầm lẫn ra công cộng",
-          "proposition": "Bên triển khai phải thông báo rõ ràng khi cung cấp ra công cộng nội dung do AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực của sự kiện, nhân vật hoặc nguồn gốc nội dung theo khoản 3 Điều 11 Luật Trí tuệ nhân tạo.",
+          "proposition": "Bên triển khai phải thông báo rõ ràng khi cung cấp ra công cộng nội dung do AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực của sự kiện, nhân vật hoặc nguồn gốc nội dung, trừ trường hợp pháp luật có quy định khác.",
           "operativePropositions": [
             {
               "actor": "Bên triển khai hệ thống trí tuệ nhân tạo",

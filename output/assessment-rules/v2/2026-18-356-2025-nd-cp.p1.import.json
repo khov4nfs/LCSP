@@ -1430,7 +1430,7 @@
             }
           ],
           "applicabilityConditions": [
-            "Chuyển giao dữ liệu cá nhân theo điểm a hoặc điểm d khoản 1 Điều 17 Luật Bảo vệ dữ liệu cá nhân",
+            "Chuyển giao dữ liệu cá nhân khi có sự đồng ý của chủ thể dữ liệu cá nhân hoặc chuyển giao cho bên xử lý dữ liệu cá nhân, bên thứ ba để xử lý dữ liệu cá nhân theo quy định",
             "Việc chuyển giao có thu phí để cung cấp dịch vụ cho chủ thể dữ liệu hoặc phục vụ lợi ích hợp pháp của chủ thể dữ liệu, tổ chức, cá nhân"
           ],
           "applicabilityLogic": {
@@ -2177,7 +2177,7 @@
             "Gia hạn tối đa 01 lần, không quá 15 ngày, thông báo lý do và chịu trách nhiệm chứng minh sự cần thiết, hợp lý"
           ],
           "exceptions": [
-            "Xử lý dữ liệu cá nhân không cần sự đồng ý của chủ thể dữ liệu theo Điều 19 Luật Bảo vệ dữ liệu cá nhân"
+            "Xử lý dữ liệu cá nhân không cần sự đồng ý của chủ thể dữ liệu (các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật))"
           ],
           "nonRepositoryDuty": false,
           "sourceRefs": [

@@ -270,7 +270,7 @@
             }
           ],
           "applicabilityConditions": [
-            "Ghi âm, ghi hình tại nơi công cộng, hoạt động công cộng không cần sự đồng ý của chủ thể dữ liệu cá nhân theo khoản 1 Điều 32"
+            "Ghi âm, ghi hình tại nơi công cộng, hoạt động công cộng không cần sự đồng ý của chủ thể dữ liệu cá nhân (phục vụ quốc phòng, an ninh, trật tự an toàn xã hội, bảo vệ quyền, lợi ích hợp pháp; thu từ hội nghị, hội thảo, thi đấu thể thao, biểu diễn nghệ thuật và hoạt động công cộng khác không làm tổn hại danh dự, nhân phẩm, uy tín; hoặc trường hợp khác theo quy định pháp luật)"
           ],
           "applicabilityLogic": {
             "version": 1,

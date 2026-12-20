@@ -19,7 +19,7 @@
           "legalRequirementId": "src-18bc8a85040e51917175ea5ef4a62a64f38d2da42cbd6da6269945e25be88a27:suspend-service-on-request",
           "applicabilityMode": "CONDITIONAL",
           "title": "Không cung cấp hoặc ngừng cung cấp dịch vụ cho đối tượng đăng tải thông tin vi phạm khi có yêu cầu",
-          "proposition": "Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng tại Việt Nam không cung cấp hoặc ngừng cung cấp dịch vụ cho tổ chức, cá nhân đăng tải thông tin có nội dung quy định tại các khoản 1, 2, 3 Điều 13, khoản 1 và 2 Điều 14 khi có yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng thuộc Bộ Công an.",
+          "proposition": "Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng tại Việt Nam không cung cấp hoặc ngừng cung cấp dịch vụ cho tổ chức, cá nhân đăng tải thông tin vi phạm an ninh mạng (chống Nhà nước, kích động bạo loạn, gây rối trật tự công cộng, làm nhục, vu khống, mạo danh tổ chức hoặc cá nhân, xuyên tạc biên giới chủ quyền hoặc phá hoại chính sách, cơ sở vật chất) khi có yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng thuộc Bộ Công an.",
           "operativePropositions": [
             {
               "actor": "Doanh nghiệp trong nước và nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam",
@@ -45,7 +45,7 @@
             ]
           },
           "qualifiers": [
-            "Thông tin có nội dung thuộc các khoản 1, 2, 3 Điều 13 và khoản 1, 2 Điều 14 của Luật",
+            "thông tin vi phạm an ninh mạng (chống Nhà nước, kích động bạo loạn, gây rối trật tự công cộng, làm nhục, vu khống, mạo danh tổ chức hoặc cá nhân, xuyên tạc biên giới chủ quyền hoặc phá hoại chính sách, cơ sở vật chất)",
             "Thực hiện khi có yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng thuộc Bộ Công an"
           ],
           "exceptions": [],
@@ -473,7 +473,7 @@
             ]
           },
           "qualifiers": [
-            "Theo Luật này, pháp luật về dữ liệu, pháp luật về bảo vệ dữ liệu cá nhân và quy định khác của pháp luật có liên quan"
+            "Theo pháp luật về an ninh mạng, pháp luật về dữ liệu, pháp luật về bảo vệ dữ liệu cá nhân và quy định khác của pháp luật có liên quan"
           ],
           "exceptions": [],
           "nonRepositoryDuty": false,
