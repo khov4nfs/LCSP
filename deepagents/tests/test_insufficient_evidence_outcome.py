@@ -438,12 +438,12 @@ def test_deciding_the_criterion_after_a_rejected_abstention_is_a_new_proposal_no
     assert first["code"] == "SEMANTIC_VERIFICATION_FAILED"
 
     # Same rule, outcome, references and counts: only the criterion outcome changes. Re-deciding C-1 as MET is
-    # still wrong for an INSUFFICIENT_EVIDENCE rule, but it is a different proposal and gets its own correction.
+    # still wrong for an INSUFFICIENT_EVIDENCE rule, so preflight rejects COMPLIANCE_CRITERIA_MISMATCH as a new proposal.
     met = {"criterion_id": "C-1", "outcome": "MET", "rationale": "Gate found.", "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}]}
     second = json.loads(tool.func(**_submit_args(criteria=[met])))
 
-    assert second["code"] == "SEMANTIC_VERIFICATION_FAILED"
-    assert "INSUFFICIENT_EVIDENCE_REQUIRES_NOT_DETERMINED_CRITERION" in second["issues"]
+    assert second["code"] == "COMPLIANCE_CRITERIA_MISMATCH"
+    assert second["expectedCompliance"] == "COMPLIANT"
 
 
 def test_exact_rejected_abstention_skips_reverification_but_repair_reaches_it(monkeypatch) -> None:
@@ -527,7 +527,7 @@ def test_both_root_prompts_teach_abstention_as_the_auditors_own_conclusion(promp
         "Research goals guide discovery",
         "If confirmed:", "If ruled out:",
         "same-audit evidence accepted for another rule",
-        "follow the release or build entrypoint", "installed or copied", "name the exact missing observation", "A license declaration does not establish permission", "submit in the next decision-only turn",
+        "follow the release or build entrypoint", "installed or copied", "When `ociArtifacts` is absent in a source-only repository assessment", "submit in the next decision-only turn",
     )),
     ("vi", (
         "Root tự kiểm tra trước khi nộp", "bằng chứng trái chiều mạnh nhất đã trích dẫn",
@@ -535,7 +535,7 @@ def test_both_root_prompts_teach_abstention_as_the_auditors_own_conclusion(promp
         "Mục tiêu điều tra định hướng tìm kiếm",
         "Nếu được xác nhận:", "Nếu bị bác bỏ:",
         "bằng chứng đã được chấp nhận ở quy tắc khác trong cùng lượt đánh giá",
-        "lần từ điểm vào phát hành hoặc build", "được cài hoặc sao chép", "nêu chính xác quan sát còn thiếu", "Khai báo giấy phép chưa xác lập quyền", "nộp ở lượt chỉ ghi quyết định tiếp theo",
+        "lần từ điểm vào phát hành hoặc build", "được cài hoặc sao chép", "Khi không có `ociArtifacts` (đánh giá mã nguồn tĩnh)", "nộp ở lượt chỉ ghi quyết định tiếp theo",
     )),
 ], ids=["en", "vi"])
 def test_root_reviews_its_own_criterion_verdict_in_investigation_and_recovery(language, clauses):
