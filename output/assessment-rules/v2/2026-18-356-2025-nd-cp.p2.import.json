@@ -1279,7 +1279,7 @@
           "investigationGoals": [
             "Xác định cấu hình thời hạn lưu trữ dữ liệu cá nhân trên đám mây (lifecycle rule, TTL, retention policy) và cơ chế xóa khi hết hạn; đầu ra: danh sách kho đám mây kèm giá trị thời hạn lưu cấu hình, kho không có thời hạn hoặc lưu vô hạn.",
             "Xác định chức năng xóa, hủy khi hết thời hạn hoặc khi có yêu cầu và phạm vi áp dụng tới dữ liệu lưu ở đám mây cùng bản sao, bản sao lưu; đầu ra: danh sách chức năng/job kèm kho tác động và test nếu có.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "retention_days",

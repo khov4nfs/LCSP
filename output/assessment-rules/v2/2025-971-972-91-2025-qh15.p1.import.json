@@ -345,7 +345,7 @@
           "investigationGoals": [
             "Xác định các kho dữ liệu chứa dữ liệu cá nhân (bảng, bucket, log, cache) và thời hạn lưu được cấu hình cho từng kho gắn với mục đích xử lý; đầu ra: danh sách kho kèm giá trị thời hạn quan sát được trong repo (retention_days, TTL) hoặc ghi nhận không có thời hạn.",
             "Tìm tác vụ định kỳ xóa hoặc ẩn danh dữ liệu hết hạn lưu; đầu ra: vị trí job/cron, điều kiện chọn bản ghi hết hạn và hành động xóa hoặc ẩn danh được thực hiện.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "retention",
@@ -1049,7 +1049,7 @@
           "investigationGoals": [
             "Xác định kho lưu trữ dữ liệu ghi âm, ghi hình tại nơi công cộng (camera, bucket video, bản ghi âm) và thời hạn lưu được cấu hình; đầu ra: danh sách kho kèm giá trị thời hạn quan sát được trong repo (retention_days, lifecycle rule) để đối chiếu với mục đích thu thập.",
             "Tìm tác vụ xóa hoặc hủy bản ghi khi hết thời hạn lưu; đầu ra: vị trí job, chính sách vòng đời của kho đối tượng, và cờ giữ lại ngoại lệ nếu có.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "cctv",
@@ -1787,7 +1787,7 @@
           ],
           "negativeEvidence": [
             "Không có chức năng cho chủ thể nhận lại dữ liệu cá nhân của mình, hoặc yêu cầu bị bỏ qua không xử lý",
-            "Mã từ chối yêu cầu cung cấp dữ liệu theo điều kiện không gắn với ngoại lệ mà nguồn nêu"
+            "Mã từ chối yêu cầu cung cấp dữ liệu theo điều kiện không gắn với ngoại lệ gây tổn hại quốc phòng, an ninh quốc gia, trật tự, an toàn xã hội hoặc xâm phạm tính mạng, sức khỏe, tài sản của người khác"
           ]
         }
       ]
@@ -2202,7 +2202,7 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định các biện pháp bảo mật dữ liệu cá nhân tích hợp trong các thành phần lưu trữ, truyền và xử lý của hệ thống dùng dữ liệu lớn, AI, chuỗi khối hoặc đám mây (mã hóa lưu trữ, TLS, quản lý khóa, che dữ liệu); đầu ra: danh sách thành phần kèm biện pháp, thuật toán hoặc cấu hình mã hóa và thành phần xử lý dữ liệu cá nhân không có biện pháp.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "encryption_at_rest",
@@ -3224,7 +3224,7 @@
           "investigationGoals": [
             "Xác định các kho dữ liệu hành vi và hồ sơ quảng cáo và thời hạn lưu cấu hình cho chúng; đầu ra: danh sách kho (bảng sự kiện, hồ sơ đối tượng, cache) kèm giá trị thời hạn quan sát được trong repo (retention_days, TTL).",
             "Tìm tác vụ xóa hoặc hủy dữ liệu quảng cáo khi không còn cần thiết; đầu ra: vị trí job, điều kiện chọn bản ghi và hành động xóa.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "ad_profile",
@@ -4248,7 +4248,7 @@
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
             "Xác định các kho dữ liệu nhân sự (bảng nhân viên, lương, chấm công, tệp) và thời hạn lưu được cấu hình cho từng kho theo nguồn quy định hoặc thỏa thuận; đầu ra: danh sách kho kèm giá trị thời hạn quan sát được trong repo (retention_days, năm), nơi cấu hình và tác vụ xóa khi hết hạn nếu có.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "employee_records",
@@ -5823,7 +5823,7 @@
           "investigationGoals": [
             "Xác định luồng tiếp nhận và thực hiện yêu cầu rút đồng ý, hạn chế xử lý (cờ trạng thái, dừng job, chặn truy vấn) và cách theo dõi thời hạn xử lý yêu cầu; đầu ra: danh sách vị trí mã, hạn xử lý đã cấu hình (số ngày/giờ) để đối chiếu với thời hạn pháp luật và các luồng bị dừng hoặc giới hạn.",
             "Xác định cơ chế chuyển yêu cầu rút đồng ý, hạn chế xử lý tới bên xử lý (lời gọi ra ngoài, hàng đợi, tệp trao đổi); đầu ra: danh sách điểm gọi bên xử lý mang yêu cầu, hoặc ghi nhận không tìm thấy.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "consent_withdrawn",
@@ -7939,7 +7939,7 @@
             "consent_given"
           ],
           "negativeEvidence": [
-            "Có giao dịch gửi dữ liệu cá nhân cho bên nhận thuộc điều khoản mà không có yêu cầu bằng văn bản của chủ thể và không có căn cứ ngoại lệ thuộc các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật). Chỉ riêng việc gửi tự động chưa xác định được hai căn cứ này."
+            "Có giao dịch gửi dữ liệu cá nhân cho tổ chức chăm sóc sức khỏe, bảo hiểm sức khỏe hoặc bảo hiểm nhân thọ mà không có yêu cầu bằng văn bản của chủ thể và không có căn cứ ngoại lệ thuộc các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật). Chỉ riêng việc gửi tự động chưa xác định được hai căn cứ này."
           ]
         }
       ]
@@ -8281,7 +8281,7 @@
           "mainGroup": "DATA_SUBJECT_RIGHTS",
           "investigationGoals": [
             "Xác định nơi hệ thống tiếp nhận, theo dõi và hoàn tất yêu cầu thực hiện quyền của chủ thể dữ liệu (API, hàng đợi, trạng thái yêu cầu) và ghi nhận thời hạn xử lý được cấu hình cùng cảnh báo quá hạn; đầu ra: danh sách vị trí mã/cấu hình, giá trị thời hạn xử lý thực tế và cơ chế cảnh báo quá hạn nếu có, để đối chiếu với thời hạn theo pháp luật.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "data_subject_request",

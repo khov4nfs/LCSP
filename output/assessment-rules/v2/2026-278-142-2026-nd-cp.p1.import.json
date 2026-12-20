@@ -118,7 +118,7 @@
           "investigationGoals": [
             "Xác định các đường truy cập hạ tầng và kho dữ liệu phục vụ phát triển AI (CSDL, object storage, feature store, API) cùng kiểm soát truy cập, xác thực và mã hóa lưu trữ/truyền tải; đầu ra: danh sách đường truy cập/kho dữ liệu kèm cấu hình xác thực, phân quyền, mã hóa.",
             "Xác định cơ chế toàn vẹn (checksum, hash, versioning, nhật ký thay đổi) và khả dụng (sao lưu, phục hồi, replication, health check) cho kho dữ liệu/hạ tầng AI; đầu ra: danh sách cấu hình kèm tần suất sao lưu và cơ chế kiểm tra toàn vẹn.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "encryption_at_rest",

@@ -1324,7 +1324,7 @@
           "investigationGoals": [
             "Xác định vị trí lưu trữ cơ sở dữ liệu, kho tệp và bản sao lưu của dữ liệu người sử dụng (region/vùng, điểm kết nối, IaC); đầu ra: danh sách tài nguyên lưu trữ kèm region hoặc địa điểm cấu hình, và tài nguyên đặt ngoài Việt Nam.",
             "Xác định thời gian lưu trữ dữ liệu người sử dụng được cấu hình (retention, TTL, job xóa) để đối chiếu với thời hạn Chính phủ quy định (nguồn không nêu giá trị cụ thể); đầu ra: danh sách giá trị retention/TTL quan sát được trong repo theo từng kho dữ liệu.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "data_residency",

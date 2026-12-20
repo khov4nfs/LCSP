@@ -104,9 +104,9 @@
           ],
           "mainGroup": "USER_FACING_TRANSPARENCY",
           "investigationGoals": [
-            "Kiểm tra điều kiện áp dụng trước khi đánh giá marking: đối chiếu các đường đầu ra có thể đến, bao gồm tích hợp và đường dự phòng thuộc phạm vi. Nếu bằng chứng cho thấy không có đầu ra âm thanh, hình ảnh hoặc video thuộc điều khoản, bác bỏ điều kiện áp dụng; kết quả tìm từ khóa rỗng chưa đủ. Đầu ra chỉ là văn bản thuộc ngoại lệ của điều khoản này, trừ khi nguồn pháp lý đã ghim quy định khác.",
+            "Kiểm tra điều kiện áp dụng trước khi đánh giá marking: đối chiếu các đường đầu ra có thể đến, bao gồm tích hợp và đường dự phòng thuộc phạm vi. Nếu bằng chứng cho thấy không có đầu ra âm thanh, hình ảnh hoặc video do hệ thống AI tạo ra hoặc chỉnh sửa, bác bỏ điều kiện áp dụng; kết quả tìm từ khóa rỗng chưa đủ. Đầu ra chỉ là văn bản được miễn đánh dấu máy đọc, trừ trường hợp pháp luật có quy định khác.",
             "Xác định các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video của hệ thống AI và kiểm tra từng đường có gắn dấu hiệu định dạng máy đọc (watermark, C2PA manifest, metadata) trước khi trả cho người dùng; đầu ra: danh sách đường xuất kèm loại nội dung, kỹ thuật đánh dấu, đường không đánh dấu; ghi riêng đường xuất văn bản (nguồn không bắt buộc đánh dấu máy đọc).",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "watermark",
@@ -247,7 +247,7 @@
           "mainGroup": "USER_FACING_TRANSPARENCY",
           "investigationGoals": [
             "Xác định định dạng dấu hiệu máy đọc được ghi vào nội dung hoặc siêu dữ liệu đầu ra và các trường/giá trị cụ thể (cờ AI-generated, digitalSourceType, thông tin nhà cung cấp, hệ thống, thời điểm tạo); đầu ra: danh sách vị trí mã kèm tên trường và giá trị chuẩn hóa thực tế, ghi riêng các trường tùy chọn (nhà cung cấp, thời điểm) nếu có.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "ai_generated",
@@ -777,7 +777,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình hoặc tài liệu cho thấy các biện pháp kỹ thuật bảo vệ dữ liệu khi cung cấp (mã hóa khi truyền, xác thực, giới hạn xuất dữ liệu, che hoặc ẩn danh dữ liệu cá nhân khi cần). Việc tuân thủ chi tiết pháp luật về dữ liệu và dữ liệu cá nhân cần đối chiếu với điều khoản chuyên ngành."
+            "Mã nguồn, cấu hình hoặc tài liệu cho thấy các biện pháp kỹ thuật bảo vệ dữ liệu khi cung cấp (mã hóa khi truyền, xác thực, giới hạn xuất dữ liệu, che hoặc ẩn danh dữ liệu cá nhân khi cần). Việc tuân thủ chi tiết pháp luật về dữ liệu và dữ liệu cá nhân cần đối chiếu với các quy định chuyên ngành tương ứng."
           ],
           "sourceRefs": [
             {

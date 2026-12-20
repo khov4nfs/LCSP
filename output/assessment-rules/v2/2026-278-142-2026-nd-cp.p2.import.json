@@ -966,7 +966,7 @@
           "investigationGoals": [
             "Xác định các đường ghi nhật ký hệ thống, sự kiện, đầu vào/đầu ra và thao tác của thành phần AI phục vụ việc xác minh, đánh giá sự cố, cùng cơ chế bảo toàn dữ liệu đó; đầu ra: danh sách vị trí mã/cấu hình ghi nhật ký kèm các trường được ghi.",
             "Xác định cấu hình và quy trình lưu giữ nhật ký, dữ liệu liên quan đến sự cố (retention, lưu trữ lâu dài, runbook trong repo); đầu ra: thời hạn lưu giữ được cấu hình, nơi lưu và cách giữ nguyên dữ liệu khi có sự cố.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "audit_log",

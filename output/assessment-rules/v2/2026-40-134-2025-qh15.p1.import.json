@@ -267,7 +267,7 @@
           "investigationGoals": [
             "Xác định cơ chế kiểm soát truy cập (xác thực, phân quyền, vai trò quản trị) cho các đường xử lý dữ liệu và các điểm quản trị hệ thống AI; đầu ra: danh sách vị trí mã/cấu hình xác thực, phân quyền và điểm vào quản trị kèm trạng thái được bảo vệ hay không.",
             "Xác định biện pháp bảo vệ dữ liệu khi lưu trữ và truyền (mã hóa, TLS) và cách quản lý bí mật, khóa API của hệ thống AI; đầu ra: danh sách vị trí cấu hình mã hóa, TLS, nơi lưu secret, kèm các bí mật ghi cứng trong mã nếu có.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "authentication",
@@ -558,7 +558,7 @@
           "investigationGoals": [
             "Xác định các chức năng AI đưa ra kết quả ảnh hưởng đến chẩn đoán, điều trị hoặc chăm sóc người bệnh và các test, đánh giá kiểm tra độ tin cậy trên dữ liệu hoặc quy trình gần với sử dụng thực tế; đầu ra: danh sách chức năng, vị trí test/script đánh giá và chỉ số, tập dữ liệu mà chúng dùng.",
             "Xác định biện pháp bảo vệ an toàn người bệnh trên các đường có thể gây hại khi AI sai hoặc không chắc chắn (ngưỡng tin cậy, cảnh báo, xác nhận của nhân viên y tế, đường dự phòng); đầu ra: danh sách vị trí mã/cấu hình và giá trị ngưỡng được cấu hình.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "clinical_validation",
@@ -2153,7 +2153,7 @@
           "investigationGoals": [
             "Lập danh mục đầu ra thực sự đến người dùng qua giao diện, API, CLI và tích hợp thuộc phạm vi. Tách đầu ra ngoài phạm vi và tệp trung gian. Với từng đường thuộc phạm vi, truy từ nơi tạo đến nơi phục vụ để xác minh dấu máy đọc trước khi giao nội dung, kể cả bước gắn dấu tại cấu hình tích hợp.",
             "Xác định định dạng hoặc lược đồ đánh dấu được cấu hình (tên chuẩn, trường siêu dữ liệu, loại watermark) để đối chiếu với định dạng Chính phủ quy định nếu đã ban hành; đầu ra: giá trị cấu hình thực tế và vị trí khai báo.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "watermark",
@@ -2398,7 +2398,7 @@
           ],
           "coverage": {
             "state": "NON_ASSESSABLE",
-            "nonAssessableReason": "Điều khoản chung về an toàn, an ninh, độ tin cậy không nêu hành vi kỹ thuật cụ thể; phần cụ thể đã thuộc các quy tắc bảo mật, phát hiện sự cố, tạm dừng và thu hồi hệ thống."
+            "nonAssessableReason": "Quy định chung về an toàn, an ninh, độ tin cậy không nêu hành vi kỹ thuật cụ thể; phần cụ thể đã thuộc các quy tắc bảo mật, phát hiện sự cố, tạm dừng và thu hồi hệ thống."
           }
         },
         {

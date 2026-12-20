@@ -787,7 +787,7 @@
           "investigationGoals": [
             "Xác định biện pháp bảo vệ tính bí mật (mã hóa khi lưu và khi truyền, phân quyền, quản lý khóa) và toàn vẹn (hash/checksum, kiểm soát thay đổi, bảo vệ nhánh) đối với dữ liệu, mô hình, thuật toán; đầu ra: danh sách vị trí mã/cấu hình kèm thuật toán, chế độ và phạm vi tài nguyên được bảo vệ.",
             "Xác định biện pháp bảo đảm tính sẵn sàng của dữ liệu, mô hình và hạ tầng (sao lưu, phục hồi, nhân bản, health check, autoscaling); đầu ra: danh sách cấu hình kèm tần suất sao lưu, thời gian lưu giữ bản sao lưu và bước phục hồi được cấu hình.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "encryption_at_rest",
@@ -1151,7 +1151,7 @@
           "mainGroup": "AI_RISK_MANAGEMENT_ASSURANCE",
           "investigationGoals": [
             "Xác định tiêu chí và ngưỡng chất lượng cho dữ liệu (kiểm tra schema, tỷ lệ thiếu/lỗi), mô hình (độ chính xác, F1, độ trễ) và kết quả đầu ra (kiểm tra định dạng, đánh giá) trong tài liệu, cấu hình hoặc test; đầu ra: danh sách vị trí kèm tên chỉ số và giá trị ngưỡng thực tế cho từng nhóm dữ liệu, mô hình, đầu ra.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "data_quality",
