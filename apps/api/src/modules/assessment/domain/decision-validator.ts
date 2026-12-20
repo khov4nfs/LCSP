@@ -264,11 +264,19 @@ export function validateRuleDecision(
       fail(DECISION_VALIDATION_FAILURE_CODES.EVIDENCE_PIN_MISMATCH, evidenceId);
     } else if (evidence.type === ASSESSMENT_EVIDENCE_TYPES.OCI_ARTIFACT) {
       // A previous snapshot at the same commit is insufficient to rebind an image receipt.
-      const artifact = evidence.payload as { snapshotId?: unknown; imageDigest?: unknown } | null;
-      if (artifact?.snapshotId !== context.pins.repositorySnapshotId ||
-          typeof artifact.imageDigest !== "string" ||
-          !/^sha256:[0-9a-f]{64}$/.test(artifact.imageDigest)) {
-        fail(DECISION_VALIDATION_FAILURE_CODES.EVIDENCE_PIN_MISMATCH, evidenceId);
+      const artifact = evidence.payload as {
+        snapshotId?: unknown;
+        imageDigest?: unknown;
+      } | null;
+      if (
+        artifact?.snapshotId !== context.pins.repositorySnapshotId ||
+        typeof artifact.imageDigest !== "string" ||
+        !/^sha256:[0-9a-f]{64}$/.test(artifact.imageDigest)
+      ) {
+        fail(
+          DECISION_VALIDATION_FAILURE_CODES.EVIDENCE_PIN_MISMATCH,
+          evidenceId,
+        );
       }
     } else if (evidence.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE) {
       const coverage = searchCoverageEvidenceRequestSchema

@@ -848,7 +848,10 @@ it.each([false, true])(
       ]),
     ).toEqual(
       forceFresh
-        ? [["Rule-3", null], ["Rule-9", null]]
+        ? [
+            ["Rule-3", null],
+            ["Rule-9", null],
+          ]
         : [
             ["Rule-3", DECISION],
             ["Rule-9", null],
@@ -869,7 +872,10 @@ it.each([false, true])(
 );
 
 it("rejects fresh intent for the full rule set", async () => {
-  const body = { ...submission([]), scopeMode: RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET };
+  const body = {
+    ...submission([]),
+    scopeMode: RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET,
+  };
   const f = submitFixture();
   await expect(
     f.service.submit(ASSESSMENT, OWNER, randomUUID(), {
