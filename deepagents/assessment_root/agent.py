@@ -322,11 +322,43 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         return request.override(tools=tools, messages=[*messages, cue])
 
     def wrap_model_call(self, request, handler):
-        """Apply the receipt-backed submission projection to the governed synchronous request."""
+        """Business purpose: Enforce receipt-backed rule submission constraints on synchronous model calls.
+
+        Business rules:
+        - Only requests governed by the active assessment run receive the submission tool/message projection.
+
+        Execution flow:
+        1. Project the incoming model request through `_submission_request` to bind receipt-backed tools and cues.
+        2. Forward the projected request to the synchronous model handler.
+
+        Failure cases:
+        - Handler errors or projection issues propagate without mutating persisted assessment decisions.
+
+        Side effects:
+        - Emits diagnostic logging when a submission projection is applied; no external persistence occurs.
+        """
+        # Why: Keep synchronous model invocations aligned with the receipt-backed submission gate.
+        # How: Transform the request via `_submission_request` before delegating to `handler`.
         return handler(self._submission_request(request))
 
     async def awrap_model_call(self, request, handler):
-        """Apply the same submission projection to the governed asynchronous request."""
+        """Business purpose: Enforce receipt-backed rule submission constraints on asynchronous model calls.
+
+        Business rules:
+        - Asynchronous model invocations must receive the exact same submission tool/message projection as synchronous calls.
+
+        Execution flow:
+        1. Project the incoming model request through `_submission_request` to bind receipt-backed tools and cues.
+        2. Await the asynchronous model handler with the projected request.
+
+        Failure cases:
+        - Handler errors or projection issues propagate without mutating persisted assessment decisions.
+
+        Side effects:
+        - Emits diagnostic logging when a submission projection is applied; no external persistence occurs.
+        """
+        # Why: Ensure async graph execution applies the same submission-turn projection as sync execution.
+        # How: Transform the request via `_submission_request` before awaiting `handler`.
         return await handler(self._submission_request(request))
 
     def _record_root_trace(self, result: Any) -> Any:

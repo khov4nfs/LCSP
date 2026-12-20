@@ -670,6 +670,33 @@ def verify_rule_decision_proposal(
                 "capability and investigation attempts if the investigation cannot settle it."
             )
 
+    # Why: A span-only coverage receipt (queries=[]) only records that specific source spans were read;
+    # it never proves a repository search was run and returned nothing.
+    # How: Reject NOT_DETERMINED with gap.kind == "NOT_FOUND" unless the criterion cites at least one
+    # bound coverage record with non-empty untruncated queries.
+    # Invariant: NOT_OBSERVABLE gaps (e.g. external operational facts) remain eligible with span-only receipts.
+    if span_coverage_ids and applicability == "APPLICABLE":
+        for criterion in criteria:
+            if criterion.get("outcome") != "NOT_DETERMINED":
+                continue
+            gap = criterion.get("gap") or {}
+            if gap.get("kind") != "NOT_FOUND":
+                continue
+            criterion_id = str(criterion.get("criterionId") or "")
+            cited_ids = {
+                ref.get("evidenceId") for ref in (criterion.get("references") or [])
+                if ref.get("type") == "ASSESSMENT_EVIDENCE"
+            }
+            if any(bound_coverages.get(eid, {}).get("queries") for eid in cited_ids):
+                continue
+            issues.append(f"SPAN_COVERAGE_CANNOT_ESTABLISH_NOT_FOUND:{criterion_id}")
+            repair_hints.append(
+                f"Criterion {criterion_id}: gap.kind=NOT_FOUND requires a recorded untruncated search, not a "
+                "span-only receipt (queries=[]). Run a narrow, untruncated search for the missing files/handlers "
+                "and call record_search_coverage(known_gaps=[]) without source_evidence_ids; then decide MET, "
+                "NOT_MET, or NOT_DETERMINED from the actual search results."
+            )
+
     # When NOT_APPLICABLE is established via decisive applicability refutation backed
     # solely by HUMAN_PROVIDED confirmed facts (e.g., private entity identity vs state agency)
     # without citing repository source evidence, repository SEARCH_COVERAGE is not required.
@@ -728,11 +755,13 @@ def verify_rule_decision_proposal(
                 "an external criterion, mark it NOT_DETERMINED and record the gap. Ask only about decisive missing "
                 "business fact about intended users, workflow or use of the output. An applicability assumption cannot settle a criterion."
             )
+            # Why: Steer the agent to record a fresh narrow untruncated search for this rule rather than
+            # taking the span-only source_evidence_ids shortcut that blocks NOT_MET/NOT_FOUND and forces NOT_DETERMINED.
             repair_hints.append(
-                "If accepted source spans already cover the focused check, call record_search_coverage with "
-                "source_evidence_ids for those spans, then replace the incomplete coverage references with its "
-                "returned evidenceIds and keep the source references. Carry remaining uncertainty into the "
-                "criterion gap; the bounded record cannot prove an unsearched branch or system-wide absence."
+                "To get complete coverage for THIS rule, run a narrow, untruncated search (scoped to the relevant "
+                "directory/files or pattern) and call record_search_coverage(known_gaps=[]) WITHOUT source_evidence_ids, "
+                "then cite that new evidenceId. Use source_evidence_ids ONLY when a single verified file span settles "
+                "a MET criterion and you do not need query coverage for NOT_MET, NOT_FOUND, or NOT_APPLICABLE."
             )
         else:
             # Why: "record coverage" alone made the model record again and resubmit without citing it.

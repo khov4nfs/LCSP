@@ -772,3 +772,25 @@ def test_license_declarations_alone_cannot_support_met(paths, blocked):
         evidence[path] = _source() | {"payload": {"path": path, "excerpt": "Pinned source"}}
     result = _verify(proposal, evidence=evidence)
     assert (f"LICENSE_DECLARATIONS_ONLY:{criterion}" in result.issues) == blocked
+
+
+def test_span_receipt_cannot_establish_not_found_abstention():
+    # A span-only SEARCH_COVERAGE (queries=[]) verifies only cited spans, never that a search found nothing.
+    coverage = _coverage()
+    coverage["payload"].update({
+        "scopes": [{"kind": "SOURCE_FILE", "path": "src/app.py"}],
+        "queries": [],
+        "directSourceFallbacks": [{"path": "src/app.py", "reason": "Verified source span: ev-src"}],
+    })
+    evidence = {"ev-cov": coverage, "ev-src": _source()}
+    not_found_abstention = _decision(
+        "INSUFFICIENT_EVIDENCE",
+        [_undetermined("C-1", kind="NOT_FOUND", missingInformation="No third-party license list found in cited span.")],
+    )
+    rejected = _verify(not_found_abstention, evidence=evidence)
+    assert not rejected.verified
+    assert "SPAN_COVERAGE_CANNOT_ESTABLISH_NOT_FOUND:C-1" in rejected.issues
+
+    # Once a bounded untruncated query is recorded, NOT_FOUND is eligible for deferral.
+    coverage["payload"]["queries"] = [{"tool": "grep", "pattern": "license", "scope": ".", "resultCount": 0, "truncated": False}]
+    assert _verify(not_found_abstention, evidence=evidence).verified
