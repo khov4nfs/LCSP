@@ -331,8 +331,7 @@ it("emits literal partial-index predicate and non-null invocation guard for Asse
   });
 
   const sqlArg = query.mock.calls[0]?.[0] as
-    | { strings?: readonly string[] }
-    | undefined;
+    { strings?: readonly string[] } | undefined;
   const rawSql = (sqlArg?.strings ?? []).join("?");
   expect(rawSql).toContain(
     `e."outputSummaryJson"->'agentStreamEvent'->>'eventType' = 'MODEL_CALL_COMPLETED'`,
