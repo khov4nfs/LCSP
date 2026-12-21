@@ -878,3 +878,19 @@ def test_unrelated_search_coverage_cannot_support_not_found_for_another_rule() -
     accepted_proposal["assessmentRuleId"] = "src-1:check-cloud-encryption"
     accepted = _verify(accepted_proposal, evidence={"ev-cov": kms_cov})
     assert accepted.verified
+
+
+def test_mixed_valid_and_truncated_search_coverage_is_rejected_locally() -> None:
+    """Rejects decisions citing both a complete coverage and an incomplete/truncated coverage."""
+    complete_cov = _coverage()
+    truncated_cov = _coverage(truncated=True)
+    proposal = _decision(
+        "NON_COMPLIANT",
+        [_criterion("C-1", "NOT_MET", refs=["ev-src", "ev-cov-ok", "ev-cov-bad"])],
+    )
+    result = _verify(
+        proposal,
+        evidence={"ev-cov-ok": complete_cov, "ev-cov-bad": truncated_cov, "ev-src": _source()},
+    )
+    assert not result.verified
+    assert "COUNTEREVIDENCE_NOT_CHECKED" in result.issues

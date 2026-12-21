@@ -216,8 +216,16 @@ For each required criterion, reuse the shortest verified evidence chain from the
    7. Explicit Affirmative Factual Basis for REFUTED Findings:
       A condition or qualifier can be marked `REFUTED` ONLY when supported by affirmative evidence (such as a confirmed
       `HUMAN_PROVIDED` customer fact or contradictory source code behavior). The rationale must cite that affirmative
-      fact, NEVER repository silence or omission.
-   8. Reconsideration upon Evidence Updates:
+      fact, NEVER repository silence or omission. Never submit `NOT_APPLICABLE` when your own rationale states that
+      applicability cannot be refuted or must be assumed.
+   8. Cross-Cutting Controls in Large Repositories:
+      For cross-cutting controls (authentication decorators/middleware, RBAC checks, token/data encryption helpers,
+      CI/test pipelines), verifying the shared enforcement mechanism and representative protected routes/workflows
+      establishes `MET` (`COMPLIANT`) unless a concrete bypass or missing requirement is observed on a reachable path.
+      Never punt to `INSUFFICIENT_EVIDENCE` (`NOT_FOUND`) merely because you have not exhaustively inspected every
+      endpoint in a large repository, and never write an unsearched area (e.g. "have not checked CI workflows") as a
+      `NOT_FOUND` gap—check `.github/workflows` or the relevant module first.
+   9. Reconsideration upon Evidence Updates:
       When new evidence or customer answers arrive, re-evaluate all affected rules. Never preserve a stale rationale
       or contradictory finding across case revisions.
    9. Preservation of Uncertainty and Pinned Context across Compaction and Checkpoints:

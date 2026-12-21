@@ -622,7 +622,16 @@ def verify_rule_decision_proposal(
             return False
         return True
 
-    has_bound_search_coverage = any(
+    # Why: apps/api rejects ANY referenced SEARCH_COVERAGE with truncated queries or unresolved
+    # gaps (SEARCH_COVERAGE_INCOMPLETE), even if another complete SEARCH_COVERAGE is also cited.
+    # How: Require all referenced SEARCH_COVERAGE records to be valid before passing locally.
+    has_invalid_referenced_coverage = any(
+        eid in evidence_by_id
+        and evidence_by_id[eid].get("type") == "SEARCH_COVERAGE"
+        and not _is_valid_bound_coverage(evidence_by_id[eid])
+        for eid in evidence_ids
+    )
+    has_bound_search_coverage = not has_invalid_referenced_coverage and any(
         eid in evidence_by_id and _is_valid_bound_coverage(evidence_by_id[eid])
         for eid in evidence_ids
     )
