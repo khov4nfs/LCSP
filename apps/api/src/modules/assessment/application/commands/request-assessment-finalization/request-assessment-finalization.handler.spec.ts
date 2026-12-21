@@ -81,7 +81,48 @@ it("completes only one validated selected rule without invoking the full-report 
       }) => Promise<unknown>
     >()
     .mockResolvedValue({});
+  const legalSourceId = randomUUID();
+  const snapshot = {
+    caseRevision: 1,
+    pins,
+    legalProvenance: {
+      source: { id: legalSourceId, version: "v1", status: "ACTIVE" },
+      requirements: [],
+      rules: [],
+    },
+    evidence: [
+      {
+        evidenceId,
+        type: ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE,
+        repositoryCommit,
+        payload: {
+          repositoryId: "repository-1",
+          repositorySnapshotId,
+          path: "src/app.ts",
+          startLine: 1,
+          endLine: 5,
+          excerptHash: `sha256:${"e".repeat(64)}`,
+          excerptText: "const ok = true;",
+        },
+      },
+    ],
+    facts: [],
+    decisions: [{ decisionId: randomUUID(), decision }],
+    riskAssessmentPhase: null as unknown,
+  };
   const tx = {
+    assessmentCase: {
+      update: (input: { data: { riskAssessmentPhase: unknown } }) => {
+        snapshot.riskAssessmentPhase = input.data.riskAssessmentPhase;
+        return Promise.resolve({});
+      },
+    },
+    legalSourceDocument: {
+      findMany: () => Promise.resolve([]),
+    },
+    legalDocumentChunk: {
+      findMany: () => Promise.resolve([]),
+    },
     assessmentRuleAuditRequest: {
       findUnique: () =>
         Promise.resolve({
@@ -109,7 +150,13 @@ it("completes only one validated selected rule without invoking the full-report 
         }),
     },
   };
-  const fullGate = jest.fn<() => Promise<unknown>>();
+  const fullGate = jest.fn(() =>
+    Promise.resolve({
+      lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
+      blockers: [],
+      snapshot,
+    }),
+  );
   const transition = jest.fn<() => Promise<unknown>>();
   const handler = new RequestAssessmentFinalizationHandler(
     {
@@ -156,7 +203,7 @@ it("completes only one validated selected rule without invoking the full-report 
     } as unknown as AssessmentCaseSupport,
   );
 
-  const result = await handler.execute(
+  const start = await handler.execute(
     new RequestAssessmentFinalizationCommand(
       assessmentId,
       randomUUID(),
@@ -165,15 +212,43 @@ it("completes only one validated selected rule without invoking the full-report 
     ),
   );
 
+  expect(start.lifecycleState).toBe(ASSESSMENT_LIFECYCLE_STATES.ACTIVE);
+  expect(start.riskPhase?.state).toBe(RISK_PHASE_STATES.STARTED);
+  expect(start.blockers).toEqual([
+    { code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED },
+  ]);
+  expect(updated).not.toHaveBeenCalled();
+
+  const result = await handler.execute(
+    new RequestAssessmentFinalizationCommand(
+      assessmentId,
+      randomUUID(),
+      {
+        riskAssessment: {
+          token: start.riskPhase!.token,
+          findings: [],
+          statutory: unknownStatutory,
+        },
+      },
+      randomUUID(),
+    ),
+  );
+
   expect(result).toEqual({
     lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
+    riskPhase: {
+      state: RISK_PHASE_STATES.COMPLETED,
+      token: start.riskPhase!.token,
+    },
     blockers: [],
   });
   const update = updated.mock.calls[0]?.[0];
   expect(update?.where).toEqual({ requestId });
   expect(update?.data.status).toBe(RULE_AUDIT_STATUSES.COMPLETED);
   expect(update?.data.completedAt).toBeInstanceOf(Date);
-  expect(fullGate).not.toHaveBeenCalled();
+  expect(fullGate).toHaveBeenCalledWith(tx, assessmentId, {
+    allowPartial: true,
+  });
   expect(transition).not.toHaveBeenCalled();
 });
 

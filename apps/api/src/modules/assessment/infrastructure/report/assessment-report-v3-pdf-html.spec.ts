@@ -936,5 +936,103 @@ describe("Assessment report V3 HTML characterization", () => {
         /LegalRequirement:|Applicability mode:|Applicability logic:|Operative proposition|Operative source:|Source binding:|Modality:\s*DUTY|sha256:|src680f4670/,
       );
     });
+
+    it("strips internal src-<sha256>:<slug>: identifiers from titles, rationales, and summaries", () => {
+      const idToken =
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:retain-system-logs:";
+      const leakyModel = {
+        ...abstentionModel,
+        obligationDetails: [
+          {
+            ...abstentionModel.obligationDetails[0],
+            legalRequirements: [
+              {
+                ...abstentionModel.obligationDetails[0].legalRequirements[0],
+                title: `${idToken} Lưu nhật ký hệ thống`,
+              },
+            ],
+            rationale: `${idToken} Chưa ghi nhận log theo quy định.`,
+          },
+        ],
+      };
+
+      const html = assessmentReportV3Html(leakyModel as never, {
+        locale: RESPONSE_LANGUAGES.vi,
+      });
+
+      expect(html).not.toContain(
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263",
+      );
+      expect(html).not.toContain("retain-system-logs");
+      expect(html).toContain("Lưu nhật ký hệ thống");
+      expect(html).toContain("Chưa ghi nhận log theo quy định.");
+    });
+
+    it("formats Customer answer / Agent-authored question in Vietnamese and populates HUMAN_ANSWER evidence instead of em-dash", () => {
+      const humanEvId = "ev-human-1";
+      const humanModel = {
+        ...abstentionModel,
+        applicabilityFacts: [
+          {
+            assessmentRuleId: "rule-retention",
+            facts: [
+              {
+                factId: "fact-human-1",
+                statement:
+                  "Customer answer: Hỗ trợ khách hàng hoặc dịch vụ thương mại cho doanh nghiệp (commercial_customer_support)\nAgent-authored question (context only): Hệ thống AI được dùng cho mục đích gì?",
+                authority: "HUMAN_PROVIDED",
+                evidenceIds: [humanEvId],
+              },
+            ],
+            evidence: [
+              {
+                evidenceId: humanEvId,
+                type: "HUMAN_ANSWER",
+                repositoryKey: null,
+                safeLocator: null,
+                contentSha256: null,
+                documentProvenance: null,
+              },
+            ],
+          },
+        ],
+      };
+
+      const html = assessmentReportV3Html(humanModel as never, {
+        locale: RESPONSE_LANGUAGES.vi,
+      });
+
+      expect(html).toContain("Thông tin khách hàng cung cấp:");
+      expect(html).toContain("Câu hỏi làm rõ:");
+      expect(html).toContain(
+        "Hỗ trợ khách hàng hoặc dịch vụ thương mại cho doanh nghiệp",
+      );
+      expect(html).toContain("Phản hồi từ người dùng");
+      expect(html).not.toContain("Customer answer:");
+      expect(html).not.toContain("Agent-authored question");
+      expect(html).not.toContain("commercial_customer_support");
+    });
+
+    it("strips Customer answer, Agent-authored question, and snake_case option codes even when copied into rule rationales", () => {
+      const leakyRationaleModel = {
+        ...abstentionModel,
+        obligationDetails: [
+          {
+            ...abstentionModel.obligationDetails[0],
+            rationale:
+              "Customer answer: Hỗ trợ khách hàng (commercial_customer_support). Agent-authored question (context only): Hệ thống dùng cho mục đích gì?",
+          },
+        ],
+      };
+
+      const html = assessmentReportV3Html(leakyRationaleModel as never, {
+        locale: RESPONSE_LANGUAGES.vi,
+      });
+
+      expect(html).toContain("Hỗ trợ khách hàng.");
+      expect(html).not.toContain("Customer answer:");
+      expect(html).not.toContain("Agent-authored question");
+      expect(html).not.toContain("commercial_customer_support");
+    });
   });
 });

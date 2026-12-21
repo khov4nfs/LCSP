@@ -276,7 +276,8 @@ describe("multi-repository report presentation", () => {
     expect(html).toContain("acme/billing-api");
     expect(html).toContain("services/billing");
     expect(html).toContain("Chỉ ghi nhận phạm vi tìm kiếm một phần");
-    expect(html).toContain("CẢNH BÁO PHẠM VI MÃ NGUỒN");
+    // Why: The Section 2.1 source scope warning banner was removed from printable HTML.
+    expect(html).not.toContain("CẢNH BÁO PHẠM VI MÃ NGUỒN");
     expect(html).not.toContain(report.pins.repositorySetDigest);
   });
 
