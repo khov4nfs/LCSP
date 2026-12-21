@@ -155,27 +155,29 @@ class AssessmentRuntimeClient:
         Business rules:
         - Use the client's Assessment identity and worker authentication; include its execution lease only when requested.
         - Retry read-only GET/HEAD failures (HTTP 5xx, 429, timeouts and network errors) up to three attempts with exponential backoff.
-        - Send each mutation once: a lost response can follow a committed lease or domain write, so generic transport retry cannot prove replay safety.
+        - Only a pre-dispatch connection failure can retry a leased finish. Ambiguous writes and all other mutations must not replay.
 
         Execution flow:
         1. Send the method, body and query with governed headers and the configured timeout.
-        2. Back off and retry transient read failures within the bounded attempt count; propagate mutation failures for authoritative recovery.
+        2. Back off on transient reads or a refused finish connection. Propagate ambiguous mutations for authoritative recovery.
         3. Parse the JSON envelope, raise AssessmentApiError for non-retryable failures or exhausted retries, then return data.
 
         Failure cases:
-        - Mutation transport failures propagate immediately; read failures propagate after bounded retries.
+        - A missing acknowledgement preserves the lease. HTTP responses and post-dispatch failures never retry a mutation.
         - Invalid response JSON becomes an empty payload; reported API failures preserve safe scalar correction metadata while removing worker and lease credentials.
 
         Side effects:
         - Performs an HTTP request whose domain effects are determined by the selected endpoint; reuses the execution correlation header on every attempt.
         """
         url = f"{self._base}/internal/assessment-runtime/{self.assessment_id}{path}"
-        max_attempts = 3 if method.upper() in {"GET", "HEAD"} else 1
+        # A refused connection cannot have committed /finish. Freeze the lease and
+        # correlation ID so reconnecting cannot accidentally settle a newer execution.
+        read_only = method.upper() in {"GET", "HEAD"}
+        request_headers = self._headers(with_lease=with_lease)
+        finishing = method == "POST" and path == "/finish" and bool(request_headers.get(LEASE_HEADER))
+        max_attempts = 3 if read_only or finishing else 1
         for attempt in range(max_attempts):
             try:
-                # Capture the exact credentials sent by this attempt. A concurrent finish
-                # may clear client lease state before the response is parsed.
-                request_headers = self._headers(with_lease=with_lease)
                 response = httpx.request(
                     method,
                     url,
@@ -215,12 +217,15 @@ class AssessmentRuntimeClient:
                         safe_code,
                         safe_meta,
                     )
-                    if attempt < max_attempts - 1 and err.retryable:
+                    if read_only and attempt < max_attempts - 1 and err.retryable:
                         time.sleep(1.0 * (2 ** attempt))
                         continue
                     raise err
                 return payload.get("data")
-            except (httpx.TimeoutException, httpx.NetworkError):
+            except (httpx.TimeoutException, httpx.NetworkError) as error:
+                # Read/write timeouts may follow a successful commit. Never send those writes twice.
+                if not read_only and not (finishing and isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout))):
+                    raise
                 if attempt < max_attempts - 1:
                     time.sleep(1.0 * (2 ** attempt))
                     continue

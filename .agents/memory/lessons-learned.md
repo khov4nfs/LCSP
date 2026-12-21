@@ -1279,3 +1279,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The submission tool compared query substrings to criterion identifiers and gap narratives. A mismatch triggered another restricted submission turn. Raw read timeouts and gateway policy errors also needed distinct retry classifications.
 - **Resolution & Invariant**: Preserve pinned source and document integrity, accepted IDs, legal shape, risk and API revision checks. Leave relevance to Root. Never retry a content refusal or infer zero billable usage from a dropped stream.
 - **Verification**: The bilingual search-pattern replay, one-write agent test, mutated-source test and gateway settlement cases passed locally. Provider availability and live verdict accuracy require separate runtime evidence.
+
+### [2026-12-21] [ASSESSMENT] Recover a selected audit after the API restarts during finish
+
+- **Context / Symptom**: A local checkout restarted the watched API. The worker lost its /finish connection and the next selected command received capacity deferrals with no occupied slots.
+- **Root Cause**: The physical slot was released before terminal acknowledgement. The admission returned to the queue while the runtime still held its lease. Reconciliation only recognized cleared leases, so even expiration did not retire that turn.
+- **Resolution & Invariant**: Build the T40 API once. Retry only pre-dispatch connection failures of a leased finish with identical headers and payload. Exclude the exact released selected command from fairness, preserve live leases, and settle only after lease clearance or expiry with no replacement. Never use lease age alone as proof of quiescence.
+- **Verification**: Confirmed with isolated PostgreSQL capacity tests and the old local selected audit. The report closed its expired turn without another model call. The client tests cover connection refusal, ambiguous delivery and bounded retries.
