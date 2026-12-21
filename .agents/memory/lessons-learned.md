@@ -1335,3 +1335,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Snapshot identifiers change across versions, and Graphify exports can embed absolute source paths. A commit SHA alone cannot identify the authorized retained source or its layout.
 - **Resolution & Invariant**: Authorize and hydrate before lookup. Bind the cache to the owner, commit, retained tree, source scope and extractor format. Use the same canonical single-repository path in Root and sequential impact extraction. Keep combined layouts separate and publish only verified artifacts.
 - **Verification**: The Docker regression deletes the original sandbox, reuses A during impact analysis, builds B, and restores B into a fresh Root sandbox. Exact symbol tracing checks that the restored graph represents B.
+
+### [2026-12-22] [ASSESSMENT / HITL] Preserve material questions during receipt-backed submission
+
+- **Context / Symptom**: A selected audit accepted a configurable notice as a violation and reused unrelated searches for operational gaps without a customer request.
+- **Root Cause**: Focused submission removed the question tool, applicability instructions encouraged presumptions, and a complete receipt could authorize unrelated gaps.
+- **Resolution & Invariant**: Submit independent rules before the interrupt. Keep one anchored question available, bind declared business facts to human citations on the affected finding, and match each deferral to an executed query and its pinned topic or cited source span.
+- **Verification**: Exercise mixed turns in both tool wrappers, explicit dependency resume, direct API rejection with zero writes and unrelated receipt rejection. These are local regression tests, not live model acceptance.

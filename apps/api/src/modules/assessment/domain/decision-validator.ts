@@ -45,6 +45,8 @@ export interface DecisionValidationContext {
     assessmentRuleId: string;
     assessmentRuleVersion: string;
     criterionIds: ReadonlySet<string>;
+    /** Pinned hints are used for search provenance only, never to create a legal duty. */
+    investigationFocus?: ReadonlyMap<string, string>;
     /** LegalRequirement IDs linked to the rule (and their directly related context rules). */
     legalContextIds: ReadonlySet<string>;
     /**
@@ -111,6 +113,132 @@ export function evidenceBelongsToPinnedSet(
         repository.repositoryKey === evidence.repositoryKey),
   );
 }
+
+// Legacy proposals can omit businessFact. These cues identify unresolved operational
+// claims, never a verdict. Legal interpretation and code-only controls stay with Root.
+const assumption = /^(?:assumption|giả định|giả sử|presumption)\s*:/iu;
+const businessUse =
+  /business (?:use|decision|workflow)|who (?:uses|receives|reviews)|intended (?:use|audience)|actual (?:use|workflow)|public (?:administration|services?)|healthcare|education|high[- ]risk|lĩnh vực|y tế|giáo dục|quản lý nhà nước|dịch vụ công|rủi ro cao|mục đích sử dụng|đối tượng sử dụng|ai (?:sử dụng|nhận kết quả)|quy trình thực tế/iu;
+const notice =
+  /disclos|disclaimer|user notice|inform(?:ed)? users|thông báo|nhận biết|nhãn ai/iu;
+const optionalChannel =
+  /optional|configurable|depends on|opening_statement|no (?:fixed|mandatory)|tùy chọn|tuỳ chọn|phụ thuộc|không có.{0,60}cố định/iu;
+
+/**
+ * Business purpose: Keep a business dependency attached to its exact finding.
+ * Business rules:
+ * - Only a current human fact cited here can settle an external dependency. Source-derived
+ *   facts and citations on sibling criteria have no authority over an operator's choices.
+ * Execution flow:
+ * 1. Resolve this finding's fact references against server-owned authority and revision.
+ * 2. Leave evidence provenance and pin validation to the normal reference pass.
+ * Failure cases:
+ * - Missing, invalidated or future answers leave the dependency unresolved.
+ * Side effects:
+ * - Pure read of the transaction snapshot.
+ */
+function hasCustomerFact(
+  references: RuleDecision["references"],
+  context: DecisionValidationContext,
+): boolean {
+  return references.some((reference) => {
+    if (reference.type !== RULE_DECISION_REFERENCE_TYPES.CONFIRMED_FACT)
+      return false;
+    const fact = context.facts.get(reference.factId);
+    return (
+      fact?.state === ASSESSMENT_RECORD_STATES.ACCEPTED &&
+      fact.authority === ASSESSMENT_FACT_AUTHORITIES.HUMAN_PROVIDED &&
+      fact.caseRevision <= context.caseRevision
+    );
+  });
+}
+
+/**
+ * Business purpose: Prevent a complete search of one feature from closing unrelated gaps.
+ * Business rules:
+ * - An investigation attempt must identify a real query from this criterion's own receipt.
+ * - For descriptive criteria the same query must also touch the pinned topic or locate
+ *   a separately cited source range. Shared and multilingual searches remain reusable.
+ * Execution flow:
+ * 1. Normalize the pinned topic and the stated attempts.
+ * 2. Match an executed query to both the attempt and the topic or source.
+ * Failure cases:
+ * - Empty searches, generic directory listings and unrelated receipts do not cover a gap.
+ * Side effects:
+ * - Pure read of the supplied evidence. No extra model or database calls.
+ */
+function coversGap(
+  criterion: RuleDecision["criteria"][number],
+  context: DecisionValidationContext,
+): boolean {
+  const attempts = criterion.gap!.attempts.map((a) =>
+    a.normalize().toLowerCase(),
+  );
+  const topic = [
+    criterion.criterionId,
+    context.rule?.investigationFocus?.get(criterion.criterionId),
+  ]
+    .join(" ")
+    .normalize()
+    .toLowerCase();
+  const words = new Set(topic.match(/[\p{L}]{3,}/gu) ?? []);
+  const records = criterion.references.flatMap((ref) =>
+    ref.type === RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE
+      ? (context.evidence.get(ref.evidenceId) ?? [])
+      : [],
+  );
+  // Equal filenames across pinned repositories or unrelated lines in one file
+  // cannot connect an otherwise unrelated query to this criterion.
+  const spans = records.flatMap((record) => {
+    if (record.type !== ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE) return [];
+    const span = record.payload as {
+      path?: string;
+      startLine?: number;
+      endLine?: number;
+    } | null;
+    if (!span?.path || !span.startLine || !span.endLine) return [];
+    return [
+      {
+        key: record.repositoryKey ?? null,
+        path: span.path,
+        start: span.startLine,
+        end: span.endLine,
+      },
+    ];
+  });
+  for (const record of records) {
+    if (record.type !== ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE) continue;
+    const parsed = coveragePayloadSchema.safeParse(record.payload);
+    if (!parsed.success) continue;
+    for (const row of parsed.data.queries) {
+      const query = row.query.normalize().trim().toLowerCase();
+      if (!/\p{L}{2}/u.test(query) || !attempts.some((a) => a.includes(query)))
+        continue;
+      if (
+        !words.size ||
+        query.match(/\p{L}{3,}/gu)?.some((word) => words.has(word)) ||
+        row.matches?.some((hit) =>
+          spans.some(
+            (span) =>
+              hit.startLine !== undefined &&
+              span.key === (record.repositoryKey ?? null) &&
+              hit.path === span.path &&
+              hit.startLine <= span.end &&
+              (hit.endLine ?? hit.startLine) >= span.start,
+          ),
+        )
+      )
+        return true;
+    }
+  }
+  return false;
+}
+
+// Both relevance and completeness read the same immutable receipt shape.
+const coveragePayloadSchema = searchCoverageEvidenceRequestSchema.omit({
+  type: true,
+  repositoryCommit: true,
+});
 
 /**
  * Business purpose: Gate Root-authored decisions against the authoritative Customer case.
@@ -210,9 +338,68 @@ export function validateRuleDecision(
     validateApplicabilityBasis(decision, context.rule.declaredElements, fail);
   }
 
+  // Never ask about an unused alternative. An independent refutation or a separately
+  // established ANY branch can settle applicability without that customer's input.
+  for (const row of decision.applicabilityBasis ?? []) {
+    const declared = context.rule?.declaredElements.get(row.legalRequirementId);
+    const assumed =
+      assumption.test(row.rationale.trim()) && businessUse.test(row.rationale);
+    if (
+      !(row.businessFact || assumed) ||
+      hasCustomerFact(row.references, context)
+    )
+      continue;
+    if (
+      row.kind === RULE_DECISION_BASIS_KINDS.APPLICABILITY_CONDITION &&
+      declared?.conditionLogic === APPLICABILITY_CONDITION_LOGIC.ANY &&
+      decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE &&
+      decision.applicabilityBasis?.some(
+        (other) =>
+          other.legalRequirementId === row.legalRequirementId &&
+          other.kind === row.kind &&
+          other.index !== row.index &&
+          other.finding === RULE_DECISION_BASIS_FINDINGS.ESTABLISHED &&
+          !other.businessFact &&
+          !assumption.test(other.rationale.trim()) &&
+          other.references.length > 0,
+      )
+    )
+      continue;
+    if (
+      decision.applicability === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE &&
+      row.finding === RULE_DECISION_BASIS_FINDINGS.ESTABLISHED &&
+      row.kind !== RULE_DECISION_BASIS_KINDS.EXCEPTION
+    )
+      continue;
+    fail(
+      DECISION_VALIDATION_FAILURE_CODES.BUSINESS_FACT_REQUIRED,
+      `${row.legalRequirementId}:${row.kind}:${row.index}`,
+    );
+  }
+
   // An undetermined criterion is a conclusion that bounded investigation could not settle it, so it must cite the
   // recorded search coverage that proves the search happened (completeness of that coverage is checked below).
   for (const criterion of decision.criteria) {
+    // An operator-controlled notice is a workflow question when the only
+    // finding is optional configuration. Direct contrary behavior still stands.
+    const channelText = [
+      criterion.rationale,
+      criterion.gap?.missingInformation,
+    ].join(" ");
+    const channel =
+      notice.test(criterion.criterionId + " " + channelText) &&
+      optionalChannel.test(channelText);
+    if (
+      (criterion.businessFact ||
+        channel ||
+        businessUse.test(criterion.gap?.missingInformation ?? "")) &&
+      !hasCustomerFact(criterion.references, context)
+    ) {
+      fail(
+        DECISION_VALIDATION_FAILURE_CODES.BUSINESS_FACT_REQUIRED,
+        criterion.criterionId,
+      );
+    }
     if (
       criterion.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_DETERMINED &&
       !criterion.references.some(
@@ -225,6 +412,11 @@ export function validateRuleDecision(
     ) {
       fail(
         DECISION_VALIDATION_FAILURE_CODES.ABSTENTION_COVERAGE_REQUIRED,
+        criterion.criterionId,
+      );
+    } else if (criterion.gap && !coversGap(criterion, context)) {
+      fail(
+        DECISION_VALIDATION_FAILURE_CODES.ABSTENTION_COVERAGE_UNRELATED,
         criterion.criterionId,
       );
     }
@@ -279,9 +471,7 @@ export function validateRuleDecision(
         );
       }
     } else if (evidence.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE) {
-      const coverage = searchCoverageEvidenceRequestSchema
-        .omit({ type: true, repositoryCommit: true })
-        .safeParse(evidence.payload);
+      const coverage = coveragePayloadSchema.safeParse(evidence.payload);
       if (
         !coverage.success ||
         coverage.data.knownGaps.length > 0 ||

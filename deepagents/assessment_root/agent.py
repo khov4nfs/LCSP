@@ -352,7 +352,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         if not (candidates or completed_coverage or record_pending or source_bound or repair or span_only):
             return request
 
-        allowed = {"submit_rule_decision"}
+        # Restrict exploration, never the native interrupt for an answerable material fact.
+        allowed = {"submit_rule_decision", "open_human_request"}
         # A search receipt identifies queries, not a source excerpt. Let Root cite
         # already inspected lines without reopening broad navigation or delegation.
         if completed_coverage and not cited_source:
@@ -414,6 +415,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     # Full query trails remain in the authoritative tool replies.
                     "completeSearches": [row["evidenceId"] for row in self._complete_coverages],
                 }, ensure_ascii=False)})
+        # All paths, including receipt repair, retain the same ordering across independent rules.
+        cue = cue.model_copy(update={"content": cue.content +
+            " Submit independent ready rules before open_human_request in a separate turn. "
+            "Reuse confirmed facts. Ask for missing business use, audience or actual notice that could change "
+            "a finding. A configurable channel alone proves neither delivery nor absence."})
         messages = list(request.messages)
         if initial_packet is not None:
             messages.append(HumanMessage(content="Governed assessment rule read:\n" + initial_packet))
@@ -482,6 +488,43 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             return result.model_copy(update={"artifact": {**artifact, "lcsp_root_trace_audit_request_id": scope}})
         return result
 
+    @staticmethod
+    def _defer_mixed_dependency(request) -> ToolMessage | None:
+        """Business purpose: Save independently ready decisions before pausing the thread.
+        Business rules:
+        - Defer the question and its dependent rules together. A standalone question interrupts normally.
+        Execution flow:
+        1. Inspect the originating model turn for a sibling submission.
+        2. Return a tool response asking for the question separately when needed.
+        Failure cases:
+        - Without a matching turn the normal governed tool remains responsible for validation.
+        Side effects:
+        - No writes or fabricated answers. Sibling tools run through the usual lock and API.
+        """
+        call = request.tool_call
+        if call["name"] not in {"open_human_request", "submit_rule_decision"}:
+            return None
+        # Tool scheduling order is unspecified. Do not let an interrupt race a decision write.
+        messages = (getattr(request, "state", None) or {}).get("messages", [])
+        turn = next((m for m in reversed(messages) if isinstance(m, AIMessage)), None)
+        if not turn or not any(c["name"] == "submit_rule_decision" for c in turn.tool_calls):
+            return None
+        question = next((c for c in turn.tool_calls if c["name"] == "open_human_request"), None)
+        if not question:
+            return None
+        if call["name"] == "submit_rule_decision":
+            args = question["args"]
+            deps = args.get("dependencies")
+            targets = [args, *(deps if isinstance(deps, list) else [])]
+            if not any(isinstance(t, dict) and t.get("assessment_rule_id") == call["args"].get("assessment_rule_id")
+                       for t in targets):
+                return None
+        return ToolMessage(name=call["name"], tool_call_id=call["id"], content=json.dumps({
+            "ok": False, "code": "QUESTION_DEFERRED",
+            "hint": "Review the independent results, then call open_human_request alone. Submit dependent rules "
+                    "only after resolution. Do not resubmit accepted rules.",
+        }))
+
     def wrap_tool_call(self, request, handler):
         """Business purpose: Parallelize read-only work while serializing Root authority.
 
@@ -495,6 +538,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Side effects:
         - Runs the selected tool under its existing authority and checkpoint context.
         """
+        if deferred := self._defer_mixed_dependency(request):
+            return deferred
         # Preserve raw tool results for native compaction, recovery and audit.
         if _runs_without_root_lock(request):
             return self._record_root_trace(handler(request))
@@ -517,6 +562,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Side effects:
         - Runs the authorized tool with its existing async context and checkpoint.
         """
+        if deferred := self._defer_mixed_dependency(request):
+            return deferred
         # Async follows the same request-only projection boundary.
         if _runs_without_root_lock(request):
             return self._record_root_trace(await handler(request))
@@ -877,7 +924,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         decisions = [call for call in response.tool_calls if call["name"] == "submit_rule_decision"]
         if len(decisions) > 1:
             rule_ids = [call["args"].get("assessment_rule_id") for call in decisions]
-            if (len(decisions) != len(response.tool_calls)
+            # One sibling question is deferred in both tool wrappers. Other mixed writes remain invalid.
+            questions = [call for call in response.tool_calls if call["name"] == "open_human_request"]
+            if (len(decisions) + len(questions) != len(response.tool_calls)
                     or not all(isinstance(rule_id, str) and rule_id.strip() for rule_id in rule_ids)
                     or len(set(rule_ids)) != len(rule_ids)):
                 feedback = json.dumps({
@@ -952,8 +1001,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     "code": "REPEATED_NO_PROGRESS_LOOP",
                     "hint": (
                         "You are repeating the exact same tool call without state progress. "
-                        "Inspect a genuinely different source/rule, or decide with a stated assumption when the evidence stays silent; "
-                        "open a native HITL request only for a plain business fact no indicator suggests."
+                        "Inspect a different source or submit an independent ready rule. Use open_human_request "
+                        "for an unresolved business fact that can change the finding."
                     ),
                 })
                 return {
@@ -1047,7 +1096,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "NON_COMPLIANT (only if source/facts prove a violation), NOT_APPLICABLE (if applicability is refuted), or "
                 "INSUFFICIENT_EVIDENCE (if bounded investigation cannot settle a criterion). "
                 "If material evidence remains insufficient, recover via accepted fact reuse, bounded investigation, "
-                "or a stated assumption solely for applicability. Never fabricate a verdict and "
+                "or open_human_request for a decisive missing business fact. Never fabricate a verdict and "
                 "do not fall back to HITL for repo-observable code or for any judgment you can make yourself. "
                 "When the investigation is exhausted and no plain customer fact would settle it, mark that criterion "
                 "NOT_DETERMINED with its gap and cite the complete search coverage rather than looping or forcing a verdict."
