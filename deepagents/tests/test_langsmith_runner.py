@@ -554,6 +554,46 @@ def test_scoring_and_trial_validation_include_nested_citations():
     assert not client.decisions
 
 
+def test_benchmark_finalization_accepts_the_root_risk_followup_without_reopening():
+    from evals.benchmark_runner import _BenchmarkRuntimeClient
+
+    # DIFY-03 recorded a decision, then called the completion gate again with a risk payload.
+    dataset = Path(__file__).resolve().parents[1] / "evals/fixtures/langsmith/t40_dify_langsmith_dataset.json"
+    row = runner.load_langsmith_dataset_spec(dataset, case_ids=["DIFY-03"]).examples[0]
+    case = runner._build_neutral_runtime_case(row["inputs"], metadata=row["metadata"])
+    client = _BenchmarkRuntimeClient(case, "thread", case.case_id)
+    body = {"riskAssessment": {"token": "sha256:" + "0" * 64, "findings": []}}
+    assert client.request_finalization(body)["blockers"]
+    client.post_decision({"decision": {"assessmentRuleId": case.rule_set_pin.rule_ids[0],
+                          "references": [{"factId": client.facts[0]["factId"]}]}})
+    gate = client.request_finalization()
+    assert gate["lifecycleState"] == "FINALIZING"
+    assert client.request_finalization(body) == gate
+    assert client.post_final_report({"summary": "done"})["lifecycleState"] == "COMPLETE"
+    assert client.request_finalization(body)["lifecycleState"] == "COMPLETE"
+
+
+def test_returned_failure_stops_resume_and_preserves_stage_error(tmp_path, monkeypatch):
+    import assessment_root.runner as root
+
+    # Root catches tool errors internally. A synthetic resume must not overwrite a failed stage.
+    dataset = Path(__file__).resolve().parents[1] / "evals/fixtures/langsmith/t40_dify_langsmith_dataset.json"
+    row = runner.load_langsmith_dataset_spec(dataset, case_ids=["DIFY-19"]).examples[0]
+    row["inputs"]["repo_pin"]["fixture_dir"] = "repo"
+    (tmp_path / "repo").mkdir()
+    (tmp_path / "repo" / "app.py").write_text("pass")
+    monkeypatch.setattr(runner, "DEEPAGENTS_ROOT", tmp_path)
+    def fail(client, *args, **kwargs):
+        client.lifecycle_state = "FINALIZING"
+        return {"state": "FAILED", "errorType": "TypeError"}
+    monkeypatch.setattr(root, "run_assessment_root", fail)
+    target = runner.build_target_fn(mode="SCRIPTED", metadata_by_case_id={"DIFY-19": row["metadata"]})
+    result = target(row["inputs"])
+    assert result["error_code"] == "TypeError"
+    assert len(result["stage_snapshots"]) == 1
+    assert result["stage_snapshots"][0]["error_code"] == "TypeError"
+
+
 def test_provider_failure_is_not_a_correct_abstention():
     # DIFY-13 and DIFY-14 expect a factual gap. A provider error supplies no such finding.
     ref = {"gold_rubric": {"stages": [{"expected_verdict": "UNRESOLVED"}]}}
@@ -596,6 +636,35 @@ def test_t40_root_sees_only_its_own_operating_facts_and_resolved_answers(tmp_pat
             assert all(f["authority"] == "HUMAN_PROVIDED" for f in resumed["facts"])
 
 
+@pytest.mark.parametrize("cid,resources", [
+    ("DIFY-03", ("workspace/rbac/roles.py", "datasets/datasets.py")),
+    ("DIFY-15", ("auth/login.py",)),
+])
+def test_initial_navigation_uses_only_customer_facts_and_local_graph(tmp_path, cid, resources):
+    from deepagents.backends import FilesystemBackend
+    from assessment_root.tools import RootRun, build_root_tools
+    from evals.benchmark_runner import _BenchmarkRuntimeClient
+
+    # A different repository prefix prevents relying on fixture paths or expected output.
+    for resource in (*resources, "tests/test_tools.py", "workflow/tasks.py"):
+        path = tmp_path / "custom/console" / resource
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("def handle_request(): pass\n")
+    dataset = Path(__file__).resolve().parents[1] / "evals/fixtures/langsmith/t40_dify_langsmith_dataset.json"
+    inputs = runner.load_langsmith_dataset_spec(dataset, case_ids=[cid]).examples[0]["inputs"]
+    case = runner._build_neutral_runtime_case(inputs, metadata={})
+    client = _BenchmarkRuntimeClient(case, "thread", cid)
+    backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
+    run = RootRun(client=client, assessment_id=cid, thread_id="thread", execution_id=client.execution_id, backend=backend)
+    context = next(t for t in build_root_tools(run) if t.name == "get_assessment_context")
+    with runner._activate_local_zero_copy_repository(backend, repo_root=tmp_path):
+        reply = json.loads(context.invoke({}))
+        assert all("custom/console/" + path in str(reply.get("sourceCandidates")) for path in resources)
+        assert not client.evidence_records and not client.decisions
+        client.facts[0]["state"] = "INVALIDATED"
+        assert "sourceCandidates" not in json.loads(context.invoke({}))
+
+
 def test_t40_source_bindings_are_citations_not_customer_conditions():
     from evals.benchmark_runner import _BenchmarkRuntimeClient
 
@@ -614,6 +683,7 @@ def test_t40_source_bindings_are_citations_not_customer_conditions():
 
 
 def test_fixture_decision_revisions_and_pending_rules_match_the_server():
+    from assessment_root.instruction_phase import RootInstructionPhase, select_root_instruction_phase
     from evals.benchmark_runner import _BenchmarkRuntimeClient
 
     # A decision on another rule cannot advance this rule's revision or leave it pending.
@@ -622,11 +692,14 @@ def test_fixture_decision_revisions_and_pending_rules_match_the_server():
     case = runner._build_neutral_runtime_case(row["inputs"], metadata=row["metadata"])
     client = _BenchmarkRuntimeClient(case, "thread", case.case_id)
     first, second = case.rule_set_pin.rule_ids[:2]
+    # A fresh trial is an authorized investigation. Missing scope silently loads the recovery playbook.
+    assert select_root_instruction_phase(client.context(), case.case_id) == RootInstructionPhase.INVESTIGATION
     for rule, revision in [(first, 1), (second, 1), (first, 2)]:
         receipt = client.post_decision({"decision": {"assessmentRuleId": rule,
             "references": [{"type": "CONFIRMED_FACT", "factId": client.facts[0]["factId"]}]}})
         coverage = {c["assessmentRuleId"]: c for c in client.context()["coverage"]}
-        assert coverage[rule]["resolutionState"] == "RESULT_READY"
+        assert coverage[rule]["resolutionState"] == "RESOLVED"
+        assert select_root_instruction_phase(client.context(), case.case_id) == RootInstructionPhase.INVESTIGATION
         assert coverage[rule]["currentDecisionId"] == receipt["decisionId"]
         assert coverage[rule]["decisionRevision"] == receipt["decisionRevision"] == revision
         assert coverage[case.rule_set_pin.rule_ids[-1]]["resolutionState"] == "PENDING"

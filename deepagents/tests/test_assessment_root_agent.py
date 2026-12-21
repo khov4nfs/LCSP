@@ -4582,6 +4582,11 @@ def test_receipt_backed_rules_get_a_shared_submission_turn_before_research(tmp_p
         )
         projected = project([rule_read, reply, coverage_call, coverage_reply])
         assert [tool.name for tool in projected.tools] == (["submit_rule_decision"] if complete else [tool.name for tool in tools])
+        # Single-rule trials must get the same handoff after a complete search.
+        run.audit_request["selectedRuleIds"] = ["ER-1"]
+        single = project([coverage_call, coverage_reply])
+        assert [tool.name for tool in single.tools] == (["submit_rule_decision"] if complete else [t.name for t in tools])
+        run.audit_request["selectedRuleIds"] = ["ER-1", "ER-2", "ER-3"]
 
 
 def test_context_exposes_pending_and_decided_rules_and_submit_preflight_schema(tmp_path):

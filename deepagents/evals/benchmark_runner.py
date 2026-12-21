@@ -619,10 +619,10 @@ class _BenchmarkRuntimeClient:
         """Business purpose: Return pinned assessment context, coverage, facts, and open HITL requests.
 
         Business rules:
-        - Reflects live lifecycle, confirmed facts, open requests and each rule's latest accepted receipt.
+        - The fixture's complete rule set defines one trial. Only accepted decisions resolve its rules.
 
         Execution flow:
-        1. Record context call and assemble context dictionary.
+        1. Bind the trial scope to its checkpoint thread. 2. Project current coverage and customer facts.
 
         Failure cases:
         - No failure modes; pure in-memory read.
@@ -638,6 +638,14 @@ class _BenchmarkRuntimeClient:
             "locale": self.locale,
             "responseLanguage": self.locale,
             "lifecycleRevision": 2,
+            # Without a scope every investigation falls back to full recovery instructions.
+            # Preserve the trial's report gate and the same checkpoint identity across human answers.
+            "auditRequest": {
+                "requestId": self.thread_id,
+                "scopeMode": "FULL_RULE_SET",
+                "selectedRuleIds": list(self.case.rule_set_pin.rule_ids),
+                "status": "COMPLETED" if self.lifecycle_state == "COMPLETE" else "RUNNING",
+            },
             "caseRevision": self.case_revision,
             "decisionScopeId": "ASSESSMENT",
             "repositoryScanJobId": f"scan-{self.case.case_id}",
@@ -646,8 +654,8 @@ class _BenchmarkRuntimeClient:
                 {
                     "assessmentRuleId": rule_id,
                     "assessmentRuleVersion": "v1",
-                    # Root uses the server's RESULT_READY state to exclude already submitted rules.
-                    "resolutionState": "RESULT_READY" if rule_id in self._decision_receipts else "PENDING",
+                    # Match DECISION_RESOLUTION_STATES so a receipt also advances instruction selection.
+                    "resolutionState": "RESOLVED" if rule_id in self._decision_receipts else "PENDING",
                     "currentDecisionId": self._decision_receipts.get(rule_id, {}).get("decisionId"),
                     "decisionRevision": self._decision_receipts.get(rule_id, {}).get("decisionRevision", 0),
                 }
@@ -1026,23 +1034,25 @@ class _BenchmarkRuntimeClient:
         self._decision_receipts[rule_id] = {"decisionId": f"dec-{len(self.decisions)}", "decisionRevision": revision}
         return {**self._decision_receipts[rule_id], "replayed": False}
 
-    def request_finalization(self) -> dict[str, Any]:
+    def request_finalization(self, body: dict[str, Any] | None = None) -> dict[str, Any]:
         """Business purpose: Enforce Completion Gate before transitioning lifecycle to FINALIZING.
 
         Business rules:
-        - Blocks finalization if any pinned rule lacks a decision or any HITL request is open.
+        - Both initial requests and typed risk follow-ups require all decisions and no open questions.
+        - This in-memory gate models lifecycle only. Statutory risk validation belongs to the server.
 
         Execution flow:
         1. Mark completion_gate_tested=True and check undecided rules + open HITL requests.
-        2. Transition to FINALIZING only when blockers is empty.
+        2. Advance an active trial once. Replays preserve the existing report state.
 
         Failure cases:
         - Pending rules or open HITL requests return blockers without FINALIZING.
 
         Side effects:
-        - Mutates self.lifecycle_state only when all blockers are cleared.
+        - Records the request and advances an eligible active trial to FINALIZING.
         """
-        self.calls.append(("finalization", None))
+        # The native tool may send a risk submission after querying the gate.
+        self.calls.append(("finalization", body))
         self.completion_gate_tested = True
         decided_rules = {d.get("decision", d).get("assessmentRuleId") for d in self.decisions}
         blockers: list[str] = []
@@ -1055,7 +1065,9 @@ class _BenchmarkRuntimeClient:
             self.tested_invariants.add("completionGateOpenHitl")
         if blockers:
             return {"lifecycleState": self.lifecycle_state, "blockers": blockers}
-        self.lifecycle_state = "FINALIZING"
+        # A repeated gate call must not reopen a completed or paused trial.
+        if self.lifecycle_state == "ACTIVE":
+            self.lifecycle_state = "FINALIZING"
         return {"lifecycleState": self.lifecycle_state, "blockers": []}
 
     def post_final_report(self, body: dict[str, Any]) -> dict[str, Any]:

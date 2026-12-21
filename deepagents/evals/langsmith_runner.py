@@ -1469,8 +1469,8 @@ def _execute_trial_zero_copy(
 
     Failure cases:
     - Missing fixture files raise ``FileNotFoundError`` cleanly caught by the trial boundary.
-    - Stage execution exceptions are recorded in ``stage_snapshots``, ``error_code``, and ``error_message``
-      without aborting outer dataset runs.
+    - Returned and raised execution failures terminate this case with their error code.
+      Keep partial observations for diagnosis and allow the remaining dataset cases to run.
 
     Side effects:
     - Executes local Root agent inference (when ``mode == "LIVE"``) and writes only ephemeral files inside
@@ -1584,6 +1584,9 @@ def _execute_trial_zero_copy(
                         delegation_enabled=delegation_enabled,
                         root_trace_first=root_trace_first,
                     )
+                    # Root settles most tool failures as a result rather than raising.
+                    if run_result.get("state") == "FAILED":
+                        err_code = run_result.get("errorType") or "ROOT_EXECUTION_FAILED"
                 except Exception as exc:  # noqa: BLE001
                     err_code = type(exc).__name__
                     err_msg, _ = sanitize_summary_rationale_text(str(exc), max_length=320)
@@ -1609,7 +1612,7 @@ def _execute_trial_zero_copy(
 
             # Attach cumulative observedOutput once on the final stage payload so decisions and HITL rows are never duplicated.
             observed_output: dict[str, Any] = {}
-            if stage_idx == len(case.gold_rubric.stages) - 1:
+            if err_code or stage_idx == len(case.gold_rubric.stages) - 1:
                 observed_evidence_records = {
                     **client.evidence_records,
                     **{f["factId"]: f for f in client.facts if "factId" in f},
@@ -1629,6 +1632,9 @@ def _execute_trial_zero_copy(
                 "summaryRationales": list(telemetry.summary_rationales),
                 "observedOutput": observed_output,
             })
+            # Never replace a failed stage with an unearned human-answer resume.
+            if err_code:
+                break
 
     return (
         trace_payloads,

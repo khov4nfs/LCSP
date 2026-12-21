@@ -14,6 +14,22 @@ def skill(call_id, text="investigation procedure " * 100):
     }))
 
 
+def test_repeated_search_coordinates_preserve_every_line_and_truncation():
+    # The trace parser needs raw hit rows. Only model-facing requests may group them.
+    path = "/services/records/handlers/attachments.py"
+    warning = "[truncated; narrow the query]"
+    rows = [f'  "{path}" {i}' for i in range(1, 81)]
+    raw = "\n".join(["results: 80 (cols: file lines)", *rows, warning])
+    msg = ToolMessage(name="search_code_text", content=raw, tool_call_id="text")
+    projected = project_root_messages([msg])[0]
+    assert len(projected.content) < len(raw) // 2
+    assert msg.content == raw and projected.tool_call_id == "text"
+    assert projected.content.endswith(warning)
+    assert json.dumps(path) + " " + ",".join(map(str, range(1, 81))) in projected.content
+    broken = msg.model_copy(update={"content": raw.replace(rows[-1], "missing path")})
+    assert project_root_messages([broken])[0] is broken
+
+
 def test_native_summary_removed_anchor_keeps_next_full():
     summary = HumanMessage(content="summary")
     second = skill("two")

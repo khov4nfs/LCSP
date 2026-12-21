@@ -218,7 +218,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         """Business purpose: Give all receipt-backed rules a chance to be submitted before wider research.
 
         Business rules:
-        - Startup reads, verified citations, complete coverage and repairable receipt failures open a focused turn.
+        - Verified citations and search receipts can open a focused turn for even one authorized rule.
         - An attached search receipt is a candidate. Root judges its relevance and the API validates each decision.
         - Root can submit any independently supported rule, verify the cited ranges once, or explain a material gap.
         Execution flow:
@@ -231,7 +231,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - May read the governed rule API, restricts one model request and logs candidate counts. No evidence, decisions or checkpoint messages are created.
         """
         selected = set((self.run.audit_request or {}).get("selectedRuleIds") or ())
-        if len(selected) < 2:
+        # A single rule can use a complete receipt too. Do not prefetch it before the
+        # model sees the operating facts, or change legacy runs without an audit scope.
+        if not selected:
             return request
 
         # Only the latest tool batch may trigger a review, with one continuation
@@ -251,7 +253,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         serialized = [message.content for message in replies if message.name == "get_assessment_rule"
                       and message.status != "error" and isinstance(message.content, str)]
         initial_packet = None
-        if (self.initial_rule_reader is not None and len(selected) <= 4 and len(request.messages) == 1
+        if (self.initial_rule_reader is not None and 2 <= len(selected) <= 4 and len(request.messages) == 1
                 and isinstance(request.messages[0], HumanMessage)):
             # A fresh small audit uses the same leased rule reader as the native tool.
             # A programmatic read consumes no model turn and does not forge a native tool call.

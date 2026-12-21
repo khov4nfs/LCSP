@@ -1252,3 +1252,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The first twelve terms hid later refinements and repeated truncated terms generated duplicate repair instructions.
 - **Resolution & Invariant**: Preview distinct whole terms in execution order with priority for the newest. Use the same preview at acceptance and repair. Preserve all query observations and paths in the stored receipt.
 - **Verification**: Replay a fresh symbol after thirteen carried terms, repeated truncated literals and oversized UTF-8 queries. The preview alone cannot prove that a source branch is absent.
+
+### [2026-12-21] [ASSESSMENT/T40] Preserve the investigation phase and single-rule submission
+
+- **Context / Symptom**: The local case runner selected recovery for a fresh trial. Root queued a resolved server rule again and skipped the receipt handoff for one-rule requests.
+- **Root Cause**: Trial context omitted audit scope, the pending queue only recognized a legacy status, and submission required two selected rules.
+- **Resolution & Invariant**: Bind trial scope to the checkpoint thread, use RESOLVED for accepted decisions and keep invalidated items pending. Offer a focused turn on completed searches even for one rule. Graph leads are navigation only. Keep original search rows in the trace.
+- **Verification**: Replay phase selection, mixed server coverage, single-rule handoff, renamed repository paths, revoked facts and truncated search output. Fixture matches require separate live verdict and citation scores.

@@ -136,6 +136,15 @@ def test_context_summarizes_all_rules_and_keeps_full_authoritative_identity_cach
     assert len(json.dumps(result).encode("utf-8")) < len(json.dumps(before["coverage"]).encode("utf-8")) // 4
 
 
+def test_resolved_server_coverage_does_not_reenter_the_pending_queue(tmp_path):
+    # A past revision on an invalidated rule does not mean its decision is current.
+    client = CoverageClient(count=236)
+    client.current["coverage"] = client.current["coverage"][:2]
+    summary = _context(_tools(_run(tmp_path, client)))["coverageSummary"]
+    assert summary["pendingRuleIds"] == ["ER-235"]
+    assert summary["decidedRuleIds"] == ["ER-234"]
+
+
 def test_only_current_accepted_customer_facts_are_inlined_and_oversized_facts_remain_paged(tmp_path):
     client = CoverageClient(count=2)
     fact = {"factId": "user", "caseRevision": 0, "kind": "FACT", "state": "ACCEPTED",
