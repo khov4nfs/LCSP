@@ -20,6 +20,11 @@ export const AI_PROVIDER_QUOTA_UNITS = {
   providerTokenCredits: "PROVIDER_TOKEN_CREDITS",
   tokens: "TOKENS",
   requests: "REQUESTS",
+  // Why: Providers like DeepSeek report prepaid account balances in fiat currency (USD/CNY) rather than token credits.
+  // How: Declare canonical SCREAMING_SNAKE_CASE currency units so API/UI format balances without guessing a monetary rate.
+  // Invariants: Provider balances remain external vendor metadata and never mutate LCSP customer wallets.
+  currencyUsd: "CURRENCY_USD",
+  currencyCny: "CURRENCY_CNY",
 } as const;
 export const AI_PROVIDER_ERROR_CODES = {
   unsupported: "AI_PROVIDER_UNSUPPORTED",
@@ -34,6 +39,10 @@ export type AiProviderErrorCode =
   (typeof AI_PROVIDER_ERROR_CODES)[keyof typeof AI_PROVIDER_ERROR_CODES];
 // Counts stay decimal strings across API/DB boundaries; absent evidence is null, never fabricated zero.
 const count = z.string().regex(/^\d+$/).max(32);
+// Why: Currency-based provider balance APIs (such as DeepSeek /user/balance) return fixed-decimal strings like "14.52".
+// How: Allow up to 6 fractional digits on account quota amounts while keeping integer token/request counts strictly integral.
+// Invariants: Rejects negative/NaN/exponential strings so UI formatting and monitoring never crash on malformed payloads.
+const quotaAmount = z.string().regex(/^\d+(?:\.\d{1,6})?$/).max(32);
 export const aiProviderCapabilitiesSchema = z.strictObject({
   listModels: z.boolean(),
   checkAccount: z.boolean(),
@@ -75,9 +84,9 @@ export const aiProviderAccountSchema = z.strictObject({
   quota: z
     .strictObject({
       unit: z.enum(AI_PROVIDER_QUOTA_UNITS),
-      total: count.nullable(),
-      used: count.nullable(),
-      remaining: count.nullable(),
+      total: quotaAmount.nullable(),
+      used: quotaAmount.nullable(),
+      remaining: quotaAmount.nullable(),
       usedPercent: z.number().finite().nonnegative().nullable(),
     })
     .nullable(),

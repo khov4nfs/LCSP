@@ -1,4 +1,8 @@
-import type { Locale } from "@lcsp/contracts/shared";
+import {
+  AI_PROVIDER_QUOTA_UNITS,
+  type AiProviderAccount,
+  type Locale,
+} from "@lcsp/contracts/shared";
 
 const MICROCREDITS_PER_CENT = BigInt(10000);
 const HALF_CENT_MICROCREDITS = BigInt(5000);
@@ -231,4 +235,50 @@ export function formatAdminDecimalMoney(
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
+}
+
+/**
+ * Business purpose: Format a provider account's remaining balance/quota according to its declared quota unit.
+ * Business rules:
+ * - Currency-denominated balances (`CURRENCY_USD`, `CURRENCY_CNY`) format as localized currency with 2–4 decimal places instead of integer `BigInt`.
+ * - Integer token/request units keep exact `BigInt` integer formatting without fractional digits.
+ * - Missing quota or missing remaining amount returns `null` so callers display the unknown label.
+ * Execution flow:
+ * 1. Return `null` when `quota` or `quota.remaining` is absent.
+ * 2. Dispatch currency units to `Intl.NumberFormat(..., { style: "currency" })`.
+ * 3. Format integral units via `BigInt` + `Intl.NumberFormat`.
+ * Failure cases:
+ * - Non-finite currency strings return `null` rather than throwing or showing `NaN`.
+ * Side effects:
+ * - Pure presentation formatting; never converts between provider currency and LCSP credits.
+ */
+export function formatAdminProviderQuotaRemaining(
+  quota: AiProviderAccount["quota"] | null | undefined,
+  locale: Locale | string,
+): string | null {
+  if (!quota || quota.remaining == null) {
+    return null;
+  }
+  // Why: DeepSeek /user/balance returns decimal currency strings (e.g. "14.52"), whereas BigInt("14.52") throws SyntaxError.
+  // How: Branch on canonical AI_PROVIDER_QUOTA_UNITS so currency units use Intl currency formatting and integer units preserve BigInt precision.
+  // Invariants: Never fabricates zero on parse errors and never converts vendor currency into LCSP wallet credits.
+  if (
+    quota.unit === AI_PROVIDER_QUOTA_UNITS.currencyUsd ||
+    quota.unit === AI_PROVIDER_QUOTA_UNITS.currencyCny
+  ) {
+    const parsed = Number(quota.remaining);
+    if (!Number.isFinite(parsed)) {
+      return null;
+    }
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency:
+        quota.unit === AI_PROVIDER_QUOTA_UNITS.currencyUsd ? "USD" : "CNY",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4,
+    }).format(parsed);
+  }
+  return new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 0,
+  }).format(BigInt(quota.remaining));
 }
