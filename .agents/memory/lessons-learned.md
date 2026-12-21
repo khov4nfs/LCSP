@@ -1238,3 +1238,17 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Recording consumed the whole trace. Search scope treated native text as a shared graph query, and the reminder counted its own rejected searches as work. A complete query receipt hid source citation tools. Continuation checked `ruleCoverage` even though the API returns `coverage`.
 - **Resolution & Invariant**: Keep the original partial receipt. On a fresh single-repository search, carry only completed native terms and their paths from a mixed batch without other gaps. Use accepted, commit-matched receipts to guide repair, allow citation before submission, and count saved decisions by `coverage[].decisionRevision`.
 - **Verification**: Exercise changed literals, blank retries, missing paths, foreign repositories, failed writes and the reminder followed by a necessary lookup. Verify both reference lists in the accepted decision. A passing replay does not establish agreement with the case rubric.
+
+### [2026-12-21] [ASSESSMENT/T40] Preserve case-specific facts and separate source bindings
+
+- **Context / Symptom**: The isolated DIFY-15 decision refuted the law locator alongside a deployment condition. A merged assessment also lacked the operating facts of the individual cases.
+- **Root Cause**: The benchmark exposed source markers as applicability questions, used a different authority name for human facts and returned no usable decision revision. The initial context directed Root away from paged facts.
+- **Resolution & Invariant**: Project verified markers as legal sources, pass accepted customer statements with their own IDs and page long statements intact. Keep later answers isolated until resolution. Use per-rule receipts and validate references on each finding.
+- **Verification**: Exercise all T40 fixture inputs independently in the Root tools. Score the final verdict and its cited spans separately. Execution failure cannot earn credit for a matching unresolved label.
+
+### [2026-12-21] [ASSESSMENT/SEARCH-COVERAGE] Keep narrowed terms visible on retry
+
+- **Context / Symptom**: In DIFY-15, three partial receipts carried a truncated broad term. The final receipt contained 29 queries.
+- **Root Cause**: The first twelve terms hid later refinements and repeated truncated terms generated duplicate repair instructions.
+- **Resolution & Invariant**: Preview distinct whole terms in execution order with priority for the newest. Use the same preview at acceptance and repair. Preserve all query observations and paths in the stored receipt.
+- **Verification**: Replay a fresh symbol after thirteen carried terms, repeated truncated literals and oversized UTF-8 queries. The preview alone cannot prove that a source branch is absent.

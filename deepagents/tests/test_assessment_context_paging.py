@@ -149,6 +149,7 @@ def test_only_current_accepted_customer_facts_are_inlined_and_oversized_facts_re
     assert _context(tools).get("facts") == [fact]
     # Deployment facts and source-backed behavior need separate citations even for exclusions.
     assert "entry point" in _context(tools)["nextStep"]
+    assert "separately from facts about actual use" in _context(tools)["nextStep"]
     # Never clip a statement, even if the missing suffix would fit in characters but not bytes.
     client.current["facts"][0]["statement"] = "ữ" * 4000
     result = _context(tools)

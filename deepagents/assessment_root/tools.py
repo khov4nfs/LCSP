@@ -2150,13 +2150,40 @@ def _repository_view(run: RootRun) -> dict[str, Any]:
     return unavailable
 
 
+def _receipt_terms(queries: list[dict[str, Any]]) -> list[str]:
+    """Business purpose: Show Root the precise retry terms alongside earlier searches.
+    Business rules:
+    - Keep the latest occurrence of each literal. Never clip a term or modify the receipt.
+    Execution flow:
+    1. Collect distinct terms newest first within the context detail budget.
+    2. Restore their execution order for citation review.
+    Failure cases:
+    - Omit blank terms and older terms that cannot fit in the summary.
+    Side effects:
+    - Read-only display projection. All scopes and search attempts remain in evidence.
+    """
+    # Carried searches can fill a count-based preview before the new query appears.
+    shown: dict[str, None] = {}
+    remaining = _CONTEXT_DETAIL_MAX_BYTES
+    for query in reversed(queries):
+        term = str(query.get("pattern") or query.get("query") or "")
+        if not term.strip() or term in shown:
+            continue
+        # Each JSON string plus a separator accounts for the enclosing brackets too.
+        remaining -= len(json.dumps(term, ensure_ascii=False).encode("utf-8")) + 2
+        if remaining < 0:
+            break
+        shown[term] = None
+    return list(reversed(shown))
+
+
 def complete_search_receipts(run: RootRun, evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Business purpose: Give Root the exact search IDs and terms it can review for a decision repair.
 
     Business rules:
     - Only accepted query receipts on the active repository commit qualify. Span-only reads cannot prove absence.
     Execution flow:
-    1. Check the repository, gaps and each query. 2. Project a bounded list of recent receipts.
+    1. Check the repository, gaps and each query. 2. Show the same terms as the original tool response.
     Failure cases:
     - Incomplete, foreign or malformed evidence provides no candidate.
     Side effects:
@@ -2179,10 +2206,9 @@ def complete_search_receipts(run: RootRun, evidence: list[dict[str, Any]]) -> li
         ):
             continue
         # Only expose terms from the same receipt. A later search cannot expand an earlier ID.
-        terms = [str(q.get("pattern") or q.get("query") or "").strip() for q in queries]
         receipts.append({
             "evidenceId": row["evidenceId"],
-            "queries": list(dict.fromkeys(term for term in terms if term))[:12],
+            "queries": _receipt_terms(queries),
             **({"repositoryKey": key} if run.multi else {}),
         })
     return receipts[-4:]
@@ -3615,7 +3641,7 @@ def build_root_tools(
         1. Bind the source scope and reject explicit caveat paths outside it.
         2. Verify scoped runtime metadata and convert executed reads/searches into bounded source observations.
         3. Reject an out-of-scope trace before submitting the authenticated coverage record.
-        4. Consume the trace after acceptance, keeping mixed searches for a narrowed retry.
+        4. Consume the trace after acceptance and show distinct retry terms without changing stored queries.
 
         Failure cases:
         - Missing activity or out-of-scope paths produce feedback without accepting coverage.
@@ -3802,7 +3828,11 @@ def build_root_tools(
         posted = client.post_evidence(body)
         # Why: Prose notes placed in `known_gaps` silently marked completed bounded searches incomplete, causing
         # repeated COUNTEREVIDENCE_NOT_CHECKED loops; immediate structured feedback redirects the agent cleanly.
-        truncated_queries = [str(q.get("query") or q.get("tool") or "") for q in body["queries"] if q.get("truncated")]
+        # One repeated literal can be truncated in many directories. Report it once,
+        # but evaluate completeness on all observations, including empty patterns.
+        truncated_queries = list(dict.fromkeys(
+            str(q.get("query") or q.get("tool") or "") for q in body["queries"] if q.get("truncated")
+        ))
         has_truncation = bool(truncated_queries)
         is_complete = not body["knownGaps"] and not has_truncation
         # Keep the original partial evidence immutable. A later receipt covers only the
@@ -3816,11 +3846,7 @@ def build_root_tools(
             # Why: When all executed searches were already untruncated and only prose `known_gaps`
             # marked the receipt incomplete, retain those clean searches so the known_gaps=[] retry succeeds.
             run.trace.restore_clean_entries(entries)
-        recorded_queries = [
-            str(q.get("pattern") or q.get("query") or "")
-            for q in body["queries"][:12]
-            if str(q.get("pattern") or q.get("query") or "").strip()
-        ]
+        recorded_queries = _receipt_terms(body["queries"])
         return {
             "ok": True,
             **posted,
@@ -3842,7 +3868,9 @@ def build_root_tools(
                        if body["knownGaps"] else "")
                     + ("Completed text searches will be included with your next search. "
                        if retry_searches else "")
-                    + (f"Run a narrower search for each truncated pattern, then call record_search_coverage(known_gaps=[]): {truncated_queries}."
+                    + (f"Replace broad terms {truncated_queries} with specific symbols in the relevant handler directory. "
+                       "Do not repeat the same broad search across directories. Record the fresh search separately. "
+                       "Only claim coverage of completed terms and paths."
                        if truncated_queries else "")
                 )
             }),

@@ -4721,6 +4721,38 @@ def test_mixed_retry_only_claims_completed_queries_and_their_actual_directories(
     assert complete["scopes"] == [{"kind": "SOURCE_DIRECTORY", "path": p} for p in ("web", "api")]
 
 
+def test_coverage_repair_shows_new_query_after_many_carried_terms(tmp_path):
+    from assessment_root.tools import complete_search_receipts
+
+    # A T40 retry lost the specific term in the first twelve retained searches.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    record = _tools(run)["record_search_coverage"]
+    terms = [f"term-{i}" for i in range(13)]
+    for term in [*terms, "face", "face"]:
+        run.trace.record({"tool": "search_code_text", "args": {"pattern": term, "path": "/api"},
+                          "truncated": term == "face"})
+    partial = json.loads(record.invoke({}))
+    assert partial["truncatedQueries"] == ["face"]
+    assert not partial["coverageComplete"]
+    run.trace.record({"tool": "search_code_text", "args": {"pattern": "face_recognition", "path": "/api"},
+                      "truncated": False})
+    complete = json.loads(record.invoke({}))
+    assert complete["coverageComplete"]
+    # The short model-facing list must not rewrite either original query record.
+    posted = [b for kind, b in client.calls if kind == "evidence"]
+    assert len(posted[0]["queries"]) == len(terms) + 2
+    receipt = {"evidenceId": "repair", "type": "SEARCH_COVERAGE", "state": "ACCEPTED",
+               "repositoryCommit": run.pins["repositoryCommit"], "payload": posted[1]}
+    assert complete_search_receipts(run, [receipt])[0]["queries"] == [*terms, "face_recognition"]
+    assert complete["recordedQueries"] == [*terms, "face_recognition"]
+    # Context pressure may omit earlier terms but must not split a literal or hide the retry.
+    posted[1]["queries"][:0] = [{"query": "ữ" * 490 + str(i), "truncated": False} for i in range(10)]
+    shown = complete_search_receipts(run, [receipt])[0]["queries"]
+    assert len(json.dumps(shown, ensure_ascii=False).encode()) <= 4096
+    assert shown[-1] == "face_recognition"
+
+
 def test_coverage_post_failure_keeps_search_for_retry(tmp_path, monkeypatch):
     # A transient error before acceptance must leave the exact query available.
     client = FakeClient()
