@@ -68,6 +68,7 @@ export function SourceEvidenceDetail({
     detail: detailQuery.data,
   });
   const evidenceCount = model.evidenceList.length;
+  const primaryCitation = model.citations[0];
   const referenceLabel = [model.identity.documentTitle, model.identity.locator]
     .filter(Boolean)
     .join(" · ");
@@ -112,9 +113,13 @@ export function SourceEvidenceDetail({
             {referenceLabel}
           </p>
         ) : null}
+        {/* Why: Prefer the verified pinned excerpt and raw citation locator from model.citations before falling back to library chunk search. */}
         <LegalExcerptQuote
-          documentRowId={model.identity.documentRowId}
-          locator={model.identity.locator}
+          documentRowId={
+            primaryCitation?.documentRowId ?? model.identity.documentRowId
+          }
+          locator={primaryCitation?.locator ?? model.identity.locator}
+          verifiedText={primaryCitation?.rawContent ?? null}
         />
       </section>
 
