@@ -21,7 +21,10 @@ import type { MessageKey } from "@lcsp/i18n";
 import { adminAiMonitoringSchema } from "../../schemas/admin-ai-monitoring.schema";
 import { AI_ALERT_DELIVERY_LABELS } from "../../config/admin-ai-configuration.config";
 import { AI_SETTINGS_CONTROL_CLASS } from "../../config/admin-ai-configuration.config";
-import { formatAdminPercentValue } from "../../utils/admin-number-format";
+import {
+  formatAdminPercentValue,
+  formatAdminProviderQuotaRemaining,
+} from "../../utils/admin-number-format";
 
 /**
  * Business purpose: Give Admin visible quota diagnostics and an independent opt-in monitoring policy.
@@ -128,9 +131,10 @@ export function AdminAiProviderMonitoring({ id }: { id: string }) {
           <div>
             <dt className="text-muted-foreground">{t("providerRemaining")}</dt>
             <dd className="mt-1 font-semibold tabular-nums">
-              {account.quota?.remaining != null
-                ? BigInt(account.quota.remaining).toLocaleString()
-                : t("providerUnknown")}
+              {formatAdminProviderQuotaRemaining(
+                account.quota,
+                getAppLocaleSnapshot(),
+              ) ?? t("providerUnknown")}
             </dd>
           </div>
         </dl>

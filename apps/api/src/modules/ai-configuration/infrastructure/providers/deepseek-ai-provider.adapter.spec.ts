@@ -2,7 +2,10 @@ import { describe, expect, it, jest } from "@jest/globals";
 import {
   AI_PROVIDER_TYPES,
   AI_PROTOCOLS,
+  AI_PROVIDER_ACCOUNT_STATES,
   AI_PROVIDER_ERROR_CODES,
+  AI_PROVIDER_QUOTA_UNITS,
+  aiProviderAccountSchema,
   aiProviderModelListSchema,
 } from "@lcsp/contracts/shared";
 import { DeepSeekAiProviderAdapter } from "./deepseek-ai-provider.adapter.js";
@@ -104,6 +107,111 @@ describe("DeepSeek discovery", () => {
     };
     await expect(
       new DeepSeekAiProviderAdapter(http).listModels(context),
+    ).rejects.toMatchObject({ code: AI_PROVIDER_ERROR_CODES.invalidResponse });
+  });
+});
+
+describe("DeepSeek account balance", () => {
+  it("reads official /user/balance with Bearer auth and projects USD currency balance", async () => {
+    const http = {
+      requestJson: jest
+        .fn<AiProviderHttpClient["requestJson"]>()
+        .mockResolvedValue({
+          is_available: true,
+          balance_infos: [
+            {
+              currency: "CNY",
+              total_balance: "0.00",
+              granted_balance: "0.00",
+              topped_up_balance: "0.00",
+            },
+            {
+              currency: "USD",
+              total_balance: "14.52",
+              granted_balance: "0.00",
+              topped_up_balance: "14.52",
+            },
+          ],
+        }),
+    };
+    const result = await new DeepSeekAiProviderAdapter(http).checkAccount(
+      context,
+    );
+    expect(aiProviderAccountSchema.safeParse(result).success).toBe(true);
+    expect(result).toMatchObject({
+      state: AI_PROVIDER_ACCOUNT_STATES.active,
+      unlimited: false,
+      quota: {
+        unit: AI_PROVIDER_QUOTA_UNITS.currencyUsd,
+        total: null,
+        used: null,
+        remaining: "14.52",
+        usedPercent: null,
+      },
+    });
+    expect(http.requestJson).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: "https://api.deepseek.com/user/balance",
+        correlationId: "deepseek-test",
+        headers: { authorization: "Bearer fixture-deepseek-key" },
+      }),
+    );
+  });
+
+  it("maps unavailable balance to INACTIVE and clamps negative overdrawn balance to 0.00", async () => {
+    const http = {
+      requestJson: jest
+        .fn<AiProviderHttpClient["requestJson"]>()
+        .mockResolvedValue({
+          is_available: false,
+          balance_infos: [
+            {
+              currency: "CNY",
+              total_balance: "-0.12",
+            },
+          ],
+        }),
+    };
+    const result = await new DeepSeekAiProviderAdapter(http).checkAccount(
+      context,
+    );
+    expect(aiProviderAccountSchema.safeParse(result).success).toBe(true);
+    expect(result).toMatchObject({
+      state: AI_PROVIDER_ACCOUNT_STATES.inactive,
+      quota: {
+        unit: AI_PROVIDER_QUOTA_UNITS.currencyCny,
+        remaining: "0.00",
+        usedPercent: null,
+      },
+    });
+  });
+
+  it("rejects mismatched endpoint before dispatching credentials for balance check", async () => {
+    const http = {
+      requestJson: jest.fn<AiProviderHttpClient["requestJson"]>(),
+    };
+    await expect(
+      new DeepSeekAiProviderAdapter(http).checkAccount({
+        ...context,
+        connection: {
+          ...context.connection,
+          baseUrl: "https://evil.example/anthropic",
+        },
+      }),
+    ).rejects.toMatchObject({
+      code: AI_PROVIDER_ERROR_CODES.invalidConnection,
+    });
+    expect(http.requestJson).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed balance payload without leaking provider body", async () => {
+    const http = {
+      requestJson: jest
+        .fn<AiProviderHttpClient["requestJson"]>()
+        .mockResolvedValue({ is_available: "yes", balance_infos: [] }),
+    };
+    await expect(
+      new DeepSeekAiProviderAdapter(http).checkAccount(context),
     ).rejects.toMatchObject({ code: AI_PROVIDER_ERROR_CODES.invalidResponse });
   });
 });

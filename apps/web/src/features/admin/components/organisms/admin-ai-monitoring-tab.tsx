@@ -24,8 +24,14 @@ export function AdminAiMonitoringTab({
   initial: AiConfigurationView;
 }) {
   const [selected, setSelected] = useState("");
+  // Why: Both TeamSocLo and DeepSeek implement checkAccount balance/quota inspection on the API adapter registry.
+  // How: Allow saved enabled connections for either provider type to be selected in the Monitoring workspace.
+  // Invariants: Unsupported/custom connections remain excluded so no credentials are dispatched without an adapter.
   const connections = initial.connections.filter(
-    (c) => c.enabled && c.providerType === AI_PROVIDER_TYPES.teamSoclo,
+    (c) =>
+      c.enabled &&
+      (c.providerType === AI_PROVIDER_TYPES.teamSoclo ||
+        c.providerType === AI_PROVIDER_TYPES.deepSeek),
   );
   const id =
     connections.find((c) => c.id === selected)?.id ?? connections[0]?.id;

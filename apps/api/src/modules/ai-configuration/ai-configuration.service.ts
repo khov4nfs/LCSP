@@ -33,6 +33,60 @@ const storedSchema = z.strictObject({
   roles: aiConfigurationWriteSchema.shape.roles,
 });
 
+/**
+ * Business purpose: Build the provider-compatible models-list probe pathname and auth headers for Admin connection checks.
+ * Business rules:
+ * - Official DeepSeek Anthropic connections (`https://api.deepseek.com/anthropic`) do not expose `/anthropic/v1/models`; they expose `GET https://api.deepseek.com/models` authenticated with a Bearer token.
+ * - Standard Anthropic, Google GenAI, and OpenAI-compatible endpoints retain their protocol-specific `/models` paths and authentication headers.
+ * - Never reconstructs a new URL or logs credential material; callers apply `pathname` directly to the SSRF-pinned `target.url`.
+ * Execution flow:
+ * 1. Normalize the validated URL's trailing slash.
+ * 2. Detect the official DeepSeek Anthropic origin/path and return `/models` with Bearer authorization; otherwise compute the standard protocol pathname and headers.
+ * Failure cases:
+ * - Pure deterministic computation over an already SSRF-validated URL; cannot throw.
+ * Side effects:
+ * - None; pure read-only helper.
+ */
+export function buildConnectionProbeRequest(
+  baseUrl: URL,
+  protocol: AiConnectionCheckRequest["protocol"],
+  apiKey: string,
+  correlationId: string,
+): { pathname: string; headers: Record<string, string> } {
+  // Why: DeepSeek's Anthropic-compatible endpoint (`https://api.deepseek.com/anthropic`) serves inference at
+  // `/anthropic/v1/messages` but exposes its models list at `/models` with Bearer auth, so generic `/anthropic/v1/models` returns 404.
+  // How: Match only the exact official DeepSeek origin + `/anthropic` pathname under ANTHROPIC protocol and return `/models` + Bearer header.
+  // Invariant: Returns only pathname and headers so `probeConnection` keeps the original SSRF-pinned `target.url` instance intact.
+  const path = baseUrl.pathname.replace(/\/$/, "");
+  const isDeepSeekAnthropic =
+    protocol === AI_PROTOCOLS.anthropic &&
+    baseUrl.origin === "https://api.deepseek.com" &&
+    path === "/anthropic";
+
+  const headers: Record<string, string> = {
+    "x-correlation-id": correlationId,
+  };
+
+  if (isDeepSeekAnthropic) {
+    headers.authorization = `Bearer ${apiKey}`;
+    return { pathname: "/models", headers };
+  }
+
+  const pathname =
+    protocol === AI_PROTOCOLS.google
+      ? path + "/v1beta/models"
+      : (path.endsWith("/v1") ? path : path + "/v1") + "/models";
+  if (protocol === AI_PROTOCOLS.anthropic) {
+    headers["x-api-key"] = apiKey;
+    headers["anthropic-version"] = "2023-06-01";
+  } else if (protocol === AI_PROTOCOLS.google) {
+    headers["x-goog-api-key"] = apiKey;
+  } else {
+    headers.authorization = `Bearer ${apiKey}`;
+  }
+  return { pathname, headers };
+}
+
 @Injectable()
 export class AiConfigurationService implements OnModuleInit {
   private current: AiConfigurationRow | null = null;
@@ -338,22 +392,15 @@ export class AiConfigurationService implements OnModuleInit {
     // Both UI paths share the same SSRF and credential forwarding boundary.
     try {
       const target = await resolvePublicAiEndpoint(connection.baseUrl);
-      const path = target.url.pathname.replace(/\/$/, "");
-      target.url.pathname =
-        connection.protocol === AI_PROTOCOLS.google
-          ? path + "/v1beta/models"
-          : (path.endsWith("/v1") ? path : path + "/v1") + "/models";
+      const { pathname, headers } = buildConnectionProbeRequest(
+        target.url,
+        connection.protocol,
+        connection.apiKey,
+        correlationId,
+      );
+      target.url.pathname = pathname;
       // The lookup callback pins the checked public address; redirects are never followed with credentials.
       return await new Promise((resolve) => {
-        const headers: Record<string, string> = {
-          "x-correlation-id": correlationId,
-        };
-        if (connection.protocol === AI_PROTOCOLS.anthropic) {
-          headers["x-api-key"] = connection.apiKey;
-          headers["anthropic-version"] = "2023-06-01";
-        } else if (connection.protocol === AI_PROTOCOLS.google)
-          headers["x-goog-api-key"] = connection.apiKey;
-        else headers.authorization = `Bearer ${connection.apiKey}`;
         const req = request(
           target.url,
           {
