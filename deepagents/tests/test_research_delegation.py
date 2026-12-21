@@ -407,7 +407,7 @@ def test_task_schema_requires_subagent_type_to_match_tool_node():
     native_task = StructuredTool.from_function(
         name="task",
         func=lambda description, subagent_type, runtime=None: captured.append((description, subagent_type)) or "ok",
-        description="native",
+        description="Delegate a focused repository research task to a named subagent.",
     )
     wrapped = nested_task_tool({"task": native_task}, "desc")
     assert wrapped.args_schema is ResearchTaskSchema
