@@ -34,16 +34,16 @@ const storedSchema = z.strictObject({
 });
 
 /**
- * Business purpose: Build the provider-compatible models-list probe URL and auth headers for Admin connection checks.
+ * Business purpose: Build the provider-compatible models-list probe pathname and auth headers for Admin connection checks.
  * Business rules:
  * - Official DeepSeek Anthropic connections (`https://api.deepseek.com/anthropic`) do not expose `/anthropic/v1/models`; they expose `GET https://api.deepseek.com/models` authenticated with a Bearer token.
  * - Standard Anthropic, Google GenAI, and OpenAI-compatible endpoints retain their protocol-specific `/models` paths and authentication headers.
- * - Never mutates the caller's URL instance or logs credential material.
+ * - Never reconstructs a new URL or logs credential material; callers apply `pathname` directly to the SSRF-pinned `target.url`.
  * Execution flow:
- * 1. Clone the validated public endpoint URL and normalize its trailing slash.
- * 2. Detect the official DeepSeek Anthropic origin/path and rewrite to `/models` with Bearer authorization; otherwise apply the standard protocol path and headers.
+ * 1. Normalize the validated URL's trailing slash.
+ * 2. Detect the official DeepSeek Anthropic origin/path and return `/models` with Bearer authorization; otherwise compute the standard protocol pathname and headers.
  * Failure cases:
- * - Pure deterministic construction over an already SSRF-validated URL; cannot throw.
+ * - Pure deterministic computation over an already SSRF-validated URL; cannot throw.
  * Side effects:
  * - None; pure read-only helper.
  */
@@ -52,16 +52,15 @@ export function buildConnectionProbeRequest(
   protocol: AiConnectionCheckRequest["protocol"],
   apiKey: string,
   correlationId: string,
-): { url: URL; headers: Record<string, string> } {
+): { pathname: string; headers: Record<string, string> } {
   // Why: DeepSeek's Anthropic-compatible endpoint (`https://api.deepseek.com/anthropic`) serves inference at
   // `/anthropic/v1/messages` but exposes its models list at `/models` with Bearer auth, so generic `/anthropic/v1/models` returns 404.
-  // How: Match only the exact official DeepSeek origin + `/anthropic` pathname under ANTHROPIC protocol and route the probe to `/models`.
-  // Invariant: SSRF pinning stays bound to the already-resolved origin; non-DeepSeek providers are completely unaffected.
-  const url = new URL(baseUrl.toString());
-  const path = url.pathname.replace(/\/$/, "");
+  // How: Match only the exact official DeepSeek origin + `/anthropic` pathname under ANTHROPIC protocol and return `/models` + Bearer header.
+  // Invariant: Returns only pathname and headers so `probeConnection` keeps the original SSRF-pinned `target.url` instance intact.
+  const path = baseUrl.pathname.replace(/\/$/, "");
   const isDeepSeekAnthropic =
     protocol === AI_PROTOCOLS.anthropic &&
-    url.origin === "https://api.deepseek.com" &&
+    baseUrl.origin === "https://api.deepseek.com" &&
     path === "/anthropic";
 
   const headers: Record<string, string> = {
@@ -69,12 +68,11 @@ export function buildConnectionProbeRequest(
   };
 
   if (isDeepSeekAnthropic) {
-    url.pathname = "/models";
     headers.authorization = `Bearer ${apiKey}`;
-    return { url, headers };
+    return { pathname: "/models", headers };
   }
 
-  url.pathname =
+  const pathname =
     protocol === AI_PROTOCOLS.google
       ? path + "/v1beta/models"
       : (path.endsWith("/v1") ? path : path + "/v1") + "/models";
@@ -86,7 +84,7 @@ export function buildConnectionProbeRequest(
   } else {
     headers.authorization = `Bearer ${apiKey}`;
   }
-  return { url, headers };
+  return { pathname, headers };
 }
 
 @Injectable()
@@ -394,19 +392,20 @@ export class AiConfigurationService implements OnModuleInit {
     // Both UI paths share the same SSRF and credential forwarding boundary.
     try {
       const target = await resolvePublicAiEndpoint(connection.baseUrl);
-      const probe = buildConnectionProbeRequest(
+      const { pathname, headers } = buildConnectionProbeRequest(
         target.url,
         connection.protocol,
         connection.apiKey,
         correlationId,
       );
+      target.url.pathname = pathname;
       // The lookup callback pins the checked public address; redirects are never followed with credentials.
       return await new Promise((resolve) => {
         const req = request(
-          probe.url,
+          target.url,
           {
             method: "GET",
-            headers: probe.headers,
+            headers,
             lookup: (_hostname, _options, callback) =>
               callback(null, [
                 { address: target.address, family: target.family },

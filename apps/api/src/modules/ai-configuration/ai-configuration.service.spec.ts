@@ -362,7 +362,7 @@ it("probes DeepSeek Anthropic connections against /models with Bearer auth inste
     "sk-deepseek-test",
     "corr-ds",
   );
-  expect(dsProbe.url.toString()).toBe("https://api.deepseek.com/models");
+  expect(dsProbe.pathname).toBe("/models");
   expect(dsProbe.headers).toEqual({
     "x-correlation-id": "corr-ds",
     authorization: "Bearer sk-deepseek-test",
@@ -375,9 +375,7 @@ it("probes DeepSeek Anthropic connections against /models with Bearer auth inste
     "sk-ant-test",
     "corr-ant",
   );
-  expect(anthropicProbe.url.toString()).toBe(
-    "https://api.anthropic.com/v1/models",
-  );
+  expect(anthropicProbe.pathname).toBe("/v1/models");
   expect(anthropicProbe.headers).toEqual({
     "x-correlation-id": "corr-ant",
     "x-api-key": "sk-ant-test",
