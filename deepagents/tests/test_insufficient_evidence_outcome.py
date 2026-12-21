@@ -894,3 +894,27 @@ def test_mixed_valid_and_truncated_search_coverage_is_rejected_locally() -> None
     )
     assert not result.verified
     assert "COUNTEREVIDENCE_NOT_CHECKED" in result.issues
+
+
+def test_incomplete_record_search_coverage_retains_clean_searches_for_retry(tmp_path) -> None:
+    """An incomplete record_search_coverage(known_gaps=[...]) must not wipe clean queries for the retry."""
+    from assessment_root.tools import build_root_tools
+    from test_assessment_root_agent import FakeClient, _run
+
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    run.trace.record({
+        "tool": "search_code_text",
+        "args": {"path": "/", "pattern": "license"},
+        "resultCount": 3,
+        "truncated": False,
+    })
+    tools = {t.name: t for t in build_root_tools(run)}
+
+    first = json.loads(tools["record_search_coverage"].invoke({"known_gaps": ["optional note"]}))
+    assert first["coverageComplete"] is False
+
+    retry = json.loads(tools["record_search_coverage"].invoke({"known_gaps": []}))
+    assert retry["coverageComplete"] is True
+    posted_coverage = client.calls[-1][1]
+    assert any((q.get("pattern") or q.get("query")) == "license" for q in (posted_coverage.get("queries") or []))

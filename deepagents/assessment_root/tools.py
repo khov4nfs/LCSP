@@ -483,6 +483,33 @@ class SearchTrace(BaseCallbackHandler):
             dropped, self.dropped_entries = self.dropped_entries, 0
             return taken, dropped
 
+    def restore_clean_entries(self, entries: list[dict[str, Any]]) -> None:
+        """Business purpose: Retain valid untruncated searches after an incomplete coverage record so retries do not lose prior coverage.
+
+        Business rules:
+        - Only completed, untruncated entries are restored; failed or truncated entries remain discarded.
+        - Never exceed the runtime trace capacity limit.
+
+        Execution flow:
+        1. Filter the supplied entries to exclude failed and truncated records.
+        2. Acquire the trace lock and prepend retained entries up to remaining capacity.
+
+        Failure cases:
+        - When no clean entries remain or trace capacity is full, no entries are added.
+
+        Side effects:
+        - Mutates the in-memory trace entry list only; no API or persistent state is written.
+        """
+        clean = [
+            entry for entry in entries
+            if not entry.get("failed") and not entry.get("truncated")
+        ]
+        if not clean:
+            return
+        with self._lock:
+            available = max(0, _MAX_TRACE - len(self.entries))
+            self.entries = clean[:available] + self.entries
+
     def snapshot(self) -> tuple[list[dict[str, Any]], int]:
         """Business purpose:
         Copy executed repository activity for a durable expansion audit without consuming search coverage.
@@ -3704,6 +3731,10 @@ def build_root_tools(
         truncated_queries = [str(q.get("query") or q.get("tool") or "") for q in body["queries"] if q.get("truncated")]
         has_truncation = bool(truncated_queries)
         is_complete = not body["knownGaps"] and not has_truncation
+        if not is_complete:
+            # Why: An incomplete record_search_coverage (e.g. non-empty known_gaps or one truncated query)
+            # must not wipe earlier valid untruncated searches before the retry call (0yfD).
+            run.trace.restore_clean_entries(entries)
         return {
             "ok": True,
             **posted,
