@@ -6121,7 +6121,11 @@ export const viPages = {
       probeFailed: "Gọi model thất bại hoặc không nhận được nội dung trả lời",
       probeSave: "Lưu thay đổi trước khi gọi thử model này.",
       connectionsTab: "Kết nối",
+      pricingTab: "Bảng giá",
       rolesTab: "Phân công",
+      tariffActive: "Biểu giá đang áp dụng",
+      missingTariff: "Chưa có biểu giá",
+      configureInPricing: "Cấu hình trong Bảng giá",
       identifierHint:
         "Mã nội bộ dùng để liên kết kết nối, model và phân công agent. Đây không phải model ID của provider. Thường không cần sửa; nếu đổi mã, cần cập nhật các tham chiếu liên quan.",
       closeIdentifier: "Đóng mã định danh",

@@ -219,7 +219,8 @@ export function AdminAiConfigurationForm({
               value={AI_SETTINGS_TABS.pricing}
               data-testid="ai-tab-pricing"
             >
-              Pricing
+              {/* Why: Keep all AI Configuration tab labels localized via @lcsp/i18n instead of hardcoded English. */}
+              {t("pricingTab")}
             </TabsTrigger>
             <TabsTrigger
               className="min-h-11 justify-center whitespace-normal px-2 sm:px-4 sm:whitespace-nowrap"
@@ -496,14 +497,15 @@ export function AdminAiConfigurationForm({
                                 : "rounded-sm bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-400"
                             }
                           >
-                            {hasTariff ? "Tariff ACTIVE" : "Missing Tariff"}
+                            {/* Why: Resolve tariff coverage status labels from @lcsp/i18n so Vietnamese and English stay consistent. */}
+                            {t(hasTariff ? "tariffActive" : "missingTariff")}
                           </span>
                           {!hasTariff ? (
                             <Link
                               href="/admin/ai-configuration?tab=PRICING"
                               className="text-primary underline-offset-2 hover:underline"
                             >
-                              Configure in Pricing
+                              {t("configureInPricing")}
                             </Link>
                           ) : null}
                         </div>

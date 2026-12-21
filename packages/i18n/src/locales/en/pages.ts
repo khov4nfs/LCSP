@@ -6097,7 +6097,11 @@ export const enPages = {
       probeFailed: "Model call failed or returned no usable text",
       probeSave: "Save your changes before testing this model.",
       connectionsTab: "Connections",
+      pricingTab: "Pricing",
       rolesTab: "Assignments",
+      tariffActive: "Tariff ACTIVE",
+      missingTariff: "Missing Tariff",
+      configureInPricing: "Configure in Pricing",
       identifierHint:
         "This internal ID links connections, models and agent assignments. It is not the provider's model ID. Usually no change is needed; update related references if you rename it.",
       closeIdentifier: "Close identifier",
