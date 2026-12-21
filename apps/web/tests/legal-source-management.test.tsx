@@ -304,6 +304,37 @@ test("version page renders each ingestion state, migrated rows and conditional p
   }
 });
 
+test("missing referenced documents are available only inside collapsed version details", async () => {
+  const versionId = fixtures.versionDraft.id;
+  const instrument = "Luật Dữ liệu số 60/2024/QH15";
+  // Use the same version response as the documents table with a missing reference supplied by the API.
+  const stub = installFetch({
+    [`GET /api/admin/legal-source-versions/${versionId}`]: {
+      ...fixtures.versionDraft,
+      missingReferencedInstruments: [instrument],
+    },
+  });
+  try {
+    const { container } = renderWithClient(
+      <LegalSourceVersionPage versionId={versionId} />,
+    );
+    await settle();
+    const documents = container.querySelector("#source-version-documents");
+    const details = [...container.querySelectorAll("details")].find((panel) =>
+      panel.textContent?.includes(instrument),
+    );
+    assert.ok(documents?.querySelector("table"));
+    assert.ok(details, "the missing reference is inside a disclosure");
+    assert.equal(details.open, false);
+    assert.equal(documents.textContent?.includes(instrument), false);
+    assert.ok(
+      documents.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  } finally {
+    stub.restore();
+  }
+});
+
 test("ACTIVE version is read-only and hides controls the API disallows", async () => {
   const versionId = fixtures.versionActive.id;
   const stub = installFetch({

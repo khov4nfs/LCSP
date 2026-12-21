@@ -333,6 +333,26 @@ describe("INSUFFICIENT_EVIDENCE customer UI", () => {
       sha256: `sha256:${"b".repeat(64)}`,
     };
 
+    it("omits the generated partial-report paragraph while retaining other narrative summaries", () => {
+      const report = v3ReportFixture(IDS);
+      const generatedSummary =
+        "Compliance assessment report generated from 5 of 194 evaluated rules (2 compliant, 1 non-compliant, 1 not applicable, 1 not determined (insufficient evidence)). Remaining rules had not completed evaluation when generated.";
+
+      // Stored artifacts can contain either generated coverage counts or a substantive narrative.
+      report.boundedNarrative.summary = generatedSummary;
+      assert.doesNotMatch(
+        html(report),
+        /Remaining rules had not completed evaluation/,
+      );
+
+      report.boundedNarrative.summary =
+        "The assessment found gaps in retention controls.";
+      assert.match(
+        html(report),
+        /The assessment found gaps in retention controls/,
+      );
+    });
+
     /** Turns the fixture's violated rule into one the auditor could not settle, the way the API stores it. */
     function abstain(report: ReturnType<typeof v3ReportFixture>) {
       const gap = {
@@ -404,6 +424,28 @@ describe("INSUFFICIENT_EVIDENCE customer UI", () => {
         </QueryClientProvider>,
       );
     }
+
+    it("hides serialized criterion statements while retaining each gap and its explanation", () => {
+      const report = v3ReportFixture(IDS);
+      abstain(report);
+      const criterion = report.ruleDetails[0]!.criteriaDecisions[0]!;
+      // Historical decisions can carry the serialized requirement in place of a criterion title.
+      criterion.statement =
+        'LegalRequirement: src-internal\nProposition: Retain system logs.\nApplicability logic: {"version":1}\nSource binding: ["internal-source"]';
+      criterion.rationale = "The pinned provision does not specify a duration.";
+      const output =
+        html(report).split('data-slot="report-undetermined-criteria"')[1] ?? "";
+      assert.doesNotMatch(
+        output,
+        /LegalRequirement:|Applicability logic:|Source binding:/,
+      );
+      assert.match(output, /The pinned provision does not specify a duration/);
+      assert.ok(output.includes(GAP_TEXT));
+      assert.ok(output.includes(ATTEMPT_TEXT));
+
+      criterion.statement = "Retention duration is configured.";
+      assert.match(html(report), /Retention duration is configured/);
+    });
 
     for (const [locale, label, undetermined, cleanClaim, criteria] of [
       [
