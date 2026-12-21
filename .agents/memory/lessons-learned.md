@@ -1293,3 +1293,17 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The benchmark returned its bare trace digest in the API context. Root compares the pinned line digest with the tagged SHA-256 value.
 - **Resolution & Invariant**: Format the source digest at the benchmark context boundary only. Retain the original hexadecimal trace field and strict byte verification.
 - **Verification**: The exact source, output and fact binding replay failed before the change and passed afterwards, alongside checkpoint recovery and trace integrity tests.
+
+### [2026-12-21] [ASSESSMENT] Preserve production hits in bounded repository searches
+
+- **Context / Symptom**: Two module searches returned test paths before a provider rejected the next Root request. A previous root-only filter had no effect on module searches.
+- **Root Cause**: The sandbox filled the limited page in filesystem order before the presentation layer could separate test paths. A leading test subtree could consume the page.
+- **Resolution & Invariant**: Prioritize implementation matches before pagination. Disclose omitted test hits and preserve explicit test scopes. Supply bounded candidate coordinates without granting evidence authority. Refresh source IDs from current accepted receipts at submission.
+- **Verification**: Replayed both literal queries and a rate-limit query against the pinned local Dify checkout. No test paths were returned. A focused test verifies explicit test traversal. Provider acceptance and final assessment outcomes require a live run.
+
+### [2026-12-21] [ASSESSMENT] Separate criterion sources and preserve exact decision references
+
+- **Context / Symptom**: A local assessment cited key-storage code for transport. Another attempt was rejected three times with mixed receipt UUIDs before the gateway stopped the run.
+- **Root Cause**: A span-only receipt was treated as complete search coverage. The submission view mixed all source paths and required copying similar full UUIDs.
+- **Resolution & Invariant**: Keep bounded searches available for missing criteria. Rank transport and storage leads separately. Only expose unique aliases for visible, accepted receipts and restore canonical IDs before validation. Never guess a correction for an invalid ID.
+- **Verification**: Replayed two local sets of encryption receipts. Only the set with transport configuration supplied transit candidates. Nine source receipts and one complete query receipt round-tripped exactly. Live model latency was not measured.

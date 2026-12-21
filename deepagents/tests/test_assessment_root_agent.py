@@ -4817,3 +4817,101 @@ def test_citation_with_traced_search_prompts_coverage_before_wider_research(tmp_
     scoped = middleware.wrap_model_call(request, lambda req: req)
     assert {tool.name for tool in scoped.tools} == {"submit_rule_decision", "cite_repository_source"}
     assert "complete" in scoped.messages[-1].content
+
+
+def test_submission_refreshes_accepted_source_coordinates_before_decision(tmp_path):
+    from types import SimpleNamespace
+    from langchain_core.tools import StructuredTool
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    # A coverage receipt can arrive long after a relevant implementation was cited.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1"]}
+    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    context = client.context()
+    context["evidence"] = [
+        {"type": "REPOSITORY_SOURCE", "state": state, "repositoryCommit": COMMIT, "evidenceId": eid,
+         "payload": {"path": "lib/control.py", "startLine": 4, "endLine": 11, "excerpt": "private text"}}
+        for state, eid in (("ACCEPTED", "fresh-source"), ("INVALIDATED", "expired-source"))]
+    client.context = lambda: context
+    middleware.before_model({}, None)
+    tools = [StructuredTool.from_function(lambda: None, name="submit_rule_decision",
+             description="Submit a supported decision with the accepted evidence for each criterion.")]
+    messages = [ToolMessage(name="record_search_coverage", tool_call_id="cov",
+                 content=json.dumps({"ok": True, "coverageComplete": True, "evidenceId": "cov"}))]
+    request = SimpleNamespace(messages=messages, tools=tools, override=lambda **kwargs: SimpleNamespace(**kwargs))
+    cue = middleware.wrap_model_call(request, lambda req: req).messages[-1].content
+    assert "lib/control.py:4-11" in cue and "fresh-source" in cue
+    assert "expired-source" not in cue and "private text" not in cue
+
+
+def test_transport_and_storage_candidates_stay_separate_at_submission(tmp_path):
+    from types import SimpleNamespace
+    from langchain_core.tools import StructuredTool
+    from assessment_root.agent import AssessmentCompletionMiddleware
+    from assessment_root.criterion_evidence import criterion_evidence_packet
+
+    # The shared word "encryption" is not a transport signal.
+    criteria = [{"criterionId": "encryption-at-rest"}, {"criterionId": "encryption-in-transit"}]
+    rows = [{"type": "REPOSITORY_SOURCE", "state": "ACCEPTED", "repositoryCommit": COMMIT,
+             "evidenceId": eid, "payload": {"path": path, "startLine": 1, "endLine": 20}}
+            for eid, path in [("key", "lib/tenant/encrypter.py"), ("secret", "lib/encryption.py"),
+                              ("edge", "infra/ingress/https.conf.template")]]
+    grouped = criterion_evidence_packet({"criteria": criteria}, rows)["criteria"]
+    assert set(grouped["encryption-at-rest"]) == {"key", "secret"}
+    assert grouped["encryption-in-transit"] == ["edge"]
+
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1"]}
+    run.rule_criterion_details["ER-1"] = {c["criterionId"]: c for c in criteria}
+    context = client.context()
+    client.context = lambda: context
+    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
+             for name in ("submit_rule_decision", "cite_repository_source", "search_code_text", "record_search_coverage", "task")]
+    messages = [ToolMessage(name="record_search_coverage", tool_call_id="cov",
+                 content=json.dumps({"ok": True, "coverageComplete": True, "evidenceId": "cov"}))]
+    request = SimpleNamespace(messages=messages, tools=tools, override=lambda **kw: SimpleNamespace(**kw))
+    # A span-only receipt does not close the outstanding search for another boundary.
+    messages[0].content = json.dumps({"ok": True, "coverageComplete": True, "coverageScope": "CITED_SPANS_ONLY"})
+    context["evidence"] = rows[:2]
+    middleware.before_model({}, None)
+    partial = middleware._submission_request(request)
+    assert "encryption-in-transit" in partial.messages[-1].content
+    assert "search_code_text" in {t.name for t in partial.tools}
+    assert "record_search_coverage" in {t.name for t in partial.tools}
+    assert "span-only" in partial.messages[-1].content.lower()
+    messages[0].content = json.dumps({"ok": True, "coverageComplete": True, "evidenceId": "cov"})
+    context["evidence"] = rows
+    middleware.before_model({}, None)
+    ready = middleware._submission_request(request)
+    assert '"encryption-in-transit": ["edge"]' in ready.messages[-1].content
+    assert "search_code_text" not in {t.name for t in ready.tools}
+
+
+def test_receipt_repair_returns_directly_to_submission_once(tmp_path):
+    from types import SimpleNamespace
+    from langchain_core.tools import StructuredTool
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    # A bad copy of a source ID does not invalidate the completed search.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1"]}
+    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    middleware._source_receipts = {"known": "service.py:1-20"}
+    middleware._complete_coverages = [{"evidenceId": "done", "queries": ["handler"]}]
+    error = ToolMessage(name="submit_rule_decision", tool_call_id="bad",
+                        content=json.dumps({"ok": False, "code": "DECISION_REFERENCES_NOT_ACCEPTED",
+                                            "evidenceIds": ["bad-copy"], "factIds": []}))
+    tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
+             for name in ("submit_rule_decision", "task", "search_code_text")]
+    messages = [_call("submit_rule_decision", {}, "bad"), error]
+    request = SimpleNamespace(messages=messages, tools=tools, override=lambda **kw: SimpleNamespace(**kw))
+    scoped = middleware._submission_request(request)
+    assert [t.name for t in scoped.tools] == ["submit_rule_decision"]
+    assert all(term in scoped.messages[-1].content for term in ("known", "done", "service.py"))
+    messages.extend(messages[:])
+    assert middleware._submission_request(request) is request

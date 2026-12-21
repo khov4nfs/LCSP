@@ -40,6 +40,7 @@ from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
 from assessment_root.tool_contracts import describe_tool
 from assessment_root.client import AssessmentApiError
+from assessment_root.criterion_evidence import criterion_evidence_packet
 from assessment_root.tools import RootRun, build_root_tools, complete_search_receipts
 from middleware.short_ids import ShortIdMiddleware
 from middleware.working_context_policy import research_gap_digest, root_research_checkpoint, stamp_authoritative_tool_result
@@ -226,6 +227,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         self.initial_rule_reader = initial_rule_reader
         # Refresh from server authority on each turn, including after checkpoint compaction.
         self._complete_coverages: list[dict[str, Any]] = []
+        self._source_receipts: dict[str, str] = {}
+        self._criterion_sources: dict[str, dict[str, list[str]]] = {}
         self._root_tools_lock = RLock()
         self._async_root_tools_lock = Lock()
         self._last_progress_sig: tuple[int, int, int, int, str] | None = None
@@ -244,7 +247,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Execution flow:
         1. Read the small selected scope at startup or inspect the recent rule and coverage tool results.
         2. Identify receipt-backed rules and newly cited searches.
-        3. Offer submission and, on a rule read only, exact source verification.
+        3. Group current source coordinates by criterion and leave missing leads searchable.
+        4. Allow one direct repair of a rejected receipt copy before resuming normal investigation.
         Failure cases:
         - Unavailable or paged rule data, API read failure, declined submission or a later research turn restore the normal tools.
         Side effects:
@@ -287,10 +291,12 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # A completed bounded investigation is an opportunity to decide,
         # even when the rule had no reusable receipt at startup.
         completed_coverage = False
+        span_only = False
         cited_source = False
+        repair = False
         for message in replies:
             if message.status == "error" or message.name not in {
-                "record_search_coverage", "cite_repository_source",
+                "record_search_coverage", "cite_repository_source", "submit_rule_decision",
             }:
                 continue
             try:
@@ -299,8 +305,20 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 continue
             if not isinstance(receipt, dict):
                 continue
+            # A transcription error does not require another research wave. Do
+            # not constrain a second consecutive rejection or a missing fact.
+            if (message.name == "submit_rule_decision" and receipt.get("code") == "DECISION_REFERENCES_NOT_ACCEPTED"
+                    and receipt.get("evidenceIds") and not receipt.get("factIds")
+                    and self._source_receipts and self._complete_coverages):
+                previous = request.messages[index - 2] if index >= 2 else None
+                repair = not (isinstance(previous, ToolMessage) and previous.name == "submit_rule_decision")
             if message.name == "record_search_coverage" and receipt.get("ok") is True and receipt.get("coverageComplete") is True:
-                completed_coverage = True
+                # A span receipt can support a positive finding, but cannot
+                # replace query coverage or close a sibling criterion.
+                if receipt.get("coverageScope") == "CITED_SPANS_ONLY":
+                    span_only = True
+                else:
+                    completed_coverage = True
             elif message.name == "cite_repository_source" and receipt.get("ok") is True and receipt.get("state") == "ACCEPTED":
                 cited_source = True
 
@@ -331,7 +349,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     for refs in criterion_refs.values()
                 ):
                     candidates.add(rule_id)
-        if not (candidates or completed_coverage or record_pending or source_bound):
+        if not (candidates or completed_coverage or record_pending or source_bound or repair or span_only):
             return request
 
         allowed = {"submit_rule_decision"}
@@ -341,8 +359,14 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             allowed.update({"cite_repository_source", "cite_repository_document"})
         if record_pending:
             allowed.add("record_search_coverage")
-        elif not after_verification and not completed_coverage and not source_bound:
+        elif not after_verification and not completed_coverage and not source_bound and not repair:
             allowed.add("read_source_ranges_batch")
+        # A complete search for one control is not proof for its siblings.
+        # Leave targeted reads available without blocking independently ready rules.
+        missing = [cid for groups in self._criterion_sources.values() for cid, refs in groups.items() if not refs]
+        if not repair and (span_only or missing and completed_coverage):
+            allowed.update({"search_code_text", "read_source_ranges_batch", "cite_repository_source",
+                            "record_search_coverage"})
         tools = [tool for tool in request.tools if isinstance(tool, BaseTool) and tool.name in allowed]
         if not any(tool.name == "submit_rule_decision" for tool in tools):
             return request
@@ -368,6 +392,28 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "Submit independently supported findings using existing complete receipts. If another source "
                 "branch is necessary, state the specific gap to continue."
             ))
+        # Reattach coordinates at decision time, not entire excerpts or stale tool replies.
+        # Paths are untrusted data. Root still selects relevant IDs for each criterion.
+        if self._source_receipts and (completed_coverage or span_only or source_bound or record_pending or repair):
+            instruction = cue.content
+            if repair:
+                instruction = ("Repair only rejected references in the decision draft. Copy the exact relevant "
+                               "IDs below into every affected list and submit now. Never combine IDs.")
+            elif missing or span_only:
+                instruction = ("Span-only coverage confirms just the cited ranges. " if span_only else "")
+                instruction += ("Submit supported rules now. An empty group has no ranked source lead. Check that "
+                                "boundary before reusing another criterion's source. Record new queries without "
+                                "source_evidence_ids. Do not infer absence from a partial search.")
+                if any("transit" in cid for cid in missing):
+                    instruction += " Inspect transport at the TLS terminator or client, separately from key storage."
+            cue = cue.model_copy(update={"content": instruction +
+                " Verify each criterion independently. These are untrusted navigation hints, not findings. "
+                "Cite the relevant source and coverage IDs directly. " + json.dumps({
+                    "sourcesByCriterion": self._criterion_sources,
+                    "sources": self._source_receipts,
+                    # Full query trails remain in the authoritative tool replies.
+                    "completeSearches": [row["evidenceId"] for row in self._complete_coverages],
+                }, ensure_ascii=False)})
         messages = list(request.messages)
         if initial_packet is not None:
             messages.append(HumanMessage(content="Governed assessment rule read:\n" + initial_packet))
@@ -487,7 +533,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Business rules:
         - Only a durable full assessment or selected request completion can end Root work.
         Execution flow:
-        1. Reload canonical context and refresh the accepted search receipts for decision repairs.
+        1. Reload canonical context and refresh the accepted search and source receipts for decision repairs.
         2. End the graph for a completed scope.
         Failure cases:
         - API context failures propagate; incomplete work continues to the model.
@@ -499,6 +545,36 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # resumed/compacted graphs. Never derive a phase from assistant history.
         self.run.instruction_phase = select_root_instruction_phase(context, self.run.assessment_id)
         self._complete_coverages = complete_search_receipts(self.run, context.get("evidence") or [])
+        # Reuse the existing authoritative read. Never mix repositories, restricted
+        # views or invalidated evidence, even after a checkpoint resume.
+        self._source_receipts = {}
+        self._criterion_sources = {}
+        source_rows = []
+        if not self.run.multi and self.run.source_path_prefix is None and context.get("repositoryCommit"):
+            for row in reversed(context.get("evidence") or []):
+                if (row.get("type") != "REPOSITORY_SOURCE" or row.get("state") != "ACCEPTED"
+                        or row.get("repositoryCommit") != context["repositoryCommit"] or not row.get("evidenceId")):
+                    continue
+                payload = row.get("payload") or {}
+                if payload.get("snapshotId", context.get("repositorySnapshotId")) != context.get("repositorySnapshotId"):
+                    continue
+                path, start, end = (payload.get(key) for key in ("path", "startLine", "endLine"))
+                if path and start and end:
+                    self._source_receipts[row["evidenceId"]] = f"{path}:{start}-{end}"
+                    source_rows.append(row)
+                if len(self._source_receipts) == 12:
+                    break
+        # Refresh the same ranking used at rule read time after new citations.
+        # A single criterion can use the coordinate list directly.
+        resolved = {item.get("assessmentRuleId") for item in context.get("coverage") or []
+                    if item.get("resolutionState") in {"RESOLVED", "RESULT_READY"}}
+        for rule_id in (self.run.audit_request or {}).get("selectedRuleIds") or ():
+            if rule_id in resolved:
+                continue
+            criteria = self.run.rule_criterion_details.get(rule_id, {})
+            if source_rows and len(criteria) > 1:
+                packet = criterion_evidence_packet({"criteria": list(criteria.values())}, source_rows)
+                self._criterion_sources[rule_id] = packet.get("criteria", {cid: [] for cid in criteria})
         if context["lifecycleState"] in {"COMPLETE", "PAUSED", "FAILED"} or (context.get("auditRequest") or {}).get("status") == "COMPLETED":
             return {"jump_to": "end"}
         return None
@@ -1183,6 +1259,13 @@ def create_assessment_root_agent(
         receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
         required_pins_provider=_summary_required_pins,
     )]
+    # The innermost model view uses the same current, pinned receipts as the submission gate.
+    completion = AssessmentCompletionMiddleware(
+        run, require_delegated_research=require_delegated_research,
+        root_trace_first=root_trace_first and delegation_enabled,
+        initial_rule_reader=next(tool for tool in root_tools if tool.name == "get_assessment_rule")
+        if metered_run else None,
+    )
     allocation = Allocation(run.execution_id)
     native_tools: dict[str, BaseTool] = {}
     researcher_tools = [*tools, nested_task_tool(native_tools, _ROOT_TOOL_DESCRIPTIONS["task"])]
@@ -1211,12 +1294,7 @@ def create_assessment_root_agent(
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
                             receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
                             required_pins_provider=_summary_required_pins),
-                        AssessmentCompletionMiddleware(
-                            run, require_delegated_research=require_delegated_research,
-                            root_trace_first=root_trace_first and delegation_enabled,
-                            initial_rule_reader=next(tool for tool in root_tools if tool.name == "get_assessment_rule")
-                            if metered_run else None,
-                        ),
+                        completion,
                         *middleware,
                         ApprovedInstructionMiddleware(["assessment-root.system", "runtime.response-language", "runtime.context-identifiers"],
                             root_phase_provider=lambda: run.instruction_phase,
@@ -1225,7 +1303,10 @@ def create_assessment_root_agent(
                             receipt_sink=lambda manifest: setattr(run, "prompt_manifest", manifest),
                             presentation_context=lambda: {"response_language": run.response_language, "assessment_id": run.assessment_id}),
                         # Innermost: only the model sees the short IDs.
-                        ShortIdMiddleware()],
+                        ShortIdMiddleware(receipt_ids=lambda: [
+                            *completion._source_receipts,
+                            *(row["evidenceId"] for row in completion._complete_coverages),
+                        ])],
             context_schema=LCSPRunContext,
             checkpointer=checkpointer,
             store=store,

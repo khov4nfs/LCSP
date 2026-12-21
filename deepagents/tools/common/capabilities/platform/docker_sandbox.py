@@ -343,7 +343,7 @@ class DockerSandboxBackend(SandboxBackendProtocol):
         Execution flow:
         1. Resolve target search root in container.
         2. Walk files matching glob pattern and search lines for pattern.
-        3. Collect matching line numbers and text up to max_count.
+        3. Fill bounded pages with implementation hits before nested tests, preserving explicit test searches.
 
         Failure cases:
         - Non-zero execution exit code returns GrepResult with error.
@@ -356,7 +356,9 @@ class DockerSandboxBackend(SandboxBackendProtocol):
             "python3 -I - <<'PY'\n"
             "import fnmatch, json, os\n"
             f"needle={pattern!r}; root={target!r}; glob_pat={glob!r}; max_count={max_count!r}\n"
-            "matches=[]\n"
+            # os.walk may enumerate a test tree first. Defer its bounded hits so a
+            # full test page cannot conceal production matches from Root or researchers.
+            "matches=[]; tests=[]\n"
             "for current, dirs, files in os.walk(root):\n"
             "    dirs[:] = [d for d in dirs if d not in {'.git'}]\n"
             "    for name in files:\n"
@@ -364,16 +366,20 @@ class DockerSandboxBackend(SandboxBackendProtocol):
             "        rel=os.path.relpath(path, root)\n"
             "        if glob_pat and not fnmatch.fnmatch(rel, glob_pat):\n"
             "            continue\n"
+            "        bucket=tests if max_count and not glob_pat and {'test','tests','__tests__'}.intersection(rel.split('/')[:-1]) else matches\n"
+            "        if bucket is tests and len(tests) >= max_count: continue\n"
             "        try:\n"
             "            lines=open(path, encoding='utf-8', errors='ignore').read().splitlines()\n"
             "        except OSError:\n"
             "            continue\n"
             "        for idx,line in enumerate(lines, 1):\n"
             "            if needle in line:\n"
-            "                matches.append({'path': path, 'line': idx, 'text': line})\n"
+            "                bucket.append({'path': path, 'line': idx, 'text': line})\n"
+            "                if bucket is tests and len(tests) >= max_count: break\n"
             "                if max_count and len(matches) >= max_count:\n"
             "                    print(json.dumps({'matches': matches, 'truncated': True})); raise SystemExit\n"
-            "print(json.dumps({'matches': matches, 'truncated': False}))\n"
+            "hits=matches+tests\n"
+            "print(json.dumps({'matches': hits[:max_count], 'truncated': bool(max_count and len(hits)>=max_count)}))\n"
             "PY"
         )
         result = self._exec(script)

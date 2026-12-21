@@ -637,11 +637,12 @@ def test_t40_root_sees_only_its_own_operating_facts_and_resolved_answers(tmp_pat
 
 
 @pytest.mark.parametrize("cid,resources", [
+    ("DIFY-01", ("LICENSE",)),
     ("DIFY-03", ("workspace/rbac/roles.py", "datasets/datasets.py")),
     ("DIFY-05", ("services/purge_expired_logs.py",)),
     ("DIFY-08", ("services/workflow_execution_trace_reader.py",)),
-    ("DIFY-07", ("checks/input_moderation.py", "checks/output_moderation.py")),
-    ("DIFY-06", ("security/encrypter.py",)),
+    ("DIFY-07", ("checks/input_moderation.py", "checks/output_moderation.py", "gateway/rate_limit.py")),
+    ("DIFY-06", ("security/encrypter.py", "ingress/https.conf.template")),
     ("DIFY-15", ("auth/login.py",)),
 ])
 def test_initial_navigation_uses_only_customer_facts_and_local_graph(tmp_path, cid, resources):
@@ -666,6 +667,11 @@ def test_initial_navigation_uses_only_customer_facts_and_local_graph(tmp_path, c
     with runner._activate_local_zero_copy_repository(backend, repo_root=tmp_path):
         reply = json.loads(context.invoke({}))
         assert all("custom/console/" + path in str(reply.get("sourceCandidates")) for path in resources)
+        # A filename alone led to speculative repeated searches. Supply a safe
+        # citable range without creating an evidence record or reading the gold.
+        if cid in {"DIFY-01", "DIFY-03", "DIFY-06", "DIFY-07"}:
+            for resource in resources:
+                assert f"custom/console/{resource}:1-1" in str(reply["sourceCandidates"])
         assert not client.evidence_records and not client.decisions
         client.facts[0]["state"] = "INVALIDATED"
         assert "sourceCandidates" not in json.loads(context.invoke({}))

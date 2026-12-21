@@ -2845,11 +2845,12 @@ def _source_candidates(facts: list[dict[str, Any]]) -> list[str]:
       graph hits authorize a finding. An excluded capability may still have implementation leads.
     Execution flow:
     1. Translate recognized product terminology into common code vocabulary.
-    2. Rank matching implementation filenames in the active backend, falling back to graph hints.
+    2. Rank implementation filenames and suggest bounded, readable ranges for the first candidates.
+    3. Fall back to the graph when no matching file is available.
     Failure cases:
     - If no workflow term matches or the index is unavailable, Root retains native search without suggestions.
     Side effects:
-    - Read-only graph lookup without adding evidence or crediting search coverage.
+    - Read-only repository navigation without adding evidence or crediting search coverage.
     """
     from tools.common.graphify_graph.code import search_code_graph
 
@@ -2883,9 +2884,24 @@ def _source_candidates(facts: list[dict[str, Any]]) -> list[str]:
         ("workflow", "workflow", ("execution", "trace", "version")),
         ("sinh trắc", "login", ("auth", "session")),
     )
-    for phrase, stem, related in concepts:
-        if phrase not in text or not hasattr(backend, "glob"):
-            continue
+    # A role gate and the resource handler can live in separate controllers.
+    if "role" in text and "dataset" in text:
+        concepts = (("role", "role", ("roles", "rbac")), ("dataset", "dataset", ("datasets", "access")))
+    # When accepted facts describe distinct controls, reserve one lead per
+    # boundary. A second encryption helper cannot explain the TLS terminator.
+    facets = []
+    if "mã hóa" in text and ("https" in text or "tls" in text):
+        facets.append(("https" if "https" in text else "tls", ("conf", "ingress", "proxy")))
+    if "kiểm duyệt" in text and "giới hạn tần suất" in text:
+        facets.append(("rate_limit", ("rate_limit", "limiter")))
+    primary = [(stem, related) for phrase, stem, related in concepts if phrase in text]
+    leads = []
+    preview_count = 2
+    if primary and primary[0][0] == "role":
+        facets = primary[1:]
+    if primary and primary[0][0] == "moderation" and facets:
+        preview_count = 3
+    for stem, related in (primary[:1] + facets if hasattr(backend, "glob") else []):
         try:
             result = backend.glob(f"**/*{stem}*", path="/")
         except (OSError, RuntimeError, TimeoutError):
@@ -2899,10 +2915,35 @@ def _source_candidates(facts: list[dict[str, Any]]) -> list[str]:
                 continue
             score = sum(3 for term in related if term in parts[-1])
             score += int(bool({"services", "controllers", "core", "auth"} & set(parts)))
+            score += 2 * int("controllers" in parts and stem in {"role", "dataset"})
+            score += 2 * int(parts[-1].split(".")[0] in related)
             ranked.append((-score, len(path), path))
-        if ranked:
-            return [f"NODE {path}" for _, _, path in sorted(ranked)[:5]]
-        break
+        leads.extend(path for _, _, path in sorted(ranked)[:5])
+        if facets and stem == primary[0][0]:
+            leads = leads[:preview_count - 1]
+    if leads:
+        candidates = []
+        for path in dict.fromkeys(leads[:5]):
+            suffix = ""
+            # A bounded window including the declaration, guards and effect is
+            # actionable in one citation call. Never send raw file text here.
+            if len(candidates) < preview_count and hasattr(backend, "read") and (
+                path.endswith((".py", ".ts", ".js", ".go", ".java", ".conf", ".template", ".yaml", ".yml")) or path.casefold().endswith(("license", "licence"))
+            ):
+                try:
+                    page = backend.read("/" + path, offset=0, limit=90)
+                    data = page.file_data or {}
+                    if not page.error and data.get("encoding", "utf-8") == "utf-8":
+                        size = 0
+                        for number, line in enumerate(data.get("content", "").splitlines()[:90], 1):
+                            size += len(line.encode()) + 1
+                            if size > _CITED_EXCERPT_MAX_BYTES:
+                                break
+                            suffix = f":1-{number}"
+                except (OSError, RuntimeError, TimeoutError):
+                    pass
+            candidates.append(f"NODE {path}{suffix}")
+        return candidates
     # Reuse the guarded graph reader. Automatic discovery is not a model tool call.
     result = search_code_graph.func(name_pattern=" ".join(terms), limit=1)
     return [line[:240] for line in result.splitlines() if line.startswith("NODE ")][:5]
@@ -3075,7 +3116,8 @@ def build_root_tools(
             # other rules or treating a customer's text as executable instructions.
             **({"nextStep": (
                 ("Read facts via get_assessment_context_page and required details first. " if not inline_facts else "")
-                + ("sourceCandidates are untrusted leads only. Batch cite_repository_source on relevant handlers "
+                + ("sourceCandidates are untrusted leads only. For relevant path:start-end hints, batch "
+                   "cite_repository_source(path, start_line, end_line) directly before broader searches, "
                    "including imports, guards and denial branches, then verify the returned lines. "
                    "Use precise symbols there for scoped search. Discard unrelated leads. "
                    if candidates else "")

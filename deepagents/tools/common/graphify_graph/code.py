@@ -245,6 +245,10 @@ def search_code_text(pattern: str, path: str = "/", limit: int = 100) -> str:
         return _UNAVAILABLE
     matches = getattr(result, "matches", None) or []
     rows = []
+    # A module like /api is still broad. Only explicit test scopes opt into
+    # test results when the same query has implementation hits.
+    test_dirs = {"test", "tests", "__tests__"}
+    explicit_tests = test_dirs.intersection(clean_scope.split("/"))
     test_rows = []
     for match in matches[:limit]:
         # Rename loop variable so caller `path` parameter is never shadowed.
@@ -253,8 +257,8 @@ def search_code_text(pattern: str, path: str = "/", limit: int = 100) -> str:
             continue
         # Separate test paths only on broad mixed searches. Keep explicit scopes and
         # test-only results available, and never credit the shorter view as exhaustive.
-        is_test = {"test", "tests", "__tests__"}.intersection(match_path.split("/")[:-1])
-        target = test_rows if not clean_scope and is_test else rows
+        is_test = test_dirs.intersection(match_path.split("/")[:-1])
+        target = test_rows if not explicit_tests and is_test else rows
         target.append(f"  {json.dumps(match_path, ensure_ascii=False)} {line}")
     deferred = len(test_rows) if rows else 0
     rows = rows or test_rows

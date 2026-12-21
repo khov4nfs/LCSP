@@ -248,6 +248,7 @@ def test_mixed_source_search_defers_test_noise_with_explicit_coverage_warning():
         assert "test_handler.py" in graph.search_code_text.invoke({"pattern": "handler", "path": "api/tests"})
         assert "test_handler.py" in graph.search_code_text.invoke({"pattern": "handler"})
         matches.append({"path": "/workspace/repository/api/handler.py", "line": 12})
-        output = graph.search_code_text.invoke({"pattern": "handler"})
+        # A module-wide search can still contain test subtrees.
+        output = graph.search_code_text.invoke({"pattern": "handler", "path": "/api"})
         assert "api/handler.py" in output and "test_handler.py" not in output
         assert "[truncated" in output and "test" in output

@@ -60,3 +60,35 @@ def test_the_root_and_its_researcher_both_use_short_ids() -> None:
 
     spec = researcher_subagent([], middleware=[])
     assert isinstance(spec["middleware"][-1], ShortIdMiddleware)
+
+
+def test_receipt_alias_roundtrip_is_exact_and_local_to_one_model_view():
+    # Similar UUIDs were spliced across two nested criterion references on retry.
+    ids = ["06096288-4a23-50a1-b6ca-162768c643a1", "06d19b41-379a-5a42-a424-a26e81759ddb"]
+    unbound = "01234567-0000-4000-9000-000000000000"
+    aliases = ["ev-06096288", "ev-06d19b41"]
+    history = [ToolMessage(tool_call_id="x", content=" ".join([*ids, unbound]))]
+    request = ModelRequest(model=None, messages=history)
+    middleware = ShortIdMiddleware(receipt_ids=lambda: ids)
+
+    def model(view):
+        assert view.messages[0].content == " ".join([*aliases, unbound])
+        return ModelResponse(result=[AIMessage(content="", tool_calls=[{
+            "name": "submit_rule_decision", "id": "c1", "args": {
+                "criteria": [{"references": [{"type": "ASSESSMENT_EVIDENCE", "id": alias} for alias in aliases]}],
+                "risk_basis": {"exposure": {"evidence_ids": aliases}},
+                "rationale": "unknown ev-00000000", "extra": "ev-06096288-bad",
+            }}])])
+
+    args = middleware.wrap_model_call(request, model).result[0].tool_calls[0]["args"]
+    assert [ref["id"] for ref in args["criteria"][0]["references"]] == ids
+    assert args["risk_basis"]["exposure"]["evidence_ids"] == ids
+    assert args["extra"] == "ev-06096288-bad" and args["rationale"] == "unknown ev-00000000"
+    assert ids[0] in history[0].content
+    # Ambiguous or stale aliases must never resolve to a guessed receipt.
+    ids.append(ids[0][:-1] + "2")
+    view, restore = middleware._shorten(request)
+    assert ids[0] in view.messages[0].content
+    assert restore(AIMessage(content=aliases[0])).content == aliases[0]
+    ids.clear()
+    assert middleware._shorten(request)[1](AIMessage(content=aliases[1])).content == aliases[1]

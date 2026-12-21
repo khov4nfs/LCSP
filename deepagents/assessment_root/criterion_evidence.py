@@ -12,7 +12,7 @@ def criterion_evidence_packet(
 
     Business rules:
     - The caller supplies fresh evidence within the current assessment and repository pins.
-    - Lexical matches are navigation hints. They do not assert criterion entailment or reuse an earlier verdict.
+    - Storage and transport need distinct source leads. Lexical matches are navigation hints. They do not assert criterion entailment or reuse an earlier verdict.
     - Each receipt is included once, even if several criteria may use it.
     - Allocate space to matching complete receipts across criteria before adding supporting evidence.
     Execution flow:
@@ -77,6 +77,13 @@ def criterion_evidence_packet(
             continue
         focus = f"{criterion_id} {criterion.get('investigationFocus') or ''}".casefold()
         cues = set(re.findall(r"[^\W\d_]{3,}", focus))
+        # Shared "encryption" tokens rank storage helpers against a transit
+        # criterion. Prefer the boundary's own vocabulary for source discovery.
+        if "in-transit" in focus or "in transit" in focus or "kênh truyền" in focus:
+            cues.discard("encryption")
+            cues.update(("https", "tls", "ssl", "nginx", "ingress", "mtls", "transport"))
+        elif "at-rest" in focus or "at rest" in focus or "kho lưu trữ" in focus:
+            cues.update(("encrypter", "encrypt", "kms", "cipher", "storage"))
         if "giấy phép" in focus or "bản quyền" in focus:
             cues.add("license")
         if "ghi nhận" in focus or "thông báo" in focus:
