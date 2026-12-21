@@ -73,7 +73,10 @@ def sandbox_backend_factory(
     # Why: Require Graphify to be available and completely indexed before Root or researchers run.
     # How: Call `ensure_graphify_index` synchronously and let GraphifyIndexError propagate instead of falling back to unindexed runs.
     # Invariant: Both Root and delegated researchers share the completed pinned graph receipt.
-    graph_receipt = ensure_graphify_index(thread_backend, tuple(pin.key for pin in pins))
+    # Only an authoritative owner from the lease-scoped context enables shared cache lookup.
+    owner_id = context.get("ownerId")
+    cache_scope = {"owner_id": owner_id} if isinstance(owner_id, str) and owner_id else {}
+    graph_receipt = ensure_graphify_index(thread_backend, tuple(pin.key for pin in pins), **cache_scope)
     from tools.common.capabilities.platform.repository_scanner import (
         ensure_repository_profile,
     )

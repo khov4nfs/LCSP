@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import hashlib
+import os
 import json
 import re
 import shlex
@@ -1088,16 +1089,15 @@ def hydrate_repository_at(
 ) -> dict[str, Any]:
     """Business purpose:
     Mount one revision into a caller-chosen sandbox directory, for jobs (such as the old/new code-impact graph) that
-    need two revisions of the same repository side by side instead of the assessment layout, including a revision
-    that has no repository snapshot.
+    need revisions of the same repository, including a revision that has no repository snapshot.
 
     Business rules:
     - The caller supplies the archive download (for code impact: the analysis-scoped worker endpoint); archive guards,
       scope filtering and the marker are exactly those of assessment hydration.
     - `archive_identity` names the revision in the marker (in place of the snapshot and scan-job ids), so a directory is
       reused only for the very same revision.
-    - The directory must be a plain child of the multi-repository root, so the assessment roots and agent state are
-      never touched; the marker lives in the directory's own `.lcsp` folder.
+    - The directory must be the canonical root for sequential impact hydration or a plain child of the multi-repository root.
+      Callers own the dedicated sandbox and the marker lives in the directory's own `.lcsp` folder.
     - The returned source coverage tells the caller which in-scope files the guards omitted.
 
     Execution flow:
@@ -1111,7 +1111,9 @@ def hydrate_repository_at(
     Side effects:
     - Downloads the archive through the supplied callable and writes the directory, its Git baseline and marker.
     """
-    name = repository_root.removeprefix(f"{REPOSITORIES_ROOT}/")
+    # A cache-enabled impact job hydrates its sides sequentially at the same
+    # physical root used by Root, so absolute paths in Graphify remain valid.
+    name = "repository" if repository_root == REPOSITORY_ROOT else repository_root.removeprefix(f"{REPOSITORIES_ROOT}/")
     if name == repository_root or not _REPOSITORY_KEY_PATTERN.fullmatch(name):
         raise ValueError("hydration directory must be a plain child of the repositories root")
     marker_path = f"{repository_root}/.lcsp/repository.json"
@@ -1654,6 +1656,9 @@ def _sanitize_archive(
                 skipped.append(record)
         included = 0
         output = io.BytesIO()
+        # Stable across provider archives and snapshot IDs. Bind only the exact
+        # retained source after filtering, including permissions and file paths.
+        retained_tree = hashlib.sha256() if os.getenv("LCSP_GRAPHIFY_CACHE_DIR") else None
         with tarfile.open(fileobj=output, mode="w:gz") as sanitized:
             for path in sorted(source_root.rglob("*")):
                 if not path.is_file():
@@ -1671,10 +1676,16 @@ def _sanitize_archive(
                                     "sizeBytes": path.stat().st_size, "limitBytes": None, "sha256": digest})
                     continue
                 sanitized.add(path, arcname=relative_path, recursive=False)
+                if retained_tree is not None:
+                    with path.open("rb") as source:
+                        digest = hashlib.file_digest(source, "sha256").hexdigest()
+                    retained_tree.update(json.dumps([relative_path, path.stat().st_mode & 0o777, digest]).encode())
+                    retained_tree.update(b"\n")
                 included += 1
         if source_path_prefix is not None and included == 0:
             raise RuntimeError("selected repository source scope has no retained source files")
         return output.getvalue(), {
+            **({"retainedTreeDigest": retained_tree.hexdigest()} if retained_tree is not None else {}),
             "sourcePathPrefix": source_path_prefix,
             "coverageLimited": bool(skipped),
             "includedFiles": included,

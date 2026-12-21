@@ -1,4 +1,6 @@
 """Exercise actual shell cache lifecycle with a deterministic offline extractor fixture."""
+import hashlib
+import json
 import shlex
 import subprocess
 from types import SimpleNamespace
@@ -6,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from tools.common.capabilities.platform import graphify_index, graphify_runtime
+from tools.common.capabilities.platform.graphify_cache import publish_shared_graph, shared_graph_path
 from tools.common.capabilities.platform.repository_sandbox import repository_pins_from_context
 
 
@@ -170,3 +173,41 @@ def test_nonzero_index_exit_even_with_success_text_is_rejected():
 
     with pytest.raises(graphify_index.GraphifyIndexError, match="preparation failed"):
         graphify_index.ensure_graphify_index(SimpleNamespace(execute=execute), ("a",))
+
+
+def test_root_restores_a_shared_graph_only_for_the_same_source_scope(tmp_path, monkeypatch):
+    monkeypatch.setenv("LCSP_GRAPHIFY_CACHE_DIR", str(tmp_path / "cache"))
+    commit = "a" * 40
+    coverage = {"retainedTreeDigest": "b" * 64, "sourcePathPrefix": None}
+    payload = b'{"nodes":[],"links":[]}'
+    checksum = hashlib.sha256(payload).hexdigest()
+    publish_shared_graph(shared_graph_path("owner", commit, coverage), lambda stream: stream.write(payload), checksum)
+
+    class Sandbox:
+        def __init__(self, source_coverage):
+            self.marker = json.dumps({"commitSha": commit, "sourceCoverage": source_coverage})
+            self.uploads = []
+
+        def execute(self, command, *, timeout):
+            if command.startswith("cat --") and command.endswith("repository.json"):
+                return SimpleNamespace(exit_code=0, output=self.marker)
+            if command.startswith("test -f"):
+                return SimpleNamespace(exit_code=1, output="")
+            restored = command.startswith("set -euo pipefail") and ".restore-" in command
+            return SimpleNamespace(exit_code=0, output="LCSP_GRAPHIFY_REUSED" if restored else "LCSP_GRAPHIFY_INDEXED")
+
+        def transfer_graph_file(self, path, stream, *, to_sandbox):
+            assert to_sandbox
+            self.uploads.append((path, stream.read()))
+
+        def upload_files(self, files):
+            self.uploads.extend(files)
+            return [SimpleNamespace(error=None)]
+
+    matching = Sandbox(coverage)
+    assert graphify_index.ensure_graphify_index(matching, ("repository",), owner_id="owner").reused
+    assert [value for _, value in matching.uploads] == [payload, checksum.encode()]
+
+    scoped = Sandbox({**coverage, "sourcePathPrefix": "apps/api"})
+    assert not graphify_index.ensure_graphify_index(scoped, ("repository",), owner_id="owner").reused
+    assert not scoped.uploads

@@ -1,6 +1,8 @@
 """Snapshot-scoped Graphify cache lifecycle in the repository sandbox."""
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from concurrent.futures import Future
 from contextlib import contextmanager
@@ -8,6 +10,10 @@ from contextvars import ContextVar
 from threading import Lock
 import shlex
 from dataclasses import dataclass
+from pathlib import Path
+from uuid import uuid4
+
+from .graphify_cache import MAX_GRAPH_BYTES, open_shared_graph, publish_shared_graph, shared_graph_path
 
 from .graphify_runtime import (
     GraphifyIndexIdentity,
@@ -15,9 +21,6 @@ from .graphify_runtime import (
     graphify_identity,
 )
 
-# Why: Large monorepos like Dify produce ~244 MiB graph.json files; 128 MiB caused valid_file to fail after extraction.
-# How: Raise the bounded graph artifact cap to 1000 MiB across index, retrieval, and code_impact callers.
-MAX_GRAPH_BYTES = 1000 * 1024 * 1024
 _KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 
 
@@ -31,7 +34,9 @@ class GraphifyIndexReceipt:
     reused: bool
 
 
-def graphify_index_command(identity: GraphifyIndexIdentity, *, wait_for_writer: bool = True) -> str:
+def graphify_index_command(
+    identity: GraphifyIndexIdentity, *, wait_for_writer: bool = True, staged_graph: str | None = None,
+) -> str:
     """Business purpose: Reuse only a complete graph for the selected source identity.
 
     Business rules:
@@ -43,7 +48,7 @@ def graphify_index_command(identity: GraphifyIndexIdentity, *, wait_for_writer: 
     Execution flow:
     1. Resolve the validated directory and take the sandbox-local lock.
     2. Check the graph and receipt; otherwise remove only this incomplete or corrupt identity directory.
-    3. Extract offline, validate the JSON artifact, and publish its checksum receipt atomically.
+    3. Recover a verified staged export or extract offline, validate it, and atomically publish its receipt.
     4. Emit an exact lifecycle result on success.
 
     Failure cases:
@@ -62,6 +67,24 @@ def graphify_index_command(identity: GraphifyIndexIdentity, *, wait_for_writer: 
         "sys.exit(0 if isinstance(g,dict) and isinstance(g.get('nodes'),list) "
         "and isinstance(g.get('links',g.get('edges')),list) else 1)"
     )
+    # The staged export is already validated on the worker. Check its transfer
+    # checksum under the existing lock before installing it as a local receipt.
+    restore = ""
+    if staged_graph is not None:
+        staged = shlex.quote(staged_graph)
+        restore = f'''if [ -f {staged} ] && [ ! -L {staged} ] &&
+    staged_checksum="$(sha256sum -- {staged} | cut -d ' ' -f 1)" &&
+    [ -n "$staged_checksum" ] && [ "$staged_checksum" = "$(cat -- {staged}.sha256)" ]; then
+    mkdir -p -- "$directory/graphify-out"
+    mv -- {staged} "$graph"
+    valid_file
+    printf '%s  %s\\n' "$staged_checksum" "$graph" > "$receipt.tmp"
+    mv -- "$receipt.tmp" "$receipt"
+    trap - EXIT
+    printf '%s\\n' LCSP_GRAPHIFY_REUSED
+    exit 0
+fi
+'''
     # All interpolated paths come from the validated snapshot identity, not a
     # repository file or model question. The lock remains held until exit.
     return f'''set -euo pipefail
@@ -87,6 +110,7 @@ fi
 rm -rf -- "$directory"
 mkdir -- "$directory"
 trap 'rm -f -- "$receipt" "$receipt.tmp"' EXIT
+{restore}
 ( {graphify_extract_command(identity)} ) > "$directory/extract.log" 2>&1
 rm -f -- "$directory/extract.log"
 valid_file
@@ -98,7 +122,9 @@ printf '%s\\n' LCSP_GRAPHIFY_INDEXED
 '''
 
 
-def _hydrated_graphify_identity(backend: object, repository_keys: tuple[str, ...]) -> GraphifyIndexIdentity:
+def _hydrated_graphify_identity(
+    backend: object, repository_keys: tuple[str, ...], owner_id: object = None,
+) -> tuple[GraphifyIndexIdentity, Path | None]:
     """Business purpose: Identify the shared graph from the hydrated assessment repository set.
 
     Business rules:
@@ -140,27 +166,107 @@ def _hydrated_graphify_identity(backend: object, repository_keys: tuple[str, ...
         if getattr(result, "exit_code", 1) != 0 or not marker:
             raise GraphifyIndexError("Pinned repository hydration marker unavailable")
         markers.append(marker)
-    return graphify_identity(tuple(markers), multi=multi)
+    cache_path = shared_hydrated_graph_path(owner_id, repository_keys, markers)
+    return graphify_identity(tuple(markers), multi=multi), cache_path
 
 
-def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> GraphifyIndexReceipt:
+def shared_hydrated_graph_path(owner_id: object, keys: tuple[str, ...], markers: list[str]) -> Path | None:
+    """Business purpose: Resolve a reusable single-source or combined assessment graph.
+    Business rules:
+    - A combined export binds every ordered repository and layout and cannot serve as a single-side impact graph.
+    Execution flow:
+    1. Read each authorized marker and derive its source key.
+    2. Return the single source key or bind all source keys to the combined layout.
+    Failure cases:
+    - A missing owner or retained-source receipt leaves reuse sandbox-local.
+    Side effects:
+    - Pure path selection. No artifact reads, writes or source operations.
+    """
+    if not owner_id:
+        return None
+    parts = []
+    for key, raw in zip(keys, markers, strict=True):
+        try:
+            marker = json.loads(raw)
+        except ValueError:
+            return None
+        if not isinstance(marker, dict):
+            return None
+        path = shared_graph_path(owner_id, marker.get("commitSha"), marker.get("sourceCoverage"))
+        if path is None:
+            return None
+        parts.append((key, path))
+    # Bind the mounted repository paths as well as their ordered source identities.
+    if len(parts) == 1:
+        return parts[0][1]
+    layout = json.dumps(["combined", [(key, path.stem) for key, path in parts]], separators=(",", ":"))
+    return parts[0][1].with_name(f"{hashlib.sha256(layout.encode()).hexdigest()}.graph")
+
+
+def stage_shared_graph(backend: object, identity: GraphifyIndexIdentity, cache_path: Path | None) -> str | None:
+    """Business purpose: Restore a complete shared graph into the current sandbox.
+    Business rules:
+    - Prefer the local receipt; shared bytes use a unique upload path outside the index directory.
+    Execution flow: 1. Check for a local receipt. 2. Verify the shared entry. 3. Upload bytes and checksum.
+    Failure cases:
+    - Missing artifacts or transfer errors fall back to normal local indexing.
+    Side effects:
+    - May write a temporary upload in this sandbox only.
+    """
+    if cache_path is None:
+        return None
+    execute = getattr(backend, "execute")
+    staged = f"{identity.output_dir.rsplit('/', 1)[0]}/.restore-{uuid4().hex}"
+    try:
+        local = shlex.quote(identity.output_dir + '/lcsp-graph.sha256')
+        if execute(f"test -f {local}", timeout=10).exit_code == 0:
+            return None
+        with open_shared_graph(cache_path) as cached:
+            if cached is None:
+                return None
+            stream, checksum = cached
+            # Publish the stage receipt only after the graph upload completes.
+            backend.transfer_graph_file(staged, stream, to_sandbox=True)
+            responses = backend.upload_files([(staged + ".sha256", checksum.encode("ascii"))])
+            if responses and not getattr(responses[0], "error", None):
+                return staged
+    except Exception:
+        pass  # Worker storage or transport failure must not block local extraction.
+    try:
+        execute(f"rm -f -- {shlex.quote(staged)} {shlex.quote(staged + '.sha256')}", timeout=10)
+    except Exception:
+        pass
+    return None
+
+
+def ensure_graphify_index(
+    backend: object, repository_keys: tuple[str, ...], *, owner_id: object = None,
+) -> GraphifyIndexReceipt:
     """Business purpose: Prepare a graph for a caller that explicitly requires a complete index.
 
     Business rules:
     - A completion receipt requires the current hydrated snapshot and successful checksum publication.
     Execution flow:
     1. Resolve the pinned identity.
-    2. Prepare the index synchronously.
+    2. Restore a matching shared graph when needed, otherwise prepare the index synchronously.
     3. Validate the lifecycle result.
     Failure cases:
     - Invalid hydration or unsuccessful index preparation raises GraphifyIndexError.
     Side effects:
-    - Builds or reuses sandbox-local graph data without modifying pinned source.
+    - Builds or reuses sandbox-local graph data and may publish a worker artifact without modifying pinned source.
     """
-    identity = _hydrated_graphify_identity(backend, repository_keys)
+    identity, cache_path = _hydrated_graphify_identity(backend, repository_keys, owner_id)
     execute = getattr(backend, "execute")
+    staged = stage_shared_graph(backend, identity, cache_path)
     # 0 disables the exec limit: indexing time grows with the repository.
-    result = execute(graphify_index_command(identity), timeout=0)
+    try:
+        result = execute(graphify_index_command(identity, staged_graph=staged), timeout=0)
+    finally:
+        if staged is not None:
+            try:
+                execute(f"rm -f -- {shlex.quote(staged)} {shlex.quote(staged + '.sha256')}", timeout=10)
+            except Exception:
+                pass  # This temporary upload disappears with its sandbox.
     lines = str(getattr(result, "output", "") or "").splitlines()
     # Docker may concatenate stderr after stdout; the command contract emits a
     # success marker only after publication. Accept a whole marker line and a
@@ -169,6 +275,19 @@ def ensure_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> 
     if getattr(result, "exit_code", 1) != 0 or len(statuses) != 1:
         raise GraphifyIndexError("Graphify cache preparation failed")
     status = statuses.pop()
+    if cache_path is not None and status == "LCSP_GRAPHIFY_INDEXED":
+        try:
+            # The local writer has already validated the shape. Compare the
+            # streamed bytes with its receipt before publishing to others.
+            local = execute(f"cat -- {shlex.quote(identity.output_dir + '/lcsp-graph.sha256')}", timeout=10)
+            if local.exit_code == 0:
+                publish_shared_graph(
+                    cache_path,
+                    lambda stream: backend.transfer_graph_file(identity.graph_path, stream, to_sandbox=False),
+                    str(local.output).split()[0],
+                )
+        except Exception:
+            pass  # Cache export is optional after the local graph has succeeded.
     return GraphifyIndexReceipt(identity, reused=status == "LCSP_GRAPHIFY_REUSED")
 
 
@@ -186,7 +305,7 @@ def warm_graphify_index(backend: object, repository_keys: tuple[str, ...]) -> Gr
     Side effects:
     - May write the sandbox-local graph cache. Makes no model calls or decision writes and leaves pinned source read-only.
     """
-    identity = _hydrated_graphify_identity(backend, repository_keys)
+    identity, _ = _hydrated_graphify_identity(backend, repository_keys)
     command = graphify_index_command(identity, wait_for_writer=False)
     # Keep the detached process inside the existing container and close all
     # inherited streams so Docker can return ahead of extraction. Retrieval

@@ -14,7 +14,7 @@ RUNTIME_ROOT = "/workspace/runtime/graphify"
 MAX_QUERY_CHARS = 2000
 # Raw AST and clustered indexes publish different graph formats. Separate their
 # receipts so Discovery only reuses results from the configured index format.
-_GRAPHIFY_INDEX_FORMAT = "ast-raw-v1"
+GRAPHIFY_INDEX_FORMAT = "ast-raw-v1"
 
 
 @dataclass(frozen=True)
@@ -74,7 +74,7 @@ def graphify_identity(markers: tuple[str, ...], *, multi: bool) -> GraphifyIndex
         raise ValueError("Missing hydration marker")
     if multi != (len(markers) > 1):
         raise ValueError("Hydration layout does not match markers")
-    payload = json.dumps([GRAPHIFY_UPSTREAM, _GRAPHIFY_INDEX_FORMAT, multi, markers], ensure_ascii=False, separators=(",", ":"))
+    payload = json.dumps([GRAPHIFY_UPSTREAM, GRAPHIFY_INDEX_FORMAT, multi, markers], ensure_ascii=False, separators=(",", ":"))
     return GraphifyIndexIdentity(hashlib.sha256(payload.encode("utf-8")).hexdigest(), multi)
 
 

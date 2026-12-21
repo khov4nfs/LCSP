@@ -1,11 +1,11 @@
 """Worker boundary for the Graphify code-impact job of one repository commit range.
 
 The API enqueues ``command.assessment.code-impact-graph.v1`` (contract: packages/contracts/src/assessment-domain/
-code-impact-graph.ts). This boundary hydrates the BASE and the TARGET revision side by side in a sandbox dedicated to
+code-impact-graph.ts). This boundary hydrates the BASE and the TARGET revision in a sandbox dedicated to
 the analysis, downloading each through the analysis-scoped worker endpoint
 ``GET /internal/code-impact-analyses/:analysisId/archive/:side?ownerId=`` (the target commit of a reassessment preview
 has no repository snapshot, so the API reads it through the owner's connection recorded on the analysis). It extracts
-one Graphify graph per side with explicit paths (never through the single active graph identity of an assessment run),
+or restores one Graphify graph per side with explicit paths,
 runs the pure ``analyze_impact`` over both graphs and the command's change list, and posts the result to
 ``POST /internal/code-impact-analyses/:analysisId/result``. Any hydration, extraction or analysis failure is posted as
 FAILED (the API stores it as UNRESOLVED) and never raised out of the consumer.
@@ -15,25 +15,27 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shlex
 from dataclasses import dataclass
 from functools import partial
-from pathlib import PurePosixPath
-from typing import Any, Callable, Mapping
+from pathlib import Path, PurePosixPath
+from typing import Any, BinaryIO, Callable, Mapping
 
 from structlog import get_logger
 
 from tools.common.capabilities.agent_runtime.boundary import AgentBoundaryBase, RetryableAgentBoundaryError
 from tools.common.capabilities.platform.api_client import WorkerApiClient, WorkerCallbackError
 from tools.common.capabilities.platform.docker_sandbox import DockerSandboxManager
+from tools.common.capabilities.platform.graphify_cache import open_shared_graph, publish_shared_graph, shared_graph_path
 from tools.common.capabilities.platform.graphify_impact import CODE_EXTENSIONS, ChangedFile, analyze_impact
 from tools.common.capabilities.platform.graphify_index import MAX_GRAPH_BYTES
 from tools.common.capabilities.platform.graphify_runtime import (
     GRAPHIFY_VERSION,
     graphify_extract_paths_command,
 )
-from tools.common.capabilities.platform.repository_sandbox import REPOSITORIES_ROOT, hydrate_repository_at
+from tools.common.capabilities.platform.repository_sandbox import REPOSITORIES_ROOT, REPOSITORY_ROOT, hydrate_repository_at
 from tools.common.capabilities.platform.repository_snapshot_client import (
     CodeImpactArchiveRequest,
     RepositorySnapshotClient,
@@ -187,8 +189,8 @@ class CodeImpactGraphBoundary(AgentBoundaryBase):
         decisions whose evidence lies elsewhere, or report why that could not be established.
 
         Business rules:
-        - The analysis runs in a sandbox of its own (never an assessment's) and both revisions are hydrated through the
-          analysis-scoped worker archive endpoint into separate directories; the sandbox is erased afterwards.
+        - Both revisions are hydrated through the analysis-scoped worker archive endpoint in a dedicated sandbox.
+          Cache-enabled sides use the canonical root sequentially; the sandbox is erased afterwards.
         - Graphify is a candidate-impact source that can only widen impact: a hydration failure, an omitted source file,
           a failed extraction or analysis is posted as FAILED, which the API stores as UNRESOLVED.
         - Such failures are never raised; only an API that cannot be reached is retried by the broker, and an API that
@@ -270,15 +272,17 @@ class CodeImpactGraphBoundary(AgentBoundaryBase):
         - The archive is requested for the analysis and side only (the API takes the commit from its own row and
           re-checks the owner); the delivered commit must be the command's commit for that side.
         Execution flow:
-        1. Hydrate the side's revision into its own directory and check the omitted files.
-        2. Extract the graph to the side's own output directory and read it back.
+        1. Hydrate the side's revision and verify that no code was omitted.
+        2. Reuse its exact cached graph or extract it to the side's own output directory.
         Failure cases:
         - Raises _StageFailure with HYDRATION_FAILED, SOURCE_COVERAGE_LIMITED or GRAPH_EXTRACTION_FAILED.
         Side effects:
-        - Downloads one revision archive and writes sandbox files.
+        - Downloads one revision archive and writes sandbox files. May publish the graph in worker storage.
         """
         pin = command.base if side == BASE else command.target
-        root = SIDE_ROOTS[side]
+        # The sides run sequentially. Share Root's physical source path so even
+        # absolute paths in exports refer to the same layout in either workflow.
+        root = REPOSITORY_ROOT if os.getenv("LCSP_GRAPHIFY_CACHE_DIR") else SIDE_ROOTS[side]
         try:
             request = CodeImpactArchiveRequest(
                 analysis_id=command.analysis_id, owner_id=command.owner_id, side=ARCHIVE_SIDES[side],
@@ -300,7 +304,8 @@ class CodeImpactGraphBoundary(AgentBoundaryBase):
                            correlationId=correlation_id)
             raise _StageFailure(FAILURE_COVERAGE_LIMITED)
         try:
-            return extract_graph(backend, root, f"{GRAPH_ROOT}/{side}")
+            cache_path = shared_graph_path(command.owner_id, pin.commit_sha, coverage)
+            return extract_graph(backend, root, f"{GRAPH_ROOT}/{side}", cache_path=cache_path)
         except Exception as exc:  # noqa: BLE001 - reported as FAILED, never raised out of the consumer
             logger.warning("CODE_IMPACT_EXTRACTION_FAILED", side=side, analysisId=command.analysis_id,
                            errorType=type(exc).__name__, correlationId=correlation_id)
@@ -475,7 +480,9 @@ printf '%s %s\\n' {EXTRACTED_MARKER} "$(sha256sum -- {graph} | cut -d' ' -f1)"
 '''
 
 
-def extract_graph(backend: object, source_root: str, output_dir: str) -> tuple[dict[str, Any], str]:
+def extract_graph(
+    backend: object, source_root: str, output_dir: str, *, cache_path: Path | None = None,
+) -> tuple[dict[str, Any], str]:
     """Business purpose: Extract one revision's graph and bring it back intact.
 
     Business rules:
@@ -487,8 +494,17 @@ def extract_graph(backend: object, source_root: str, output_dir: str) -> tuple[d
     Failure cases:
     - RuntimeError for a failed extraction, a missing/oversized/mismatched download or an invalid graph.
     Side effects:
-    - Runs offline Graphify in the sandbox and reads one file back.
+    - Reads a verified shared artifact first. On a miss, runs offline Graphify and publishes the validated export.
     """
+    # Authorization and coverage checks run before this lookup. The previous
+    # target can now serve as the base of a different comparison.
+    with open_shared_graph(cache_path) as cached:
+        if cached is not None:
+            stream, checksum = cached
+            try:
+                return decode_impact_graph(stream, source_root), checksum
+            except ValueError:
+                pass
     result = getattr(backend, "execute")(extraction_script(source_root, output_dir), timeout=0)
     matches = [m.group(1) for line in str(getattr(result, "output", "") or "").splitlines()
                if (m := _MARKER_LINE.fullmatch(line.strip()))]
@@ -503,11 +519,27 @@ def extract_graph(backend: object, source_root: str, output_dir: str) -> tuple[d
         raise RuntimeError("graph download invalid")
     if hashlib.sha256(content).hexdigest() != checksum:
         raise RuntimeError("graph checksum mismatch")
-    graph = json.loads(bytes(content).decode("utf-8"))
+    graph = decode_impact_graph(content, source_root)
+    publish_shared_graph(cache_path, lambda stream: stream.write(content), checksum)
+    return graph, checksum
+
+
+def decode_impact_graph(content: bytes | bytearray | BinaryIO, source_root: str) -> dict[str, Any]:
+    """Business purpose: Present extracted or cached paths in repository coordinates.
+    Business rules:
+    - Only an export with node and edge arrays can narrow code impact.
+    Execution flow: 1. Decode and validate the export. 2. Relativize node paths.
+    Failure cases:
+    - Malformed exports raise and cannot establish impact coverage.
+    Side effects:
+    - Pure computation. No persistence or external calls.
+    """
+    # Both paths enforce the same shape before using the graph for impact decisions.
+    graph = json.loads(content) if isinstance(content, (bytes, bytearray)) else json.load(content)
     if not (isinstance(graph, dict) and isinstance(graph.get("nodes"), list)
             and isinstance(graph.get("links", graph.get("edges")), list)):
-        raise RuntimeError("graph shape invalid")
-    return relativize_graph(graph, source_root), checksum
+        raise ValueError("graph shape invalid")
+    return relativize_graph(graph, source_root)
 
 
 def relativize_graph(graph: dict[str, Any], source_root: str) -> dict[str, Any]:

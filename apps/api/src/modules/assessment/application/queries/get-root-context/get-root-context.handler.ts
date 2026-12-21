@@ -165,7 +165,11 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
       // provider admission, source pins, lease checks and usage recording remain unchanged.
       const assessment = await tx.assessment.findUnique({
         where: { id: input.assessmentId },
-        select: { owner: { select: { role: true, accessStatus: true } } },
+        // Pass the persisted owner to trusted workers so a cache hit cannot cross tenants.
+        select: {
+          ownerId: true,
+          owner: { select: { role: true, accessStatus: true } },
+        },
       });
       const adminMetered =
         assessment?.owner.role === AUTH_USER_ROLES.admin &&
@@ -242,6 +246,8 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
 
       return assessmentRootContextSchema.parse({
         assessmentId: input.assessmentId,
+        // The context is already lease-authorized. Never derive cache tenancy from request input.
+        ownerId: assessment?.ownerId,
         threadId: run.threadId,
         lifecycleState: run.lifecycleState,
         lifecycleRevision: run.lifecycleRevision,

@@ -282,6 +282,11 @@ const targets = {
         process.env.LCSP_HOST_CAPACITY_FALLBACK ??
         rootEnv.LCSP_HOST_CAPACITY_FALLBACK ?? "1",
       LCSP_AGENT_RUNTIME_JOBS_PER_WORKER: String(agentRuntimeJobsPerWorker),
+      // Keep reusable Graphify exports on the worker across sibling sandbox lifetimes.
+      LCSP_GRAPHIFY_CACHE_DIR:
+        process.env.LCSP_GRAPHIFY_CACHE_DIR ??
+        rootEnv.LCSP_GRAPHIFY_CACHE_DIR ??
+        path.join(dockerGraphStorageRoot, "graphify-cache"),
       LCSP_REPOSITORY_SANDBOX_MEMORY:
         process.env.LCSP_REPOSITORY_SANDBOX_MEMORY ??
         rootEnv.LCSP_REPOSITORY_SANDBOX_MEMORY ??
@@ -1008,6 +1013,11 @@ function dockerWorkerEnv() {
       rootEnv.LCSP_LANGSMITH_TRACING ??
       "false",
     LCSP_GRAPH_STORAGE_PATH: "/app/deepagents/tmp",
+    // The private worker bind mount persists graphs across both sandbox and worker restarts.
+    LCSP_GRAPHIFY_CACHE_DIR:
+      process.env.LCSP_GRAPHIFY_CACHE_DIR ??
+      rootEnv.LCSP_GRAPHIFY_CACHE_DIR ??
+      "/app/deepagents/tmp/graphify-cache",
     // Root executions are admitted only for a server that registered capacity with the API, which is the
     // LCSP local agent server (production mode), not `langgraph dev`. The entrypoint defaults to it when
     // no server command is configured. Docker Desktop on cgroup v1 has no PSI, so the explicit development

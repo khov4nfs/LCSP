@@ -120,6 +120,16 @@ override this with `LCSP_REPOSITORY_SANDBOX_TTL_SECONDS`,
 `LCSP_REPOSITORY_SANDBOX_CLEANUP_ON_START=false` for controlled maintenance
 windows.
 
+Set `LCSP_GRAPHIFY_CACHE_DIR` in the Agent Runtime environment to a writable,
+private directory on persistent worker storage to reuse Graphify exports across
+assessment sandboxes. Keep the directory outside repository sandboxes. The
+worker targets 4 GiB of retained exports and evicts the oldest entries on
+publication. A worker without this setting continues using sandbox-local graphs.
+A cache hit still requires authorized source hydration. Only exports with the
+same owner, commit, retained source, scope and extractor format are reusable.
+During an API/worker rollout, deploy the API first so Root receives the
+lease-authorized owner for shared cache lookups.
+
 ## Fogewise deployer compatibility
 
 This manifest requires Fogewise deployer support for:

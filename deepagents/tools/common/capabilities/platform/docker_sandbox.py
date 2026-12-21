@@ -12,7 +12,7 @@ import shlex
 import subprocess
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, BinaryIO, Callable, Mapping, Sequence
 
 from deepagents.backends.protocol import (
     DeleteResult,
@@ -465,6 +465,32 @@ class DockerSandboxBackend(SandboxBackendProtocol):
                 )
             )
         return responses
+
+    def transfer_graph_file(self, path: str, stream: BinaryIO, *, to_sandbox: bool) -> None:
+        """Business purpose: Move an index between private worker storage and one sandbox.
+        Business rules:
+        - Only runtime Graphify files can participate; graph bytes bypass tool output.
+        Execution flow: 1. Validate the target. 2. Stream the file through Docker without buffering it in worker RAM.
+        Failure cases:
+        - Docker and transfer failures raise so the optional cache path can fall back.
+        Side effects:
+        - Reads an index or writes a temporary upload in this sandbox.
+        """
+        target = _sandbox_path(path)
+        if not target.startswith(f"{RUNTIME_ROOT}/graphify/"):
+            raise ValueError("Graph transfer requires a Graphify runtime path")
+        self.ensure_running()
+        # docker cp cannot reliably address tmpfs mounts. Stream directly through
+        # docker exec and do not put graph contents into the worker's stdout or logs.
+        argv = ["docker", "exec"]
+        if to_sandbox:
+            argv += ["-i", self.spec.container_name, "bash", "-c", f"cat > {shlex.quote(target)}"]
+            subprocess.run(argv, stdin=stream, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           check=True, timeout=DEFAULT_EXEC_TIMEOUT)
+        else:
+            argv += [self.spec.container_name, "cat", "--", target]
+            subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.DEVNULL,
+                           check=True, timeout=DEFAULT_EXEC_TIMEOUT)
 
     def download_files(self, paths: list[str]) -> list[FileDownloadResponse]:
         responses: list[FileDownloadResponse] = []
