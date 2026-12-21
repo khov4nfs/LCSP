@@ -1266,3 +1266,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The benchmark completion client lacked the optional request body used by the risk tool. Root caught TypeError and returned FAILED, while the zero-copy runner only recognized exceptions.
 - **Resolution & Invariant**: Match the client call signature, keep existing blockers and terminal state, and preserve returned failures and partial evidence without a synthetic HITL resume. The benchmark gate does not perform server risk validation.
 - **Verification**: Run the finalization replay and failed-stage tests in test_langsmith_runner.py. A selected-rule server audit validates persisted decisions separately from full-report finalization.
+
+### 2026-12-21 - Assessment deletion left audit progress active
+- **Context / Symptom**: A local assessment showed active audit progress and hid Pause after deletion was initiated.
+- **Root Cause**: Deletion revoked the execution lease without settling open rule audit requests and runtime turns before external cleanup.
+- **Invariant**: Cancel open audits and close runtime turns in the owner-scoped revocation transaction so cleanup retries expose terminal progress.
+- **Verification**: Assert both updates happen when runtime erasure fails and the cancelled assessment remains visible.

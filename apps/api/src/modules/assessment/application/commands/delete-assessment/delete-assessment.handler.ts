@@ -19,7 +19,11 @@ import {
 import { OUTBOX_AGGREGATE_TYPES } from "@lcsp/contracts/outbox";
 import { NOTIFICATION_RESOLUTION_STATES } from "@lcsp/contracts/notifications";
 import { NotificationLifecycleService } from "../../../../notifications/application/services/notification-lifecycle.service.js";
-import { Prisma } from "@prisma/client";
+import {
+  AssessmentRuleAuditStatus,
+  AssessmentRuntimeControlState,
+  Prisma,
+} from "@prisma/client";
 import { AssessmentLifecycleCoordinator } from "../../services/assessment-lifecycle-coordinator.service.js";
 import {
   ASSESSMENT_RUNTIME_ERASURE,
@@ -87,7 +91,7 @@ export class DeleteAssessmentHandler implements ICommandHandler<DeleteAssessment
    * Execution flow:
    * 1. Check if assessment exists; if not, check for prior deletion audit receipt for idempotency.
    * 2. Verify actor owns the assessment.
-   * 3. In the revocation transaction, acquire the authoritative owner-scoped row lock, cancel lifecycle/runtime work, and persist the non-runnable state.
+   * 3. Under the owner-scoped lock, revoke the runtime lease, cancel open audits and close their controls in the same transaction.
    * 4. Persist an owner-bound deletion fence before releasing the revocation transaction.
    * 5. Erase runtime thread state, unshared storage chunks and assessment logs outside a database transaction while the fence blocks owner changes.
    * 6. Release active billing reservations.
@@ -282,6 +286,32 @@ export class DeleteAssessmentHandler implements ICommandHandler<DeleteAssessment
           },
         });
       }
+      // Progress and controls must settle with lease revocation because external
+      // erasure can fail and leave the cancelled assessment visible for retry.
+      await tx.assessmentRuleAuditRequest.updateMany({
+        where: {
+          assessmentId: assessment.id,
+          status: {
+            in: [
+              AssessmentRuleAuditStatus.QUEUED,
+              AssessmentRuleAuditStatus.RUNNING,
+              AssessmentRuleAuditStatus.WAITING_FOR_CUSTOMER,
+              AssessmentRuleAuditStatus.INTERRUPTED,
+            ],
+          },
+        },
+        data: {
+          status: AssessmentRuleAuditStatus.CANCELLED,
+          completedAt: new Date(),
+        },
+      });
+      await tx.assessmentRuntimeTurn.updateMany({
+        where: {
+          assessmentId: assessment.id,
+          state: { not: AssessmentRuntimeControlState.COMPLETED },
+        },
+        data: { state: AssessmentRuntimeControlState.COMPLETED },
+      });
       const openHumanRequests =
         this.notificationLifecycle &&
         typeof tx.assessmentHumanRequest.findMany === "function"
