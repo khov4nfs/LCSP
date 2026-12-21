@@ -128,7 +128,7 @@ class Harness:
                 raise self.hydrate_error
             # The real hydration calls the supplied download exactly once.
             self.downloaded.append(kwargs["download"]())
-            return self.coverage
+            return self.coverage(kwargs) if callable(self.coverage) else self.coverage
 
         def factory(thread_id):
             self.threads.append(thread_id)
@@ -152,11 +152,15 @@ def standard_graphs() -> dict[str, dict]:
 
 def test_different_commit_comparisons_reuse_the_previous_target(tmp_path, monkeypatch):
     monkeypatch.setenv("LCSP_GRAPHIFY_CACHE_DIR", str(tmp_path / "cache"))
-    coverage = {"coverageLimited": False, "skippedEntries": [], "retainedTreeDigest": "d" * 64}
+
+    def coverage_for_commit(kwargs):
+        # Distinct source trees in this test correspond to distinct commit SHAs.
+        digest = hashlib.sha256(kwargs["commit_sha"].encode()).hexdigest()
+        return {"coverageLimited": False, "skippedEntries": [], "retainedTreeDigest": digest}
 
     def make_harness():
         return Harness(FakeSandbox({side: absolute(load(name), "/workspace/repository")
-                                    for side, name in (("base", "old"), ("target", "new"))}), coverage=coverage)
+                                    for side, name in (("base", "old"), ("target", "new"))}), coverage=coverage_for_commit)
 
     first = make_harness()
     first.boundary.handle(command(), "corr-1")

@@ -28,16 +28,31 @@ export function LegalExcerptQuote({
   locator: string;
   verifiedText?: string | null;
 }) {
+  const trimmedLocator = locator.trim();
+  // Why: Pass the locator as `search` when falling back to library chunks so documents with >50 chunks
+  // still return the target article/clause instead of missing everything past page 1.
   const chunks = useLegalLibraryChunkPageQuery({
     documentRowId: documentRowId ?? "",
     page: 1,
     pageSize: 50,
+    ...(trimmedLocator ? { search: trimmedLocator } : {}),
     enabled: Boolean(documentRowId) && !verifiedText,
   });
-  const target = locator.toLowerCase();
+  const target = trimmedLocator.toLowerCase();
+  const compact = (value: string) =>
+    value.toLowerCase().replace(/[^a-z0-9\p{L}]+/gu, "");
+  const compactTarget = compact(trimmedLocator);
   const matched = chunks.data?.items?.find((item) => {
     const itemLocator = item.locator.toLowerCase();
-    return itemLocator.includes(target) || target.includes(itemLocator);
+    if (itemLocator.includes(target) || target.includes(itemLocator)) {
+      return true;
+    }
+    const compactItem = compact(item.locator);
+    return (
+      Boolean(compactTarget) &&
+      Boolean(compactItem) &&
+      (compactItem.includes(compactTarget) || compactTarget.includes(compactItem))
+    );
   });
   // Prefer API-verified bytes and normalize only the presentation of their PDF formatting.
   const text = verifiedText

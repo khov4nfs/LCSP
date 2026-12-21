@@ -926,57 +926,10 @@ function V3Report({
       return labels("insufficientEvidenceResult");
     return labels("notApplicable");
   };
-  const scopes = repositories
-    ? repositories.map((repository) => ({
-        label: repository.repositoryFullName as string | null,
-        prefix: repository.sourcePathPrefix,
-        declared: repository.sourceScope,
-      }))
-    : [
-        {
-          label: null as string | null,
-          prefix: model.header.sourcePathPrefix,
-          declared: model.header.sourceScope,
-        },
-      ];
-  const limitedScopes = scopes.filter(
-    ({ declared }) =>
-      declared.visibility !==
-        ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES.KNOWN_FULL ||
-      declared.limitationReasons.length > 0,
-  );
-
+  // Why: Scope visibility and limitation details remain available in ReportRepositorySet and section metadata
+  // without cluttering the top of the Report tab with a redundant destructive banner.
   return (
     <>
-      {limitedScopes.length > 0 ? (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {limitedScopes.map(({ label, prefix, declared }) => (
-              <span key={label ?? "single"} className="block">
-                {revealHiddenText(label ? `${label}: ` : "")}
-                {revealHiddenText(formatReportEnum(
-                  "labels.sourceScopeModes",
-                  declared.mode,
-                ))} ·{revealHiddenText(" ")}
-                {revealHiddenText(formatReportEnum(
-                  "labels.sourceVisibilityStates",
-                  declared.visibility,
-                ))}
-                {revealHiddenText(prefix ? ` (${prefix})` : "")}
-                {declared.limitationReasons.length > 0 ? (
-                  <span className="mt-1 block text-xs">
-                    {revealHiddenText(declared.limitationReasons
-                      .map((reason) =>
-                        formatReportEnum("labels.limitationReasons", reason),
-                      )
-                      .join("; "))}
-                  </span>
-                ) : null}
-              </span>
-            ))}
-          </AlertDescription>
-        </Alert>
-      ) : null}
       {repositories && "repositorySetDigest" in model.header ? (
         <ReportRepositorySet
           repositories={repositories}
