@@ -392,3 +392,24 @@ def test_task_schema_explains_when_to_delegate_a_tree():
     assert "tree-researcher" in guidance and "merge" in guidance
     assert "repository-researcher" in guidance and "focused" in guidance
     assert "quota" not in schema
+
+
+def test_task_schema_requires_subagent_type_to_match_tool_node():
+    # ResearchTaskSchema must require subagent_type just like native TaskToolSchema so models
+    # never omit it in parallel task batches and trigger ToolNode ValidationError.
+    from assessment_root.delegation import ResearchTaskSchema, nested_task_tool
+    from langchain_core.tools import StructuredTool
+
+    schema = ResearchTaskSchema.model_json_schema()
+    assert "subagent_type" in schema.get("required", [])
+
+    captured = []
+    native_task = StructuredTool.from_function(
+        name="task",
+        func=lambda description, subagent_type, runtime=None: captured.append((description, subagent_type)) or "ok",
+        description="native",
+    )
+    wrapped = nested_task_tool({"task": native_task}, "desc")
+    assert wrapped.args_schema is ResearchTaskSchema
+    assert wrapped.invoke({"description": "Check auth flow", "subagent_type": "repository-researcher", "runtime": None}) == "ok"
+    assert captured == [("Check auth flow", "repository-researcher")]

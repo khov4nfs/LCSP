@@ -87,8 +87,9 @@ def research_brief_rules(description: str, selected_rule_ids: list[str] | tuple[
 
 class ResearchTaskSchema(TaskToolSchema):
     # Expose the two read-only delegates without changing the native tool arguments.
+    # Why: Root's ToolNode validates against native TaskToolSchema where subagent_type is required;
+    # keeping it required here prevents parallel task batches from omitting subagent_type and failing validation.
     subagent_type: str = Field(
-        default=RESEARCHER_NAME,
         description=(
             "Choose repository-researcher for one focused source question. Choose tree-researcher "
             "when independent source branches need a lead to delegate them in parallel and merge "
@@ -348,7 +349,7 @@ class DelegationMiddleware(AgentMiddleware):
         with self._delegation(request) as (allowed, _):
             try:
                 # Observe the native task before a step-limit error becomes a tool message.
-                with observe_native_delegation(allowed.tool_call["args"]["subagent_type"]):
+                with observe_native_delegation(allowed.tool_call["args"].get("subagent_type", RESEARCHER_NAME)):
                     result = handler(allowed)
             except GraphRecursionError:
                 return self._runaway(request.tool_call)
@@ -372,7 +373,7 @@ class DelegationMiddleware(AgentMiddleware):
         with self._delegation(request) as (allowed, _):
             try:
                 # Match synchronous monitoring and preserve native error and interrupt handling.
-                with observe_native_delegation(allowed.tool_call["args"]["subagent_type"]):
+                with observe_native_delegation(allowed.tool_call["args"].get("subagent_type", RESEARCHER_NAME)):
                     result = await handler(allowed)
             except GraphRecursionError:
                 return self._runaway(request.tool_call)
@@ -568,7 +569,7 @@ def nested_task_tool(native: dict[str, BaseTool], description: str) -> BaseTool:
     - Constructs a tool; calling it runs a child researcher.
     """
 
-    def task(description: str, subagent_type: str, runtime: ToolRuntime):
+    def task(description: str, runtime: ToolRuntime, subagent_type: str = RESEARCHER_NAME):
         """Business purpose: Run one nested researcher.
 
         Business rules:
@@ -582,7 +583,7 @@ def nested_task_tool(native: dict[str, BaseTool], description: str) -> BaseTool:
         """
         return native["task"].func(description, subagent_type, runtime)
 
-    async def atask(description: str, subagent_type: str, runtime: ToolRuntime):
+    async def atask(description: str, runtime: ToolRuntime, subagent_type: str = RESEARCHER_NAME):
         """Business purpose: Run one nested researcher asynchronously.
 
         Business rules:
@@ -596,7 +597,10 @@ def nested_task_tool(native: dict[str, BaseTool], description: str) -> BaseTool:
         """
         return await native["task"].coroutine(description, subagent_type, runtime)
 
+    # Why: _advertise exposes ResearchTaskSchema (where subagent_type defaults to
+    # repository-researcher), so ToolNode validation must use the same schema instead
+    # of TaskToolSchema (where subagent_type is required) to avoid rejecting parallel task batches.
     return StructuredTool.from_function(
         name="task", func=task, coroutine=atask, description=description,
-        infer_schema=False, args_schema=TaskToolSchema,
+        infer_schema=False, args_schema=ResearchTaskSchema,
     )
