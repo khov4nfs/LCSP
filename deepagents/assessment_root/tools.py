@@ -845,7 +845,15 @@ class CiteRepositoryDocumentArgs(_Args):
 
 
 class RecordSearchCoverageArgs(_Args):
-    source_evidence_ids: list[str] = Field(default_factory=list, max_length=60)
+    source_evidence_ids: list[str] = Field(
+        default_factory=list,
+        max_length=60,
+        description=(
+            "OMIT this field (leave empty []) when recording search/grep/graph query coverage "
+            "(required for NOT_APPLICABLE, COMPLIANT, NOT_FOUND, or NON_COMPLIANT). "
+            "Pass accepted REPOSITORY_SOURCE IDs ONLY for a span-only receipt without query coverage."
+        ),
+    )
     inspected_entry_points: list[str] = Field(
         default_factory=list,
         description="Entry-point files you read, a subset of files you actually read.",
@@ -5282,7 +5290,7 @@ def build_root_tools(
         tool(cite_repository_document, CiteRepositoryDocumentArgs, "cite_repository_document",
              "Accept an original pinned PDF page, DOCX paragraph or table cell. Supply only path and typed locator from the original-coordinate verification view; the runtime re-reads original bytes and derives all hashes."),
         tool(record_search_coverage, RecordSearchCoverageArgs, "record_search_coverage",
-             "Accept coverage from searches and reads recorded by the runtime. Use explicit paths and retain truncation and gaps. For a separate file-scoped record, pass only source_evidence_ids containing accepted repository citation IDs. A coverage record alone never proves absence."),
+             "Accept query coverage from searches and reads recorded by the runtime. Omit source_evidence_ids and pass known_gaps=[] once your narrow search completes; pass source_evidence_ids ONLY for a separate span-only record using accepted REPOSITORY_SOURCE IDs. A coverage record alone never proves absence."),
         tool(accept_case_fact, AcceptFactArgs, "accept_case_fact",
              "Record only what accepted source evidence supports, preserving scope and uncertainty. Code capability or a README claim does not establish real operator practice. Success advances caseRevision and invalidates older decisions; acceptance is not semantic certification."),
         tool(submit_rule_decision, SubmitDecisionArgs, "submit_rule_decision",

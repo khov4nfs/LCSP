@@ -1,4 +1,5 @@
-"RecordSearchCoverageArgs.inspected_entry_points": "Các entry-point files thực sự đã đọc; phải thuộc tập files đã đọc.",
+  "RecordSearchCoverageArgs.source_evidence_ids": "BỎ TRỐNG trường này (để rỗng []) khi ghi nhận phạm vi tìm kiếm search/grep/graph (bắt buộc cho NOT_APPLICABLE, COMPLIANT, NOT_FOUND hoặc NON_COMPLIANT). Chỉ truyền ID REPOSITORY_SOURCE đã chấp nhận khi cần biên nhận theo đoạn mã mà không cần query coverage.",
+  "RecordSearchCoverageArgs.inspected_entry_points": "Các entry-point files thực sự đã đọc; phải thuộc tập files đã đọc.",
   "RecordSearchCoverageArgs.known_gaps": "Giới hạn coverage do Root mô tả; lời mô tả không chứng minh search đã chạy.",
   "RecordSearchCoverageArgs.direct_source_fallbacks": "Files đã đọc trực tiếp vì graph/index chưa đủ, theo cấu trúc path và reason.",
   "AcceptFactArgs.evidence_ids": "Chỉ evidence IDs đã được cite_repository_source chấp nhận.",
