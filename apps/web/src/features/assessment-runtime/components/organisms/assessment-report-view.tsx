@@ -22,6 +22,7 @@ import {
   ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES,
   ASSESSMENT_REPORT_SUMMARY_STATEMENTS,
   hasOnlyCompliantOrNotApplicableOutcomes,
+  reportApplicabilityNote,
   stripSerializedFindingReferences,
   buildAssessmentReportPresentation,
   type AssessmentReportV1Presentation,
@@ -837,6 +838,13 @@ function V3Report({
   sourceContextsByKey?: ReadonlyMap<string, LiveEvidenceSourceContext> | null;
   catalogRules?: ReadonlyArray<CatalogRuleEntry>;
 }) {
+  // Match the stored partial-report template so the web view can omit the count prose while retaining other summaries.
+  const narrativeSummary = model.summary.narrativeSummary;
+  const showNarrativeSummary =
+    narrativeSummary &&
+    !/^Compliance assessment report generated from \d+ of \d+ evaluated rules \(\d+ compliant, \d+ non-compliant, \d+ not applicable(?:, \d+ not determined \(insufficient evidence\))?\)\. Remaining rules had not completed evaluation when generated\.$/u.test(
+      narrativeSummary,
+    );
   const catalogRuleById = new Map(
     catalogRules.map((rule) => [rule.assessmentRuleId, rule]),
   );
@@ -1073,12 +1081,12 @@ function V3Report({
             </div>
           </div>
         </div>
-        {/* Do not present compliance status or remediation priority as a risk level. */}
-        {model.summary.narrativeSummary ? (
+        {showNarrativeSummary ? (
           <div className="rounded-xl border border-border bg-card p-4 text-sm shadow-xs">
-            {revealHiddenText(model.summary.narrativeSummary)}
+            {revealHiddenText(narrativeSummary)}
           </div>
         ) : null}
+        {/* Do not present compliance status or remediation priority as a risk level. */}
         <div className="rounded-xl border border-border bg-card p-4 text-sm shadow-xs">
           <p className="font-medium">{copy("risk.title")}</p>
           <dl className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -1432,24 +1440,39 @@ function V3Report({
                 <h4 className="text-xs text-muted-foreground">
                   {labels("undeterminedCriteria")}
                 </h4>
-                <ul className="flex flex-col gap-2">
-                  {detail.criterionDecisions.map((criterion) =>
-                    criterion.gap ? (
-                      <li key={criterion.criterionId} className="space-y-1">
-                        <p className="text-sm">
-                          {revealHiddenText(criterion.statement)} ·{" "}
-                          <FindingNarrativeText
-                            text={criterion.rationale}
-                            context={detailNarrativeContext}
-                          />
-                        </p>
+                <ul className="mt-2 divide-y divide-border">
+                  {detail.criterionDecisions.map((criterion) => {
+                    if (!criterion.gap) return null;
+
+                    // Older reports can store agent guidance as the statement. Keep the auditor's rationale and gap visible.
+                    const statement = reportApplicabilityNote(
+                      criterion.statement,
+                    );
+                    return (
+                      <li
+                        key={criterion.criterionId}
+                        className="space-y-2 py-3 first:pt-0 last:pb-0"
+                      >
+                        {statement ? (
+                          <p className="wrap-break-word text-sm font-medium">
+                            {revealHiddenText(statement)}
+                          </p>
+                        ) : null}
+                        {criterion.rationale.trim() ? (
+                          <p className="wrap-break-word text-sm">
+                            <FindingNarrativeText
+                              text={criterion.rationale}
+                              context={detailNarrativeContext}
+                            />
+                          </p>
+                        ) : null}
                         <CriterionGapNotice
                           gap={criterion.gap}
                           narrativeContext={detailNarrativeContext}
                         />
                       </li>
-                    ) : null,
-                  )}
+                    );
+                  })}
                 </ul>
               </div>
             ) : null}
