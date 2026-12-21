@@ -84,7 +84,7 @@ def test_resolve_working_context_policy_without_profile():
     model = DummyModelWithoutProfile()
 
     root_policy = resolve_working_context_policy(ROLE_ASSESSMENT_ROOT, model)
-    assert root_policy.trigger == (TRIGGER_MODE_TOKENS, 250_000)
+    assert root_policy.trigger == (TRIGGER_MODE_TOKENS, 500_000)
     assert root_policy.keep == (KEEP_MODE_MESSAGES, 10)
 
     researcher_policy = resolve_working_context_policy(ROLE_REPOSITORY_RESEARCHER, model)
@@ -95,12 +95,12 @@ def test_resolve_working_context_policy_without_profile():
 def test_assessment_root_large_provider_window_does_not_defer_compaction():
     # Why: The configured one-million-token route previously pushed compaction to
     # 800k tokens, so ordinary assessment calls repeatedly paid for the full history.
-    # How: Keep a configured 250k cost-control ceiling for the large route.
+    # How: Keep a configured 500k cost-control ceiling for the large route.
     # Invariants: Provider output headroom and its actual context capacity stay intact.
     model = DummyModelWithProfile(max_input_tokens=1_000_000, max_output_tokens=65_536)
     policy = resolve_working_context_policy(ROLE_ASSESSMENT_ROOT, model)
 
-    assert policy.trigger == (TRIGGER_MODE_TOKENS, 250_000)
+    assert policy.trigger == (TRIGGER_MODE_TOKENS, 500_000)
     assert policy.output_headroom_tokens == 65_536
     assert policy.max_working_context_tokens == 1_000_000
 
@@ -144,6 +144,13 @@ def test_resolve_working_context_policy_env_overrides(monkeypatch):
     assert policy.trigger == (TRIGGER_MODE_TOKENS, 48_000)
     assert policy.keep == (KEEP_MODE_MESSAGES, 4)
     assert policy.output_headroom_tokens == 12000
+
+
+def test_assessment_root_compaction_trigger_env_override(monkeypatch):
+    monkeypatch.setenv("LCSP_ROOT_COMPACTION_TRIGGER_TOKENS", "700000")
+    model = DummyModelWithProfile(max_input_tokens=1_000_000, max_output_tokens=65_536)
+    policy = resolve_working_context_policy(ROLE_ASSESSMENT_ROOT, model)
+    assert policy.trigger == (TRIGGER_MODE_TOKENS, 700_000)
 
 
 @pytest.mark.parametrize("role", [ROLE_ASSESSMENT_ROOT, ROLE_REPOSITORY_RESEARCHER, ROLE_RULE_SET_PREPARATION])

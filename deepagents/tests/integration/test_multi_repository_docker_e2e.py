@@ -117,11 +117,17 @@ def test_two_repositories_are_hydrated_indexed_and_queried_side_by_side(monkeypa
         identity = memory.ensure_graphify_index(backend, tuple(pin.key for pin in pins))
         assert identity.reused is False
         with memory.activate_graphify_index(identity, backend, layout):
-            web = graph.search_code_graph.invoke({"name_pattern": "collectConsent"})
-            api = graph.search_code_graph.invoke({"name_pattern": "charge_customer"})
-        # One graph over both repositories; every result names its repository directory in the file path.
-        assert "collectConsent" in web and "web/src/consent.ts" in web
-        assert "charge_customer" in api and "api/services/billing/charge.py" in api
+            matches = graph.search_code_graph_batch.invoke({"queries": [
+                {"name_pattern": "collectConsent"}, {"name_pattern": "charge_customer"},
+            ]})
+            windows = graph.read_source_ranges_batch.invoke({"ranges": [
+                {"path": "web/src/consent.ts", "start_line": 1, "end_line": 1},
+                {"path": "api/services/billing/charge.py", "start_line": 1, "end_line": 1},
+            ]})
+        # The actual container must serve both pinned repositories through the same batch.
+        assert "collectConsent" in matches and "web/src/consent.ts" in matches
+        assert "charge_customer" in matches and "api/services/billing/charge.py" in matches
+        assert "export function collectConsent(" in windows and "def charge_customer(" in windows
         # The scoped repository's excluded sibling directory never reached the sandbox or the graph.
         with memory.activate_graphify_index(identity, backend, layout):
             skipped = graph.search_code_graph.invoke({"name_pattern": "skipped"})

@@ -1,5 +1,30 @@
 # Lessons Learned — Working Index
 
+### [2026-12-20] [ASSESSMENT/ROOT-DECISION-LOOPS] Deduplicate the source question
+- **Context / Symptom**: A DIFY-01 local run repeatedly gathered licensing evidence without persisting a verdict. The model reviewer demanded a repository-wide inventory after a deferral proposal.
+- **Root Cause**: Metered Root always wired a second model for unresolved criteria. Native researcher replay compared all brief wording, so a revised impact sentence could reopen the same source check.
+- **Resolution & Invariant**: Use deterministic evidence and decision validation on ordinary Root runs, keep optional model review in explicit evaluation, and deduplicate by selected rules, criterion and source branch. Preserve the scoped identity through compaction and allow newly identified branches. Keep existing operator and billing controls. Local tests establish wiring and guard behavior only.
+
+### [2026-12-20] [ASSESSMENT/LEASE-FAILURE-DIAGNOSTICS] Inspect native checkpoint errors
+- **Context / Symptom**: The first local T40 three-rule audit settled as INTERNAL_ERROR with no verdicts.
+- **Root Cause**: Its native checkpoint retained ASSESSMENT_EXECUTION_LEASE_INVALID (403), which had no dedicated runtime classification. The reason for the missed renewal could not be recovered.
+- **Resolution & Invariant**: Classify lease loss separately and log bounded heartbeat failures without relaxing lease authorization. The same-pin local retest under a sleep inhibitor renewed its lease past the initial TTL and reached a durable customer wait. This does not prove verdict quality or a latency improvement.
+
+### [2026-12-20] [ASSESSMENT/RESEARCH-BRIEF-DELIMITERS] Preserve valid scoped briefs
+- **Context / Symptom**: The three-rule T40 local server pilot spent model turns repairing researcher briefs before dispatch.
+- **Root Cause**: The Root gate treated every semicolon as a separator and required literal spacing, even inside a concrete source-branch description.
+- **Resolution & Invariant**: Parse the named criterion, branch and impact boundaries while preserving selected-rule scope and duplicate prevention. Test punctuation locally. The pilot used the prior parser and produced no accepted verdict, so post-fix live speed is unmeasured.
+
+### [2026-12-19] [ASSESSMENT/ROOT-TRIAGE] Delegate scoped evidence gaps
+- **Context / Symptom**: The old Root policy hid graph search and caller-trace tools and waited for a researcher on every repository audit.
+- **Root Cause**: Routing treated each audit as requiring delegation even when a bounded shared trace could identify the implementation or a specific unresolved branch.
+- **Resolution & Invariant**: Use bounded Root triage to route independent material gaps to read-only researchers. Retain audit-scoped trace receipts and completed question digests through compaction. Root verifies exact source and owns accepted decisions. Compare routing arms only against the same repository and Rule Set pins.
+
+### [2026-12-19] [ASSESSMENT/PARTIAL-DECISION-RECOVERY] Save ready rules independently of gateway recovery
+- **Context / Symptom**: T40-03 Dify recorded 942 model attempts and one accepted decision. Its two terminal gateway errors were HTTP 520 and 502, with both paid-attempt outcomes unknown.
+- **Root Cause**: The Root instructions contained an all-rule submission barrier despite independent decision writes. The explicit gateway interruption classifier omitted 502 and 520. The billing ledger separately vetoed automatic retries for the two unknown outcomes.
+- **Resolution & Invariant**: Reuse accepted exact spans within the leased Root, submit ready rules independently, and resume only pending work from the authorized checkpoint. Automatic recovery requires confirmed no usage and a released slot. The administrator override retains explicit duplicate-charge acknowledgement for unknown outcomes. Local regression tests verify recovery after a saved rule without another decision write.
+
 ### [2026-12-13] [ASSESSMENT/RESEARCH-RECONCILIATION] Bound rediscovery across compaction
 - **Context / Symptom**: Six completed direct researchers did not move the selected two-rule audit to an accepted verdict.
 - **Root Cause**: Concurrency quota releases after each child, exact-repeat detection misses rephrased briefs, and researcher report pointers had no deterministic retention.
@@ -1206,3 +1231,79 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The later proposal treated absence of the prohibited conduct as refutation of the operative scope, even though the pinned rule separately declared the covered actors and the criterion for the conduct.
 - **Resolution & Invariant**: Evaluate the actor and independent source-defined triggers or exceptions for applicability. For an applicable prohibition, evaluate the prohibited action against the pinned criterion and require sufficient evidence for its outcome.
 - **Verification**: Check that both registered runtime prompts carry the separation rule. A provider replay is needed to measure adherence on the original case.
+
+### [2026-12-21] [ASSESSMENT/SEARCH-COVERAGE] Keep completed searches available for verdict repair
+
+- **Context / Symptom**: In T40 a license decision was rejected after an unrelated authentication query was truncated. A retry recorded only the authentication query.
+- **Root Cause**: Recording consumed the whole trace. Search scope treated native text as a shared graph query, and the reminder counted its own rejected searches as work. A complete query receipt hid source citation tools. Continuation checked `ruleCoverage` even though the API returns `coverage`.
+- **Resolution & Invariant**: Keep the original partial receipt. On a fresh single-repository search, carry only completed native terms and their paths from a mixed batch without other gaps. Use accepted, commit-matched receipts to guide repair, allow citation before submission, and count saved decisions by `coverage[].decisionRevision`.
+- **Verification**: Exercise changed literals, blank retries, missing paths, foreign repositories, failed writes and the reminder followed by a necessary lookup. Verify both reference lists in the accepted decision. A passing replay does not establish agreement with the case rubric.
+
+### [2026-12-21] [ASSESSMENT/T40] Preserve case-specific facts and separate source bindings
+
+- **Context / Symptom**: The isolated DIFY-15 decision refuted the law locator alongside a deployment condition. A merged assessment also lacked the operating facts of the individual cases.
+- **Root Cause**: The benchmark exposed source markers as applicability questions, used a different authority name for human facts and returned no usable decision revision. The initial context directed Root away from paged facts.
+- **Resolution & Invariant**: Project verified markers as legal sources, pass accepted customer statements with their own IDs and page long statements intact. Keep later answers isolated until resolution. Use per-rule receipts and validate references on each finding.
+- **Verification**: Exercise all T40 fixture inputs independently in the Root tools. Score the final verdict and its cited spans separately. Execution failure cannot earn credit for a matching unresolved label.
+
+### [2026-12-21] [ASSESSMENT/SEARCH-COVERAGE] Keep narrowed terms visible on retry
+
+- **Context / Symptom**: In DIFY-15, three partial receipts carried a truncated broad term. The final receipt contained 29 queries.
+- **Root Cause**: The first twelve terms hid later refinements and repeated truncated terms generated duplicate repair instructions.
+- **Resolution & Invariant**: Preview distinct whole terms in execution order with priority for the newest. Use the same preview at acceptance and repair. Preserve all query observations and paths in the stored receipt.
+- **Verification**: Replay a fresh symbol after thirteen carried terms, repeated truncated literals and oversized UTF-8 queries. The preview alone cannot prove that a source branch is absent.
+
+### [2026-12-21] [ASSESSMENT/T40] Preserve the investigation phase and single-rule submission
+
+- **Context / Symptom**: The local case runner selected recovery for a fresh trial. Root queued a resolved server rule again and skipped the receipt handoff for one-rule requests.
+- **Root Cause**: Trial context omitted audit scope, the pending queue only recognized a legacy status, and submission required two selected rules.
+- **Resolution & Invariant**: Bind trial scope to the checkpoint thread, use RESOLVED for accepted decisions and keep invalidated items pending. Offer a focused turn on completed searches even for one rule. Graph leads are navigation only. Keep original search rows in the trace.
+- **Verification**: Replay phase selection, mixed server coverage, single-rule handoff, renamed repository paths, revoked facts and truncated search output. Fixture matches require separate live verdict and citation scores.
+
+### [2026-12-21] [ASSESSMENT/EVAL] Preserve failure state after a risk follow-up
+
+- **Context / Symptom**: DIFY-03 had a compliant decision, but a local trial stopped in FINALIZING with UNRESOLVED and no error code.
+- **Root Cause**: The benchmark completion client lacked the optional request body used by the risk tool. Root caught TypeError and returned FAILED, while the zero-copy runner only recognized exceptions.
+- **Resolution & Invariant**: Match the client call signature, keep existing blockers and terminal state, and preserve returned failures and partial evidence without a synthetic HITL resume. The benchmark gate does not perform server risk validation.
+- **Verification**: Run the finalization replay and failed-stage tests in test_langsmith_runner.py. A selected-rule server audit validates persisted decisions separately from full-report finalization.
+
+### 2026-12-21 - Assessment deletion left audit progress active
+- **Context / Symptom**: A local assessment showed active audit progress and hid Pause after deletion was initiated.
+- **Root Cause**: Deletion revoked the execution lease without settling open rule audit requests and runtime turns before external cleanup.
+- **Invariant**: Cancel open audits and close runtime turns in the owner-scoped revocation transaction so cleanup retries expose terminal progress.
+- **Verification**: Assert both updates happen when runtime erasure fails and the cancelled assessment remains visible.
+
+### [2026-12-21] [ASSESSMENT] Let Root submit supported findings without lexical retries
+
+- **Context / Symptom**: T40 DIFY-08 repeatedly submitted a traceability finding without a persisted decision. Other cases hit a provider stream timeout or a gateway content refusal.
+- **Root Cause**: The submission tool compared query substrings to criterion identifiers and gap narratives. A mismatch triggered another restricted submission turn. Raw read timeouts and gateway policy errors also needed distinct retry classifications.
+- **Resolution & Invariant**: Preserve pinned source and document integrity, accepted IDs, legal shape, risk and API revision checks. Leave relevance to Root. Never retry a content refusal or infer zero billable usage from a dropped stream.
+- **Verification**: The bilingual search-pattern replay, one-write agent test, mutated-source test and gateway settlement cases passed locally. Provider availability and live verdict accuracy require separate runtime evidence.
+
+### [2026-12-21] [ASSESSMENT] Recover a selected audit after the API restarts during finish
+
+- **Context / Symptom**: A local checkout restarted the watched API. The worker lost its /finish connection and the next selected command received capacity deferrals with no occupied slots.
+- **Root Cause**: The physical slot was released before terminal acknowledgement. The admission returned to the queue while the runtime still held its lease. Reconciliation only recognized cleared leases, so even expiration did not retire that turn.
+- **Resolution & Invariant**: Build the T40 API once. Retry only pre-dispatch connection failures of a leased finish with identical headers and payload. Exclude the exact released selected command from fairness, preserve live leases, and settle only after lease clearance or expiry with no replacement. Never use lease age alone as proof of quiescence.
+- **Verification**: Confirmed with isolated PostgreSQL capacity tests and the old local selected audit. The report closed its expired turn without another model call. The client tests cover connection refusal, ambiguous delivery and bounded retries.
+
+### [2026-12-21] [ASSESSMENT] Preserve benchmark citation integrity across customer answers
+
+- **Context / Symptom**: The official Vietnamese HITL replay failed on resume. The scripted responses ran out after Root rejected the repository reference.
+- **Root Cause**: The benchmark returned its bare trace digest in the API context. Root compares the pinned line digest with the tagged SHA-256 value.
+- **Resolution & Invariant**: Format the source digest at the benchmark context boundary only. Retain the original hexadecimal trace field and strict byte verification.
+- **Verification**: The exact source, output and fact binding replay failed before the change and passed afterwards, alongside checkpoint recovery and trace integrity tests.
+
+### [2026-12-21] [ASSESSMENT] Preserve production hits in bounded repository searches
+
+- **Context / Symptom**: Two module searches returned test paths before a provider rejected the next Root request. A previous root-only filter had no effect on module searches.
+- **Root Cause**: The sandbox filled the limited page in filesystem order before the presentation layer could separate test paths. A leading test subtree could consume the page.
+- **Resolution & Invariant**: Prioritize implementation matches before pagination. Disclose omitted test hits and preserve explicit test scopes. Supply bounded candidate coordinates without granting evidence authority. Refresh source IDs from current accepted receipts at submission.
+- **Verification**: Replayed both literal queries and a rate-limit query against the pinned local Dify checkout. No test paths were returned. A focused test verifies explicit test traversal. Provider acceptance and final assessment outcomes require a live run.
+
+### [2026-12-21] [ASSESSMENT] Separate criterion sources and preserve exact decision references
+
+- **Context / Symptom**: A local assessment cited key-storage code for transport. Another attempt was rejected three times with mixed receipt UUIDs before the gateway stopped the run.
+- **Root Cause**: A span-only receipt was treated as complete search coverage. The submission view mixed all source paths and required copying similar full UUIDs.
+- **Resolution & Invariant**: Keep bounded searches available for missing criteria. Rank transport and storage leads separately. Only expose unique aliases for visible, accepted receipts and restore canonical IDs before validation. Never guess a correction for an invalid ID.
+- **Verification**: Replayed two local sets of encryption receipts. Only the set with transport configuration supplied transit candidates. Nine source receipts and one complete query receipt round-tripped exactly. Live model latency was not measured.

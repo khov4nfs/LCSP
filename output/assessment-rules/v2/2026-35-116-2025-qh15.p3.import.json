@@ -614,12 +614,12 @@
           "legalRequirementId": "src-e7aa7390bfd823c8f71fcde63fa3aa228027faeabd3f99edb573256f5098534d:content-handling",
           "applicabilityMode": "CONDITIONAL",
           "title": "Xử lý thông tin vi phạm trên không gian mạng",
-          "proposition": "Doanh nghiệp cung cấp dịch vụ trên không gian mạng và chủ quản hệ thống thông tin phải có khả năng xử lý thông tin có nội dung thuộc khoản 1, 2 và 3 Điều 13 Luật này trên hệ thống hoặc dịch vụ của mình.",
+          "proposition": "Doanh nghiệp cung cấp dịch vụ trên không gian mạng và chủ quản hệ thống thông tin phải có khả năng xử lý thông tin vi phạm an ninh mạng (chống Nhà nước, kích động bạo loạn, gây rối trật tự công cộng, làm nhục, vu khống, mạo danh tổ chức hoặc cá nhân, xuyên tạc biên giới chủ quyền hoặc phá hoại chính sách, cơ sở vật chất) trên hệ thống hoặc dịch vụ của mình.",
           "operativePropositions": [
             {
               "actor": "Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng; chủ quản hệ thống thông tin",
               "modality": "DUTY",
-              "action": "Xử lý thông tin trên không gian mạng có nội dung quy định tại khoản 1, 2 và 3 Điều 13 của Luật này, và phòng, chống hành vi sử dụng công nghệ thông tin, phương tiện điện tử xâm phạm an ninh quốc gia, trật tự, an toàn xã hội",
+              "action": "Xử lý thông tin trên không gian mạng có nội dung là thông tin vi phạm an ninh mạng (chống Nhà nước, kích động bạo loạn, gây rối trật tự công cộng, làm nhục, vu khống, mạo danh tổ chức hoặc cá nhân, xuyên tạc biên giới chủ quyền hoặc phá hoại chính sách, cơ sở vật chất), và phòng, chống hành vi sử dụng công nghệ thông tin, phương tiện điện tử xâm phạm an ninh quốc gia, trật tự, an toàn xã hội",
               "sourceRefs": [
                 {
                   "documentId": "2026-35-116-2025-qh15",
@@ -640,7 +640,7 @@
             ]
           },
           "qualifiers": [
-            "Nội dung thông tin thuộc phạm vi quy định tại các khoản 1, 2 và 3 Điều 13 của Luật này"
+            "Nội dung thông tin là thông tin vi phạm an ninh mạng (chống Nhà nước, kích động bạo loạn, gây rối trật tự công cộng, làm nhục, vu khống, mạo danh tổ chức hoặc cá nhân, xuyên tạc biên giới chủ quyền hoặc phá hoại chính sách, cơ sở vật chất)"
           ],
           "exceptions": [],
           "nonRepositoryDuty": false,
@@ -727,7 +727,7 @@
             "deleted_at"
           ],
           "negativeEvidence": [
-            "Quản trị viên gỡ hoặc chặn nội dung mà thao tác không được ghi nhận (không audit log), hoặc luồng nội dung do người dùng tạo không có đường ẩn/chặn/gỡ."
+            "Luồng nội dung thuộc phạm vi không có khả năng ẩn, chặn, gỡ hoặc không có đường tiếp nhận, phối hợp xử lý khi có yêu cầu của lực lượng chuyên trách."
           ]
         }
       ]

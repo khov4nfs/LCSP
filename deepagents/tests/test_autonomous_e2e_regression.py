@@ -1,7 +1,7 @@
 """Full-runtime DeepAgents regression tests for Evidence-Driven Autonomous Decision Making.
 
 Exercises the real DeepAgents orchestration (`create_assessment_root_agent`, `AssessmentCompletionMiddleware`,
-`build_root_tools`, `semantic_verifier`, `fact_resolution`, `evidence_policy`, `request_finalization`,
+`build_root_tools`, `fact_resolution`, `evidence_policy`, `request_finalization`,
 `submit_final_report`) without relaxing any production guard.
 """
 
@@ -131,8 +131,8 @@ def test_e2e_evidence_sufficient_completes_autonomously_with_zero_hitl(tmp_path:
     assert client.lifecycle_state == "COMPLETE"
 
 
-def test_e2e_missing_counterevidence_is_blocked_until_agent_collects_coverage(tmp_path: Path) -> None:
-    """Missing counterevidence blocks submit_rule_decision until agent records rule-bound SEARCH_COVERAGE."""
+def test_e2e_root_submits_a_source_finding_once_without_an_extra_search(tmp_path: Path) -> None:
+    """The API receives the authored decision directly and owns acceptance."""
     client = _AutonomousEvidenceClient(complete_on_finalization=True)
     run = _run(tmp_path, client)
     (tmp_path / "repo" / "src" / "oversight.py").write_text("def review_gate(): return True\n", encoding="utf-8")
@@ -141,7 +141,6 @@ def test_e2e_missing_counterevidence_is_blocked_until_agent_collects_coverage(tm
     model = RootScriptedModel(
         responses=[
             _call("cite_repository_source", {"path": "src/oversight.py", "start_line": 1, "end_line": 1}, "c1"),
-            # First attempt omits SEARCH_COVERAGE -> must be blocked by semantic_verifier!
             _call("submit_rule_decision", {
                 "assessment_rule_id": "ER-1",
                 "applicability": "APPLICABLE",
@@ -156,30 +155,6 @@ def test_e2e_missing_counterevidence_is_blocked_until_agent_collects_coverage(tm
                     "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
                 }],
             }, "c2"),
-            # Agent autonomously searches for counterevidence, records SEARCH_COVERAGE, and retries
-            _call("grep", {"pattern": "bypass", "path": "/src"}, "c2b"),
-            _call("record_search_coverage", {
-                "inspected_entry_points": ["src/oversight.py"],
-                "known_gaps": [],
-                "direct_source_fallbacks": [],
-            }, "c3"),
-            _call("submit_rule_decision", {
-                "assessment_rule_id": "ER-1",
-                "applicability": "APPLICABLE",
-                "compliance": "COMPLIANT",
-                "rationale": "Gate present in src/oversight.py with counterevidence coverage.",
-                "legal_context_ids": ["LR-1"],
-                "references": [
-                    {"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"},
-                    {"type": "ASSESSMENT_EVIDENCE", "id": "ev-2"},
-                ],
-                "criteria": [{
-                    "criterion_id": "C-1",
-                    "outcome": "MET",
-                    "rationale": "Gate present.",
-                    "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
-                }],
-            }, "c4"),
             _call("request_finalization", {}, "c5"),
             _done(),
         ]
@@ -188,13 +163,7 @@ def test_e2e_missing_counterevidence_is_blocked_until_agent_collects_coverage(tm
     result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
 
     tool_msgs = [m for m in result["messages"] if isinstance(m, ToolMessage) and m.name == "submit_rule_decision"]
-    assert len(tool_msgs) == 2
-    first_payload = json.loads(tool_msgs[0].content)
-    second_payload = json.loads(tool_msgs[1].content)
-    assert first_payload["ok"] is False
-    assert first_payload["code"] == "SEMANTIC_VERIFICATION_FAILED"
-    assert "COUNTEREVIDENCE_NOT_CHECKED" in first_payload["issues"]
-    assert second_payload["ok"] is True
+    assert len(tool_msgs) == 1 and json.loads(tool_msgs[0].content)["ok"]
     assert len([body for kind, body in client.calls if kind == "decision"]) == 1
 
 

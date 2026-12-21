@@ -5,6 +5,10 @@ import {
   AGENT_EXECUTION_STATES as Execution,
   HUMAN_RESOLUTION_REQUEST_STATUSES as HumanRequest,
 } from "@lcsp/contracts/assessment";
+import {
+  AssessmentRuleAuditStatus,
+  AssessmentRuntimeControlState,
+} from "@prisma/client";
 import type { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import type { AuditWriterService } from "../../../../../platform/audit/audit-writer.service.js";
 import type { AssessmentLifecycleCoordinator } from "../../services/assessment-lifecycle-coordinator.service.js";
@@ -49,6 +53,9 @@ describe("zero-retention assessment deletion command", () => {
     phases.push("revoke");
     return Promise.resolve();
   });
+  // Both updateMany delegates take one argument. Keep the payload assertions typed.
+  const cancelAudits = jest.fn(async (_input: unknown) => ({ count: 1 }));
+  const closeTurns = jest.fn(async (_input: unknown) => ({ count: 1 }));
   const cancelRequests = jest.fn<(input: unknown) => Promise<void>>(() => {
     phases.push("requests");
     return Promise.resolve();
@@ -216,6 +223,8 @@ describe("zero-retention assessment deletion command", () => {
     },
     assessmentRuntime: { update: revoke },
     assessmentHumanRequest: { updateMany: cancelRequests },
+    assessmentRuleAuditRequest: { updateMany: cancelAudits },
+    assessmentRuntimeTurn: { updateMany: closeTurns },
     assessmentArtifact: { findMany: artifacts },
     assessmentDeletionFence: {
       create: createDeletionFence,
@@ -321,6 +330,30 @@ describe("zero-retention assessment deletion command", () => {
         },
       }),
     );
+    expect(cancelAudits).toHaveBeenCalledWith({
+      where: {
+        assessmentId,
+        status: {
+          in: [
+            AssessmentRuleAuditStatus.QUEUED,
+            AssessmentRuleAuditStatus.RUNNING,
+            AssessmentRuleAuditStatus.WAITING_FOR_CUSTOMER,
+            AssessmentRuleAuditStatus.INTERRUPTED,
+          ],
+        },
+      },
+      data: {
+        status: AssessmentRuleAuditStatus.CANCELLED,
+        completedAt: expect.any(Date),
+      },
+    });
+    expect(closeTurns).toHaveBeenCalledWith({
+      where: {
+        assessmentId,
+        state: { not: AssessmentRuntimeControlState.COMPLETED },
+      },
+      data: { state: AssessmentRuntimeControlState.COMPLETED },
+    });
     expect(cancelRequests).toHaveBeenCalledWith({
       where: { assessmentId, status: HumanRequest.OPEN },
       data: { status: HumanRequest.CANCELLED },
@@ -458,6 +491,9 @@ describe("zero-retention assessment deletion command", () => {
       "cleanup unavailable",
     );
     expect(phases).toEqual(["lifecycle", "revoke", "requests"]);
+    // The surviving assessment must already expose terminal audit and turn state.
+    expect(cancelAudits).toHaveBeenCalledTimes(1);
+    expect(closeTurns).toHaveBeenCalledTimes(1);
     expect(remove).not.toHaveBeenCalled();
     expect(exists).toBe(true);
     expect(expireDeletionFence).toHaveBeenCalledWith({

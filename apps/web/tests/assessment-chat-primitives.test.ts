@@ -56,6 +56,16 @@ const primitivePaths = [
   resultContainerPath,
 ];
 
+// Restart is navigation and must never nest a link inside a native button.
+test("cancelled assessment restart uses a styled link to fresh setup", async () => {
+  const source = await readFile(overviewPath, "utf8");
+  assert.match(
+    source,
+    /<Link\s+href="\/assessments\/new"\s+className=\{buttonVariants\(\{ variant: "outline" \}\)\}[\s\S]*?restartCancelled[\s\S]*?<\/Link>/,
+  );
+  assert.doesNotMatch(source, /<Button\s+asChild\b/);
+});
+
 test("assessment transcript is the shared scrollable 768px rail primitive", async () => {
   const source = await readFile(transcriptPath, "utf8");
 

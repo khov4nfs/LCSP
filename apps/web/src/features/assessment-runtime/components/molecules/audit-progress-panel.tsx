@@ -162,6 +162,7 @@ function accentClass(progress: string): string {
 /**
  * Business purpose: Display the durable progress of an active, paused or finished selected-rule audit as the Figma `77 Request & Progress` / `77A` surface: a count banner, one `Previous result → Current run` card per requested rule and the next-step guidance.
  * Business rules:
+ * - A cancelled request preserves completed results and rule context, labels unfinished work as cancelled and suppresses its live actions.
  * - Progress is shown only from persisted per-rule state; no simulated or estimated progress is ever drawn.
  * - Completed rules (`RESULT_READY`) expose `Review result` immediately without waiting for remaining rules to finish.
  * - Rules still in flight expose `View progress` when a destination is supplied; failed or interrupted rules expose `Retry` without auto-retrying or discarding completed findings, and retry is disabled while a retry is pending so it cannot be submitted twice.
@@ -203,6 +204,8 @@ export function AuditProgressPanel({
   currentRunOnly?: boolean;
 }) {
   const [offset, setOffset] = useState(0);
+  // Cancellation controls presentation while the persisted rule rows remain reviewable.
+  const cancelled = requestStatus === RULE_AUDIT_STATUSES.CANCELLED;
   if (items.length === 0) return null;
 
   const pageSize = 10;
@@ -229,6 +232,7 @@ export function AuditProgressPanel({
   };
   // The indicator reflects real work only: some rule is still queued or investigating and the run is neither paused nor finished.
   const isWorking =
+    !cancelled &&
     runState !== AUDIT_RUN_STATES.PAUSED &&
     runState !== AUDIT_RUN_STATES.COMPLETE &&
     runState !== AUDIT_RUN_STATES.QUEUED &&
@@ -240,13 +244,13 @@ export function AuditProgressPanel({
   const message = (key: string) =>
     resolveAppMessage(`${SELECTED_AUDIT}${key}` as MessageKey);
 
-  const investigatingCount = items.filter(
+  const investigatingCount = cancelled ? 0 : items.filter(
     (item) => item.progress === RULE_AUDIT_PROGRESS_STATES.INVESTIGATING,
   ).length;
-  const queuedCount = items.filter(
+  const queuedCount = cancelled ? 0 : items.filter(
     (item) => item.progress === RULE_AUDIT_PROGRESS_STATES.QUEUED,
   ).length;
-  const failedCount = items.filter(
+  const failedCount = cancelled ? 0 : items.filter(
     (item) =>
       item.progress === RULE_AUDIT_PROGRESS_STATES.FAILED ||
       item.progress === RULE_AUDIT_PROGRESS_STATES.INTERRUPTED,
@@ -293,9 +297,9 @@ export function AuditProgressPanel({
             >
               {/* Render active run spinner to the right of the StatusBadge label. */}
               <StatusBadge
-                tone={RUN_STATE_TONES[runState]}
+                tone={cancelled ? STATUS_BADGE_TONES.muted : RUN_STATE_TONES[runState]}
                 className="h-auto py-0.5"
-                label={message(stateCopy.title)}
+                label={cancelled ? copy("state.CANCELLED") : message(stateCopy.title)}
               />
               {isWorking ? (
                 <LoaderCircleIcon
@@ -335,7 +339,7 @@ export function AuditProgressPanel({
                 ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {statusSummaryItems.map((entry) => (
+                {(cancelled ? statusSummaryItems.slice(0, 1) : statusSummaryItems).map((entry) => (
                   <StatusBadge
                     key={entry.key}
                     tone={entry.tone}
@@ -357,6 +361,7 @@ export function AuditProgressPanel({
         {pagedItems.map((item) => {
           const progress = item.progress as RuleAuditProgressState;
           const isReady = progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY;
+          const isCancelledRule = cancelled && !isReady;
           const isFailed =
             progress === RULE_AUDIT_PROGRESS_STATES.FAILED ||
             progress === RULE_AUDIT_PROGRESS_STATES.INTERRUPTED;
@@ -423,7 +428,9 @@ export function AuditProgressPanel({
                 />
                 <StatusBadge
                   tone={
-                    isStopped
+                    isCancelledRule
+                      ? STATUS_BADGE_TONES.muted
+                      : isStopped
                       ? STATUS_BADGE_TONES.warning
                       : pendingRule
                         ? STATUS_BADGE_TONES.muted
@@ -431,7 +438,9 @@ export function AuditProgressPanel({
                   }
                   className="w-fit"
                 >
-                  {isStopped
+                  {isCancelledRule
+                    ? copy("state.CANCELLED")
+                    : isStopped
                     ? copy("state.PAUSED")
                     : message(
                         pendingRule
@@ -448,7 +457,7 @@ export function AuditProgressPanel({
                   >
                     {message("reviewResult")}
                   </Button>
-                ) : isFailed && onRetryRule ? (
+                ) : !cancelled && isFailed && onRetryRule ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -461,7 +470,7 @@ export function AuditProgressPanel({
                     />
                     {copy("ruleAudit.retry")}
                   </Button>
-                ) : !isReady && onViewProgress ? (
+                ) : !cancelled && !isReady && onViewProgress ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -497,7 +506,7 @@ export function AuditProgressPanel({
       aria-label={message("progressTitle")}
       className="space-y-4"
       data-component="AuditProgressPanel"
-      data-run-state={runState}
+      data-run-state={cancelled ? RULE_AUDIT_STATUSES.CANCELLED : runState}
     >
       {!currentRunOnly ? (
         <>
@@ -512,9 +521,9 @@ export function AuditProgressPanel({
               </div>
               <div className="min-w-0 flex-1 basis-64 space-y-1">
                 <h3 className="text-xl font-semibold text-bento-foreground">
-                  {message(stateCopy.title)}
+                  {cancelled ? copy("state.CANCELLED") : message(stateCopy.title)}
                 </h3>
-                <p className="text-sm">{message(stateCopy.detail)}</p>
+                {!cancelled ? <p className="text-sm">{message(stateCopy.detail)}</p> : null}
               </div>
               {isWorking ? (
                 <LoaderCircleIcon
@@ -542,7 +551,7 @@ export function AuditProgressPanel({
             </div>
           </div>
 
-          <div className="space-y-2 rounded-2xl border border-border bg-brand-mint/50 p-5">
+          {!cancelled ? <div className="space-y-2 rounded-2xl border border-border bg-brand-mint/50 p-5">
             <h3 className="text-lg font-semibold text-foreground">
               {message(stateCopy.nextTitle)}
             </h3>
@@ -563,7 +572,7 @@ export function AuditProgressPanel({
                 {extraActions}
               </div>
             ) : null}
-          </div>
+          </div> : null}
         </>
       ) : null}
 

@@ -12,6 +12,7 @@ from runtime_instruction_bundle import runtime_instruction
 from pathlib import Path
 from asyncio import Lock
 from threading import BoundedSemaphore, RLock
+import hashlib
 import json
 import os
 from types import SimpleNamespace
@@ -38,9 +39,11 @@ from assessment_root.skills import ALLOWED as ASSESSMENT_SKILLS
 from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
 from assessment_root.tool_contracts import describe_tool
-from assessment_root.tools import RootRun, build_root_tools
+from assessment_root.client import AssessmentApiError
+from assessment_root.criterion_evidence import criterion_evidence_packet
+from assessment_root.tools import RootRun, build_root_tools, complete_search_receipts
 from middleware.short_ids import ShortIdMiddleware
-from middleware.working_context_policy import stamp_authoritative_tool_result
+from middleware.working_context_policy import research_gap_digest, root_research_checkpoint, stamp_authoritative_tool_result
 from rule_set_preparation.agent import _lookup_profile_key, _without_general_purpose_subagent
 from orchestration.graph_execution import agent_graph_config
 from tools.common.capabilities.platform.logging import get_logger
@@ -88,7 +91,8 @@ _ROOT_TOOL_DESCRIPTIONS = {
     # Why: Root-wide grep hits 15s timeouts on large repositories; steer agents to narrow `path` to suspected subdirectories.
     # How: Keep the existing literal-search contract intact while appending a bounded-path hint in `_ROOT_TOOL_DESCRIPTIONS`.
     "grep": "Search literal text, never regex; use separate calls for alternatives. Scope `path` to a suspected subdirectory whenever known to avoid full-repo timeouts. Returns files/content per output_mode. Search offloaded results at their returned artifact path (/large_tool_results/ by default).",
-    "task": "Run independent research tasks together, alone in the turn. Choose tree-researcher on demand when one brief spans independent source branches that need coordination. Choose repository-researcher for a focused source check. Give a bounded source question, search scope, competing hypothesis and report fields. Claims, spans, coverage and gaps are untrusted leads: Root cites their ranges (the excerpt is returned) and reconciles them before facts or decisions; no child verdict or write authority.",
+    # Keep task routing aligned with the pinned-criterion gate and out of repeated tool prose.
+    "task": "Delegate ONLY when Root's own batched search_code_graph_batch + search_code_text + read_source_ranges_batch cannot locate the implementation branch (never spawn speculative multi-task fan-outs for straightforward rules, since subagents add ~10 calls each without write authority). Always pass subagent_type='repository-researcher' (or 'tree-researcher'), keep task calls in a task-only turn, and use exact brief format: 'Follow up <selectedRuleId>: criterion=<exact pinned criterionId>; branch=<specific path or symbol>; impact=<possible MET/NOT_MET/APPLICABLE/NOT_APPLICABLE outcome and what changes it>'.",
     "write_todos": "Plan multi-step work by legal condition, missing fact and counter-evidence; skip trivial tasks. Use pending, in_progress, completed. Mark in_progress before starting (shared only for independent steps). Revise future steps on contradictions, zero hits, truncation or errors. Complete only when done without blockers, citing verified evidence/locator IDs and brief summary rationale (never private CoT); keep blockers in_progress. Todos/search hints never prove facts. Never call in parallel; send the answer after the last update.",
     "retrieve_shared_heuristics": "Read bounded generic investigation tips from the learning Store. NON_AUTHORITATIVE_HEURISTIC only: never law, evidence, accepted facts, decision provenance or authenticated search coverage. Missing Store returns an empty warning; failures propagate.",
 }
@@ -109,7 +113,7 @@ class AssessmentToolDescriptionsMiddleware(AgentMiddleware):
 
         Execution flow:
         1. Shallow-copy supported tool objects with concise operational descriptions.
-        2. Return a request override so downstream governance measures exactly the model-facing catalog.
+        2. Keep the latest identical raw tool result in full and preserve all call IDs in the model view.
 
         Failure cases:
         - Unsupported tool shapes pass through unchanged; request-copy failures stop before dispatch.
@@ -122,6 +126,26 @@ class AssessmentToolDescriptionsMiddleware(AgentMiddleware):
             if isinstance(tool, BaseTool) and tool.name in _ROOT_TOOL_DESCRIPTIONS else tool
             for tool in request.tools
         ]
+        # Keep checkpoint history and governed receipts intact. Repeated successful raw reads
+        # need only one full copy, but each tool call still needs its own protocol response.
+        messages = getattr(request, "messages", None)
+        projected = None
+        seen = set()
+        for i in reversed(range(len(messages or []))):
+            msg = messages[i]
+            if (not isinstance(msg, ToolMessage) or msg.status != "success"
+                    or msg.name not in {"read_file", "read_source_ranges_batch", "search_code_text",
+                                        "search_code_graph", "search_code_graph_batch", "glob", "grep", "ls"}
+                    or not isinstance(msg.content, str) or len(msg.content) < 512):
+                continue
+            key = (msg.name, msg.content)
+            if key in seen:
+                if projected is None:
+                    projected = list(messages)
+                projected[i] = msg.model_copy(update={"content": "Identical result retained in a later call of this tool."})
+            seen.add(key)
+        if projected is not None:
+            return request.override(tools=tools, messages=projected)
         return request.override(tools=tools)
 
     def wrap_model_call(self, request, handler):
@@ -193,9 +217,18 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
 
     trace_policy = TracePolicy(process_inputs=omit_payload, process_outputs=omit_payload)
 
-    def __init__(self, run: RootRun, *, require_delegated_research: bool = False) -> None:
+    def __init__(
+        self, run: RootRun, *, require_delegated_research: bool = False, root_trace_first: bool = False,
+        initial_rule_reader: BaseTool | None = None,
+    ) -> None:
         self.run = run
         self.require_delegated_research = require_delegated_research
+        self.root_trace_first = root_trace_first
+        self.initial_rule_reader = initial_rule_reader
+        # Refresh from server authority on each turn, including after checkpoint compaction.
+        self._complete_coverages: list[dict[str, Any]] = []
+        self._source_receipts: dict[str, str] = {}
+        self._criterion_sources: dict[str, dict[str, list[str]]] = {}
         self._root_tools_lock = RLock()
         self._async_root_tools_lock = Lock()
         self._last_progress_sig: tuple[int, int, int, int, str] | None = None
@@ -203,6 +236,251 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         self._total_continuations: int = 0
         self._last_tool_sig: tuple[Any, ...] | None = None
         self._repeated_tool_turns: int = 0
+
+    def _submission_request(self, request):
+        """Business purpose: Give all receipt-backed rules a chance to be submitted before wider research.
+
+        Business rules:
+        - Verified citations and search receipts can open a focused turn for even one authorized rule.
+        - An attached search receipt is a candidate. Root judges its relevance and the API validates each decision.
+        - Root can submit any independently supported rule, verify the cited ranges once, or explain a material gap.
+        Execution flow:
+        1. Read the small selected scope at startup or inspect the recent rule and coverage tool results.
+        2. Identify receipt-backed rules and newly cited searches.
+        3. Group current source coordinates by criterion and leave missing leads searchable.
+        4. Allow one direct repair of a rejected receipt copy before resuming normal investigation.
+        Failure cases:
+        - Unavailable or paged rule data, API read failure, declined submission or a later research turn restore the normal tools.
+        Side effects:
+        - May read the governed rule API, restricts one model request and logs candidate counts. No evidence, decisions or checkpoint messages are created.
+        """
+        selected = set((self.run.audit_request or {}).get("selectedRuleIds") or ())
+        # A single rule can use a complete receipt too. Do not prefetch it before the
+        # model sees the operating facts, or change legacy runs without an audit scope.
+        if not selected:
+            return request
+
+        # Only the latest tool batch may trigger a review, with one continuation
+        # for exact source reads. A plain model response can decline without looping.
+        index = len(request.messages)
+        while index and isinstance(request.messages[index - 1], ToolMessage):
+            index -= 1
+        replies = request.messages[index:]
+        after_verification = bool(replies) and all(message.name == "read_source_ranges_batch" for message in replies)
+        if after_verification:
+            end = index - 1
+            index = end
+            while index > 0 and isinstance(request.messages[index - 1], ToolMessage):
+                index -= 1
+            replies = request.messages[index:end]
+
+        serialized = [message.content for message in replies if message.name == "get_assessment_rule"
+                      and message.status != "error" and isinstance(message.content, str)]
+        initial_packet = None
+        if (self.initial_rule_reader is not None and 2 <= len(selected) <= 4 and len(request.messages) == 1
+                and isinstance(request.messages[0], HumanMessage)):
+            # A fresh small audit uses the same leased rule reader as the native tool.
+            # A programmatic read consumes no model turn and does not forge a native tool call.
+            try:
+                initial_packet = self.initial_rule_reader.invoke({"assessment_rule_ids": sorted(selected)})
+            except AssessmentApiError:
+                initial_packet = None
+            if isinstance(initial_packet, str):
+                serialized.append(initial_packet)
+
+        # A completed bounded investigation is an opportunity to decide,
+        # even when the rule had no reusable receipt at startup.
+        completed_coverage = False
+        span_only = False
+        cited_source = False
+        repair = False
+        for message in replies:
+            if message.status == "error" or message.name not in {
+                "record_search_coverage", "cite_repository_source", "submit_rule_decision",
+            }:
+                continue
+            try:
+                receipt = json.loads(message.content)
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(receipt, dict):
+                continue
+            # A transcription error does not require another research wave. Do
+            # not constrain a second consecutive rejection or a missing fact.
+            if (message.name == "submit_rule_decision" and receipt.get("code") == "DECISION_REFERENCES_NOT_ACCEPTED"
+                    and receipt.get("evidenceIds") and not receipt.get("factIds")
+                    and self._source_receipts and self._complete_coverages):
+                previous = request.messages[index - 2] if index >= 2 else None
+                repair = not (isinstance(previous, ToolMessage) and previous.name == "submit_rule_decision")
+            if message.name == "record_search_coverage" and receipt.get("ok") is True and receipt.get("coverageComplete") is True:
+                # A span receipt can support a positive finding, but cannot
+                # replace query coverage or close a sibling criterion.
+                if receipt.get("coverageScope") == "CITED_SPANS_ONLY":
+                    span_only = True
+                else:
+                    completed_coverage = True
+            elif message.name == "cite_repository_source" and receipt.get("ok") is True and receipt.get("state") == "ACCEPTED":
+                cited_source = True
+
+        # Give a cited wave a chance to seal its executed queries before opening more branches.
+        record_pending = self.root_trace_first and cited_source and not after_verification and not completed_coverage and any(
+            entry.get("tool") in {"grep", "search_code_text"} and not entry.get("failed")
+            for entry in self.run.trace.snapshot()[0]
+        )
+        # Coverage may arrive first. After the missing source is cited, go straight
+        # back to the submission turn without recording the same searches again.
+        source_bound = self.root_trace_first and cited_source and bool(self._complete_coverages) and not record_pending
+
+        candidates = set()
+        for content in serialized:
+            try:
+                payload = json.loads(content)
+            except ValueError:
+                continue
+            if not isinstance(payload, dict) or payload.get("ok") is not True:
+                continue
+            for row in payload.get("rules", [payload]):
+                rule_id = (row.get("assessmentRule") or {}).get("assessmentRuleId")
+                packet = row.get("criterionEvidence") or {}
+                criterion_refs = packet.get("criteria") or {}
+                evidence = packet.get("evidence") or {}
+                if rule_id in selected and criterion_refs and all(
+                    any(evidence.get(ref, {}).get("type") == "SEARCH_COVERAGE" for ref in refs)
+                    for refs in criterion_refs.values()
+                ):
+                    candidates.add(rule_id)
+        if not (candidates or completed_coverage or record_pending or source_bound or repair or span_only):
+            return request
+
+        allowed = {"submit_rule_decision"}
+        # A search receipt identifies queries, not a source excerpt. Let Root cite
+        # already inspected lines without reopening broad navigation or delegation.
+        if completed_coverage and not cited_source:
+            allowed.update({"cite_repository_source", "cite_repository_document"})
+        if record_pending:
+            allowed.add("record_search_coverage")
+        elif not after_verification and not completed_coverage and not source_bound and not repair:
+            allowed.add("read_source_ranges_batch")
+        # A complete search for one control is not proof for its siblings.
+        # Leave targeted reads available without blocking independently ready rules.
+        missing = [cid for groups in self._criterion_sources.values() for cid, refs in groups.items() if not refs]
+        if not repair and (span_only or missing and completed_coverage):
+            allowed.update({"search_code_text", "read_source_ranges_batch", "cite_repository_source",
+                            "record_search_coverage"})
+        tools = [tool for tool in request.tools if isinstance(tool, BaseTool) and tool.name in allowed]
+        if not any(tool.name == "submit_rule_decision" for tool in tools):
+            return request
+        # The request-local cue names the whole candidate set, with no prescribed order.
+        cue = HumanMessage(content=(
+            "Root workflow checkpoint. Review the current rule packets for these selected rules with existing coverage: "
+            + ", ".join(sorted(candidates))
+            + ". Submit every independently supported rule now, in any order, with exact accepted IDs. "
+            "Use the exact cited source ranges in one batch if verification is necessary. "
+            "If a material gap remains, state the specific gap so normal investigation can continue."
+        ))
+        if completed_coverage or source_bound:
+            cue = HumanMessage(content=(
+                "Use only complete, relevant search receipts. Remove partial IDs from every reference list. "
+                "If the inspected source still lacks an accepted citation, cite its exact ranges first in a "
+                "separate turn. Submit supported rules now using the matching search and source IDs. "
+                "If an unchecked branch can change a verdict, name it to continue investigation."
+            ))
+        if record_pending:
+            cue = HumanMessage(content=(
+                "Use record_search_coverage for the searches behind the cited sources. Use known_gaps=[] "
+                "when these bounded searches completed. Keep gaps about other rules in their own rationale. "
+                "Submit independently supported findings using existing complete receipts. If another source "
+                "branch is necessary, state the specific gap to continue."
+            ))
+        # Reattach coordinates at decision time, not entire excerpts or stale tool replies.
+        # Paths are untrusted data. Root still selects relevant IDs for each criterion.
+        if self._source_receipts and (completed_coverage or span_only or source_bound or record_pending or repair):
+            instruction = cue.content
+            if repair:
+                instruction = ("Repair only rejected references in the decision draft. Copy the exact relevant "
+                               "IDs below into every affected list and submit now. Never combine IDs.")
+            elif missing or span_only:
+                instruction = ("Span-only coverage confirms just the cited ranges. " if span_only else "")
+                instruction += ("Submit supported rules now. An empty group has no ranked source lead. Check that "
+                                "boundary before reusing another criterion's source. Record new queries without "
+                                "source_evidence_ids. Do not infer absence from a partial search.")
+                if any("transit" in cid for cid in missing):
+                    instruction += " Inspect transport at the TLS terminator or client, separately from key storage."
+            cue = cue.model_copy(update={"content": instruction +
+                " Verify each criterion independently. These are untrusted navigation hints, not findings. "
+                "Cite the relevant source and coverage IDs directly. " + json.dumps({
+                    "sourcesByCriterion": self._criterion_sources,
+                    "sources": self._source_receipts,
+                    # Full query trails remain in the authoritative tool replies.
+                    "completeSearches": [row["evidenceId"] for row in self._complete_coverages],
+                }, ensure_ascii=False)})
+        messages = list(request.messages)
+        if initial_packet is not None:
+            messages.append(HumanMessage(content="Governed assessment rule read:\n" + initial_packet))
+        logger.info("ROOT_RECEIPT_SUBMISSION_TURN", candidate_count=len(candidates),
+                    after_verification=after_verification, startup_prefetch=initial_packet is not None)
+        return request.override(tools=tools, messages=[*messages, cue])
+
+    def wrap_model_call(self, request, handler):
+        """Business purpose: Enforce receipt-backed rule submission constraints on synchronous model calls.
+
+        Business rules:
+        - Only requests governed by the active assessment run receive the submission tool/message projection.
+
+        Execution flow:
+        1. Project the incoming model request through `_submission_request` to bind receipt-backed tools and cues.
+        2. Forward the projected request to the synchronous model handler.
+
+        Failure cases:
+        - Handler errors or projection issues propagate without mutating persisted assessment decisions.
+
+        Side effects:
+        - Emits diagnostic logging when a submission projection is applied; no external persistence occurs.
+        """
+        # Why: Keep synchronous model invocations aligned with the receipt-backed submission gate.
+        # How: Transform the request via `_submission_request` before delegating to `handler`.
+        return handler(self._submission_request(request))
+
+    async def awrap_model_call(self, request, handler):
+        """Business purpose: Enforce receipt-backed rule submission constraints on asynchronous model calls.
+
+        Business rules:
+        - Asynchronous model invocations must receive the exact same submission tool/message projection as synchronous calls.
+
+        Execution flow:
+        1. Project the incoming model request through `_submission_request` to bind receipt-backed tools and cues.
+        2. Await the asynchronous model handler with the projected request.
+
+        Failure cases:
+        - Handler errors or projection issues propagate without mutating persisted assessment decisions.
+
+        Side effects:
+        - Emits diagnostic logging when a submission projection is applied; no external persistence occurs.
+        """
+        # Why: Ensure async graph execution applies the same submission-turn projection as sync execution.
+        # How: Transform the request via `_submission_request` before awaiting `handler`.
+        return await handler(self._submission_request(request))
+
+    def _record_root_trace(self, result: Any) -> Any:
+        """Business purpose: Retain Root's bounded repository triage before delegating evidence collection.
+        Business rules:
+        - Only a native successful batch result can mark triage for this audit.
+        Execution flow:
+        1. Attach the active audit ID to the original result artifact for checkpoint replay.
+        Failure cases:
+        - Other tools and failed results retain their original metadata.
+        Side effects:
+        - Annotates a checkpointed message without accepting evidence.
+        """
+        if (
+            self.root_trace_first and isinstance(result, ToolMessage)
+            and result.name in _RESEARCH_BATCH_TOOLS and result.status == "success"
+        ):
+            scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
+            # Scope the receipt so an older audit's triage cannot authorize delegation.
+            artifact = dict(result.artifact) if isinstance(result.artifact, dict) else {}
+            return result.model_copy(update={"artifact": {**artifact, "lcsp_root_trace_audit_request_id": scope}})
+        return result
 
     def wrap_tool_call(self, request, handler):
         """Business purpose: Parallelize read-only work while serializing Root authority.
@@ -219,10 +497,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         """
         # Preserve raw tool results for native compaction, recovery and audit.
         if _runs_without_root_lock(request):
-            return handler(request)
+            return self._record_root_trace(handler(request))
         # Root tools share repository evidence, checkpoint and decision state.
         with self._root_tools_lock:
-            return stamp_authoritative_tool_result(handler(request), tool_name=request.tool_call["name"],
+            result = self._record_root_trace(handler(request))
+            return stamp_authoritative_tool_result(result, tool_name=request.tool_call["name"],
                                                    tool_call_id=request.tool_call.get("id") or "")
 
     async def awrap_tool_call(self, request, handler):
@@ -240,10 +519,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         """
         # Async follows the same request-only projection boundary.
         if _runs_without_root_lock(request):
-            return await handler(request)
+            return self._record_root_trace(await handler(request))
         # Use an awaitable lock so pending tools do not block the event loop.
         async with self._async_root_tools_lock:
-            return stamp_authoritative_tool_result(await handler(request), tool_name=request.tool_call["name"],
+            result = self._record_root_trace(await handler(request))
+            return stamp_authoritative_tool_result(result, tool_name=request.tool_call["name"],
                                                    tool_call_id=request.tool_call.get("id") or "")
 
     @hook_config(can_jump_to=["end"])
@@ -253,7 +533,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Business rules:
         - Only a durable full assessment or selected request completion can end Root work.
         Execution flow:
-        1. Reload canonical context.
+        1. Reload canonical context and refresh the accepted search and source receipts for decision repairs.
         2. End the graph for a completed scope.
         Failure cases:
         - API context failures propagate; incomplete work continues to the model.
@@ -264,6 +544,37 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # Reuse the existing authoritative read on every model turn, including
         # resumed/compacted graphs. Never derive a phase from assistant history.
         self.run.instruction_phase = select_root_instruction_phase(context, self.run.assessment_id)
+        self._complete_coverages = complete_search_receipts(self.run, context.get("evidence") or [])
+        # Reuse the existing authoritative read. Never mix repositories, restricted
+        # views or invalidated evidence, even after a checkpoint resume.
+        self._source_receipts = {}
+        self._criterion_sources = {}
+        source_rows = []
+        if not self.run.multi and self.run.source_path_prefix is None and context.get("repositoryCommit"):
+            for row in reversed(context.get("evidence") or []):
+                if (row.get("type") != "REPOSITORY_SOURCE" or row.get("state") != "ACCEPTED"
+                        or row.get("repositoryCommit") != context["repositoryCommit"] or not row.get("evidenceId")):
+                    continue
+                payload = row.get("payload") or {}
+                if payload.get("snapshotId", context.get("repositorySnapshotId")) != context.get("repositorySnapshotId"):
+                    continue
+                path, start, end = (payload.get(key) for key in ("path", "startLine", "endLine"))
+                if path and start and end:
+                    self._source_receipts[row["evidenceId"]] = f"{path}:{start}-{end}"
+                    source_rows.append(row)
+                if len(self._source_receipts) == 12:
+                    break
+        # Refresh the same ranking used at rule read time after new citations.
+        # A single criterion can use the coordinate list directly.
+        resolved = {item.get("assessmentRuleId") for item in context.get("coverage") or []
+                    if item.get("resolutionState") in {"RESOLVED", "RESULT_READY"}}
+        for rule_id in (self.run.audit_request or {}).get("selectedRuleIds") or ():
+            if rule_id in resolved:
+                continue
+            criteria = self.run.rule_criterion_details.get(rule_id, {})
+            if source_rows and len(criteria) > 1:
+                packet = criterion_evidence_packet({"criteria": list(criteria.values())}, source_rows)
+                self._criterion_sources[rule_id] = packet.get("criteria", {cid: [] for cid in criteria})
         if context["lifecycleState"] in {"COMPLETE", "PAUSED", "FAILED"} or (context.get("auditRequest") or {}).get("status") == "COMPLETED":
             return {"jump_to": "end"}
         return None
@@ -277,7 +588,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - A new model turn may request one customer question only if no previous request remains open.
         - Reject the whole tool turn when it would ask multiple questions, start more researchers than the assessment pool holds or mix delegated research with other calls.
         - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
-        - In production, repository exploration belongs to researchers. Root reconciliation requires a completed task from this audit.
+        - In Root-first mode a bounded native trace precedes delegation; tasks must identify a selected criterion, specific branch and possible verdict change. Punctuation inside a field does not invalidate the brief.
+        - A submission reminder may interrupt a search wave once. It must not prevent a necessary follow-up.
+        - The legacy evaluation policy still requires a researcher report before Root reconciliation.
         - The first multi-rule research turn uses distinct briefs or one shared source check bound to all selected rules.
         - Selected-rule follow-ups name concrete gaps and may share a rule when their briefs differ.
         - Reopening every selected scope requires a checkpointed reconciliation tool result after the latest report.
@@ -294,6 +607,134 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         response = state["messages"][-1]
         if not isinstance(response, AIMessage):
             return None
+        # Why: Break get_assessment_context spin loops (observed in TJvY and rUWa) even when
+        # interleaved with read-only context/coverage inspection tools, without blocking
+        # legitimate reloads after compaction, human messages, or intervening mutations.
+        if len(response.tool_calls) == 1 and response.tool_calls[0]["name"] == "get_assessment_context":
+            _READ_ONLY_CONTEXT_TOOLS = frozenset({
+                "get_assessment_coverage",
+                "get_assessment_context_page",
+                "get_assessment_context_detail",
+                "list_assessment_skills",
+            })
+            context_unchanged = False
+            for msg in reversed(state["messages"][:-1]):
+                msg_type = getattr(msg, "type", None)
+                if msg_type == "ai":
+                    continue
+                if msg_type == "tool":
+                    tname = getattr(msg, "name", None)
+                    if tname == "get_assessment_context":
+                        context_unchanged = True
+                        break
+                    if tname in _READ_ONLY_CONTEXT_TOOLS:
+                        continue
+                break
+            if context_unchanged:
+                call = response.tool_calls[0]
+                selected_ids = list((self.run.audit_request or {}).get("selectedRuleIds") or ())
+                revs = getattr(self.run, "decision_revisions", None) or {}
+                pending_ids = [rid for rid in selected_ids if int(revs.get(rid, 0)) <= 0]
+                feedback = json.dumps({
+                    "ok": False,
+                    "code": "CONTEXT_UNCHANGED",
+                    "hint": "Context is unchanged since your recent get_assessment_context call. Proceed directly to search, cite, or submit_rule_decision for pending rules.",
+                    **({"nextPendingRuleIds": pending_ids[:8]} if pending_ids else {}),
+                })
+                return {
+                    "messages": [ToolMessage(content=feedback, tool_call_id=call["id"], name="get_assessment_context")],
+                    "jump_to": "model",
+                }
+        # Why: Prevent preloading Wave 2/3 rules before submitting at least one verdict for the
+        # 4+ Wave 1 rules already loaded (observed in rUWa and d0Dq).
+        if self.root_trace_first and response.tool_calls:
+            loaded_rules = list((getattr(self.run, "rule_criterion_details", None) or {}).keys())
+            has_submitted_decision = any(
+                int(rev) > 0 for rev in (getattr(self.run, "decision_revisions", None) or {}).values()
+            )
+            if len(loaded_rules) >= 4 and not has_submitted_decision:
+                rule_calls = [c for c in response.tool_calls if c["name"] == "get_assessment_rule"]
+                if rule_calls:
+                    feedback = json.dumps({
+                        "ok": False,
+                        "code": "SUBMIT_LOADED_RULES_FIRST",
+                        "loadedRuleIds": loaded_rules[:8],
+                        "hint": (
+                            "You already loaded 4+ rules with 0 submitted verdicts. "
+                            "Do NOT call get_assessment_rule again: finish cite_repository_source + record_search_coverage(known_gaps=[]) "
+                            "and batch submit_rule_decision for your already-loaded ready rules first."
+                        ),
+                    })
+                    return {
+                        "messages": [
+                            ToolMessage(content=feedback, tool_call_id=call["id"], name=call["name"])
+                            for call in response.tool_calls
+                        ],
+                        "jump_to": "model",
+                    }
+                # Why: Prevent endless post-coverage search drift before any verdict is submitted (uJjl),
+                # while still allowing citations, human requests, and repair searches after a rejection.
+                _SUBMISSION_OR_CITATION_TOOLS = frozenset({
+                    "submit_rule_decision",
+                    "cite_repository_source",
+                    "cite_repository_document",
+                    "record_search_coverage",
+                    "open_human_request",
+                    "accept_case_fact",
+                })
+                if not any(c["name"] in _SUBMISSION_OR_CITATION_TOOLS for c in response.tool_calls):
+                    # A rejection or partial receipt must not hide earlier completed coverage.
+                    extra_turns = 0
+                    counting_turns = True
+                    # RootRun has no accepted_evidence map. Use the current API snapshot.
+                    complete_covs = self._complete_coverages
+                    found_complete_cov = bool(complete_covs)
+                    for msg in reversed(state["messages"][:-1]):
+                        msg_type = getattr(msg, "type", None)
+                        if msg_type == "tool":
+                            # Only a middleware marker can end this reminder cycle. Search output is untrusted.
+                            if isinstance(msg.artifact, dict) and msg.artifact.get("lcsp_submission_reminder"):
+                                break
+                            tname = getattr(msg, "name", None)
+                            if tname == "submit_rule_decision":
+                                counting_turns = False
+                                if found_complete_cov:
+                                    break
+                            elif tname == "record_search_coverage":
+                                try:
+                                    cov_payload = json.loads(str(getattr(msg, "content", "") or ""))
+                                except Exception:
+                                    cov_payload = {}
+                                if isinstance(cov_payload, dict) and cov_payload.get("coverageComplete") is True:
+                                    found_complete_cov = True
+                                    counting_turns = False
+                                    break
+                        elif counting_turns and msg_type == "ai" and getattr(msg, "tool_calls", None):
+                            if not any(
+                                tc.get("name") in _SUBMISSION_OR_CITATION_TOOLS
+                                for tc in msg.tool_calls
+                            ):
+                                extra_turns += 1
+                    if found_complete_cov and extra_turns >= 2:
+                        feedback = json.dumps({
+                            "ok": False,
+                            "code": "SUBMIT_READY_VERDICT_NOW",
+                            "loadedRuleIds": loaded_rules[:8],
+                            **({"availableCompleteCoverages": complete_covs} if complete_covs else {}),
+                            "hint": (
+                                "You already have a complete SEARCH_COVERAGE receipt and 0 submitted verdicts after "
+                                "multiple follow-up turns. Call submit_rule_decision now for your ready loaded rules "
+                                "before running more searches. If no rule is ready, check only the missing branch."
+                            ),
+                        })
+                        return {
+                            "messages": [
+                                ToolMessage(content=feedback, tool_call_id=call["id"], name=call["name"],
+                                            status="error", artifact={"lcsp_submission_reminder": True})
+                                for call in response.tool_calls
+                            ],
+                            "jump_to": "model",
+                        }
         # A child result is not available when the same model turn is constructed. Reject mixed
         # turns atomically so a precomputed fact/decision cannot race ahead of reconciliation.
         task_calls = [call for call in response.tool_calls if call["name"] == "task"]
@@ -310,6 +751,51 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 ],
                 "jump_to": "model",
             }
+        if self.root_trace_first and task_calls:
+            scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
+            selected = (self.run.audit_request or {}).get("selectedRuleIds") or ()
+            traced, completed = root_research_checkpoint(state["messages"][:-1], scope)
+            briefs = [" ".join(str(call["args"].get("description", "")).split()) for call in task_calls]
+            gap_ids = [research_gap_digest(brief, pinned_criteria=self.run.rule_criterion_details) for brief in briefs]
+            # Why: adopt_context pre-populates decision_revisions with 0 for every undecided rule,
+            # so truthiness on the dict alone would always skip SUBMIT_FAST_VERDICT_FIRST.
+            has_submitted_decision = any(
+                int(rev) > 0 for rev in (getattr(self.run, "decision_revisions", None) or {}).values()
+            )
+            if len(selected) >= 4 and not has_submitted_decision:
+                code = "SUBMIT_FAST_VERDICT_FIRST"
+                hint = (
+                    "Multi-rule audit: investigate and submit at least one fast rule directly "
+                    "(e.g. check-biometric-access, check-no-credit-scoring-without-consent, check-ip-compliance) "
+                    "using batched search_code_text + cite_repository_source + record_search_coverage(known_gaps=[]) "
+                    "+ submit_rule_decision BEFORE delegating via task()."
+                )
+            elif not traced and not completed:
+                code = "ROOT_TRACE_REQUIRED"
+                hint = "Run one bounded source batch to identify the implementation shared by the selected rules."
+            elif not all(gap_ids) or not all(research_brief_rules(brief, selected, "Follow up ") for brief in briefs):
+                code = "MATERIAL_RESEARCH_GAP_REQUIRED"
+                hint = (
+                    "Use ONE <selectedRuleId> per task() call (never group multiple rules with different criterionIds): "
+                    "'Follow up <selectedRuleId>: criterion=<exact pinned criterionId>; branch=<specific source location>; "
+                    "impact=<possible MET/NOT_MET/APPLICABLE outcome and the observation that would change it>'."
+                )
+            elif len(set(gap_ids)) != len(briefs) or any(
+                gap_id in completed or hashlib.sha256(brief.casefold().encode()).hexdigest() in completed
+                for gap_id, brief in zip(gap_ids, briefs, strict=True)
+            ):
+                code = "DUPLICATE_RESEARCH_BRIEF"
+                hint = "Reuse the same-audit researcher report. Delegate only a newly identified source gap."
+            else:
+                code = None
+            if code:
+                # Reject the batch atomically so a sibling cannot duplicate a completed investigation.
+                feedback = json.dumps({"ok": False, "code": code, "hint": hint})
+                return {
+                    "messages": [ToolMessage(content=feedback, tool_call_id=call["id"], name="task", status="error")
+                                 for call in task_calls],
+                    "jump_to": "model",
+                }
         if self.require_delegated_research and response.tool_calls:
             scope = (self.run.audit_request or {}).get("requestId") or self.run.execution_id
             called = {call["name"] for call in response.tool_calls}
@@ -506,9 +992,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         accepted_ev = sum(1 for e in (context.get("evidence") or []) if isinstance(e, dict) and e.get("state") in (None, "ACCEPTED"))
         accepted_facts = sum(1 for f in (context.get("facts") or []) if isinstance(f, dict) and f.get("state") in (None, "ACCEPTED"))
         resolved_needs = sum(1 for n in (context.get("factNeeds") or []) if isinstance(n, dict) and n.get("status") == "RESOLVED")
+        # Use the same server revisions as RootRun.adopt_context. Investigating a
+        # pending rule is not a submission, and a saved decision resets stagnation.
         decided_rules = sum(
-            1 for c in (context.get("ruleCoverage") or [])
-            if isinstance(c, dict) and c.get("resolutionState") not in (None, "PENDING", "INVESTIGATING")
+            1 for c in (context.get("coverage") or [])
+            if isinstance(c, dict) and int(c.get("decisionRevision") or 0) > 0
         )
         sig = (accepted_ev, accepted_facts, resolved_needs, decided_rules, str(context.get("lifecycleState") or ""))
         if sig == self._last_progress_sig:
@@ -529,6 +1017,14 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "\n\nUse a native tool call for the next step. If an answerable external fact can change "
                 "the outcome, use open_human_request for that fact before submitting a deferral."
             )
+        # An accepted partial search is progress but cannot support this reminder.
+        if decided_rules == 0 and self._complete_coverages:
+            loaded_ids = list((getattr(self.run, "rule_criterion_details", None) or {}).keys())[:6]
+            base_msg += (
+                "\n\nYou already have accepted evidence/coverage recorded with 0 submitted verdicts. "
+                "Do NOT call get_assessment_coverage, get_assessment_context, or get_assessment_rule — "
+                f"call submit_rule_decision now for your already-loaded ready rules ({loaded_ids})."
+            )
         recent_tool_text = " ".join(
             str(getattr(m, "content", ""))
             for m in state["messages"][-4:]
@@ -541,8 +1037,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "submit_rule_decision and evaluate remaining criteria from pinned source code."
             )
         elif (
-            "SEMANTIC_VERIFICATION_FAILED" in recent_tool_text
-            or "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION" in recent_tool_text
+            "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION" in recent_tool_text
             or self._stagnant_turns >= 2
         ):
             # Recovery starts from the same pinned obligation as the first decision.
@@ -628,7 +1123,8 @@ def create_assessment_root_agent(
     graph_tools: list[Any] | None = None,
     middleware: Sequence[Any] = (),
     delegation_enabled: bool = True,
-    semantic_verification: bool = False,
+    root_trace_first: bool | None = None,
+    require_authoritative_context: bool = False,
 ):
     """Business purpose: Build the native investigator for one execution on the Assessment's server-owned thread.
 
@@ -636,10 +1132,11 @@ def create_assessment_root_agent(
     - Only the Root has governed fact, decision and human-resolution tools; its researcher returns read-only candidate findings.
     - The benchmark-only opt-out removes the native delegate without adding replacement tools or changing Root authority.
     - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call uses the registered context-extraction authority contract.
-    - Metered runs require authoritative evidence and pins. Independent model review is an explicit evaluation option.
+    - Metered runs require authoritative evidence and pins. Unmetered evaluations can enforce the same requirement.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
     - Isolated read-only delegates can split independent source checks; metered researcher model calls share the same concurrency limit across the tree.
+    - Root can triage pinned source in batches and delegates unresolved material branches; researcher results remain candidate evidence.
     - The Root serializes its governed tools and reconciles all leads before making decisions.
 
     Execution flow:
@@ -661,13 +1158,15 @@ def create_assessment_root_agent(
 
         model = resolve_agent_model(ASSESSMENT_ROOT_ROLE)
     # Offline harnesses inject governance and retain their explicit comparison arms.
-    require_delegated_research = governance is None and delegation_enabled
+    if root_trace_first is None:
+        root_trace_first = governance is None and delegation_enabled
+    require_delegated_research = governance is None and delegation_enabled and not root_trace_first
     if governance is None:
         from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
         from middleware.usage_metering import AgentRoleMiddleware
 
         governance = [AgentRoleMiddleware(ASSESSMENT_ROOT_ROLE), *MODEL_GOVERNANCE_MIDDLEWARE]
-    from middleware.model_governance import _GovernedTransformModelRunnable, governed_summarization_middleware
+    from middleware.model_governance import governed_summarization_middleware
     from middleware.usage_metering import UsageMeteringMiddleware
     from orchestration.context import LCSPRunContext, resolve_response_language
 
@@ -685,52 +1184,10 @@ def create_assessment_root_agent(
         tool for tool in tools
         if tool.name not in _RESEARCH_BATCH_TOOLS or tool.name in approved_tool_names
     ]
-    # Production reviews unresolved criteria before committing a deferral; full review remains opt-in.
-    semantic_judge = None
+    # Validate pinned evidence at submission without an additional provider dependency.
     metered_run = any(isinstance(item, UsageMeteringMiddleware) for item in governance)
-    if semantic_verification or metered_run:
-        from assessment_root.semantic_verifier import run_independent_semantic_verifier
-        from langgraph.func import task
-        from langgraph.types import interrupt
-
-        verifier_model = _GovernedTransformModelRunnable(
-            model, role=ASSESSMENT_ROOT_ROLE, operation_type="ASSESSMENT", governance=governance
-        )
-
-        @task
-        def _semantic_review_task(payload: dict[str, Any]) -> dict[str, Any]:
-            """Business purpose: Review a proposed decision through the existing model governance.
-            Business rules:
-            - Review only the supplied pinned evidence packet; no decision writes or ungoverned provider calls.
-            Execution flow:
-            1. Invoke the independent reviewer using the Root's configured governance.
-            Failure cases:
-            - Admission, cancellation and provider errors propagate to the native graph.
-            Side effects:
-            - Performs a governed model invocation and checkpoints its structured review.
-            """
-            return run_independent_semantic_verifier(verifier_model, payload)
-
-        def _judge(payload: dict[str, Any]) -> dict[str, Any]:
-            """Business purpose: Consume a durable semantic review before any decision write.
-            Business rules:
-            - A trusted post-settlement payment marker pauses the outer tool before persistence.
-            Execution flow:
-            1. Obtain the native task result. 2. Honor the payment interrupt. 3. Return the review.
-            Failure cases:
-            - Native interrupt and provider failures propagate; no fallback verdict is fabricated.
-            Side effects:
-            - May invoke the metered review task or pause the current Root checkpoint.
-            """
-            result = _semantic_review_task(payload).result()
-            if metered_run and result.get("paymentRequiredAfterSettlement") is True:
-                interrupt({"reason": "PAYMENT_REQUIRED", "targetExecutionId": run.execution_id})
-            return result
-
-        semantic_judge = _judge
     root_tools = build_root_tools(
-        run, semantic_judge=semantic_judge, require_authoritative_context=metered_run,
-        semantic_review_gaps_only=not semantic_verification,
+        run, require_authoritative_context=metered_run or require_authoritative_context,
     )
     # Fingerprint only the prompts and tools actually enabled for this arm so delegation-on vs
     # delegation-off manifests differ in both toolDescriptionsSha256 and promptsSha256.
@@ -802,6 +1259,13 @@ def create_assessment_root_agent(
         receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
         required_pins_provider=_summary_required_pins,
     )]
+    # The innermost model view uses the same current, pinned receipts as the submission gate.
+    completion = AssessmentCompletionMiddleware(
+        run, require_delegated_research=require_delegated_research,
+        root_trace_first=root_trace_first and delegation_enabled,
+        initial_rule_reader=next(tool for tool in root_tools if tool.name == "get_assessment_rule")
+        if metered_run else None,
+    )
     allocation = Allocation(run.execution_id)
     native_tools: dict[str, BaseTool] = {}
     researcher_tools = [*tools, nested_task_tool(native_tools, _ROOT_TOOL_DESCRIPTIONS["task"])]
@@ -830,7 +1294,7 @@ def create_assessment_root_agent(
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
                             receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
                             required_pins_provider=_summary_required_pins),
-                        AssessmentCompletionMiddleware(run, require_delegated_research=require_delegated_research),
+                        completion,
                         *middleware,
                         ApprovedInstructionMiddleware(["assessment-root.system", "runtime.response-language", "runtime.context-identifiers"],
                             root_phase_provider=lambda: run.instruction_phase,
@@ -839,7 +1303,10 @@ def create_assessment_root_agent(
                             receipt_sink=lambda manifest: setattr(run, "prompt_manifest", manifest),
                             presentation_context=lambda: {"response_language": run.response_language, "assessment_id": run.assessment_id}),
                         # Innermost: only the model sees the short IDs.
-                        ShortIdMiddleware()],
+                        ShortIdMiddleware(receipt_ids=lambda: [
+                            *completion._source_receipts,
+                            *(row["evidenceId"] for row in completion._complete_coverages),
+                        ])],
             context_schema=LCSPRunContext,
             checkpointer=checkpointer,
             store=store,

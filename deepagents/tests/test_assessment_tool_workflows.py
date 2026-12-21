@@ -156,3 +156,65 @@ def test_registered_root_decision_tool_exposes_the_schema_checked_example():
     assert decision_tool.args_schema is SubmitDecisionArgs
     assert json.loads(example)["criteria"][0]["outcome"] == "MET"
     assert "INVALID_TOOL_ARGUMENTS" in decision_tool.description
+
+
+def test_submit_rule_decision_counts_zero_revision_rules_as_pending(monkeypatch, tmp_path):
+    # Regression test: adopt_context initializes decision_revisions with 0 for undecided rules.
+    # remainingPendingCount and nextPendingRuleIds must treat revision <= 0 as pending.
+    from assessment_root.tools import build_root_tools
+    from test_assessment_root_agent import FakeClient, _run
+
+    client = FakeClient()
+    rs = client.rule_set()
+    rs["assessmentRules"][0]["assessmentRuleId"] = "rule-1"
+    rs["assessmentRules"][0]["criteria"] = [{"criterionId": "c1", "legalRequirementIds": ["lr-1"]}]
+    rs["assessmentRules"][0]["legalContextIds"] = ["lr-1"]
+    rs["legalRequirements"][0]["legalRequirementId"] = "lr-1"
+    rs["legalRequirements"][0]["applicabilityConditions"] = ["cond-1"]
+    client.rule_set_override = rs
+    base_ctx = client.context()
+    base_ctx["auditRequest"] = {
+        "requestId": "req-1",
+        "scopeMode": "SELECTED_RULES",
+        "status": "ACTIVE",
+        "selectedRuleIds": ["rule-1", "rule-2", "rule-3"],
+    }
+    base_ctx["coverage"] = [
+        {"assessmentRuleId": rid, "decisionRevision": 0, "assessmentRuleVersion": "1"}
+        for rid in ["rule-1", "rule-2", "rule-3"]
+    ]
+    base_ctx["evidence"] = [{"evidenceId": "ev-1", "type": "REPOSITORY_SOURCE", "state": "ACCEPTED"}]
+    monkeypatch.setattr(client, "context", lambda: base_ctx)
+    monkeypatch.setattr(
+        client,
+        "post_decision",
+        lambda *_a, **_kw: {"decisionRevision": 1, "assessmentRuleId": "rule-1", "verdict": "COMPLIANT"},
+    )
+    run = _run(tmp_path, client)
+    run.rule_criterion_details = {
+        "rule-1": {"c1": {"criterionId": "c1", "legalRequirementIds": ["lr-1"]}},
+    }
+    run.rule_elements = {
+        "rule-1": {("lr-1", "APPLICABILITY_CONDITION", 1): "cond-1"},
+    }
+    tools = {t.name: t for t in build_root_tools(run)}
+    raw = tools["submit_rule_decision"].invoke({
+        "assessment_rule_id": "rule-1",
+        "applicability": "APPLICABLE",
+        "compliance": "COMPLIANT",
+        "rationale": "The pinned implementation supports this finding.",
+        "legal_context_ids": ["lr-1"],
+        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
+        "applicability_basis": [],
+        "criteria": [{
+            "criterion_id": "c1",
+            "outcome": "MET",
+            "rationale": "Implemented.",
+            "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
+        }],
+    })
+    result = json.loads(raw) if isinstance(raw, str) else raw
+
+    assert result["ok"] is True, result
+    assert result["remainingPendingCount"] == 2
+    assert result["nextPendingRuleIds"] == ["rule-2", "rule-3"]

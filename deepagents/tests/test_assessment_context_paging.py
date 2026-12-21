@@ -136,6 +136,37 @@ def test_context_summarizes_all_rules_and_keeps_full_authoritative_identity_cach
     assert len(json.dumps(result).encode("utf-8")) < len(json.dumps(before["coverage"]).encode("utf-8")) // 4
 
 
+def test_resolved_server_coverage_does_not_reenter_the_pending_queue(tmp_path):
+    # A past revision on an invalidated rule does not mean its decision is current.
+    client = CoverageClient(count=236)
+    client.current["coverage"] = client.current["coverage"][:2]
+    summary = _context(_tools(_run(tmp_path, client)))["coverageSummary"]
+    assert summary["pendingRuleIds"] == ["ER-235"]
+    assert summary["decidedRuleIds"] == ["ER-234"]
+
+
+def test_only_current_accepted_customer_facts_are_inlined_and_oversized_facts_remain_paged(tmp_path):
+    client = CoverageClient(count=2)
+    fact = {"factId": "user", "caseRevision": 0, "kind": "FACT", "state": "ACCEPTED",
+            "authority": "HUMAN_PROVIDED", "statement": "Text only.", "evidenceIds": []}
+    client.current["facts"] = [
+        fact, {**fact, "state": "INVALIDATED", "factId": "old"},
+        {**fact, "authority": "EVIDENCE_CITED", "factId": "code"},
+        {**fact, "caseRevision": 9, "factId": "future"},
+    ]
+    tools = _tools(_run(tmp_path, client))
+    assert _context(tools).get("facts") == [fact]
+    # Deployment facts and source-backed behavior need separate citations even for exclusions.
+    assert "entry point" in _context(tools)["nextStep"]
+    assert "separately from facts about actual use" in _context(tools)["nextStep"]
+    # Never clip a statement, even if the missing suffix would fit in characters but not bytes.
+    client.current["facts"][0]["statement"] = "ữ" * 4000
+    result = _context(tools)
+    assert "facts" not in result
+    assert "get_assessment_context_page" in result["nextStep"] and "Skip get_assessment_coverage" not in result["nextStep"]
+    assert _context_page(tools, result["contextCollections"]["snapshotToken"], "facts")["items"][0]["detailRequired"]
+
+
 def test_large_context_collections_are_paged_and_large_evidence_payload_is_losslessly_bounded(tmp_path):
     client = CoverageClient(count=3)
     client.current["facts"] = [
@@ -1165,3 +1196,41 @@ def test_large_grouped_rule_points_directly_to_exact_decision_fields(tmp_path):
         assert fields[name] == exact["detail"]["value"]
     stale = json.loads(read.invoke({**args, "detail_token": "0" * len(grouped["detailToken"]), "pointer": "/decisionContext"}))
     assert stale["code"] == "RULE_DETAIL_SNAPSHOT_STALE"
+
+
+def test_selected_rule_with_evidence_keeps_full_inline_decision_context(tmp_path):
+    client = CatalogClient(count=3, long_concepts=False)
+    rule = client.rule_set_override["assessmentRules"][1]
+    rule["concept"] = "Repeated catalog background " * 250
+    rule["criteria"][0]["investigationFocus"] = "license"
+    client.current["auditRequest"] = _selected_request(["ER-000", "ER-001", "ER-002"])
+    client.current["evidence"] = [
+        {"evidenceId": "license-source", "type": "REPOSITORY_SOURCE", "state": "ACCEPTED",
+         "repositoryCommit": PINS["repositoryCommit"],
+         "payload": {"path": "LICENSE", "startLine": 1, "endLine": 10}},
+    ]
+    tools = _tools(_run(tmp_path, client))
+    single = json.loads(tools["get_assessment_rule"].invoke({"assessment_rule_id": "ER-001"}))
+    grouped = json.loads(tools["get_assessment_rule"].invoke({"assessment_rule_ids": ["ER-000", "ER-001", "ER-002"]}))["rules"][1]
+    # A small rule may carry evidence without forcing additional detail reads.
+    for row in (single, grouped):
+        assert row["assessmentRule"]["criteria"] == rule["criteria"]
+        assert row["assessmentRule"]["concept"] == rule["concept"]
+        assert row["criterionEvidence"]["criteria"][rule["criteria"][0]["criterionId"]] == ["license-source"]
+
+
+def test_root_deduplicates_only_successful_raw_results_in_model_view():
+    from types import SimpleNamespace
+    from langchain_core.messages import ToolMessage
+    from assessment_root.agent import AssessmentToolDescriptionsMiddleware
+
+    # Equal source text does not make receipts, errors or separate tools interchangeable.
+    body = "source line\n" * 200
+    messages = [ToolMessage(content=body, name=name, tool_call_id=str(i),
+                            status="error" if i == 1 else "success")
+                for i, name in enumerate(["search_code_text", "search_code_text", "read_file",
+                                         "get_assessment_context", "search_code_text"])]
+    request = SimpleNamespace(messages=messages, tools=[], override=lambda **kw: SimpleNamespace(**kw))
+    view = AssessmentToolDescriptionsMiddleware()._compact_request(request).messages
+    assert len(view[0].content) < 200 and view[0].tool_call_id == "0"
+    assert view[1:] == messages[1:] and messages[0].content == body

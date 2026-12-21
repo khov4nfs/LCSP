@@ -1,5 +1,7 @@
 # NestJS Backend Agent Instructions (`apps/api`)
 
+- For assessment deletion, verify that the lease, open rule audits and runtime turns settle in the same transaction even when external cleanup fails.
+
 - For HITL writes, verify that the case lock covers the check for an existing OPEN request and the new write. Test blocking a second question, allowing it after resolution, and replaying historical batch receipts.
 - For human-request reads, test historical and audited answers together. Preserve the original answer and reject partial replay metadata. Keep write and replay validation on the full audit schema.
 - For assessment privacy projections, verify original owner/integrity before redaction, retain original source digests separately, and hash actual exported bytes. Test historical evidence, question text, events and JSON/PDF downloads while keeping persisted originals and option submission identities intact.
@@ -227,3 +229,4 @@ const doc = await prisma.document.findFirst({
 - Provider monitoring verification: use the owned disposable PostgreSQL target for lease/outbox tests; assert unchanged SYSTEM_AI version, one concurrent lease owner, millisecond-safe delivery acknowledgement, credential rotation fencing, no duplicate threshold enqueue and no ledger/receipt writes from history inspection. Never treat message IDs or matching time/model/counts as provider request attribution.
 
 - Privacy-rule verification: cover qualified PII fields, Unicode JSON excerpts, signed URL parameters and valid Basic credentials; preserve generic source names, dates, counters and digests. Check numeric identifier JSON before generic card redaction, ensure no provider dispatch on blocked numeric PII, and retain immutable originals.
+- For Root admission, test a released selected run with a still-valid lease and again after expiry. Confirm that later work starts, reconciliation preserves the checkpoint and only the matching command is retired.

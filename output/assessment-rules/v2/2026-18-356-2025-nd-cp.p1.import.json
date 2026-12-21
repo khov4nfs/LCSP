@@ -254,7 +254,7 @@
           "investigationGoals": [
             "Xác định các kho lưu trữ đám mây chứa dữ liệu cá nhân (bucket, database, volume, backup) trong IaC và cấu hình, và cấu hình mã hóa ở trạng thái nghỉ của từng kho (KMS key, encrypted=true); đầu ra: danh sách kho kèm giá trị mã hóa quan sát được trong cấu hình ghim, kho nào chưa thấy cấu hình.",
             "Xác định các kênh truyền dữ liệu cá nhân tới và giữa các dịch vụ đám mây (điểm vào, kết nối cơ sở dữ liệu, hàng đợi, storage client) và cấu hình TLS/HTTPS tương ứng; đầu ra: danh sách kênh kèm giao thức, phiên bản TLS cấu hình, và các đường dùng http hoặc kết nối bản rõ nếu có.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "encryption_at_rest",
@@ -463,7 +463,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc cấu hình cho thấy dữ liệu cá nhân được mã hóa hoặc ẩn danh trước khi chuyển giao, cung cấp từ hệ thống dữ liệu lớn trên các đường thuộc phạm vi."
+            "Đối chiếu riêng biện pháp mã hóa và ẩn danh trên từng đường chuyển giao thuộc phạm vi. Với đường dùng bản rõ, xác minh đúng căn cứ ngoại lệ (theo thỏa thuận hoặc pháp luật có quy định khác) và bằng chứng giải pháp bảo mật bổ sung ngăn truy cập, sử dụng trái phép."
           ],
           "sourceRefs": [
             {
@@ -626,7 +626,7 @@
           "investigationGoals": [
             "Xác định các kho dữ liệu và pipeline dữ liệu lớn chứa dữ liệu cá nhân (data lake, warehouse, topic, bảng) và cấu hình thời hạn lưu trữ cùng cơ chế xóa, hủy thực thi (TTL, lifecycle rule, job xóa định kỳ); đầu ra: danh sách kho kèm giá trị thời hạn lưu cấu hình, kho không có TTL hoặc job xóa.",
             "Tìm tài liệu thiết kế trong repo mô tả thời hạn lưu, cách xóa, hủy dữ liệu cá nhân trong hệ thống dữ liệu lớn và đối chiếu với cấu hình thực thi; đầu ra: vị trí tài liệu, thời hạn nêu trong tài liệu và thời hạn quan sát được trong cấu hình ghim.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "retention_days",
@@ -662,7 +662,7 @@
           ],
           "negativeEvidence": [
             "Kho hoặc topic dữ liệu lớn chứa dữ liệu cá nhân cấu hình lưu vô thời hạn (retention.ms=-1, không có lifecycle rule) và không có job xóa.",
-            "Job xóa hoặc hủy chỉ đánh dấu soft delete mà không xóa vật lý khỏi kho dữ liệu lớn."
+            "Job xóa hoặc hủy chỉ đánh dấu soft delete mà không có bước xóa, hủy thực tế khỏi kho dữ liệu lớn."
           ]
         }
       ]
@@ -844,7 +844,7 @@
             ]
           },
           "qualifiers": [
-            "Điều khoản không liệt kê tiêu chuẩn, quy chuẩn cụ thể; tiêu chuẩn áp dụng phải được xác định theo quy định hiện hành"
+            "Yêu cầu về an ninh mạng và bảo vệ dữ liệu toàn diện cho hệ thống AI chưa liệt kê tên tiêu chuẩn, quy chuẩn kỹ thuật cụ thể; tiêu chuẩn áp dụng phải được xác định theo quy định hiện hành"
           ],
           "exceptions": [],
           "nonRepositoryDuty": false,
@@ -891,7 +891,7 @@
             }
           ],
           "requiredEvidence": [
-            "Nguồn ghim xác lập tiêu chuẩn áp dụng và yêu cầu liên quan.",
+            "Xác định tiêu chuẩn an ninh mạng, bảo vệ dữ liệu áp dụng và yêu cầu liên quan đối với hệ thống AI.",
             "Chứng cứ tại đường xử lý thuộc phạm vi cho biết kiểm soát và hiệu quả có thể xác minh từ repo.",
             "Khi có khả năng đổi kết luận, bản cấu hình có hiệu lực hoặc bằng chứng kiểm thử phòng vệ đã xác nhận trên đúng đường xử lý."
           ],
@@ -908,7 +908,7 @@
               "legalRequirementIds": [
                 "src-30dd935814b533bc1757f60bb299a1d6ebea2fb17a430377760972a33c439e7b:ai-security-standards"
               ],
-              "investigationFocus": "Root xác định từ các nguồn ghim tiêu chuẩn áp dụng đối với chủ thể, hệ thống và dữ liệu thuộc phạm vi. Ghi rõ nguồn và yêu cầu cụ thể; nếu nguồn chưa xác lập tiêu chuẩn, ghi thiếu căn cứ pháp lý và không yêu cầu khách hàng quyết định tiêu chuẩn bắt buộc."
+              "investigationFocus": "Root xác định tiêu chuẩn an ninh mạng, bảo vệ dữ liệu áp dụng đối với chủ thể, hệ thống và dữ liệu thuộc phạm vi. Ghi rõ tiêu chuẩn và yêu cầu cụ thể; nếu chưa có căn cứ xác lập tiêu chuẩn cụ thể, ghi thiếu căn cứ pháp lý và không yêu cầu khách hàng quyết định tiêu chuẩn bắt buộc."
             },
             {
               "criterionId": "ai-attack-resilience",
@@ -927,9 +927,9 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định chuẩn áp dụng từ nguồn ghim và truy vết đường xử lý, kiểm soát repo và giới hạn phạm vi bằng chứng. Không coi ví dụ kỹ thuật là yêu cầu mặc định.",
+            "Xác định chuẩn áp dụng và truy vết đường xử lý, kiểm soát repo và giới hạn phạm vi bằng chứng. Không coi ví dụ kỹ thuật là yêu cầu mặc định.",
             "Chỉ đối chiếu biện pháp triển khai có thể bù đúng khoảng trống trên cùng đường xử lý. Ghi riêng thiếu căn cứ pháp lý, thiếu chứng cứ repo và cấu hình hiệu lực chưa xác minh.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "rate_limit",
@@ -1052,7 +1052,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc cấu hình cho thấy hoạt động của hệ thống AI xử lý dữ liệu cá nhân được ghi nhật ký đủ để truy vết ai, khi nào, dữ liệu nào đã được xử lý."
+            "Theo một hoạt động AI xử lý dữ liệu cá nhân đến cơ chế giám sát của cơ quan có thẩm quyền và cơ chế giải trình với chủ thể dữ liệu. Dùng nhật ký, hồ sơ truy xuất hoặc quy trình vận hành để xác minh khả năng phục vụ từng phương diện; nhật ký nội bộ riêng lẻ không đủ cho cả hai."
           ],
           "sourceRefs": [
             {
@@ -1107,7 +1107,7 @@
           ],
           "negativeEvidence": [
             "Luồng suy luận AI trên dữ liệu cá nhân không ghi bất kỳ nhật ký nào về chủ thể, thời điểm hoặc dữ liệu được xử lý.",
-            "Không có endpoint hay màn hình nào cho chủ thể dữ liệu gửi yêu cầu giải trình về xử lý AI."
+            "Không có cơ chế hữu hiệu để giải trình với chủ thể dữ liệu sau khi kiểm tra cả kênh trong hệ thống và quy trình vận hành được xác nhận."
           ]
         }
       ]
@@ -1355,7 +1355,7 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định các thành phần chuỗi khối lưu hoặc xử lý dữ liệu cá nhân (smart contract, node, ví, mã băm trên chuỗi) và liệt kê thuật toán mã hóa, băm, ký số được dùng (AES, SHA-256, ECDSA, Ed25519, MD5, SHA-1...); đầu ra: danh sách thành phần kèm tên thuật toán, độ dài khóa, và các thuật toán yếu như MD5, SHA-1, DES nếu có.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "blockchain",
@@ -1430,7 +1430,7 @@
             }
           ],
           "applicabilityConditions": [
-            "Chuyển giao dữ liệu cá nhân theo điểm a hoặc điểm d khoản 1 Điều 17 Luật Bảo vệ dữ liệu cá nhân",
+            "Chuyển giao dữ liệu cá nhân khi có sự đồng ý của chủ thể dữ liệu cá nhân hoặc chuyển giao cho bên xử lý dữ liệu cá nhân, bên thứ ba để xử lý dữ liệu cá nhân theo quy định",
             "Việc chuyển giao có thu phí để cung cấp dịch vụ cho chủ thể dữ liệu hoặc phục vụ lợi ích hợp pháp của chủ thể dữ liệu, tổ chức, cá nhân"
           ],
           "applicabilityLogic": {
@@ -2066,7 +2066,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình hoặc quy trình cho thấy khi dịch vụ hoàn thành, dữ liệu cá nhân của khách hàng được xóa hoặc hủy khỏi các kho, bản sao lưu thuộc phạm vi, và việc xóa được ghi nhận."
+            "Mã nguồn, cấu hình hoặc quy trình cho thấy khi hoàn thành hợp đồng dịch vụ, dữ liệu cá nhân xử lý trong quá trình cung cấp dịch vụ được xóa hoặc hủy khỏi các kho, bản sao lưu thuộc phạm vi theo quy định pháp luật."
           ],
           "sourceRefs": [
             {
@@ -2121,8 +2121,8 @@
             "offboarding_status"
           ],
           "negativeEvidence": [
-            "Luồng kết thúc dịch vụ chỉ đánh dấu soft delete (deleted_at) mà không có job xóa vật lý.",
-            "Bản sao lưu hoặc kho phụ (cache, search index) chứa dữ liệu khách hàng không nằm trong phạm vi job xóa."
+            "Luồng kết thúc dịch vụ chỉ đánh dấu soft delete (deleted_at) mà không có bước xóa, hủy thực tế.",
+            "Bản sao lưu hoặc kho phụ (cache, search index) chứa dữ liệu khách hàng không nằm trong phạm vi xóa, hủy."
           ]
         }
       ]
@@ -2177,7 +2177,7 @@
             "Gia hạn tối đa 01 lần, không quá 15 ngày, thông báo lý do và chịu trách nhiệm chứng minh sự cần thiết, hợp lý"
           ],
           "exceptions": [
-            "Xử lý dữ liệu cá nhân không cần sự đồng ý của chủ thể dữ liệu theo Điều 19 Luật Bảo vệ dữ liệu cá nhân"
+            "Xử lý dữ liệu cá nhân không cần sự đồng ý của chủ thể dữ liệu (các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý (trường hợp cấp bách để bảo vệ tính mạng, sức khỏe, quyền, lợi ích hợp pháp; giải quyết tình trạng khẩn cấp, an ninh quốc gia, phòng chống tội phạm; phục vụ hoạt động quản lý nhà nước; thực hiện thỏa thuận của chủ thể dữ liệu hoặc trường hợp khác theo quy định của pháp luật))"
           ],
           "nonRepositoryDuty": false,
           "sourceRefs": [
@@ -2262,7 +2262,7 @@
             "Xác định luồng tiếp nhận và phản hồi yêu cầu rút đồng ý, hạn chế, phản đối xử lý (form, API, hộp thư hỗ trợ) và thời hạn phản hồi cấu hình, đối chiếu với giới hạn 02 ngày làm việc của nguồn kèm thông tin về thủ tục; đầu ra: danh sách vị trí mã kèm giá trị thời hạn phản hồi cấu hình (SLA, bộ đếm, nhắc việc).",
             "Xác định luồng thực hiện yêu cầu (ngừng hoặc hạn chế xử lý, chuyển yêu cầu cho bên xử lý, bên thứ ba) và thời hạn xử lý cấu hình, đối chiếu giới hạn 15 ngày, hoặc 20 ngày khi cần bên khác; đầu ra: danh sách luồng kèm giá trị thời hạn cấu hình và cơ chế theo dõi quá hạn.",
             "Xác định luồng gia hạn: số lần gia hạn tối đa, số ngày gia hạn cấu hình (đối chiếu giới hạn 15 ngày), thông báo lý do cho chủ thể và nơi lưu lý do; đầu ra: danh sách vị trí mã kèm giá trị cấu hình thực tế.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "dsr_request",
@@ -2436,7 +2436,7 @@
             "Xác định luồng tiếp nhận và phản hồi yêu cầu xem, chỉnh sửa, cung cấp dữ liệu và thời hạn phản hồi cấu hình, đối chiếu giới hạn 02 ngày làm việc của nguồn kèm thông tin về thủ tục; đầu ra: danh sách vị trí mã kèm giá trị thời hạn phản hồi cấu hình (SLA, bộ đếm, phản hồi tự động).",
             "Xác định luồng thực hiện yêu cầu xem, chỉnh sửa, cung cấp dữ liệu (kể cả chuyển yêu cầu chỉnh sửa tới bên xử lý, bên thứ ba) và thời hạn cấu hình, đối chiếu giới hạn 10 ngày, hoặc 15 ngày khi cần bên khác; đầu ra: danh sách luồng kèm giá trị thời hạn và cơ chế theo dõi quá hạn.",
             "Xác định luồng gia hạn: số lần gia hạn tối đa, số ngày gia hạn cấu hình (đối chiếu giới hạn 10 ngày), thông báo lý do cho chủ thể và nơi lưu lý do; đầu ra: danh sách vị trí mã kèm giá trị cấu hình thực tế.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "data_access_request",
@@ -2587,21 +2587,21 @@
               "legalRequirementIds": [
                 "src-350d4c5f092d183ba32968b7007b96212d54b58fa26a442e6a27932df3daaf0e:dsr-erasure"
               ],
-              "investigationFocus": "Theo luồng tiếp nhận và phản hồi yêu cầu của chủ thể dữ liệu"
+              "investigationFocus": "Đối chiếu thời điểm nhận yêu cầu xóa đúng thủ tục với thời điểm phản hồi và nội dung hướng dẫn. Kiểm tra mốc 02 ngày làm việc."
             },
             {
               "criterionId": "fulfil-within-deadline",
               "legalRequirementIds": [
                 "src-350d4c5f092d183ba32968b7007b96212d54b58fa26a442e6a27932df3daaf0e:dsr-erasure"
               ],
-              "investigationFocus": "Theo luồng xử lý yêu cầu xóa dữ liệu"
+              "investigationFocus": "Theo yêu cầu xóa từ lúc được tiếp nhận đúng thủ tục đến khi thực hiện. Dùng mốc 20 ngày, hoặc 30 ngày khi thực sự phải yêu cầu bên xử lý hoặc bên thứ ba thực hiện."
             },
             {
               "criterionId": "extension-notice",
               "legalRequirementIds": [
                 "src-350d4c5f092d183ba32968b7007b96212d54b58fa26a442e6a27932df3daaf0e:dsr-erasure"
               ],
-              "investigationFocus": "Theo trường hợp gia hạn xử lý yêu cầu"
+              "investigationFocus": "Nếu có gia hạn, kiểm tra số lần, thời hạn thêm không quá 20 ngày, thông báo lý do cho chủ thể và căn cứ cho thấy gia hạn cần thiết, hợp lý."
             }
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
@@ -2609,7 +2609,7 @@
             "Xác định luồng tiếp nhận và phản hồi yêu cầu xóa dữ liệu cá nhân và thời hạn phản hồi cấu hình, đối chiếu giới hạn 02 ngày làm việc của nguồn kèm thông tin về thủ tục; đầu ra: danh sách vị trí mã kèm giá trị thời hạn phản hồi cấu hình (SLA, bộ đếm, nhắc việc).",
             "Xác định luồng thực hiện xóa trên kho chính, bản sao và bên xử lý, bên thứ ba cùng thời hạn cấu hình, đối chiếu giới hạn 20 ngày, hoặc 30 ngày khi cần bên khác; đầu ra: danh sách kho/đích xóa kèm giá trị thời hạn và cơ chế theo dõi quá hạn.",
             "Xác định luồng gia hạn xử lý yêu cầu xóa: số lần tối đa, số ngày gia hạn cấu hình (đối chiếu giới hạn 20 ngày), thông báo và lưu lý do; đầu ra: danh sách vị trí mã kèm giá trị cấu hình thực tế.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "erasure_request",
@@ -2643,7 +2643,7 @@
             "erasure_job"
           ],
           "negativeEvidence": [
-            "Thời hạn thực hiện xóa được cấu hình vượt 20 ngày (30 ngày khi cần bên khác) hoặc không có cơ chế theo dõi hạn.",
+            "Thời hạn áp dụng vượt 20 ngày, hoặc 30 ngày khi thực sự cần bên khác, mà không có lần gia hạn hợp lệ. Nếu thiếu bộ đếm tự động, kiểm tra hồ sơ tiếp nhận, phản hồi và hoàn tất để xác định có quá hạn hay không.",
             "Luồng xóa chỉ xóa kho chính, bỏ sót bản sao, bản sao lưu hoặc bên xử lý, bên thứ ba."
           ]
         }

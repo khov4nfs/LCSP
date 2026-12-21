@@ -697,6 +697,29 @@ def test_a_mid_sized_rule_is_returned_whole_instead_of_paged(tmp_path):
     assert json.loads(raw) == client.expected_payload()
 
 
+def test_three_full_rules_return_inline_without_paging(tmp_path, monkeypatch):
+    # Each rule ~10 KB (~30 KB total for 3 rules) should return inline in one get_assessment_rule call
+    # without forcing 15+ get_assessment_rule_detail round-trips when LCSP_RULE_INLINE_MAX_BYTES=131072.
+    monkeypatch.setenv("LCSP_RULE_INLINE_MAX_BYTES", "131072")
+    class ThreeLargeRulesClient(RuleDetailClient):
+        def rule_set(self):
+            base = super().rule_set()
+            rules = []
+            for idx in range(1, 4):
+                r = json.loads(json.dumps(base["assessmentRules"][0]))
+                r["assessmentRuleId"] = f"ER-{idx}"
+                r["criteria"][0]["statement"] = f"Rule {idx} requirement. " * 200
+                rules.append(r)
+            return {**base, "assessmentRules": rules}
+
+    client = ThreeLargeRulesClient(large=False)
+    client.current_context["auditRequest"] = _detail_request(["ER-1", "ER-2", "ER-3"])
+    tools = _tools(_run(tmp_path, client))
+    result = json.loads(tools["get_assessment_rule"].invoke({"assessment_rule_ids": ["ER-1", "ER-2", "ER-3"]}))
+    assert result["ok"] is True
+    assert all(not row.get("detailRequired") for row in result["rules"])
+
+
 def test_decision_context_preserves_pinned_verdict_guidance():
     from assessment_root.tools import _rule_decision_context
 

@@ -67,7 +67,7 @@ def test_download_archive_uses_worker_api_key_header():
             "X-Correlation-Id": "corr-1",
         },
         # Preparing a large archive takes as long as it takes; only a stalled connection is bounded.
-        timeout=httpx.Timeout(30.0, read=None),
+        timeout=httpx.Timeout(30.0, read=180.0),
     )
     response.raise_for_status.assert_called_once()
 
@@ -371,7 +371,7 @@ def test_code_impact_archive_reads_the_analysis_side_with_the_owner_and_worker_k
         f"http://api/internal/code-impact-analyses/{CODE_IMPACT_ANALYSIS}/archive/TARGET",
         params={"ownerId": "owner-1"},
         headers={"X-Worker-Api-Key": "worker-key", "X-Correlation-Id": "corr-ci"},
-        timeout=httpx.Timeout(30.0, read=None),
+        timeout=httpx.Timeout(30.0, read=180.0),
     )
     # No hydration ticket exists for a code-impact revision.
     http_post.assert_not_called()

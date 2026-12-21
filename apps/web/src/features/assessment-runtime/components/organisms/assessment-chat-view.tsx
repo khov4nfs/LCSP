@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -13,7 +14,8 @@ import {
   RULE_DECISION_COMPLIANCE_OUTCOMES,
 } from "@lcsp/contracts/assessment";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { LoadingText } from "@/components/atoms/loading-text";
 import type { MessageKey } from "@lcsp/i18n";
 import { formatAssessmentDisplayName } from "@/lib/format-assessment-name";
@@ -57,6 +59,7 @@ import { ReassessmentOriginBanner } from "@/features/assessment-reassessment/com
 /**
  * Business purpose: Coordinate the customer Assessment Decision Workspace tabs, URL location synchronization, and runtime status panels for one assessment.
  * Business rules:
+ * - A cancelled assessment offers a fresh setup because deleted runtime data cannot be resumed.
  * - Overview, Information requests, Findings, Source & evidence, and Report tabs share the same owner-authorized assessment projection.
  * - Workspace header keeps Pause/Resume runtime controls accessible across all tabs for active or paused runs regardless of audit mode.
  * - Completed report artifacts, downloads, and interim report previews belong exclusively inside the dedicated Report tab rather than the bottom of Information requests.
@@ -415,7 +418,19 @@ export function AssessmentChatView({
         // Invariant: One authoritative Pause/Resume control lives in the workspace header whenever the backend runtime permits pausing or resuming.
         actions={
           <>
-            {!isCustomerSelected ? (
+            {/* A cancelled assessment can only restart through fresh repository setup. */}
+            {state === CUSTOMER_ASSESSMENT_STATES.CANCELLED ? (
+              <>
+                <Badge variant="outline">{copy("state.CANCELLED")}</Badge>
+                {/* Style the navigation link directly to preserve native link behavior. */}
+                <Link
+                  href="/assessments/new"
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  {resolveAppMessage("pages.assessmentConversation.restartCancelled")}
+                </Link>
+              </>
+            ) : !isCustomerSelected ? (
               runtimeControls
             ) : activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
               <>

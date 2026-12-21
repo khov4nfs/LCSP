@@ -285,7 +285,7 @@ export class AssessmentRootCapacityService {
       ), pending_commands AS MATERIALIZED (
         -- Carry the latest outbox row into the demand match so it needs no second lookup.
         -- Materialize the match to keep lifecycle joins from changing its plan when backlog estimates are stale.
-        SELECT demand."assessmentId", demand."requestedAt", latest."payload"
+        SELECT demand."assessmentId", demand."requestedAt", latest."id" AS "commandId", latest."payload"
         FROM (
           SELECT DISTINCT ON ("aggregateId") "id", "aggregateId", "payload", "status"
           FROM "OutboxMessage"
@@ -427,6 +427,23 @@ export class AssessmentRootCapacityService {
                 WHERE human."assessmentId" = a."id" AND human."threadId" = r."threadId"
                   AND human."requestId"::text = a."blockerReference"->>'humanResolutionRequestId'
                   AND human."status"::text = ${HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN})))))
+        -- A released selected run may still have a lease while /finish is unavailable.
+        -- Keep its exact command out of FIFO until reconciliation, never a later owner retry.
+        AND NOT EXISTS (
+          SELECT 1 FROM "AssessmentRootExecutionSlot" ended
+          WHERE a."lifecycleState"::text = ${Lifecycles.ACTIVE}
+            AND r."executionState"::text = ${Executions.RUNNING}
+            AND t."assessmentId" = a."id" AND t."threadId" = r."threadId"::text
+            AND t.boundary = ${ASSESSMENT_ROOT_BOUNDARY} AND t.state::text = ${Controls.running}
+            AND c."auditMode"::text = ${ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED}
+            AND t."contextJson"->>'auditRequestId' = r."currentAuditRequestId"::text
+            AND ended."assessmentId" = a."id" AND ended."commandId" = command."commandId"
+            AND ended."runId"::text = t."contextJson"->>'runtimeRunId'
+            AND ended."startedAt" IS NOT NULL AND ended."releasedAt" IS NOT NULL
+        )
+        -- A turn being stopped cannot claim fresh capacity or block other owners.
+        -- Existing physical reservations are still counted until released.
+        AND t."state"::text IS DISTINCT FROM ${Controls.stopRequested}
         AND NOT COALESCE(
           r."executionState"::text IN (${Executions.FAILED}, ${Executions.SUCCEEDED})
           AND t."assessmentId" = a."id" AND t."threadId" = r."threadId"::text
@@ -678,7 +695,7 @@ export class AssessmentRootCapacityService {
   /**
    * Business purpose: Make an abandoned selected audit eligible for the owner's existing retry action.
    * Business rules:
-   * - Require the current turn, exact selected request and a started, released physical slot. Both lease fields must be cleared and no replacement slot may exist.
+   * - Require the current turn, exact selected request and a started, released physical slot. The lease must be cleared or expired and no replacement slot may exist.
    * - Keep the ACTIVE assessment, accepted decisions, human answers and checkpoint intact.
    * Execution flow:
    * 1. Under the capacity lock, lock eligible runtime rows and skip concurrent runtime writers.
@@ -689,7 +706,8 @@ export class AssessmentRootCapacityService {
    * - Updates runtime bookkeeping only. A new Root command requires an explicit owner retry.
    */
   private async settleAbandonedSelectedAudits(tx: Prisma.TransactionClient) {
-    // The released slot proves quiescence. A cleared or expired lease alone cannot prove that a worker exited.
+    // A lost /finish can leave a lease behind. Only the released slot of this exact
+    // turn proves quiescence. Expiry alone must never fence a running worker.
     await tx.$executeRaw`
       WITH abandoned AS (
         SELECT r."assessmentId", r."currentAuditRequestId" AS "requestId",
@@ -713,7 +731,8 @@ export class AssessmentRootCapacityService {
           AND c."auditMode"::text = ${ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED}
           AND audit.status::text = ${RULE_AUDIT_STATUSES.RUNNING}
           AND r."executionState"::text = ${Executions.RUNNING}
-          AND r."leaseToken" IS NULL AND r."leaseExpiresAt" IS NULL
+          AND ((r."leaseToken" IS NULL AND r."leaseExpiresAt" IS NULL)
+            OR r."leaseExpiresAt" <= CURRENT_TIMESTAMP)
           AND t.boundary = ${ASSESSMENT_ROOT_BOUNDARY} AND t.state::text = ${Controls.running}
           AND s."startedAt" IS NOT NULL AND s."releasedAt" IS NOT NULL
           AND NOT EXISTS (
@@ -728,7 +747,7 @@ export class AssessmentRootCapacityService {
         FOR UPDATE OF r SKIP LOCKED
       ), failed AS (
         UPDATE "AssessmentRuntime" r SET "executionState" = ${Executions.FAILED}::"AgentExecutionState",
-          "updatedAt" = clock_timestamp()
+          "leaseToken" = NULL, "leaseExpiresAt" = NULL, "updatedAt" = clock_timestamp()
         FROM abandoned x WHERE r."assessmentId" = x."assessmentId"
         RETURNING x."requestId", x."turnId", x."commandId", x."releasedAt"
       ), closed_turns AS (

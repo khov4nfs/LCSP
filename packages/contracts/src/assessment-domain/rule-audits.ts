@@ -116,7 +116,7 @@ export const submitRuleAuditSchema = z.strictObject({
   repositorySetDigest: repositorySetDigestSchema.optional(),
   scopeMode: z.enum(RULE_AUDIT_SCOPE_MODES),
   rules: z.array(ruleIdentitySchema).max(10000),
-  // Explicit customer intent to re-evaluate one pinned rule with Root.
+  // Explicit customer intent to re-evaluate the selected pinned rules with Root.
   forceFresh: z.literal(true).optional(),
 });
 export type SubmitRuleAudit = z.infer<typeof submitRuleAuditSchema>;

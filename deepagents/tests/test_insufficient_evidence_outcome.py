@@ -2,13 +2,14 @@
 
 An auditor that has investigated a criterion to the end of its bounded search may mark it ``NOT_DETERMINED``
 with a named gap instead of looping or forcing a verdict; the rule then ends ``INSUFFICIENT_EVIDENCE``. These
-tests pin the tool contract the model sees, the local semantic verifier that guards the submission, the
+tests pin the tool contract the model sees, the pinned references, the
 correction feedback for an API rejection and the prompts that teach the outcome. The server gate, the
 report and the UI have their own suites; this file never needs a provider, a database or the network.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 from unittest.mock import MagicMock
@@ -18,8 +19,6 @@ from pydantic import ValidationError
 
 from assessment_root.agent import ROOT_INSTRUCTIONS, ROOT_INSTRUCTIONS_VI
 from assessment_root.client import AssessmentApiError
-from assessment_root.evidence_policy import DECISION_DISPOSITIONS
-from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.tools import (
     CriterionDecisionArgs,
     CriterionGapArgs,
@@ -50,7 +49,7 @@ def _coverage(*, known_gaps: list[str] | None = None, truncated: bool = False) -
 
 
 def _source() -> dict[str, Any]:
-    # Its wording overlaps criterion C-1 of the fake rule, so the offline relevance floor treats it as on-topic.
+    # Match the pinned source used by the metered submission test.
     excerpt = "def approve(output, reviewer):\n    # Staff are trained before approving outputs.\n    require_training(reviewer)"
     return {
         "type": "REPOSITORY_SOURCE",
@@ -62,220 +61,6 @@ def _source() -> dict[str, Any]:
 
 def _ref(evidence_id: str) -> dict[str, str]:
     return {"type": "ASSESSMENT_EVIDENCE", "evidenceId": evidence_id}
-
-
-def _gap(**override: Any) -> dict[str, Any]:
-    return {
-        "kind": "NOT_OBSERVABLE",
-        "missingInformation": "Whether reviewers are trained before they approve outputs.",
-        "attempts": ["Searched the repository for training material and found none."],
-        **override,
-    }
-
-
-def _criterion(criterion_id: str, outcome: str, *, refs: list[str] | None = None, gap: dict[str, Any] | None = None) -> dict[str, Any]:
-    return {
-        "criterionId": criterion_id,
-        "outcome": outcome,
-        "rationale": f"Finding for {criterion_id}.",
-        "references": [_ref(ref) for ref in (refs if refs is not None else ["ev-cov"])],
-        **({"gap": gap} if gap is not None else {}),
-    }
-
-
-def _undetermined(criterion_id: str = "C-1", **override: Any) -> dict[str, Any]:
-    return _criterion(criterion_id, "NOT_DETERMINED", gap=_gap(**override))
-
-
-def _decision(compliance: str, criteria: list[dict[str, Any]]) -> dict[str, Any]:
-    return {
-        "applicability": "APPLICABLE",
-        "compliance": compliance,
-        "rationale": "Bounded investigation could not settle the staff-training criterion.",
-        "references": [_ref("ev-cov")],
-        "criteria": criteria,
-    }
-
-
-def _verify(
-    decision: dict[str, Any], *, evidence: dict[str, Any] | None = None, judge: Any = None,
-    observed_violation_evidence: dict[str, str] | None = None,
-):
-    return verify_rule_decision_proposal(
-        decision,
-        evidence_by_id=evidence if evidence is not None else {"ev-cov": _coverage(), "ev-src": _source()},
-        fact_by_id={},
-        pinned_commit=PIN,
-        semantic_judge=judge,
-        observed_violation_evidence_by_criterion=observed_violation_evidence,
-    )
-
-
-# --- the verifier: when an abstention is the auditor's honest conclusion --------------------------------------
-
-
-def test_a_gap_backed_by_complete_search_coverage_is_accepted_as_a_deferral() -> None:
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_undetermined()]))
-
-    assert result.verified is True
-    assert result.issues == ()
-    # An abstention is a deferral, never an auto-accepted conclusion.
-    assert result.disposition == DECISION_DISPOSITIONS["DEFER_AS_UNKNOWN"]
-
-
-@pytest.mark.parametrize(
-    "gap",
-    [
-        None,
-        {"kind": "HUMAN_FACT_UNAVAILABLE", "missingInformation": "x", "attempts": ["asked"]},
-        {"kind": "NOT_FOUND", "missingInformation": "   ", "attempts": ["searched"]},
-        {"kind": "NOT_FOUND", "missingInformation": "The retention period.", "attempts": []},
-        {"kind": "NOT_FOUND", "missingInformation": "The retention period.", "attempts": ["  "]},
-    ],
-    ids=["no-gap", "kind-outside-v1", "blank-missing-information", "no-attempts", "blank-attempt"],
-)
-def test_an_undetermined_criterion_must_name_a_valid_gap(gap: dict[str, Any] | None) -> None:
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_criterion("C-1", "NOT_DETERMINED", gap=gap)]))
-
-    assert result.verified is False
-    assert "ABSTENTION_GAP_REQUIRED:C-1" in result.issues
-    assert any("NOT_OBSERVABLE" in hint and "NOT_FOUND" in hint for hint in result.repair_hints)
-
-
-def test_an_undetermined_criterion_must_cite_the_recorded_search_coverage() -> None:
-    # The decision cites the coverage, but the criterion itself cites only a source excerpt: the proof is per criterion.
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_criterion("C-1", "NOT_DETERMINED", refs=["ev-src"], gap=_gap())]))
-
-    assert result.verified is False
-    assert "ABSTENTION_COVERAGE_REQUIRED:C-1" in result.issues
-    assert any("record_search_coverage" in hint for hint in result.repair_hints)
-
-
-def test_an_unknown_coverage_reference_is_reported_once_not_as_a_missing_proof() -> None:
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_criterion("C-1", "NOT_DETERMINED", refs=["ev-typo"], gap=_gap())]))
-
-    assert result.verified is False
-    assert "UNKNOWN_EVIDENCE_REFS:ev-typo" in result.issues
-    assert not any(issue.startswith("ABSTENTION_COVERAGE_REQUIRED") for issue in result.issues)
-
-
-@pytest.mark.parametrize(
-    "coverage",
-    [_coverage(known_gaps=["no access to the deployment pipeline"]), _coverage(truncated=True)],
-    ids=["names-a-known-gap", "truncated-query"],
-)
-def test_incomplete_search_coverage_never_proves_an_abstention(coverage: dict[str, Any]) -> None:
-    result = _verify(
-        _decision("INSUFFICIENT_EVIDENCE", [_undetermined()]),
-        evidence={"ev-cov": coverage, "ev-src": _source()},
-    )
-
-    assert result.verified is False
-    assert "COUNTEREVIDENCE_NOT_CHECKED" in result.issues
-    # The investigation is not finished, so the correction is to search again, not to defer.
-    assert result.disposition == DECISION_DISPOSITIONS["INVESTIGATE_FURTHER"]
-
-
-@pytest.mark.parametrize(
-    ("compliance", "criteria", "expected_issue"),
-    [
-        ("COMPLIANT", [_criterion("C-1", "MET", refs=["ev-src"]), _undetermined("C-2")], "COMPLIANT_REQUIRES_ALL_CRITERIA_MET"),
-        ("INSUFFICIENT_EVIDENCE", [_criterion("C-1", "MET", refs=["ev-src"])], "INSUFFICIENT_EVIDENCE_REQUIRES_NOT_DETERMINED_CRITERION"),
-        (
-            "INSUFFICIENT_EVIDENCE",
-            [_criterion("C-1", "NOT_MET", refs=["ev-src"]), _undetermined("C-2")],
-            "INSUFFICIENT_EVIDENCE_FORBIDS_NOT_MET_CRITERION",
-        ),
-    ],
-    ids=["compliant-beside-undetermined", "abstention-without-undetermined", "abstention-hiding-a-violation"],
-)
-def test_the_rule_outcome_must_follow_from_its_criteria(compliance: str, criteria: list[dict[str, Any]], expected_issue: str) -> None:
-    result = _verify(_decision(compliance, criteria))
-
-    assert result.verified is False
-    assert expected_issue in result.issues
-
-
-def test_a_proved_violation_stays_non_compliant_beside_an_undetermined_criterion() -> None:
-    result = _verify(
-        _decision("NON_COMPLIANT", [_criterion("C-1", "NOT_MET", refs=["ev-src"]), _undetermined("C-2")]),
-    )
-
-    assert result.verified is True, result.issues
-    # A violation is a conclusion: it is auto-accepted, not downgraded to a deferral by the other criterion's gap.
-    assert result.disposition == DECISION_DISPOSITIONS["AUTO_ACCEPT"]
-
-
-def test_an_abstention_is_not_accepted_while_any_other_check_fails() -> None:
-    # A bad gap and a stale commit together must not be waved through as a deferral.
-    stale = {"ev-cov": {**_coverage(), "repositoryCommit": "b" * 40}, "ev-src": _source()}
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_undetermined()]), evidence=stale)
-
-    assert result.verified is False
-    assert result.disposition != DECISION_DISPOSITIONS["DEFER_AS_UNKNOWN"]
-
-
-def test_recovery_options_offer_the_abstention_only_with_its_proof() -> None:
-    result = _verify(_decision("COMPLIANT", [_undetermined()]))
-
-    option = next(item for item in result.recovery_options if item.startswith("INSUFFICIENT_EVIDENCE:"))
-    assert "NOT_DETERMINED" in option and "SEARCH_COVERAGE" in option and "gap" in option
-
-
-# --- the independent judge: it sees the gap and may refuse an abstention the evidence settles ------------------
-
-
-def test_the_judge_receives_the_named_gap_and_may_accept_the_abstention() -> None:
-    seen: list[dict[str, Any]] = []
-
-    def judge(payload: dict[str, Any]) -> dict[str, Any]:
-        seen.append(payload)
-        return {"status": "ENTAILS"}
-
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_undetermined()]), judge=judge)
-
-    assert result.verified is True
-    assert result.disposition == DECISION_DISPOSITIONS["DEFER_AS_UNKNOWN"]
-    [payload] = seen
-    [criterion] = payload["proposedVerdict"]["criteria"]
-    assert criterion["outcome"] == "NOT_DETERMINED"
-    assert criterion["gap"] == _gap()
-    assert payload["proposedVerdict"]["compliance"] == "INSUFFICIENT_EVIDENCE"
-
-
-@pytest.mark.parametrize(
-    ("issue_code", "reason"),
-    [
-        ("ABSTENTION_EVIDENCE_SETTLES_CRITERION", "The cited material already answers it."),
-        ("ABSTENTION_ASK_CUSTOMER_FIRST", "The intended workflow determines the criterion."),
-        ("ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED", "Check the registration of the cited runtime write fence."),
-    ],
-)
-def test_the_judge_can_refuse_an_abstention_that_is_not_honest(issue_code: str, reason: str) -> None:
-    def judge(_payload: dict[str, Any]) -> dict[str, Any]:
-        return {"status": "CONTRADICTS", "issueCode": issue_code, "reason": reason}
-
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_undetermined()]), judge=judge)
-
-    assert result.verified is False
-    assert issue_code in result.issues
-    assert reason in result.repair_hints
-    if issue_code == "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED":
-        assert result.recovery_options == ()
-        assert any("cite the verified source" in hint for hint in result.repair_hints)
-
-
-def test_the_judge_is_not_asked_while_the_abstention_is_still_malformed() -> None:
-    calls: list[dict[str, Any]] = []
-
-    def judge(payload: dict[str, Any]) -> dict[str, Any]:
-        calls.append(payload)
-        return {"status": "ENTAILS"}
-
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_criterion("C-1", "NOT_DETERMINED", gap=None)]), judge=judge)
-
-    assert result.verified is False
-    assert calls == []
 
 
 # --- the tool contract the model sees -------------------------------------------------------------------------
@@ -472,55 +257,6 @@ def test_a_decided_criterion_never_carries_a_gap_key() -> None:
     assert "gap" not in criterion
 
 
-def test_an_abstention_without_recorded_coverage_is_corrected_before_the_api_is_called() -> None:
-    client = _fake_client()
-    uncovered = _criterion_args(references=[{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}])
-
-    out = json.loads(_submit_tool(client).func(**_submit_args(criteria=[uncovered])))
-
-    assert out["ok"] is False
-    assert out["code"] == "SEMANTIC_VERIFICATION_FAILED"
-    assert "ABSTENTION_COVERAGE_REQUIRED:C-1" in out["issues"]
-    assert any("record_search_coverage" in hint for hint in out["repairHints"])
-    assert out["recoveryOptions"] == []
-    assert "criterion" in out["recoveryGuidance"] and "coverage" in out["recoveryGuidance"]
-    client.post_decision.assert_not_called()
-
-
-def test_deciding_the_criterion_after_a_rejected_abstention_is_a_new_proposal_not_a_repeat() -> None:
-    client = _fake_client()
-    tool = _submit_tool(client)
-    uncovered = _criterion_args(references=[{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}])
-    first = json.loads(tool.func(**_submit_args(criteria=[uncovered])))
-    assert first["code"] == "SEMANTIC_VERIFICATION_FAILED"
-
-    # Same rule, outcome, references and counts: only the criterion outcome changes. Re-deciding C-1 as MET is
-    # still wrong for an INSUFFICIENT_EVIDENCE rule, but it is a different proposal and gets its own correction.
-    met = {"criterion_id": "C-1", "outcome": "MET", "rationale": "Gate found.", "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}]}
-    second = json.loads(tool.func(**_submit_args(criteria=[met])))
-
-    assert second["code"] == "SEMANTIC_VERIFICATION_FAILED"
-    assert "INSUFFICIENT_EVIDENCE_REQUIRES_NOT_DETERMINED_CRITERION" in second["issues"]
-
-
-def test_exact_rejected_abstention_skips_reverification_but_repair_reaches_it(monkeypatch) -> None:
-    from assessment_root import tools as root_tools
-
-    # Repeating the rejected packet returns the existing correction. Changing
-    # only a criterion's references must be treated as a fresh proposal.
-    verify = MagicMock(wraps=root_tools.verify_rule_decision_proposal)
-    monkeypatch.setattr(root_tools, "verify_rule_decision_proposal", verify)
-    client = _fake_client()
-    tool = _submit_tool(client)
-    uncovered = _criterion_args(references=[{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}])
-
-    assert json.loads(tool.func(**_submit_args(criteria=[uncovered])))["code"] == "SEMANTIC_VERIFICATION_FAILED"
-    assert json.loads(tool.func(**_submit_args(criteria=[uncovered])))["code"] == "DUPLICATE_REJECTED_DECISION_PROPOSAL"
-    assert verify.call_count == 1
-    updated = _criterion_args(references=[{"type": "ASSESSMENT_EVIDENCE", "id": "missing-coverage"}])
-    assert json.loads(tool.func(**_submit_args(criteria=[updated])))["code"] == "SEMANTIC_VERIFICATION_FAILED"
-    assert verify.call_count == 2
-
 
 # --- correction feedback for an API rejection -----------------------------------------------------------------
 
@@ -584,6 +320,7 @@ def test_both_root_prompts_teach_abstention_as_the_auditors_own_conclusion(promp
         "Research goals guide discovery",
         "If confirmed:", "If ruled out:",
         "same-audit evidence accepted for another rule",
+        "follow the release or build entrypoint", "installed or copied", "When `ociArtifacts` is absent in a source-only repository assessment", "submit in the next decision-only turn",
     )),
     ("vi", (
         "Root tự kiểm tra trước khi nộp", "bằng chứng trái chiều mạnh nhất đã trích dẫn",
@@ -591,6 +328,7 @@ def test_both_root_prompts_teach_abstention_as_the_auditors_own_conclusion(promp
         "Mục tiêu điều tra định hướng tìm kiếm",
         "Nếu được xác nhận:", "Nếu bị bác bỏ:",
         "bằng chứng đã được chấp nhận ở quy tắc khác trong cùng lượt đánh giá",
+        "lần từ điểm vào phát hành hoặc build", "được cài hoặc sao chép", "Khi không có `ociArtifacts` (đánh giá mã nguồn tĩnh)", "nộp ở lượt chỉ ghi quyết định tiếp theo",
     )),
 ], ids=["en", "vi"])
 def test_root_reviews_its_own_criterion_verdict_in_investigation_and_recovery(language, clauses):
@@ -608,7 +346,7 @@ def test_root_reviews_its_own_criterion_verdict_in_investigation_and_recovery(la
             assert clause in projected
 
 
-@pytest.mark.parametrize("name", ["assessment-root.system", "assessment-root.continuation", "assessment-root.semantic-verifier"])
+@pytest.mark.parametrize("name", ["assessment-root.system", "assessment-root.continuation"])
 def test_the_approved_runtime_prompts_carry_the_abstention_contract(name: str) -> None:
     from runtime_instruction_bundle import runtime_instruction
 
@@ -620,18 +358,7 @@ def test_abstention_requires_resolving_a_material_pinned_source_lead() -> None:
     from runtime_instruction_bundle import runtime_instruction
 
     root = runtime_instruction("assessment-root.system")
-    judge = runtime_instruction("assessment-root.semantic-verifier")
     assert "one concrete, material source check" in root
-    assert "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED" in judge
-    assert "name the exact remaining check" in judge
-
-
-def test_the_semantic_judge_is_told_how_to_review_an_abstention() -> None:
-    from runtime_instruction_bundle import runtime_instruction
-
-    text = runtime_instruction("assessment-root.semantic-verifier")
-    for code in ("ABSTENTION_EVIDENCE_SETTLES_CRITERION", "ABSTENTION_ASK_CUSTOMER_FIRST"):
-        assert code in text
 
 
 @pytest.mark.parametrize(("outcomes", "expected"), [
@@ -674,7 +401,12 @@ def test_a_non_compliant_decision_must_carry_impact_and_exposure() -> None:
     criterion["references"] = [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}]
     args = _submit_args(criteria=[criterion], compliance="NON_COMPLIANT", legal_context_ids=[])
     run = RootRun(client=client, assessment_id="a1", thread_id="t1", execution_id="e1", backend=None)
-    # Metered production runs require the authoritative context; the requirement is bound to that mode.
+    # Supply real excerpt bytes and a matching digest so the strict path exercises provenance as well as risk.
+    source = client.context.return_value["evidence"][1]
+    content = source["payload"]["excerpt"].encode()
+    source["contentSha256"] = "sha256:" + hashlib.sha256(content).hexdigest()
+    run.backend = MagicMock()
+    run.backend.download_files.return_value = [MagicMock(content=content)]
     tool = {t.name: t for t in build_root_tools(run, require_authoritative_context=True)}["submit_rule_decision"]
 
     rejected = json.loads(tool.invoke(args))
@@ -730,58 +462,6 @@ def test_exposure_is_not_rated_high_from_code_capability_alone() -> None:
     assert "Code capability does not prove deployment" in description
 
 
-def test_the_semantic_judge_reads_connectives_and_missing_required_parts() -> None:
-    from runtime_instruction_bundle import runtime_instruction
-
-    text = runtime_instruction("assessment-root.semantic-verifier")
-    for needle in ("at least one of", "MET_REQUIRED_PART_MISSING", "stubbed or disabled"):
-        assert needle in text
-
-
-def test_span_receipt_cannot_establish_absence_but_can_support_abstention():
-    # Reproduce the durable T38-24 shape: source spans and no search queries.
-    coverage = _coverage()
-    coverage["payload"].update({
-        "scopes": [{"kind": "SOURCE_FILE", "path": "src/app.py"}],
-        "queries": [],
-        "directSourceFallbacks": [{"path": "src/app.py", "reason": "Verified source span: ev-src"}],
-    })
-    evidence = {"ev-cov": coverage, "ev-src": _source()}
-    negative = _decision("NON_COMPLIANT", [_criterion("C-1", "NOT_MET", refs=["ev-src", "ev-cov"])])
-    result = _verify(negative, evidence=evidence)
-    assert not result.verified
-    assert "SPAN_COVERAGE_CANNOT_ESTABLISH_ABSENCE:C-1" in result.issues
-
-    abstention = _decision("INSUFFICIENT_EVIDENCE", [_undetermined()])
-    assert _verify(abstention, evidence=evidence).verified
-
-
-def test_span_receipt_requires_recorded_search_even_with_a_repository_witness():
-    coverage = _coverage()
-    coverage["payload"].update({
-        "scopes": [{"kind": "SOURCE_FILE", "path": "src/app.py"}],
-        "queries": [],
-    })
-    source = _source()
-    source["payload"]["excerpt"] = "def approve(output, reviewer):\n    return bypass_training(output)"
-    evidence = {"ev-cov": coverage, "ev-src": source}
-    criterion = _criterion("C-1", "NOT_MET", refs=["ev-src", "ev-cov"])
-    criterion["rationale"] = "The mandatory approval path explicitly bypasses reviewer training."
-    proposal = _decision("NON_COMPLIANT", [criterion])
-
-    rejected = _verify(proposal, evidence=evidence, observed_violation_evidence={"C-1": "ev-cov"})
-    assert "SPAN_COVERAGE_CANNOT_ESTABLISH_ABSENCE:C-1" in rejected.issues
-    # Marking an accepted repository span as a witness cannot expand its scope.
-    relabeled = _verify(proposal, evidence=evidence, observed_violation_evidence={"C-1": "ev-src"})
-    assert "SPAN_COVERAGE_CANNOT_ESTABLISH_ABSENCE:C-1" in relabeled.issues
-
-    # A recorded bounded query lets a genuinely observed violation through the
-    # scope gate. The scope and the substantive finding still belong to Root.
-    coverage["payload"]["queries"] = [{"truncated": False}]
-    verified = _verify(proposal, evidence=evidence, observed_violation_evidence={"C-1": "ev-src"})
-    assert verified.verified, verified.issues
-
-
 def test_decision_tool_accepts_evidence_id_spelling_from_runtime_trace():
     client = _fake_client()
     args = _submit_args()
@@ -816,35 +496,44 @@ def test_reference_projection_preserves_explicit_rule_level_citations():
     ]
 
 
-def test_external_marking_gap_rejection_routes_root_to_one_anchored_question():
-    # A byte-preserving source path cannot settle what an external provider does.
-    def judge(_payload):
-        return {
-            "status": "CONTRADICTS",
-            "issueCode": "ABSTENTION_ASK_CUSTOMER_FIRST",
-            "reason": "The operator can identify whether the deployed TTS provider or serving layer marks outputs.",
-        }
+def test_incomplete_record_search_coverage_retains_clean_searches_for_retry(tmp_path) -> None:
+    """An incomplete record_search_coverage(known_gaps=[...]) must not wipe clean queries for the retry."""
+    from assessment_root.tools import build_root_tools
+    from test_assessment_root_agent import FakeClient, _run
 
-    result = _verify(_decision("INSUFFICIENT_EVIDENCE", [_undetermined()]), judge=judge)
-    assert not result.verified
-    assert any("open_human_request" in hint and "criterion_ids" in hint for hint in result.repair_hints)
-    assert not any(option.startswith("INSUFFICIENT_EVIDENCE:") for option in result.recovery_options)
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    run.trace.record({
+        "tool": "search_code_text",
+        "args": {"path": "/", "pattern": "license"},
+        "resultCount": 3,
+        "truncated": False,
+    })
+    tools = {t.name: t for t in build_root_tools(run)}
+
+    first = json.loads(tools["record_search_coverage"].invoke({"known_gaps": ["optional note"]}))
+    assert first["coverageComplete"] is False
+
+    retry = json.loads(tools["record_search_coverage"].invoke({"known_gaps": []}))
+    assert retry["coverageComplete"] is True
+    posted_coverage = client.calls[-1][1]
+    assert any((q.get("pattern") or q.get("query")) == "license" for q in (posted_coverage.get("queries") or []))
 
 
-def test_review_refuting_operating_scope_requires_a_new_applicability_decision():
-    # A complete inventory can disprove the trigger while saying nothing about the safeguard.
-    result = _verify(
-        _decision("INSUFFICIENT_EVIDENCE", [_undetermined()]),
-        judge=lambda _: {
-            "status": "CONTRADICTS",
-            "issueCode": "APPLICABILITY_REFUTED_BY_SOURCE",
-            "reason": "All reachable delivery paths return only text.",
-        },
-    )
-
-    assert not result.verified
-    assert any("NOT_APPLICABLE" in hint and "REFUTED" in hint for hint in result.repair_hints)
-    assert not any(option.startswith("INSUFFICIENT_EVIDENCE:") for option in result.recovery_options)
+def test_selected_submission_does_not_require_lexical_match_to_a_search_pattern():
+    # One complete receipt can use code identifiers while the auditor describes the same gap in Vietnamese.
+    client = _fake_client(criterion_count=1)
+    client.context.return_value["auditRequest"] = {
+        "requestId": "audit", "scopeMode": "SELECTED_RULES", "status": "RUNNING", "selectedRuleIds": ["ER-1"],
+    }
+    client.rule_set.return_value["assessmentRules"][0]["criteria"][0]["criterionId"] = "activity-traceability"
+    client.context.return_value["evidence"][0]["payload"]["queries"][0]["pattern"] = "EventJournal"
+    row = _criterion_args(criterion_id="activity-traceability", gap={"kind": "NOT_FOUND",
+        "missing_information": "Nhật ký hoạt động.", "attempts": ["Đã tìm nơi ghi sự kiện."]})
+    result = json.loads(_submit_tool(client).invoke(_submit_args(criteria=[row])))
+    assert result["ok"], result
+    client.post_decision.assert_called_once()
+    assert client.post_decision.call_args.args[0]["decision"]["criteria"][0]["references"] == [_ref("ev-cov")]
 
 
 # Why: Selected-rule runs never call submit_final_report, so NON_COMPLIANT rule decisions must capture recommendations at submit_rule_decision time.
@@ -863,6 +552,11 @@ def test_a_non_compliant_decision_carries_remediation_recommendations() -> None:
         "risk_basis": {"impact": dimension, "exposure": dimension},
     }
     run = RootRun(client=client, assessment_id="a1", thread_id="t1", execution_id="e1", backend=None)
+    source = client.context.return_value["evidence"][1]
+    content = source["payload"]["excerpt"].encode()
+    source["contentSha256"] = "sha256:" + hashlib.sha256(content).hexdigest()
+    run.backend = MagicMock()
+    run.backend.download_files.return_value = [MagicMock(content=content)]
     tool = {t.name: t for t in build_root_tools(run, require_authoritative_context=True)}["submit_rule_decision"]
 
     missing_recs = json.loads(tool.invoke(args))

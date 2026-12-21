@@ -182,6 +182,42 @@ async def test_concurrent_researchers_share_one_pinned_query():
     assert len(calls) == 1
 
 
+@pytest.mark.parametrize("tool_name, field, items", [
+    ("search_code_graph_batch", "queries", [{"name_pattern": value} for value in [f"candidate-{number:02d}" for number in range(12)]]),
+    ("trace_call_paths_batch", "targets", [{"function_name": f"{value}.py:run"} for value in [f"candidate-{number:02d}" for number in range(12)]]),
+    ("read_source_ranges_batch", "ranges", [{"path": f"{value}.py", "start_line": 1, "end_line": 1}
+                                          for value in [f"candidate-{number:02d}" for number in range(12)]]),
+])
+def test_batch_starts_independent_reads_before_waiting_for_any(tool_name, field, items, monkeypatch):
+    from threading import Barrier
+
+    active = receipt("parallel")
+    overlap = Barrier(2)
+
+    def synchronize():
+        assert index.current_graphify_index() == active
+        overlap.wait(timeout=2)
+
+    def query(_backend, _receipt, question):
+        synchronize()
+        return SimpleNamespace(status="CANDIDATES", text=question, truncated=False)
+
+    def trace(_backend, _receipt, path, *_args, **_kwargs):
+        synchronize()
+        return {"status": "CANDIDATES", "callers": [path], "callees": [], "truncated": False}
+
+    def read(path, **_kwargs):
+        synchronize()
+        return SimpleNamespace(error=None, file_data={"content": path})
+
+    monkeypatch.setattr(graph, "query_graphify", query)
+    monkeypatch.setattr(graph, "trace_graphify", trace)
+    with index.activate_graphify_index(active, SimpleNamespace(read=read), sandbox.SINGLE_REPOSITORY_LAYOUT):
+        output = getattr(graph, tool_name).invoke({field: items})
+    positions = [output.index(f"candidate-{number:02d}") for number in range(12)]
+    assert positions == sorted(positions)
+
+
 def test_search_code_text_scopes_to_bounded_relative_path_and_blocks_reserved_paths():
     grep_calls = []
 
@@ -202,3 +238,17 @@ def test_search_code_text_scopes_to_bounded_relative_path_and_blocks_reserved_pa
         assert blocked_traversal == graph._UNAVAILABLE
         assert blocked_reserved == graph._UNAVAILABLE
     assert grep_calls == [("delete_job", "/workspace/repository/facefusion/jobs", None, 5)]
+
+
+def test_mixed_source_search_defers_test_noise_with_explicit_coverage_warning():
+    # Test-only and explicitly scoped searches must still surface their evidence.
+    matches = [{"path": "/workspace/repository/api/tests/test_handler.py", "line": 3}]
+    backend = SimpleNamespace(grep=lambda *a, **kw: SimpleNamespace(matches=matches, truncated=False, error=None))
+    with index.activate_graphify_index(None, backend, sandbox.SINGLE_REPOSITORY_LAYOUT):
+        assert "test_handler.py" in graph.search_code_text.invoke({"pattern": "handler", "path": "api/tests"})
+        assert "test_handler.py" in graph.search_code_text.invoke({"pattern": "handler"})
+        matches.append({"path": "/workspace/repository/api/handler.py", "line": 12})
+        # A module-wide search can still contain test subtrees.
+        output = graph.search_code_text.invoke({"pattern": "handler", "path": "/api"})
+        assert "api/handler.py" in output and "test_handler.py" not in output
+        assert "[truncated" in output and "test" in output

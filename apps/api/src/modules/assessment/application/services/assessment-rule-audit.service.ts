@@ -592,7 +592,7 @@ export class AssessmentRuleAuditService {
    * - An active Discovery batch must settle before a new audit may be authorized; terminal failures remain recoverable by Root.
    * - A new scope may follow a COMPLETED, FAILED or CANCELLED request, so an abandoned failed run never forces a retry; it is superseded because retry only accepts the request bound to the current audit revision.
    * - Accepted decisions at the current case revision are reusable; older decisions require an exact complete dependency ledger so unrelated new facts do not force redundant assessment.
-   * - A fresh audit reopens one selected rule while retaining its previous decision record and revision.
+   * - A fresh audit reopens only its selected rules while retaining their previous decision records and revisions.
    * - Reassessment execution requires the legal projection reviewed by the customer; an ordinary audit can proceed without a projection.
    * Execution flow:
    * 1. Lock assessment and replay a matching idempotency key before comparing revisions.
@@ -730,10 +730,9 @@ export class AssessmentRuleAuditService {
         catalog.length === 0 ||
         chosen.length === 0 ||
         ids.size !== chosen.length ||
-        // Fresh intent applies to one pinned rule and never resets a full audit.
+        // Fresh intent is restricted to explicit pinned IDs to prevent a full-audit reset.
         (body.forceFresh &&
-          (body.scopeMode !== RULE_AUDIT_SCOPE_MODES.SELECTED_RULES ||
-            chosen.length !== 1)) ||
+          body.scopeMode !== RULE_AUDIT_SCOPE_MODES.SELECTED_RULES) ||
         (body.scopeMode === RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET &&
           body.rules.length !== 0) ||
         chosen.some(
@@ -860,13 +859,12 @@ export class AssessmentRuleAuditService {
         });
       }
       if (body.forceFresh) {
-        // PostgreSQL only allows RESOLVED -> INVALIDATED. Root's existing
-        // investigation flow advances INVALIDATED -> INVESTIGATING before
-        // accepting a replacement; retain the previous decision and revision.
+        // Reopen every selected rule in the same transaction while retaining
+        // prior decisions and reusable evidence. Unselected coverage is untouched.
         await tx.assessmentDecisionCoverage.updateMany({
           where: {
             assessmentId,
-            assessmentRuleId: chosen[0].assessmentRuleId,
+            assessmentRuleId: { in: [...ids] },
             resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
           },
           data: { resolutionState: DECISION_RESOLUTION_STATES.INVALIDATED },

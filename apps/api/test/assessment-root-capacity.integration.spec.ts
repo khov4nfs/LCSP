@@ -796,6 +796,7 @@ integration(
       });
       return {
         reservation: { ...demand, commandKey },
+        commandId,
         requestId,
         checkpointId,
         turnId,
@@ -1373,6 +1374,37 @@ integration(
       return { head: reservation(jobs[0]), tail: reservation(jobs[10_000]) };
     }
 
+    it("admits independent demand past an expired stop-requested turn", async () => {
+      const stopped = await enqueue(owners[0], 3600);
+      const next = await enqueue(owners[1]);
+      const runtime = await first.assessmentRuntime.findUniqueOrThrow({
+        where: { assessmentId: stopped.assessmentId },
+      });
+      const id = randomUUID();
+      await first.assessmentRuntimeTurn.create({
+        data: {
+          id,
+          assessmentId: stopped.assessmentId,
+          threadId: runtime.threadId,
+          boundary: ASSESSMENT_ROOT_BOUNDARY,
+          logicalRunId: id,
+          correlationId: randomUUID(),
+          state: AssessmentRuntimeControlState.STOP_REQUESTED,
+          contextJson: {},
+        },
+      });
+      await first.assessmentRuntime.update({
+        where: { assessmentId: stopped.assessmentId },
+        data: {
+          executionState: AgentExecutionState.RUNNING,
+          currentExecutionId: id,
+          leaseToken: randomUUID(),
+          leaseExpiresAt: new Date(Date.now() - 60_000),
+        },
+      });
+      expect(await a.reserve(next)).toMatchObject({ admitted: true });
+    });
+
     it("does not let a legacy completed failed command strand independent demand or a new continuation", async () => {
       const ended = await enqueue(owners[0], 3600);
       const next = await enqueue(owners[1]);
@@ -1929,7 +1961,13 @@ integration(
         answered: true,
         pinnedRuleSetId: ruleSet.id,
       });
-      for (const fixture of [released, running]) {
+      // Reproduce a lost /finish after physical release. A valid lease still protects
+      // its turn, while an expired lease must be fenced without blocking other audits.
+      const lost = await enqueueHumanReview({
+        selected: true,
+        pinnedRuleSetId: ruleSet.id,
+      });
+      for (const fixture of [released, running, lost]) {
         const { assessmentId, runId } = fixture.reservation;
         await first.assessment.update({
           where: { id: assessmentId },
@@ -1939,8 +1977,9 @@ integration(
           where: { assessmentId },
           data: {
             executionState: AgentExecutionState.RUNNING,
-            leaseToken: null,
-            leaseExpiresAt: null,
+            leaseToken: fixture === lost ? randomUUID() : null,
+            leaseExpiresAt:
+              fixture === lost ? new Date(Date.now() + 600_000) : null,
           },
         });
         await first.assessmentCase.update({
@@ -1978,7 +2017,7 @@ integration(
             requestedAt: command.requestedAt,
             admittedAt: slotAt,
             startedAt: slotAt,
-            releasedAt: fixture === released ? slotAt : null,
+            releasedAt: fixture === running ? null : slotAt,
           },
         });
       }
@@ -2021,6 +2060,47 @@ integration(
           where: { assessmentId: released.reservation.assessmentId },
         }),
       ).toBe(1);
+      const lostId = lost.reservation.assessmentId;
+      const before = await first.assessmentRuntime.findUniqueOrThrow({
+        where: { assessmentId: lostId },
+      });
+      expect(before.executionState).toBe(AgentExecutionState.RUNNING);
+      expect(before.leaseToken).not.toBeNull();
+      const next = await enqueue(owners[0], 0);
+      const admitted = await a.reserve(next);
+      if (admitted.admitted) await a.release(next);
+      await first.assessmentRuntime.update({
+        where: { assessmentId: lostId },
+        data: { leaseExpiresAt: new Date(Date.now() - 60_000) },
+      });
+      await report(b, {
+        hostId: host,
+        incarnationId,
+        liveRunIds: [running.reservation.runId],
+        metrics: metrics(1),
+      });
+      expect(
+        await first.assessmentRuntime.findUniqueOrThrow({
+          where: { assessmentId: lostId },
+        }),
+      ).toMatchObject({
+        executionState: AgentExecutionState.FAILED,
+        checkpointId: lost.checkpointId,
+        leaseToken: null,
+        leaseExpiresAt: null,
+      });
+      // The helper also seeds an older command. Only this turn's command may be retired.
+      const closed =
+        await first.assessmentRootAdmissionRequest.findUniqueOrThrow({
+          where: { commandId: lost.commandId },
+        });
+      expect(closed.completedAt).not.toBeNull();
+      expect(
+        await first.assessmentRootAdmissionRequest.count({
+          where: { assessmentId: lostId, completedAt: null },
+        }),
+      ).toBe(1);
+      expect(admitted.admitted).toBe(true);
       await first.complianceRuleSetVersion.update({
         where: { id: ruleSet.id },
         data: { lifecycleState: "SUPERSEDED", supersededAt: new Date() },

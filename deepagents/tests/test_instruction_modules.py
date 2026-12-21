@@ -57,7 +57,6 @@ def test_malformed_modules_fail_closed(tmp_path, mutation):
     ("source_id", "review_instruction"),
     [
         ("assessment-root.system", "assess the absence of the prohibited action in the criterion"),
-        ("assessment-root.semantic-verifier", "PROHIBITION_SCOPE_CONFLATED_WITH_CRITERION"),
     ],
 )
 def test_prohibition_scope_guidance_reaches_registered_runtime(source_id, review_instruction):
@@ -82,8 +81,7 @@ def test_actual_inventory_composes_all_bilingual_assets_without_changing_runtime
     assert all(row["englishModules"] and row["vietnameseModules"] for row in composed)
     assert {"assessment-root.system", "repository-researcher.system", "preparation.common",
             "preparation.authoring", "preparation.discovery", "preparation.direct",
-            "preparation.selected", "preparation.semantic-review", "preparation.development-overlay",
-            "assessment-root.semantic-verifier"} <= {row["sourceId"] for row in composed}
+            "preparation.selected", "preparation.semantic-review", "preparation.development-overlay"} <= {row["sourceId"] for row in composed}
     for row in composed:
         assert reference.instruction(row["sourceId"]) == (
             ROOT / row["englishCandidatePath"]

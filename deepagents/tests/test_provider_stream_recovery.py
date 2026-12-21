@@ -213,3 +213,25 @@ async def test_other_roles_have_no_selected_rule_startup_deadline(monkeypatch):
     monkeypatch.setattr(ChatAnthropic, "_astream", responding_stream)
     client = init_chat_model("anthropic:fixture", api_key="offline-key")
     assert len([chunk async for chunk in client._astream([])]) == 1
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+def test_gateway_read_timeout_requires_settled_no_usage(confirmed):
+    # A dropped stream can already have consumed billable output.
+    error = httpx.ReadTimeout("The read operation timed out")
+    mark_paid_retry_safety(error, confirmed_no_usage=confirmed)
+    assert is_retryable_provider_interruption(error) is confirmed
+
+
+def test_gateway_content_rejection_is_terminal_even_with_http_500():
+    # A policy rejection is deterministic even if the gateway labels it as a server fault.
+    from middleware.failure_policy import is_terminal_task_error
+    error = APIStatusError(
+        "Error code: 500",
+        response=httpx.Response(500, request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
+        body={"error": {"type": "new_api_error", "message": "user sensitive words detected: example"}},
+    )
+    mark_paid_retry_safety(error, confirmed_no_usage=True)
+    assert is_terminal_task_error(error)
+    assert not retry_model_error(error)
+    assert not is_retryable_provider_interruption(error)

@@ -9,6 +9,7 @@
   "CriterionGapArgs.attempts": "Những gì bạn đã thử, mỗi mục một dòng ngắn dễ hiểu: phạm vi đã tìm, tệp/cấu hình đã đọc (kèm chức năng của nó), accepted fact đã tham khảo, câu hỏi đã hỏi; không chèn UUID thô ('evidence <uuid>') hay thuật ngữ 'span'/'snapshot'.",
   "CriterionGapArgs.kind": "NOT_OBSERVABLE: repository không thể cho thấy thuộc tính này (vận hành runtime, tổ chức hoặc bên thứ ba). NOT_FOUND: lượt tìm kiếm có giới hạn đã ghi nhận của bạn không thấy gì theo hướng nào; thiếu bằng chứng không phải là chứng minh.",
   "CriterionGapArgs.missing_information": "Thông tin cụ thể sẽ giải quyết criterion này bằng lời thường dễ hiểu cho khách hàng (nêu rõ đạt hay không đạt thay vì viết MET/NOT_MET, không dùng UUID thô hay 'span'/'snapshot'); không lặp lại nguyên văn criterion.",
+    "RecordSearchCoverageArgs.source_evidence_ids": "BỎ TRỐNG trường này (để rỗng []) khi ghi nhận phạm vi tìm kiếm search/grep/graph (bắt buộc cho NOT_APPLICABLE, COMPLIANT, NOT_FOUND hoặc NON_COMPLIANT). Chỉ truyền ID REPOSITORY_SOURCE đã chấp nhận khi cần biên nhận theo đoạn mã mà không cần query coverage.",
   "RecordSearchCoverageArgs.inspected_entry_points": "Các entry-point files thực sự đã đọc; phải thuộc tập files đã đọc.",
   "RecordSearchCoverageArgs.known_gaps": "Giới hạn coverage do Root mô tả; lời mô tả không chứng minh search đã chạy.",
   "RecordSearchCoverageArgs.direct_source_fallbacks": "Files đã đọc trực tiếp vì graph/index chưa đủ, theo cấu trúc path và reason.",
