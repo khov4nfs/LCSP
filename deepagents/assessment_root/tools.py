@@ -3679,10 +3679,11 @@ def build_root_tools(
             **({"truncatedQueries": truncated_queries} if truncated_queries else {}),
             **({} if is_complete else {
                 "completenessNote": (
-                    "knownGaps or truncated queries mark this coverage INCOMPLETE. If your bounded search actually "
-                    "completed (including 0 matches or absent optional files like README.md), re-record with known_gaps=[] "
-                    "and summarize findings in direct_source_fallbacks instead. "
-                    + (f"Narrow these truncated queries with a specific path/pattern before citing for COMPLIANT/NOT_APPLICABLE/NOT_DETERMINED: {truncated_queries}."
+                    "INCOMPLETE RECEIPT — DO NOT CITE THIS ID IN submit_rule_decision (the API will reject it with SEARCH_COVERAGE_INCOMPLETE) "
+                    "and DO NOT open new rules or call task before fixing it. "
+                    + ("You passed non-empty known_gaps; if your bounded search completed, re-record with known_gaps=[] and put caveats in rationale. "
+                       if body["knownGaps"] else "")
+                    + (f"Run 1 narrow untruncated search (with a specific `path` and specific pattern) and call record_search_coverage(known_gaps=[]) for: {truncated_queries}."
                        if truncated_queries else "")
                 )
             }),
