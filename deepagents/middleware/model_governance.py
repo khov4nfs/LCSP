@@ -314,15 +314,20 @@ def _malformed_tool_call_reason(request, response) -> str | None:
 
 
 def _parse_text_structured_output(message: AIMessage, strategy: ToolStrategy):
-    """Parse a text-only answer that is exactly one JSON object valid for the schema."""
-    content = message.content
-    if isinstance(content, list):
-        content = "".join(
-            block.get("text", "") if isinstance(block, dict) else str(block) for block in content
-        )
-    if not isinstance(content, str):
-        return None
-    text = content.strip()
+    """Business purpose: Recover a schema-valid JSON answer when the model returns text instead of a tool call.
+
+    Business rules:
+    - Only visible text may supply one object matching a registered output schema.
+    Execution flow:
+    1. Extract visible text and remove an optional Markdown fence.
+    2. Decode one object and validate it against the available schema bindings.
+    Failure cases:
+    - Empty, malformed and non-matching answers return None for rejection by the caller.
+    Side effects:
+    - Read-only parsing preserves the original message for subsequent tool rounds.
+    """
+    # Thinking and tool blocks can also have a text field. Never parse them as the answer.
+    text = message.text.strip()
     if text.startswith("```"):
         text = text.strip("`").strip()
         if text.lower().startswith("json"):

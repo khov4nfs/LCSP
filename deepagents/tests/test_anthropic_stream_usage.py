@@ -29,6 +29,36 @@ def model():
     return init_chat_model("anthropic:fixture", api_key="provider-free", streaming=True)
 
 
+@pytest.mark.parametrize("role,effort", [("assessment-root", "high"), ("repository-researcher", "low")])
+def test_deepseek_route_controls_reach_stream_request(monkeypatch, role, effort):
+    from model_policy import resolve_agent_model
+
+    # Inspect the native request after client binding. YAML alone cannot prove
+    # that the streaming adapter forwards both DeepSeek controls.
+    monkeypatch.setenv("AI_CONFIGURATION_SOURCE", "FILE")
+    monkeypatch.delenv("LCSP_MODEL_ROUTES_FILE", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "provider-free")
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://api.deepseek.com/anthropic")
+    requests = []
+
+    def capture(self, payload):
+        requests.append(payload)
+        return SimpleNamespace(parse=lambda: iter(events()))
+
+    monkeypatch.setattr(UsagePreservingChatAnthropic, "_create", capture)
+    client = resolve_agent_model(role)
+    assert client.profile["max_input_tokens"] == 1_000_000
+    assert client.profile["max_output_tokens"] == 384_000
+    client.invoke("fixture")
+    request, = requests
+    # A direct SDK call must not silently fall back to the 4K client default.
+    assert request["max_tokens"] == 384_000
+    assert request["model"] == "deepseek-flash"
+    assert request["stream"] is True
+    assert request["thinking"] == {"type": "enabled"}
+    assert request["output_config"] == {"effort": effort}
+
+
 @pytest.mark.parametrize("final,expected", [({}, 141), ({"input_tokens": 200}, 218), ({"input_tokens": 0}, 18)])
 def test_stream_preserves_reported_start_fields_and_respects_final_values(monkeypatch, final, expected):
     monkeypatch.setattr(UsagePreservingChatAnthropic, "_create", lambda *_: SimpleNamespace(parse=lambda: iter(events(**final))))

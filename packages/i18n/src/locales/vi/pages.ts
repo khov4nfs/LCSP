@@ -6024,6 +6024,11 @@ export const viPages = {
       // DeepSeek controls use translated labels while wire values stay canonical.
       providerDeepSeek: "DeepSeek",
       thinkingMode: "Suy luận",
+      // A blank threshold or inherited effort keeps the existing runtime policy.
+      compactionTriggerTokens: "Ngưỡng nén ngữ cảnh (token, tuỳ chọn)",
+      compactionInvalid: "Nhập số nguyên dương sao cho tổng ngưỡng nén và đầu ra tối đa không vượt quá cửa sổ ngữ cảnh.",
+      roleEfforts: "Mức suy luận theo vai trò",
+      inheritEffort: "Dùng thiết lập của mô hình",
       thinkingDefault: "Mặc định nhà cung cấp",
       thinkingEnabled: "Bật",
       thinkingDisabled: "Tắt",

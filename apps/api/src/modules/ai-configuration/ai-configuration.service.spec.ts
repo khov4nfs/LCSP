@@ -338,9 +338,12 @@ it("publishes DeepSeek inference controls from saved Admin configuration", async
         {
           ...input.models[0],
           model: "deepseek-flash",
+          // One billable identity must carry both the default and lighter delegate settings.
+          compactionTriggerTokens: 500000,
           inference: {
             thinking: AI_THINKING_MODES.enabled,
-            effort: AI_REASONING_EFFORTS.low,
+            effort: AI_REASONING_EFFORTS.high,
+            roleEfforts: { "repository-researcher": AI_REASONING_EFFORTS.low },
           },
         },
       ],
@@ -349,7 +352,9 @@ it("publishes DeepSeek inference controls from saved Admin configuration", async
   );
   expect(service.routes()?.routes.sonnet.options).toMatchObject({
     thinking: { type: "enabled" },
-    output_config: { effort: "low" },
+    output_config: { effort: "high" },
+    role_efforts: { "repository-researcher": "low" },
+    compaction_trigger_tokens: 500000,
     max_output_tokens: 65536,
   });
   expect(JSON.stringify(view)).not.toContain(input.connections[0].apiKey);

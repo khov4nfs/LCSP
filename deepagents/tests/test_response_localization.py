@@ -1016,6 +1016,17 @@ class NestedDecisionPayload(BaseModel):
     criteria: list[NestedCriterion]
 
 
+def test_localization_reads_only_visible_json_blocks() -> None:
+    from orchestration.localization import _extract_response_content
+
+    # A reasoning block can carry text but is never customer-visible JSON.
+    response = AIMessage(content=[
+        {"type": "reasoning", "text": "fixture"},
+        {"type": "text", "text": '{"summary":"OK"}'},
+    ])
+    assert _extract_response_content(response)[0] == '{"summary":"OK"}'
+
+
 def test_nested_structured_output_findings_and_recommendations_single_transform() -> None:
     """Nested structured response with list of findings and recommendations invokes transform at most 1 time."""
     import json

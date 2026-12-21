@@ -46,6 +46,12 @@ export function AdminAiModelFields({
           label="output"
           numeric
         />
+        {/* An empty override restores the worker's existing role-specific policy. */}
+        <AdminAiField
+          name={`models.${index}.compactionTriggerTokens`}
+          label="compactionTriggerTokens"
+          numeric
+        />
       </div>
       <AdminAiInferenceFields index={index} />
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-2">

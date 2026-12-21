@@ -135,20 +135,25 @@ class ModelRoutes:
         Business rules:
         - Credentials are kept in a repr-hidden field, not in route options or policy snapshots.
         Execution flow:
-        1. Resolve the route. 2. Copy its inference identity. 3. Bind the matching managed transport.
+        1. Resolve the route. 2. Apply only the active role's effort. 3. Bind the matching managed transport.
         Failure cases:
         - A route id missing from the validated map raises KeyError before model dispatch.
         Side effects:
         - Returns an in-memory configuration; performs no HTTP request or database write.
         """
         route = self.routes[route_id]
+        # Do not mutate the shared snapshot or send a role map to the SDK.
+        options = dict(route["options"])
+        effort = options.pop("role_efforts", {}).get(role)
+        if effort and effort != "default":
+            options["output_config"] = {"effort": effort}
         return ResolvedModelConfig(
             role=role,
             route_id=route_id,
             provider=route["provider"],
             protocol=route["protocol"],
             model=route["model"],
-            options=route["options"],
+            options=options,
             fallback_route_ids=self.fallbacks.get(route_id, ()),
             managed_transport=self.managed_transports.get(route_id),
         )
@@ -305,7 +310,22 @@ def route_for_model(
 
 
 def _init_kwargs(config: ResolvedModelConfig) -> dict[str, object]:
+    """Business purpose: Align client generation limits with the selected route's context profile.
+
+    Business rules:
+    - Anthropic Messages needs a native output limit even for calls outside the metering middleware.
+    - Transport settings retain precedence over model options.
+    Execution flow:
+    1. Separate declared limits from inference options and resolve the provider transport.
+    2. Build the profile and apply the declared output limit as the Messages client default.
+    Failure cases:
+    - Invalid provider or protocol fails during transport resolution.
+    Side effects:
+    - Reads transport settings and returns new options without mutating the route or invoking a model.
+    """
     options = dict(config.options)
+    # Compaction is governed by the worker and is not an inference parameter.
+    options.pop("compaction_trigger_tokens", None)
     context = options.pop("context_window_tokens", None)
     output = options.pop("max_output_tokens", None)
     kwargs = provider_init_kwargs(config.provider, config.protocol)
@@ -315,6 +335,10 @@ def _init_kwargs(config: ResolvedModelConfig) -> dict[str, object]:
         profile["max_input_tokens"] = context
     if output is not None:
         profile["max_output_tokens"] = output
+        # The SDK does not read the profile and otherwise sends 4096. Per-call
+        # settings can still ask for less, and metered requests retain their clamp.
+        if config.protocol == "anthropic":
+            options.setdefault("max_tokens", output)
     if len(profile) > 1:
         kwargs["profile"] = profile
     return {**options, **kwargs}  # precedence: options < adapter transport (< credentials, see build_model)

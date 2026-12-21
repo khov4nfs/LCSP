@@ -6000,6 +6000,11 @@ export const enPages = {
       // DeepSeek controls use translated labels while wire values stay canonical.
       providerDeepSeek: "DeepSeek",
       thinkingMode: "Thinking",
+      // A blank threshold or inherited effort keeps the existing runtime policy.
+      compactionTriggerTokens: "Compact at (tokens, optional)",
+      compactionInvalid: "Enter a positive whole number that leaves room for the maximum output within the context window.",
+      roleEfforts: "Reasoning effort by role",
+      inheritEffort: "Use model setting",
       thinkingDefault: "Provider default",
       thinkingEnabled: "Enabled",
       thinkingDisabled: "Disabled",

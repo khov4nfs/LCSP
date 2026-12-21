@@ -1307,3 +1307,17 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: A span-only receipt was treated as complete search coverage. The submission view mixed all source paths and required copying similar full UUIDs.
 - **Resolution & Invariant**: Keep bounded searches available for missing criteria. Rank transport and storage leads separately. Only expose unique aliases for visible, accepted receipts and restore canonical IDs before validation. Never guess a correction for an invalid ID.
 - **Verification**: Replayed two local sets of encryption receipts. Only the set with transport configuration supplied transit candidates. Nine source receipts and one complete query receipt round-tripped exactly. Live model latency was not measured.
+
+### [2026-12-21] [DEEPAGENTS] Verify role options at the Messages request boundary
+
+- **Context / Symptom**: Both native researchers inherited Root settings. Direct Messages calls sent 4096 tokens despite a larger profile. DeepSeek rate limits triggered immediate key rotation.
+- **Root Cause**: An unbound subagent inherits its parent's model. SDK defaults are independent of model profile fields. DeepSeek concurrency is account-wide. Parsing all block text also admitted non-answer data into JSON.
+- **Resolution & Invariant**: Bind the researcher model to delegates and their summaries. Project the configured output limit into the Anthropic client. Keep signed blocks for history and validate only visible answer text. Handle account failures outside key rotation, preserving the paid retry fence.
+- **Verification**: Native delegation, SDK request, JSON rejection and multi-key 429 tests failed before the fixes and passed afterwards. Synthetic two-turn SSE verified signed tool history and disjoint token accounting. Live provider acceptance and cache hit rates were not measured.
+
+### [2026-12-22] [ADMIN / DEEPAGENTS] Keep managed model settings consistent through editing and startup
+
+- **Context / Symptom**: Changing thinking mode removed per-role efforts. A worker could reject an Admin-approved compaction threshold on a smaller model.
+- **Root Cause**: The form reconstructed only two inference fields. The worker used a role or environment reserve instead of the output limit paired with the saved trigger.
+- **Resolution & Invariant**: Preserve overrides until disabled or cleared. Use the explicit threshold and output limit together. Keep role fallback when the threshold is omitted. Verify the running Web upstream before login, since a loopback Web address can forward to a remote API.
+- **Verification**: A local browser read a managed model, blocked a threshold exceeding the remaining window and generated a credential-free write payload. The internal API resolved seven roles without provider environment keys. Regression tests cover the exact boundary and incompatible legacy reserves.

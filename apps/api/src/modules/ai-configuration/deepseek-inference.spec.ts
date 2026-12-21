@@ -35,6 +35,30 @@ const config: AiConfigurationWrite = {
   roles: { default: "flash" },
 };
 describe("DeepSeek inference authority", () => {
+  // The Admin and worker must agree on the last safe turn before compaction.
+  it("reserves output space and rejects hidden effort when thinking is disabled", () => {
+    const model = {
+      ...config.models[0],
+      contextWindowTokens: 1000000,
+      maxOutputTokens: 384000,
+      compactionTriggerTokens: 616000,
+    };
+    const accepts = (candidate: AiConfigurationWrite["models"][number]) =>
+      aiConfigurationWriteSchema.safeParse({ ...config, models: [candidate] })
+        .success;
+    expect(accepts(model)).toBe(true);
+    expect(accepts({ ...model, compactionTriggerTokens: 616001 })).toBe(false);
+    expect(
+      accepts({
+        ...model,
+        inference: {
+          thinking: AI_THINKING_MODES.disabled,
+          effort: AI_REASONING_EFFORTS.default,
+          roleEfforts: { root: AI_REASONING_EFFORTS.high },
+        },
+      }),
+    ).toBe(false);
+  });
   it("preserves old defaults and translates explicit controls", () => {
     expect(deepSeekInferenceOptions(config.models[0])).toEqual({});
     expect(

@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 from anthropic import RateLimitError
+from anthropic import APIStatusError
 from conftest import use_model_routes
 from langchain.agents.middleware import ModelRequest, ModelResponse
 from langchain_anthropic import ChatAnthropic
@@ -1077,6 +1078,58 @@ def _install_fallback_models(monkeypatch):
     )
     monkeypatch.setattr(fallback_module, "_provider_route_disabled", lambda _p: False)
     monkeypatch.setattr(fallback_module, "_trip_provider_circuit", lambda *_a: None)
+
+
+def _deepseek_error(status):
+    # Classify only the native API request, never an exception's message.
+    request = httpx.Request("POST", "https://api.deepseek.com/anthropic/v1/messages")
+    return APIStatusError("rejected", response=httpx.Response(status, request=request), body={})
+
+
+@pytest.mark.parametrize("status", [402, 429, 500, 503])
+def test_deepseek_account_or_service_errors_do_not_cycle_keys(monkeypatch, provider_pauses, status):
+    from model_policy import resolve_agent_model
+    from middleware.failure_policy import mark_paid_retry_safety, retry_model_error
+
+    # A second key is not a new capacity pool. Only the outer retry policy may wait and retry.
+    monkeypatch.delenv("LCSP_MODEL_ROUTES_FILE", raising=False)
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://api.deepseek.com/anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "offline-key-1,offline-key-2")
+    request = ModelRequest(model=resolve_agent_model("assessment-root"), messages=[], tools=[])
+    error = _deepseek_error(status)
+    mark_paid_retry_safety(error, confirmed_no_usage=True)
+    calls = []
+
+    def dispatch(req):
+        calls.append(list(provider_pauses))
+        if len(calls) == 1:
+            raise error
+        return ModelResponse(result=[])
+
+    def rotate(req):
+        return TokenFallbackMiddleware().wrap_model_call(req, dispatch)
+
+    if status == 429:
+        ProviderFallbackMiddleware().wrap_model_call(request, rotate)
+        assert calls == [[], [5.0]]
+    else:
+        with pytest.raises((APIStatusError, TerminalCredentialError)) as exc:
+            ProviderFallbackMiddleware().wrap_model_call(request, rotate)
+        assert calls == [[]]
+        assert retry_model_error(exc.value) is (status in (500, 503))
+
+
+@pytest.mark.parametrize("status", [400, 401, 402, 413, 422, 429, 500, 503])
+def test_deepseek_cannot_replay_ambiguous_paid_attempt(status):
+    from middleware.failure_policy import mark_paid_retry_safety, retry_model_error
+
+    # A rejected payload cannot improve on retry. Ambiguous settlement always wins.
+    error = _deepseek_error(status)
+    if status in (400, 413, 422):
+        assert not retry_model_error(error)
+    mark_paid_retry_safety(error, confirmed_no_usage=False)
+    assert not provider_fallback_failure(error)
+    assert not retry_model_error(error)
 
 
 def test_rate_limited_primary_waits_out_its_cooldown_instead_of_ending_the_task(monkeypatch):

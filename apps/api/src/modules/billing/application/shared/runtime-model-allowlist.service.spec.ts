@@ -27,15 +27,13 @@ describe("RuntimeModelAllowlistService", () => {
     delete process.env.LCSP_MODEL_ROUTES_FILE;
     const service = new RuntimeModelAllowlistService();
 
-    // Why: deepagents/config/model_routes.yaml configures "claude-sonnet-4-6" as the authoritative primary Anthropic model.
-    // How: Assert exact allowlist match for "cclaude-sonnet-4-6e-insensitive provider) and reject unlisted variants.
-    expect(service.isAllowlisted("anthropic", "claude-sonnet-4-6")).toBe(true);
-    expect(service.isAllowlisted("ANTHROPIC", "claude-sonnet-4-6")).toBe(true);
-    expect(service.isAllowlisted("anthropic", "nghi/claude-sonnet-4.6")).toBe(
-      false,
-    );
+    // DeepSeek uses the Anthropic transport. Billing must reject the previous
+    // model ID even if the gateway can translate it to the new model.
+    expect(service.isAllowlisted("anthropic", "deepseek-flash")).toBe(true);
+    expect(service.isAllowlisted("ANTHROPIC", "deepseek-flash")).toBe(true);
+    expect(service.isAllowlisted("anthropic", "claude-sonnet-4-6")).toBe(false);
     expect(service.listAllowlistedModels("anthropic")).toContain(
-      "claude-sonnet-4-6",
+      "deepseek-flash",
     );
     expect(() =>
       service.assertAllowlisted("anthropic", "unlisted-model"),

@@ -108,6 +108,10 @@ export function changeAiThinkingMode(
   // A disabled reasoning mode must never retain a hidden, charge-affecting effort selection.
   return {
     thinking,
+    // Switching between provider defaults and enabled thinking retains the role overrides.
+    ...(thinking !== AI_THINKING_MODES.disabled && settings?.roleEfforts
+      ? { roleEfforts: settings.roleEfforts }
+      : {}),
     effort:
       thinking === AI_THINKING_MODES.disabled
         ? AI_REASONING_EFFORTS.default
