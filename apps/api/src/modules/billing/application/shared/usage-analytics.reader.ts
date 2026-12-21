@@ -93,8 +93,17 @@ export class UsageAnalyticsReader {
         Object.assign(where, { [field]: value });
       }
     }
-    // Recover only measured terminal events with the same physical invocation, run and assessment.
-    // Conflicting duplicate measurements remain unknown; no token-based timing estimate is invented.
+    // Why: PostgreSQL can only prove eligibility for the partial expression index
+    // `AssessmentRuntimeEvent_modelCallCompleted_lookup_idx` when the `WHERE` predicate matches
+    // the index's literal constant rather than a generic bind parameter (`$n`), and rows without
+    // `observedInvocationId` can never match a settlement invocation event.
+    // How: Inline the canonical contract constant as a SQL literal (verified as `SCREAMING_SNAKE_CASE`)
+    // and short-circuit on `u."observedInvocationId" IS NOT NULL` inside the lateral subquery.
+    // Invariant: Still recovers only measured terminal events with matching run, assessment, and
+    // physical invocation; conflicting duplicate measurements remain unknown.
+    const modelCallCompletedLiteral = Prisma.raw(
+      `'${ASSESSMENT_AGENT_STREAM_EVENT_TYPES.modelCallCompleted}'`,
+    );
     const runtimeJoin = Prisma.sql`LEFT JOIN LATERAL (
       SELECT CASE WHEN count(DISTINCT candidate.duration)=1 THEN min(candidate.duration) END AS duration,
         CASE WHEN count(DISTINCT candidate.operation)=1 THEN min(candidate.operation) END AS operation
@@ -104,8 +113,9 @@ export class UsageAnalyticsReader {
             THEN (e."outputSummaryJson"->'agentStreamEvent'->'data'->>'duration_ms')::int END END AS duration,
           nullif(e."outputSummaryJson"->'agentStreamEvent'->'data'->>'operation_type','') AS operation
         FROM "AssessmentRuntimeEvent" e
-        WHERE e."runId" = u."runId" AND e."assessmentId" IS NOT DISTINCT FROM u."assessmentId"
-          AND e."outputSummaryJson"->'agentStreamEvent'->>'eventType' = ${ASSESSMENT_AGENT_STREAM_EVENT_TYPES.modelCallCompleted}
+        WHERE u."observedInvocationId" IS NOT NULL
+          AND e."runId" = u."runId" AND e."assessmentId" IS NOT DISTINCT FROM u."assessmentId"
+          AND e."outputSummaryJson"->'agentStreamEvent'->>'eventType' = ${modelCallCompletedLiteral}
           AND e."outputSummaryJson"->'agentStreamEvent'->'data'->>'settlement_invocation_id' = u."observedInvocationId"
       ) candidate
     ) runtime_evidence ON true`;
