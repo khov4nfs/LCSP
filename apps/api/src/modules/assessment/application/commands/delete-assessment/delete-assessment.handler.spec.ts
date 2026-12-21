@@ -53,9 +53,9 @@ describe("zero-retention assessment deletion command", () => {
     phases.push("revoke");
     return Promise.resolve();
   });
-  // Capture updates that must commit before external erasure can fail.
-  const cancelAudits = jest.fn(async () => ({ count: 1 }));
-  const closeTurns = jest.fn(async () => ({ count: 1 }));
+  // Both updateMany delegates take one argument. Keep the payload assertions typed.
+  const cancelAudits = jest.fn(async (_input: unknown) => ({ count: 1 }));
+  const closeTurns = jest.fn(async (_input: unknown) => ({ count: 1 }));
   const cancelRequests = jest.fn<(input: unknown) => Promise<void>>(() => {
     phases.push("requests");
     return Promise.resolve();

@@ -1286,3 +1286,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The physical slot was released before terminal acknowledgement. The admission returned to the queue while the runtime still held its lease. Reconciliation only recognized cleared leases, so even expiration did not retire that turn.
 - **Resolution & Invariant**: Build the T40 API once. Retry only pre-dispatch connection failures of a leased finish with identical headers and payload. Exclude the exact released selected command from fairness, preserve live leases, and settle only after lease clearance or expiry with no replacement. Never use lease age alone as proof of quiescence.
 - **Verification**: Confirmed with isolated PostgreSQL capacity tests and the old local selected audit. The report closed its expired turn without another model call. The client tests cover connection refusal, ambiguous delivery and bounded retries.
+
+### [2026-12-21] [ASSESSMENT] Preserve benchmark citation integrity across customer answers
+
+- **Context / Symptom**: The official Vietnamese HITL replay failed on resume. The scripted responses ran out after Root rejected the repository reference.
+- **Root Cause**: The benchmark returned its bare trace digest in the API context. Root compares the pinned line digest with the tagged SHA-256 value.
+- **Resolution & Invariant**: Format the source digest at the benchmark context boundary only. Retain the original hexadecimal trace field and strict byte verification.
+- **Verification**: The exact source, output and fact binding replay failed before the change and passed afterwards, alongside checkpoint recovery and trace integrity tests.

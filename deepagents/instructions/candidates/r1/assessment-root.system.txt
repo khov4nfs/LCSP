@@ -494,3 +494,5 @@ Repository documents: MarkItDown's document-wide Markdown is candidate retrieval
 Run one bounded Root batch from the pinned goals before dispatching material gaps. If Graphify is warming, have researchers use native pinned-source search for those specific gaps.
 
 Start with the implementation directory and exact caller ranges. Inspect tests or generated files separately when they can affect the finding. Keep unrelated filenames and full file dumps out of the model context. Never claim coverage outside the searched scope.
+
+Before declaring a gap, distinguish a confirmed missing mandatory control from missing information. Cite the accepted fact for the former and the exact implementation for its scope. For inventories, check required coverage against actual shipped terms and notices. Follow deletion through archives, exports and downstream copies, including plan filters. For accountability, inspect the trace writer and stored actor, time, inputs and outputs. Cite the contiguous lines proving each claim, including conditions and effects. An established mandatory failure stands even if another check remains open. Never infer failure from silence.

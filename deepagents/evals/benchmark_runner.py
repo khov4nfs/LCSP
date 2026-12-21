@@ -662,7 +662,14 @@ class _BenchmarkRuntimeClient:
                 for rule_id in self.case.rule_set_pin.rule_ids
             ],
             "facts": list(self.facts),
-            "evidence": list(self.evidence_records.values()),
+            # Trace auditing requires bare hex. Project the same digest in the API's
+            # tagged format for Root, including evidence restored after a human answer.
+            "evidence": [
+                {**record, "contentSha256": "sha256:" + record["contentSha256"]}
+                if record.get("type") == "REPOSITORY_SOURCE" and record.get("contentSha256")
+                else record
+                for record in self.evidence_records.values()
+            ],
             "humanRequests": list(self.human_requests),
             "openHumanRequestIds": list(self.open_requests),
             "budgetState": {

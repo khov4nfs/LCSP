@@ -238,3 +238,16 @@ def test_search_code_text_scopes_to_bounded_relative_path_and_blocks_reserved_pa
         assert blocked_traversal == graph._UNAVAILABLE
         assert blocked_reserved == graph._UNAVAILABLE
     assert grep_calls == [("delete_job", "/workspace/repository/facefusion/jobs", None, 5)]
+
+
+def test_mixed_source_search_defers_test_noise_with_explicit_coverage_warning():
+    # Test-only and explicitly scoped searches must still surface their evidence.
+    matches = [{"path": "/workspace/repository/api/tests/test_handler.py", "line": 3}]
+    backend = SimpleNamespace(grep=lambda *a, **kw: SimpleNamespace(matches=matches, truncated=False, error=None))
+    with index.activate_graphify_index(None, backend, sandbox.SINGLE_REPOSITORY_LAYOUT):
+        assert "test_handler.py" in graph.search_code_text.invoke({"pattern": "handler", "path": "api/tests"})
+        assert "test_handler.py" in graph.search_code_text.invoke({"pattern": "handler"})
+        matches.append({"path": "/workspace/repository/api/handler.py", "line": 12})
+        output = graph.search_code_text.invoke({"pattern": "handler"})
+        assert "api/handler.py" in output and "test_handler.py" not in output
+        assert "[truncated" in output and "test" in output

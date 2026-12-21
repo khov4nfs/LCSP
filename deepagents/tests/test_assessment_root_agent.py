@@ -4809,7 +4809,11 @@ def test_citation_with_traced_search_prompts_coverage_before_wider_research(tmp_
     messages[:] = [_call("record_search_coverage", {}, "c"),
                    ToolMessage(name="record_search_coverage", tool_call_id="c", content=json.dumps(
                        {"ok": True, "coverageComplete": True, "evidenceId": "complete"}))]
-    tools.append(StructuredTool.from_function(lambda: None, name="cite_repository_source", description="cite"))
+    # Make the test tool distinguish source binding from search coverage.
+    tools.append(StructuredTool.from_function(
+        lambda: None, name="cite_repository_source",
+        description="Bind a verified repository line range and return its evidence receipt.",
+    ))
     scoped = middleware.wrap_model_call(request, lambda req: req)
     assert {tool.name for tool in scoped.tools} == {"submit_rule_decision", "cite_repository_source"}
     assert "complete" in scoped.messages[-1].content

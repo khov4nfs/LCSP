@@ -1217,3 +1217,20 @@ def test_selected_rule_with_evidence_keeps_full_inline_decision_context(tmp_path
         assert row["assessmentRule"]["criteria"] == rule["criteria"]
         assert row["assessmentRule"]["concept"] == rule["concept"]
         assert row["criterionEvidence"]["criteria"][rule["criteria"][0]["criterionId"]] == ["license-source"]
+
+
+def test_root_deduplicates_only_successful_raw_results_in_model_view():
+    from types import SimpleNamespace
+    from langchain_core.messages import ToolMessage
+    from assessment_root.agent import AssessmentToolDescriptionsMiddleware
+
+    # Equal source text does not make receipts, errors or separate tools interchangeable.
+    body = "source line\n" * 200
+    messages = [ToolMessage(content=body, name=name, tool_call_id=str(i),
+                            status="error" if i == 1 else "success")
+                for i, name in enumerate(["search_code_text", "search_code_text", "read_file",
+                                         "get_assessment_context", "search_code_text"])]
+    request = SimpleNamespace(messages=messages, tools=[], override=lambda **kw: SimpleNamespace(**kw))
+    view = AssessmentToolDescriptionsMiddleware()._compact_request(request).messages
+    assert len(view[0].content) < 200 and view[0].tool_call_id == "0"
+    assert view[1:] == messages[1:] and messages[0].content == body

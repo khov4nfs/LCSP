@@ -5,3 +5,5 @@ Root đối chiếu đoạn mã tại đường dẫn researcher đã định v�
 Root dùng một lô truy vết ngắn từ mục tiêu đã ghim trước khi phân công. Trong lúc Graphify dựng index, researcher tìm trực tiếp trên mã nguồn ghim cho những nhánh trọng yếu được giao.
 
 Bắt đầu từ thư mục triển khai và đúng đoạn mã gọi hàm. Kiểm tra riêng mã test hoặc tệp sinh tự động khi có thể ảnh hưởng kết luận. Tránh đưa tên tệp không liên quan hoặc nguyên tệp vào ngữ cảnh. Không suy rộng kết quả ra ngoài phạm vi đã tìm.
+
+Trước khi kết luận thiếu bằng chứng, phân biệt việc đã xác nhận thiếu biện pháp bắt buộc với việc chưa có thông tin. Dẫn dữ kiện đã được chấp nhận về thiếu sót và mã triển khai xác định phạm vi. Khi kiểm kê, đối chiếu phạm vi bắt buộc với điều kiện và thông báo thực tế đi kèm sản phẩm. Theo luồng xóa đến bản lưu, bản xuất và bản sao ở hệ thống tiếp nhận, kể cả bộ lọc theo gói. Với trách nhiệm giải trình, kiểm tra nơi ghi trace và các trường chủ thể, thời điểm, đầu vào và đầu ra. Trích đoạn liền mạch chứng minh từng nhận định, gồm điều kiện và tác động. Vi phạm bắt buộc đã được chứng minh vẫn có giá trị khi tiêu chí khác còn mở. Không suy ra vi phạm từ sự im lặng.

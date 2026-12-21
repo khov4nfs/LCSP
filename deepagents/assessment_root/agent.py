@@ -112,7 +112,7 @@ class AssessmentToolDescriptionsMiddleware(AgentMiddleware):
 
         Execution flow:
         1. Shallow-copy supported tool objects with concise operational descriptions.
-        2. Return a request override so downstream governance measures exactly the model-facing catalog.
+        2. Keep the latest identical raw tool result in full and preserve all call IDs in the model view.
 
         Failure cases:
         - Unsupported tool shapes pass through unchanged; request-copy failures stop before dispatch.
@@ -125,6 +125,26 @@ class AssessmentToolDescriptionsMiddleware(AgentMiddleware):
             if isinstance(tool, BaseTool) and tool.name in _ROOT_TOOL_DESCRIPTIONS else tool
             for tool in request.tools
         ]
+        # Keep checkpoint history and governed receipts intact. Repeated successful raw reads
+        # need only one full copy, but each tool call still needs its own protocol response.
+        messages = getattr(request, "messages", None)
+        projected = None
+        seen = set()
+        for i in reversed(range(len(messages or []))):
+            msg = messages[i]
+            if (not isinstance(msg, ToolMessage) or msg.status != "success"
+                    or msg.name not in {"read_file", "read_source_ranges_batch", "search_code_text",
+                                        "search_code_graph", "search_code_graph_batch", "glob", "grep", "ls"}
+                    or not isinstance(msg.content, str) or len(msg.content) < 512):
+                continue
+            key = (msg.name, msg.content)
+            if key in seen:
+                if projected is None:
+                    projected = list(messages)
+                projected[i] = msg.model_copy(update={"content": "Identical result retained in a later call of this tool."})
+            seen.add(key)
+        if projected is not None:
+            return request.override(tools=tools, messages=projected)
         return request.override(tools=tools)
 
     def wrap_model_call(self, request, handler):

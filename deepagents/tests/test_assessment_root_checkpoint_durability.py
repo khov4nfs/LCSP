@@ -21,8 +21,8 @@ from test_assessment_root_agent import (
     RootScriptedModel,
     _ACCEPTED_COVERAGE,
     _ACCEPTED_FACT,
+    _AcceptedReferencesClient,
     _call,
-    _ClearsLocalVerificationClient,
     complete_root_messages,
 )
 
@@ -188,7 +188,8 @@ def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, con
                 raise error
             return handler(request)
 
-    class CaptureFinish(_ClearsLocalVerificationClient):
+    # Seed accepted references so the first write precedes the simulated outage.
+    class CaptureFinish(_AcceptedReferencesClient):
         resume_checkpoint = None
         checkpoint_override = False
 

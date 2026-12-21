@@ -245,12 +245,19 @@ def search_code_text(pattern: str, path: str = "/", limit: int = 100) -> str:
         return _UNAVAILABLE
     matches = getattr(result, "matches", None) or []
     rows = []
+    test_rows = []
     for match in matches[:limit]:
         # Rename loop variable so caller `path` parameter is never shadowed.
         match_path, line = str(match.get("path", "")), match.get("line")
         if not match_path.startswith("/") or ".lcsp" in match_path.split("/") or type(line) is not int or line < 1:
             continue
-        rows.append(f"  {json.dumps(match_path, ensure_ascii=False)} {line}")
+        # Separate test paths only on broad mixed searches. Keep explicit scopes and
+        # test-only results available, and never credit the shorter view as exhaustive.
+        is_test = {"test", "tests", "__tests__"}.intersection(match_path.split("/")[:-1])
+        target = test_rows if not clean_scope and is_test else rows
+        target.append(f"  {json.dumps(match_path, ensure_ascii=False)} {line}")
+    deferred = len(test_rows) if rows else 0
+    rows = rows or test_rows
     if not rows and grep_target != "/" and hasattr(backend, "ls_info"):
         # Why: Narrowing to a guessed directory like /src returns 0 hits and lets the agent
         # emit a false NOT_FOUND abstention without ever searching real directories like /api or /web.
@@ -280,6 +287,8 @@ def search_code_text(pattern: str, path: str = "/", limit: int = 100) -> str:
                 dirs[top] = dirs.get(top, 0) + 1
         top_hint = ", ".join(f"{k} ({v})" for k, v in sorted(dirs.items(), key=lambda x: -x[1])[:5])
         suffix = f"\n[truncated; narrow `path` to one directory{': ' + top_hint if top_hint else ''}]"
+        if deferred:
+            suffix += f" [{deferred} test hits omitted; search their directory separately]"
         return output[:_MAX_OUTPUT_CHARS] + suffix
     return output
 

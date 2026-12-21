@@ -2845,7 +2845,7 @@ def _source_candidates(facts: list[dict[str, Any]]) -> list[str]:
       graph hits authorize a finding. An excluded capability may still have implementation leads.
     Execution flow:
     1. Translate recognized product terminology into common code vocabulary.
-    2. Ask the active repository graph once and expose a small set of candidate nodes.
+    2. Rank matching implementation filenames in the active backend, falling back to graph hints.
     Failure cases:
     - If no workflow term matches or the index is unavailable, Root retains native search without suggestions.
     Side effects:
@@ -2867,6 +2867,42 @@ def _source_candidates(facts: list[dict[str, Any]]) -> list[str]:
                                if re.search(rf"\b{re.escape(key)}\b", text)))
     if not terms:
         return []
+    # The live Graphify CLI need not emit the evaluator's NODE format. Use one
+    # scoped filename lookup for a distinctive workflow concept before graph fallback.
+    from tools.common.capabilities.platform.repository_sandbox import current_repository_backend
+
+    backend = current_repository_backend()
+    concepts = (
+        ("kiểm duyệt", "moderation", ("input", "output")),
+        ("mã hóa", "encrypt", ("tenant", "key", "helper")),
+        ("xóa tài khoản", "account", ("delet", "remove")),
+        ("trích xuất", "export", ("app", "dsl", "workflow")),
+        ("giấy phép", "[Ll][Ii][Cc][Ee][Nn][Ss]", ("license", "licence")),
+        ("thực thi", "trace", ("workflow", "execution", "node")),
+        ("nhật ký", "log", ("retention", "expir", "clear", "purge", "cleanup")),
+        ("workflow", "workflow", ("execution", "trace", "version")),
+        ("sinh trắc", "login", ("auth", "session")),
+    )
+    for phrase, stem, related in concepts:
+        if phrase not in text or not hasattr(backend, "glob"):
+            continue
+        try:
+            result = backend.glob(f"**/*{stem}*", path="/")
+        except (OSError, RuntimeError, TimeoutError):
+            break
+        ranked = []
+        for item in result.matches or []:
+            path = item["path"].lstrip("/")
+            parts = path.casefold().split("/")
+            if (item.get("is_dir") or not path or len(path) > 220 or not path.isprintable()
+                    or set(parts) & {"..", ".git", ".lcsp", "__pycache__", "test", "tests", "__tests__", "node_modules"}):
+                continue
+            score = sum(3 for term in related if term in parts[-1])
+            score += int(bool({"services", "controllers", "core", "auth"} & set(parts)))
+            ranked.append((-score, len(path), path))
+        if ranked:
+            return [f"NODE {path}" for _, _, path in sorted(ranked)[:5]]
+        break
     # Reuse the guarded graph reader. Automatic discovery is not a model tool call.
     result = search_code_graph.func(name_pattern=" ".join(terms), limit=1)
     return [line[:240] for line in result.splitlines() if line.startswith("NODE ")][:5]

@@ -638,6 +638,10 @@ def test_t40_root_sees_only_its_own_operating_facts_and_resolved_answers(tmp_pat
 
 @pytest.mark.parametrize("cid,resources", [
     ("DIFY-03", ("workspace/rbac/roles.py", "datasets/datasets.py")),
+    ("DIFY-05", ("services/purge_expired_logs.py",)),
+    ("DIFY-08", ("services/workflow_execution_trace_reader.py",)),
+    ("DIFY-07", ("checks/input_moderation.py", "checks/output_moderation.py")),
+    ("DIFY-06", ("security/encrypter.py",)),
     ("DIFY-15", ("auth/login.py",)),
 ])
 def test_initial_navigation_uses_only_customer_facts_and_local_graph(tmp_path, cid, resources):
@@ -646,7 +650,9 @@ def test_initial_navigation_uses_only_customer_facts_and_local_graph(tmp_path, c
     from evals.benchmark_runner import _BenchmarkRuntimeClient
 
     # A different repository prefix prevents relying on fixture paths or expected output.
-    for resource in (*resources, "tests/test_tools.py", "workflow/tasks.py"):
+    # Common controller names should not bury specialized implementations in a large graph.
+    noise = [f"admin/workflow_logs_controller_{i}.py" for i in range(12)] if cid in {"DIFY-05", "DIFY-08"} else []
+    for resource in (*resources, *noise, "tests/test_tools.py", "workflow/tasks.py"):
         path = tmp_path / "custom/console" / resource
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("def handle_request(): pass\n")
