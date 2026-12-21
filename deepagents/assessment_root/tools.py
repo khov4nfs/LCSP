@@ -3731,9 +3731,9 @@ def build_root_tools(
         truncated_queries = [str(q.get("query") or q.get("tool") or "") for q in body["queries"] if q.get("truncated")]
         has_truncation = bool(truncated_queries)
         is_complete = not body["knownGaps"] and not has_truncation
-        if not is_complete:
-            # Why: An incomplete record_search_coverage (e.g. non-empty known_gaps or one truncated query)
-            # must not wipe earlier valid untruncated searches before the retry call (0yfD).
+        if not has_truncation and body["knownGaps"]:
+            # Why: When all executed searches were already untruncated and only prose `known_gaps`
+            # marked the receipt incomplete, retain those clean searches so the known_gaps=[] retry succeeds.
             run.trace.restore_clean_entries(entries)
         return {
             "ok": True,
