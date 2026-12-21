@@ -16,15 +16,42 @@ export const reportText = (value: unknown) =>
   typeof value === "string" ? value : "";
 
 /**
+ * Business purpose: Strip internal hashed source/requirement identifiers (for example `src-<sha256>:<slug>:`) from customer-facing report text.
+ * Business rules: Never leak internal source hash prefixes into rendered HTML/PDF while preserving surrounding Vietnamese/English prose.
+ * Execution flow: 1. Remove `LegalRequirement:` + `src-?<hex16+>:` tokens. 2. Collapse redundant horizontal whitespace and trim leading punctuation/spaces.
+ * Failure cases: Non-matching prose is returned unchanged.
+ * Side effects: Pure string sanitization.
+ */
+// Why: Customer reports occasionally receive raw rule titles, rationales, or criterion labels prefixed with internal `src-<sha256>:<slug>:` IDs,
+// English HITL transport prefixes ("Customer answer:", "Agent-authored question (context only):"), or snake_case option codes like `(commercial_customer_support)`.
+// How: Strip those internal tokens globally before HTML escaping while keeping regular prose, legal citations, and NV/PL/BC/KN codes intact.
+// Invariant: Never alters regular legal citations, file paths, or NV/PL/BC/KN display codes.
+export const stripInternalReportIdentifiers = (text: string): string =>
+  text
+    .replace(
+      /(?:\bLegalRequirement:\s*)?\bsrc-?[0-9a-f]{16,}(?::[a-z0-9._-]+)+:?\s*/giu,
+      "",
+    )
+    .replace(
+      /\b(?:Customer answer|Agent-authored question(?:\s*\(context only\))?):\s*/giu,
+      "",
+    )
+    .replace(/\s*\([a-z]+(?:_[a-z0-9]+)+\)/gu, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+
+/**
  * Business purpose: Render untrusted report text safely inside HTML.
- * Business rules: Redact supported contacts/credentials, reveal controls and escape HTML before interpolation.
- * Execution flow: 1. Coerce text. 2. Redact values and reveal controls. 3. Escape HTML characters.
+ * Business rules: Redact supported contacts/credentials, strip internal hashed IDs, reveal controls and escape HTML before interpolation.
+ * Execution flow: 1. Coerce text. 2. Strip internal hashed identifiers, redact values and reveal controls. 3. Escape HTML characters.
  * Failure cases: Non-string input becomes empty text.
  * Side effects: Pure formatting.
  */
 export const escapeReportHtml = (value: unknown) =>
   // Reveal controls before escaping so source text cannot alter the report's text direction.
-  revealHiddenText(redactSensitiveText(reportText(value)))
+  revealHiddenText(
+    redactSensitiveText(stripInternalReportIdentifiers(reportText(value))),
+  )
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")

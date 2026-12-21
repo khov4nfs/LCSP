@@ -79,7 +79,9 @@ def select_root_instruction_phase(context: dict[str, Any], assessment_id: str) -
         return RootInstructionPhase.FINAL_REPORT if scope == "FULL_RULE_SET" and complete else recovery
     if lifecycle != "ACTIVE":
         return recovery
-    if scope == "FULL_RULE_SET" and complete:
+    # Why: Both SELECTED_RULES and FULL_RULE_SET runs complete the persisted statutory
+    # risk phase once all authorized rules in the current scope are RESOLVED.
+    if complete:
         return RootInstructionPhase.RISK_PREPARATION
     return RootInstructionPhase.INVESTIGATION
 

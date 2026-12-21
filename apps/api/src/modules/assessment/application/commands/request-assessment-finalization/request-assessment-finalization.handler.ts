@@ -182,10 +182,49 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
               reference: item.assessmentRuleId,
             });
         }
-        if (
-          blockers.length === 0 &&
-          auditRequest.status !== RULE_AUDIT_STATUSES.COMPLETED
-        )
+        if (blockers.length > 0) {
+          return assessmentCompletionGateResultSchema.parse({
+            lifecycleState: run.lifecycleState,
+            blockers,
+          });
+        }
+        // Why: Selected-rule audits must also persist statutory AI risk classification and per-finding
+        // risk levels so partial/selected reports are complete without requiring full-rule-set finalization.
+        // How: Run advanceRiskPhase against the partial snapshot (`allowPartial: true`) while keeping
+        // lifecycleState ACTIVE so additional rules can still be audited later.
+        const inspection = await this.completionGate.inspectInTx(
+          tx,
+          command.assessmentId,
+          { allowPartial: true },
+        );
+        if (!inspection.snapshot) {
+          return assessmentCompletionGateResultSchema.parse({
+            lifecycleState: run.lifecycleState,
+            blockers: [
+              {
+                code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED,
+              },
+            ],
+          });
+        }
+        const riskPhase = await advanceRiskPhase(
+          tx,
+          command.assessmentId,
+          inspection.snapshot,
+          command.request.riskAssessment,
+        );
+        if (riskPhase.state !== RISK_PHASE_STATES.COMPLETED) {
+          return assessmentCompletionGateResultSchema.parse({
+            lifecycleState: run.lifecycleState,
+            riskPhase,
+            blockers: [
+              {
+                code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED,
+              },
+            ],
+          });
+        }
+        if (auditRequest.status !== RULE_AUDIT_STATUSES.COMPLETED)
           await tx.assessmentRuleAuditRequest.update({
             where: { requestId: auditRequest.requestId },
             data: {
@@ -195,7 +234,8 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
           });
         return assessmentCompletionGateResultSchema.parse({
           lifecycleState: run.lifecycleState,
-          blockers,
+          riskPhase,
+          blockers: [],
         });
       }
       const inspection = await this.completionGate.inspectInTx(

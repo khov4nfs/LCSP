@@ -47,6 +47,7 @@ import {
   escapeReportHtml,
   reportInline as inline,
   reportList as list,
+  stripInternalReportIdentifiers,
 } from "./assessment-report-pdf-html-common.js";
 import {
   V3_REPORT_CSS,
@@ -193,6 +194,51 @@ const statutoryDocumentTitle = (
 };
 
 /**
+ * Business purpose: Normalize human-provided fact statements into clean localized HTML and extracted answer text.
+ * Business rules: Strip internal English transport prefixes ("Customer answer:", "Agent-authored question (context only):")
+ * and trailing snake_case option codes while preserving customer-provided substance in the active report language.
+ * Execution flow: 1. Remove trailing `(snake_case)` option codes. 2. Split answer and optional clarifying question. 3. Render localized HTML.
+ * Failure cases: Regular non-HITL statements are escaped and returned intact.
+ * Side effects: Pure HTML formatting.
+ */
+// Why: Both Section 4 facts and HUMAN_ANSWER evidence boxes need the same localized human-fact parsing.
+// How: Extract one shared helper used by both indexReportArtifacts and finding Section 4 rendering.
+const formatHumanFactForReport = (
+  rawStatement: string,
+  locale: ResponseLanguage,
+) => {
+  const cleanedRaw = rawStatement
+    .replace(/\s*\([a-z]+(?:_[a-z0-9]+)+\)/gu, "")
+    .trim();
+  const customerPrefix = "Customer answer:";
+  const questionMarker = "Agent-authored question (context only):";
+  if (
+    !cleanedRaw.includes(customerPrefix) &&
+    !cleanedRaw.includes(questionMarker)
+  ) {
+    return {
+      answer: cleanedRaw,
+      html: inline(cleanedRaw),
+    };
+  }
+  const [beforeQuestion, afterQuestion] = cleanedRaw.split(questionMarker, 2);
+  const answer = beforeQuestion.replace(customerPrefix, "").trim();
+  const question = afterQuestion?.trim() || null;
+  const answerLabel =
+    locale === RESPONSE_LANGUAGES.en
+      ? "Customer-provided information:"
+      : "Thông tin khách hàng cung cấp:";
+  const questionLabel =
+    locale === RESPONSE_LANGUAGES.en ? "Clarifying question:" : "Câu hỏi làm rõ:";
+  const html = `<strong>${inline(answerLabel)}</strong> ${inline(answer)}${
+    question
+      ? `<br><span class="small"><strong>${inline(questionLabel)}</strong> ${inline(question)}</span>`
+      : ""
+  }`;
+  return { answer, html };
+};
+
+/**
  * Business purpose: Build a stable, business-readable cross-reference index mapping technical artifact items to `PL-xx`, `NV-xx`, `BC-xx`, and `KN-xx` codes.
  *
  * Business rules:
@@ -227,7 +273,7 @@ function buildBusinessReferenceIndex(
     const code = padCode("NV", idx);
     nvByRuleId.set(rule.assessmentRuleId, code);
     const title = rule.legalRequirements
-      .map((r) => r.title)
+      .map((r) => stripInternalReportIdentifiers(r.title))
       .filter(Boolean)
       .join("; ");
     ruleTitleByRuleId.set(rule.assessmentRuleId, title || code);
@@ -289,6 +335,18 @@ function buildBusinessReferenceIndex(
     }
   }
 
+  const humanAnswerByEvidenceId = new Map<string, string>();
+  for (const fg of applicabilityFacts) {
+    for (const fact of fg.facts) {
+      const parsed = formatHumanFactForReport(fact.statement, locale);
+      if (parsed.answer) {
+        for (const evId of fact.evidenceIds ?? []) {
+          humanAnswerByEvidenceId.set(evId, parsed.answer);
+        }
+      }
+    }
+  }
+
   const bcByKey = new Map<string, IndexedEvidence>();
   const bcByEvidenceId = new Map<string, IndexedEvidence>();
   const bcList: IndexedEvidence[] = [];
@@ -299,23 +357,40 @@ function buildBusinessReferenceIndex(
     const repositoryName = repoKey
       ? (repositoryDisplayNames.get(repoKey) ?? repoKey)
       : null;
-    const dedupKey = `${repositoryName ?? ""}::${ev.type}::${ev.safeLocator ?? ev.contentSha256 ?? ev.evidenceId}`;
+    const humanAnswer =
+      ev.type === ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER && !ev.safeLocator
+        ? (humanAnswerByEvidenceId.get(ev.evidenceId) ?? null)
+        : null;
+    const dedupKey = `${repositoryName ?? ""}::${ev.type}::${ev.safeLocator ?? humanAnswer ?? ev.contentSha256 ?? ev.evidenceId}`;
     let entry = bcByKey.get(dedupKey);
     if (!entry) {
       const originalHash = ev.documentProvenance?.originalSha256;
+      const originalHashLabel =
+        locale === RESPONSE_LANGUAGES.en
+          ? "Original SHA-256:"
+          : "Mã băm SHA-256 gốc:";
       const locatorHtml = ev.safeLocator
         ? ev.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE
           ? renderReportSourceLocator(ev.safeLocator, options.repositorySource)
           : `<code>${inline(ev.safeLocator)}</code>`
-        : "—";
+        : humanAnswer
+          ? inline(humanAnswer)
+          : "—";
+      const locatorText =
+        ev.safeLocator ??
+        (ev.type === ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER
+          ? locale === RESPONSE_LANGUAGES.en
+            ? "Customer response"
+            : "Phản hồi từ người dùng"
+          : "—");
       entry = {
         code: padCode("BC", bcList.length),
         repositoryName,
         typeLabel: localizedEvidenceType(ev.type, locale),
         locatorHtml: originalHash
-          ? `${locatorHtml}<br><small>Original SHA-256: ${inline(originalHash)}</small>`
+          ? `${locatorHtml}<br><small>${inline(originalHashLabel)} ${inline(originalHash)}</small>`
           : locatorHtml,
-        locatorText: ev.safeLocator ?? "—",
+        locatorText,
       };
       bcByKey.set(dedupKey, entry);
       bcList.push(entry);
@@ -619,15 +694,6 @@ export function assessmentReportV3Html(
         ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES.KNOWN_FULL ||
       declared.limitationReasons.length > 0,
   );
-  const limitationReasons = [
-    ...new Set(
-      limitedScopes.flatMap(({ declared }) =>
-        declared.limitationReasons.map((reason) =>
-          localizedScopeLimitationReason(reason, locale),
-        ),
-      ),
-    ),
-  ];
 
   const riskAggregate = model.riskAssessment?.aggregateFindingRisk;
   const riskStatus =
@@ -826,18 +892,8 @@ export function assessmentReportV3Html(
     (repositories
       ? copy.defaultScopeDescriptionMulti(repositories.length)
       : copy.defaultScopeDescriptionSingle);
-  const scopeWarningHtml = limitedScopes.length
-    ? `<p class="sample"><strong>${inline(copy.scopeWarningPrefix)}</strong> ${inline(copy.scopeWarningLead)} (${limitedScopes
-        .map(
-          ({ label, declared }) =>
-            `${label ? `${inline(label)}: ` : ""}${inline(localizedSourceScopeMode(declared.mode, locale))} · ${inline(localizedSourceVisibility(declared.visibility, locale))}`,
-        )
-        .join("; ")}).${
-        limitationReasons.length
-          ? ` ${inline(copy.scopeWarningReasonsPrefix)} ${inline(limitationReasons.join("; "))}`
-          : ""
-      }</p>`
-    : "";
+  // Why: Omit the inline "CẢNH BÁO PHẠM VI MÃ NGUỒN" banner from Section 2.1 so the
+  // report stays readable; per-repository scope and limitations remain in Section 2.2/2.4.
 
   const repoTableRows: string[][] = repositories
     ? repositories.map((repo) => [
@@ -871,7 +927,7 @@ export function assessmentReportV3Html(
     copy.emptyListText,
   );
 
-  const scopeHtml = `<section class="new-page" id="scope"><h2>${inline(copy.sections.scope)}</h2><h3>${inline(copy.scope21Heading)}</h3><p>${inline(scopeDesc)}</p>${scopeWarningHtml}<h3>${inline(copy.scope22Heading)}</h3>${dataTable(
+  const scopeHtml = `<section class="new-page" id="scope"><h2>${inline(copy.sections.scope)}</h2><h3>${inline(copy.scope21Heading)}</h3><p>${inline(scopeDesc)}</p><h3>${inline(copy.scope22Heading)}</h3>${dataTable(
     [
       { label: copy.scope22Headers[0] },
       { label: copy.scope22Headers[1] },
@@ -1147,7 +1203,9 @@ export function assessmentReportV3Html(
 
       // 4. Confirmed Facts & Technical Evidence
       const factsHtml = allFacts.length
-        ? allFacts.map((f) => `<p>${inline(f.statement)}</p>`).join("")
+        ? allFacts
+            .map((f) => `<p>${formatHumanFactForReport(f.statement, locale).html}</p>`)
+            .join("")
         : "";
       const evidenceBlocksHtml = uniqueEvidence.length
         ? uniqueEvidence
