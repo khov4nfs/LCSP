@@ -1,3 +1,5 @@
+// Load the matching tariff route before Nest builds its allowlist.
+import "./support/billing-model-routes.js";
 import { reconciliationFixtures } from "./support/reconciliation-fixture.js";
 import { PrismaService } from "../src/infrastructure/prisma/prisma.service.js";
 // Shared receipt storage must not double-count calls or debit telemetry.

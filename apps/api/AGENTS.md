@@ -230,3 +230,4 @@ const doc = await prisma.document.findFirst({
 
 - Privacy-rule verification: cover qualified PII fields, Unicode JSON excerpts, signed URL parameters and valid Basic credentials; preserve generic source names, dates, counters and digests. Check numeric identifier JSON before generic card redaction, ensure no provider dispatch on blocked numeric PII, and retain immutable originals.
 - For Root admission, test a released selected run with a still-valid lease and again after expiry. Confirm that later work starts, reconciliation preserves the checkpoint and only the matching command is retired.
+- [ ] When changing model routing, run the five tariff-backed billing E2E suites against their pinned route and verify the runtime allowlist unit test against the actual deployment routes.

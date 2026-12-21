@@ -448,7 +448,7 @@ def run_rule_set_preparation(
     Execution flow:
     1. Claim the run and stop on duplicate delivery; classify unavailable source pins as failure.
     2. Build the pinned source graph, reject extraction gaps, materialize source files and restore inventory/draft/frontier state.
-    3. Construct and invoke the native Preparation agent with isolated runnable config and stream tracing.
+    3. Validate admission before constructing the native agent, then invoke it with isolated config and tracing.
     4. Flush the draft on cancellation, pause on configured budget exhaustion, or record safe failure diagnostics and fail the run.
     5. Return the recorded no-obligation, discovery-ready, no-submission or validated submission outcome.
 
@@ -538,14 +538,9 @@ def run_rule_set_preparation(
                     "source_node_count": len(bundle["documentGraph"]["nodes"]),
                 },
             )
+            # Admission must reject invalid route bounds before context middleware
+            # can turn a paid-policy refusal into a generic construction error.
             failure_stage = "AGENT_CONSTRUCTION"
-            agent = create_rule_set_preparation_agent(
-                context=context, legal_source_root=root, model=model
-            )
-            stream_trace = PreparationStreamTrace()
-            # An independent graph, not a subgraph of the Agent Server run: inheriting that run's
-            # runnable config would make the agent and every claim-author child write
-            # checkpoints into its Postgres saver, which nothing resumes from (see agent.py).
             # Why: Full Preparation must use the same server-derived policy in logical and physical admission.
             # How: Ignore cumulative account limits only for an explicit active-Admin claim.
             # Invariant: Existing externally authorized diagnostic admission and server metering remain bound.
@@ -612,6 +607,14 @@ def run_rule_set_preparation(
                     admission = ApiRunAdmission(
                         api, budget, fingerprint(budget.model_dump(mode="json")),
                     )
+
+            # An independent graph, not a subgraph of the Agent Server run: inheriting that run's
+            # runnable config would make the agent and every claim-author child write
+            # checkpoints into its Postgres saver, which nothing resumes from (see agent.py).
+            agent = create_rule_set_preparation_agent(
+                context=context, legal_source_root=root, model=model
+            )
+            stream_trace = PreparationStreamTrace()
 
             # Why: ADR-028 & G-06: Full-source runner must always activate AgentRunState.
             # Without active run state, UsageMeteringMiddleware has no execution context and fails closed.

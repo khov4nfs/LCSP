@@ -1321,3 +1321,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The form reconstructed only two inference fields. The worker used a role or environment reserve instead of the output limit paired with the saved trigger.
 - **Resolution & Invariant**: Preserve overrides until disabled or cleared. Use the explicit threshold and output limit together. Keep role fallback when the threshold is omitted. Verify the running Web upstream before login, since a loopback Web address can forward to a remote API.
 - **Verification**: A local browser read a managed model, blocked a threshold exceeding the remaining window and generated a credential-free write payload. The internal API resolved seven roles without provider environment keys. Regression tests cover the exact boundary and incompatible legacy reserves.
+
+### [2026-12-22] [BILLING / DEEPAGENTS] Isolate fixture model identity and preserve admission errors
+
+- **Context / Symptom**: After a model change, five billing suites lost their tariff route and invalid Preparation limits became a generic runtime failure.
+- **Root Cause**: E2E fixtures priced a fixed model while loading the deployment allowlist. Boundary startup could reload SERVER from a local environment. Building context middleware first raised ValueError before paid admission could classify invalid bounds.
+- **Resolution & Invariant**: Pin the shared test route before starting Nest and its Python subprocesses, select FILE for offline tests and validate applicable admission policies before constructing the agent.
+- **Verification**: Reproduced the admission HTTP 500 and the missing UNVERIFIED_PROVIDER_BOUNDS response. All five billing suites passed on disposable PostgreSQL and the focused worker tests passed with a local SERVER configuration present.

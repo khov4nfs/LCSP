@@ -1,3 +1,5 @@
+// Load the matching tariff route before Nest builds its allowlist.
+import "./support/billing-model-routes.js";
 import {
   WORKER_RECOVERY_OPERATIONS,
   WORKER_RECOVERY_KINDS,

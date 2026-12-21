@@ -1,3 +1,5 @@
+// Load the matching tariff route before Nest builds its allowlist.
+import "./support/billing-model-routes.js";
 import { jest } from "@jest/globals";
 import { AuditWriterService } from "../src/platform/audit/audit-writer.service.js";
 import { BillingUsageKernel } from "../src/modules/billing/application/shared/billing-usage.kernel.js";

@@ -1,0 +1,18 @@
+# Match the tariff snapshots and scripted worker in billing E2E regardless of the deployed model.
+version: 1
+routes:
+  anthropic-primary:
+    provider: anthropic
+    model: claude-sonnet-4-6
+    options:
+      context_window_tokens: 1000000
+      max_output_tokens: 65536
+      streaming: true
+roles:
+  default: anthropic-primary
+  root: anthropic-primary
+  assessment-root: anthropic-primary
+  repository-researcher: anthropic-primary
+  rule-set-preparation: anthropic-primary
+  response-transform: anthropic-primary
+  claim-author: anthropic-primary
