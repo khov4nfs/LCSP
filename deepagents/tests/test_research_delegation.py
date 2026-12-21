@@ -413,3 +413,28 @@ def test_task_schema_requires_subagent_type_to_match_tool_node():
     assert wrapped.args_schema is ResearchTaskSchema
     assert wrapped.invoke({"description": "Check auth flow", "subagent_type": "repository-researcher", "runtime": None}) == "ok"
     assert captured == [("Check auth flow", "repository-researcher")]
+
+
+def test_submit_fast_verdict_first_triggers_when_decision_revisions_are_zero(tmp_path):
+    # Regression test: adopt_context populates decision_revisions with 0 for every undecided rule.
+    # SUBMIT_FAST_VERDICT_FIRST must still trigger when no rule has decisionRevision > 0.
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {
+        "requestId": "req-fast-first",
+        "selectedRuleIds": ["rule-1", "rule-2", "rule-3", "rule-4"],
+    }
+    run.decision_revisions = {"rule-1": 0, "rule-2": 0, "rule-3": 0, "rule-4": 0}
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    state = {
+        "messages": [
+            AIMessage(content="", tool_calls=[_task("Follow up rule-1: criterion=c1; branch=a; impact=MET", "t-1")]),
+        ],
+    }
+
+    result = guard.after_model(state, runtime=SimpleNamespace())
+
+    assert result is not None
+    payload = json.loads(result["messages"][0].content)
+    assert payload["code"] == "SUBMIT_FAST_VERDICT_FIRST"

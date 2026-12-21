@@ -518,7 +518,12 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             traced, completed = root_research_checkpoint(state["messages"][:-1], scope)
             briefs = [" ".join(str(call["args"].get("description", "")).split()) for call in task_calls]
             gap_ids = [research_gap_digest(brief, pinned_criteria=self.run.rule_criterion_details) for brief in briefs]
-            if len(selected) >= 4 and not getattr(self.run, "decision_revisions", None):
+            # Why: adopt_context pre-populates decision_revisions with 0 for every undecided rule,
+            # so truthiness on the dict alone would always skip SUBMIT_FAST_VERDICT_FIRST.
+            has_submitted_decision = any(
+                int(rev) > 0 for rev in (getattr(self.run, "decision_revisions", None) or {}).values()
+            )
+            if len(selected) >= 4 and not has_submitted_decision:
                 code = "SUBMIT_FAST_VERDICT_FIRST"
                 hint = (
                     "Multi-rule audit: investigate and submit at least one fast rule directly "

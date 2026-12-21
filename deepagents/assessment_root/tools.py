@@ -4237,8 +4237,10 @@ def build_root_tools(
         except AssessmentApiError as error:
             # A rejected revision leaves the existing verdict in force. Return
             # actionable feedback so Root can continue the other selected rules.
+            # Why: adopt_context initializes undecided rules with revision 0, so pending checks
+            # must test revision <= 0 rather than key absence.
             if error.status == 409 and error.meta.get("reason") == "NEW_DECISION_EVIDENCE_REQUIRED":
-                pending_ids = [rid for rid in selected_ids if rid not in run.decision_revisions]
+                pending_ids = [rid for rid in selected_ids if int(run.decision_revisions.get(rid, 0)) <= 0]
                 return {
                     "ok": False,
                     "code": "NEW_DECISION_EVIDENCE_REQUIRED",
@@ -4251,7 +4253,8 @@ def build_root_tools(
             raise
         run.decision_revisions[args.assessment_rule_id] = int(result["decisionRevision"])
         run.rejected_decision_outcomes.pop(args.assessment_rule_id, None)
-        pending_ids = [rid for rid in selected_ids if rid not in run.decision_revisions]
+        # Why: Undecided rules are pre-seeded at revision 0 in adopt_context, so only revision > 0 is decided.
+        pending_ids = [rid for rid in selected_ids if int(run.decision_revisions.get(rid, 0)) <= 0]
         return {
             "ok": True,
             **result,
