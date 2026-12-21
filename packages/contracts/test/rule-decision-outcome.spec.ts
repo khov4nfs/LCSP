@@ -92,6 +92,37 @@ describe("rule decision outcomes", () => {
     ).toBe(false);
   });
 
+  // Why: Rule decisions persisted before submit_final_report must retain bounded recommendations so partial/selected-rule reports populate action plans.
+  // How: Accept recommendations on APPLICABLE decisions (max 20) while rejecting them on NOT_APPLICABLE decisions.
+  it("accepts bounded recommendations on an APPLICABLE decision and rejects them on NOT_APPLICABLE", () => {
+    const violation = applicable(NON_COMPLIANT, [criterion("c1", NOT_MET)]);
+    expect(
+      ruleDecisionSchema.safeParse({
+        ...violation,
+        recommendations: ["Enforce auth token verification on /register."],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      ruleDecisionSchema.safeParse({
+        ...violation,
+        recommendations: Array.from(
+          { length: 21 },
+          (_, index) => `Recommendation ${index + 1}`,
+        ),
+      }).success,
+    ).toBe(false);
+
+    expect(
+      ruleDecisionSchema.safeParse({
+        ...applicable(NON_COMPLIANT, []),
+        applicability: RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE,
+        compliance: null,
+        recommendations: ["Should not exist on NOT_APPLICABLE"],
+      }).success,
+    ).toBe(false);
+  });
+
   it("derives compliance from the criteria: a proven violation always wins", () => {
     expect(deriveRuleCompliance([{ outcome: MET }, { outcome: MET }])).toBe(
       COMPLIANT,

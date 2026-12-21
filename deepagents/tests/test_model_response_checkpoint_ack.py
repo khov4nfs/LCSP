@@ -37,7 +37,9 @@ def _store(tmp_path, monkeypatch):
     # How: Seed one terminal encrypted artifact through the API fake.
     # Invariant: No plaintext answer is placed in the checkpoint-ack plumbing.
     store = _api_store(monkeypatch)
-    paid_message = AIMessage(content="paid", response_metadata={"_lcsp_physical_invocation_id": "inv-1"})
+    # Why: LangChain Core 1.9.x auto-generates an 'lc_...' ID if id is omitted; pass id=None explicitly
+    # so the stored encrypted original models a provider response without an ID while checkpointing assigns one.
+    paid_message = AIMessage(content="paid", id=None, response_metadata={"_lcsp_physical_invocation_id": "inv-1"})
     store.record_model_response(
         "adm-1", "inv-1", "run-1", "graph-task:task-1",
         {"result": [message_to_dict(paid_message)], "structured_response": None},
