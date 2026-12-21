@@ -537,6 +537,13 @@ def test_submit_ready_verdict_now_stops_search_drift_after_complete_coverage(tmp
     assert blocked is not None
     assert json.loads(blocked["messages"][0].content)["code"] == "SUBMIT_READY_VERDICT_NOW"
 
+    # A reminder is not a new search. Root may still need a branch outside this receipt.
+    followup = AIMessage(content="", tool_calls=[
+        {"name": "search_code_text", "args": {"pattern": "notice", "path": "/web"}, "id": "s3"}
+    ])
+    resumed = [*drift_state["messages"], *blocked["messages"], followup]
+    assert guard.after_model({"messages": resumed}, runtime=SimpleNamespace()) is None
+
     repair_state = {
         "messages": [
             ToolMessage(content=cov_ok, tool_call_id="c-cov", name="record_search_coverage"),

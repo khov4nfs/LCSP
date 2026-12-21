@@ -550,6 +550,16 @@ def test_coverage_is_recorded_per_repository_from_the_executed_trace(tmp_path) -
 
 
 
+def test_text_search_does_not_cover_a_sibling_repository(tmp_path) -> None:
+    # A native literal search through Graphify is still scoped to the actual grep target.
+    run, client = multi_run(tmp_path)
+    trace(run, "search_code_text", {"pattern": "notice", "path": "/web/src"})
+    assert tools_of(run)["record_search_coverage"].invoke({})["ok"]
+    [receipt] = client.evidence
+    assert receipt["repositoryKey"] == "web"
+    assert receipt["scopes"] == [{"kind": "SOURCE_DIRECTORY", "path": "src"}]
+
+
 def test_graph_only_coverage_does_not_borrow_native_reads_from_another_repository(tmp_path) -> None:
     run, client = multi_run(tmp_path)
     trace(run, "search_code_graph", {"name_pattern": "consent"})

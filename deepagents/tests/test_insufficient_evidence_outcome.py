@@ -372,6 +372,28 @@ def test_an_honest_abstention_is_submitted_with_its_gap_in_the_server_shape() ->
     assert criterion["references"] == [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}]
 
 
+def test_repair_replaces_partial_coverage_in_both_reference_lists_before_the_only_write():
+    # Replay a rejected draft through Root's real submission tool. A complete receipt
+    # may be reused but only after Root explicitly cites it in the corrected findings.
+    client = _fake_client(criterion_count=1)
+    client.context.return_value["evidence"].append({"evidenceId": "partial", **_coverage(truncated=True)})
+    submit = _submit_tool(client)
+    partial_refs = [{"type": "ASSESSMENT_EVIDENCE", "id": "partial"}]
+    rejected = json.loads(submit.invoke(_submit_args(
+        references=partial_refs, criteria=[_criterion_args(references=partial_refs)],
+    )))
+    client.post_decision.assert_not_called()
+    assert rejected["code"] == "SEMANTIC_VERIFICATION_FAILED"
+    assert rejected["availableCompleteCoverages"] == [{"evidenceId": "ev-cov", "queries": ["training"]}]
+    fixed = json.loads(submit.invoke({
+        "assessment_rule_id": "ER-1", "references": _submit_args()["references"], "criteria": [_criterion_args()],
+    }))
+    assert fixed["ok"], fixed
+    client.post_decision.assert_called_once()
+    decision = client.post_decision.call_args.args[0]["decision"]
+    assert decision["references"] == decision["criteria"][0]["references"] == [_ref("ev-cov")]
+
+
 def test_selected_decision_binds_direct_legal_ids_without_replacing_evidence() -> None:
     client = _fake_client(criterion_count=1)
     client.context.return_value["auditRequest"] = {

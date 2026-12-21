@@ -489,6 +489,8 @@ def extract_retrieved_artifacts(
     - Read-only filesystem path verification when ``repo_root`` is provided; otherwise pure trace projection.
     """
     resolved_root = repo_root.resolve() if repo_root is not None and repo_root.is_dir() else None
+    from evals.benchmark_runner import decision_references
+
     retrieved_files: list[str] = []
     seen_files: set[str] = set()
     # Why: Separating final verified citations from exploratory reads/greps enables two-tier repo precision
@@ -634,7 +636,8 @@ def extract_retrieved_artifacts(
             rat = str(payload.get("rationale") or "").strip()
             if rat and rat not in rationales:
                 rationales.append(rat)
-            for ref in payload.get("references") or []:
+            # Match the runtime validator, including citations local to one finding.
+            for ref in decision_references(payload):
                 if isinstance(ref, Mapping):
                     ref_id = ref.get("evidenceId") or ref.get("factId") or ref.get("id")
                     if ref_id and str(ref_id) not in seen_dec_refs:
@@ -1790,7 +1793,7 @@ def eval_verdict_match(inputs: dict[str, Any], outputs: dict[str, Any], referenc
     2. Classify error type via ``classify_decision_error`` and compute binary score.
 
     Failure cases:
-    - Invalid verdict strings safely yield score 0 with descriptive comment.
+    - Execution errors and invalid verdict strings yield score 0 with a diagnostic.
 
     Side effects:
     - Pure evaluation function.
@@ -1800,6 +1803,9 @@ def eval_verdict_match(inputs: dict[str, Any], outputs: dict[str, Any], referenc
     gold_stage = reference_outputs["gold_rubric"]["stages"][-1]
     expected = str(gold_stage["expected_verdict"])
     observed = str(outputs.get("actual_verdict") or "")
+    # A failed execution can also project UNRESOLVED. Never reward that coincidence.
+    if outputs.get("error_code") or outputs.get("lifecycle_state") == "FAILED":
+        return {"key": "verdict_match", "score": 0, "comment": "Execution failed before a valid result."}
     try:
         err_class = classify_decision_error(expected, observed)
     except ValueError as exc:

@@ -1231,3 +1231,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The later proposal treated absence of the prohibited conduct as refutation of the operative scope, even though the pinned rule separately declared the covered actors and the criterion for the conduct.
 - **Resolution & Invariant**: Evaluate the actor and independent source-defined triggers or exceptions for applicability. For an applicable prohibition, evaluate the prohibited action against the pinned criterion and require sufficient evidence for its outcome.
 - **Verification**: Check that both registered runtime prompts carry the separation rule. A provider replay is needed to measure adherence on the original case.
+
+### [2026-12-21] [ASSESSMENT/SEARCH-COVERAGE] Keep completed searches available for verdict repair
+
+- **Context / Symptom**: In T40 a license decision was rejected after an unrelated authentication query was truncated. A retry recorded only the authentication query.
+- **Root Cause**: Recording consumed the whole trace. Search scope treated native text as a shared graph query, and the reminder counted its own rejected searches as work. A complete query receipt hid source citation tools. Continuation checked `ruleCoverage` even though the API returns `coverage`.
+- **Resolution & Invariant**: Keep the original partial receipt. On a fresh single-repository search, carry only completed native terms and their paths from a mixed batch without other gaps. Use accepted, commit-matched receipts to guide repair, allow citation before submission, and count saved decisions by `coverage[].decisionRevision`.
+- **Verification**: Exercise changed literals, blank retries, missing paths, foreign repositories, failed writes and the reminder followed by a necessary lookup. Verify both reference lists in the accepted decision. A passing replay does not establish agreement with the case rubric.

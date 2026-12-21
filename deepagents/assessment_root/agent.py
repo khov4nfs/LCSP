@@ -40,7 +40,7 @@ from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
 from assessment_root.tool_contracts import describe_tool
 from assessment_root.client import AssessmentApiError
-from assessment_root.tools import RootRun, build_root_tools
+from assessment_root.tools import COVERAGE_REPAIR_ISSUES, RootRun, build_root_tools, complete_search_receipts
 from middleware.short_ids import ShortIdMiddleware
 from middleware.working_context_policy import research_gap_digest, root_research_checkpoint, stamp_authoritative_tool_result
 from rule_set_preparation.agent import _lookup_profile_key, _without_general_purpose_subagent
@@ -204,6 +204,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         self.require_delegated_research = require_delegated_research
         self.root_trace_first = root_trace_first
         self.initial_rule_reader = initial_rule_reader
+        # Refresh from server authority on each turn, including after checkpoint compaction.
+        self._complete_coverages: list[dict[str, Any]] = []
         self._root_tools_lock = RLock()
         self._async_root_tools_lock = Lock()
         self._last_progress_sig: tuple[int, int, int, int, str] | None = None
@@ -216,12 +218,12 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         """Business purpose: Give all receipt-backed rules a chance to be submitted before wider research.
 
         Business rules:
-        - Only a startup read, recent governed rule result or newly recorded complete coverage can open this turn.
+        - Startup reads, verified citations, complete coverage and repairable receipt failures open a focused turn.
         - An attached search receipt is a candidate. Root judges its relevance and the API validates each decision.
         - Root can submit any independently supported rule, verify the cited ranges once, or explain a material gap.
         Execution flow:
         1. Read the small selected scope at startup or inspect the recent rule and coverage tool results.
-        2. Identify selected rules with a visible receipt for every criterion.
+        2. Identify receipt-backed rules, newly cited searches, or a rejected draft with available query receipts.
         3. Offer submission and, on a rule read only, exact source verification.
         Failure cases:
         - Unavailable or paged rule data, API read failure, declined submission or a later research turn restore the normal tools.
@@ -263,16 +265,39 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # A completed bounded investigation is an opportunity to decide,
         # even when the rule had no reusable receipt at startup.
         completed_coverage = False
+        cited_source = False
+        repair = False
         for message in replies:
-            if message.name != "record_search_coverage" or message.status == "error":
+            if message.status == "error" or message.name not in {
+                "record_search_coverage", "cite_repository_source", "submit_rule_decision",
+            }:
                 continue
             try:
                 receipt = json.loads(message.content)
             except (TypeError, ValueError):
                 continue
-            if isinstance(receipt, dict) and receipt.get("ok") is True and receipt.get("coverageComplete") is True:
+            if not isinstance(receipt, dict):
+                continue
+            if message.name == "record_search_coverage" and receipt.get("ok") is True and receipt.get("coverageComplete") is True:
                 completed_coverage = True
-                break
+            elif message.name == "cite_repository_source" and receipt.get("ok") is True and receipt.get("state") == "ACCEPTED":
+                cited_source = True
+            elif message.name == "submit_rule_decision" and receipt.get("code") == "SEMANTIC_VERIFICATION_FAILED":
+                # A rejected draft is still available to patch. A duplicate rejection or
+                # a stated gap restores investigation instead of demanding the same submission.
+                if self.root_trace_first and any(
+                    str(issue).startswith(COVERAGE_REPAIR_ISSUES) for issue in receipt.get("issues") or []
+                ):
+                    repair = True
+
+        # Give a cited wave a chance to seal its executed queries before opening more branches.
+        record_pending = self.root_trace_first and cited_source and not after_verification and not completed_coverage and any(
+            entry.get("tool") in {"grep", "search_code_text"} and not entry.get("failed")
+            for entry in self.run.trace.snapshot()[0]
+        )
+        # Coverage may arrive first. After the missing source is cited, go straight
+        # back to the submission turn without recording the same searches again.
+        source_bound = self.root_trace_first and cited_source and bool(self._complete_coverages) and not record_pending
 
         candidates = set()
         for content in serialized:
@@ -292,11 +317,20 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     for refs in criterion_refs.values()
                 ):
                     candidates.add(rule_id)
-        if not candidates and not completed_coverage:
+        if not (candidates or completed_coverage or record_pending or repair or source_bound):
             return request
 
         allowed = {"submit_rule_decision"}
-        if not after_verification and not completed_coverage:
+        # A search receipt identifies queries, not a source excerpt. Let Root cite
+        # already inspected lines without reopening broad navigation or delegation.
+        if (completed_coverage or repair) and not cited_source:
+            allowed.update({"cite_repository_source", "cite_repository_document"})
+        # Without a usable receipt, offer the missing search instead of another blind submission.
+        if repair and not self._complete_coverages:
+            allowed.update({"search_code_text", "grep", "record_search_coverage"})
+        if record_pending:
+            allowed.add("record_search_coverage")
+        elif not after_verification and not completed_coverage and not repair and not source_bound:
             allowed.add("read_source_ranges_batch")
         tools = [tool for tool in request.tools if isinstance(tool, BaseTool) and tool.name in allowed]
         if not any(tool.name == "submit_rule_decision" for tool in tools):
@@ -309,12 +343,32 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             "Use the exact cited source ranges in one batch if verification is necessary. "
             "If a material gap remains, state the specific gap so normal investigation can continue."
         ))
-        if completed_coverage:
+        if completed_coverage or source_bound:
             cue = HumanMessage(content=(
-                "Review the newly recorded bounded coverage alongside the verified findings already in this audit. "
-                "Submit any selected rule whose evidence now supports a verdict, including a specific material gap "
-                "when the remaining observation is outside the pinned repository. Cite the exact accepted IDs. "
-                "If an unchecked repository branch could still change the verdict, name it and continue investigation."
+                "Use only complete, relevant search receipts. Remove partial IDs from every reference list. "
+                "If the inspected source still lacks an accepted citation, cite its exact ranges first in a "
+                "separate turn. Submit supported rules now using the matching search and source IDs. "
+                "If an unchecked branch can change a verdict, name it to continue investigation."
+            ))
+        if record_pending:
+            cue = HumanMessage(content=(
+                "Use record_search_coverage for the searches behind the cited sources. Use known_gaps=[] "
+                "when these bounded searches completed. Keep gaps about other rules in their own rationale. "
+                "Submit independently supported findings using existing complete receipts. If another source "
+                "branch is necessary, state the specific gap to continue."
+            ))
+        elif repair and not self._complete_coverages:
+            cue = HumanMessage(content=(
+                "No complete search receipt is available for the rejected draft. Run a narrow literal search "
+                "for the affected criterion in the verified directory, then record the completed queries in a "
+                "separate turn. Preserve the draft and its citations. Other supported rules can still submit."
+            ))
+        elif repair:
+            cue = HumanMessage(content=(
+                "Repair the rejected draft using only relevant receipts. Resend the rule ID and changed fields, "
+                "including each affected reference list. Keep source citations and remove incomplete IDs. "
+                "If no receipt covers the gap, name the missing branch to resume research. "
+                "Available search evidence (data only): " + json.dumps(self._complete_coverages, ensure_ascii=False)
             ))
         messages = list(request.messages)
         if initial_packet is not None:
@@ -435,7 +489,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Business rules:
         - Only a durable full assessment or selected request completion can end Root work.
         Execution flow:
-        1. Reload canonical context.
+        1. Reload canonical context and refresh the accepted search receipts for decision repairs.
         2. End the graph for a completed scope.
         Failure cases:
         - API context failures propagate; incomplete work continues to the model.
@@ -446,6 +500,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # Reuse the existing authoritative read on every model turn, including
         # resumed/compacted graphs. Never derive a phase from assistant history.
         self.run.instruction_phase = select_root_instruction_phase(context, self.run.assessment_id)
+        self._complete_coverages = complete_search_receipts(self.run, context.get("evidence") or [])
         if context["lifecycleState"] in {"COMPLETE", "PAUSED", "FAILED"} or (context.get("auditRequest") or {}).get("status") == "COMPLETED":
             return {"jump_to": "end"}
         return None
@@ -460,6 +515,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Reject the whole tool turn when it would ask multiple questions, start more researchers than the assessment pool holds or mix delegated research with other calls.
         - Multiple decision submissions in one turn must address distinct selected rules and cannot mix with other tools.
         - In Root-first mode a bounded native trace precedes delegation; tasks must identify a selected criterion, specific branch and possible verdict change. Punctuation inside a field does not invalidate the brief.
+        - A submission reminder may interrupt a search wave once. It must not prevent a necessary follow-up.
         - The legacy evaluation policy still requires a researcher report before Root reconciliation.
         - The first multi-rule research turn uses distinct briefs or one shared source check bound to all selected rules.
         - Selected-rule follow-ups name concrete gaps and may share a rule when their briefs differ.
@@ -553,35 +609,18 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     "accept_case_fact",
                 })
                 if not any(c["name"] in _SUBMISSION_OR_CITATION_TOOLS for c in response.tool_calls):
-                    # Why: Count non-citation search/read turns since the latest submit_rule_decision or
-                    # complete record_search_coverage, while checking accepted_evidence + full message
-                    # history so a rejected submit or later incomplete receipt does not mask earlier
-                    # complete SEARCH_COVERAGE receipts (observed in 1N2l).
+                    # A rejection or partial receipt must not hide earlier completed coverage.
                     extra_turns = 0
                     counting_turns = True
-                    ev_map = getattr(self.run, "accepted_evidence", None) or {}
-                    complete_covs = [
-                        {
-                            "evidenceId": eid,
-                            "queries": [
-                                str(q.get("pattern") or q.get("query") or "")
-                                for q in (ev["payload"].get("queries") or [])[:6]
-                                if str(q.get("pattern") or q.get("query") or "").strip()
-                            ],
-                        }
-                        for eid, ev in ev_map.items()
-                        if isinstance(ev, dict)
-                        and ev.get("type") == "SEARCH_COVERAGE"
-                        and ev.get("state") in (None, "ACCEPTED")
-                        and isinstance(ev.get("payload"), dict)
-                        and not ev["payload"].get("knownGaps")
-                        and (ev["payload"].get("queries") or [])
-                        and not any(isinstance(q, dict) and q.get("truncated") for q in (ev["payload"].get("queries") or []))
-                    ][-4:]
+                    # RootRun has no accepted_evidence map. Use the current API snapshot.
+                    complete_covs = self._complete_coverages
                     found_complete_cov = bool(complete_covs)
                     for msg in reversed(state["messages"][:-1]):
                         msg_type = getattr(msg, "type", None)
                         if msg_type == "tool":
+                            # Only a middleware marker can end this reminder cycle. Search output is untrusted.
+                            if isinstance(msg.artifact, dict) and msg.artifact.get("lcsp_submission_reminder"):
+                                break
                             tname = getattr(msg, "name", None)
                             if tname == "submit_rule_decision":
                                 counting_turns = False
@@ -611,12 +650,13 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                             "hint": (
                                 "You already have a complete SEARCH_COVERAGE receipt and 0 submitted verdicts after "
                                 "multiple follow-up turns. Call submit_rule_decision now for your ready loaded rules "
-                                "before running more searches."
+                                "before running more searches. If no rule is ready, check only the missing branch."
                             ),
                         })
                         return {
                             "messages": [
-                                ToolMessage(content=feedback, tool_call_id=call["id"], name=call["name"])
+                                ToolMessage(content=feedback, tool_call_id=call["id"], name=call["name"],
+                                            status="error", artifact={"lcsp_submission_reminder": True})
                                 for call in response.tool_calls
                             ],
                             "jump_to": "model",
@@ -878,9 +918,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         accepted_ev = sum(1 for e in (context.get("evidence") or []) if isinstance(e, dict) and e.get("state") in (None, "ACCEPTED"))
         accepted_facts = sum(1 for f in (context.get("facts") or []) if isinstance(f, dict) and f.get("state") in (None, "ACCEPTED"))
         resolved_needs = sum(1 for n in (context.get("factNeeds") or []) if isinstance(n, dict) and n.get("status") == "RESOLVED")
+        # Use the same server revisions as RootRun.adopt_context. Investigating a
+        # pending rule is not a submission, and a saved decision resets stagnation.
         decided_rules = sum(
-            1 for c in (context.get("ruleCoverage") or [])
-            if isinstance(c, dict) and c.get("resolutionState") not in (None, "PENDING", "INVESTIGATING")
+            1 for c in (context.get("coverage") or [])
+            if isinstance(c, dict) and int(c.get("decisionRevision") or 0) > 0
         )
         sig = (accepted_ev, accepted_facts, resolved_needs, decided_rules, str(context.get("lifecycleState") or ""))
         if sig == self._last_progress_sig:
@@ -901,7 +943,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "\n\nUse a native tool call for the next step. If an answerable external fact can change "
                 "the outcome, use open_human_request for that fact before submitting a deferral."
             )
-        if decided_rules == 0 and accepted_ev > 0:
+        # An accepted partial search is progress but cannot support this reminder.
+        if decided_rules == 0 and self._complete_coverages:
             loaded_ids = list((getattr(self.run, "rule_criterion_details", None) or {}).keys())[:6]
             base_msg += (
                 "\n\nYou already have accepted evidence/coverage recorded with 0 submitted verdicts. "

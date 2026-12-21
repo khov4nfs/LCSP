@@ -136,6 +136,27 @@ def test_context_summarizes_all_rules_and_keeps_full_authoritative_identity_cach
     assert len(json.dumps(result).encode("utf-8")) < len(json.dumps(before["coverage"]).encode("utf-8")) // 4
 
 
+def test_only_current_accepted_customer_facts_are_inlined_and_oversized_facts_remain_paged(tmp_path):
+    client = CoverageClient(count=2)
+    fact = {"factId": "user", "caseRevision": 0, "kind": "FACT", "state": "ACCEPTED",
+            "authority": "HUMAN_PROVIDED", "statement": "Text only.", "evidenceIds": []}
+    client.current["facts"] = [
+        fact, {**fact, "state": "INVALIDATED", "factId": "old"},
+        {**fact, "authority": "EVIDENCE_CITED", "factId": "code"},
+        {**fact, "caseRevision": 9, "factId": "future"},
+    ]
+    tools = _tools(_run(tmp_path, client))
+    assert _context(tools).get("facts") == [fact]
+    # Deployment facts and source-backed behavior need separate citations even for exclusions.
+    assert "entry point" in _context(tools)["nextStep"]
+    # Never clip a statement, even if the missing suffix would fit in characters but not bytes.
+    client.current["facts"][0]["statement"] = "ữ" * 4000
+    result = _context(tools)
+    assert "facts" not in result
+    assert "get_assessment_context_page" in result["nextStep"] and "Skip get_assessment_coverage" not in result["nextStep"]
+    assert _context_page(tools, result["contextCollections"]["snapshotToken"], "facts")["items"][0]["detailRequired"]
+
+
 def test_large_context_collections_are_paged_and_large_evidence_payload_is_losslessly_bounded(tmp_path):
     client = CoverageClient(count=3)
     client.current["facts"] = [

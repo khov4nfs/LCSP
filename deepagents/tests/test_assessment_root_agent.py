@@ -3201,6 +3201,8 @@ def test_scoped_search_trace_and_graph_emit_only_authorized_scope(tmp_path):
 
 @pytest.mark.parametrize("tool,args", [
     ("grep", {"path": ".", "pattern": "secret"}),
+    # Native Graphify text searches use the same directory scope as grep.
+    ("search_code_text", {"path": "other", "pattern": "secret"}),
     ("glob", {"path": "/", "pattern": "*.py"}),
     ("read_file", {"file_path": "other/secret.py"}),
     ("ls", {"path": "src-other"}),
@@ -4644,3 +4646,164 @@ def test_context_exposes_pending_and_decided_rules_and_submit_preflight_schema(t
     posted = [c[1] for c in client.calls if c[0] == "decision"]
     assert len(posted) == 1
     assert posted[0]["decision"]["compliance"] is None
+
+
+def test_continuation_uses_server_decisions_and_does_not_demand_submission_on_partial_coverage(tmp_path):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    # Accepted incomplete searches count as activity, not a green light for a verdict.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    context = client.context()
+    context["evidence"] = [{"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "evidenceId": "q",
+                            "repositoryCommit": COMMIT, "payload": {"knownGaps": [], "queries": [
+                                {"query": "license", "truncated": True}]}}]
+    client.context = lambda: context
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    state = {"messages": [AIMessage(content="Missing one branch.")]}
+    def continuation():
+        guard.before_model(state, None)
+        return guard.after_model(state, None)["messages"][-1].content
+
+    assert "0 submitted verdicts" not in continuation()
+    context["evidence"][0]["payload"]["queries"][0]["truncated"] = False
+    assert "0 submitted verdicts" in continuation()
+    context["coverage"][0].update(decisionRevision=1, resolutionState="RESULT_READY")
+    assert "0 submitted verdicts" not in continuation()
+    assert guard._stagnant_turns == 0
+
+
+def test_missing_directory_is_not_complete_negative_search_coverage(tmp_path):
+    # A non-existent directory is a failed lookup, never evidence of a missing control.
+    run = _run(tmp_path, FakeClient())
+    run.trace.on_tool_start({"name": "search_code_text"}, "", run_id="invalid",
+                            inputs={"pattern": "notice", "path": "/src"})
+    run.trace.on_tool_end("unavailable: path /src does not exist in this repository.", run_id="invalid")
+    assert json.loads(_tools(run)["record_search_coverage"].invoke({}))["coverageComplete"] is False
+
+
+def test_mixed_search_retry_keeps_independent_queries_until_narrowed(tmp_path):
+    # T40: a truncated auth query must not erase completed license searches.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    record = _tools(run)["record_search_coverage"]
+    for pattern, truncated in [("license", False), ("@login_required", True), ("license-checker", False)]:
+        run.trace.record({"tool": "search_code_text", "args": {"pattern": pattern, "path": "/api"},
+                          "truncated": truncated, "resultCount": 1})
+    first = json.loads(record.invoke({}))
+    assert first["coverageComplete"] is False
+    assert first["truncatedQueries"] == ["@login_required"]
+    assert not json.loads(record.invoke({})).get("coverageComplete")
+    run.trace.record({"tool": "search_code_text", "args": {"pattern": "@login_required", "path": "/api/controllers"},
+                      "truncated": False, "resultCount": 1})
+    repaired = json.loads(record.invoke({}))
+    assert repaired["coverageComplete"] is True
+    assert repaired["recordedQueries"] == ["license", "license-checker", "@login_required"]
+    assert json.loads(record.invoke({}))["code"] == "NO_SEARCH_ACTIVITY"
+
+
+def test_mixed_retry_only_claims_completed_queries_and_their_actual_directories(tmp_path):
+    # A retry may use a different literal. Do not certify the broad path or replay its truncation.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    record = _tools(run)["record_search_coverage"]
+    for pattern, path, clipped in [("@login_required", "/", True), ("license", "/web", False)]:
+        run.trace.record({"tool": "search_code_text", "args": {"pattern": pattern, "path": path},
+                          "truncated": clipped})
+    assert json.loads(record.invoke({}))["coverageComplete"] is False
+    run.trace.record({"tool": "search_code_text", "args": {"pattern": "login_required", "path": "/api"},
+                      "truncated": False})
+    retry = json.loads(record.invoke({}))
+    assert retry["coverageComplete"] is True
+    assert retry["recordedQueries"] == ["license", "login_required"]
+    partial, complete = [b for kind, b in client.calls if kind == "evidence"]
+    assert partial["queries"][0]["truncated"] is True
+    assert complete["scopes"] == [{"kind": "SOURCE_DIRECTORY", "path": p} for p in ("web", "api")]
+
+
+def test_coverage_post_failure_keeps_search_for_retry(tmp_path, monkeypatch):
+    # A transient error before acceptance must leave the exact query available.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    record = _tools(run)["record_search_coverage"]
+    run.trace.record({"tool": "search_code_text", "args": {"pattern": "license"}, "truncated": False})
+    with monkeypatch.context() as patch:
+        def fail(_body):
+            raise ConnectionError("offline")
+        patch.setattr(client, "post_evidence", fail)
+        with pytest.raises(ConnectionError):
+            record.invoke({})
+    assert json.loads(record.invoke({}))["recordedQueries"] == ["license"]
+
+
+def test_rejected_coverage_gets_one_focused_repair_turn(tmp_path):
+    from types import SimpleNamespace
+    from langchain_core.tools import StructuredTool
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    # The first five rules in T40 have no verdict yet. An accepted query survived compaction.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1", "ER-2", "ER-3", "ER-4", "ER-5"]}
+    run.rule_criterion_details = {key: {} for key in run.audit_request["selectedRuleIds"]}
+    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    context = client.context()
+    receipt = {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": COMMIT,
+               "evidenceId": "good", "payload": {"knownGaps": [], "queries": [{"query": "license", "truncated": False}]}}
+    context["evidence"] = [receipt, {**receipt, "evidenceId": "wrong", "repositoryCommit": "b" * 40},
+                           {**receipt, "evidenceId": "partial", "payload": {"queries": [{"query": "login", "truncated": True}], "knownGaps": []}}]
+    client.context = lambda: context
+    middleware.before_model({"messages": []}, runtime=SimpleNamespace())
+    tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
+             for name in ("submit_rule_decision", "search_code_text", "task")]
+    rejected = ToolMessage(name="submit_rule_decision", tool_call_id="d", content=json.dumps({
+        "ok": False, "code": "SEMANTIC_VERIFICATION_FAILED", "issues": ["COUNTEREVIDENCE_NOT_CHECKED"]}))
+    messages = [_call("submit_rule_decision", {"assessment_rule_id": "ER-1"}, "d"), rejected]
+    request = SimpleNamespace(messages=messages, tools=tools)
+    request.override = lambda **changes: SimpleNamespace(**{**vars(request), **changes})
+    scoped = middleware.wrap_model_call(request, lambda req: req)
+    assert [tool.name for tool in scoped.tools] == ["submit_rule_decision"]
+    assert "good" in scoped.messages[-1].content and "license" in scoped.messages[-1].content
+    assert "wrong" not in scoped.messages[-1].content and "partial" not in scoped.messages[-1].content
+    # With no complete receipt, the same rejection needs a targeted search, not a blind resubmit.
+    context["evidence"] = context["evidence"][1:]
+    middleware.before_model({"messages": messages}, runtime=SimpleNamespace())
+    missing = middleware.wrap_model_call(request, lambda req: req)
+    assert {tool.name for tool in missing.tools} == {"search_code_text", "submit_rule_decision"}
+    assert "narrow" in missing.messages[-1].content
+    # A concrete outstanding question must be able to reopen research.
+    messages.append(AIMessage(content="The operator distribution branch is still unchecked."))
+    assert middleware.wrap_model_call(request, lambda req: req).tools == tools
+
+
+def test_citation_with_traced_search_prompts_coverage_before_wider_research(tmp_path):
+    from types import SimpleNamespace
+    from langchain_core.tools import StructuredTool
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    # T40 runs without any attempt to submit should get a recording turn directly after citation.
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1", "ER-2"]}
+    run.trace.record({"tool": "search_code_text", "args": {"pattern": "license"}, "truncated": False})
+    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
+             for name in ("submit_rule_decision", "record_search_coverage", "search_code_text", "task")]
+    citation = json.dumps({"ok": True, "state": "ACCEPTED", "evidenceId": "ev1"})
+    messages = [_call("cite_repository_source", {}, "s"),
+                ToolMessage(name="cite_repository_source", tool_call_id="s", content=citation)]
+    request = SimpleNamespace(messages=messages, tools=tools)
+    request.override = lambda **changes: SimpleNamespace(**{**vars(request), **changes})
+    scoped = middleware.wrap_model_call(request, lambda req: req)
+    assert {tool.name for tool in scoped.tools} == {"record_search_coverage", "submit_rule_decision"}
+    run.trace.snapshot_and_reset()
+    assert middleware.wrap_model_call(request, lambda req: req).tools == tools
+
+    # Coverage can finish before the first source citation (T40 GVnb). Searching is
+    # done, but Root still needs permission to bind the observed source span.
+    messages[:] = [_call("record_search_coverage", {}, "c"),
+                   ToolMessage(name="record_search_coverage", tool_call_id="c", content=json.dumps(
+                       {"ok": True, "coverageComplete": True, "evidenceId": "complete"}))]
+    tools.append(StructuredTool.from_function(lambda: None, name="cite_repository_source", description="cite"))
+    scoped = middleware.wrap_model_call(request, lambda req: req)
+    assert {tool.name for tool in scoped.tools} == {"submit_rule_decision", "cite_repository_source"}
+    assert "complete" in scoped.messages[-1].content
