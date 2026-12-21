@@ -60,9 +60,9 @@ const positiveInt = (value: string | undefined, fallback: number) => {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 // Why: V3/V4 PDF generation runs two full Chromium passes (TOC page extraction + final print),
-// which routinely takes 25–35s on production VPS for multi-rule reports and hit the 30s timeout.
-// How: Raise the default render timeout to 90_000ms while preserving LCSP_PDF_RENDER_TIMEOUT_MS override.
-const TIMEOUT = positiveInt(process.env.LCSP_PDF_RENDER_TIMEOUT_MS, 90_000);
+// which can exceed 30–90s on production VPS for large multi-rule reports.
+// How: Raise the default render timeout to 600_000ms (10 minutes) while preserving LCSP_PDF_RENDER_TIMEOUT_MS override.
+const TIMEOUT = positiveInt(process.env.LCSP_PDF_RENDER_TIMEOUT_MS, 600_000);
 const START_TIMEOUT = positiveInt(
   process.env.LCSP_PDF_BROWSER_START_TIMEOUT_MS,
   10_000,
