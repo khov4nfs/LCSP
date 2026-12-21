@@ -91,7 +91,7 @@ _ROOT_TOOL_DESCRIPTIONS = {
     # How: Keep the existing literal-search contract intact while appending a bounded-path hint in `_ROOT_TOOL_DESCRIPTIONS`.
     "grep": "Search literal text, never regex; use separate calls for alternatives. Scope `path` to a suspected subdirectory whenever known to avoid full-repo timeouts. Returns files/content per output_mode. Search offloaded results at their returned artifact path (/large_tool_results/ by default).",
     # Keep task routing aligned with the pinned-criterion gate and out of repeated tool prose.
-    "task": "Fan out independent repository research in PARALLEL by calling multiple task() calls in the SAME turn (1 per rule or mainGroup surface, e.g. 3-6 concurrent researchers) whenever multiple rules need code tracing; always pass subagent_type='repository-researcher' (or 'tree-researcher') on every call and keep task calls in a task-only turn (no other tools in that turn). Root brief: Follow up <selectedRuleId>: criterion=<pinned criterionId>; branch=<path or symbol>; impact=<possible outcome and observation that changes it>. Reconcile untrusted findings, batch cite_repository_source calls, and submit ready decisions together; no child verdict or write authority.",
+    "task": "Fan out independent repository research in PARALLEL by calling 3-6 task() calls in ONE task-only turn (ONE <selectedRuleId> per task() call; never comma-join rules with different criterionIds). Run at least one bounded search_code_graph_batch/search_code_text turn FIRST before calling task. Always pass subagent_type='repository-researcher' (or 'tree-researcher') and use exact brief format: 'Follow up <selectedRuleId>: criterion=<exact pinned criterionId>; branch=<specific path or symbol>; impact=<possible MET/NOT_MET/APPLICABLE/NOT_APPLICABLE outcome and what changes it>'.",
     "write_todos": "Plan multi-step work by legal condition, missing fact and counter-evidence; skip trivial tasks. Use pending, in_progress, completed. Mark in_progress before starting (shared only for independent steps). Revise future steps on contradictions, zero hits, truncation or errors. Complete only when done without blockers, citing verified evidence/locator IDs and brief summary rationale (never private CoT); keep blockers in_progress. Todos/search hints never prove facts. Never call in parallel; send the answer after the last update.",
     "retrieve_shared_heuristics": "Read bounded generic investigation tips from the learning Store. NON_AUTHORITATIVE_HEURISTIC only: never law, evidence, accepted facts, decision provenance or authenticated search coverage. Missing Store returns an empty warning; failures propagate.",
 }
@@ -504,7 +504,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 hint = "Run one bounded source batch to identify the implementation shared by the selected rules."
             elif not all(gap_ids) or not all(research_brief_rules(brief, selected, "Follow up ") for brief in briefs):
                 code = "MATERIAL_RESEARCH_GAP_REQUIRED"
-                hint = "Use Follow up <selectedRuleId>: criterion=<exact pinned criterionId>; branch=<specific source location>; impact=<possible MET/NOT_MET/APPLICABLE outcome and the observation that would change it>."
+                hint = (
+                    "Use ONE <selectedRuleId> per task() call (never group multiple rules with different criterionIds): "
+                    "'Follow up <selectedRuleId>: criterion=<exact pinned criterionId>; branch=<specific source location>; "
+                    "impact=<possible MET/NOT_MET/APPLICABLE outcome and the observation that would change it>'."
+                )
             elif len(set(gap_ids)) != len(briefs) or any(
                 gap_id in completed or hashlib.sha256(brief.casefold().encode()).hexdigest() in completed
                 for gap_id, brief in zip(gap_ids, briefs, strict=True)
