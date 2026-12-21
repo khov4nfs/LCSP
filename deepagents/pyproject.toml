@@ -13,18 +13,17 @@ dependencies = [
   "pydantic>=2.14.4",
   "jsonschema>=4.23.0,<5.0.0",
   "boto3>=1.44.18",
-  # Keep the agent stack compatible: LangChain 1.5.2 excludes LangGraph 1.3.x.
-  # LangChain 1.5.3 supports LangGraph >=1.2.16,<1.4.0; DeepAgents requires >=1.2.24.
-  # LangGraph 1.3.2 requires SDK >=0.4.16. Preserve a coherent runtime dependency set.
-  "deepagents==0.7.44",
-  "langchain[openai,anthropic,google-genai,mcp]==1.5.3",
+  # DeepAgents 0.7.53 requires LangChain >=1.6.0; keep both pins aligned for pip and uv.
+  "deepagents==0.7.53",
+  "langchain[openai,anthropic,google-genai,mcp]==1.6.0",
   "langchain-core>=1.8.5,<2.0.0",
   "langgraph>=1.3.2,<1.4.0",
   "langgraph-sdk>=0.4.16,<0.5.0",
   "langgraph-checkpoint-postgres==3.3.0",
   "starlette>=1.10.0,<2.0.0",
   "arize-phoenix-otel>=0.17.0",
-  "opentelemetry-api>=1.46.2,<2",
+  # The LangGraph dev server's Prometheus exporter requires the 1.45 SDK/API line.
+  "opentelemetry-api>=1.45.2,<2",
   "psycopg[binary]==3.3.10",
   "urllib3>=2.8.0,<3.0.0",
   "chromadb==1.5.9",
