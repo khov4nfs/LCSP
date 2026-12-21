@@ -796,9 +796,9 @@ def test_span_receipt_cannot_establish_not_found_abstention():
     assert _verify(not_found_abstention, evidence=evidence).verified
 
 
-def test_non_compliant_with_positive_source_allows_partial_batch_truncation():
-    # A NON_COMPLIANT decision backed by positive REPOSITORY_SOURCE violation evidence
-    # must not be rejected just because an unrelated exploratory query in the batch truncated.
+def test_non_compliant_with_positive_source_rejects_truncated_batch_to_match_api():
+    # The API validator (SEARCH_COVERAGE_INCOMPLETE) rejects any SEARCH_COVERAGE with truncated queries,
+    # so semantic_verifier must catch it locally before a 422 round-trip.
     coverage = _coverage()
     coverage["payload"]["queries"] = [
         {"tool": "search_code_text", "pattern": "override", "scope": ".", "resultCount": 50, "truncated": True},
@@ -809,4 +809,5 @@ def test_non_compliant_with_positive_source_allows_partial_batch_truncation():
         [_criterion("C-1", "NOT_MET", refs=["ev-src", "ev-cov"])],
     )
     result = _verify(proposal, evidence={"ev-cov": coverage, "ev-src": _source()})
-    assert result.verified, result.issues
+    assert not result.verified
+    assert "COUNTEREVIDENCE_NOT_CHECKED" in result.issues

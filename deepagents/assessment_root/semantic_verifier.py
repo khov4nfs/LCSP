@@ -587,12 +587,6 @@ def verify_rule_decision_proposal(
         not strict_evidence and applicability == "APPLICABLE"
         and compliance == "NON_COMPLIANT" and has_positive_source
     )
-    # Why: A positive REPOSITORY_SOURCE violation already proves NON_COMPLIANT without
-    # relying on repo-wide absence; an unrelated exploratory truncated query in the same
-    # search batch should not force reject-and-retry loops when untruncated queries exist.
-    allow_partial_batch_truncation = (
-        applicability == "APPLICABLE" and compliance == "NON_COMPLIANT" and has_positive_source
-    )
 
     def _is_valid_bound_coverage(ev: dict[str, Any]) -> bool:
         """Business purpose: Verify that a referenced SEARCH_COVERAGE record supports bounded completeness.
@@ -622,11 +616,9 @@ def verify_rule_decision_proposal(
         if not allow_nonempty_gaps and payload["knownGaps"]:
             return False
         queries = payload.get("queries")
-        if not isinstance(queries, list) or any(not isinstance(q, dict) for q in queries):
-            return False
-        if allow_partial_batch_truncation and queries:
-            return any(q.get("truncated") is False for q in queries)
-        if any(q.get("truncated") is not False for q in queries):
+        if not isinstance(queries, list) or any(
+            not isinstance(q, dict) or q.get("truncated") is not False for q in queries
+        ):
             return False
         return True
 
@@ -746,12 +738,9 @@ def verify_rule_decision_proposal(
             and isinstance(evidence_by_id[eid].get("payload"), dict)
             and (
                 (not allow_nonempty_gaps and evidence_by_id[eid]["payload"].get("knownGaps"))
-                or (
-                    not allow_partial_batch_truncation
-                    and any(
-                        isinstance(q, dict) and q.get("truncated")
-                        for q in (evidence_by_id[eid]["payload"].get("queries") or [])
-                    )
+                or any(
+                    isinstance(q, dict) and q.get("truncated")
+                    for q in (evidence_by_id[eid]["payload"].get("queries") or [])
                 )
             )
         ]
