@@ -29,6 +29,7 @@ import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import {
   ArtifactLifecycleState,
   AssessmentArtifactKind,
+  AssessmentDecisionRecordState,
   Prisma,
 } from "@prisma/client";
 import { ZodError } from "zod";
@@ -90,6 +91,7 @@ export function buildCustomerReportSummary(input: {
   nonCompliantCount: number;
   notApplicableCount: number;
   insufficientEvidenceCount: number;
+  needsReviewCount?: number;
 }): string {
   // The undetermined count is stated only when present, so older wording is unchanged for settled assessments.
   const undetermined =
@@ -97,10 +99,14 @@ export function buildCustomerReportSummary(input: {
       ? `, ${input.insufficientEvidenceCount} not determined (insufficient evidence)`
       : "";
   const counts = `${input.compliantCount} compliant, ${input.nonCompliantCount} non-compliant, ${input.notApplicableCount} not applicable${undetermined}`;
+  const reviewNote =
+    (input.needsReviewCount ?? 0) > 0
+      ? ` ${input.needsReviewCount} additional evaluated rules need evidence or verification review before inclusion.`
+      : "";
   if (input.evaluatedRulesCount >= input.totalRulesCount) {
-    return `Compliance assessment report covering ${input.evaluatedRulesCount} evaluated rules (${counts}).`;
+    return `Compliance assessment report covering ${input.evaluatedRulesCount} evaluated rules (${counts}).${reviewNote}`;
   }
-  return `Compliance assessment report generated from ${input.evaluatedRulesCount} of ${input.totalRulesCount} evaluated rules (${counts}). Remaining rules had not completed evaluation when generated.`;
+  return `Compliance assessment report generated from ${input.evaluatedRulesCount} of ${input.totalRulesCount} evaluated rules (${counts}).${reviewNote} Remaining rules had not completed evaluation when generated.`;
 }
 
 @CommandHandler(GenerateAssessmentFinalReportCommand)
@@ -276,6 +282,21 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
         const totalRulesCount = await tx.assessmentRule.count({
           where: { ruleSetVersionId: snapshot.pins.ruleSetVersionId },
         });
+        // Why: Track accepted rule decisions that failed evidence/pin validation so the report summary
+        // and UI explain why some evaluated rules were excluded rather than silently dropping them.
+        const acceptedDecisionsCount =
+          typeof tx.assessmentRuleDecision?.count === "function"
+            ? await tx.assessmentRuleDecision.count({
+                where: {
+                  assessmentId: command.assessmentId,
+                  state: AssessmentDecisionRecordState.ACCEPTED,
+                },
+              })
+            : snapshot.decisions.length;
+        const needsReviewCount = Math.max(
+          0,
+          acceptedDecisionsCount - snapshot.decisions.length,
+        );
         // One total classification: an unsettled rule is counted on its own, never as non-compliant.
         const outcomeCounts = countReportOutcomes(
           snapshot.decisions.map((entry) => entry.decision),
@@ -290,6 +311,7 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
             nonCompliantCount: outcomeCounts.applicableNonCompliant,
             notApplicableCount: outcomeCounts.notApplicable,
             insufficientEvidenceCount: outcomeCounts.insufficientEvidence,
+            needsReviewCount,
           }),
           findings: snapshot.decisions.map((item) => ({
             assessmentRuleId: item.decision.assessmentRuleId,
@@ -383,6 +405,7 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
           content,
           evaluatedRulesCount: report.ruleDetails.length,
           totalRulesCount,
+          needsReviewCount,
           hash,
           manifest,
           repositoryCommit: snapshot.pins.repositoryCommit,
@@ -562,6 +585,7 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
         schemaVersion: prepared.schemaVersion,
         evaluatedRulesCount: prepared.evaluatedRulesCount,
         totalRulesCount: prepared.totalRulesCount,
+        needsReviewCount: prepared.needsReviewCount,
         isPartial: prepared.evaluatedRulesCount < prepared.totalRulesCount,
       });
     });

@@ -24,7 +24,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { useGenerateAssessmentFinalReportMutation } from "@/lib/api/assessment-domain-queries";
-import { resolveAppMessage } from "@/lib/i18n";
+import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 
 import {
   CUSTOMER_ASSESSMENT_STATES,
@@ -75,8 +75,10 @@ export function AssessmentWorkspaceReportPanel({
   );
 
   if (activeFinalReport) {
-    const canRefresh =
-      hasResults && state !== CUSTOMER_ASSESSMENT_STATES.COMPLETE;
+    // Why: Customers who run additional rules or refresh after an earlier partial/complete run need the
+    // Update Report action available whenever evaluated results exist, not hidden behind `state !== COMPLETE`.
+    const canRefresh = hasResults;
+    const needsReviewCount = generateReport.data?.needsReviewCount ?? 0;
     return (
       <div data-slot="workspace-report-panel" className="space-y-4">
         {canRefresh ? (
@@ -102,6 +104,19 @@ export function AssessmentWorkspaceReportPanel({
                   : "pages.assessmentWorkspace.report.refreshReport",
               )}
             </Button>
+          </Alert>
+        ) : null}
+        {generateReport.isSuccess && needsReviewCount > 0 ? (
+          <Alert data-report-notice="needs-review">
+            <AlertDescription className="text-sm">
+              {formatAppMessage(
+                "pages.assessmentWorkspace.report.needsReviewNotice",
+                {
+                  evaluated: generateReport.data.evaluatedRulesCount,
+                  needsReview: needsReviewCount,
+                },
+              )}
+            </AlertDescription>
           </Alert>
         ) : null}
         {generateReport.isError ? (

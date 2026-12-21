@@ -684,6 +684,100 @@ export function criterionPresentation(
   return labels.missingCriterionText;
 }
 
+/**
+ * Business purpose: Convert raw LegalRequirement DSL criterion statements into readable business sections for customer PDF reports.
+ *
+ * Business rules:
+ * - Preserve plain-language criterion statements untouched.
+ * - Strip machine identifiers, JSON logic blocks, modalities, and raw source bindings while keeping the core obligation, applicability conditions, qualifiers, and exceptions.
+ *
+ * Execution flow:
+ * 1. Detect whether the statement uses the structured LegalRequirement DSL markers.
+ * 2. Extract Proposition (or Actor/Action fallback), Applicability conditions, Qualifiers, and Exceptions.
+ * 3. Format extracted parts with localized headings for the active report language.
+ *
+ * Failure cases:
+ * - Pure deterministic string parsing; falls back to stripped plain text if no structured proposition is found.
+ *
+ * Side effects:
+ * - Pure read-only formatting without mutating persisted decision records.
+ */
+// Why: V3/V4 PDF Section 1 and Section 5 rendered `criterion.statement` verbatim, leaking raw `LegalRequirement:`, JSON `Applicability logic:`, `Modality:`, and `sha256:` bindings into customer PDFs.
+// How: Parse structured LegalRequirement DSL blocks into localized requirement, condition, qualifier, and exception lines while stripping technical IDs.
+// Invariant: Canonical persisted decision records and provenance hashes remain untouched.
+export function formatStructuredLegalStatement(
+  rawStatement: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const trimmed = rawStatement.trim();
+  if (!trimmed) return "";
+  const isDsl =
+    /(?:^|\n)\s*(?:LegalRequirement:|Proposition:|Applicability mode:|Applicability logic:|Operative proposition\s*\d*:|Source binding:)/u.test(
+      trimmed,
+    );
+  if (!isDsl) {
+    return trimmed;
+  }
+
+  const targetLocale = resolveResponseLanguage(locale);
+  const proposition = trimmed
+    .match(
+      /(?:^|\n)\s*Proposition:\s*([\s\S]*?)(?=\n\s*(?:Applicability mode:|Applicability logic:|Repository proof boundary|External fulfillment|Operative proposition|Applicability condition|Qualifier|Exception|Source binding|$))/u,
+    )?.[1]
+    ?.replace(/\s+/g, " ")
+    .trim();
+
+  const action = trimmed
+    .match(
+      /(?:^|\n)\s*Action:\s*([\s\S]*?)(?=\n\s*(?:Operative source:|Applicability condition|Qualifier|Exception|Source binding|$))/u,
+    )?.[1]
+    ?.replace(/\s+/g, " ")
+    .trim();
+
+  const conditions = Array.from(
+    trimmed.matchAll(/(?:^|\n)\s*Applicability condition\s*\d+:\s*(.+)/gu),
+  )
+    .map((m) => m[1]?.trim())
+    .filter((v): v is string => Boolean(v));
+
+  const qualifiers = Array.from(
+    trimmed.matchAll(/(?:^|\n)\s*Qualifier\s*\d+:\s*(.+)/gu),
+  )
+    .map((m) => m[1]?.trim())
+    .filter((v): v is string => Boolean(v));
+
+  const exceptions = Array.from(
+    trimmed.matchAll(/(?:^|\n)\s*Exception\s*\d+:\s*(.+)/gu),
+  )
+    .map((m) => m[1]?.trim())
+    .filter((v): v is string => Boolean(v));
+
+  const parts: string[] = [];
+  const core = proposition || action;
+  if (core) parts.push(core);
+  if (conditions.length > 0) {
+    const label =
+      targetLocale === RESPONSE_LANGUAGES.vi
+        ? "Điều kiện áp dụng"
+        : "Applicability conditions";
+    parts.push(`${label}: ${conditions.join("; ")}`);
+  }
+  if (qualifiers.length > 0) {
+    const label =
+      targetLocale === RESPONSE_LANGUAGES.vi
+        ? "Điều kiện kèm theo"
+        : "Qualifiers";
+    parts.push(`${label}: ${qualifiers.join("; ")}`);
+  }
+  if (exceptions.length > 0) {
+    const label =
+      targetLocale === RESPONSE_LANGUAGES.vi ? "Ngoại lệ" : "Exceptions";
+    parts.push(`${label}: ${exceptions.join("; ")}`);
+  }
+
+  return parts.length > 0 ? parts.join("\n") : trimmed;
+}
+
 // Why: V3/V4 PDF reports previously printed raw canonical enums (WHOLE_REPOSITORY, KNOWN_FULL, EXCLUDED_PATHS, EXCEPTION) directly into both Vietnamese and English customer reports.
 // How: Map canonical contract constants to localized business labels under ResponseLanguage and fall back safely to unknown/custom inputs.
 // Invariant: Canonical persisted report enums remain unaltered; presentation formatting applies uniformly to both single-repo and multi-repo exports.
