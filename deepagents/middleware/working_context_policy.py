@@ -491,13 +491,14 @@ def resolve_working_context_policy(
         base_keep = (KEEP_MODE_MESSAGES, 10)
         base_truncate = {"trigger": ("messages", 20), "keep": ("messages", 10)}
         # Why: The one-million-token route made the former 80% trigger effectively unreachable
-        # during a normal Assessment Root run, while a 40k trigger could summarize too often.
-        # How: Use the operator-requested 250k ceiling (or LCSP_ROOT_COMPACTION_TRIGGER_TOKENS
-        # when configured at runtime), or 80% of a smaller declared input window.
+        # during a normal Assessment Root run, while a 250k ceiling (with chars_per_token=2.0)
+        # summarized too early (~145k real tokens) and dropped active rule state mid-audit.
+        # How: Use a 500k ceiling (or LCSP_ROOT_COMPACTION_TRIGGER_TOKENS when configured at
+        # runtime), or 80% of a smaller declared input window.
         # Pinned legal facts still use governed summary preservation.
         # Invariants: This bounds replayed context, not per-call output or cumulative run usage.
         raw_root_trigger = os.environ.get("LCSP_ROOT_COMPACTION_TRIGGER_TOKENS", "").strip()
-        root_trigger_ceiling = 250_000
+        root_trigger_ceiling = 500_000
         if raw_root_trigger:
             try:
                 parsed_trigger = int(raw_root_trigger)
