@@ -51,10 +51,30 @@
 
         .hero-top {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             justify-content: space-between;
             align-items: flex-start;
-            gap: 16px;
+            gap: 20px;
+        }
+
+        .hero-main {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .hero-actions {
+            flex: 0 0 auto;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: nowrap;
+            margin-left: auto;
+        }
+
+        @media (max-width: 768px) {
+            .hero-top {
+                flex-wrap: wrap;
+            }
         }
 
         .hero h1 {
@@ -821,6 +841,32 @@
                 box-shadow: none;
             }
         }
+
+        .lang-switch {
+            display: inline-flex;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 9px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        .lang-btn {
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.82);
+            padding: 5px 11px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .lang-btn.active {
+            background: #ffffff;
+            color: #0f172a;
+        }
     </style>
 </head>
 
@@ -829,22 +875,24 @@
     <header class="hero">
         <div class="container">
             <div class="hero-top">
-                <div>
-                    <h1>Báo cáo Đánh giá LCSP — 20 Repositories (3 Trụ cột)</h1>
-                    <p>Đánh giá thực nghiệm trọn vẹn <strong>Module 1 (Quét Repo)</strong>, <strong>Module 2 (Quét Rule
-                            — 194 Rules)</strong> và <strong>Module 3 (Chấm Tuân thủ <code>1-0</code>/<code>1-1</code>
-                            &amp; Xác thực Bằng chứng)</strong> trên cùng bộ 20 kho mã nguồn thực tế.</p>
+                <div class="hero-main">
+                    <h1 data-i18n="heroTitle">Báo cáo Đánh giá LCSP — 20 Repositories (4 Trụ cột)</h1>
+                    <p data-i18n-html="heroSub">Đánh giá thực nghiệm trọn vẹn <strong>Module 1 (Quét Repo)</strong>, <strong>Module 2 (Quét Rule — 194 Rules)</strong>, <strong>Module 3 (Chấm Tuân thủ &amp; HITL)</strong> và <strong>Trụ cột 4 (Hiệu năng · Chi phí · Độ ổn định)</strong> trên cùng bộ 20 kho mã nguồn thực tế.</p>
                     <div class="badges">
                         <span class="badge">20 Repositories (19 AI + 1 No-AI)</span>
                         <span class="badge">7 HIGH-RISK · 13 STANDARD</span>
                         <span class="badge">194 Legal Rules · 0 UNKNOWN</span>
-                        <span class="badge">0 Failed Shards</span>
+                        <span class="badge">20/20 Clean IE (0.0%)</span>
                         <span class="badge">42/42 Code Citations Verified (100.0%)</span>
                         <span class="badge">20/12/2026</span>
                     </div>
                 </div>
-                <div class="no-print">
-                    <button class="btn-print" onclick="window.print()">In / Xuất PDF</button>
+                <div class="no-print hero-actions">
+                    <div class="lang-switch" role="group" aria-label="Language">
+                        <button class="lang-btn active" id="langViBtn" onclick="setLang('vi')">VI</button>
+                        <button class="lang-btn" id="langEnBtn" onclick="setLang('en')">EN</button>
+                    </div>
+                    <button class="btn-print" data-i18n="printBtn" onclick="window.print()">In / Xuất PDF</button>
                 </div>
             </div>
         </div>
@@ -853,44 +901,42 @@
     <main class="container">
         <!-- 1. OVERVIEW KPIs -->
         <section>
-            <h2>1. Overview — Tổng quan 3 Module (20 Repositories)</h2>
-            <div class="sub">Tách bạch chỉ số trung bình (Macro) của từng module trên toàn bộ 20 kho mã nguồn để đánh
-                giá trực tiếp độ chính xác, khả năng bắt vi phạm và độ trung thực bằng chứng.</div>
+            <h2 data-i18n="sec1Title">1. Overview — Tổng quan 3 Module (20 Repositories)</h2>
+            <div class="sub" data-i18n="sec1Sub">Tách bạch chỉ số trung bình (Macro) của từng module trên toàn bộ 20 kho mã nguồn để đánh giá trực tiếp độ chính xác, khả năng bắt vi phạm và độ trung thực bằng chứng.</div>
             <div class="overview-grid" id="overviewGrid"></div>
         </section>
 
         <!-- 2. THREE DEDICATED MODULE CHARTS -->
         <section>
-            <h2>2. Biểu đồ đánh giá riêng từng Module</h2>
-            <div class="sub">Trục Y chuẩn <code>0%–100%</code> · Cột = chỉ số thành phần, đường liền = chỉ số tổng hợp chính, đường nét đứt = trung bình (Macro Avg). Nhãn đỏ có dấu <strong>★</strong> là nhóm <strong>HIGH-RISK AI</strong>.</div>
+            <h2 data-i18n="sec2Title">2. Biểu đồ đánh giá riêng từng Module</h2>
+            <div class="sub" data-i18n-html="sec2Sub">Trục Y chuẩn <code>0%–100%</code> · Cột = chỉ số thành phần, đường liền = chỉ số tổng hợp chính, 3 đường nét đứt = ngưỡng <strong>Cao nhất (Max)</strong>, <strong>Trung bình (TB)</strong> và <strong>Thấp nhất (Min)</strong>. Nhãn đỏ có dấu <strong>★</strong> là nhóm <strong>HIGH-RISK AI</strong>.</div>
             <div class="controls no-print" style="justify-content:space-between;">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                    <button class="pill active" data-cfilter="ALL" onclick="setChartFilter('ALL')">Tất cả (20)</button>
+                    <button class="pill active" data-cfilter="ALL" data-i18n="filterAll" onclick="setChartFilter('ALL')">Tất cả (20)</button>
                     <button class="pill" data-cfilter="HIGH" onclick="setChartFilter('HIGH')">HIGH-RISK (7)</button>
                     <button class="pill" data-cfilter="STD" onclick="setChartFilter('STD')">STANDARD (13)</button>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                    <span style="font-size:12px;color:var(--muted);font-weight:600;">Sắp xếp:</span>
-                    <button class="pill active" data-csort="ID" onclick="setChartSort('ID')">Theo ID (T02 → T50)</button>
-                    <button class="pill" data-csort="SCORE" onclick="setChartSort('SCORE')">Theo điểm chính (Cao → Thấp)</button>
+                    <span style="font-size:12px;color:var(--muted);font-weight:600;" data-i18n="sortLabel">Sắp xếp:</span>
+                    <button class="pill active" data-csort="ID" data-i18n="sortById" onclick="setChartSort('ID')">Theo ID (T02 → T50)</button>
+                    <button class="pill" data-csort="SCORE" data-i18n="sortByScore" onclick="setChartSort('SCORE')">Theo điểm chính (Cao → Thấp)</button>
                 </div>
             </div>
 
             <div class="chart-card">
-                <h3>Module 1 — Quét Repo (Repository Scanner): Precision · Recall · F1</h3>
+                <h3 data-i18n="chart1Title">Module 1 — Quét Repo (Repository Scanner): Precision · Recall · F1</h3>
                 <p class="desc" id="descM1"></p>
                 <div class="chart-wrap"><canvas id="chartModule1"></canvas></div>
             </div>
 
             <div class="chart-card">
-                <h3>Module 2 — Quét Rule (Rule Selection, 194 Rules): Precision (APP) · Recall (APP) · Macro-F1</h3>
+                <h3 data-i18n="chart2Title">Module 2 — Quét Rule (Rule Selection, 194 Rules): Precision (APP) · Recall (APP) · Macro-F1</h3>
                 <p class="desc" id="descM2"></p>
                 <div class="chart-wrap"><canvas id="chartModule2"></canvas></div>
             </div>
 
             <div class="chart-card">
-                <h3>Module 3 — Chấm Tuân thủ &amp; Bằng chứng (Sau HITL Final): 3-Class Exact · E2E Recall (1-0) ·
-                    Compliance Macro-F1</h3>
+                <h3 data-i18n="chart3Title">Module 3 — Chấm Tuân thủ &amp; Bằng chứng (Sau HITL Final): 3-Class Exact · E2E Recall (1-0) · Compliance Macro-F1</h3>
                 <p class="desc" id="descM3"></p>
                 <div class="chart-wrap"><canvas id="chartModule3"></canvas></div>
             </div>
@@ -898,11 +944,10 @@
 
         <!-- 3. UNIFIED SUMMARY TABLE -->
         <section>
-            <h2>3. Bảng tổng hợp 20 Repositories (Module 1 · Module 2 · Module 3)</h2>
-            <div class="sub">Hiển thị song song cả 3 module. Bấm vào bất kỳ dòng nào để xem chi tiết (hoặc thêm vào so
-                sánh nếu đang bật chế độ So sánh).</div>
+            <h2 data-i18n="sec3Title">3. Bảng tổng hợp 20 Repositories (Module 1 · Module 2 · Module 3)</h2>
+            <div class="sub" data-i18n="sec3Sub">Hiển thị song song cả 3 module. Bấm vào bất kỳ dòng nào để xem chi tiết (hoặc thêm vào so sánh nếu đang bật chế độ So sánh).</div>
             <div class="controls no-print">
-                <button class="pill active" data-filter="ALL" onclick="setFilter('ALL')">Tất cả (20)</button>
+                <button class="pill active" data-filter="ALL" data-i18n="filterAll" onclick="setFilter('ALL')">Tất cả (20)</button>
                 <button class="pill" data-filter="HIGH" onclick="setFilter('HIGH')">HIGH-RISK (7)</button>
                 <button class="pill" data-filter="STD" onclick="setFilter('STD')">STANDARD (13)</button>
             </div>
@@ -914,17 +959,12 @@
             <div
                 style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px;">
                 <div>
-                    <h2>4. Chi tiết &amp; So sánh từng Repository</h2>
-                    <div class="sub" style="margin-bottom:0;">Mặc định xem chi tiết <strong>1 repo</strong>. Bật
-                        <strong>So sánh nhiều repo</strong> (hoặc giữ <code>Cmd/Ctrl + Click</code>) để chọn nhiều repo
-                        và so sánh trực tiếp cả 3 module.
-                    </div>
+                    <h2 data-i18n="sec4Title">4. Chi tiết &amp; So sánh từng Repository</h2>
+                    <div class="sub" style="margin-bottom:0;" data-i18n-html="sec4Sub">Mặc định xem chi tiết <strong>1 repo</strong>. Bật <strong>So sánh nhiều repo</strong> (hoặc giữ <code>Cmd/Ctrl + Click</code>) để chọn nhiều repo và so sánh trực tiếp cả 3 module.</div>
                 </div>
                 <div class="controls no-print" style="margin-bottom:0;">
-                    <button class="pill active" id="modeSingleBtn" onclick="setExplorerMode('SINGLE')">Xem 1
-                        repo</button>
-                    <button class="pill pill-accent" id="modeCompareBtn" onclick="setExplorerMode('COMPARE')">So sánh
-                        nhiều repo</button>
+                    <button class="pill active" id="modeSingleBtn" data-i18n="modeSingle" onclick="setExplorerMode('SINGLE')">Xem 1 repo</button>
+                    <button class="pill pill-accent" id="modeCompareBtn" data-i18n="modeCompare" onclick="setExplorerMode('COMPARE')">So sánh nhiều repo</button>
                 </div>
             </div>
 
@@ -935,29 +975,29 @@
 
         <!-- 5. PILLAR 4: OPERATIONAL PERFORMANCE, COST & RELIABILITY -->
         <section id="pillar4Section">
-            <h2>5. Trụ cột 4 — Hiệu năng Vận hành, Tối ưu Chi phí &amp; Độ ổn định</h2>
-            <div class="sub">Đo lường thực tế từ 20 kho mã nguồn (50,333 file) về <strong>độ trễ từng pha (Latency P50/P95)</strong>, <strong>hiệu quả phân tầng model tiết kiệm chi phí (Opus Escalation)</strong>, <strong>hiệu quả HITL</strong> và <strong>độ ổn định / guardrails an toàn</strong>.</div>
+            <h2 data-i18n="sec5Title">5. Trụ cột 4 — Hiệu năng Vận hành, Tối ưu Chi phí &amp; Độ ổn định</h2>
+            <div class="sub" data-i18n-html="sec5Sub">Đo lường thực tế từ 20 kho mã nguồn (50,333 file) về <strong>độ trễ từng pha (Latency P50/P95)</strong>, <strong>hiệu quả phân tầng model tiết kiệm chi phí (Opus Escalation)</strong>, <strong>hiệu quả HITL</strong> và <strong>độ ổn định / guardrails an toàn</strong>.</div>
             <div id="pillar4Kpis" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px;"></div>
 
             <div class="chart-card">
-                <h3>5.1 Phân bổ Thời gian xử lý theo từng Pha (giây · Stacked Latency)</h3>
+                <h3 data-i18n="chart41Title">5.1 Phân bổ Thời gian xử lý theo từng Pha (giây · Stacked Latency)</h3>
                 <p class="desc" id="descOpsLatency"></p>
                 <div class="chart-wrap"><canvas id="chartOpsLatency"></canvas></div>
             </div>
 
             <div class="chart-card">
-                <h3>5.2 Tối ưu Chi phí LLM: Loại sớm P1 (%) &amp; Tỉ lệ Leo thang Opus (%)</h3>
+                <h3 data-i18n="chart42Title">5.2 Tối ưu Chi phí LLM: Loại sớm P1 (%) &amp; Tỉ lệ Leo thang Opus (%)</h3>
                 <p class="desc" id="descOpsRouting"></p>
                 <div class="chart-wrap"><canvas id="chartOpsRouting"></canvas></div>
             </div>
 
             <details open>
-                <summary style="cursor:pointer;font-weight:700;font-size:13.5px;margin-bottom:10px;color:var(--blue);">Xem bảng chi tiết Hiệu năng, Thời gian &amp; Phân tầng Model trên 20 Repositories</summary>
+                <summary data-i18n="opsTableSummary" style="cursor:pointer;font-weight:700;font-size:13.5px;margin-bottom:10px;color:var(--blue);">Xem bảng chi tiết Hiệu năng, Thời gian &amp; Phân tầng Model trên 20 Repositories</summary>
                 <div class="table-wrap" id="opsTableWrap"></div>
             </details>
         </section>
 
-        <footer class="footer">
+        <footer class="footer" data-i18n-html="footerHtml">
             LCSP Benchmark Report • 20 Repositories (T02 → T50) • Dữ liệu thực nghiệm từ <code>docs/eval-benchmark/reports/</code>
             &amp; <code>docs/eval-benchmark/checkpoints/</code>.
         </footer>
@@ -996,6 +1036,7 @@
         }
 
         function renderOverview() {
+            const isEn = currentLang === 'en';
             const m1P = avg(REPOS, r => r.p1.prec);
             const m1R = avg(REPOS, r => r.p1.rec);
             const m1F = avg(REPOS, r => r.p1.f1);
@@ -1022,68 +1063,71 @@
             const totNcB = sum(REPOS, r => r.p3.gtNcCaughtBefore);
             const totGtNc = sum(REPOS, r => r.final.gtNcTotal);
 
-            document.getElementById('descM1').textContent =
-                `100% deterministic (0 token). Repo-level AI detection đạt 20/20 (100.0%). Trung bình 20 repo: Precision ${m1P.toFixed(1)}% · Recall ${m1R.toFixed(1)}% · Macro-F1 ${m1F.toFixed(1)}%.`;
-            document.getElementById('descM2').textContent =
-                `3 tầng (Haiku Gate → P1 Cross-Verifier → P2 Parallel Sonnet). Trung bình 20 repo: Precision ${m2P.toFixed(1)}% · Recall ${m2R.toFixed(1)}% · Macro-F1 ${m2F.toFixed(1)}% · Opus Escalation ${m2Op.toFixed(1)}%.`;
-            document.getElementById('descM3').textContent =
-                `Kết quả cuối cùng sau Phase 3 Deep Audit + HITL (2-Turn). Trung bình 20 repo: 3-Class Exact ${m3BAcc3.toFixed(1)}% → ${m3Acc3.toFixed(1)}% (+${(m3Acc3 - m3BAcc3).toFixed(1)} pp) · E2E Recall (1-0) ${m3BE2e.toFixed(1)}% → ${m3E2e.toFixed(1)}% (+${(m3E2e - m3BE2e).toFixed(1)} pp) · Code Citations ${totCodeVer}/${totCode} (100.0% verified).`;
+            document.getElementById('descM1').textContent = isEn
+                ? `100% deterministic (0 tokens). Repo-level AI detection: 20/20 (100.0%). 20-repo macro average: Precision ${m1P.toFixed(1)}% · Recall ${m1R.toFixed(1)}% · F1 ${m1F.toFixed(1)}%.`
+                : `100% deterministic (0 token). Repo-level AI detection đạt 20/20 (100.0%). Trung bình 20 repo: Precision ${m1P.toFixed(1)}% · Recall ${m1R.toFixed(1)}% · Macro-F1 ${m1F.toFixed(1)}%.`;
+            document.getElementById('descM2').textContent = isEn
+                ? `3-tier funnel (Haiku Gate → P1 Cross-Verifier → P2 Parallel Sonnet). 20-repo average: Precision ${m2P.toFixed(1)}% · Recall ${m2R.toFixed(1)}% · Macro-F1 ${m2F.toFixed(1)}% · Opus Escalation ${m2Op.toFixed(1)}%.`
+                : `3 tầng (Haiku Gate → P1 Cross-Verifier → P2 Parallel Sonnet). Trung bình 20 repo: Precision ${m2P.toFixed(1)}% · Recall ${m2R.toFixed(1)}% · Macro-F1 ${m2F.toFixed(1)}% · Opus Escalation ${m2Op.toFixed(1)}%.`;
+            document.getElementById('descM3').textContent = isEn
+                ? `Final results after Phase 3 Deep Audit + 2-Turn HITL. 20-repo average: 3-Class Exact ${m3BAcc3.toFixed(1)}% → ${m3Acc3.toFixed(1)}% (+${(m3Acc3 - m3BAcc3).toFixed(1)} pp) · E2E Recall (1-0) ${m3BE2e.toFixed(1)}% → ${m3E2e.toFixed(1)}% (+${(m3E2e - m3BE2e).toFixed(1)} pp) · Code Citations ${totCodeVer}/${totCode} (100.0% verified).`
+                : `Kết quả cuối cùng sau Phase 3 Deep Audit + HITL (2-Turn). Trung bình 20 repo: 3-Class Exact ${m3BAcc3.toFixed(1)}% → ${m3Acc3.toFixed(1)}% (+${(m3Acc3 - m3BAcc3).toFixed(1)} pp) · E2E Recall (1-0) ${m3BE2e.toFixed(1)}% → ${m3E2e.toFixed(1)}% (+${(m3E2e - m3BE2e).toFixed(1)} pp) · Code Citations ${totCodeVer}/${totCode} (100.0% verified).`;
 
             document.getElementById('overviewGrid').innerHTML = `
       <div class="mod-summary m1">
-        <h3>Module 1 — Quét Repo (Repository Scanner)</h3>
+        <h3>${tr('m1CardTitle')}</h3>
         <div class="meta">100% Deterministic · 0 LLM Token · Repo AI Detection: <strong>20/20 (100%)</strong></div>
         <div class="kpi-row">
           <div class="kpi-box" role="button" tabindex="0" onclick="openFormulaModal('m1_prec')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFormulaModal('m1_prec')}">
             <span class="fx-pill">fx</span>
             <div class="lbl">Precision</div>
             <div class="val" style="color:var(--teal)">${m1P.toFixed(1)}%</div>
-            <div class="hint">Ít báo nhầm</div>
+            <div class="hint">${isEn ? 'Low false positives' : 'Ít báo nhầm'}</div>
           </div>
           <div class="kpi-box" role="button" tabindex="0" onclick="openFormulaModal('m1_rec')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFormulaModal('m1_rec')}">
             <span class="fx-pill">fx</span>
             <div class="lbl">Recall</div>
             <div class="val" style="color:var(--blue)">${m1R.toFixed(1)}%</div>
-            <div class="hint">Phủ file lõi AI</div>
+            <div class="hint">${isEn ? 'Core AI file coverage' : 'Phủ file lõi AI'}</div>
           </div>
           <div class="kpi-box" role="button" tabindex="0" onclick="openFormulaModal('m1_f1')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFormulaModal('m1_f1')}">
             <span class="fx-pill">fx</span>
-            <div class="lbl">Macro-F1</div>
+            <div class="lbl">F1-Score</div>
             <div class="val" style="color:var(--green)">${m1F.toFixed(1)}%</div>
-            <div class="hint">Trung bình 20 repo</div>
+            <div class="hint">${isEn ? '20-repo macro avg' : 'Trung bình 20 repo'}</div>
           </div>
         </div>
-        <div class="mod-foot">19 AI TP + 1 No-AI TN (T32). Bấm vào bất kỳ ô số nào để xem công thức &amp; cách tính chi tiết.</div>
+        <div class="mod-foot">${isEn ? '19 AI TP + 1 No-AI TN (T32). Click any KPI card to inspect exact formula &amp; calculation.' : '19 AI TP + 1 No-AI TN (T32). Bấm vào bất kỳ ô số nào để xem công thức &amp; cách tính chi tiết.'}</div>
       </div>
 
       <div class="mod-summary m2">
-        <h3>Module 2 — Quét Rule (Rule Selection)</h3>
-        <div class="meta">194 Rules · 0 UNKNOWN · 0 Failed Shards · 3 tầng lọc</div>
+        <h3>${tr('m2CardTitle')}</h3>
+        <div class="meta">${isEn ? '194 Rules · 0 UNKNOWN · 3-tier funnel' : '194 Rules · 0 UNKNOWN · 3 tầng lọc'}</div>
         <div class="kpi-row">
           <div class="kpi-box" role="button" tabindex="0" onclick="openFormulaModal('m2_prec')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFormulaModal('m2_prec')}">
             <span class="fx-pill">fx</span>
             <div class="lbl">Precision (APP)</div>
             <div class="val" style="color:var(--purple)">${m2P.toFixed(1)}%</div>
-            <div class="hint">Đúng rule áp dụng</div>
+            <div class="hint">${isEn ? 'Applicable precision' : 'Đúng rule áp dụng'}</div>
           </div>
           <div class="kpi-box" role="button" tabindex="0" onclick="openFormulaModal('m2_rec')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFormulaModal('m2_rec')}">
             <span class="fx-pill">fx</span>
             <div class="lbl">Recall (APP)</div>
             <div class="val" style="color:var(--green)">${m2R.toFixed(1)}%</div>
-            <div class="hint">Ít bỏ sót luật</div>
+            <div class="hint">${isEn ? 'Low missed rules' : 'Ít bỏ sót luật'}</div>
           </div>
           <div class="kpi-box" role="button" tabindex="0" onclick="openFormulaModal('m2_mf1')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFormulaModal('m2_mf1')}">
             <span class="fx-pill">fx</span>
             <div class="lbl">Macro-F1</div>
             <div class="val" style="color:var(--blue)">${m2F.toFixed(1)}%</div>
-            <div class="hint">Cân bằng APP &amp; NA</div>
+            <div class="hint">${isEn ? 'Balanced APP &amp; NA' : 'Cân bằng APP &amp; NA'}</div>
           </div>
         </div>
-        <div class="mod-foot">P1 NA Precision: <strong>${m2P1.toFixed(1)}%</strong> · Opus Escalation: <strong>${m2Op.toFixed(1)}%</strong> (tiết kiệm >92% chi phí).</div>
+        <div class="mod-foot">${isEn ? `P1 NA Precision: <strong>${m2P1.toFixed(1)}%</strong> · Opus Escalation: <strong>${m2Op.toFixed(1)}%</strong> (&gt;92% cost saved).` : `P1 NA Precision: <strong>${m2P1.toFixed(1)}%</strong> · Opus Escalation: <strong>${m2Op.toFixed(1)}%</strong> (tiết kiệm &gt;92% chi phí).`}</div>
       </div>
 
       <div class="mod-summary m3">
-        <h3>Module 3 — Chấm Tuân thủ (Sau HITL Final)</h3>
+        <h3>${tr('m3CardTitle')}</h3>
         <div class="meta">Deep Audit + 2-Turn HITL · <strong>${totCodeVer}/${totCode} (100.0%)</strong> Code Verified</div>
         <div class="kpi-row">
           <div class="kpi-box" role="button" tabindex="0" onclick="openFormulaModal('m3_acc3')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFormulaModal('m3_acc3')}">
@@ -1102,10 +1146,10 @@
             <span class="fx-pill">fx</span>
             <div class="lbl">Comp Macro-F1</div>
             <div class="val" style="color:var(--blue)">${m3CF1.toFixed(1)}%</div>
-            <div class="hint">Sau khi chốt IE</div>
+            <div class="hint">${isEn ? 'Post-HITL resolved' : 'Sau khi chốt IE'}</div>
           </div>
         </div>
-        <div class="mod-foot"><strong>${totCodeVer}/${totCode} (100%)</strong> Code Citations Verified · <strong>0</strong> trích dẫn bịa đặt · ${totFact} Fact citations.</div>
+        <div class="mod-foot">${isEn ? `<strong>${totCodeVer}/${totCode} (100%)</strong> Code Citations Verified · <strong>0</strong> hallucinations · ${totFact} Fact citations.` : `<strong>${totCodeVer}/${totCode} (100%)</strong> Code Citations Verified · <strong>0</strong> trích dẫn bịa đặt · ${totFact} Fact citations.`}</div>
       </div>`;
         }
 
@@ -1254,6 +1298,12 @@
             const labels = list.map(r => r.risk === 'HIGH' ? `${r.id}★` : r.id);
             const mainVals = list.map(scoreFn);
             const meanVal = list.length ? (mainVals.reduce((s, v) => s + v, 0) / list.length) : 0;
+            const maxVal = list.length ? Math.max(...mainVals) : 0;
+            const minVal = list.length ? Math.min(...mainVals) : 0;
+            const maxIds = list.filter(r => scoreFn(r) === maxVal).map(r => r.id);
+            const minIds = list.filter(r => scoreFn(r) === minVal).map(r => r.id);
+            const maxTag = maxIds.length > 2 ? `${maxIds.length} repo` : maxIds.join(', ');
+            const minTag = minIds.length > 2 ? `${minIds.length} repo` : minIds.join(', ');
 
             return new Chart(document.getElementById(canvasId), {
                 type: 'bar',
@@ -1295,11 +1345,36 @@
                         },
                         {
                             type: 'line',
+                            label: `Max: ${maxVal.toFixed(1)}% (${maxTag})`,
+                            data: list.map(() => Number(maxVal.toFixed(1))),
+                            borderColor: '#16a34a',
+                            borderWidth: 1.5,
+                            borderDash: [4, 4],
+                            pointRadius: 0,
+                            pointHoverRadius: 0,
+                            fill: false,
+                            clip: false,
+                            order: 2,
+                        },
+                        {
+                            type: 'line',
                             label: `${mainLine.avgLabel}: ${meanVal.toFixed(1)}%`,
                             data: list.map(() => Number(meanVal.toFixed(1))),
                             borderColor: '#475569',
-                            borderWidth: 1.6,
-                            borderDash: [6, 4],
+                            borderWidth: 1.8,
+                            borderDash: [8, 4],
+                            pointRadius: 0,
+                            pointHoverRadius: 0,
+                            fill: false,
+                            order: 2,
+                        },
+                        {
+                            type: 'line',
+                            label: `Min: ${minVal.toFixed(1)}% (${minTag})`,
+                            data: list.map(() => Number(minVal.toFixed(1))),
+                            borderColor: '#dc2626',
+                            borderWidth: 1.5,
+                            borderDash: [4, 4],
                             pointRadius: 0,
                             pointHoverRadius: 0,
                             fill: false,
@@ -1392,7 +1467,7 @@
             const list = REPOS.filter(r => activeFilter === 'ALL' || r.risk === activeFilter);
             const rowsHtml = list.map(r => `
       <tr class="clickable" onclick="onTableRowClick('${r.id}', event)">
-        <td><strong>${r.id}</strong> <a href="repos/${r.id}.html" onclick="event.stopPropagation()" style="font-size:11px;color:var(--blue);text-decoration:none;margin-left:4px;">Chi tiết ↗</a></td>
+        <td><strong>${r.id}</strong> <a href="repos/${r.id}.html" onclick="event.stopPropagation()" style="font-size:11px;color:var(--blue);text-decoration:none;margin-left:4px;">${tr('detailsLink')}</a></td>
         <td>${r.domain}</td>
         <td><span class="tag ${r.risk === 'HIGH' ? 'tag-high' : 'tag-std'}">${r.risk}</span></td>
         <td class="num sep">${r.p1.prec.toFixed(1)}%</td>
@@ -1417,14 +1492,14 @@
       <thead>
         <tr class="grp">
           <th colspan="3">Repository</th>
-          <th colspan="3" class="g-m1 sep">Module 1 — Quét Repo</th>
-          <th colspan="4" class="g-m2 sep">Module 2 — Quét Rule</th>
-          <th colspan="5" class="g-m3 sep">Module 3 — Chấm Tuân thủ (Sau HITL Final)</th>
+          <th colspan="3" class="g-m1 sep">${tr('m1CardTitle')}</th>
+          <th colspan="4" class="g-m2 sep">${tr('m2CardTitle')}</th>
+          <th colspan="5" class="g-m3 sep">${tr('m3CardTitle')}</th>
         </tr>
         <tr>
           <th>ID</th>
-          <th>Lĩnh vực</th>
-          <th>Rủi ro</th>
+          <th>${tr('domainCol')}</th>
+          <th>${tr('riskCol')}</th>
           <th class="num sep">Prec</th>
           <th class="num">Rec</th>
           <th class="num">F1</th>
@@ -1442,7 +1517,7 @@
       <tbody>
         ${rowsHtml}
         <tr class="avg-row">
-          <td colspan="3">Trung bình (${list.length} repos)</td>
+          <td colspan="3">${tr('avgRowPrefix')} (${list.length} repos)</td>
           <td class="num sep">${avg(list, r => r.p1.prec).toFixed(1)}%</td>
           <td class="num">${avg(list, r => r.p1.rec).toFixed(1)}%</td>
           <td class="num">${avg(list, r => r.p1.f1).toFixed(1)}%</td>
@@ -1762,7 +1837,133 @@
             return s[idx];
         }
 
+        let opsChart1 = null, opsChart2 = null;
+        let currentLang = (typeof localStorage !== 'undefined' && localStorage.getItem('lcsp_report_lang')) || 'vi';
+
+        const I18N = {
+            vi: {
+                heroTitle: 'Báo cáo Đánh giá LCSP — 20 Repositories (4 Trụ cột)',
+                heroSub: 'Đánh giá thực nghiệm trọn vẹn <strong>Module 1 (Quét Repo)</strong>, <strong>Module 2 (Quét Rule — 194 Rules)</strong>, <strong>Module 3 (Chấm Tuân thủ &amp; HITL)</strong> và <strong>Trụ cột 4 (Hiệu năng · Chi phí · Độ ổn định)</strong> trên cùng bộ 20 kho mã nguồn thực tế.',
+                printBtn: 'In / Xuất PDF',
+                sec1Title: '1. Overview — Tổng quan 3 Module (20 Repositories)',
+                sec1Sub: 'Tách bạch chỉ số trung bình (Macro) của từng module trên toàn bộ 20 kho mã nguồn để đánh giá trực tiếp độ chính xác, khả năng bắt vi phạm và độ trung thực bằng chứng.',
+                sec2Title: '2. Biểu đồ đánh giá riêng từng Module',
+                sec2Sub: 'Trục Y chuẩn <code>0%–100%</code> · Cột = chỉ số thành phần, đường liền = chỉ số tổng hợp chính, 3 đường nét đứt = ngưỡng <strong>Cao nhất (Max)</strong>, <strong>Trung bình (TB)</strong> và <strong>Thấp nhất (Min)</strong>. Nhãn đỏ có dấu <strong>★</strong> là nhóm <strong>HIGH-RISK AI</strong>.',
+                filterAll: 'Tất cả (20)',
+                sortLabel: 'Sắp xếp:',
+                sortById: 'Theo ID (T02 → T50)',
+                sortByScore: 'Theo điểm chính (Cao → Thấp)',
+                chart1Title: 'Module 1 — Quét Repo (Repository Scanner): Precision · Recall · F1',
+                chart2Title: 'Module 2 — Quét Rule (Rule Selection, 194 Rules): Precision (APP) · Recall (APP) · Macro-F1',
+                chart3Title: 'Module 3 — Chấm Tuân thủ & Bằng chứng (Sau HITL Final): 3-Class Exact · E2E Recall (1-0) · Compliance Macro-F1',
+                sec3Title: '3. Bảng tổng hợp 20 Repositories (Module 1 · Module 2 · Module 3)',
+                sec3Sub: 'Hiển thị song song cả 3 module. Bấm vào bất kỳ dòng nào để xem chi tiết (hoặc thêm vào so sánh nếu đang bật chế độ So sánh).',
+                sec4Title: '4. Chi tiết & So sánh từng Repository',
+                sec4Sub: 'Mặc định xem chi tiết <strong>1 repo</strong>. Bật <strong>So sánh nhiều repo</strong> (hoặc giữ <code>Cmd/Ctrl + Click</code>) để chọn nhiều repo và so sánh trực tiếp cả 3 module.',
+                modeSingle: 'Xem 1 repo',
+                modeCompare: 'So sánh nhiều repo',
+                sec5Title: '5. Trụ cột 4 — Hiệu năng Vận hành, Tối ưu Chi phí & Độ ổn định',
+                sec5Sub: 'Đo lường thực tế từ 20 kho mã nguồn (50,333 file) về <strong>độ trễ từng pha (Latency P50/P95)</strong>, <strong>hiệu quả phân tầng model tiết kiệm chi phí (Opus Escalation)</strong>, <strong>hiệu quả HITL</strong> và <strong>độ ổn định / guardrails an toàn</strong>.',
+                chart41Title: '5.1 Phân bổ Thời gian xử lý theo từng Pha (giây · Stacked Latency)',
+                chart42Title: '5.2 Tối ưu Chi phí LLM: Loại sớm P1 (%) & Tỉ lệ Leo thang Opus (%)',
+                opsTableSummary: 'Xem bảng chi tiết Hiệu năng, Thời gian & Phân tầng Model trên 20 Repositories',
+                footerHtml: 'LCSP Benchmark Report • 20 Repositories (T02 → T50) • Dữ liệu thực nghiệm từ <code>docs/eval-benchmark/reports/</code> &amp; <code>docs/eval-benchmark/checkpoints/</code>.',
+                m1CardTitle: 'Module 1 — Quét Repo (Repository Scanner)',
+                m2CardTitle: 'Module 2 — Quét Rule (Rule Selection)',
+                m3CardTitle: 'Module 3 — Chấm Tuân thủ (Sau HITL Final)',
+                detailsLink: 'Chi tiết ↗',
+                domainCol: 'Lĩnh vực',
+                riskCol: 'Rủi ro',
+                avgRowPrefix: 'Trung bình',
+                avgTotalPrefix: 'Trung bình / Tổng',
+                avgLbl: 'TB',
+                minUnit: 'phút',
+                qPerRepo: 'câu/repo',
+                cleanIe: 'sạch IE',
+                opusCalls: 'lượt Opus',
+                earlyExcl: 'P1 Loại sớm',
+                failedShards: 'Shard lỗi',
+                totalE2e: 'Tổng E2E',
+                viewFullDetail: 'Xem trang chi tiết đầy đủ (Kịch bản + 192 Luật) ↗',
+            },
+            en: {
+                heroTitle: 'LCSP Evaluation & Benchmark Report — 20 Repositories (4 Pillars)',
+                heroSub: 'End-to-end empirical evaluation of <strong>Module 1 (Repository Scanner)</strong>, <strong>Module 2 (Rule Selection — 194 Rules)</strong>, <strong>Module 3 (Compliance Audit &amp; HITL)</strong>, and <strong>Pillar 4 (Latency · Cost · Reliability)</strong> across 20 real-world repositories.',
+                printBtn: 'Print / Export PDF',
+                sec1Title: '1. Overview — 3-Module Summary (20 Repositories)',
+                sec1Sub: 'Macro-averaged metrics across all 20 repositories to directly evaluate precision, violation recall, and evidence faithfulness.',
+                sec2Title: '2. Per-Module Benchmark Charts',
+                sec2Sub: 'Standard <code>0%–100%</code> Y-axis · Bars = component metrics, solid line = primary composite metric, 3 dashed lines = <strong>Max</strong>, <strong>Avg</strong>, and <strong>Min</strong> thresholds. Red labels with <strong>★</strong> indicate <strong>HIGH-RISK AI</strong>.',
+                filterAll: 'All (20)',
+                sortLabel: 'Sort by:',
+                sortById: 'By ID (T02 → T50)',
+                sortByScore: 'By Primary Score (High → Low)',
+                chart1Title: 'Module 1 — Repository Scanner: Precision · Recall · F1',
+                chart2Title: 'Module 2 — Rule Selection (194 Rules): Precision (APP) · Recall (APP) · Macro-F1',
+                chart3Title: 'Module 3 — Compliance & Evidence (Post-HITL Final): 3-Class Exact · E2E Recall (1-0) · Compliance Macro-F1',
+                sec3Title: '3. Unified Summary Table — 20 Repositories (Module 1 · Module 2 · Module 3)',
+                sec3Sub: 'Side-by-side comparison across all 3 modules. Click any row to inspect details (or add to Compare mode).',
+                sec4Title: '4. Per-Repository Explorer & Multi-Repo Comparison',
+                sec4Sub: 'Single-repo detail view by default. Enable <strong>Compare Repos</strong> (or hold <code>Cmd/Ctrl + Click</code>) to compare multiple repositories side by side.',
+                modeSingle: 'Single Repo',
+                modeCompare: 'Compare Repos',
+                sec5Title: '5. Pillar 4 — Operational Latency, Cost Optimization & Reliability',
+                sec5Sub: 'Measured across 20 repositories (50,333 files): <strong>per-stage latency (P50/P95)</strong>, <strong>tiered LLM routing savings (Opus Escalation)</strong>, <strong>HITL efficiency</strong>, and <strong>fail-safe guardrails</strong>.',
+                chart41Title: '5.1 Per-Stage Processing Latency Breakdown (seconds · Stacked Bar)',
+                chart42Title: '5.2 LLM Cost Optimization: P1 Early-Exclude (%) & Opus Escalation (%)',
+                opsTableSummary: 'View Detailed Latency, Throughput & Model Routing Table (20 Repositories)',
+                footerHtml: 'LCSP Benchmark Report • 20 Repositories (T02 → T50) • Empirical data from <code>docs/eval-benchmark/reports/</code> &amp; <code>docs/eval-benchmark/checkpoints/</code>.',
+                m1CardTitle: 'Module 1 — Repository Scanner',
+                m2CardTitle: 'Module 2 — Rule Selection',
+                m3CardTitle: 'Module 3 — Compliance Audit (Post-HITL Final)',
+                detailsLink: 'Details ↗',
+                domainCol: 'Domain',
+                riskCol: 'Risk',
+                avgRowPrefix: 'Average',
+                avgTotalPrefix: 'Average / Total',
+                avgLbl: 'Avg',
+                minUnit: 'min',
+                qPerRepo: 'Q/repo',
+                cleanIe: 'clean IE',
+                opusCalls: 'Opus calls',
+                earlyExcl: 'P1 Early-Excl',
+                failedShards: 'Failed Shards',
+                totalE2e: 'Total E2E',
+                viewFullDetail: 'Open Full Repo Detail Page (Scenario + 192 Rules) ↗',
+            }
+        };
+
+        function tr(key) {
+            return (I18N[currentLang] && I18N[currentLang][key]) || I18N.vi[key] || key;
+        }
+
+        function applyStaticI18n() {
+            document.documentElement.lang = currentLang;
+            document.getElementById('langViBtn').classList.toggle('active', currentLang === 'vi');
+            document.getElementById('langEnBtn').classList.toggle('active', currentLang === 'en');
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                el.textContent = tr(el.dataset.i18n);
+            });
+            document.querySelectorAll('[data-i18n-html]').forEach(el => {
+                el.innerHTML = tr(el.dataset.i18nHtml);
+            });
+        }
+
+        function setLang(lang) {
+            currentLang = lang === 'en' ? 'en' : 'vi';
+            try { localStorage.setItem('lcsp_report_lang', currentLang); } catch (e) {}
+            applyStaticI18n();
+            renderOverview();
+            renderOverviewCharts();
+            renderTable();
+            renderExplorer();
+            renderOperationalPillar4();
+        }
+
         function renderOperationalPillar4() {
+            if (opsChart1) { opsChart1.destroy(); opsChart1 = null; }
+            if (opsChart2) { opsChart2.destroy(); opsChart2 = null; }
+            const isEn = currentLang === 'en';
             const N = REPOS.length;
             const totFiles = sum(REPOS, r => r.p1.totalFiles);
             const m2Gate = REPOS.map(r => r.p2.gateSec);
@@ -1797,37 +1998,39 @@
 
             document.getElementById('pillar4Kpis').innerHTML = `
               <div class="mod-summary m1" style="padding:14px 16px;">
-                <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Độ trễ E2E Tự động (M2 + M3)</div>
-                <div style="font-size:22px;font-weight:800;color:var(--teal);margin:4px 0;">${(p50Auto / 60).toFixed(1)} phút <span style="font-size:12.5px;font-weight:600;color:var(--muted);">(P50)</span></div>
-                <div style="font-size:12px;color:var(--muted);">TB: <strong>${(avgAuto / 60).toFixed(1)}p</strong> (${avgAuto.toFixed(0)}s) · P95: <strong>${(p95Auto / 60).toFixed(1)}p</strong></div>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">M1 quét <strong>${totFiles.toLocaleString()}</strong> file (0 token, &lt;1s).</div>
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">${isEn ? 'Auto E2E Latency (M2 + M3)' : 'Độ trễ E2E Tự động (M2 + M3)'}</div>
+                <div style="font-size:22px;font-weight:800;color:var(--teal);margin:4px 0;">${(p50Auto / 60).toFixed(1)} ${tr('minUnit')} <span style="font-size:12.5px;font-weight:600;color:var(--muted);">(P50)</span></div>
+                <div style="font-size:12px;color:var(--muted);">${tr('avgLbl')}: <strong>${(avgAuto / 60).toFixed(1)}m</strong> (${avgAuto.toFixed(0)}s) · P95: <strong>${(p95Auto / 60).toFixed(1)}m</strong></div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${isEn ? `M1 scanned <strong>${totFiles.toLocaleString()}</strong> files (0 tokens, &lt;1s).` : `M1 quét <strong>${totFiles.toLocaleString()}</strong> file (0 token, &lt;1s).`}</div>
               </div>
 
               <div class="mod-summary m2" style="padding:14px 16px;">
-                <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Tối ưu Chi phí Model Routing</div>
-                <div style="font-size:22px;font-weight:800;color:var(--purple);margin:4px 0;">-${opusSavedPct.toFixed(1)}% <span style="font-size:12.5px;font-weight:600;color:var(--muted);">lượt Opus</span></div>
-                <div style="font-size:12px;color:var(--muted);">Opus Esc: <strong>${avgOpusPct.toFixed(1)}%</strong> (${avgOpusCnt.toFixed(1)}/194 luật)</div>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">P1 loại sớm TB <strong>${avgP1Na.toFixed(1)}</strong> luật/repo (${p1NaPct.toFixed(1)}%).</div>
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">${isEn ? 'Tiered Model Routing Savings' : 'Tối ưu Chi phí Model Routing'}</div>
+                <div style="font-size:22px;font-weight:800;color:var(--purple);margin:4px 0;">-${opusSavedPct.toFixed(1)}% <span style="font-size:12.5px;font-weight:600;color:var(--muted);">${tr('opusCalls')}</span></div>
+                <div style="font-size:12px;color:var(--muted);">Opus Esc: <strong>${avgOpusPct.toFixed(1)}%</strong> (${avgOpusCnt.toFixed(1)}/194 ${isEn ? 'rules' : 'luật'})</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${isEn ? `P1 early-excluded avg <strong>${avgP1Na.toFixed(1)}</strong> rules/repo (${p1NaPct.toFixed(1)}%).` : `P1 loại sớm TB <strong>${avgP1Na.toFixed(1)}</strong> luật/repo (${p1NaPct.toFixed(1)}%).`}</div>
               </div>
 
               <div class="mod-summary m3" style="padding:14px 16px;">
-                <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Hiệu quả Vòng HITL</div>
-                <div style="font-size:22px;font-weight:800;color:var(--blue);margin:4px 0;">${(totQ / N).toFixed(2)} <span style="font-size:12.5px;font-weight:600;color:var(--muted);">câu/repo</span></div>
-                <div style="font-size:12px;color:var(--muted);">V1: TB <strong>${avgH1.toFixed(1)}s</strong> · V2 (${t2List.length} repo): TB <strong>${avgH2.toFixed(1)}s</strong></div>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Tổng <strong>${totQ}</strong> câu · <strong>${totLeaks}</strong> leak kỹ thuật (100% safe).</div>
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">${isEn ? 'HITL Turn Efficiency' : 'Hiệu quả Vòng HITL'}</div>
+                <div style="font-size:22px;font-weight:800;color:var(--blue);margin:4px 0;">${(totQ / N).toFixed(2)} <span style="font-size:12.5px;font-weight:600;color:var(--muted);">${tr('qPerRepo')}</span></div>
+                <div style="font-size:12px;color:var(--muted);">${isEn ? `T1: avg <strong>${avgH1.toFixed(1)}s</strong> · T2 (${t2List.length} repos): avg <strong>${avgH2.toFixed(1)}s</strong>` : `V1: TB <strong>${avgH1.toFixed(1)}s</strong> · V2 (${t2List.length} repo): TB <strong>${avgH2.toFixed(1)}s</strong>`}</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${isEn ? `Total <strong>${totQ}</strong> Qs · <strong>${totLeaks}</strong> tech leaks (100% safe).` : `Tổng <strong>${totQ}</strong> câu · <strong>${totLeaks}</strong> leak kỹ thuật (100% safe).`}</div>
               </div>
 
               <div class="mod-summary" style="padding:14px 16px;border-top:4px solid var(--green);">
-                <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Độ ổn định &amp; Guardrails</div>
-                <div style="font-size:22px;font-weight:800;color:var(--green);margin:4px 0;">${zeroIeRepos}/${N} <span style="font-size:12.5px;font-weight:600;color:var(--muted);">sạch IE</span></div>
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">${isEn ? 'Reliability & Guardrails' : 'Độ ổn định & Guardrails'}</div>
+                <div style="font-size:22px;font-weight:800;color:var(--green);margin:4px 0;">${zeroIeRepos}/${N} <span style="font-size:12.5px;font-weight:600;color:var(--muted);">${tr('cleanIe')}</span></div>
                 <div style="font-size:12px;color:var(--muted);">Code Verified: <strong>${totCodeVer}/${totCode} (100%)</strong></div>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;"><strong>${zeroShardRepos}/${N}</strong> repo 0 shard lỗi (tổng lỗi: ${totFailedShards} tại T34).</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${isEn ? `<strong>${zeroShardRepos}/${N}</strong> repos 0 failed shards (${totFailedShards} on T34, fail-safe).` : `<strong>${zeroShardRepos}/${N}</strong> repo 0 shard lỗi (tổng lỗi: ${totFailedShards} tại T34).`}</div>
               </div>`;
 
-            document.getElementById('descOpsLatency').textContent =
-                `Trung bình toàn quy trình (M2 + M3 + HITL): ${avgFull.toFixed(0)}s (${(avgFull / 60).toFixed(1)} phút) — gồm M2 Gate ${avg(REPOS, r => r.p2.gateSec).toFixed(0)}s, M2 Sonnet ${avg(REPOS, r => r.p2.p2Sec).toFixed(0)}s, M3 Deep Audit ${avg(REPOS, r => r.p3.durationSec).toFixed(0)}s, HITL ${(hitlDur.reduce((a,b)=>a+b,0)/N).toFixed(0)}s.`;
-            document.getElementById('descOpsRouting').textContent =
-                `Cột = tỉ lệ luật được loại sớm ở P1 (TB ${p1NaPct.toFixed(1)}%); Đường đậm = tỉ lệ leo thang lên Claude Opus (TB ${avgOpusPct.toFixed(1)}%, P95 ${percentile(REPOS.map(r => r.p2.opusPct), 95).toFixed(1)}%) — chứng minh tiết kiệm ${opusSavedPct.toFixed(1)}% chi phí Opus.`;
+            document.getElementById('descOpsLatency').textContent = isEn
+                ? `Mean end-to-end duration (M2 + M3 + HITL): ${avgFull.toFixed(0)}s (${(avgFull / 60).toFixed(1)} min) — M2 Gate ${avg(REPOS, r => r.p2.gateSec).toFixed(0)}s, M2 Sonnet ${avg(REPOS, r => r.p2.p2Sec).toFixed(0)}s, M3 Deep Audit ${avg(REPOS, r => r.p3.durationSec).toFixed(0)}s, HITL ${(hitlDur.reduce((a,b)=>a+b,0)/N).toFixed(0)}s.`
+                : `Trung bình toàn quy trình (M2 + M3 + HITL): ${avgFull.toFixed(0)}s (${(avgFull / 60).toFixed(1)} phút) — gồm M2 Gate ${avg(REPOS, r => r.p2.gateSec).toFixed(0)}s, M2 Sonnet ${avg(REPOS, r => r.p2.p2Sec).toFixed(0)}s, M3 Deep Audit ${avg(REPOS, r => r.p3.durationSec).toFixed(0)}s, HITL ${(hitlDur.reduce((a,b)=>a+b,0)/N).toFixed(0)}s.`;
+            document.getElementById('descOpsRouting').textContent = isEn
+                ? `Bars = P1 early-excluded NA rules (avg ${p1NaPct.toFixed(1)}%); Solid line = Claude Opus escalation rate (avg ${avgOpusPct.toFixed(1)}%, P95 ${percentile(REPOS.map(r => r.p2.opusPct), 95).toFixed(1)}%) — proving ${opusSavedPct.toFixed(1)}% Opus cost reduction.`
+                : `Cột = tỉ lệ luật được loại sớm ở P1 (TB ${p1NaPct.toFixed(1)}%); Đường đậm = tỉ lệ leo thang lên Claude Opus (TB ${avgOpusPct.toFixed(1)}%, P95 ${percentile(REPOS.map(r => r.p2.opusPct), 95).toFixed(1)}%) — chứng minh tiết kiệm ${opusSavedPct.toFixed(1)}% chi phí Opus.`;
 
             if (typeof Chart !== 'undefined') {
                 const labels = REPOS.map(r => r.risk === 'HIGH' ? `${r.id}★` : r.id);
@@ -1836,7 +2039,7 @@
                     font: ctx => ({ weight: (labels[ctx.index] || '').endsWith('★') ? '700' : '500', size: 11 })
                 };
 
-                new Chart(document.getElementById('chartOpsLatency'), {
+                opsChart1 = new Chart(document.getElementById('chartOpsLatency'), {
                     type: 'bar',
                     data: {
                         labels,
@@ -1870,7 +2073,7 @@
                     }
                 });
 
-                new Chart(document.getElementById('chartOpsRouting'), {
+                opsChart2 = new Chart(document.getElementById('chartOpsRouting'), {
                     type: 'bar',
                     data: {
                         labels,
@@ -1944,22 +2147,22 @@
                 <thead>
                   <tr>
                     <th>ID</th>
-                    <th>Rủi ro</th>
+                    <th>${tr('riskCol')}</th>
                     <th class="num">Files</th>
                     <th class="num">M2 Gate</th>
                     <th class="num">M2 Sonnet</th>
                     <th class="num">M3 Audit</th>
                     <th class="num">HITL (Q)</th>
-                    <th class="num">Tổng E2E</th>
-                    <th class="num">P1 Loại sớm</th>
+                    <th class="num">${tr('totalE2e')}</th>
+                    <th class="num">${tr('earlyExcl')}</th>
                     <th class="num">Opus Esc</th>
-                    <th class="num">Shard lỗi</th>
+                    <th class="num">${tr('failedShards')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${opsRows}
                   <tr class="avg-row">
-                    <td colspan="2">Trung bình / Tổng (20 repos)</td>
+                    <td colspan="2">${tr('avgTotalPrefix')} (20 repos)</td>
                     <td class="num">${totFiles.toLocaleString()}</td>
                     <td class="num">${avg(REPOS, r => r.p2.gateSec).toFixed(1)}s</td>
                     <td class="num">${avg(REPOS, r => r.p2.p2Sec).toFixed(1)}s</td>
@@ -1974,6 +2177,7 @@
               </table>`;
         }
 
+        applyStaticI18n();
         renderOverview();
         renderOverviewCharts();
         renderTable();
