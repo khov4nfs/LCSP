@@ -577,7 +577,8 @@ def test_model_compaction_preserves_legal_actor_distinctions(tmp_path, monkeypat
                if isinstance(m, SystemMessage) and isinstance(m.content, str)
                and "Auditor Judgment over Legal Characterisations" in m.content]
     assert resumed, "post-compaction Root lost legal judgment authority"
-    assert all("Presumption of Applicability, never of Non-Applicability" in text for text in resumed)
+    # Compaction must preserve the current rule for unresolved material dependencies.
+    assert all("Material business facts take precedence over assumptions" in text for text in resumed)
     assert any("operator legal identity remains unconfirmed" in str(prompt)
                for prompt in model.prompts
                if any(isinstance(m, SystemMessage) and m.content in resumed for m in prompt))
