@@ -3735,15 +3735,23 @@ def build_root_tools(
             # Why: When all executed searches were already untruncated and only prose `known_gaps`
             # marked the receipt incomplete, retain those clean searches so the known_gaps=[] retry succeeds.
             run.trace.restore_clean_entries(entries)
+        recorded_queries = [
+            str(q.get("pattern") or q.get("query") or "")
+            for q in body["queries"][:12]
+            if str(q.get("pattern") or q.get("query") or "").strip()
+        ]
         return {
             "ok": True,
             **posted,
             "coverageComplete": is_complete,
+            "recordedQueries": recorded_queries,
             **({"truncatedQueries": truncated_queries} if truncated_queries else {}),
-            # Why: Prevent citing an earlier incomplete SEARCH_COVERAGE ID alongside the new complete receipt (VSyk).
+            # Why: Show the exact queries bound to this evidenceId so Root never mistakes a later
+            # partial record_search_coverage call for a cumulative receipt covering earlier searches.
             **({"nextStep": (
-                "Coverage is complete. Cite ONLY this new evidenceId (drop any earlier incomplete SEARCH_COVERAGE IDs) "
-                "and call submit_rule_decision now for every ready rule before loading more rules or running unrelated searches."
+                "Coverage is complete ONLY for `recordedQueries` above. Cite this evidenceId for rules matching those queries "
+                "(keep earlier complete SEARCH_COVERAGE IDs for earlier queries; drop any incomplete IDs), "
+                "and call submit_rule_decision now before loading more rules or running unrelated searches."
             )}
                if is_complete else {
                 "completenessNote": (
@@ -4254,9 +4262,16 @@ def build_root_tools(
                 convergence = _convergence_guidance(
                     run, args.assessment_rule_id, args.applicability, aggregate
                 )
-                complete_cov_ids = (
+                complete_covs = (
                     [
-                        eid
+                        {
+                            "evidenceId": eid,
+                            "queries": [
+                                str(q.get("pattern") or q.get("query") or "")
+                                for q in (ev["payload"].get("queries") or [])[:8]
+                                if str(q.get("pattern") or q.get("query") or "").strip()
+                            ],
+                        }
                         for eid, ev in ev_map.items()
                         if ev.get("type") == "SEARCH_COVERAGE"
                         and ev.get("state") in (None, "ACCEPTED")
@@ -4278,9 +4293,9 @@ def build_root_tools(
                     "issues": list(verification.issues),
                     "repairHints": list(verification.repair_hints),
                     "recoveryOptions": list(verification.recovery_options),
-                    # Why: Surface already-accepted complete SEARCH_COVERAGE IDs on COUNTEREVIDENCE_NOT_CHECKED
-                    # so Root can drop stale/incomplete IDs and resubmit without redundant searches (sR2N).
-                    **({"availableCompleteCoverageIds": complete_cov_ids} if complete_cov_ids else {}),
+                    # Why: Surface already-accepted complete SEARCH_COVERAGE IDs + their queries so Root
+                    # can immediately pick the matching receipt instead of guessing across multiple calls.
+                    **({"availableCompleteCoverages": complete_covs} if complete_covs else {}),
                     # Source and coverage rejections carry the next required action, not an invitation to guess a verdict.
                     "recoveryGuidance": (
                         "Attach relevant recorded coverage to each named criterion. Reuse a complete matching receipt if available."

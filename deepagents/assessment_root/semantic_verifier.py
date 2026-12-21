@@ -787,7 +787,7 @@ def verify_rule_decision_proposal(
                     repair_hints.append(
                         f"Criterion {criterion_id}: cited SEARCH_COVERAGE only contains queries "
                         f"({', '.join(query_patterns[:5])}) from an unrelated investigation. "
-                        "If an earlier complete SEARCH_COVERAGE in `availableCompleteCoverageIds` already covers THIS rule's domain, "
+                        "If an earlier complete SEARCH_COVERAGE in `availableCompleteCoverages` already covers THIS rule's domain, "
                         "cite that matching ID; if you already searched THIS rule's domain in this wave, call record_search_coverage(known_gaps=[]) "
                         "(without source_evidence_ids); otherwise inspect the real implementation/LICENSE/manifests and decide "
                         "MET/NOT_MET (COMPLIANT/NON_COMPLIANT) whenever observable in the repository."
