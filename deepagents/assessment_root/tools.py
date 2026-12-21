@@ -3063,6 +3063,12 @@ def build_root_tools(
             "totalRuleCount": len(coverage), "offset": offset, "limit": limit,
             "nextOffset": offset + limit if offset + limit < len(coverage) else None,
             "coverage": coverage[offset:offset + limit],
+            # Why: Prevent reusing an earlier wave's SEARCH_COVERAGE ID across rules (observed in qA34).
+            "nextStep": (
+                "Do NOT reuse an earlier rule's SEARCH_COVERAGE ID for a different rule. "
+                "Call record_search_coverage(known_gaps=[]) (without source_evidence_ids) after this wave's searches, "
+                "then batch submit_rule_decision for ready rules."
+            ),
         }
 
     def get_rule_decision(assessment_rule_id: str, revision: int | None = None) -> dict[str, Any]:
@@ -3452,6 +3458,10 @@ def build_root_tools(
                 "path": normalized, "startLine": start_line, "endLine": end_line,
                 # Showing what was cited saves the Root a second read of the same lines.
                 **({"excerpt": excerpt.decode("utf-8")} if len(excerpt) <= _CITED_EXCERPT_MAX_BYTES else {}),
+                # Why: Remind Root to mint a fresh SEARCH_COVERAGE receipt for the current wave's searches
+                # before submit_rule_decision instead of falling back to get_assessment_coverage (qA34).
+                **({"nextStep": "Call record_search_coverage(known_gaps=[]) (without source_evidence_ids) if this wave's searches are not recorded yet, then batch submit_rule_decision."}
+                   if run.trace.entries else {}),
                 **result}
         if result.get("state") == "ACCEPTED" and result.get("evidenceId"):
             accepted_source_spans[span] = citation
