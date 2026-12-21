@@ -96,9 +96,10 @@ TOOL_PLAYBOOKS_EN = {
         "FAILURE: README, unused code, search hits or a code index alone do not prove actual execution."
     ),
     "record_search_coverage": (
-        "WHEN: recording bounded search/grep/graph coverage for a rule. OMIT source_evidence_ids completely "
-        "(never pass SEARCH_COVERAGE IDs) and pass known_gaps=[] once your narrow search completes (even with 0 hits). "
+        "WHEN: recording bounded search/grep/graph coverage for a rule. "
         "READ: inspected entrypoints and direct source fallbacks; put scope caveats in the rule rationale. "
+        "NEXT: OMIT source_evidence_ids completely (never pass SEARCH_COVERAGE IDs) and pass known_gaps=[] once "
+        "your narrow search completes (even with 0 hits), then cite the returned evidenceId. "
         "FAILURE: zero hits or truncated results cannot establish global absence; pass source_evidence_ids ONLY when a "
         "verified REPOSITORY_SOURCE span settles a MET criterion without needing query coverage (caveat fields sent with it are ignored)."
     ),
@@ -151,9 +152,10 @@ TOOL_PLAYBOOKS_VI = {
         "LỖI: README, code không chạy, search hit hoặc code graph không tự chứng minh execution."
     ),
     "record_search_coverage": (
-        "KHI DÙNG: ghi nhận phạm vi tìm kiếm search/grep/graph cho một rule. BỎ TRỐNG hoàn toàn source_evidence_ids "
-        "(không truyền ID SEARCH_COVERAGE) và truyền known_gaps=[] sau khi tìm kiếm hẹp hoàn tất (kể cả 0 kết quả). "
+        "KHI DÙNG: ghi nhận phạm vi tìm kiếm search/grep/graph cho một rule. "
         "ĐỌC: entrypoint đã kiểm và direct source fallback; ghi giới hạn phạm vi vào rationale của rule. "
+        "TIẾP: BỎ TRỐNG hoàn toàn source_evidence_ids (không truyền ID SEARCH_COVERAGE) và truyền known_gaps=[] "
+        "sau khi tìm kiếm hẹp hoàn tất (kể cả 0 kết quả), rồi trích dẫn evidenceId trả về. "
         "LỖI: zero hit hoặc truncated không chứng minh vắng mặt toàn cục; chỉ truyền source_evidence_ids khi một đoạn "
         "REPOSITORY_SOURCE đã xác minh đủ để chốt MET mà không cần query coverage (các trường lưu ý gửi kèm sẽ bị bỏ qua)."
     ),

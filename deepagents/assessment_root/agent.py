@@ -499,7 +499,15 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             traced, completed = root_research_checkpoint(state["messages"][:-1], scope)
             briefs = [" ".join(str(call["args"].get("description", "")).split()) for call in task_calls]
             gap_ids = [research_gap_digest(brief, pinned_criteria=self.run.rule_criterion_details) for brief in briefs]
-            if not traced and not completed:
+            if len(selected) >= 4 and not getattr(self.run, "decision_revisions", None):
+                code = "SUBMIT_FAST_VERDICT_FIRST"
+                hint = (
+                    "Multi-rule audit: investigate and submit at least one fast rule directly "
+                    "(e.g. check-biometric-access, check-no-credit-scoring-without-consent, check-ip-compliance) "
+                    "using batched search_code_text + cite_repository_source + record_search_coverage(known_gaps=[]) "
+                    "+ submit_rule_decision BEFORE delegating via task()."
+                )
+            elif not traced and not completed:
                 code = "ROOT_TRACE_REQUIRED"
                 hint = "Run one bounded source batch to identify the implementation shared by the selected rules."
             elif not all(gap_ids) or not all(research_brief_rules(brief, selected, "Follow up ") for brief in briefs):
