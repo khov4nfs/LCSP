@@ -542,6 +542,57 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                         ],
                         "jump_to": "model",
                     }
+                # Why: Prevent endless post-coverage search drift before any verdict is submitted (uJjl),
+                # while still allowing citations, human requests, and repair searches after a rejection.
+                _SUBMISSION_OR_CITATION_TOOLS = frozenset({
+                    "submit_rule_decision",
+                    "cite_repository_source",
+                    "cite_repository_document",
+                    "record_search_coverage",
+                    "open_human_request",
+                    "accept_case_fact",
+                })
+                if not any(c["name"] in _SUBMISSION_OR_CITATION_TOOLS for c in response.tool_calls):
+                    extra_turns = 0
+                    found_complete_cov = False
+                    for msg in reversed(state["messages"][:-1]):
+                        msg_type = getattr(msg, "type", None)
+                        if msg_type == "tool":
+                            tname = getattr(msg, "name", None)
+                            if tname == "submit_rule_decision":
+                                break
+                            if tname == "record_search_coverage":
+                                try:
+                                    cov_payload = json.loads(str(getattr(msg, "content", "") or ""))
+                                except Exception:
+                                    cov_payload = {}
+                                if isinstance(cov_payload, dict) and cov_payload.get("coverageComplete") is True:
+                                    found_complete_cov = True
+                                break
+                        elif msg_type == "ai" and getattr(msg, "tool_calls", None):
+                            if not any(
+                                tc.get("name") in _SUBMISSION_OR_CITATION_TOOLS
+                                for tc in msg.tool_calls
+                            ):
+                                extra_turns += 1
+                    if found_complete_cov and extra_turns >= 2:
+                        feedback = json.dumps({
+                            "ok": False,
+                            "code": "SUBMIT_READY_VERDICT_NOW",
+                            "loadedRuleIds": loaded_rules[:8],
+                            "hint": (
+                                "You already have a complete SEARCH_COVERAGE receipt and 0 submitted verdicts after "
+                                "multiple follow-up turns. Call submit_rule_decision now for your ready loaded rules "
+                                "before running more searches."
+                            ),
+                        })
+                        return {
+                            "messages": [
+                                ToolMessage(content=feedback, tool_call_id=call["id"], name=call["name"])
+                                for call in response.tool_calls
+                            ],
+                            "jump_to": "model",
+                        }
         # A child result is not available when the same model turn is constructed. Reject mixed
         # turns atomically so a precomputed fact/decision cannot race ahead of reconciliation.
         task_calls = [call for call in response.tool_calls if call["name"] == "task"]

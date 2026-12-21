@@ -505,3 +505,43 @@ def test_submit_loaded_rules_first_blocks_preloading_more_rules_before_first_ver
     payload = json.loads(result["messages"][0].content)
     assert payload["code"] == "SUBMIT_LOADED_RULES_FIRST"
     assert payload["loadedRuleIds"] == ["rule-1", "rule-2", "rule-3", "rule-4"]
+
+
+def test_submit_ready_verdict_now_stops_search_drift_after_complete_coverage(tmp_path):
+    # Regression test: after record_search_coverage(coverageComplete=true) with 0 verdicts
+    # and >= 2 non-citation search/read turns, further search_code_text calls must be
+    # steered to submit_rule_decision; a rejected submit_rule_decision resets the counter.
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {
+        "requestId": "req-drift",
+        "selectedRuleIds": [f"rule-{i}" for i in range(1, 6)],
+    }
+    run.decision_revisions = {f"rule-{i}": 0 for i in range(1, 6)}
+    run.rule_criterion_details = {f"rule-{i}": {"c1": {}} for i in range(1, 5)}
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    cov_ok = json.dumps({"ok": True, "evidenceId": "cov-1", "coverageComplete": True})
+    drift_state = {
+        "messages": [
+            ToolMessage(content=cov_ok, tool_call_id="c-cov", name="record_search_coverage"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "a"}, "id": "s1"}]),
+            ToolMessage(content="[]", tool_call_id="s1", name="search_code_text"),
+            AIMessage(content="", tool_calls=[{"name": "read_file", "args": {"file_path": "/a.py"}, "id": "r1"}]),
+            ToolMessage(content="x", tool_call_id="r1", name="read_file"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "b"}, "id": "s2"}]),
+        ],
+    }
+
+    blocked = guard.after_model(drift_state, runtime=SimpleNamespace())
+    assert blocked is not None
+    assert json.loads(blocked["messages"][0].content)["code"] == "SUBMIT_READY_VERDICT_NOW"
+
+    repair_state = {
+        "messages": [
+            ToolMessage(content=cov_ok, tool_call_id="c-cov", name="record_search_coverage"),
+            ToolMessage(content='{"ok": false}', tool_call_id="d1", name="submit_rule_decision"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "b"}, "id": "s2"}]),
+        ],
+    }
+    assert guard.after_model(repair_state, runtime=SimpleNamespace()) is None
