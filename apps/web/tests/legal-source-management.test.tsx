@@ -323,7 +323,9 @@ test("missing referenced documents are available only inside collapsed version d
     const details = [...container.querySelectorAll("details")].find((panel) =>
       panel.textContent?.includes(instrument),
     );
-    assert.ok(documents?.querySelector("table"));
+    // Narrow the section before checking its table and disclosure order.
+    assert.ok(documents);
+    assert.ok(documents.querySelector("table"));
     assert.ok(details, "the missing reference is inside a disclosure");
     assert.equal(details.open, false);
     assert.equal(documents.textContent?.includes(instrument), false);
