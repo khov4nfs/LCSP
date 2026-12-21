@@ -130,6 +130,8 @@ describe("GetRootContextHandler locale authority", () => {
       },
       assessment: {
         findUnique: jest.fn<() => Promise<any>>().mockResolvedValue({
+          // The cache scope comes from the assessment record after runtime authorization.
+          ownerId: "assessment-owner",
           owner: {
             role: AUTH_USER_ROLES.customer,
             accessStatus: AUTH_ACCOUNT_STATUSES.active,
@@ -181,6 +183,7 @@ describe("GetRootContextHandler locale authority", () => {
     );
     expect(result.sourcePathPrefix).toBe("chatbot");
     expect(result.repositoryId).toBe("repository-123");
+    expect(result.ownerId).toBe("assessment-owner");
   });
 
   it("exposes the pinned repository set, its digest and the repository of each evidence", async () => {

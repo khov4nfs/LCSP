@@ -2,14 +2,19 @@
 from __future__ import annotations
 
 import os
+import io
+import tarfile
 from uuid import uuid4
 
 import pytest
 
-from tools.common.capabilities.platform.docker_sandbox import DockerSandboxBackend, DockerSandboxSpec
+from tools.common.capabilities.platform.docker_sandbox import REPOSITORY_ROOT, DockerSandboxBackend, DockerSandboxSpec
+from tools.common.capabilities.platform.graphify_cache import shared_graph_path
 from tools.common.capabilities.platform.graphify_index import ensure_graphify_index
 from tools.common.capabilities.platform.graphify_retrieval import query_graphify, trace_graphify, trace_graphify_batch
-from tools.common.capabilities.platform.repository_sandbox import repository_database_backend
+from tools.common.capabilities.platform.repository_sandbox import hydrate_repository_at, repository_database_backend
+from tools.common.capabilities.platform.repository_snapshot_client import RepositoryArchiveDownload
+from tools.common.code_impact.boundary import extract_graph
 
 
 @pytest.mark.integration
@@ -42,6 +47,60 @@ def test_graphify_indexes_searches_and_reports_coverage_for_repository() -> None
         assert reused.reused and reused.identity == receipt.identity
     finally:
         backend.cleanup()
+
+
+@pytest.mark.integration
+@pytest.mark.e2e
+def test_shared_graph_survives_sandbox_cleanup_and_is_reused_across_commits(tmp_path, monkeypatch):
+    if os.environ.get("LCSP_DOCKER_SANDBOX_E2E") != "1":
+        pytest.skip("LCSP_DOCKER_SANDBOX_E2E=1 is required for Docker E2E")
+    monkeypatch.setenv("LCSP_GRAPHIFY_CACHE_DIR", str(tmp_path / "graphs"))
+    image = os.environ.get("LCSP_REPOSITORY_SANDBOX_IMAGE", "lcsp-agent-runtime:dev")
+    first, impact, last = [DockerSandboxBackend(DockerSandboxSpec(f"graph-cache-e2e-{uuid4()}", image=image))
+                           for _ in range(3)]
+    base_commit, target_commit = "a" * 40, "b" * 40
+    owner = "test-owner"
+
+    def hydrate(backend, commit, snapshot, symbol):
+        archive = io.BytesIO()
+        data = f"def {symbol}():\n    return 42\n".encode()
+        with tarfile.open(fileobj=archive, mode="w:gz") as tar:
+            member = tarfile.TarInfo("app.py")
+            member.size = len(data)
+            tar.addfile(member, io.BytesIO(data))
+        download = RepositoryArchiveDownload(archive.getvalue(), None, None, "none", None)
+        return hydrate_repository_at(backend, repository_root=REPOSITORY_ROOT, archive_identity=snapshot,
+                                     download=lambda: download, commit_sha=commit, owner_tag=snapshot)
+
+    try:
+        hydrate(first, base_commit, "root-a", "base_symbol")
+        assert not ensure_graphify_index(first, ("repository",), owner_id=owner).reused
+        first.cleanup()
+
+        base = hydrate(impact, base_commit, "impact-a", "base_symbol")
+        # A backend without execution can only succeed here by reading the
+        # graph published by Root before its sandbox was deleted.
+        base_graph, _ = extract_graph(object(), REPOSITORY_ROOT, "/workspace/runtime/graphify/impact/base",
+                                      cache_path=shared_graph_path(owner, base_commit, base))
+        assert "base_symbol" in str(base_graph)
+
+        target = hydrate(impact, target_commit, "impact-b", "target_symbol")
+        target_graph, _ = extract_graph(impact, REPOSITORY_ROOT, "/workspace/runtime/graphify/impact/target",
+                                        cache_path=shared_graph_path(owner, target_commit, target))
+        assert "target_symbol" in str(target_graph)
+        impact.cleanup()
+
+        hydrate(last, target_commit, "root-b", "target_symbol")
+        restored = ensure_graphify_index(last, ("repository",), owner_id=owner)
+        assert restored.reused
+        assert query_graphify(last, restored, "target_symbol").status == "CANDIDATES"
+        # Fuzzy graph search may return near matches. Exact path+symbol tracing
+        # proves the restored B graph has B's symbol and no stale symbol from A.
+        assert trace_graphify(last, restored, "app.py", "target_symbol")["status"] == "CANDIDATES"
+        assert trace_graphify(last, restored, "app.py", "base_symbol")["status"] == "NO_MATCH"
+    finally:
+        for backend in (first, impact, last):
+            backend.cleanup()
 
 
 @pytest.mark.integration

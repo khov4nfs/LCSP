@@ -796,6 +796,9 @@ export type AssessmentRootClaim = z.infer<typeof assessmentRootClaimSchema>;
 /** What the Root loads at (re)start. Everything is server state: pins, revisions, coverage. */
 export const assessmentRootContextSchema = z.strictObject({
   assessmentId: uuidSchema,
+  // Lease-authorized workers use the owner to isolate shared Graphify artifacts.
+  // Older API responses omit it, leaving graph reuse sandbox-local.
+  ownerId: z.string().min(1).optional(),
   threadId: uuidSchema,
   lifecycleState: assessmentLifecycleStateSchema,
   lifecycleRevision: revisionSchema,

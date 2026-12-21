@@ -84,7 +84,10 @@ class FakeSandbox:
         if self.fail_extract:
             return SimpleNamespace(output="graphify crashed", exit_code=1)
         for side, root in SIDE_ROOTS.items():
-            if f" extract {root} " in command:
+            # Cache-enabled comparisons use the same physical path as Root.
+            if f" extract {root} " in command or (
+                " extract /workspace/repository " in command and f"/graphify/impact/{side} " in command
+            ):
                 content = json.dumps(self.graphs[side]).encode("utf-8")
                 self.files[f"/workspace/runtime/graphify/impact/{side}/graphify-out/graph.json"] = content
                 digest = hashlib.sha256(content).hexdigest()
@@ -145,6 +148,34 @@ class Harness:
 
 def standard_graphs() -> dict[str, dict]:
     return {"base": absolute(load("old"), SIDE_ROOTS["base"]), "target": absolute(load("new"), SIDE_ROOTS["target"])}
+
+
+def test_different_commit_comparisons_reuse_the_previous_target(tmp_path, monkeypatch):
+    monkeypatch.setenv("LCSP_GRAPHIFY_CACHE_DIR", str(tmp_path / "cache"))
+    coverage = {"coverageLimited": False, "skippedEntries": [], "retainedTreeDigest": "d" * 64}
+
+    def make_harness():
+        return Harness(FakeSandbox({side: absolute(load(name), "/workspace/repository")
+                                    for side, name in (("base", "old"), ("target", "new"))}), coverage=coverage)
+
+    first = make_harness()
+    first.boundary.handle(command(), "corr-1")
+    assert len(first.sandbox.commands) == 2
+    assert first.posted()[1]["outcome"] == "COMPLETED"
+
+    # Simulate a fresh sandbox with B now serving as BASE. The exact graph
+    # produced for B as TARGET must be retained, while C needs extraction.
+    second = make_harness()
+    second.boundary.handle(command(base={"commitSha": TARGET_SHA}, target={"commitSha": "b" * 40}), "corr-2")
+    assert len(second.hydrations) == 2
+    assert len(second.sandbox.commands) == 1
+    assert second.analyzer_calls[0][0] == first.analyzer_calls[0][1]
+    assert second.posted()[1]["outcome"] == "COMPLETED"
+
+    # Identical commit and source from a different owner must rebuild.
+    foreign = make_harness()
+    foreign.boundary.handle(command(ownerId="other-owner"), "corr-3")
+    assert len(foreign.sandbox.commands) == 2
 
 
 def test_handler_hydrates_both_roots_and_posts_the_analysis_of_both_graphs():

@@ -1328,3 +1328,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: E2E fixtures priced a fixed model while loading the deployment allowlist. Boundary startup could reload SERVER from a local environment. Building context middleware first raised ValueError before paid admission could classify invalid bounds.
 - **Resolution & Invariant**: Pin the shared test route before starting Nest and its Python subprocesses, select FILE for offline tests and validate applicable admission policies before constructing the agent.
 - **Verification**: Reproduced the admission HTTP 500 and the missing UNVERIFIED_PROVIDER_BOUNDS response. All five billing suites passed on disposable PostgreSQL and the focused worker tests passed with a local SERVER configuration present.
+
+### [2026-12-22] [DEEPAGENTS / GRAPHIFY] Bind shared exports to source and layout
+
+- **Context / Symptom**: A graph built during Assessment Root needed to survive sandbox cleanup and serve as the base of a later commit comparison.
+- **Root Cause**: Snapshot identifiers change across versions, and Graphify exports can embed absolute source paths. A commit SHA alone cannot identify the authorized retained source or its layout.
+- **Resolution & Invariant**: Authorize and hydrate before lookup. Bind the cache to the owner, commit, retained tree, source scope and extractor format. Use the same canonical single-repository path in Root and sequential impact extraction. Keep combined layouts separate and publish only verified artifacts.
+- **Verification**: The Docker regression deletes the original sandbox, reuses A during impact analysis, builds B, and restores B into a fresh Root sandbox. Exact symbol tracing checks that the restored graph represents B.
