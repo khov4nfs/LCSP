@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import logging
 import os
 import re
 import threading
@@ -3561,7 +3562,11 @@ def build_root_tools(
                 coverages.append({**posted, "coverageComplete": True})
             return {"ok": True, "coverageComplete": True, "coverages": coverages,
                     "evidenceIds": [item["evidenceId"] for item in coverages],
-                    "scopeNote": "Only the cited source spans were verified. Do not infer broader absence or complete inventory.",
+                    "scopeNote": (
+                        "Span-only receipt (queries=[]): only the cited source spans were verified. "
+                        "Cannot establish NOT_MET, NOT_FOUND, or NOT_APPLICABLE; omit source_evidence_ids "
+                        "and call record_search_coverage(known_gaps=[]) to record search queries."
+                    ),
                     # Keep the receipt's completeness scoped to the cited reads.
                     # Reported gaps inform Root but are not verified or persisted in this receipt.
                     "coverageScope": "CITED_SPANS_ONLY",
@@ -4184,6 +4189,13 @@ def build_root_tools(
                 },
             )
             if not verification.verified:
+                # Why: Surface local semantic verifier rejections in worker.log so runtime
+                # retry loops can be diagnosed directly without guessing from token counts.
+                logging.getLogger(__name__).warning(
+                    "SEMANTIC_VERIFICATION_FAILED rule=%s issues=%s",
+                    args.assessment_rule_id,
+                    list(verification.issues),
+                )
                 convergence = _convergence_guidance(
                     run, args.assessment_rule_id, args.applicability, aggregate
                 )
