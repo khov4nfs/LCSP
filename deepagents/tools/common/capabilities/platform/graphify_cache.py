@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import tempfile
@@ -14,15 +15,18 @@ from typing import BinaryIO, Callable, Iterator
 
 from .graphify_runtime import GRAPHIFY_UPSTREAM, GRAPHIFY_INDEX_FORMAT
 
+_LOGGER = logging.getLogger(__name__)
+_DEEPAGENTS_ROOT = Path(__file__).resolve().parents[4]
+
 MAX_GRAPH_BYTES = 1000 * 1024 * 1024
 _CACHE_BUDGET = 4 * 1024**3
 _PUBLISH_LOCK = Lock()
 
 
 def shared_graph_path(owner: object, commit: object, coverage: object) -> Path | None:
-    """Business purpose: Share a graph across authorized materializations of one commit.
+    """Business purpose: Share a graph across authorized materializations of one source tree.
     Business rules:
-    - Bind the owner, commit, source scope, retained tree and extractor format.
+    - Bind the owner, source scope, retained tree digest, and extractor format; allow reuse across different commits whose retained tree is identical.
     Execution flow: 1. Validate the trusted hydration metadata. 2. Derive a private worker path.
     Failure cases:
     - Missing configuration or old metadata results in a cache miss.
@@ -37,12 +41,17 @@ def shared_graph_path(owner: object, commit: object, coverage: object) -> Path |
         return None
     if not isinstance(commit, str) or not re.fullmatch(r"[a-fA-F0-9]{40,64}", commit):
         return None
-    # The digest covers authorized file names, modes and contents. Snapshot/job IDs
-    # can change across versions even when every retained file is identical.
-    identity = [GRAPHIFY_UPSTREAM, GRAPHIFY_INDEX_FORMAT, owner, commit.lower(),
+    # The digest covers authorized file names, modes and contents. Commit SHA, snapshot ID,
+    # and job ID can change across branches/rebases even when every retained file is identical.
+    identity = [GRAPHIFY_UPSTREAM, GRAPHIFY_INDEX_FORMAT, owner,
                 coverage.get("sourcePathPrefix"), tree]
     key = hashlib.sha256(json.dumps(identity, separators=(",", ":")).encode()).hexdigest()
-    return Path(directory) / f"{key}.graph"
+    # Why: Anchor relative LCSP_GRAPHIFY_CACHE_DIR paths to the deepagents package root so
+    # different worker entrypoints (local_server vs rabbitmq_consumer) never split caches by cwd.
+    cache_dir = Path(directory)
+    if not cache_dir.is_absolute():
+        cache_dir = _DEEPAGENTS_ROOT / cache_dir
+    return cache_dir / f"{key}.graph"
 
 
 @contextmanager
@@ -112,8 +121,8 @@ def publish_shared_graph(path: Path | None, write_graph: Callable[[BinaryIO], ob
                 usage -= stat.st_size
             temporary.replace(path)
             temporary = None
-    except OSError:
-        pass
+    except OSError as exc:
+        _LOGGER.warning("Failed to publish shared Graphify cache %s: %s", path, exc)
     finally:
         if temporary is not None:
             try:

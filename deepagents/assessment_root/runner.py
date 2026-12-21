@@ -468,7 +468,7 @@ def _validate_resumed_checkpoint_scope(
     elif (has_tenant_meta and meta_tenant is not None) or meta_owner is not None:
         raise NativeCheckpointAuthorizationError("native Root checkpoint contains unbound tenant identity")
 
-    del human_wait_recovery
+    # Keep human_wait_recovery to distinguish HITL sandbox recreation from unexpected missing files.
 
     values = getattr(saved, "values", None)
     if isinstance(values, Mapping):
@@ -522,7 +522,22 @@ def _validate_resumed_checkpoint_scope(
                         require_readable=True,
                     )
                 except AssertionError as exc:
-                    raise NativeCheckpointAuthorizationError(f"native Root checkpoint offload history failed scope isolation: {exc}") from exc
+                    # Why: Ephemeral Docker sandbox containers wipe `/.lcsp/agent/conversation_history/...` on tmpfs
+                    # across HITL pause/resume, worker restarts, or retries (observed in c6b787d4). Path traversal
+                    # and foreign IDs in `offload_path` are already checked before download(); only a missing file
+                    # on HITL recovery or an ephemeral sandbox backend is non-fatal.
+                    is_ephemeral_sandbox = hasattr(run.backend, "transfer_graph_file")
+                    if (human_wait_recovery or is_ephemeral_sandbox) and str(exc).startswith(
+                        "Offload history file missing or unreadable:"
+                    ):
+                        logger.warning(
+                            "RESUME_OFFLOAD_HISTORY_MISSING",
+                            assessment_id=assessment_id,
+                            offload_path=offload_path,
+                            ephemeral_sandbox=is_ephemeral_sandbox,
+                        )
+                    else:
+                        raise NativeCheckpointAuthorizationError(f"native Root checkpoint offload history failed scope isolation: {exc}") from exc
 
 
 def run_assessment_root(

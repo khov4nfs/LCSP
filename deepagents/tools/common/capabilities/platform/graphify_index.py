@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from concurrent.futures import Future
 from contextlib import contextmanager
@@ -14,6 +15,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from .graphify_cache import MAX_GRAPH_BYTES, open_shared_graph, publish_shared_graph, shared_graph_path
+
+_LOGGER = logging.getLogger(__name__)
 
 from .graphify_runtime import (
     GraphifyIndexIdentity,
@@ -230,8 +233,8 @@ def stage_shared_graph(backend: object, identity: GraphifyIndexIdentity, cache_p
             responses = backend.upload_files([(staged + ".sha256", checksum.encode("ascii"))])
             if responses and not getattr(responses[0], "error", None):
                 return staged
-    except Exception:
-        pass  # Worker storage or transport failure must not block local extraction.
+    except Exception as exc:
+        _LOGGER.warning("Shared Graphify restore failed for %s; falling back to local index: %s", cache_path, exc)
     try:
         execute(f"rm -f -- {shlex.quote(staged)} {shlex.quote(staged + '.sha256')}", timeout=10)
     except Exception:
@@ -286,8 +289,8 @@ def ensure_graphify_index(
                     lambda stream: backend.transfer_graph_file(identity.graph_path, stream, to_sandbox=False),
                     str(local.output).split()[0],
                 )
-        except Exception:
-            pass  # Cache export is optional after the local graph has succeeded.
+        except Exception as exc:
+            _LOGGER.warning("Shared Graphify publish failed for %s: %s", cache_path, exc)
     return GraphifyIndexReceipt(identity, reused=status == "LCSP_GRAPHIFY_REUSED")
 
 

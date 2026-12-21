@@ -211,3 +211,7 @@ def test_root_restores_a_shared_graph_only_for_the_same_source_scope(tmp_path, m
     scoped = Sandbox({**coverage, "sourcePathPrefix": "apps/api"})
     assert not graphify_index.ensure_graphify_index(scoped, ("repository",), owner_id="owner").reused
     assert not scoped.uploads
+
+    other_commit = "c" * 40
+    assert shared_graph_path("owner", other_commit, coverage) == shared_graph_path("owner", commit, coverage)
+    assert shared_graph_path("owner", other_commit, {**coverage, "retainedTreeDigest": "d" * 64}) != shared_graph_path("owner", commit, coverage)

@@ -1018,6 +1018,19 @@ def test_p19_r3_strict_production_contract_and_cross_pid_subprocess_restart(tmp_
             human_wait_recovery=False,
         )
 
+    # HITL resume after sandbox recreation wipes ephemeral tmpfs offload history files;
+    # missing offload history under human_wait_recovery=True must warn and allow resume.
+    _validate_resumed_checkpoint_scope(
+        broken_event_saved,
+        assessment_id=ASSESSMENT,
+        run=strict_run,  # type: ignore[arg-type]
+        claim={"assessmentId": ASSESSMENT, "checkpointNamespace": ASSESSMENT, "resumeCheckpointId": "ck-strict-1"},
+        audit_request_id=None,
+        expected_thread_id=THREAD,
+        expected_checkpoint_id="ck-strict-1",
+        human_wait_recovery=True,
+    )
+
     # 2. Real 2-subprocess cross-PID durable restart test (total OS process teardown + SQLite LangGraph serde disk persistence).
     fixtures = json.loads(P19_CHECKPOINT_FIXTURES_PATH.read_text(encoding="utf-8"))
     payload = fixtures["payloadDefinitions"][0]
