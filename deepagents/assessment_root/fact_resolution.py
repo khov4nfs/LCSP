@@ -968,8 +968,7 @@ def evaluate_hitl_necessity(
                 "Decide the element yourself from what the system does in the repository (product purpose, users, "
                 "inputs, outputs and downstream actions) and accepted business facts, then record "
                 "ESTABLISHED or REFUTED with that evidence. Ask only for a plain business fact the repository "
-                "cannot show, in everyday words; if nothing settles an applicability condition, presume it holds "
-                "and start that rationale with 'Assumption:'."
+                "cannot show, in everyday words. Never presume an answerable material business fact."
             ),
         )
 
@@ -1020,6 +1019,16 @@ def evaluate_hitl_necessity(
             and not _LICENSE_JUDGMENT_QUESTION.search(normalized_question)
         )
     scoped_exception = effective_retention or auditability or ai_security or licensing
+    # "In production" can qualify a customer-facing workflow, not just a technical setting.
+    # Keep one pinned anchor, actual attempts and two distinct impacts mandatory for this route.
+    if not scoped_exception and authoritative_anchors and deployment_question and re.search(
+        r"who (?:uses|reviews|receives)|what (?:purpose|decision)|how are users informed|"
+        r"ai (?:sử dụng|xem xét|nhận kết quả)|để làm gì|mục đích sử dụng|"
+        r"người dùng (?:có )?(?:được thông báo|nhận biết|nhìn thấy)",
+        normalized_question, re.IGNORECASE,
+    ):
+        external_fact_question = True
+        require_material_impact = True
     if require_material_impact or scoped_exception:
         # The catalog opts into structured impacts without widening the existing
         # deployment scope exception or granting authority to the answer.

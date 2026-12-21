@@ -1057,6 +1057,8 @@ class CriterionGapArgs(_Args):
 
 
 class CriterionDecisionArgs(_Args):
+    # Naming a dependency forces a human citation on this exact finding, including after resume.
+    business_fact: str | None = Field(default=None, min_length=1, max_length=10000)
     criterion_id: str
     # NOT_DETERMINED is the auditor's own conclusion that bounded investigation could not settle the criterion.
     outcome: Literal["MET", "NOT_MET", "NOT_DETERMINED"]
@@ -1108,6 +1110,8 @@ class CriterionDecisionArgs(_Args):
 
 
 class ApplicabilityBasisArgs(_Args):
+    # Naming a dependency forces a human citation on this exact finding, including after resume.
+    business_fact: str | None = Field(default=None, min_length=1, max_length=10000)
     legal_requirement_id: str = Field(description="LegalRequirement that states the element.")
     kind: Literal["OPERATIVE_SCOPE", "APPLICABILITY_CONDITION", "QUALIFIER", "EXCEPTION"]
     index: int = Field(ge=0, description="Position of the element in that list, as returned by get_assessment_rule.")
@@ -1612,6 +1616,18 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
     # A single rejection can name several independent defects. Preserve each
     # correction so Root can rebuild the proposal from pinned authority in one pass.
     codes = {failure.split(":", 1)[0] for failure in failures}
+    # Give the model the exact predicate to resolve without replaying accepted siblings.
+    blocked = [f.split(":", 1)[1] for f in failures if f.startswith("BUSINESS_FACT_REQUIRED:")]
+    if blocked:
+        hint = (
+            f"Business fact needed for {blocked}. Submit independent ready rules first. Reuse the accepted "
+            "HUMAN_PROVIDED fact on that exact finding or call open_human_request alone with criterion_ids "
+            "or condition_ref. Ask about the actual workflow, never a legal classification. Do not presume "
+            "the answer or change the verdict just to bypass this requirement."
+        )
+    if "ABSTENTION_COVERAGE_UNRELATED" in codes:
+        hint += (" Cite a complete search for this criterion, naming its exact query in gap.attempts. "
+                 "If absent, run the targeted search and record_search_coverage before deferring.")
     if codes & {"UNKNOWN_APPLICABILITY_ELEMENT", "APPLICABILITY_BASIS_REQUIRED"}:
         hint += (
             " Read get_assessment_rule, then follow decisionContextPointer with get_assessment_rule_detail when present. Copy each legalRequirementId, kind and index "
@@ -4211,6 +4227,7 @@ def build_root_tools(
             "criteria": [
                 {
                     "criterionId": c.criterion_id,
+                    **({"businessFact": c.business_fact} if c.business_fact else {}),
                     "outcome": c.outcome,
                     "rationale": c.rationale,
                     "references": [_reference(r) for r in c.references],
@@ -4244,6 +4261,7 @@ def build_root_tools(
                             "kind": entry.kind,
                             "index": entry.index,
                             "finding": entry.finding,
+                            **({"businessFact": entry.business_fact} if entry.business_fact else {}),
                             "rationale": entry.rationale,
                             "references": [_reference(r) for r in entry.references],
                         }
@@ -4286,6 +4304,21 @@ def build_root_tools(
         # Facts proposed from repository evidence restate the code; only the customer's own facts describe deployment.
         human_facts = {row.get("factId") for row in decision_context.get("facts") or []
                        if isinstance(row, dict) and row.get("authority") == "HUMAN_PROVIDED"}
+        # A named external dependency cannot borrow the aggregate or another finding's citation.
+        # The server independently checks this, including direct submissions and replay.
+        current_answers = {fact["factId"] for fact in decision_context.get("facts") or []
+                           if isinstance(fact, dict) and fact.get("factId") in human_facts
+                           and fact.get("state") == "ACCEPTED" and fact.get("caseRevision", 0) <= run.case_revision}
+        for finding in (*decision.get("applicabilityBasis", []), *decision["criteria"]):
+            if finding.get("businessFact") and not any(
+                ref.get("factId") in current_answers for ref in finding["references"]
+            ):
+                anchor = ({"criterion_ids": [finding["criterionId"]]} if "criterionId" in finding else
+                          {"condition_ref": {"legal_requirement_id": finding["legalRequirementId"],
+                                             "kind": finding["kind"], "index": finding["index"]}})
+                return {"ok": False, "code": "BUSINESS_FACT_REQUIRED", **anchor,
+                        "hint": "Submit independent ready rules first. Reuse the matching HUMAN_PROVIDED fact "
+                                "on this finding or call open_human_request alone with the returned anchor."}
         if exposure and exposure["level"] == "HIGH" and not human_facts.intersection(exposure["factIds"]):
             return {"ok": False, "code": "RISK_HIGH_EXPOSURE_NEEDS_DEPLOYMENT_FACT",
                     "hint": "HIGH exposure needs a HUMAN_PROVIDED fact about the deployment in fact_ids; facts taken "

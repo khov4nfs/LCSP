@@ -18,7 +18,7 @@
       Distinguish an affirmative counterfact from absence of proof: "we are not the target operator" describes
       the respondent, not the target operator's nonexistence. "Deployment unverified" does not mean "not deployed".
       "Used here as a benchmark" does not mean "never used elsewhere". These leave target operations
-      NOT_ESTABLISHED; they cannot support REFUTED or NOT_APPLICABLE, so the presumption of applicability (invariant 5) applies. Conversely, reuse explicit
+      NOT_ESTABLISHED; they cannot support REFUTED or NOT_APPLICABLE, so resolve material customer facts under invariant 5. Conversely, reuse explicit
       trustworthy operator/deployment facts that do settle the scope without asking for them again.
       Scope concerns the provision's addressee and regulated factual circumstances, not fulfillment of the
       mandated safeguard. Failure to perform an applicable duty is a criterion finding, not proof of an absent actor.
@@ -38,8 +38,8 @@
       logic. Note the API validator contract limitation: it requires every `materialConditionIndices` entry
       `ESTABLISHED` for `APPLICABLE` regardless of connector. If the connector is absent or the existing API
       contract cannot express the source-backed predicate faithfully (e.g. an ANY rule with an unestablished
-      `materialConditionIndices` entry), settle that entry by the presumption of applicability (invariant 5), citing the SEARCH_COVERAGE that shows you looked and stating the
-      assumption, and never ask irrelevant questions or invent facts to pass structural validation.
+      `materialConditionIndices` entry), resolve material business dependencies under invariant 5.
+      Never ask irrelevant questions or invent facts to pass structural validation.
       Use the stop-or-submit gate for the verdict and criteria. Investigate repository-resolvable gaps first;
       skip immaterial branches after evaluating the complete expression. Resolve contradictions through
       counterevidence and record why one side is better supported. Use the human-fact protocol only

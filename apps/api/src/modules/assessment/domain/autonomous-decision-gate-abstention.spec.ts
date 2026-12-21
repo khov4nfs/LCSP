@@ -354,3 +354,76 @@ describe("evaluateAutonomousProposalGate: deferral is separate from auto-accept"
     expect(result.accepted).toBe(false);
   });
 });
+
+// An accepted receipt remains reusable only for the investigation it actually records.
+describe("criterion-specific investigation", () => {
+  it("does not use an unrelated complete search as blanket coverage", () => {
+    const ctx = context();
+    const proposal = decision(INSUFFICIENT_EVIDENCE, [met, undetermined]);
+    const payload = ctx.evidence.get(ids.coverage)!.payload as ReturnType<
+      typeof coveragePayload
+    >;
+    payload.queries[0].query = "opening_statement";
+    expect(evaluateRuleDecisionGate(proposal, ctx).accepted).toBe(false);
+    payload.queries.push(...coveragePayload().queries);
+    expect(evaluateRuleDecisionGate(proposal, ctx).accepted).toBe(true);
+  });
+  it("blocks an answerable deployment gap even with a complete receipt", () => {
+    const proposal = decision(INSUFFICIENT_EVIDENCE, [met, undetermined]);
+    proposal.criteria[1].gap = {
+      kind: RULE_DECISION_GAP_KINDS.NOT_OBSERVABLE,
+      missingInformation:
+        "Who uses the product and for which business decision?",
+      attempts: ["Searched retention jobs"],
+    };
+    expect(
+      evaluateRuleDecisionGate(proposal, context()).validationFailures,
+    ).toContainEqual({ code: FAIL.BUSINESS_FACT_REQUIRED, ref: "C-2" });
+  });
+});
+
+// Repeating a receipt's query in an unrelated attempt must not manufacture relevance.
+it("binds the query to pinned search hints even when the gap copies the receipt", () => {
+  const ctx = context();
+  ctx.rule!.investigationFocus = new Map([["C-2", "patient safety"]]);
+  const proposal = decision(INSUFFICIENT_EVIDENCE, [met, undetermined]);
+  expect(
+    evaluateRuleDecisionGate(proposal, ctx).validationFailures,
+  ).toContainEqual({
+    code: FAIL.ABSTENTION_COVERAGE_UNRELATED,
+    ref: "C-2",
+  });
+  ctx.rule!.investigationFocus = new Map([["C-2", "log retention"]]);
+  expect(evaluateRuleDecisionGate(proposal, ctx).accepted).toBe(true);
+});
+
+// A common file name in another repository or a disjoint search hit cannot bridge
+// a translated query to a criterion. Only the observed span is reusable.
+it("ties a translated query to the exact cited source in the same repository", () => {
+  const ctx = context();
+  ctx.rule!.investigationFocus = new Map([["C-2", "thời hạn lưu"]]);
+  const proposal = decision(INSUFFICIENT_EVIDENCE, [
+    met,
+    { ...undetermined, references: [coverageRef, sourceRef] },
+  ]);
+  const source = ctx.evidence.get(ids.source)!;
+  const coverage = ctx.evidence.get(ids.coverage)!;
+  source.payload = { path: "service.py", startLine: 10, endLine: 20 };
+  const hit = { path: "service.py", startLine: 42, endLine: 42 };
+  coverage.payload = {
+    ...coveragePayload(),
+    queries: [
+      { ...coveragePayload().queries[0], resultCount: 1, matches: [hit] },
+    ],
+  };
+  expect(evaluateRuleDecisionGate(proposal, ctx).accepted).toBe(false);
+  hit.startLine = hit.endLine = 12;
+  expect(evaluateRuleDecisionGate(proposal, ctx).accepted).toBe(true);
+  source.repositoryKey = "other";
+  expect(
+    evaluateRuleDecisionGate(proposal, ctx).validationFailures,
+  ).toContainEqual({
+    code: FAIL.ABSTENTION_COVERAGE_UNRELATED,
+    ref: "C-2",
+  });
+});

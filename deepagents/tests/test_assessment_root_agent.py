@@ -4931,3 +4931,178 @@ def test_receipt_repair_returns_directly_to_submission_once(tmp_path):
     assert all(term in scoped.messages[-1].content for term in ("known", "done", "service.py"))
     messages.extend(messages[:])
     assert middleware._submission_request(request) is request
+
+
+def test_receipt_turn_keeps_a_single_question_available_and_ready_rules_first(tmp_path):
+    from types import SimpleNamespace
+    from langchain_core.tools import StructuredTool
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"selectedRuleIds": ["ready", "blocked"]}
+    middleware = AssessmentCompletionMiddleware(run)
+    reply = ToolMessage(name="record_search_coverage", tool_call_id="proof",
+                        content=json.dumps({"ok": True, "coverageComplete": True}))
+    tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
+             for name in ("submit_rule_decision", "open_human_request", "open_human_requests_batch", "task")]
+    request = SimpleNamespace(messages=[reply], tools=tools, override=lambda **kw: SimpleNamespace(**kw))
+    scoped = middleware._submission_request(request)
+    assert [tool.name for tool in scoped.tools] == ["submit_rule_decision", "open_human_request"]
+    assert "before" in scoped.messages[-1].content and "open_human_request" in scoped.messages[-1].content
+
+
+def test_material_fact_rejection_guides_root_without_stopping_other_rules():
+    from assessment_root.tools import _failure
+
+    feedback = _failure(AssessmentApiError(422, "ASSESSMENT_DECISION_VALIDATION_FAILED",
+                        {"failures": "BUSINESS_FACT_REQUIRED:notice,SUFFICIENCY_PROVENANCE"}))
+    assert "open_human_request" in feedback["hint"]
+    assert "independent" in feedback["hint"]
+    assert "notice" in feedback["hint"]
+
+
+def test_mixed_turn_defers_interrupt_but_runs_every_independent_submission(tmp_path):
+    from types import SimpleNamespace
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    middleware = AssessmentCompletionMiddleware(_run(tmp_path, FakeClient()))
+    calls = [{"name": "submit_rule_decision", "id": rid, "args": {"assessment_rule_id": rid}}
+             for rid in ("ready-a", "ready-b")]
+    calls.insert(0, {"name": "open_human_request", "id": "ask", "args": {"assessment_rule_id": "blocked"}})
+    state = {"messages": [AIMessage(content="", tool_calls=calls)]}
+    assert middleware.after_model(state, None) is None
+    saved = []
+
+    def handle(req):
+        saved.append(req.tool_call["id"])
+        return ToolMessage(content="{}", name=req.tool_call["name"], tool_call_id=req.tool_call["id"])
+
+    results = [middleware.wrap_tool_call(SimpleNamespace(tool_call=call, state=state), handle) for call in calls]
+    assert saved == ["ready-a", "ready-b"]
+    assert "open_human_request" in results[0].content
+
+
+@pytest.mark.parametrize(("question", "anchor"), [
+    ("Trong vận hành thực tế, người dùng được thông báo đang trò chuyện với AI ở đâu?",
+     "Người dùng nhận biết đang tương tác với hệ thống AI."),
+    ("Trong vận hành thực tế, ai sử dụng kết quả và để làm gì?",
+     "Hệ thống được dùng trong giáo dục để đánh giá học sinh."),
+])
+def test_answerable_material_workflow_gap_reaches_native_hitl(question, anchor):
+    from assessment_root.fact_resolution import evaluate_hitl_necessity
+
+    result = evaluate_hitl_necessity(
+        question=question, unresolved_fact="Cách người dùng sử dụng hệ thống",
+        criterion_ids=["workflow"], authoritative_anchors=(anchor,),
+        decision_impact=["MET: Người dùng nhận biết", "NOT_MET: Người dùng không được thông báo"],
+        resolution_attempts=["Đã kiểm tra mã nguồn và cấu hình mặc định."], require_material_impact=True,
+    )
+    assert result.allow_hitl, result.code
+
+
+def test_explicit_customer_dependency_blocks_only_its_rule_until_resume(tmp_path):
+    client = FakeClient()
+    ctx = client.context()
+    ctx["coverage"].append({**ctx["coverage"][0], "assessmentRuleId": "ER-2"})
+    client.rule_set_override = client.rule_set()
+    rules = client.rule_set_override["assessmentRules"]
+    rules.append({**rules[0], "assessmentRuleId": "ER-2"})
+    client.context = lambda: ctx
+    src = {"type": "ASSESSMENT_EVIDENCE", "id": "src"}
+    ctx["evidence"] = [{"type": "REPOSITORY_SOURCE", "evidenceId": "src", "state": "ACCEPTED"}]
+    run = _run(tmp_path, client)
+    submit = _tools(run)["submit_rule_decision"]
+    row = {"criterion_id": "C-1", "outcome": "MET", "references": [src], "rationale": "Direct evidence."}
+    args = {"assessment_rule_id": "ER-1", "applicability": "APPLICABLE", "rationale": "Applies.",
+            "legal_context_ids": ["LR-1"], "criteria": [dict(row, business_fact="Actual audience")]}
+    blocked = json.loads(submit.invoke(args))
+    assert blocked["code"] == "BUSINESS_FACT_REQUIRED" and "open_human_request" in blocked["hint"]
+    assert not any(name == "decision" for name, _ in client.calls)
+    ready = json.loads(submit.invoke({**args, "assessment_rule_id": "ER-2", "criteria": [row]}))
+    assert ready["ok"], ready
+    ctx["caseRevision"] = 1
+    ctx["facts"] = [{"factId": "answer", "caseRevision": 1, "state": "ACCEPTED", "authority": "HUMAN_PROVIDED"}]
+    args["criteria"][0]["references"] = [src, {"type": "CONFIRMED_FACT", "id": "answer"}]
+    resumed = json.loads(submit.invoke(args))
+    assert resumed["ok"], resumed
+    saved = [body["decision"] for name, body in client.calls if name == "decision"]
+    assert [item["assessmentRuleId"] for item in saved] == ["ER-2", "ER-1"]
+    assert saved[-1]["criteria"][0]["businessFact"] == "Actual audience"
+
+
+@pytest.mark.asyncio
+async def test_mixed_question_never_persists_a_decision_for_its_own_dependency(tmp_path):
+    from types import SimpleNamespace
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    middleware = AssessmentCompletionMiddleware(_run(tmp_path, FakeClient()))
+    calls = [{"name": "submit_rule_decision", "id": rid, "args": {"assessment_rule_id": rid}}
+             for rid in ("related", "ready")]
+    calls.append({"name": "open_human_request", "id": "ask", "args": {
+        "assessment_rule_id": "blocked", "dependencies": [{"assessment_rule_id": "related"}]}})
+    state = {"messages": [AIMessage(content="", tool_calls=calls)]}
+    saved = []
+
+    async def handle(req):
+        saved.append(req.tool_call["id"])
+        return ToolMessage(content="{}", name=req.tool_call["name"], tool_call_id=req.tool_call["id"])
+
+    for call in calls:
+        await middleware.awrap_tool_call(SimpleNamespace(tool_call=call, state=state), handle)
+    assert saved == ["ready"]
+
+
+def test_graph_persists_ready_rule_before_native_customer_interrupt(tmp_path):
+    """Run the real tool scheduler with an in-memory case and a scripted model."""
+    from langgraph.types import Command
+
+    class AuditClient(FakeClient):
+        def context(self):
+            ctx = super().context()
+            ctx["coverage"].append({**ctx["coverage"][0], "assessmentRuleId": "ER-2"})
+            ctx["evidence"] = [{"type": "REPOSITORY_SOURCE", "evidenceId": "src", "state": "ACCEPTED",
+                                "payload": {"path": "storage.py", "startLine": 1, "endLine": 3}}]
+            if self.case_revision:
+                ctx["facts"] = [{"factId": "answer", "caseRevision": 1, "state": "ACCEPTED",
+                                 "authority": "HUMAN_PROVIDED", "kind": "FACT", "evidenceIds": [],
+                                 "statement": "Notice displayed before chat."}]
+            return ctx
+
+        def post_human_request(self, body):
+            result = super().post_human_request(body)
+            if not self.case_revision:
+                self.open_requests = [result["requestId"]]
+            return result
+
+    client = AuditClient()
+    client.rule_set_override = client.rule_set()
+    rules = client.rule_set_override["assessmentRules"]
+    rules.append({**rules[0], "assessmentRuleId": "ER-2"})
+    src = {"type": "ASSESSMENT_EVIDENCE", "id": "src"}
+    ready = {"assessment_rule_id": "ER-2", "applicability": "APPLICABLE", "rationale": "Applies.",
+             "legal_context_ids": ["LR-1"], "criteria": [{"criterion_id": "C-1", "outcome": "MET",
+                 "references": [src], "rationale": "Direct evidence."}]}
+    ask = {"assessment_rule_id": "ER-1", "criterion_ids": ["C-1"],
+           "question": "Trong vận hành thực tế, người dùng được thông báo đang trò chuyện với AI ở đâu?",
+           "unresolved_fact": "Where customers see the disclosure",
+           "decision_impact": ["MET: Notice shown", "NOT_MET: No notice"],
+           "resolution_attempts": ["Reviewed the configurable greeting and customer facts."]}
+    resolved = {**ready, "assessment_rule_id": "ER-1", "criteria": [{
+        **ready["criteria"][0], "business_fact": "Notice displayed before chat",
+        "references": [src, {"type": "CONFIRMED_FACT", "id": "answer"}]}]}
+    model = RootScriptedModel(responses=[
+        AIMessage(content="", tool_calls=[{"name": "open_human_request", "args": ask, "id": "mixed"},
+                                          {"name": "submit_rule_decision", "args": ready, "id": "ready"}]),
+        _call("open_human_request", ask, "ask"),
+        _call("submit_rule_decision", resolved, "resolved"), *complete_root_messages()])
+    agent = create_assessment_root_agent(run=_run(tmp_path, client), model=model, governance=(),
+                                         checkpointer=InMemorySaver(), graph_tools=[])
+    config = {"configurable": {"thread_id": THREAD}}
+    result = agent.invoke({"messages": [HumanMessage(content="Investigate")]}, config)
+    assert [kind for kind, _ in client.calls if kind in {"decision", "human"}] == ["decision", "human"]
+    assert result["__interrupt__"][0].value["requestIds"] == client.open_requests
+    client.case_revision = 1
+    client.open_requests = []
+    agent.invoke(Command(resume={result["__interrupt__"][0].id: {"resolved": True}}), config)
+    assert [body["decision"]["assessmentRuleId"] for kind, body in client.calls
+            if kind == "decision"] == ["ER-2", "ER-1"]

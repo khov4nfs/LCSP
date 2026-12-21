@@ -1000,3 +1000,95 @@ it.each([true, false])(
     );
   },
 );
+
+// The same source tree can serve different audiences. A statement about possible
+// use or a configurable greeting cannot settle the deployed business workflow.
+describe("material customer facts", () => {
+  it.each([
+    "Assumption: hệ thống AI có thể được ứng dụng trong lĩnh vực y tế.",
+    "Assumption: the deployment serves public administration.",
+    "Assumption: hệ thống được xem là thuộc loại có rủi ro cao.",
+  ])("requires a fact on the affected condition only (%s)", (rationale) => {
+    const ctx = context();
+    const condition = {
+      legalRequirementId: "LR-RET",
+      kind: RULE_DECISION_BASIS_KINDS.APPLICABILITY_CONDITION,
+      index: 0,
+      finding: RULE_DECISION_BASIS_FINDINGS.ESTABLISHED,
+      rationale,
+      references: [evidenceRef],
+    };
+    ctx.rule!.declaredElements = new Map([
+      [
+        "LR-RET",
+        {
+          applicabilityConditions: 1,
+          qualifiers: 0,
+          exceptions: 0,
+        },
+      ],
+    ]);
+    const proposal = applicable({ applicabilityBasis: [condition] });
+    expect(validateRuleDecision(proposal, ctx)).toContainEqual({
+      code: FAIL.BUSINESS_FACT_REQUIRED,
+      ref: "LR-RET:APPLICABILITY_CONDITION:0",
+    });
+    expect(
+      validateRuleDecision(
+        applicable({
+          applicabilityBasis: [{ ...condition, references: [factRef] }],
+        }),
+        ctx,
+      ),
+    ).toEqual([]);
+  });
+
+  it("does not convert an optional notice to an observed violation or borrow a sibling fact", () => {
+    const ctx = context();
+    const proposal = applicable();
+    const row = proposal.criteria[0];
+    row.outcome = RULE_DECISION_CRITERION_OUTCOMES.NOT_MET;
+    row.references = [evidenceRef];
+    row.rationale =
+      "Không có nhãn thông báo AI cố định, nội dung phụ thuộc cấu hình câu mở đầu.";
+    expect(validateRuleDecision(proposal, ctx)).toContainEqual({
+      code: FAIL.BUSINESS_FACT_REQUIRED,
+      ref: row.criterionId,
+    });
+    row.references.push(factRef);
+    expect(validateRuleDecision(proposal, ctx)).toEqual([]);
+    row.references = [evidenceRef];
+    row.rationale =
+      "The interface explicitly instructs the bot to impersonate a human.";
+    expect(validateRuleDecision(proposal, ctx)).toEqual([]);
+  });
+});
+
+// A required customer dependency cannot be discharged by a source-derived case fact.
+it("requires human authority for an explicit business fact in any language", () => {
+  const ctx = context();
+  const decision = applicable();
+  decision.criteria[0].businessFact = "Zielgruppe";
+  expect(validateRuleDecision(ruleDecisionSchema.parse(decision), ctx)).toEqual(
+    [],
+  );
+  ctx.facts = new Map([
+    [
+      ids.fact,
+      {
+        ...ctx.facts.get(ids.fact)!,
+        authority: ASSESSMENT_FACT_AUTHORITIES.EVIDENCE_CITED,
+        evidenceIds: [ids.evidence],
+      },
+    ],
+  ]);
+  expect(codes(decision, ctx)).toContain(FAIL.BUSINESS_FACT_REQUIRED);
+});
+
+it("does not turn a mandatory source-enforced notice into a customer dependency", () => {
+  const decision = applicable();
+  decision.criteria[0].references = [evidenceRef];
+  decision.criteria[0].rationale =
+    "The shipped interface always displays the user notice regardless of configuration.";
+  expect(validateRuleDecision(decision, context())).toEqual([]);
+});

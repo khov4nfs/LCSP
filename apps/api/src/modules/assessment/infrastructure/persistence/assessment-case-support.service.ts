@@ -601,6 +601,19 @@ export class AssessmentCaseSupport {
             assessmentRuleId: rule.assessmentRuleId,
             assessmentRuleVersion: rule.assessmentRuleVersion,
             criterionIds: new Set(criterionIdsOf(rule.criteria)),
+            // Use only the pinned search hints, never the proposal's description of the topic.
+            investigationFocus: new Map(
+              (Array.isArray(rule.criteria) ? rule.criteria : []).flatMap(
+                (item) =>
+                  item &&
+                  typeof item === "object" &&
+                  !Array.isArray(item) &&
+                  typeof item.criterionId === "string" &&
+                  typeof item.investigationFocus === "string"
+                    ? [[item.criterionId, item.investigationFocus] as const]
+                    : [],
+              ),
+            ),
             legalContextIds,
             declaredElements: new Map(
               rule.legalRequirementLinks.map((link) => [
