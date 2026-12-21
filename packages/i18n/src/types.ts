@@ -5401,7 +5401,11 @@ export type PagesMessages = {
       probeFailed: string;
       probeSave: string;
       connectionsTab: string;
+      pricingTab: string;
       rolesTab: string;
+      tariffActive: string;
+      missingTariff: string;
+      configureInPricing: string;
       identifierHint: string;
       closeIdentifier: string;
       settingsUi: {
