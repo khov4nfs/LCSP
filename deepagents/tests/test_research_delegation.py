@@ -545,3 +545,37 @@ def test_submit_ready_verdict_now_stops_search_drift_after_complete_coverage(tmp
         ],
     }
     assert guard.after_model(repair_state, runtime=SimpleNamespace()) is None
+
+
+def test_submit_ready_verdict_now_persists_across_rejected_submit_and_incomplete_coverage(tmp_path):
+    # Regression test (1N2l): a rejected submit_rule_decision followed by an incomplete
+    # record_search_coverage (coverageComplete=false) must NOT hide earlier complete
+    # SEARCH_COVERAGE receipts; after 2+ repair search turns, SUBMIT_READY_VERDICT_NOW must fire.
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {
+        "requestId": "req-drift-2",
+        "selectedRuleIds": [f"rule-{i}" for i in range(1, 6)],
+    }
+    run.decision_revisions = {f"rule-{i}": 0 for i in range(1, 6)}
+    run.rule_criterion_details = {f"rule-{i}": {"c1": {}} for i in range(1, 5)}
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    cov_ok = json.dumps({"ok": True, "evidenceId": "cov-1", "coverageComplete": True})
+    cov_incomplete = json.dumps({"ok": True, "evidenceId": "cov-2", "coverageComplete": False})
+    state = {
+        "messages": [
+            ToolMessage(content=cov_ok, tool_call_id="c-cov-1", name="record_search_coverage"),
+            ToolMessage(content='{"ok": false}', tool_call_id="d1", name="submit_rule_decision"),
+            ToolMessage(content=cov_incomplete, tool_call_id="c-cov-2", name="record_search_coverage"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "a"}, "id": "s1"}]),
+            ToolMessage(content="[]", tool_call_id="s1", name="search_code_text"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "b"}, "id": "s2"}]),
+            ToolMessage(content="[]", tool_call_id="s2", name="search_code_text"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "c"}, "id": "s3"}]),
+        ],
+    }
+
+    blocked = guard.after_model(state, runtime=SimpleNamespace())
+    assert blocked is not None
+    assert json.loads(blocked["messages"][0].content)["code"] == "SUBMIT_READY_VERDICT_NOW"

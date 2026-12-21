@@ -553,23 +553,50 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     "accept_case_fact",
                 })
                 if not any(c["name"] in _SUBMISSION_OR_CITATION_TOOLS for c in response.tool_calls):
+                    # Why: Count non-citation search/read turns since the latest submit_rule_decision or
+                    # complete record_search_coverage, while checking accepted_evidence + full message
+                    # history so a rejected submit or later incomplete receipt does not mask earlier
+                    # complete SEARCH_COVERAGE receipts (observed in 1N2l).
                     extra_turns = 0
-                    found_complete_cov = False
+                    counting_turns = True
+                    ev_map = getattr(self.run, "accepted_evidence", None) or {}
+                    complete_covs = [
+                        {
+                            "evidenceId": eid,
+                            "queries": [
+                                str(q.get("pattern") or q.get("query") or "")
+                                for q in (ev["payload"].get("queries") or [])[:6]
+                                if str(q.get("pattern") or q.get("query") or "").strip()
+                            ],
+                        }
+                        for eid, ev in ev_map.items()
+                        if isinstance(ev, dict)
+                        and ev.get("type") == "SEARCH_COVERAGE"
+                        and ev.get("state") in (None, "ACCEPTED")
+                        and isinstance(ev.get("payload"), dict)
+                        and not ev["payload"].get("knownGaps")
+                        and (ev["payload"].get("queries") or [])
+                        and not any(isinstance(q, dict) and q.get("truncated") for q in (ev["payload"].get("queries") or []))
+                    ][-4:]
+                    found_complete_cov = bool(complete_covs)
                     for msg in reversed(state["messages"][:-1]):
                         msg_type = getattr(msg, "type", None)
                         if msg_type == "tool":
                             tname = getattr(msg, "name", None)
                             if tname == "submit_rule_decision":
-                                break
-                            if tname == "record_search_coverage":
+                                counting_turns = False
+                                if found_complete_cov:
+                                    break
+                            elif tname == "record_search_coverage":
                                 try:
                                     cov_payload = json.loads(str(getattr(msg, "content", "") or ""))
                                 except Exception:
                                     cov_payload = {}
                                 if isinstance(cov_payload, dict) and cov_payload.get("coverageComplete") is True:
                                     found_complete_cov = True
-                                break
-                        elif msg_type == "ai" and getattr(msg, "tool_calls", None):
+                                    counting_turns = False
+                                    break
+                        elif counting_turns and msg_type == "ai" and getattr(msg, "tool_calls", None):
                             if not any(
                                 tc.get("name") in _SUBMISSION_OR_CITATION_TOOLS
                                 for tc in msg.tool_calls
@@ -580,6 +607,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                             "ok": False,
                             "code": "SUBMIT_READY_VERDICT_NOW",
                             "loadedRuleIds": loaded_rules[:8],
+                            **({"availableCompleteCoverages": complete_covs} if complete_covs else {}),
                             "hint": (
                                 "You already have a complete SEARCH_COVERAGE receipt and 0 submitted verdicts after "
                                 "multiple follow-up turns. Call submit_rule_decision now for your ready loaded rules "
