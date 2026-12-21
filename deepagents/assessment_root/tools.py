@@ -2939,6 +2939,8 @@ def build_root_tools(
                 "maxPageSize": _CONTEXT_MAX_PAGE_SIZE,
                 "counts": {name: len(items) for name, items in context_collections.items()},
             },
+            **({"nextStep": "Proceed to get_assessment_rule / search / submit_rule_decision for pendingRuleIds; do not repeat get_assessment_context without intervening progress."}
+               if pending_rule_ids else {}),
         }
 
     def get_assessment_context_page(
@@ -3690,7 +3692,8 @@ def build_root_tools(
             **posted,
             "coverageComplete": is_complete,
             **({"truncatedQueries": truncated_queries} if truncated_queries else {}),
-            **({} if is_complete else {
+            **({"nextStep": "Coverage is complete. Call submit_rule_decision now for every ready rule before loading more rules or running unrelated searches."}
+               if is_complete else {
                 "completenessNote": (
                     "INCOMPLETE RECEIPT — DO NOT CITE THIS ID IN submit_rule_decision (the API will reject it with SEARCH_COVERAGE_INCOMPLETE) "
                     "and DO NOT open new rules or call task before fixing it. "

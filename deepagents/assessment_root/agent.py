@@ -477,6 +477,25 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         response = state["messages"][-1]
         if not isinstance(response, AIMessage):
             return None
+        # Why: Break back-to-back get_assessment_context spin loops (observed in TJvY) without
+        # blocking legitimate context reloads after compaction or intervening mutations.
+        if (
+            len(response.tool_calls) == 1
+            and response.tool_calls[0]["name"] == "get_assessment_context"
+            and len(state["messages"]) >= 2
+            and getattr(state["messages"][-2], "type", None) == "tool"
+            and getattr(state["messages"][-2], "name", None) == "get_assessment_context"
+        ):
+            call = response.tool_calls[0]
+            feedback = json.dumps({
+                "ok": False,
+                "code": "CONTEXT_UNCHANGED",
+                "hint": "Context is unchanged since your immediately preceding get_assessment_context call. Proceed to search, cite, or submit_rule_decision.",
+            })
+            return {
+                "messages": [ToolMessage(content=feedback, tool_call_id=call["id"], name="get_assessment_context")],
+                "jump_to": "model",
+            }
         # A child result is not available when the same model turn is constructed. Reject mixed
         # turns atomically so a precomputed fact/decision cannot race ahead of reconciliation.
         task_calls = [call for call in response.tool_calls if call["name"] == "task"]
@@ -751,6 +770,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             base_msg += (
                 "\n\nUse a native tool call for the next step. If an answerable external fact can change "
                 "the outcome, use open_human_request for that fact before submitting a deferral."
+            )
+        if decided_rules == 0 and accepted_ev > 0:
+            base_msg += (
+                "\n\nYou already have accepted evidence/coverage recorded with 0 submitted verdicts. "
+                "Call submit_rule_decision now for any ready rule instead of repeating get_assessment_context."
             )
         recent_tool_text = " ".join(
             str(getattr(m, "content", ""))
