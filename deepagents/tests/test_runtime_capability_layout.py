@@ -43,6 +43,8 @@ def test_dispatch_runtime_groups_support_capabilities() -> None:
         "env.py",
         "file_lock.py",
         "graph_runtime.py",
+        # Cross-commit graph reuse is owned by the shared platform capability.
+        "graphify_cache.py",
         "graphify_impact.py",
         "graphify_index.py",
         "graphify_retrieval.py",
