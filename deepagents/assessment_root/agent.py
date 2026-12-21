@@ -477,25 +477,44 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         response = state["messages"][-1]
         if not isinstance(response, AIMessage):
             return None
-        # Why: Break back-to-back get_assessment_context spin loops (observed in TJvY) without
-        # blocking legitimate context reloads after compaction or intervening mutations.
-        if (
-            len(response.tool_calls) == 1
-            and response.tool_calls[0]["name"] == "get_assessment_context"
-            and len(state["messages"]) >= 2
-            and getattr(state["messages"][-2], "type", None) == "tool"
-            and getattr(state["messages"][-2], "name", None) == "get_assessment_context"
-        ):
-            call = response.tool_calls[0]
-            feedback = json.dumps({
-                "ok": False,
-                "code": "CONTEXT_UNCHANGED",
-                "hint": "Context is unchanged since your immediately preceding get_assessment_context call. Proceed to search, cite, or submit_rule_decision.",
+        # Why: Break get_assessment_context spin loops (observed in TJvY and rUWa) even when
+        # interleaved with read-only context/coverage inspection tools, without blocking
+        # legitimate reloads after compaction, human messages, or intervening mutations.
+        if len(response.tool_calls) == 1 and response.tool_calls[0]["name"] == "get_assessment_context":
+            _READ_ONLY_CONTEXT_TOOLS = frozenset({
+                "get_assessment_coverage",
+                "get_assessment_context_page",
+                "get_assessment_context_detail",
+                "list_assessment_skills",
             })
-            return {
-                "messages": [ToolMessage(content=feedback, tool_call_id=call["id"], name="get_assessment_context")],
-                "jump_to": "model",
-            }
+            context_unchanged = False
+            for msg in reversed(state["messages"][:-1]):
+                msg_type = getattr(msg, "type", None)
+                if msg_type == "ai":
+                    continue
+                if msg_type == "tool":
+                    tname = getattr(msg, "name", None)
+                    if tname == "get_assessment_context":
+                        context_unchanged = True
+                        break
+                    if tname in _READ_ONLY_CONTEXT_TOOLS:
+                        continue
+                break
+            if context_unchanged:
+                call = response.tool_calls[0]
+                selected_ids = list((self.run.audit_request or {}).get("selectedRuleIds") or ())
+                revs = getattr(self.run, "decision_revisions", None) or {}
+                pending_ids = [rid for rid in selected_ids if int(revs.get(rid, 0)) <= 0]
+                feedback = json.dumps({
+                    "ok": False,
+                    "code": "CONTEXT_UNCHANGED",
+                    "hint": "Context is unchanged since your recent get_assessment_context call. Proceed directly to search, cite, or submit_rule_decision for pending rules.",
+                    **({"nextPendingRuleIds": pending_ids[:8]} if pending_ids else {}),
+                })
+                return {
+                    "messages": [ToolMessage(content=feedback, tool_call_id=call["id"], name="get_assessment_context")],
+                    "jump_to": "model",
+                }
         # A child result is not available when the same model turn is constructed. Reject mixed
         # turns atomically so a precomputed fact/decision cannot race ahead of reconciliation.
         task_calls = [call for call in response.tool_calls if call["name"] == "task"]

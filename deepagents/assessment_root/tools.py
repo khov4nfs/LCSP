@@ -2939,8 +2939,15 @@ def build_root_tools(
                 "maxPageSize": _CONTEXT_MAX_PAGE_SIZE,
                 "counts": {name: len(items) for name, items in context_collections.items()},
             },
-            **({"nextStep": "Proceed to get_assessment_rule / search / submit_rule_decision for pendingRuleIds; do not repeat get_assessment_context without intervening progress."}
-               if pending_rule_ids else {}),
+            # Why: Steer the model away from loading all 17 rules up front or paging
+            # context/coverage/skills unnecessarily on fresh multi-rule assessments.
+            **({"nextStep": (
+                "Investigate pendingRuleIds in waves of 4-5 rules: call get_assessment_rule(assessment_rule_ids=pendingRuleIds[:5]), "
+                "batch search_code_text + read_source_ranges_batch + cite_repository_source + one record_search_coverage(known_gaps=[]), "
+                "and batch submit_rule_decision for those rules in ONE turn. "
+                "Skip get_assessment_coverage, get_assessment_context_page, get_assessment_context_detail, "
+                "get_repository_architecture, and list_assessment_skills unless resuming prior evidence; do not repeat get_assessment_context."
+            )} if pending_rule_ids else {}),
         }
 
     def get_assessment_context_page(
@@ -4258,7 +4265,23 @@ def build_root_tools(
         return {
             "ok": True,
             **result,
-            **({"remainingPendingCount": len(pending_ids), "nextPendingRuleIds": pending_ids[:8]} if selected_ids else {}),
+            # Why: Guide Root straight to the next 4-5 pending rules instead of wasting
+            # 5-7 turns re-reading get_assessment_coverage/context_page/detail between verdicts.
+            **({
+                "remainingPendingCount": len(pending_ids),
+                "nextPendingRuleIds": pending_ids[:8],
+                **(
+                    {
+                        "nextStep": (
+                            "Continue directly with nextPendingRuleIds (4-5 rules per wave). "
+                            "Skip get_assessment_context, get_assessment_coverage, get_assessment_context_page, "
+                            "get_assessment_context_detail, and list_assessment_skills; batch submit_rule_decision when ready."
+                        )
+                    }
+                    if pending_ids
+                    else {}
+                ),
+            } if selected_ids else {}),
         }
 
     def anchored_impact(

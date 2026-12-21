@@ -438,3 +438,40 @@ def test_submit_fast_verdict_first_triggers_when_decision_revisions_are_zero(tmp
     assert result is not None
     payload = json.loads(result["messages"][0].content)
     assert payload["code"] == "SUBMIT_FAST_VERDICT_FIRST"
+
+
+def test_context_unchanged_blocks_reload_after_readonly_coverage_checks(tmp_path):
+    # Regression test: get_assessment_context interleaved only with read-only context/coverage
+    # tools should return CONTEXT_UNCHANGED with nextPendingRuleIds, while mutations still allow reload.
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {
+        "requestId": "req-ctx",
+        "selectedRuleIds": ["rule-1", "rule-2", "rule-3"],
+    }
+    run.decision_revisions = {"rule-1": 1, "rule-2": 0, "rule-3": 0}
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    readonly_state = {
+        "messages": [
+            ToolMessage(content="{}", tool_call_id="c1", name="get_assessment_context"),
+            AIMessage(content="", tool_calls=[{"name": "get_assessment_coverage", "args": {}, "id": "c2"}]),
+            ToolMessage(content="{}", tool_call_id="c2", name="get_assessment_coverage"),
+            AIMessage(content="", tool_calls=[{"name": "get_assessment_context", "args": {}, "id": "c3"}]),
+        ],
+    }
+
+    blocked = guard.after_model(readonly_state, runtime=SimpleNamespace())
+    assert blocked is not None
+    payload = json.loads(blocked["messages"][0].content)
+    assert payload["code"] == "CONTEXT_UNCHANGED"
+    assert payload["nextPendingRuleIds"] == ["rule-2", "rule-3"]
+
+    mutated_state = {
+        "messages": [
+            ToolMessage(content="{}", tool_call_id="c1", name="get_assessment_context"),
+            ToolMessage(content="{}", tool_call_id="c2", name="submit_rule_decision"),
+            AIMessage(content="", tool_calls=[{"name": "get_assessment_context", "args": {}, "id": "c3"}]),
+        ],
+    }
+    assert guard.after_model(mutated_state, runtime=SimpleNamespace()) is None
