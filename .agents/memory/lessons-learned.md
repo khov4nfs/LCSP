@@ -1272,3 +1272,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Deletion revoked the execution lease without settling open rule audit requests and runtime turns before external cleanup.
 - **Invariant**: Cancel open audits and close runtime turns in the owner-scoped revocation transaction so cleanup retries expose terminal progress.
 - **Verification**: Assert both updates happen when runtime erasure fails and the cancelled assessment remains visible.
+
+### [2026-12-21] [ASSESSMENT] Let Root submit supported findings without lexical retries
+
+- **Context / Symptom**: T40 DIFY-08 repeatedly submitted a traceability finding without a persisted decision. Other cases hit a provider stream timeout or a gateway content refusal.
+- **Root Cause**: The submission tool compared query substrings to criterion identifiers and gap narratives. A mismatch triggered another restricted submission turn. Raw read timeouts and gateway policy errors also needed distinct retry classifications.
+- **Resolution & Invariant**: Preserve pinned source and document integrity, accepted IDs, legal shape, risk and API revision checks. Leave relevance to Root. Never retry a content refusal or infer zero billable usage from a dropped stream.
+- **Verification**: The bilingual search-pattern replay, one-write agent test, mutated-source test and gateway settlement cases passed locally. Provider availability and live verdict accuracy require separate runtime evidence.

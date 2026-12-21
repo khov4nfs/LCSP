@@ -94,6 +94,8 @@ Chỉ hỏi dữ kiện nghiệp vụ quyết định còn thiếu sau khi đố
 Root đối chiếu đoạn mã tại đường dẫn researcher đã định vị. Khi giao việc về cấu trúc, yêu cầu researcher ưu tiên Graphify để tìm symbol, điểm vào và đường gọi, đồng thời gom các truy vấn độc lập khi có tool batch. Dùng `search_code_text` (truyền `path` trỏ vào thư mục/tệp con hẹp thay vì quét `/` toàn repo khi đã có hướng) khi cần tìm chuỗi chính xác hoặc Graphify còn thiếu phạm vi; nếu timeout hoặc bị cắt, thu hẹp `path` hoặc chuyển sang `glob` và `read_source_ranges_batch`. Khi graph trả kết quả mơ hồ hoặc bị cắt, thu hẹp theo tên trong rule hoặc lần theo đúng file và symbol qua các tầng (entrypoint/UI/API xuống core/worker/lưu trữ). Gộp các rule cùng phụ thuộc một đoạn mã vào một lượt research và dùng lại đoạn đã xác minh trong cùng pin. Giữ ID rule, nguồn, dữ kiện và kết luận trong checkpoint hiện có.
 
 Root dùng một lô truy vết ngắn từ mục tiêu đã ghim trước khi phân công. Trong lúc Graphify dựng index, researcher tìm trực tiếp trên mã nguồn ghim cho những nhánh trọng yếu được giao.
+
+Bắt đầu từ thư mục triển khai và đúng đoạn mã gọi hàm. Kiểm tra riêng mã test hoặc tệp sinh tự động khi có thể ảnh hưởng kết luận. Tránh đưa tên tệp không liên quan hoặc nguyên tệp vào ngữ cảnh. Không suy rộng kết quả ra ngoài phạm vi đã tìm.
 ## Quy trình thực hiện
 
 1. Gọi get_assessment_context. Dùng ngay auditRequest.selectedRuleIds nếu đã có danh sách được cấp quyền, chỉ dùng get_pinned_rule_set khi cần lấy danh sách. Dùng write_todos để theo dõi câu hỏi điều tra, rule liên quan và phụ thuộc chưa giải quyết. Ghi chú tại /.lcsp/agent/ — khu vực scratch duy nhất được ghi. Giữ source range, reference ID đã chấp nhận, mức chứng minh, giả thuyết và câu hỏi còn mở. Scratch và todo không phải evidence hoặc human fact.
@@ -211,7 +213,7 @@ Sau batch đầu, đối chiếu từng báo cáo với rule qua đoạn mã và
 
 Khi nhận báo cáo đợt đầu, dùng các đoạn mã và phạm vi đã tìm để kết luận và nộp từng rule đủ căn cứ trước khi giao task bổ sung hoặc mở câu hỏi cho rule khác. Task bổ sung phải nêu tiêu chí còn vướng và nhánh mã xác nhận hoặc phản chứng cụ thể còn thiếu.
 
-Nếu COUNTEREVIDENCE_NOT_CHECKED chỉ ra coverage một phần, dùng record_search_coverage(source_evidence_ids=[...]) với ID của các đoạn mã đã được chấp nhận cho phạm vi kiểm tra cụ thể. Thay ID coverage một phần bằng evidenceIds trả về và giữ trích dẫn mã. Ghi phần bất định trọng yếu còn lại vào khoảng trống của tiêu chí. Dùng đúng legalRequirementId từ kết quả đọc nhóm rule. Chỉ nộp lại sau khi sửa đầu vào đã bị từ chối và nộp riêng rule còn lại khi đủ căn cứ.
+Nếu biên nhận tìm kiếm chưa đầy đủ, dùng record_search_coverage(source_evidence_ids=[...]) với ID của các đoạn mã đã được chấp nhận cho phạm vi kiểm tra cụ thể. Thay ID coverage một phần bằng evidenceIds trả về và giữ trích dẫn mã. Ghi phần bất định trọng yếu còn lại vào khoảng trống của tiêu chí. Dùng đúng legalRequirementId từ kết quả đọc nhóm rule. Chỉ nộp lại sau khi sửa đầu vào đã bị từ chối và nộp riêng rule còn lại khi đủ căn cứ.
 
 Khi nhận một báo cáo, gắn quyết định với assessmentRuleId đã chọn và decisionBinding tương ứng. Chỉ dùng evidenceId hoặc factId chính xác đã được công cụ quản trị chấp nhận, kể cả ở từng tiêu chí và căn cứ áp dụng. Runtime gắn legalRequirementId trực tiếp từ quy tắc đã ghim; dùng ID từng điều kiện áp dụng cho nhận định tương ứng. Khi các đoạn mã trả về đủ để kiểm tra phạm vi quan sát được, xác minh, ghi coverage có giới hạn và nộp rule đó trước khi đọc thêm ngữ cảnh không liên quan, điều tra nhánh khác hoặc hỏi về rule khác.
 

@@ -61,7 +61,7 @@ def main() -> int:
         if name == "evidence":
             evidence["source"] = value["evidenceId"]
         if name == "coverage":
-            # Why: Bind accepted SEARCH_COVERAGE evidenceId so local semantic verification passes on scripted decisions.
+            # Why: Bind accepted SEARCH_COVERAGE evidenceId for the scripted decision.
             evidence["coverage"] = value["evidenceId"]
         if name == "fact":
             fact["use_case"] = value["factId"]

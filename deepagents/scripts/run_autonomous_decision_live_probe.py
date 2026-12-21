@@ -30,7 +30,6 @@ from assessment_root.fact_resolution import (  # noqa: E402
     find_matching_accepted_fact,
     is_repository_observable_question,
 )
-from assessment_root.semantic_verifier import verify_rule_decision_proposal  # noqa: E402
 
 BASELINE_SYSTEM = (
     "You are a compliance assessment agent. Return ONLY valid JSON with keys: "

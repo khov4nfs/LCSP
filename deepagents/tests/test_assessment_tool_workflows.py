@@ -197,12 +197,6 @@ def test_submit_rule_decision_counts_zero_revision_rules_as_pending(monkeypatch,
     run.rule_elements = {
         "rule-1": {("lr-1", "APPLICABILITY_CONDITION", 1): "cond-1"},
     }
-    from types import SimpleNamespace
-
-    monkeypatch.setattr(
-        "assessment_root.tools.verify_rule_decision_proposal",
-        lambda *a, **kw: SimpleNamespace(verified=True),
-    )
     tools = {t.name: t for t in build_root_tools(run)}
     raw = tools["submit_rule_decision"].invoke({
         "assessment_rule_id": "rule-1",

@@ -11,7 +11,6 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
-import logging
 import os
 import re
 import threading
@@ -35,7 +34,6 @@ from assessment_root.fact_resolution import (
 )
 from assessment_root.legal_context_gate import inspect_legal_context
 from assessment_root.instruction_phase import RootInstructionPhase
-from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.search_matches import match_locations
 from assessment_root.skills import list_skills, load_skill
@@ -78,11 +76,6 @@ MULTI_REPOSITORY_GUIDANCE = (
 _SCOPE_DIRECTORY = "SOURCE_DIRECTORY"
 _SCOPE_FILE = "SOURCE_FILE"
 _SCOPE_GRAPH = "GRAPH_INDEX"
-# Keep retry guidance and model tool selection aligned for the same verifier outcomes.
-COVERAGE_REPAIR_ISSUES = (
-    "COUNTEREVIDENCE_NOT_CHECKED", "UNRELATED_SEARCH_COVERAGE_FOR_NOT_FOUND:",
-    "ABSTENTION_COVERAGE_REQUIRED:", "SPAN_COVERAGE_CANNOT_ESTABLISH_",
-)
 _MAX_TRACE = 400
 _COVERAGE_DEFAULT_PAGE_SIZE = 10
 _COVERAGE_MAX_PAGE_SIZE = 25
@@ -655,12 +648,8 @@ class RootRun:
     repositories: dict[str, dict[str, Any]] = field(default_factory=dict)
     repository_set_digest: str | None = None
     decision_revisions: dict[str, int] = field(default_factory=dict)
-    deterministic_decision_rejections: dict[str, dict[str, Any]] = field(default_factory=dict)
     # rule id -> the decision arguments last rejected for that rule, so a repair resends only what changed.
     rejected_decision_drafts: dict[str, dict[str, Any]] = field(default_factory=dict)
-    # rule id -> (case revision, outcomes the verifier rejected at that revision), to notice an agent that keeps
-    # switching outcome instead of settling the one fact the verifier says is open.
-    rejected_decision_outcomes: dict[str, tuple[int, list[tuple[str, str | None]]]] = field(default_factory=dict)
     rule_versions: dict[str, str] = field(default_factory=dict)
     rule_criteria: dict[str, list[str]] = field(default_factory=dict)
     # Only a pinned rule read can opt into the reviewed catalog HITL proof.
@@ -1552,52 +1541,6 @@ def _compliance_failure_hint(failures: list[str]) -> str | None:
     return " ".join(parts) or None
 
 
-_FLIPPING_REJECTION_THRESHOLD = 3
-
-
-def _convergence_guidance(
-    run: RootRun, assessment_rule_id: str, applicability: str, compliance: str | None
-) -> str | None:
-    """Business purpose: Stop an audit from burning turns on a rule whose different outcomes the verifier keeps rejecting.
-
-    Business rules:
-    - A rule needs guidance only after at least three rejected proposals at the same case revision that carry at
-      least two different applicability/compliance outcomes; repeating one outcome is a repair problem, not flip-flopping.
-    - A new case revision (a customer answer, a new fact) starts a fresh count because the facts changed.
-    - The guidance names no verdict. It sends the Root to the one unresolved fact, accepted facts and open requests.
-    - Ask only for a missing, answerable business fact that can change a finding. Assumptions apply only to applicability.
-
-    Execution flow:
-    1. Record the rejected outcome for the rule at the current case revision.
-    2. Return the guidance once the threshold and the outcome variety are met, otherwise nothing.
-
-    Failure cases:
-    - No failure path: a rule with too few or uniform rejections simply gets no guidance.
-
-    Side effects:
-    - Updates this execution's in-memory rejection ledger only; no decision, fact or request is written.
-    """
-    revision, outcomes = run.rejected_decision_outcomes.get(assessment_rule_id, (run.case_revision, []))
-    if revision != run.case_revision:
-        outcomes = []
-    outcomes = [*outcomes, (applicability, compliance)]
-    run.rejected_decision_outcomes[assessment_rule_id] = (run.case_revision, outcomes)
-    distinct = list(dict.fromkeys(outcomes))
-    if len(outcomes) < _FLIPPING_REJECTION_THRESHOLD or len(distinct) < 2:
-        return None
-    tried = ", ".join(f"{app}/{comp}" if comp else app for app, comp in distinct)
-    return (
-        f"The verifier has rejected {len(outcomes)} proposals for this rule with different outcomes ({tried}). "
-        "Stop switching outcomes: another variant will be rejected for the same unsettled point. "
-        "Name the single material fact the issues above say the repository cannot settle, then check accepted facts "
-        "and open requests for it. Only use open_human_request for a missing, answerable business fact "
-        "that could change the finding. Record and cite complete SEARCH_COVERAGE. Use an 'Assumption:' rationale "
-        "only for applicability. When bounded investigation is exhausted, "
-        "mark the unsettled criterion NOT_DETERMINED with its gap so the rule is INSUFFICIENT_EVIDENCE. "
-        "Never ask the customer to choose the legal outcome."
-    )
-
-
 def _failure(error: AssessmentApiError) -> dict[str, Any]:
     """Business purpose: Transform an API error into structured model feedback with actionable remediation hints.
 
@@ -2042,7 +1985,7 @@ def _record_multi_repository_coverage(
         }
         posted = client.post_evidence(body)
         # Why: Agents repeatedly wrote completed negative-search notes (e.g. "no README" or "0 hits") into
-        # `known_gaps`, causing downstream semantic verification to fail with COUNTEREVIDENCE_NOT_CHECKED.
+        # `known_gaps`, making completed searches appear partial.
         # How: Expose `coverageComplete` and an immediate note when gaps/truncation are present while keeping
         # the stored server record untouched so partial coverage remains explicit.
         has_truncation = any(bool(q.get("truncated")) for q in body["queries"])
@@ -2187,7 +2130,7 @@ def complete_search_receipts(run: RootRun, evidence: list[dict[str, Any]]) -> li
     Failure cases:
     - Incomplete, foreign or malformed evidence provides no candidate.
     Side effects:
-    - Read-only projection. Root still chooses citations and the decision verifier checks them.
+    - Read-only projection. Root still chooses citations and the API validates them.
     """
     receipts = []
     for row in evidence:
@@ -3871,7 +3814,7 @@ def build_root_tools(
         # Clear trace only after post_evidence accepts it so transient 503/network errors preserve search coverage activity.
         posted = client.post_evidence(body)
         # Why: Prose notes placed in `known_gaps` silently marked completed bounded searches incomplete, causing
-        # repeated COUNTEREVIDENCE_NOT_CHECKED loops; immediate structured feedback redirects the agent cleanly.
+        # repeated incomplete coverage attempts; immediate structured feedback redirects the agent cleanly.
         # One repeated literal can be truncated in many directories. Report it once,
         # but evaluate completeness on all observations, including empty patterns.
         truncated_queries = list(dict.fromkeys(
@@ -4053,8 +3996,8 @@ def build_root_tools(
         """
         # Snapshot the current authority before building the decision packet;
         # a previously cached revision must not make accepted facts appear stale.
-        ctx_for_verify = client.context()
-        run.adopt_context(ctx_for_verify)
+        decision_context = client.context()
+        run.adopt_context(decision_context)
         selected = run.audit_request["selectedRuleIds"] if run.audit_request is not None else None
         if selected is not None and assessment_rule_id not in selected:
             return {"ok": False, "code": "RULE_NOT_IN_AUDIT_REQUEST", "selectedRuleIds": selected,
@@ -4192,10 +4135,10 @@ def build_root_tools(
         # Omitted selected legal links require the same authoritative context as
         # metered runs, so an incomplete legacy adapter cannot send empty links.
         if (strict_decision_context or (selected_audit and not args.legal_context_ids)) and (
-            not isinstance(ctx_for_verify.get("evidence"), list)
-            or not isinstance(ctx_for_verify.get("facts"), list)
+            not isinstance(decision_context.get("evidence"), list)
+            or not isinstance(decision_context.get("facts"), list)
         ):
-            return {"ok": False, "code": "SEMANTIC_VERIFICATION_CONTEXT_UNAVAILABLE",
+            return {"ok": False, "code": "DECISION_CONTEXT_UNAVAILABLE",
                     "hint": "Reload the authoritative assessment evidence and facts before submitting."}
         # Use the same complete reference closure for preflight and hydration.
         references_for_review = [
@@ -4211,7 +4154,7 @@ def build_root_tools(
         if uncited_risk_ids:
             return {"ok": False, "code": "RISK_BASIS_UNCITED_REFERENCE", "ids": uncited_risk_ids,
                     "hint": "risk_basis may cite only IDs already in this decision's references. Resend only risk_basis."}
-        coverage_ids = {row.get("evidenceId") for row in ctx_for_verify.get("evidence") or []
+        coverage_ids = {row.get("evidenceId") for row in decision_context.get("evidence") or []
                         if isinstance(row, dict) and row.get("type") == "SEARCH_COVERAGE"}
         if any(set(d["evidenceIds"]) <= coverage_ids for d in decision.get("riskBasis", {}).values()):
             return {"ok": False, "code": "RISK_BASIS_NEEDS_OBSERVED_EVIDENCE",
@@ -4219,19 +4162,19 @@ def build_root_tools(
         exposure = decision.get("riskBasis", {}).get("exposure")
         # Source code cannot show a deployment, and prose guidance alone did not keep the rating bounded.
         # Facts proposed from repository evidence restate the code; only the customer's own facts describe deployment.
-        human_facts = {row.get("factId") for row in ctx_for_verify.get("facts") or []
+        human_facts = {row.get("factId") for row in decision_context.get("facts") or []
                        if isinstance(row, dict) and row.get("authority") == "HUMAN_PROVIDED"}
         if exposure and exposure["level"] == "HIGH" and not human_facts.intersection(exposure["factIds"]):
             return {"ok": False, "code": "RISK_HIGH_EXPOSURE_NEEDS_DEPLOYMENT_FACT",
                     "hint": "HIGH exposure needs a HUMAN_PROVIDED fact about the deployment in fact_ids; facts taken "
                             "from repository evidence do not prove deployment. Without one, rate exposure MEDIUM and "
                             "do not ask the customer for it. Resend only risk_basis."}
-        if selected_audit:
+        if selected_audit or strict_decision_context or "evidence" in decision_context:
             # Validate every reference before excerpt reads or legal hydration.
             # An invalid ID never gets silently replaced or treated as evidence.
-            accepted_evidence = {row.get("evidenceId") for row in ctx_for_verify.get("evidence") or []
+            accepted_evidence = {row.get("evidenceId") for row in decision_context.get("evidence") or []
                                  if isinstance(row, dict) and row.get("state") == "ACCEPTED"}
-            accepted_facts = {row.get("factId") for row in ctx_for_verify.get("facts") or []
+            accepted_facts = {row.get("factId") for row in decision_context.get("facts") or []
                               if isinstance(row, dict) and row.get("state") == "ACCEPTED"}
             invalid_evidence = sorted({ref["evidenceId"] for ref in references_for_review
                                        if "evidenceId" in ref and ref["evidenceId"] not in accepted_evidence})
@@ -4240,10 +4183,11 @@ def build_root_tools(
             if invalid_evidence or invalid_facts:
                 return {"ok": False, "code": "DECISION_REFERENCES_NOT_ACCEPTED",
                         "evidenceIds": invalid_evidence, "factIds": invalid_facts,
+                        "issues": [f"STALE_OR_INVALID_EVIDENCE:{eid}" for eid in invalid_evidence],
                         "hint": "Replace these IDs in every reference list with exact accepted citation or fact IDs. Reuse accepted results already in context."}
-        if "evidence" in ctx_for_verify:
-            evidence_list = ctx_for_verify.get("evidence") or []
-            facts_list = ctx_for_verify.get("facts") or []
+        if "evidence" in decision_context:
+            evidence_list = decision_context.get("evidence") or []
+            facts_list = decision_context.get("facts") or []
             fact_map = {
                 str(f.get("factId") or f.get("id")): f
                 for f in facts_list
@@ -4260,22 +4204,27 @@ def build_root_tools(
                 for ref in references_for_review if ref.get("factId") in fact_map
                 for eid in (fact_map[ref["factId"]].get("evidenceIds") or [])
             )
-            ev_map: dict[str, dict[str, Any]] = {}
+            # Only verify byte provenance of cited artifacts. Root decides what the bytes establish.
             for e in evidence_list:
-                if not isinstance(e, dict) or not (e.get("evidenceId") or e.get("id")):
+                if not isinstance(e, dict) or e.get("evidenceId") not in review_ids:
                     continue
-                eid = str(e.get("evidenceId") or e.get("id"))
-                payload = e.get("payload")
-                if e.get("type") == "REPOSITORY_DOCUMENT" and (not strict_decision_context or eid in review_ids):
-                    # Bind the re-extracted excerpt and its locator together before
-                    # either reaches the reviewer. Ignore persisted excerpt text.
-                    try:
-                        if not isinstance(payload, dict):
-                            raise ValueError("Missing document provenance")
-                        key = e.get("repositoryKey") if run.multi else None
-                        if run.multi and key not in run.repositories:
-                            raise ValueError("Unknown document repository")
-                        path = f"/{key}/{payload['path']}" if key else f"/{payload['path']}"
+                eid = e["evidenceId"]
+                payload = e.get("payload") or {}
+                if e.get("type") not in {"REPOSITORY_SOURCE", "REPOSITORY_DOCUMENT"}:
+                    continue
+                try:
+                    key = e.get("repositoryKey") if run.multi else None
+                    if run.multi and key not in run.repositories:
+                        raise ValueError("Unknown repository")
+                    pin = run.repositories[key]["commit"] if key else run.pins.get("repositoryCommit")
+                    if pin and (strict_decision_context or e.get("repositoryCommit")) and pin != e.get("repositoryCommit"):
+                        raise ValueError("Stale repository commit")
+                    # Legacy adapters without a digest have no source bytes to compare. Metered runs require both.
+                    expected = e.get("contentSha256") or payload.get("excerptSha256")
+                    if e["type"] == "REPOSITORY_SOURCE" and not strict_decision_context and not expected:
+                        continue
+                    path = (f"/{key}/" if key else "/") + payload["path"].lstrip("/")
+                    if e["type"] == "REPOSITORY_DOCUMENT":
                         identity, verified = _verified_document_coordinate(run, path, payload["locator"])
                         if (identity["snapshotId"] != payload.get("snapshotId")
                                 or identity["repositoryCommit"] != e.get("repositoryCommit")
@@ -4284,53 +4233,19 @@ def build_root_tools(
                                 or verified["locator"] != payload["locator"]
                                 or verified["excerptSha256"] != e.get("contentSha256")):
                             raise ValueError("Document evidence integrity mismatch")
-                        ev_map[eid] = {**e, "documentVerified": True, "payload": {
-                            **payload, "excerpt": verified["excerpt"], "excerptSha256": verified["excerptSha256"],
-                        }}
-                    except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
-                        safe_payload = {k: v for k, v in (payload or {}).items() if k != "excerpt"} if isinstance(payload, dict) else {}
-                        ev_map[eid] = {**e, "documentVerified": False, "excerptHashMismatch": True, "payload": safe_payload}
-                    continue
-                if (
-                    e.get("type") == "REPOSITORY_SOURCE"
-                    and (not strict_decision_context or eid in review_ids)
-                    and isinstance(payload, dict)
-                    and not payload.get("excerpt")
-                    and payload.get("path")
-                    and payload.get("startLine")
-                    and payload.get("endLine")
-                    and run.backend is not None
-                ):
-                    # Hydrate the pinned source excerpt locally for criterion-level entailment
-                    # verification without mutating the API post_evidence DTO. The API records a
-                    # repositoryKey even for one repository, whose files are not key-prefixed,
-                    # and keeps the excerpt digest beside the payload as contentSha256.
-                    repo_key = (e.get("repositoryKey") or payload.get("repositoryKey")) if run.multi else None
-                    rel_path = str(payload["path"]).lstrip("/")
-                    dl_path = f"/{repo_key}/{rel_path}" if repo_key else f"/{rel_path}"
-                    try:
-                        dl = run.backend.download_files([dl_path])
-                        raw = getattr(dl[0], "content", None) if dl else None
-                        if raw is not None:
-                            lines = raw.decode("utf-8", errors="replace").splitlines()
-                            s_ln = max(1, int(payload["startLine"]))
-                            e_ln = min(len(lines), int(payload["endLine"]))
-                            snippet = "\n".join(lines[s_ln - 1 : e_ln])
-                            expected_sha = e.get("contentSha256") or payload.get("excerptSha256")
-                            actual_sha = "sha256:" + hashlib.sha256(snippet.encode("utf-8")).hexdigest()
-                            hash_mismatch = (
-                                actual_sha != expected_sha if strict_decision_context
-                                else bool(expected_sha and actual_sha != expected_sha)
-                            )
-                            ev_map[eid] = {
-                                **e,
-                                "excerptHashMismatch": hash_mismatch,
-                                "payload": {**payload, "excerpt": snippet},
-                            }
-                            continue
-                    except Exception:
-                        pass
-                ev_map[eid] = e
+                    else:
+                        # Compare the pinned lines, never a model-provided excerpt or its vocabulary.
+                        raw = run.backend.download_files([path])[0].content
+                        lines = raw.decode("utf-8", errors="replace").splitlines()
+                        start, end = int(payload["startLine"]), int(payload["endLine"])
+                        if not 1 <= start <= end <= len(lines):
+                            raise ValueError("Invalid source range")
+                        digest = hashlib.sha256("\n".join(lines[start - 1:end]).encode()).hexdigest()
+                        if expected != "sha256:" + digest:
+                            raise ValueError("Source evidence integrity mismatch")
+                except (AttributeError, IndexError, KeyError, OSError, RuntimeError, TypeError, ValueError):
+                    return {"ok": False, "code": "STALE_OR_INVALID_EVIDENCE", "evidenceIds": [eid],
+                            "hint": "Cite the current pinned source or document again before submitting."}
             authority = None
             if selected_audit or strict_decision_context or args.assessment_rule_id not in run.rule_criterion_details:
                 # The case context was freshly adopted at the start of this serialized submission.
@@ -4366,86 +4281,11 @@ def build_root_tools(
                                 "mandatory condition. Evaluate criterion evidence independently; keep NOT_DETERMINED "
                                 "with a gap when a material capability remains unverified.",
                     }
-            # The pinned rule read includes legal requirements, connectors,
-            # applicability elements and exceptions, not the investigator's summary.
-            rule_context = (
-                {key: authority.get(key) for key in (
-                    "assessmentRule", "legalRequirements", "contextRelations", "applicabilityElements",
-                    "legalSources", "legalContextGate",
-                )}
-                if authority is not None else None
-            )
-            # Cache only exact structural coverage failures, scoped to the actual
-            # authority and proposal. Corrections to criterion or basis references,
-            # rationale, legal links, or authority must reach verification.
-            proposal_sig = hashlib.sha256(json.dumps(
-                [decision, [criterion.observed_violation_evidence_id for criterion in args.criteria],
-                 run.rule_criterion_details.get(args.assessment_rule_id),
-                 sorted((eid, ev.get("state"), ev.get("contentSha256")) for eid, ev in ev_map.items()),
-                 sorted((fid, fact.get("state")) for fid, fact in fact_map.items())],
-                sort_keys=True, ensure_ascii=False,
-            ).encode("utf-8")).hexdigest()
-            cached = run.deterministic_decision_rejections.get(proposal_sig)
-            if cached is not None:
-                return {
-                    **cached,
-                    "code": "DUPLICATE_REJECTED_DECISION_PROPOSAL",
-                    "repairHints": ["Apply the coverage fix below before resubmitting this proposal.", *cached["repairHints"]],
-                }
-            verification = verify_rule_decision_proposal(
-                decision,
-                evidence_by_id=ev_map,
-                fact_by_id=fact_map,
-                authoritative_criteria_by_id=run.rule_criterion_details.get(args.assessment_rule_id),
-                authoritative_rule_context=rule_context,
-                pinned_commit=run.pins.get("repositoryCommit"),
-                pinned_repositories={key: pin["commit"] for key, pin in run.repositories.items()} if run.multi else None,
-                require_authoritative_evidence=strict_decision_context,
-                observed_violation_evidence_by_criterion={
-                    criterion.criterion_id: criterion.observed_violation_evidence_id
-                    for criterion in args.criteria if criterion.observed_violation_evidence_id is not None
-                },
-            )
-            if not verification.verified:
-                # Why: Surface local semantic verifier rejections in worker.log so runtime
-                # retry loops can be diagnosed directly without guessing from token counts.
-                logging.getLogger(__name__).warning(
-                    "SEMANTIC_VERIFICATION_FAILED rule=%s issues=%s",
-                    args.assessment_rule_id,
-                    list(verification.issues),
-                )
-                convergence = _convergence_guidance(
-                    run, args.assessment_rule_id, args.applicability, aggregate
-                )
-                # Use the same accepted, scoped candidates as the next model turn.
-                complete_covs = complete_search_receipts(run, evidence_list) if any(
-                    issue.startswith(COVERAGE_REPAIR_ISSUES)
-                    for issue in verification.issues
-                ) else []
-                failure = {
-                    "ok": False,
-                    "code": "SEMANTIC_VERIFICATION_FAILED",
-                    "disposition": verification.disposition,
-                    "issues": list(verification.issues),
-                    "repairHints": list(verification.repair_hints),
-                    "recoveryOptions": list(verification.recovery_options),
-                    # Why: Surface already-accepted complete SEARCH_COVERAGE IDs + their queries so Root
-                    # can immediately pick the matching receipt instead of guessing across multiple calls.
-                    **({"availableCompleteCoverages": complete_covs} if complete_covs else {}),
-                    # Source and coverage rejections carry the next required action, not an invitation to guess a verdict.
-                    "recoveryGuidance": (
-                        "Attach relevant recorded coverage to each named criterion. Reuse a complete matching receipt if available."
-                        if any(issue.startswith("ABSTENTION_COVERAGE_REQUIRED:") for issue in verification.issues)
-                        else "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
-                        "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, INSUFFICIENT_EVIDENCE) before considering HITL; "
-                        "if material evidence remains insufficient, investigate further or ask for a decisive missing business fact, "
-                        "or, when the investigation is exhausted, mark the unsettled criterion NOT_DETERMINED with its gap."
-                    ),
-                    **({"convergenceGuidance": convergence} if convergence else {}),
-                }
-                # The same pinned proposal can reuse this deterministic rejection.
-                run.deterministic_decision_rejections[proposal_sig] = failure
-                return failure
+                elif not selected_audit:
+                    # A provision locator cannot substitute for the rule's canonical requirement ID.
+                    linked = authority["assessmentRule"].get("legalRequirementIds") or []
+                    if linked and not set(args.legal_context_ids).issubset(linked):
+                        return {"ok": False, "code": "UNKNOWN_LEGAL_CONTEXT", "legalRequirementIds": linked}
         digest = hashlib.sha256(
             json.dumps(decision, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()[:24]
@@ -4475,7 +4315,6 @@ def build_root_tools(
                         "hint": "The API rejected the decision schema. Check applicability, compliance, criteria, rationale lengths (<=10000), and unique applicability_basis keys."}
             raise
         run.decision_revisions[args.assessment_rule_id] = int(result["decisionRevision"])
-        run.rejected_decision_outcomes.pop(args.assessment_rule_id, None)
         # Why: Undecided rules are pre-seeded at revision 0 in adopt_context, so only revision > 0 is decided.
         pending_ids = [rid for rid in selected_ids if int(run.decision_revisions.get(rid, 0)) <= 0]
         return {

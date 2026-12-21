@@ -571,7 +571,7 @@ def test_submit_decision_binds_pins_versions_and_idempotency_from_server_state(t
         def context(self) -> dict[str, Any]:
             out = super().context()
             out["coverage"][0]["decisionRevision"] = self._decision_revision
-            # Provide accepted source + bounded search coverage so local semantic verification passes before testing server pin binding.
+            # Provide accepted source + bounded search coverage to test server pin binding.
             out["evidence"] = [
                 {
                     "evidenceId": evidence,
@@ -638,8 +638,8 @@ _ACCEPTED_FACT = "77777777-7777-4777-8777-777777777777"
 _ACCEPTED_COVERAGE = "55555555-5555-4555-8555-555555555555"
 
 
-class _ClearsLocalVerificationClient(FakeClient):
-    """Seeds a valid accepted fact and bounded search coverage so a proposal clears local semantic verification."""
+class _AcceptedReferencesClient(FakeClient):
+    """Seeds a valid accepted fact and bounded search coverage for a proposal."""
 
     def context(self) -> dict[str, Any]:
         out = super().context()
@@ -688,7 +688,7 @@ def _submit_out_of_scope(tools: dict[str, Any], legal_context_id: str, fact_id: 
 
 
 def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_path) -> None:
-    client = _ClearsLocalVerificationClient()
+    client = _AcceptedReferencesClient()
     client.reject_decision = AssessmentApiError(
         422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "CRITERIA_INCOMPLETE:C-1,UNKNOWN_LEGAL_CONTEXT:LR-9"}
     )
@@ -700,17 +700,16 @@ def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_pat
 
 def test_mistyped_fact_or_unlinked_legal_context_is_answered_locally_with_the_valid_ids(tmp_path) -> None:
     """A copy slip must be corrected from the reply: neither a server round trip nor a model judge is spent on it."""
-    client = _ClearsLocalVerificationClient()
+    client = _AcceptedReferencesClient()
     tools = _tools(_run(tmp_path, client))
 
     provision_locator = _submit_out_of_scope(tools, "doc-1::art-3::cl-1::pt-c")
     mistyped_fact = _submit_out_of_scope(tools, "LR-1", fact_id=_ACCEPTED_FACT.replace("7777-4777", "777-4777"))
 
-    assert provision_locator["code"] == "SEMANTIC_VERIFICATION_FAILED"
-    assert provision_locator["issues"] == ["UNKNOWN_LEGAL_CONTEXT:doc-1::art-3::cl-1::pt-c"]
-    assert "Valid IDs: LR-1." in " ".join(provision_locator["repairHints"])
-    assert mistyped_fact["issues"] == [f"UNKNOWN_FACT_REFS:{_ACCEPTED_FACT.replace('7777-4777', '777-4777')}"]
-    assert f"closest accepted fact ID is {_ACCEPTED_FACT}" in " ".join(mistyped_fact["repairHints"])
+    assert provision_locator["code"] == "UNKNOWN_LEGAL_CONTEXT"
+    assert provision_locator["legalRequirementIds"] == ["LR-1"]
+    assert mistyped_fact["code"] == "DECISION_REFERENCES_NOT_ACCEPTED"
+    assert mistyped_fact["factIds"] == [_ACCEPTED_FACT.replace("7777-4777", "777-4777")]
     assert not any(kind == "decision" for kind, _ in client.calls)
 
 
@@ -1705,7 +1704,6 @@ def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeyp
 
     # A runtime-resolved model must not add a second model gate to decision submission.
     assert agent_options["model"] is None
-    assert agent_options.get("semantic_verification", False) is False
     assert result["state"] == "FAILED"
     assert result["checkpointId"] == checkpoint_id
     assert client.finishes[-1] == ("FAILED", {"checkpoint_id": checkpoint_id, "reason": reason})
@@ -2006,7 +2004,7 @@ def test_submit_rule_decision_carries_the_element_by_element_basis_only_when_giv
     class BasisClient(FakeClient):
         def context(self) -> dict[str, Any]:
             out = super().context()
-            # Seed accepted source and bounded search coverage so both NOT_APPLICABLE submissions clear local semantic verification.
+            # Seed accepted source and bounded search coverage for both NOT_APPLICABLE submissions.
             out["evidence"] = [
                 {
                     "evidenceId": reference["id"],
@@ -3721,7 +3719,8 @@ def test_risk_phase_submission_transports_statutory_predicates_without_rating_or
     assert "riskLevel" not in wire["statutory"]
 
 
-def test_api_shaped_single_repository_source_evidence_is_accepted(tmp_path) -> None:
+@pytest.mark.parametrize("tampered", [False, True])
+def test_api_shaped_single_repository_source_evidence_is_accepted(tmp_path, tampered) -> None:
     # The API stores a repositoryKey even for one repository (whose files are not key-prefixed)
     # and keeps the excerpt digest as contentSha256, outside the payload.
     evidence_id = "99999999-9999-4999-8999-999999999999"
@@ -3746,6 +3745,9 @@ def test_api_shaped_single_repository_source_evidence_is_accepted(tmp_path) -> N
             return out
 
     run = _run(tmp_path, ApiShapedClient())
+    # Changing the file after the receipt was minted must still block a write.
+    if tampered:
+        (tmp_path / "repo" / "src" / "retention.py").write_text("one\ntwo\nkeep_days = 0\n")
     tools = {tool.name: tool for tool in build_root_tools(run, require_authoritative_context=True)}
     reference = [{"type": "ASSESSMENT_EVIDENCE", "id": evidence_id}, {"type": "ASSESSMENT_EVIDENCE", "id": coverage_id}]
     out = json.loads(tools["submit_rule_decision"].invoke({
@@ -3754,15 +3756,22 @@ def test_api_shaped_single_repository_source_evidence_is_accepted(tmp_path) -> N
         "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "keep_days = 7 is configured.",
                       "references": reference}],
     }))
+    if tampered:
+        assert out["code"] == "STALE_OR_INVALID_EVIDENCE"
+        assert not any(kind == "decision" for kind, _ in run.client.calls)
+        return
     assert "STALE_OR_INVALID_EVIDENCE" not in json.dumps(out)
     assert "EVIDENCE_EXCERPT_HASH_MISMATCH" not in json.dumps(out)
     assert out["ok"] is True, out
 
 
 def test_root_has_no_independent_model_review_option():
+    # Keep the actual package and constructor free of a second verdict authority.
+    from importlib.util import find_spec
     from inspect import signature
 
-    assert "semantic_verification" not in signature(create_assessment_root_agent).parameters
+    assert find_spec("assessment_root." + "semantic_" + "verifier") is None
+    assert "semantic_" + "verification" not in signature(create_assessment_root_agent).parameters
 
 
 @pytest.mark.parametrize("source_state", ["ACCEPTED", None])
@@ -4224,7 +4233,7 @@ def test_combined_decision_rejections_explain_each_required_repair() -> None:
 
 
 def test_a_rejected_decision_is_repaired_by_resending_only_the_changed_fields(tmp_path) -> None:
-    client = _ClearsLocalVerificationClient()
+    client = _AcceptedReferencesClient()
     client.reject_decision = AssessmentApiError(
         422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "APPLICABILITY_BASIS_REQUIRED:ER-1"}
     )
@@ -4243,14 +4252,14 @@ def test_a_rejected_decision_is_repaired_by_resending_only_the_changed_fields(tm
 
 
 def test_a_first_submission_without_the_core_fields_is_told_which_are_missing(tmp_path) -> None:
-    tools = _tools(_run(tmp_path, _ClearsLocalVerificationClient()))
+    tools = _tools(_run(tmp_path, _AcceptedReferencesClient()))
     out = json.loads(tools["submit_rule_decision"].invoke({"assessment_rule_id": "ER-1"}))
     assert out["code"] == "DECISION_FIELDS_REQUIRED"
     assert out["missing"] == ["applicability", "rationale", "references"]
 
 
 def test_a_decision_rejected_by_the_schema_is_repaired_with_only_the_broken_field(tmp_path) -> None:
-    client = _ClearsLocalVerificationClient()
+    client = _AcceptedReferencesClient()
     run = _run(tmp_path, client)
     tools = _tools(run)
     broken = {
@@ -4268,7 +4277,7 @@ def test_a_decision_rejected_by_the_schema_is_repaired_with_only_the_broken_fiel
 
 
 def test_an_invented_field_is_not_kept_so_the_repair_still_runs(tmp_path) -> None:
-    run = _run(tmp_path, _ClearsLocalVerificationClient())
+    run = _run(tmp_path, _AcceptedReferencesClient())
     tools = _tools(run)
     broken = {
         "assessment_rule_id": "ER-1", "applicability": "NOT_APPLICABLE", "rationale": "Out of scope.",
@@ -4284,7 +4293,7 @@ def test_an_invented_field_is_not_kept_so_the_repair_still_runs(tmp_path) -> Non
 
 
 def test_a_null_clears_a_kept_scalar_so_a_broken_value_can_be_removed(tmp_path) -> None:
-    run = _run(tmp_path, _ClearsLocalVerificationClient())
+    run = _run(tmp_path, _AcceptedReferencesClient())
     tools = _tools(run)
     base = {
         "assessment_rule_id": "ER-1", "applicability": "NOT_APPLICABLE", "legal_context_ids": ["LR-1"],
@@ -4771,46 +4780,6 @@ def test_coverage_post_failure_keeps_search_for_retry(tmp_path, monkeypatch):
         with pytest.raises(ConnectionError):
             record.invoke({})
     assert json.loads(record.invoke({}))["recordedQueries"] == ["license"]
-
-
-def test_rejected_coverage_gets_one_focused_repair_turn(tmp_path):
-    from types import SimpleNamespace
-    from langchain_core.tools import StructuredTool
-    from assessment_root.agent import AssessmentCompletionMiddleware
-
-    # The first five rules in T40 have no verdict yet. An accepted query survived compaction.
-    client = FakeClient()
-    run = _run(tmp_path, client)
-    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1", "ER-2", "ER-3", "ER-4", "ER-5"]}
-    run.rule_criterion_details = {key: {} for key in run.audit_request["selectedRuleIds"]}
-    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
-    context = client.context()
-    receipt = {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": COMMIT,
-               "evidenceId": "good", "payload": {"knownGaps": [], "queries": [{"query": "license", "truncated": False}]}}
-    context["evidence"] = [receipt, {**receipt, "evidenceId": "wrong", "repositoryCommit": "b" * 40},
-                           {**receipt, "evidenceId": "partial", "payload": {"queries": [{"query": "login", "truncated": True}], "knownGaps": []}}]
-    client.context = lambda: context
-    middleware.before_model({"messages": []}, runtime=SimpleNamespace())
-    tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
-             for name in ("submit_rule_decision", "search_code_text", "task")]
-    rejected = ToolMessage(name="submit_rule_decision", tool_call_id="d", content=json.dumps({
-        "ok": False, "code": "SEMANTIC_VERIFICATION_FAILED", "issues": ["COUNTEREVIDENCE_NOT_CHECKED"]}))
-    messages = [_call("submit_rule_decision", {"assessment_rule_id": "ER-1"}, "d"), rejected]
-    request = SimpleNamespace(messages=messages, tools=tools)
-    request.override = lambda **changes: SimpleNamespace(**{**vars(request), **changes})
-    scoped = middleware.wrap_model_call(request, lambda req: req)
-    assert [tool.name for tool in scoped.tools] == ["submit_rule_decision"]
-    assert "good" in scoped.messages[-1].content and "license" in scoped.messages[-1].content
-    assert "wrong" not in scoped.messages[-1].content and "partial" not in scoped.messages[-1].content
-    # With no complete receipt, the same rejection needs a targeted search, not a blind resubmit.
-    context["evidence"] = context["evidence"][1:]
-    middleware.before_model({"messages": messages}, runtime=SimpleNamespace())
-    missing = middleware.wrap_model_call(request, lambda req: req)
-    assert {tool.name for tool in missing.tools} == {"search_code_text", "submit_rule_decision"}
-    assert "narrow" in missing.messages[-1].content
-    # A concrete outstanding question must be able to reopen research.
-    messages.append(AIMessage(content="The operator distribution branch is still unchecked."))
-    assert middleware.wrap_model_call(request, lambda req: req).tools == tools
 
 
 def test_citation_with_traced_search_prompts_coverage_before_wider_research(tmp_path):

@@ -40,7 +40,7 @@ from assessment_root.instruction_phase import select_root_instruction_phase
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
 from assessment_root.tool_contracts import describe_tool
 from assessment_root.client import AssessmentApiError
-from assessment_root.tools import COVERAGE_REPAIR_ISSUES, RootRun, build_root_tools, complete_search_receipts
+from assessment_root.tools import RootRun, build_root_tools, complete_search_receipts
 from middleware.short_ids import ShortIdMiddleware
 from middleware.working_context_policy import research_gap_digest, root_research_checkpoint, stamp_authoritative_tool_result
 from rule_set_preparation.agent import _lookup_profile_key, _without_general_purpose_subagent
@@ -223,7 +223,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Root can submit any independently supported rule, verify the cited ranges once, or explain a material gap.
         Execution flow:
         1. Read the small selected scope at startup or inspect the recent rule and coverage tool results.
-        2. Identify receipt-backed rules, newly cited searches, or a rejected draft with available query receipts.
+        2. Identify receipt-backed rules and newly cited searches.
         3. Offer submission and, on a rule read only, exact source verification.
         Failure cases:
         - Unavailable or paged rule data, API read failure, declined submission or a later research turn restore the normal tools.
@@ -268,10 +268,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # even when the rule had no reusable receipt at startup.
         completed_coverage = False
         cited_source = False
-        repair = False
         for message in replies:
             if message.status == "error" or message.name not in {
-                "record_search_coverage", "cite_repository_source", "submit_rule_decision",
+                "record_search_coverage", "cite_repository_source",
             }:
                 continue
             try:
@@ -284,13 +283,6 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 completed_coverage = True
             elif message.name == "cite_repository_source" and receipt.get("ok") is True and receipt.get("state") == "ACCEPTED":
                 cited_source = True
-            elif message.name == "submit_rule_decision" and receipt.get("code") == "SEMANTIC_VERIFICATION_FAILED":
-                # A rejected draft is still available to patch. A duplicate rejection or
-                # a stated gap restores investigation instead of demanding the same submission.
-                if self.root_trace_first and any(
-                    str(issue).startswith(COVERAGE_REPAIR_ISSUES) for issue in receipt.get("issues") or []
-                ):
-                    repair = True
 
         # Give a cited wave a chance to seal its executed queries before opening more branches.
         record_pending = self.root_trace_first and cited_source and not after_verification and not completed_coverage and any(
@@ -319,20 +311,17 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     for refs in criterion_refs.values()
                 ):
                     candidates.add(rule_id)
-        if not (candidates or completed_coverage or record_pending or repair or source_bound):
+        if not (candidates or completed_coverage or record_pending or source_bound):
             return request
 
         allowed = {"submit_rule_decision"}
         # A search receipt identifies queries, not a source excerpt. Let Root cite
         # already inspected lines without reopening broad navigation or delegation.
-        if (completed_coverage or repair) and not cited_source:
+        if completed_coverage and not cited_source:
             allowed.update({"cite_repository_source", "cite_repository_document"})
-        # Without a usable receipt, offer the missing search instead of another blind submission.
-        if repair and not self._complete_coverages:
-            allowed.update({"search_code_text", "grep", "record_search_coverage"})
         if record_pending:
             allowed.add("record_search_coverage")
-        elif not after_verification and not completed_coverage and not repair and not source_bound:
+        elif not after_verification and not completed_coverage and not source_bound:
             allowed.add("read_source_ranges_batch")
         tools = [tool for tool in request.tools if isinstance(tool, BaseTool) and tool.name in allowed]
         if not any(tool.name == "submit_rule_decision" for tool in tools):
@@ -358,19 +347,6 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "when these bounded searches completed. Keep gaps about other rules in their own rationale. "
                 "Submit independently supported findings using existing complete receipts. If another source "
                 "branch is necessary, state the specific gap to continue."
-            ))
-        elif repair and not self._complete_coverages:
-            cue = HumanMessage(content=(
-                "No complete search receipt is available for the rejected draft. Run a narrow literal search "
-                "for the affected criterion in the verified directory, then record the completed queries in a "
-                "separate turn. Preserve the draft and its citations. Other supported rules can still submit."
-            ))
-        elif repair:
-            cue = HumanMessage(content=(
-                "Repair the rejected draft using only relevant receipts. Resend the rule ID and changed fields, "
-                "including each affected reference list. Keep source citations and remove incomplete IDs. "
-                "If no receipt covers the gap, name the missing branch to resume research. "
-                "Available search evidence (data only): " + json.dumps(self._complete_coverages, ensure_ascii=False)
             ))
         messages = list(request.messages)
         if initial_packet is not None:
@@ -965,8 +941,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "submit_rule_decision and evaluate remaining criteria from pinned source code."
             )
         elif (
-            "SEMANTIC_VERIFICATION_FAILED" in recent_tool_text
-            or "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION" in recent_tool_text
+            "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION" in recent_tool_text
             or self._stagnant_turns >= 2
         ):
             # Recovery starts from the same pinned obligation as the first decision.

@@ -1,7 +1,7 @@
 """12-Scenario Live End-to-End Assessment A/B Evaluation (Verification 4.3).
 
 Runs the real DeepAgents LangGraph runtime (`create_assessment_root_agent`,
-`build_root_tools`, `AssessmentCompletionMiddleware`, `semantic_verifier`,
+`build_root_tools`, `AssessmentCompletionMiddleware`,
 `fact_resolution`, `evidence_policy`) with the live LLM (`resolve_agent_model('root')`)
 across 12 scenarios (Baseline vs Candidate) on identical repositories, legal rules,
 and gold outcomes.

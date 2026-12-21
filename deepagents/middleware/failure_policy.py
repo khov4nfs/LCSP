@@ -359,6 +359,9 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
                 message = payload.get("message")
                 if isinstance(message, str) and message.startswith("system cpu overloaded (current:"):
                     return paid_retry_is_safe(error)
+        # A read timeout may follow billable chunks. Only explicit no-usage settlement permits replay.
+        if isinstance(current, httpx.ReadTimeout):
+            return paid_retry_is_safe(error)
         if isinstance(current, ProviderFirstOutputTimeout):
             return True
         if isinstance(current, AnthropicAPITimeoutError):
@@ -471,6 +474,13 @@ def is_terminal_task_error(error: BaseException) -> bool:
         seen.add(id(current))
         if isinstance(current, (TypeError, ValidationError, StructuredOutputError, TerminalSchemaError, TerminalCredentialError, AgentRunBudgetExceeded, NoProgressDetected)):
             return True
+        # New API can wrap a policy refusal in HTTP 500. Replaying it on another route cannot fix the input.
+        body = getattr(current, "body", None)
+        if isinstance(body, dict):
+            payload = body.get("error", body)
+            if (isinstance(payload, dict) and payload.get("type") == "new_api_error"
+                    and str(payload.get("message", "")).lower().startswith("user sensitive words detected:")):
+                return True
         # Our own API rejected this payload. The boundary re-runs the model on every
         # redelivery, so requeueing an identical rejected decision is an unbounded spend
         # that never converges; fail loudly instead. Duck-typed to keep the queue policy

@@ -52,7 +52,7 @@ class WorkflowClient(FakeClient):
 
     def post_evidence(self, body):
         result = super().post_evidence(body)
-        # Preserve repositoryCommit so semantic verifier pin-matching accepts the cited evidence.
+        # Preserve repositoryCommit to bind the cited evidence to its repository.
         self.evidence.append({
             **result,
             "type": body.get("type") or "REPOSITORY_SOURCE",

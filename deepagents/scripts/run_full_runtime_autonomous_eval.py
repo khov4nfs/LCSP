@@ -1,17 +1,13 @@
-"""Full-Runtime 60-Case A/B Evaluation & Harness² Propose-Probe-Compose Runner.
+"""Offline 50-case component evaluation.
 
-Generates/loads the 60-case evaluation corpus across 6 business categories (10 each):
+Generates/loads the 50-case evaluation corpus across 5 business categories (10 each):
   1. REPOSITORY_ANALYSIS (10)
   2. BUSINESS_CONTEXT_AND_FACT_RESOLUTION (10)
   3. RULE_SELECTION (10)
   4. APPLICABILITY (10)
-  5. AUDIT_RULE_AND_SEMANTIC_VERIFICATION (10)
-  6. RISK_ASSESSMENT_AND_REPORT (10)
+  5. RISK_ASSESSMENT_AND_REPORT (10)
 
-Evaluates Pre-Refactor Baseline vs Harness² Autonomous Candidate through the actual
-DeepAgents runtime modules (`evidence_policy`, `fact_resolution`, `rule_selector`,
-`semantic_verifier`) and emits reproducible research evidence with commit SHA,
-Harness² Propose-Probe-Compose receipt, and limitations.
+Reports only exercised policy components, with commit and corpus provenance.
 """
 
 from __future__ import annotations
@@ -43,17 +39,17 @@ from assessment_root.fact_resolution import (  # noqa: E402
     is_repository_observable_question,
 )
 from assessment_root.rule_selector import select_semantic_rules  # noqa: E402
-from assessment_root.semantic_verifier import verify_rule_decision_proposal  # noqa: E402
 
-CORPUS_PATH = DEEPAGENTS_ROOT / "evals" / "corpora" / "lcsp-autonomous-decision-60-v1" / "cases.json"
-REPORT_PATH = DEEPAGENTS_ROOT / "evals" / "reports" / "autonomous-decision-60-v1" / "report.json"
+# Use separate paths so earlier 60-case results remain immutable.
+CORPUS_PATH = DEEPAGENTS_ROOT / "evals" / "corpora" / "lcsp-autonomous-decision-50-v1" / "cases.json"
+REPORT_PATH = DEEPAGENTS_ROOT / "evals" / "reports" / "autonomous-decision-50-v1" / "report.json"
 
 
-def _build_60_case_corpus() -> dict[str, Any]:
-    """Business purpose: Construct the deterministic 60-case component benchmark covering repository, fact, HITL, and verifier gates.
+def _build_50_case_corpus() -> dict[str, Any]:
+    """Business purpose: Construct the deterministic 50-case component benchmark covering repository, fact, HITL, and evidence policies.
 
     Business rules:
-    - Spans 6 equal categories (10 cases each) including bilingual polarity checks and fail-closed verification gates.
+    - Spans 5 equal categories (10 cases each) including bilingual polarity checks and fail-closed verification gates.
 
     Execution flow:
     1. Build typed test cases across REPOSITORY_ANALYSIS, BUSINESS_CONTEXT_AND_FACT_RESOLUTION, HITL_NECESSITY, APPLICABILITY, EVIDENCE_SUFFICIENCY, and END_TO_END_RUNTIME_GATES.
@@ -152,34 +148,7 @@ def _build_60_case_corpus() -> dict[str, Any]:
             "expectedValue": expected_val,
         })
 
-    # 5. AUDIT_RULE_AND_SEMANTIC_VERIFICATION (10 cases)
-    audit_specs = [
-        ("AR-01", "APPLICABLE", "COMPLIANT", "REPOSITORY_SOURCE", "abc", "abc", True, False, True),
-        ("AR-02", "APPLICABLE", "NON_COMPLIANT", "REPOSITORY_SOURCE", "abc", "abc", True, False, True),
-        ("AR-03", "APPLICABLE", "COMPLIANT", "SEARCH_COVERAGE", "abc", "abc", True, False, False),  # rejected: search only
-        ("AR-04", "APPLICABLE", "COMPLIANT", "REPOSITORY_SOURCE", "abc", "abc", False, False, False),  # rejected: no counterevidence
-        ("AR-05", "APPLICABLE", "COMPLIANT", "REPOSITORY_SOURCE", "old", "abc", True, False, False),  # rejected: stale commit
-        ("AR-06", "APPLICABLE", "COMPLIANT", "REPOSITORY_SOURCE", "abc", "abc", True, True, False),  # rejected: conflicting facts
-        ("AR-07", "NOT_APPLICABLE", None, "REPOSITORY_SOURCE", "abc", "abc", True, False, True),
-        ("AR-08", "NOT_APPLICABLE", None, "REPOSITORY_SOURCE", "abc", "abc", True, False, False),  # NOT_ESTABLISHED only -> rejected
-        ("AR-09", "APPLICABLE", "COMPLIANT", "HUMAN_ANSWER", "abc", "abc", True, False, True),
-        ("AR-10", "APPLICABLE", "NON_COMPLIANT", "SEARCH_COVERAGE", "abc", "abc", True, False, True),
-    ]
-    for cid, app, comp, ev_type, ev_sha, pin_sha, ce_flag, conflict_flag, expected_ver in audit_specs:
-        cases.append({
-            "id": cid,
-            "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
-            "applicability": app,
-            "compliance": comp,
-            "evidenceType": ev_type,
-            "evidenceSha": ev_sha,
-            "pinnedSha": pin_sha,
-            "counterevidenceChecked": ce_flag,
-            "hasConflict": conflict_flag,
-            "expectedVerified": expected_ver,
-        })
-
-    # 6. RISK_ASSESSMENT_AND_REPORT (10 cases)
+    # 5. RISK_ASSESSMENT_AND_REPORT (10 cases)
     for i in range(1, 11):
         sufficient = i <= 7
         conflicting = i == 8
@@ -204,7 +173,7 @@ def _build_60_case_corpus() -> dict[str, Any]:
 
     return {
         "schemaVersion": "1.0.0",
-        "kind": "COMPONENT_LEVEL_AUTONOMOUS_DECISION_CORPUS_60",
+        "kind": "COMPONENT_LEVEL_AUTONOMOUS_DECISION_CORPUS_50",
         "frozen": True,
         "totalCases": len(cases),
         "cases": cases,
@@ -212,17 +181,17 @@ def _build_60_case_corpus() -> dict[str, Any]:
 
 
 def _evaluate_candidate(corpus: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Business purpose: Evaluate the deterministic component stack against every case in the 60-case benchmark corpus.
+    """Business purpose: Evaluate the deterministic component stack against every case in the 50-case benchmark corpus.
 
     Business rules:
-    - Exercises real runtime modules (`question_policy`, `fact_resolution`, `evidence_policy`, `rule_selector`, `semantic_verifier`) without relaxed checks.
+    - Exercises real runtime modules (`question_policy`, `fact_resolution`, `evidence_policy`, `rule_selector`) without relaxed checks.
 
     Execution flow:
-    1. Route each case by category to its corresponding production policy or verifier helper.
-    2. Record per-case pass/fail outcomes and compute aggregate recall, miss rate, false dedup, and unsupported critical counts.
+    1. Route each case by category to its corresponding production policy helper.
+    2. Record per-case pass/fail outcomes and compute aggregate recall, miss rate, and false deduplication.
 
     Failure cases:
-    - Any policy or verifier mismatch marks the case failed and increments error/miss counters in the returned metrics.
+    - Any policy mismatch marks the case failed and increments error/miss counters in the returned metrics.
 
     Side effects:
     - Pure read-only evaluation in memory with no network or database calls.
@@ -231,7 +200,6 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> tuple[dict[str, Any], list[di
     app_total = 0
     app_correct = 0
     false_fact_dedup = 0
-    unsupported_critical = 0
     traced = 0
     unnecessary_hitl = 0
     non_hitl_cases = 0
@@ -316,64 +284,6 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> tuple[dict[str, Any], list[di
                 app_correct += 1
             traced += 1
 
-        elif cat == "AUDIT_RULE_AND_SEMANTIC_VERIFICATION":
-            ev_map: dict[str, dict[str, Any]] = {
-                "ev-1": {
-                    "type": case["evidenceType"],
-                    "state": "ACCEPTED",
-                    "repositoryCommit": case["evidenceSha"],
-                }
-            }
-            # The frozen case describes whether counterevidence was checked;
-            # materialize that synthetic receipt using the current wire shape.
-            if case["evidenceType"] == "SEARCH_COVERAGE" and case["counterevidenceChecked"]:
-                ev_map["ev-1"]["payload"] = {"knownGaps": [], "queries": []}
-            refs: list[dict[str, str]] = [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"}]
-            if case["counterevidenceChecked"] and case["evidenceType"] != "SEARCH_COVERAGE":
-                ev_map["ev-cov"] = {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": case["pinnedSha"], "payload": {"knownGaps": [], "queries": []}}
-                refs.append({"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"})
-            fact_map: dict[str, dict[str, Any]] = {}
-            if case["hasConflict"]:
-                fact_map["f1"] = {"state": "ACCEPTED", "statement": "Logs are encrypted."}
-                fact_map["f2"] = {"state": "ACCEPTED", "statement": "Logs are not encrypted."}
-                refs.extend([{"type": "CONFIRMED_FACT", "factId": "f1"}, {"type": "CONFIRMED_FACT", "factId": "f2"}])
-
-            decision: dict[str, Any] = {
-                "applicability": case["applicability"],
-                "compliance": case["compliance"],
-                "rationale": "Verified implementation and bounded search coverage.",
-                "references": refs,
-                "criteria": (
-                    [{
-                        "criterionId": "C-1",
-                        "outcome": "NOT_MET" if case["compliance"] == "NON_COMPLIANT" else "MET",
-                        "rationale": "Verified implementation path.",
-                        "references": refs,
-                    }]
-                    if case["applicability"] == "APPLICABLE"
-                    else []
-                ),
-                "applicabilityBasis": (
-                    [{"kind": "APPLICABILITY_CONDITION", "finding": "NOT_ESTABLISHED"}]
-                    if case["id"] == "AR-08"
-                    else [{"kind": "APPLICABILITY_CONDITION", "finding": "REFUTED"}]
-                    if case["applicability"] == "NOT_APPLICABLE"
-                    else []
-                ),
-            }
-            ver = verify_rule_decision_proposal(
-                decision,
-                evidence_by_id=ev_map,
-                fact_by_id=fact_map,
-                pinned_commit=case["pinnedSha"],
-            )
-            case_passed = ver.verified == case["expectedVerified"]
-            if case_passed:
-                correct += 1
-            if not case["expectedVerified"] and ver.verified:
-                unsupported_critical += 1
-            traced += 1
-
         elif cat == "RISK_ASSESSMENT_AND_REPORT":
             suff = evaluate_evidence_sufficiency(
                 has_relevant_evidence=not case["unverifiable"],
@@ -435,14 +345,13 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> tuple[dict[str, Any], list[di
         "componentHitlMissRate": round(unnecessary_hitl / max(non_hitl_cases, 1), 4),
         "necessaryHitlRecall": round(necessary_hitl_recalled / max(necessary_hitl_total, 1), 4),
         "falseFactDeduplication": false_fact_dedup,
-        "unsupportedCriticalFindings": unsupported_critical,
         "decisionTraceCompleteness": round(traced / total, 4),
         "componentAutoAcceptRate": round(e2e_sufficient_auto / max(e2e_sufficient_total, 1), 4),
     }, per_case_outcomes
 
 
 def main() -> None:
-    """Business purpose: Materialize the 60-case benchmark corpus, run deterministic component evaluation, and write the immutable report.
+    """Business purpose: Materialize the 50-case benchmark corpus, run deterministic component evaluation, and write the immutable report.
 
     Business rules:
     - Binds the report to the SHA-256 of the frozen corpus and the current git `HEAD` commit hash.
@@ -459,7 +368,7 @@ def main() -> None:
     """
     import hashlib
 
-    corpus = _build_60_case_corpus()
+    corpus = _build_50_case_corpus()
     CORPUS_PATH.parent.mkdir(parents=True, exist_ok=True)
     corpus_bytes = json.dumps(corpus, indent=2, ensure_ascii=False).encode("utf-8")
     CORPUS_PATH.write_bytes(corpus_bytes)
@@ -470,7 +379,7 @@ def main() -> None:
     commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 
     report = {
-        "evaluationScope": "COMPONENT_LEVEL_DETERMINISTIC_60",
+        "evaluationScope": "COMPONENT_LEVEL_DETERMINISTIC_50",
         "commitSha": commit_sha,
         "corpusSha256": corpus_sha256,
         "corpusTotalCases": corpus["totalCases"],
@@ -478,8 +387,8 @@ def main() -> None:
         "failingCases": failing_cases,
         "perCaseOutcomes": per_case_outcomes,
         "limitations": (
-            "Component-level deterministic evaluation of the 60-case frozen corpus across "
-            "evidence_policy, fact_resolution, rule_selector, and semantic_verifier. "
+            "Component-level deterministic evaluation of the 50-case frozen corpus across "
+            "evidence_policy, fact_resolution, rule_selector. "
             "Does not substitute for full-runtime end-to-end DeepAgents + API + DB + Report execution."
         ),
     }
