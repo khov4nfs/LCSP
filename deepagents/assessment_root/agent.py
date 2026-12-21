@@ -523,32 +523,15 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 int(rev) > 0 for rev in (getattr(self.run, "decision_revisions", None) or {}).values()
             )
             if len(loaded_rules) >= 4 and not has_submitted_decision:
-                loaded_set = set(loaded_rules)
                 rule_calls = [c for c in response.tool_calls if c["name"] == "get_assessment_rule"]
-                requests_unloaded_rule = any(
-                    bool(
-                        (
-                            ([c["args"].get("assessment_rule_id")] if c["args"].get("assessment_rule_id") else [])
-                            + list(c["args"].get("assessment_rule_ids") or ())
-                        )
-                    )
-                    and any(
-                        rid not in loaded_set
-                        for rid in (
-                            ([c["args"].get("assessment_rule_id")] if c["args"].get("assessment_rule_id") else [])
-                            + list(c["args"].get("assessment_rule_ids") or ())
-                        )
-                    )
-                    for c in rule_calls
-                )
-                if requests_unloaded_rule:
+                if rule_calls:
                     feedback = json.dumps({
                         "ok": False,
                         "code": "SUBMIT_LOADED_RULES_FIRST",
                         "loadedRuleIds": loaded_rules[:8],
                         "hint": (
                             "You already loaded 4+ rules with 0 submitted verdicts. "
-                            "Do NOT load more rules yet: finish cite_repository_source + record_search_coverage(known_gaps=[]) "
+                            "Do NOT call get_assessment_rule again: finish cite_repository_source + record_search_coverage(known_gaps=[]) "
                             "and batch submit_rule_decision for your already-loaded ready rules first."
                         ),
                     })
@@ -840,9 +823,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "the outcome, use open_human_request for that fact before submitting a deferral."
             )
         if decided_rules == 0 and accepted_ev > 0:
+            loaded_ids = list((getattr(self.run, "rule_criterion_details", None) or {}).keys())[:6]
             base_msg += (
                 "\n\nYou already have accepted evidence/coverage recorded with 0 submitted verdicts. "
-                "Call submit_rule_decision now for any ready rule instead of repeating get_assessment_context."
+                "Do NOT call get_assessment_coverage, get_assessment_context, or get_assessment_rule — "
+                f"call submit_rule_decision now for your already-loaded ready rules ({loaded_ids})."
             )
         recent_tool_text = " ".join(
             str(getattr(m, "content", ""))
