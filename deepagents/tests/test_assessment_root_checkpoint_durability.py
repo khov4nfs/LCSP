@@ -12,6 +12,7 @@ import pytest
 from deepagents.backends import FilesystemBackend
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.pregel._checkpoint import TranscriptForks
 from langgraph.pregel._executor import BackgroundExecutor
 from langgraph.pregel._loop import SyncPregelLoop
 from test_assessment_root_agent import (
@@ -34,6 +35,8 @@ def test_checkpoint_writer_never_waits_for_a_later_superstep(monkeypatch):
     persisted = []
     loop = SimpleNamespace(
         _delta_write_futs=[later_write],
+        # Exercise LangGraph's actual transcript path even on a first checkpoint.
+        _transcript_forks=TranscriptForks(None),
         checkpointer=SimpleNamespace(put=lambda *_args: persisted.append(True)),
     )
     native_wait = futures.wait
@@ -43,19 +46,13 @@ def test_checkpoint_writer_never_waits_for_a_later_superstep(monkeypatch):
         return native_wait(writes, *args, **kwargs)
 
     monkeypatch.setattr(futures, "wait", reject_later_writes)
-    writer = SyncPregelLoop._checkpointer_put_after_previous
-    arguments = {
-        "self": loop,
-        "prev": None,
-        "config": {},
-        "checkpoint": {},
-        "metadata": {},
-        "new_versions": {},
-    }
-    if "delta_write_futs" in signature(writer).parameters:
-        arguments["delta_write_futs"] = ()
-
-    writer(**arguments)
+    # LangGraph 1.3 waits via Future.result(). Fail immediately on a later
+    # write instead of hanging the test if the writer reads the live queue.
+    monkeypatch.setattr(later_write, "result", lambda *a, **kw: pytest.fail("waited on a later write"))
+    SyncPregelLoop._put_checkpoint_after_previous(
+        loop, prev=None, delta_write_futs=(), config={},
+        checkpoint={"channel_values": {}}, metadata={}, new_versions={},
+    )
 
     assert persisted == [True]
     assert not later_write.done()
@@ -102,7 +99,7 @@ def test_root_checkpoint_commit_precedes_next_step(monkeypatch, tmp_path, commit
     def observe_checkpoint_wait(executor, task, *args, **kwargs):
         future = native_submit(executor, task, *args, **kwargs)
         if (
-            getattr(task, "__name__", "") == "_checkpointer_put_after_previous"
+            getattr(task, "__func__", None) is SyncPregelLoop._put_checkpoint_after_previous
             and signature(task).bind(*args).arguments["metadata"].get("step") == 1
         ):
             native_result = future.result

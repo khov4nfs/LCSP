@@ -4300,7 +4300,7 @@ def create_governed_summarization_instance(
     Business rules:
     - Apply role-calibrated trigger, keep, argument truncation, and summary trim settings.
     - Attach the resolved working_context_policy for testability and runtime inspection.
-    - Configure the native constructor once; preserve the provider-specific token counter when supplied.
+    - Keep summary calls on the governed extraction model with the provider-specific counter.
 
     Execution flow:
     1. Resolve the working-context policy for the given role and model.
@@ -4322,6 +4322,9 @@ def create_governed_summarization_instance(
         trigger=policy.trigger,
         keep=policy.keep,
         summary_prompt=summary_prompt,
+        # Deep Agents otherwise reuses the investigator's prompt and tools,
+        # bypassing our dedicated summary guard, metering and receipt path.
+        reuse_agent_prompt=False,
         trim_tokens_to_summarize=policy.trim_tokens_to_summarize,
         truncate_args_settings=policy.truncate_args_settings,
         # Keep framework defaults for callers without an explicit counter.
