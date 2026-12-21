@@ -462,8 +462,11 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
 def selected_script(captured: dict[str, Any], rule_id: str) -> list[Step]:
     """Accept exactly one selected rule and complete only that request's gate."""
     steps = full_script(captured, first_rule=rule_id, selected_only=True)
+    # Why: SELECTED_RULES finalization now persists the statutory risk phase before marking the request COMPLETED.
+    # How: Complete the two-step risk phase using expectedFindingRuleIds from the server's STARTED reply.
     steps.extend([
         lambda m: (captured.__setitem__("selected_decision", _tool_results(m)[-1]), _call("request_finalization", {}, "selected-finalization"))[1],
+        lambda m: risk_phase_step(m, _tool_results(m)[-1].get("riskPhase", {}).get("expectedFindingRuleIds", [])),
         lambda m: (captured.__setitem__("selected_finalization", _tool_results(m)[-1]), AIMessage(content="The selected rule result is accepted."))[1],
     ])
     return steps
