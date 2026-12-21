@@ -166,7 +166,10 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
       const assessment = await tx.assessment.findUnique({
         where: { id: input.assessmentId },
         // Pass the persisted owner to trusted workers so a cache hit cannot cross tenants.
-        select: { ownerId: true, owner: { select: { role: true, accessStatus: true } } },
+        select: {
+          ownerId: true,
+          owner: { select: { role: true, accessStatus: true } },
+        },
       });
       const adminMetered =
         assessment?.owner.role === AUTH_USER_ROLES.admin &&
