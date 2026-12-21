@@ -76,3 +76,28 @@ def test_depth_reports_unvisited_edges():
 def test_invalid_target_rejected(path):
     with pytest.raises(ValueError):
         trace_static_calls(graph(), root=ROOT, source_path=path, symbol="predict")
+
+
+def test_class_method_dot_labels_and_scoped_external_truncation():
+    raw = {
+        "nodes": [
+            {"id": "api_ds_list", "label": "DatasetListApi", "source_file": "api/ds.py"},
+            {"id": "api_ds_list_get", "label": ".get()", "source_file": "api/ds.py"},
+            {"id": "api_ds_item", "label": "DatasetApi", "source_file": "api/ds.py"},
+            {"id": "api_ds_item_get", "label": ".get()", "source_file": "api/ds.py"},
+            {"id": "svc_get", "label": "get_datasets()", "source_file": "api/svc.py"},
+            {"id": "other_fn", "label": "helper()", "source_file": "api/other.py"},
+        ],
+        "links": [
+            {"source": "api_ds_list_get", "target": "svc_get", "relation": "calls"},
+            # External stdlib call on an unrelated node must not poison DatasetListApi.get trace.
+            {"source": "other_fn", "target": "stdlib_len", "relation": "calls"},
+        ],
+    }
+    res = trace_static_calls(raw, root=ROOT, source_path="api/ds.py", symbol="DatasetListApi.get")
+    assert res["status"] == "CANDIDATES"
+    assert res["callees"] == ["api/svc.py:get_datasets"]
+    assert res["truncated"] is False
+    # Bare "get" remains ambiguous across DatasetListApi.get and DatasetApi.get.
+    amb = trace_static_calls(raw, root=ROOT, source_path="api/ds.py", symbol="get")
+    assert amb["status"] == "AMBIGUOUS"

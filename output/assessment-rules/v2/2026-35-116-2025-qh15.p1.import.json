@@ -19,7 +19,7 @@
           "legalRequirementId": "src-18bc8a85040e51917175ea5ef4a62a64f38d2da42cbd6da6269945e25be88a27:suspend-service-on-request",
           "applicabilityMode": "CONDITIONAL",
           "title": "Không cung cấp hoặc ngừng cung cấp dịch vụ cho đối tượng đăng tải thông tin vi phạm khi có yêu cầu",
-          "proposition": "Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng tại Việt Nam không cung cấp hoặc ngừng cung cấp dịch vụ cho tổ chức, cá nhân đăng tải thông tin có nội dung quy định tại các khoản 1, 2, 3 Điều 13, khoản 1 và 2 Điều 14 khi có yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng thuộc Bộ Công an.",
+          "proposition": "Doanh nghiệp cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng tại Việt Nam không cung cấp hoặc ngừng cung cấp dịch vụ cho tổ chức, cá nhân đăng tải thông tin vi phạm an ninh mạng (chống Nhà nước, kích động bạo loạn, gây rối trật tự công cộng, làm nhục, vu khống, mạo danh tổ chức hoặc cá nhân, xuyên tạc biên giới chủ quyền hoặc phá hoại chính sách, cơ sở vật chất) khi có yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng thuộc Bộ Công an.",
           "operativePropositions": [
             {
               "actor": "Doanh nghiệp trong nước và nước ngoài cung cấp dịch vụ trên mạng viễn thông, mạng Internet, dịch vụ gia tăng trên không gian mạng tại Việt Nam",
@@ -45,7 +45,7 @@
             ]
           },
           "qualifiers": [
-            "Thông tin có nội dung thuộc các khoản 1, 2, 3 Điều 13 và khoản 1, 2 Điều 14 của Luật",
+            "thông tin vi phạm an ninh mạng (chống Nhà nước, kích động bạo loạn, gây rối trật tự công cộng, làm nhục, vu khống, mạo danh tổ chức hoặc cá nhân, xuyên tạc biên giới chủ quyền hoặc phá hoại chính sách, cơ sở vật chất)",
             "Thực hiện khi có yêu cầu của lực lượng chuyên trách bảo vệ an ninh mạng thuộc Bộ Công an"
           ],
           "exceptions": [],
@@ -255,7 +255,7 @@
           "investigationGoals": [
             "Xác định mô hình dữ liệu và nơi hệ thống ghi nhận tên tài khoản, thời gian sử dụng dịch vụ, thông tin thanh toán phí và địa chỉ IP truy cập (bảng, trường, nhật ký truy cập); đầu ra: danh sách bảng/trường/nhật ký tương ứng kèm nơi ghi dữ liệu.",
             "Xác định quy trình đóng tài khoản, xóa dữ liệu và tác vụ dọn dẹp định kỳ tác động lên các dữ liệu trên sau khi người dùng ngừng sử dụng, kèm thời hạn lưu được cấu hình để đối chiếu với thời gian pháp luật quy định; đầu ra: danh sách đoạn mã xóa/purge, giá trị thời hạn lưu quan sát được trong repo và dữ liệu bị xóa ngay khi đóng tài khoản.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "account_closure",
@@ -473,7 +473,7 @@
             ]
           },
           "qualifiers": [
-            "Theo Luật này, pháp luật về dữ liệu, pháp luật về bảo vệ dữ liệu cá nhân và quy định khác của pháp luật có liên quan"
+            "Theo pháp luật về an ninh mạng, pháp luật về dữ liệu, pháp luật về bảo vệ dữ liệu cá nhân và quy định khác của pháp luật có liên quan"
           ],
           "exceptions": [],
           "nonRepositoryDuty": false,
@@ -533,7 +533,7 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định biện pháp kỹ thuật bảo đảm an ninh mạng trên từng luồng thu thập, lưu trữ, truy cập, truyền đưa và xóa dữ liệu, đặc biệt dữ liệu cá nhân: kiểm soát truy cập theo vai trò, mã hóa lưu trữ và truyền, ghi nhật ký truy cập dữ liệu; đầu ra: danh sách vị trí mã/cấu hình theo từng luồng kèm biện pháp áp dụng và luồng dữ liệu cá nhân chưa có biện pháp.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "rbac",
@@ -920,7 +920,7 @@
           ],
           "requiredEvidence": [
             "Mã nguồn hoặc cấu hình ghim xác định luồng nhật ký, các trường nhật ký và cơ chế lưu, xoay vòng, xóa hoặc ghi đè.",
-            "Nguồn pháp lý ghim xác lập thời hạn cho đối tượng và loại nhật ký tương ứng.",
+            "Xác định thời hạn lưu trữ theo quy định pháp luật cho đối tượng và loại nhật ký tương ứng.",
             "Bản cấu hình có hiệu lực hoặc bằng chứng triển khai đã xác nhận cho đúng luồng nhật ký, môi trường và thời điểm đánh giá."
           ],
           "sourceRefs": [
@@ -943,7 +943,7 @@
               "legalRequirementIds": [
                 "src-54d02b2ba065b5187a1f1fe59fcf4d2c0d33416d3a70b44490eb70b9a4e8d9ae:retain-system-logs"
               ],
-              "investigationFocus": "Định vị trong nguồn pháp lý ghim quy định thời hạn lưu áp dụng cho chủ thể và loại nhật ký. Trích dẫn đúng nguồn và điều kiện áp dụng. Khi nguồn ghim chưa xác lập thời hạn, ghi thiếu căn cứ pháp lý và để tiêu chí chưa xác định. Không suy ra số ngày từ cấu hình hoặc hỏi khách hàng về nghĩa vụ luật định."
+              "investigationFocus": "Xác định thời hạn lưu trữ áp dụng cho chủ thể và loại nhật ký theo quy định pháp luật liên quan. Ghi rõ căn cứ và điều kiện áp dụng; khi chưa xác lập được thời hạn cụ thể, ghi thiếu căn cứ pháp lý và để tiêu chí chưa xác định. Không suy ra số ngày từ cấu hình hoặc hỏi khách hàng về nghĩa vụ luật định."
             },
             {
               "criterionId": "system-log-effective-retention",
@@ -957,7 +957,7 @@
           "investigationGoals": [
             "Từ snapshot, lập bản đồ nơi sinh, lưu và chuyển tiếp nhật ký hệ thống, cùng cấu hình mặc định, cơ chế xoay vòng và job xóa. Phân biệt workflow run logs với nhật ký thuộc phạm vi nghĩa vụ và ghi rõ các override chưa quan sát được.",
             "Nếu đã xác định ngưỡng pháp lý và mã nguồn chỉ cho thấy mặc định hoặc override, kiểm tra thời hạn đang áp dụng cho đúng nơi lưu nhật ký thuộc phạm vi.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu nguồn ghim chưa xác lập ngưỡng, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
           ],
           "keywords": [
             "audit_log",

@@ -3,7 +3,7 @@
    external deployment or commercial use unless the pinned condition requires it. Refuting a required
    domain capability needs complete bounded SEARCH_COVERAGE (`coverageLimited: false`) and supporting evidence.
    Do not expand an implementation criterion into an unstated user-access or disclosure requirement.
-   On SEMANTIC_VERIFICATION_FAILED, DUPLICATE_FACT_ALREADY_ACCEPTED or
+   On DUPLICATE_FACT_ALREADY_ACCEPTED or
    REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION, read `recoveryOptions`, `factReference`
    and `nextStep`; re-evaluate valid outcomes and repair the specific gap, never replay identical rejected work.
 

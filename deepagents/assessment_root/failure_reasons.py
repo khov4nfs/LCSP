@@ -36,6 +36,7 @@ RUNTIME_FAILURE_REASONS: dict[str, str] = {
     "REPOSITORY_SANDBOX_UNAVAILABLE": "REPOSITORY_SANDBOX_UNAVAILABLE",
     "USAGE_RECORDING_FAILED": "USAGE_RECORDING_FAILED",
     "PLATFORM_INTEGRITY_ERROR": "PLATFORM_INTEGRITY_ERROR",
+    "EXECUTION_LEASE_LOST": "EXECUTION_LEASE_LOST",
     "CHECKPOINT_NOT_AUTHORIZED": "CHECKPOINT_NOT_AUTHORIZED",
     "CAPACITY_UNAVAILABLE": "CAPACITY_UNAVAILABLE",
     "INTERNAL_ERROR": "INTERNAL_ERROR",
@@ -92,7 +93,7 @@ def _classify_one(error: BaseException) -> str | None:
 
     Execution flow:
     1. Check the platform-owned exception types in order and return their reasons.
-    2. Handle platform callback errors: integrity codes yield a reason, any other callback error yields no reason.
+    2. Handle platform callback errors: lease loss and integrity codes yield reasons, other callback errors yield no reason.
     3. Decline when the error wraps a platform callback error in its cause/context chain.
     4. Return MODEL_PROVIDER_UNAVAILABLE for provider availability and credential problems.
     5. Identify explicit provider refusals before the generic model-call failure classification.
@@ -114,6 +115,12 @@ def _classify_one(error: BaseException) -> str | None:
     if isinstance(error, DurableUsageCommitError):
         return RUNTIME_FAILURE_REASONS["USAGE_RECORDING_FAILED"]
     # Platform callbacks carry HTTP-like statuses; they must never be mistaken for model errors.
+    # A lost lease is a worker authority failure, so a model retry cannot repair it.
+    if (
+        isinstance(error, AssessmentApiError) and error.code == "ASSESSMENT_EXECUTION_LEASE_INVALID"
+        or isinstance(error, WorkerCallbackError) and error.error_code == "ASSESSMENT_EXECUTION_LEASE_INVALID"
+    ):
+        return RUNTIME_FAILURE_REASONS["EXECUTION_LEASE_LOST"]
     if isinstance(error, AssessmentApiError):
         if any(marker in error.code for marker in _INTEGRITY_CODE_MARKERS):
             return RUNTIME_FAILURE_REASONS["PLATFORM_INTEGRITY_ERROR"]

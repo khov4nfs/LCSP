@@ -1,7 +1,7 @@
 """12-Scenario Live End-to-End Assessment A/B Evaluation (Verification 4.3).
 
 Runs the real DeepAgents LangGraph runtime (`create_assessment_root_agent`,
-`build_root_tools`, `AssessmentCompletionMiddleware`, `semantic_verifier`,
+`build_root_tools`, `AssessmentCompletionMiddleware`,
 `fact_resolution`, `evidence_policy`) with the live LLM (`resolve_agent_model('root')`)
 across 12 scenarios (Baseline vs Candidate) on identical repositories, legal rules,
 and gold outcomes.
@@ -797,7 +797,7 @@ def _execute_attempt_worker(spec: dict[str, Any]) -> None:
     """Business purpose: Execute one isolated live assessment scenario attempt and stream persistent traces.
 
     Business rules:
-    - Configures `semantic_verification=True`, complete pinned repository metadata, and native LangGraph checkpointing.
+    - Requires pinned evidence and uses native LangGraph checkpointing.
     - Streams intermediate state snapshots to disk and checks native HITL interrupts vs expected gold verdict.
 
     Execution flow:
@@ -865,9 +865,10 @@ def _execute_attempt_worker(spec: dict[str, Any]) -> None:
             run=run,
             model=llm,
             governance=(),
-            semantic_verification=True,
             checkpointer=InMemorySaver(),
             graph_tools=[],
+            # Keep the pinned evidence checks in the unmetered evaluation graph.
+            require_authoritative_context=True,
         )
         config = agent_graph_config(
             {
@@ -1015,7 +1016,7 @@ def _run_single_attempt(
     Side effects:
     - Spawns a child Python process performing live inference and reading/writing temporary IPC JSON files.
     """
-    # Why: Agent reasoning + independent semantic verification can legitimately exceed short fixed deadlines;
+    # Why: Agent reasoning can legitimately exceed short fixed deadlines;
     # treat timeout_sec <= 0 or None as unbounded (no artificial timeout on agent responses).
     effective_timeout = timeout_sec if timeout_sec is not None and timeout_sec > 0 else None
     with tempfile.TemporaryDirectory() as ipc_dir:

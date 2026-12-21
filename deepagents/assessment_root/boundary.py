@@ -39,18 +39,18 @@ def sandbox_backend_factory(
 
     Execution flow:
     1. Resolve the thread sandbox and hydrate every pinned repository with source-view limitations.
-    2. Launch optional Graphify warmup and ensure each historical V1 pre-scan profile is current.
+    2. Wait for Graphify to be available and finish indexing the hydrated repository set, then ensure each historical V1 pre-scan profile is current.
     3. Return the read-only repository backend without exposing source to model context.
 
     Failure cases:
-    - Missing or mismatched pins and hydration failures stop examination. Graph cache errors leave native source reads available.
+    - Missing or mismatched pins, hydration failures, and Graphify availability or indexing failures stop examination.
 
     Side effects:
     - Hydrates the guarded source view and graph index; invokes no model or decision write.
     """
     from tools.common.capabilities.platform.graphify_index import (
         activate_graphify_index,
-        warm_graphify_index,
+        ensure_graphify_index,
     )
     from tools.common.capabilities.platform.repository_sandbox import (
         hydrate_repository_set,
@@ -70,13 +70,10 @@ def sandbox_backend_factory(
         pins,
         assessment_id=context["assessmentId"],
     )
-    # Graphify is optional retrieval. The thread source stays active even if
-    # the optional index cannot launch, and both agent roles see the same pin.
-    try:
-        graph_receipt = warm_graphify_index(thread_backend, tuple(pin.key for pin in pins))
-    except (RuntimeError, TimeoutError, OSError) as error:
-        logging.getLogger(__name__).warning("Assessment Graphify warmup unavailable: %s", type(error).__name__)
-        graph_receipt = None
+    # Why: Require Graphify to be available and completely indexed before Root or researchers run.
+    # How: Call `ensure_graphify_index` synchronously and let GraphifyIndexError propagate instead of falling back to unindexed runs.
+    # Invariant: Both Root and delegated researchers share the completed pinned graph receipt.
+    graph_receipt = ensure_graphify_index(thread_backend, tuple(pin.key for pin in pins))
     from tools.common.capabilities.platform.repository_scanner import (
         ensure_repository_profile,
     )

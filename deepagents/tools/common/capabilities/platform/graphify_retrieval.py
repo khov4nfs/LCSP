@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import shlex
+from subprocess import TimeoutExpired
 from dataclasses import dataclass
 from typing import Literal
 
@@ -11,6 +12,7 @@ from .graphify_runtime import graphify_query_command
 from .graphify_trace import MAX_TRACE_TARGETS, _source_path, _symbol
 
 _MAX_RESULT_CHARS = 12_000
+_GRAPH_READ_SECONDS = 30
 
 
 @dataclass(frozen=True)
@@ -31,7 +33,7 @@ def _execute_guarded(backend: object, receipt: GraphifyIndexReceipt, command: st
     1. Resolve the receipt paths and execution capability.
     2. Validate cache integrity while holding the lock, then execute the trusted command.
     Failure cases:
-    - A missing backend returns None; a busy index or cache verification failure returns a nonzero exit code.
+    - A missing backend or deadline returns no result; a busy or invalid cache returns a nonzero exit code.
     Side effects:
     - Reads runtime graph storage without changing the graph.
     """
@@ -59,8 +61,12 @@ flock -sn 9 || exit 70
 [ "$(sha256sum -- "$graph")" = "$(cat -- "$receipt")" ] || exit 70
 {command}
 '''
-    # 0 disables the exec limit: graph reads grow with the repository.
-    return execute(guarded, timeout=0)
+    # Stop the container command before the Docker client deadline so a slow read releases its shared lock.
+    command = f"timeout -k 2s {_GRAPH_READ_SECONDS}s bash -c {shlex.quote(guarded)}"
+    try:
+        return execute(command, timeout=_GRAPH_READ_SECONDS + 5)
+    except (TimeoutError, TimeoutExpired):
+        return None
 
 
 def query_graphify(

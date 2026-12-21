@@ -35,7 +35,7 @@
             }
           ],
           "applicabilityConditions": [
-            "Hệ thống trí tuệ nhân tạo tạo ra nội dung thuộc diện phải đánh dấu kỹ thuật theo Điều 17 Nghị định 142/2026/NĐ-CP"
+            "Hệ thống trí tuệ nhân tạo tạo ra hoặc chỉnh sửa nội dung đầu ra là âm thanh, hình ảnh hoặc video thuộc diện phải đánh dấu kỹ thuật ở định dạng máy đọc (không bắt buộc đối với văn bản, trừ trường hợp pháp luật có quy định khác)"
           ],
           "applicabilityLogic": {
             "version": 1,
@@ -88,7 +88,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc cấu hình cho thấy dấu kỹ thuật được gắn vào nội dung ngay khi hệ thống tạo ra nội dung.",
+            "Theo bước tạo nội dung để xác minh chức năng đánh dấu kỹ thuật có hoạt động và dấu hiệu máy đọc được duy trì đến đầu ra do hệ thống kiểm soát. Đối chiếu dấu hiệu thực tế ở các bước liên quan; câu chữ quy định việc duy trì chức năng trong quá trình, không ấn định một lệnh ghi cụ thể.",
             "Mã nguồn hoặc test cho thấy dấu kỹ thuật không bị loại bỏ hoặc làm mất ở các chức năng xuất, chuyển đổi định dạng và cung cấp nội dung do hệ thống kiểm soát."
           ],
           "sourceRefs": [
@@ -187,7 +187,7 @@
             }
           ],
           "applicabilityConditions": [
-            "Nội dung do hệ thống trí tuệ nhân tạo tạo ra thuộc diện phải thông báo và gắn nhãn hiển thị theo Điều 18 Nghị định 142/2026/NĐ-CP"
+            "Nội dung do hệ thống trí tuệ nhân tạo tạo ra hoặc chỉnh sửa cung cấp ra công cộng có khả năng gây nhầm lẫn về tính xác thực của sự kiện, nhân vật hoặc nguồn gốc nội dung (như mô phỏng ngoại hình, giọng nói người thật hoặc tái hiện sự kiện thực tế; trừ chỉnh sửa kỹ thuật/hỗ trợ văn bản không làm sai lệch bản chất, hoặc sử dụng nội bộ, nghiên cứu trong môi trường kiểm soát)"
           ],
           "applicabilityLogic": {
             "version": 1,
@@ -651,7 +651,7 @@
             "except Exception"
           ],
           "negativeEvidence": [
-            "Ngoại lệ trong luồng AI bị nuốt (catch rỗng, pass) hoặc chỉ in ra console, không ghi nhật ký có cấu trúc hay tạo bản ghi sự cố kèm thông tin truy vết."
+            "Một sự cố nghiêm trọng thuộc phạm vi không được ghi nhận kịp thời hoặc bản ghi không truy vết được sự cố. Kiểm tra cả log được thu thập, ticket và sổ sự cố trước khi suy từ cách xử lý ngoại lệ trong mã."
           ]
         }
       ]

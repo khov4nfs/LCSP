@@ -11,10 +11,13 @@ import sys
 import tarfile
 import tempfile
 import time
+
+import httpx
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from subprocess import TimeoutExpired
 from typing import Any, Callable, Iterator, Mapping
 
 from deepagents.backends.protocol import (
@@ -31,7 +34,7 @@ from deepagents.backends.protocol import (
 )
 from langgraph.config import get_config
 from tools.common.capabilities.platform.config import load_config
-from tools.common.capabilities.platform.docker_sandbox import DockerSandboxManager
+from tools.common.capabilities.platform.docker_sandbox import DockerSandboxError, DockerSandboxManager
 from tools.common.capabilities.platform.logging import get_logger
 from tools.common.capabilities.platform.repository_snapshot_client import (
     RepositoryArchiveDownload,
@@ -47,6 +50,7 @@ _LOGGER = get_logger(__name__)
 REPOSITORY_ROOT = "/workspace/repository"
 REPOSITORY_META = f"{REPOSITORY_ROOT}/.lcsp/repository.json"
 REPOSITORY_AGENT_STATE = f"{REPOSITORY_ROOT}/.lcsp/agent"
+_HYDRATION_EXEC_SECONDS = 300
 _ARCHIVE_PATH = "/tmp/lcsp-assessment-repository.tar.gz"
 # A multi-repository assessment keeps every pinned repository side by side under one root, one directory per
 # repository key. The agent sees that root as "/", so every path starts with "/<repositoryKey>/".
@@ -1349,20 +1353,24 @@ def _hydrate_one_repository(
             raise RuntimeError("cached scoped repository lacks source coverage metadata")
 
     _emit_lifecycle(lifecycle, "repository_archive_downloading")
-    if downloader is not None:
-        archive_download = downloader()
-    else:
-        config = load_config()
-        archive_download = RepositorySnapshotClient(
-            config.nestjs_api_base_url,
-            config.worker_api_key,
-        ).download_archive_with_metadata(
-            RepositoryArchiveRequest(
-                snapshot_id=snapshot_id,
-                scan_job_id=scan_job_id,
-                correlation_id=correlation_id or scan_job_id,
+    try:
+        if downloader is not None:
+            archive_download = downloader()
+        else:
+            config = load_config()
+            archive_download = RepositorySnapshotClient(
+                config.nestjs_api_base_url,
+                config.worker_api_key,
+            ).download_archive_with_metadata(
+                RepositoryArchiveRequest(
+                    snapshot_id=snapshot_id,
+                    scan_job_id=scan_job_id,
+                    correlation_id=correlation_id or scan_job_id,
+                )
             )
-        )
+    except httpx.TimeoutException as error:
+        # Report a stalled pinned archive as an unavailable repository workspace.
+        raise DockerSandboxError("assessment repository archive download timed out") from error
     _emit_lifecycle(lifecycle, "repository_archive_downloaded")
     sanitized_archive, source_coverage = _sanitize_archive(
         archive_download.content,
@@ -1397,8 +1405,16 @@ def _hydrate_one_repository(
             archive_path=archive_path,
             agent_state=agent_state,
         )
-        # No exec limit: unpacking grows with the repository.
-        extraction = execute(bootstrap, timeout=0)
+        # Invalidate the old receipt before touching its files, and stop the container command
+        # before the Docker client deadline so a retry cannot race a surviving unpack.
+        replacement = f"rm -f -- {shlex.quote(marker_path)} && {bootstrap}"
+        command = f"timeout -k 5s {_HYDRATION_EXEC_SECONDS}s bash -c {shlex.quote(replacement)}"
+        try:
+            extraction = execute(command, timeout=_HYDRATION_EXEC_SECONDS + 10)
+        except (TimeoutError, TimeoutExpired) as error:
+            raise DockerSandboxError("assessment repository materialization timed out") from error
+        if getattr(extraction, "exit_code", 1) in (124, 137):
+            raise DockerSandboxError("assessment repository materialization timed out")
         if getattr(extraction, "exit_code", 1) != 0:
             output = str(getattr(extraction, "output", "") or "").strip()
             detail = f": {output}" if output else ""

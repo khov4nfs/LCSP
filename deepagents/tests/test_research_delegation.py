@@ -392,3 +392,197 @@ def test_task_schema_explains_when_to_delegate_a_tree():
     assert "tree-researcher" in guidance and "merge" in guidance
     assert "repository-researcher" in guidance and "focused" in guidance
     assert "quota" not in schema
+
+
+def test_task_schema_requires_subagent_type_to_match_tool_node():
+    # ResearchTaskSchema must require subagent_type just like native TaskToolSchema so models
+    # never omit it in parallel task batches and trigger ToolNode ValidationError.
+    from assessment_root.delegation import ResearchTaskSchema, nested_task_tool
+    from langchain_core.tools import StructuredTool
+
+    schema = ResearchTaskSchema.model_json_schema()
+    assert "subagent_type" in schema.get("required", [])
+
+    captured = []
+    native_task = StructuredTool.from_function(
+        name="task",
+        func=lambda description, subagent_type, runtime=None: captured.append((description, subagent_type)) or "ok",
+        description="Delegate a focused repository research task to a named subagent.",
+    )
+    wrapped = nested_task_tool({"task": native_task}, "desc")
+    assert wrapped.args_schema is ResearchTaskSchema
+    assert wrapped.invoke({"description": "Check auth flow", "subagent_type": "repository-researcher", "runtime": None}) == "ok"
+    assert captured == [("Check auth flow", "repository-researcher")]
+
+
+def test_submit_fast_verdict_first_triggers_when_decision_revisions_are_zero(tmp_path):
+    # Regression test: adopt_context populates decision_revisions with 0 for every undecided rule.
+    # SUBMIT_FAST_VERDICT_FIRST must still trigger when no rule has decisionRevision > 0.
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {
+        "requestId": "req-fast-first",
+        "selectedRuleIds": ["rule-1", "rule-2", "rule-3", "rule-4"],
+    }
+    run.decision_revisions = {"rule-1": 0, "rule-2": 0, "rule-3": 0, "rule-4": 0}
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    state = {
+        "messages": [
+            AIMessage(content="", tool_calls=[_task("Follow up rule-1: criterion=c1; branch=a; impact=MET", "t-1")]),
+        ],
+    }
+
+    result = guard.after_model(state, runtime=SimpleNamespace())
+
+    assert result is not None
+    payload = json.loads(result["messages"][0].content)
+    assert payload["code"] == "SUBMIT_FAST_VERDICT_FIRST"
+
+
+def test_context_unchanged_blocks_reload_after_readonly_coverage_checks(tmp_path):
+    # Regression test: get_assessment_context interleaved only with read-only context/coverage
+    # tools should return CONTEXT_UNCHANGED with nextPendingRuleIds, while mutations still allow reload.
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {
+        "requestId": "req-ctx",
+        "selectedRuleIds": ["rule-1", "rule-2", "rule-3"],
+    }
+    run.decision_revisions = {"rule-1": 1, "rule-2": 0, "rule-3": 0}
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    readonly_state = {
+        "messages": [
+            ToolMessage(content="{}", tool_call_id="c1", name="get_assessment_context"),
+            AIMessage(content="", tool_calls=[{"name": "get_assessment_coverage", "args": {}, "id": "c2"}]),
+            ToolMessage(content="{}", tool_call_id="c2", name="get_assessment_coverage"),
+            AIMessage(content="", tool_calls=[{"name": "get_assessment_context", "args": {}, "id": "c3"}]),
+        ],
+    }
+
+    blocked = guard.after_model(readonly_state, runtime=SimpleNamespace())
+    assert blocked is not None
+    payload = json.loads(blocked["messages"][0].content)
+    assert payload["code"] == "CONTEXT_UNCHANGED"
+    assert payload["nextPendingRuleIds"] == ["rule-2", "rule-3"]
+
+    mutated_state = {
+        "messages": [
+            ToolMessage(content="{}", tool_call_id="c1", name="get_assessment_context"),
+            ToolMessage(content="{}", tool_call_id="c2", name="submit_rule_decision"),
+            AIMessage(content="", tool_calls=[{"name": "get_assessment_context", "args": {}, "id": "c3"}]),
+        ],
+    }
+    assert guard.after_model(mutated_state, runtime=SimpleNamespace()) is None
+
+
+def test_submit_loaded_rules_first_blocks_preloading_more_rules_before_first_verdict(tmp_path):
+    # Regression test: when 4+ rules are already loaded and 0 verdicts are submitted,
+    # calling get_assessment_rule for new rules must be blocked with SUBMIT_LOADED_RULES_FIRST.
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {
+        "requestId": "req-preload",
+        "selectedRuleIds": [f"rule-{i}" for i in range(1, 9)],
+    }
+    run.decision_revisions = {f"rule-{i}": 0 for i in range(1, 9)}
+    run.rule_criterion_details = {f"rule-{i}": {"c1": {}} for i in range(1, 5)}
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    state = {
+        "messages": [
+            AIMessage(
+                content="",
+                tool_calls=[{"name": "get_assessment_rule", "args": {"assessment_rule_ids": ["rule-5", "rule-6"]}, "id": "g-1"}],
+            ),
+        ],
+    }
+
+    result = guard.after_model(state, runtime=SimpleNamespace())
+
+    assert result is not None
+    payload = json.loads(result["messages"][0].content)
+    assert payload["code"] == "SUBMIT_LOADED_RULES_FIRST"
+    assert payload["loadedRuleIds"] == ["rule-1", "rule-2", "rule-3", "rule-4"]
+
+
+def test_submit_ready_verdict_now_stops_search_drift_after_complete_coverage(tmp_path):
+    # Regression test: after record_search_coverage(coverageComplete=true) with 0 verdicts
+    # and >= 2 non-citation search/read turns, further search_code_text calls must be
+    # steered to submit_rule_decision; a rejected submit_rule_decision resets the counter.
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {
+        "requestId": "req-drift",
+        "selectedRuleIds": [f"rule-{i}" for i in range(1, 6)],
+    }
+    run.decision_revisions = {f"rule-{i}": 0 for i in range(1, 6)}
+    run.rule_criterion_details = {f"rule-{i}": {"c1": {}} for i in range(1, 5)}
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    cov_ok = json.dumps({"ok": True, "evidenceId": "cov-1", "coverageComplete": True})
+    drift_state = {
+        "messages": [
+            ToolMessage(content=cov_ok, tool_call_id="c-cov", name="record_search_coverage"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "a"}, "id": "s1"}]),
+            ToolMessage(content="[]", tool_call_id="s1", name="search_code_text"),
+            AIMessage(content="", tool_calls=[{"name": "read_file", "args": {"file_path": "/a.py"}, "id": "r1"}]),
+            ToolMessage(content="x", tool_call_id="r1", name="read_file"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "b"}, "id": "s2"}]),
+        ],
+    }
+
+    blocked = guard.after_model(drift_state, runtime=SimpleNamespace())
+    assert blocked is not None
+    assert json.loads(blocked["messages"][0].content)["code"] == "SUBMIT_READY_VERDICT_NOW"
+
+    # A reminder is not a new search. Root may still need a branch outside this receipt.
+    followup = AIMessage(content="", tool_calls=[
+        {"name": "search_code_text", "args": {"pattern": "notice", "path": "/web"}, "id": "s3"}
+    ])
+    resumed = [*drift_state["messages"], *blocked["messages"], followup]
+    assert guard.after_model({"messages": resumed}, runtime=SimpleNamespace()) is None
+
+    repair_state = {
+        "messages": [
+            ToolMessage(content=cov_ok, tool_call_id="c-cov", name="record_search_coverage"),
+            ToolMessage(content='{"ok": false}', tool_call_id="d1", name="submit_rule_decision"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "b"}, "id": "s2"}]),
+        ],
+    }
+    assert guard.after_model(repair_state, runtime=SimpleNamespace()) is None
+
+
+def test_submit_ready_verdict_now_persists_across_rejected_submit_and_incomplete_coverage(tmp_path):
+    # Regression test (1N2l): a rejected submit_rule_decision followed by an incomplete
+    # record_search_coverage (coverageComplete=false) must NOT hide earlier complete
+    # SEARCH_COVERAGE receipts; after 2+ repair search turns, SUBMIT_READY_VERDICT_NOW must fire.
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {
+        "requestId": "req-drift-2",
+        "selectedRuleIds": [f"rule-{i}" for i in range(1, 6)],
+    }
+    run.decision_revisions = {f"rule-{i}": 0 for i in range(1, 6)}
+    run.rule_criterion_details = {f"rule-{i}": {"c1": {}} for i in range(1, 5)}
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    cov_ok = json.dumps({"ok": True, "evidenceId": "cov-1", "coverageComplete": True})
+    cov_incomplete = json.dumps({"ok": True, "evidenceId": "cov-2", "coverageComplete": False})
+    state = {
+        "messages": [
+            ToolMessage(content=cov_ok, tool_call_id="c-cov-1", name="record_search_coverage"),
+            ToolMessage(content='{"ok": false}', tool_call_id="d1", name="submit_rule_decision"),
+            ToolMessage(content=cov_incomplete, tool_call_id="c-cov-2", name="record_search_coverage"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "a"}, "id": "s1"}]),
+            ToolMessage(content="[]", tool_call_id="s1", name="search_code_text"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "b"}, "id": "s2"}]),
+            ToolMessage(content="[]", tool_call_id="s2", name="search_code_text"),
+            AIMessage(content="", tool_calls=[{"name": "search_code_text", "args": {"pattern": "c"}, "id": "s3"}]),
+        ],
+    }
+
+    blocked = guard.after_model(state, runtime=SimpleNamespace())
+    assert blocked is not None
+    assert json.loads(blocked["messages"][0].content)["code"] == "SUBMIT_READY_VERDICT_NOW"

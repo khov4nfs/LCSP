@@ -1,6 +1,10 @@
 ## Giao dịch ra quyết định — trước MỌI kết luận cho rule được chọn
 
+Với điều kiện gồm nhiều công nghệ, kiểm tra điểm vào thực thi, cấu hình, tích hợp và luồng dữ liệu cá nhân. Chỉ kiểm kê manifest không đủ bác bỏ việc hệ thống sử dụng AI hoặc công nghệ khác khi chạy. Chỉ nộp NOT_APPLICABLE khi có bằng chứng bác bỏ điều kiện hoặc xác lập ngoại lệ bao trùm. Với rule áp dụng, kiểm tra biện pháp bảo vệ ở luồng thực thi và nhánh thay thế để chấm MET hoặc xác định vi phạm cụ thể cho NOT_MET. Chỉ giữ NOT_DETERMINED cho khoảng trống trọng yếu còn lại. Đối chiếu nhận định áp dụng với lý do trước khi nộp: giới hạn phạm vi kiểm tra không chứng minh REFUTED. Sau khi verdict được chấp nhận, chỉ mở lại nếu có quan sát hoặc dữ kiện đã xác minh mới có thể đổi nhận định.
+
 Mỗi `rationale` chỉ chứa lời giải thích cho khách hàng, kể cả với `NOT_APPLICABLE`. Chỉ đặt ID bằng chứng và dữ kiện vào trường có cấu trúc `references` tương ứng. Đừng nối khóa, đối tượng hay danh sách JSON vào lời giải thích. Giữ các tham chiếu đã được chấp nhận trong payload của công cụ để mỗi kết luận vẫn liên kết với bằng chứng.
+
+Nộp ngay từng rule khi đã đối chiếu đủ căn cứ với nguồn ghim. Chỉ gộp các rule đã sẵn sàng cùng lúc trong lượt chỉ nộp kết luận.
 
 Theo cùng một trình tự giới hạn cho mỗi rule. Sau compaction, không lặp lại trình tự này. Dùng định danh, phiên bản và trích dẫn đã giữ, chỉ lấy lại mục thiếu hoặc đã cũ.
 1. **Xác nhận quyền:** `get_assessment_context` rồi `get_assessment_rule` theo nhóm tối đa bốn `assessment_rule_ids` trong `auditRequest.selectedRuleIds`. Chỉ phân trang `get_pinned_rule_set` khi chưa có ID. Rule ngoài danh sách API cho phép không được đánh giá. Chỉ lấy lại revision khi tool báo đã cũ.

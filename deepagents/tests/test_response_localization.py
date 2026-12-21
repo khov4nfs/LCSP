@@ -1137,7 +1137,7 @@ def test_assessment_root_tools_persist_canonical_domain_data_without_locale_poll
         "coverage": [],
         "openHumanRequestIds": [],
         "facts": [],
-        # Seed source + SEARCH_COVERAGE evidence so semantic verifier accepts the localized decision payload.
+        # Seed source + SEARCH_COVERAGE evidence for the localized decision payload.
         "evidence": [
             {
                 "evidenceId": "ev-1",

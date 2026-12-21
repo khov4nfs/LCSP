@@ -65,7 +65,7 @@ def _verified_claim_sources(
     Execution flow:
     1. Resolve only claim IDs bound to the selected directed Requirement closure.
     2. Validate receipt identity and each claim's complete node list and span status.
-    3. Return the verified selected receipts and blocking issues for Root and semantic review.
+    3. Return the verified selected receipts and blocking issues for Root to evaluate.
     Failure cases:
     - Missing, stale, incomplete or non-effective verification blocks the verdict.
     Side effects:

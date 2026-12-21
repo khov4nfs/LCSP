@@ -812,6 +812,8 @@ export type PagesMessages = {
     };
   };
   assessmentConversation: {
+    // The cancelled-assessment action opens fresh setup in either locale.
+    restartCancelled: string;
     ruleAudit: {
       selectGroup: string;
       clearGroup: string;
@@ -1157,6 +1159,7 @@ export type PagesMessages = {
         REPOSITORY_SANDBOX_UNAVAILABLE: string;
         USAGE_RECORDING_FAILED: string;
         PLATFORM_INTEGRITY_ERROR: string;
+        EXECUTION_LEASE_LOST: string;
         CHECKPOINT_NOT_AUTHORIZED: string;
         CAPACITY_UNAVAILABLE: string;
         INTERNAL_ERROR: string;

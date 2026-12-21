@@ -312,3 +312,29 @@ def test_large_write_travels_over_stdin_and_stays_exact(tmp_path: Path, monkeypa
     assert result.error is None
     assert (tmp_path / "large_tool_results" / "call-1").read_text(encoding="utf-8") == content
     assert max(argv_sizes) < docker_sandbox.ARGV_COMMAND_LIMIT
+
+
+def test_bounded_grep_prioritizes_runtime_before_test_hits(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    # Exercise the actual isolated search program with a test directory that
+    # dominates the first page. An explicit test query must still find it.
+    for folder in ("tests", "core"):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "handler.py").write_text("check_input\n" * 4)
+    backend = DockerSandboxBackend(DockerSandboxSpec("grep-order"))
+    monkeypatch.setattr(docker_sandbox, "_sandbox_path", lambda p: str(tmp_path / p.lstrip("/")))
+
+    def execute(script):
+        # Force the unfavorable traversal order independent of filesystem hashing.
+        script = script.replace("for current, dirs, files in os.walk(root):",
+                                "for current, dirs, files in os.walk(root):\n    dirs.sort(reverse=True)")
+        out = subprocess.run(["bash", "-s"], input=script, text=True, capture_output=True, check=True)
+        return SimpleNamespace(output=out.stdout, exit_code=out.returncode)
+
+    monkeypatch.setattr(backend, "_exec", execute)
+    results = backend.grep("check_input", path="/", max_count=2)
+    assert results.truncated and len(results.matches) == 2
+    assert all("/core/" in item["path"] for item in results.matches)
+    assert len(backend.grep("check_input", path="/tests", max_count=2).matches) == 2
+    assert len(backend.grep("check_input", path="/").matches) == 8

@@ -489,6 +489,8 @@ def extract_retrieved_artifacts(
     - Read-only filesystem path verification when ``repo_root`` is provided; otherwise pure trace projection.
     """
     resolved_root = repo_root.resolve() if repo_root is not None and repo_root.is_dir() else None
+    from evals.benchmark_runner import decision_references
+
     retrieved_files: list[str] = []
     seen_files: set[str] = set()
     # Why: Separating final verified citations from exploratory reads/greps enables two-tier repo precision
@@ -634,7 +636,8 @@ def extract_retrieved_artifacts(
             rat = str(payload.get("rationale") or "").strip()
             if rat and rat not in rationales:
                 rationales.append(rat)
-            for ref in payload.get("references") or []:
+            # Match the runtime validator, including citations local to one finding.
+            for ref in decision_references(payload):
                 if isinstance(ref, Mapping):
                     ref_id = ref.get("evidenceId") or ref.get("factId") or ref.get("id")
                     if ref_id and str(ref_id) not in seen_dec_refs:
@@ -1447,6 +1450,7 @@ def _execute_trial_zero_copy(
     case: Any,
     mode: Literal["LIVE", "SCRIPTED"],
     delegation_enabled: bool,
+    root_trace_first: bool | None = None,
     live_model: Any | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str, str, bool, int, int, str | None, str | None]:
     """Business purpose: Execute all lifecycle stages of one benchmark case using a zero-copy ``CompositeBackend``.
@@ -1454,7 +1458,7 @@ def _execute_trial_zero_copy(
     Business rules:
     - Mounts ``repo_pin.portable_fixture_dir`` read-only via ``FilesystemBackend`` and isolates mutable
       ``/.lcsp/`` scratch writes into an empty ``TemporaryDirectory`` (eliminating 13,000+ file Windows copies).
-    - Runs locally with ``governance=()`` and ``InMemorySaver`` while driving multi-stage HITL resumes via
+    - Keeps the selected Root triage policy across stages. Runs locally with ``governance=()`` and ``InMemorySaver`` while driving multi-stage HITL resumes via
       ``_match_hitl_answer``.
 
     Execution flow:
@@ -1465,8 +1469,8 @@ def _execute_trial_zero_copy(
 
     Failure cases:
     - Missing fixture files raise ``FileNotFoundError`` cleanly caught by the trial boundary.
-    - Stage execution exceptions are recorded in ``stage_snapshots``, ``error_code``, and ``error_message``
-      without aborting outer dataset runs.
+    - Returned and raised execution failures terminate this case with their error code.
+      Keep partial observations for diagnosis and allow the remaining dataset cases to run.
 
     Side effects:
     - Executes local Root agent inference (when ``mode == "LIVE"``) and writes only ephemeral files inside
@@ -1578,7 +1582,11 @@ def _execute_trial_zero_copy(
                         governance=(),
                         extra_callbacks=[telemetry, timing],
                         delegation_enabled=delegation_enabled,
+                        root_trace_first=root_trace_first,
                     )
+                    # Root settles most tool failures as a result rather than raising.
+                    if run_result.get("state") == "FAILED":
+                        err_code = run_result.get("errorType") or "ROOT_EXECUTION_FAILED"
                 except Exception as exc:  # noqa: BLE001
                     err_code = type(exc).__name__
                     err_msg, _ = sanitize_summary_rationale_text(str(exc), max_length=320)
@@ -1604,7 +1612,7 @@ def _execute_trial_zero_copy(
 
             # Attach cumulative observedOutput once on the final stage payload so decisions and HITL rows are never duplicated.
             observed_output: dict[str, Any] = {}
-            if stage_idx == len(case.gold_rubric.stages) - 1:
+            if err_code or stage_idx == len(case.gold_rubric.stages) - 1:
                 observed_evidence_records = {
                     **client.evidence_records,
                     **{f["factId"]: f for f in client.facts if "factId" in f},
@@ -1624,6 +1632,9 @@ def _execute_trial_zero_copy(
                 "summaryRationales": list(telemetry.summary_rationales),
                 "observedOutput": observed_output,
             })
+            # Never replace a failed stage with an unearned human-answer resume.
+            if err_code:
+                break
 
     return (
         trace_payloads,
@@ -1643,6 +1654,7 @@ def build_target_fn(
     mode: Literal["LIVE", "SCRIPTED"],
     model_role: str = "assessment-root",
     delegation_enabled: bool = True,
+    root_trace_first: bool | None = None,
     require_official_vn: bool = True,
     metadata_by_case_id: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> Callable[[dict[str, Any]], dict[str, Any]]:
@@ -1652,6 +1664,7 @@ def build_target_fn(
     - Isolates execution with a zero-copy ``CompositeBackend`` (read-only repo + tempdir scratch) and neutral gold-free ``BenchmarkCase``.
     - Uses ``resolve_agent_model(model_role)`` in ``LIVE`` mode so model overrides via
       ``LCSP_MODEL_ROUTES_FILE`` apply automatically without code edits.
+    - Local callers can select the Root triage policy without changing source, legal or model inputs.
     - Returns rich execution observations for downstream Code and LLM-as-Judge evaluators.
 
     Execution flow:
@@ -1729,6 +1742,7 @@ def build_target_fn(
                 case=case,
                 mode=mode,
                 delegation_enabled=delegation_enabled,
+                root_trace_first=root_trace_first,
                 live_model=_get_live_model() if mode == "LIVE" else None,
             )
         except Exception as exc:  # noqa: BLE001
@@ -1785,7 +1799,7 @@ def eval_verdict_match(inputs: dict[str, Any], outputs: dict[str, Any], referenc
     2. Classify error type via ``classify_decision_error`` and compute binary score.
 
     Failure cases:
-    - Invalid verdict strings safely yield score 0 with descriptive comment.
+    - Execution errors and invalid verdict strings yield score 0 with a diagnostic.
 
     Side effects:
     - Pure evaluation function.
@@ -1795,6 +1809,9 @@ def eval_verdict_match(inputs: dict[str, Any], outputs: dict[str, Any], referenc
     gold_stage = reference_outputs["gold_rubric"]["stages"][-1]
     expected = str(gold_stage["expected_verdict"])
     observed = str(outputs.get("actual_verdict") or "")
+    # A failed execution can also project UNRESOLVED. Never reward that coincidence.
+    if outputs.get("error_code") or outputs.get("lifecycle_state") == "FAILED":
+        return {"key": "verdict_match", "score": 0, "comment": "Execution failed before a valid result."}
     try:
         err_class = classify_decision_error(expected, observed)
     except ValueError as exc:

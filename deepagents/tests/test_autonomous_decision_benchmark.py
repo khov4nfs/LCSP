@@ -18,7 +18,6 @@ from assessment_root.fact_resolution import (
     find_matching_accepted_fact,
     is_repository_observable_question,
 )
-from assessment_root.semantic_verifier import verify_rule_decision_proposal
 
 CORPUS_PATH = (
     Path(__file__).resolve().parents[1]
@@ -32,15 +31,15 @@ CORPUS_PATH = (
 def test_autonomous_decision_benchmark_metrics() -> None:
     corpus = json.loads(CORPUS_PATH.read_text(encoding="utf-8"))
     cases = {c["id"]: c for c in corpus["cases"]}
+    # Five component policies remain. API rejection belongs to the server suite.
     assert len(cases) == 6
 
     total_decisions = 0
     correct_decisions = 0
     traced_decisions = 0
-    unsupported_findings_accepted = 0
     duplicate_questions_asked = 0
 
-    # 1. AUTO_END_TO_END_SUFFICIENT: 0 HITL, 100% traced, VERIFIED
+    # 1. AUTO_END_TO_END_SUFFICIENT: 0 HITL, 100% traced
     suff = evaluate_evidence_sufficiency(
         has_relevant_evidence=True,
         provenance_verified=True,
@@ -52,33 +51,6 @@ def test_autonomous_decision_benchmark_metrics() -> None:
         counterevidence_checked=True,
         missing_material_info=[],
         can_investigate_further=False,
-    )
-    ver = verify_rule_decision_proposal(
-        {
-            "applicability": "APPLICABLE",
-            "compliance": "COMPLIANT",
-            "rationale": "Verified control in src/oversight.py.",
-            "references": [
-                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"},
-                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
-            ],
-            "criteria": [
-                {
-                    "criterionId": "crit-1",
-                    "outcome": "MET",
-                    "references": [
-                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"},
-                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
-            ],
-                }
-            ],
-        },
-        evidence_by_id={
-            "ev-1": {"type": "REPOSITORY_SOURCE", "state": "ACCEPTED"},
-            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED",
-                       "payload": {"knownGaps": [], "queries": []}},
-        },
-        fact_by_id={},
     )
     trace = build_decision_trace_record(
         phase=LIFECYCLE_DECISION_PHASES["AUDIT_RULE"],
@@ -93,7 +65,6 @@ def test_autonomous_decision_benchmark_metrics() -> None:
     total_decisions += 1
     if (
         suff.disposition == cases["AUTO_END_TO_END_SUFFICIENT"]["expectedDisposition"]
-        and ver.verified is True
         and trace["evidenceRefs"]
     ):
         correct_decisions += 1
@@ -121,31 +92,6 @@ def test_autonomous_decision_benchmark_metrics() -> None:
     if blocked_tech:
         correct_decisions += 1
         traced_decisions += 1
-
-    # 4. UNSUPPORTED_FINDING_REJECTED
-    bad_ver = verify_rule_decision_proposal(
-        {
-            "applicability": "APPLICABLE",
-            "compliance": "COMPLIANT",
-            "rationale": "No violations found in search.",
-            "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}],
-            "criteria": [
-                {
-                    "criterionId": "crit-1",
-                    "outcome": "MET",
-                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}],
-                }
-            ],
-        },
-        evidence_by_id={"ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED"}},
-        fact_by_id={},
-    )
-    total_decisions += 1
-    if not bad_ver.verified and cases["UNSUPPORTED_FINDING_REJECTED"]["expectedIssue"] in bad_ver.issues:
-        correct_decisions += 1
-        traced_decisions += 1
-    else:
-        unsupported_findings_accepted += 1
 
     # 5. CONFLICTING_EVIDENCE_INVESTIGATED
     conflict = evaluate_evidence_sufficiency(
@@ -188,8 +134,7 @@ def test_autonomous_decision_benchmark_metrics() -> None:
         correct_decisions += 1
         traced_decisions += 1
 
-    # Assert Task 16 target metrics
+    assert total_decisions == 5
     assert duplicate_questions_asked == 0
-    assert unsupported_findings_accepted == 0
     assert correct_decisions / total_decisions >= 0.95
     assert traced_decisions / total_decisions == 1.0

@@ -23,6 +23,7 @@ requested development control. Report implementation capability separately from 
 deployment or external conduct. Report external operational limits and any decisive intended-use gap to Root; do not ask customers or decide applicability or compliance.
 
 Return a concise candidate report with these exact section labels, even when a section is empty:
+Complete your investigation in at most 3-4 tool turns (Turn 1: one combined `search_code_graph_batch` + `grep`/`glob` batch; Turn 2: `read_source_ranges_batch` / `read_file` batch on the top candidate spans; Turn 3: final report). Never exceed 4 tool turns before returning your report.
 - QUESTION: restate the bounded question and authorized source scope; do not expand it.
 - FINDINGS: one atomic technical claim per entry, exact supporting path:start-end spans YOU READ,
   the caller-to-effect chain and configuration/reachability limitations. Distinguish observations

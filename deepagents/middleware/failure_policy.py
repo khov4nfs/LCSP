@@ -308,7 +308,7 @@ def is_auth_failure(error: BaseException) -> bool:
     return error_status(error) in _AUTH_FAILURE_STATUSES or _is_credential_model_error(error)
 
 
-_GATEWAY_TIMEOUT_STATUSES = frozenset({524})
+_GATEWAY_INTERRUPTION_STATUSES = frozenset({502, 520, 524})
 # A streamed response that the peer cut mid-body surfaces as a raw httpx transport error rather than
 # an Anthropic connection error; like the SDK's own connection failure it says nothing about the credential.
 _STREAM_TRANSPORT_ERRORS = (httpx.RemoteProtocolError, httpx.ReadError, httpx.ConnectError, httpx.WriteError)
@@ -321,7 +321,7 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
     - Authentication and quota failures do not qualify; HTTP 529 and structured overloaded_error qualify.
     - A gateway HTTP 503 with bad_response_status_code qualifies as an upstream interruption.
     - A New API CPU overload 503 qualifies only with confirmed no usage and a released slot.
-    - A Cloudflare HTTP 524 proxy read timeout or a gateway stream_timeout qualifies: the proxy stopped waiting on a slow turn, which is not a credential failure.
+    - Gateway HTTP 502, 520 and 524 and stream_timeout are interruptions. They never override an uncertain paid-attempt outcome.
     - A selected-rule first-output timeout qualifies without treating every credential exhaustion as recoverable.
     - Anthropic connection failures and raw stream transport drops (peer closed the body early, read/connect/write errors) qualify; SDK request timeouts retain their existing treatment.
     Execution flow:
@@ -341,9 +341,9 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
     codes = _error_codes(error)
     # Preserve ordinary credential rotation for generic 503s; this gateway
     # explicitly reports that the upstream provider returned an unavailable response.
-    # A Cloudflare 524 or a gateway ``stream_timeout`` means the proxy gave up waiting on a
-    # slow model turn; it says nothing about the credential, so the turn is retried.
-    if status in _GATEWAY_TIMEOUT_STATUSES or "stream_timeout" in codes or status == 529 or (
+    # Gateway failures can interrupt a pending graph node without implicating its credential.
+    # The paid-attempt gate above still vetoes retry when the settlement is uncertain.
+    if status in _GATEWAY_INTERRUPTION_STATUSES or "stream_timeout" in codes or status == 529 or (
         "overloaded_error" in codes or (status == 503 and "bad_response_status_code" in codes)
     ):
         return True
@@ -359,6 +359,9 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
                 message = payload.get("message")
                 if isinstance(message, str) and message.startswith("system cpu overloaded (current:"):
                     return paid_retry_is_safe(error)
+        # A read timeout may follow billable chunks. Only explicit no-usage settlement permits replay.
+        if isinstance(current, httpx.ReadTimeout):
+            return paid_retry_is_safe(error)
         if isinstance(current, ProviderFirstOutputTimeout):
             return True
         if isinstance(current, AnthropicAPITimeoutError):
@@ -471,6 +474,13 @@ def is_terminal_task_error(error: BaseException) -> bool:
         seen.add(id(current))
         if isinstance(current, (TypeError, ValidationError, StructuredOutputError, TerminalSchemaError, TerminalCredentialError, AgentRunBudgetExceeded, NoProgressDetected)):
             return True
+        # New API can wrap a policy refusal in HTTP 500. Replaying it on another route cannot fix the input.
+        body = getattr(current, "body", None)
+        if isinstance(body, dict):
+            payload = body.get("error", body)
+            if (isinstance(payload, dict) and payload.get("type") == "new_api_error"
+                    and str(payload.get("message", "")).lower().startswith("user sensitive words detected:")):
+                return True
         # Our own API rejected this payload. The boundary re-runs the model on every
         # redelivery, so requeueing an identical rejected decision is an unbounded spend
         # that never converges; fail loudly instead. Duck-typed to keep the queue policy

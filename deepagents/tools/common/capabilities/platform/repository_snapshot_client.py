@@ -204,8 +204,8 @@ class RepositorySnapshotClient:
                     "X-Worker-Api-Key": self._worker_api_key,
                     "X-Correlation-Id": correlation_id,
                 },
-                # The API prepares the archive before it answers, and that grows with the repository.
-                timeout=httpx.Timeout(30.0, read=None),
+                # Allow a cold archive to prepare while bounding stalled reads.
+                timeout=httpx.Timeout(30.0, read=180.0),
             )
             if response.status_code != HTTPStatus.TOO_MANY_REQUESTS:
                 response.raise_for_status()

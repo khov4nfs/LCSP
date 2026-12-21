@@ -61,6 +61,7 @@ def test_python_reasons_match_the_contract() -> None:
         (_StatusError(401), "MODEL_PROVIDER_UNAVAILABLE"),
         (_StatusError(403), "MODEL_PROVIDER_UNAVAILABLE"),
         (TerminalCredentialError("x"), "MODEL_PROVIDER_UNAVAILABLE"),
+        (AssessmentApiError(403, "ASSESSMENT_EXECUTION_LEASE_INVALID"), "EXECUTION_LEASE_LOST"),
         (AssessmentApiError(409, "ASSESSMENT_NOT_ACTIVE"), "INTERNAL_ERROR"),
         (WorkerCallbackError("callback failed", status_code=500, error_code="X"), "INTERNAL_ERROR"),
         (ValueError("unexpected"), "INTERNAL_ERROR"),

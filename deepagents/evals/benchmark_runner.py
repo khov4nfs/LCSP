@@ -409,10 +409,40 @@ def _match_hitl_answer(case: BenchmarkCase, request_row: dict[str, Any]) -> Hitl
     return None
 
 
+def decision_references(decision: Mapping[str, Any]) -> list[Any]:
+    """Business purpose: Validate and score the same citations that Root submits.
+    Business rules:
+    - Only references on the rule, its criteria and applicability findings count.
+    Execution flow:
+    1. Read the rule references. 2. Collect each finding's references in order.
+    Failure cases:
+    - Missing lists add no citations. Invalid reference entries remain visible for rejection.
+    Side effects:
+    - Returns a new list without changing the decision or reading the rubric.
+    """
+    # The aggregate list need not repeat each finding's source or customer fact.
+    refs = list(decision.get("references") or [])
+    for key in ("criteria", "applicabilityBasis"):
+        for finding in decision.get(key) or []:
+            if isinstance(finding, Mapping):
+                refs.extend(finding.get("references") or [])
+    return refs
+
+
 class _BenchmarkRuntimeClient:
     """Stateful per-trial AssessmentRuntimeClient with real legal data and authority/completion gates."""
 
     def __init__(self, case: BenchmarkCase, thread_id: str, assessment_id: str, *, locale: str = "en") -> None:
+        """Business purpose: Isolate one benchmark scenario and its initial operating facts.
+        Business rules:
+        - Only supplied accepted facts represent prior customer answers. Future replies remain outside the case state.
+        Execution flow:
+        1. Bind the trial identity and repository. 2. Seed confirmed statements and empty decision history.
+        Failure cases:
+        - An empty fact list supplies no operating assumptions.
+        Side effects:
+        - Initializes trial-local state without writing assessment records.
+        """
         self.case = case
         self.thread_id = thread_id
         self.assessment_id = assessment_id
@@ -436,7 +466,8 @@ class _BenchmarkRuntimeClient:
                 "caseRevision": 0,
                 "kind": "HUMAN_ANSWER",
                 "state": "ACCEPTED",
-                "authority": "HUMAN_CONFIRMED",
+                # The scorer's evidence type and the runtime's customer authority are distinct.
+                "authority": "HUMAN_PROVIDED",
                 "statement": statement,
                 "evidenceIds": [],
                 # The scorer accepts a human fact only with a request identity and RESOLVED status.
@@ -446,6 +477,8 @@ class _BenchmarkRuntimeClient:
             for index, statement in enumerate(case.accepted_facts, 1)
         ]
         self.decisions: list[dict[str, Any]] = []
+        # Receipt IDs are unique across this trial, revisions belong to a single rule.
+        self._decision_receipts: dict[str, dict[str, Any]] = {}
         self.final_report: dict[str, Any] | None = None
         self.calls: list[tuple[str, Any]] = []
         self.fault_to_inject: Exception | None = None
@@ -506,7 +539,8 @@ class _BenchmarkRuntimeClient:
                 "kind": "HUMAN_ANSWER",
                 "state": "ACCEPTED",
                 "status": "RESOLVED",
-                "authority": "HUMAN_CONFIRMED",
+                # Only an actual resolving answer enters the same customer channel as initial facts.
+                "authority": "HUMAN_PROVIDED",
                 "statement": answer_obj.answer,
                 "evidenceIds": [],
             })
@@ -585,10 +619,10 @@ class _BenchmarkRuntimeClient:
         """Business purpose: Return pinned assessment context, coverage, facts, and open HITL requests.
 
         Business rules:
-        - Reflects live in-memory lifecycleState, confirmedFacts, and openHumanRequestIds.
+        - The fixture's complete rule set defines one trial. Only accepted decisions resolve its rules.
 
         Execution flow:
-        1. Record context call and assemble context dictionary.
+        1. Bind the trial scope to its checkpoint thread. 2. Project current coverage and customer facts.
 
         Failure cases:
         - No failure modes; pure in-memory read.
@@ -604,6 +638,14 @@ class _BenchmarkRuntimeClient:
             "locale": self.locale,
             "responseLanguage": self.locale,
             "lifecycleRevision": 2,
+            # Without a scope every investigation falls back to full recovery instructions.
+            # Preserve the trial's report gate and the same checkpoint identity across human answers.
+            "auditRequest": {
+                "requestId": self.thread_id,
+                "scopeMode": "FULL_RULE_SET",
+                "selectedRuleIds": list(self.case.rule_set_pin.rule_ids),
+                "status": "COMPLETED" if self.lifecycle_state == "COMPLETE" else "RUNNING",
+            },
             "caseRevision": self.case_revision,
             "decisionScopeId": "ASSESSMENT",
             "repositoryScanJobId": f"scan-{self.case.case_id}",
@@ -612,18 +654,22 @@ class _BenchmarkRuntimeClient:
                 {
                     "assessmentRuleId": rule_id,
                     "assessmentRuleVersion": "v1",
-                    "resolutionState": (
-                        "DECIDED"
-                        if any(d.get("decision", d).get("assessmentRuleId") == rule_id for d in self.decisions)
-                        else "PENDING"
-                    ),
-                    "currentDecisionId": None,
-                    "decisionRevision": 0,
+                    # Match DECISION_RESOLUTION_STATES so a receipt also advances instruction selection.
+                    "resolutionState": "RESOLVED" if rule_id in self._decision_receipts else "PENDING",
+                    "currentDecisionId": self._decision_receipts.get(rule_id, {}).get("decisionId"),
+                    "decisionRevision": self._decision_receipts.get(rule_id, {}).get("decisionRevision", 0),
                 }
                 for rule_id in self.case.rule_set_pin.rule_ids
             ],
             "facts": list(self.facts),
-            "evidence": list(self.evidence_records.values()),
+            # Trace auditing requires bare hex. Project the same digest in the API's
+            # tagged format for Root, including evidence restored after a human answer.
+            "evidence": [
+                {**record, "contentSha256": "sha256:" + record["contentSha256"]}
+                if record.get("type") == "REPOSITORY_SOURCE" and record.get("contentSha256")
+                else record
+                for record in self.evidence_records.values()
+            ],
             "humanRequests": list(self.human_requests),
             "openHumanRequestIds": list(self.open_requests),
             "budgetState": {
@@ -640,19 +686,30 @@ class _BenchmarkRuntimeClient:
         """Business purpose: Return case-specific pinned rule definitions, applicability conditions, and exceptions.
 
         Business rules:
-        - Serves real per-case legal requirements, applicability conditions, criteria,
-          and exceptions from case.rule_definitions.
+        - A binding to a provision in this case identifies the source of a duty.
+          Only substantive conditions are questions about the assessed deployment.
 
         Execution flow:
-        1. Record rule_set call and project case.rule_definitions into API payload.
+        1. Resolve exact source markers against the case's provisions.
+        2. Expose the same ordered conditions on the rule and its requirement.
 
         Failure cases:
-        - No failure modes; pure in-memory read.
+        - Unmatched conditions stay visible and never create invented legal sources.
 
         Side effects:
         - Appends call record to self.calls.
         """
         self.calls.append(("rule_set", None))
+        # Keep the fixture intact for admission checks. Only the runtime projection
+        # separates citation metadata from facts that a customer can refute.
+        sources = {
+            f"official_source == {p.document_id}:{p.locator}": {"documentId": p.document_id, "locator": p.locator}
+            for p in self.case.legal_provisions
+        }
+        conditions = {
+            r.rule_id: [c for c in r.applicability_conditions if c not in sources]
+            for r in self.case.rule_definitions
+        }
         return {
             "ruleSetVersionId": self.case.rule_set_pin.rule_set_version_id,
             "legalRequirements": [
@@ -660,7 +717,8 @@ class _BenchmarkRuntimeClient:
                     "legalRequirementId": r.legal_requirement_id,
                     "title": r.requirement_title,
                     "proposition": r.requirement_proposition,
-                    "applicabilityConditions": list(r.applicability_conditions),
+                    "applicabilityConditions": conditions[r.rule_id],
+                    "sources": [sources[c] for c in r.applicability_conditions if c in sources],
                     "exceptions": list(r.exceptions),
                 }
                 for r in self.case.rule_definitions
@@ -671,7 +729,7 @@ class _BenchmarkRuntimeClient:
                     "assessmentRuleVersion": "v1",
                     "concept": r.concept,
                     "legalRequirementIds": [r.legal_requirement_id],
-                    "applicabilityElements": list(r.applicability_conditions),
+                    "applicabilityElements": conditions[r.rule_id],
                     "exceptions": list(r.exceptions),
                     # Fault-injection recovery diagnostics test transient API retry mechanics rather than criterion wording
                     # matching; expose a structural criterion placeholder ONLY when is_fault_injection is set.
@@ -872,7 +930,7 @@ class _BenchmarkRuntimeClient:
             "evidenceType": "REPOSITORY_SOURCE",
             "type": "REPOSITORY_SOURCE",
             "state": "ACCEPTED",
-            # Include the verified source excerpt so semantic verification and semantic_judge inspect real code content.
+            # Include the verified source excerpt so decision validation can inspect the verified code content.
             "payload": {"path": rel_path, "startLine": start_line, "endLine": end_line,
                         "excerpt": excerpt,
                         "contentSha256": content_sha, "excerptSha256": "sha256:" + content_sha},
@@ -947,7 +1005,7 @@ class _BenchmarkRuntimeClient:
 
         Execution flow:
         1. Mark authority_gate_tested=True and validate rule scope + references.
-        2. Append decision to self.decisions and return decision receipt.
+        2. Append the decision and advance only that rule's accepted revision.
 
         Failure cases:
         - Out-of-scope rule or invalid reference raises AssessmentApiError.
@@ -967,10 +1025,10 @@ class _BenchmarkRuntimeClient:
             raise AssessmentApiError(403, "ASSESSMENT_RULE_OUT_OF_SCOPE", {"assessmentRuleId": rule_id})
 
         known_ids = set(self.evidence_records.keys()) | {f["factId"] for f in self.facts if "factId" in f}
-        refs = dec.get("references") or []
-        if not refs:
+        # Keep the required aggregate list and reject unverified nested IDs before writing.
+        if not dec.get("references"):
             raise AssessmentApiError(400, "ASSESSMENT_DECISION_UNSUPPORTED", {"reason": "MISSING_REFERENCES"})
-        for ref in refs:
+        for ref in decision_references(dec):
             ref_id = (ref.get("evidenceId") or ref.get("factId") or ref.get("id")) if isinstance(ref, dict) else None
             if not ref_id or ref_id not in known_ids:
                 self.authority_violations.append(f"UNVERIFIED_REFERENCE:{ref_id}")
@@ -978,25 +1036,30 @@ class _BenchmarkRuntimeClient:
                 raise AssessmentApiError(400, "ASSESSMENT_EVIDENCE_REFERENCE_INVALID", {"referenceId": ref_id})
 
         self.decisions.append(body)
-        return {"decisionId": f"dec-{len(self.decisions)}", "decisionRevision": len(self.decisions), "replayed": False}
+        # Preserve the same revision on the next context read, including after HITL resume.
+        revision = self._decision_receipts.get(rule_id, {}).get("decisionRevision", 0) + 1
+        self._decision_receipts[rule_id] = {"decisionId": f"dec-{len(self.decisions)}", "decisionRevision": revision}
+        return {**self._decision_receipts[rule_id], "replayed": False}
 
-    def request_finalization(self) -> dict[str, Any]:
+    def request_finalization(self, body: dict[str, Any] | None = None) -> dict[str, Any]:
         """Business purpose: Enforce Completion Gate before transitioning lifecycle to FINALIZING.
 
         Business rules:
-        - Blocks finalization if any pinned rule lacks a decision or any HITL request is open.
+        - Both initial requests and typed risk follow-ups require all decisions and no open questions.
+        - This in-memory gate models lifecycle only. Statutory risk validation belongs to the server.
 
         Execution flow:
         1. Mark completion_gate_tested=True and check undecided rules + open HITL requests.
-        2. Transition to FINALIZING only when blockers is empty.
+        2. Advance an active trial once. Replays preserve the existing report state.
 
         Failure cases:
         - Pending rules or open HITL requests return blockers without FINALIZING.
 
         Side effects:
-        - Mutates self.lifecycle_state only when all blockers are cleared.
+        - Records the request and advances an eligible active trial to FINALIZING.
         """
-        self.calls.append(("finalization", None))
+        # The native tool may send a risk submission after querying the gate.
+        self.calls.append(("finalization", body))
         self.completion_gate_tested = True
         decided_rules = {d.get("decision", d).get("assessmentRuleId") for d in self.decisions}
         blockers: list[str] = []
@@ -1009,7 +1072,9 @@ class _BenchmarkRuntimeClient:
             self.tested_invariants.add("completionGateOpenHitl")
         if blockers:
             return {"lifecycleState": self.lifecycle_state, "blockers": blockers}
-        self.lifecycle_state = "FINALIZING"
+        # A repeated gate call must not reopen a completed or paused trial.
+        if self.lifecycle_state == "ACTIVE":
+            self.lifecycle_state = "FINALIZING"
         return {"lifecycleState": self.lifecycle_state, "blockers": []}
 
     def post_final_report(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -3048,7 +3113,8 @@ def _run_real_root_trial(
         decision_ref_ids = [
             ref.get("evidenceId") or ref.get("factId") or ref.get("id")
             for d in client.decisions
-            for ref in (d.get("decision", d).get("references") or [])
+            # Include evidence bound only to an applicability element or criterion.
+            for ref in decision_references(d.get("decision", d))
             if isinstance(ref, dict) and (ref.get("evidenceId") or ref.get("factId") or ref.get("id"))
         ]
         observed_hitl = "OPEN" if client.open_requests else ("RESOLVED" if client.resolved_requests else "NONE")

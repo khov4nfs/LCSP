@@ -39,6 +39,13 @@ def main() -> int:
     - Starts/stops the existing processes and sandbox reaper; does not create new workflow authority.
     """
     disable_langsmith_tracing_by_default()
+    # Why: Full Vietnamese v8.p2 rules (~10-20 KB each) exceed the 16 KiB batch default and trigger 15+ detail paging turns.
+    # How: Default runtime inline rule budget to 128 KiB so 3-4 rule batches return whole in a single tool call.
+    os.environ.setdefault("LCSP_RULE_INLINE_MAX_BYTES", "131072")
+    # Why: With chars_per_token=2.0 on Anthropic, a 250k trigger fires compaction at ~130k-145k real tokens
+    # (13-15% of Claude's 1M window), wiping rule context mid-audit and triggering re-reads / 409 replays.
+    # How: Raise runtime compaction ceiling to 500k (~250-330k real tokens) so multi-rule audits finish cleanly.
+    os.environ.setdefault("LCSP_ROOT_COMPACTION_TRIGGER_TOKENS", "500000")
     role = _agent_runtime_role()
     reaper_stop = threading.Event()
     reaper_thread = _start_sandbox_reaper(reaper_stop)

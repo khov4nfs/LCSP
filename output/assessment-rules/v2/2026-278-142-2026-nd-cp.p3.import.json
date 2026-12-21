@@ -19,7 +19,7 @@
           "legalRequirementId": "src-a936fcd245e0598ac1d544f387d90b78fce32ba8d6b0a4ffe04a44872624353b:machine-readable-marking",
           "applicabilityMode": "CONDITIONAL",
           "title": "Đánh dấu kỹ thuật định dạng máy đọc cho âm thanh, hình ảnh, video",
-          "proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+          "proposition": "Nhà cung cấp hệ thống AI phải áp dụng giải pháp kỹ thuật để nội dung đầu ra là âm thanh, hình ảnh hoặc video được đánh dấu ở định dạng máy đọc theo quy định của Chính phủ.",
           "operativePropositions": [
             {
               "actor": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
@@ -104,9 +104,9 @@
           ],
           "mainGroup": "USER_FACING_TRANSPARENCY",
           "investigationGoals": [
-            "Kiểm tra điều kiện áp dụng trước khi đánh giá marking: đối chiếu các đường đầu ra có thể đến, bao gồm tích hợp và đường dự phòng thuộc phạm vi. Nếu bằng chứng cho thấy không có đầu ra âm thanh, hình ảnh hoặc video thuộc điều khoản, bác bỏ điều kiện áp dụng; kết quả tìm từ khóa rỗng chưa đủ. Đầu ra chỉ là văn bản thuộc ngoại lệ của điều khoản này, trừ khi nguồn pháp lý đã ghim quy định khác.",
+            "Kiểm tra điều kiện áp dụng trước khi đánh giá marking: đối chiếu các đường đầu ra có thể đến, bao gồm tích hợp và đường dự phòng thuộc phạm vi. Nếu bằng chứng cho thấy không có đầu ra âm thanh, hình ảnh hoặc video do hệ thống AI tạo ra hoặc chỉnh sửa, bác bỏ điều kiện áp dụng; kết quả tìm từ khóa rỗng chưa đủ. Đầu ra chỉ là văn bản được miễn đánh dấu máy đọc, trừ trường hợp pháp luật có quy định khác.",
             "Xác định các đường xử lý tạo hoặc xuất nội dung âm thanh, hình ảnh, video của hệ thống AI và kiểm tra từng đường có gắn dấu hiệu định dạng máy đọc (watermark, C2PA manifest, metadata) trước khi trả cho người dùng; đầu ra: danh sách đường xuất kèm loại nội dung, kỹ thuật đánh dấu, đường không đánh dấu; ghi riêng đường xuất văn bản (nguồn không bắt buộc đánh dấu máy đọc).",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "watermark",
@@ -247,7 +247,7 @@
           "mainGroup": "USER_FACING_TRANSPARENCY",
           "investigationGoals": [
             "Xác định định dạng dấu hiệu máy đọc được ghi vào nội dung hoặc siêu dữ liệu đầu ra và các trường/giá trị cụ thể (cờ AI-generated, digitalSourceType, thông tin nhà cung cấp, hệ thống, thời điểm tạo); đầu ra: danh sách vị trí mã kèm tên trường và giá trị chuẩn hóa thực tế, ghi riêng các trường tùy chọn (nhà cung cấp, thời điểm) nếu có.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "ai_generated",
@@ -277,7 +277,7 @@
             "c2pa.actions"
           ],
           "negativeEvidence": [
-            "Dấu hiệu chỉ là mã/ID ngẫu nhiên hoặc tên tệp không mang ý nghĩa xác nhận nội dung do AI tạo ra (ví dụ marker = uuid không chuẩn hóa), hoặc trường cờ AI luôn để false."
+            "Dấu hiệu máy đọc không xác nhận nội dung do AI tạo hoặc chỉnh sửa, kể cả sau khi kiểm tra cấu trúc, quy ước và cơ chế phân giải có hiệu lực; hoặc giá trị dấu hiệu phủ nhận sai nguồn gốc AI."
           ]
         }
       ]
@@ -299,7 +299,7 @@
           "legalRequirementId": "src-ba1cca58ef35d6d6a5906734243192f75bfc4745b85a5443653df9d15bb86f08:notify-ai-content",
           "applicabilityMode": "CONDITIONAL",
           "title": "Thông báo rõ ràng khi đưa nội dung AI có khả năng gây nhầm lẫn ra công cộng",
-          "proposition": "Bên triển khai phải thông báo rõ ràng khi cung cấp ra công cộng nội dung do AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực của sự kiện, nhân vật hoặc nguồn gốc nội dung theo khoản 3 Điều 11 Luật Trí tuệ nhân tạo.",
+          "proposition": "Bên triển khai phải thông báo rõ ràng khi cung cấp ra công cộng nội dung do AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực của sự kiện, nhân vật hoặc nguồn gốc nội dung, trừ trường hợp pháp luật có quy định khác.",
           "operativePropositions": [
             {
               "actor": "Bên triển khai hệ thống trí tuệ nhân tạo",
@@ -777,7 +777,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn, cấu hình hoặc tài liệu cho thấy các biện pháp kỹ thuật bảo vệ dữ liệu khi cung cấp (mã hóa khi truyền, xác thực, giới hạn xuất dữ liệu, che hoặc ẩn danh dữ liệu cá nhân khi cần). Việc tuân thủ chi tiết pháp luật về dữ liệu và dữ liệu cá nhân cần đối chiếu với điều khoản chuyên ngành."
+            "Mã nguồn, cấu hình hoặc tài liệu cho thấy các biện pháp kỹ thuật bảo vệ dữ liệu khi cung cấp (mã hóa khi truyền, xác thực, giới hạn xuất dữ liệu, che hoặc ẩn danh dữ liệu cá nhân khi cần). Việc tuân thủ chi tiết pháp luật về dữ liệu và dữ liệu cá nhân cần đối chiếu với các quy định chuyên ngành tương ứng."
           ],
           "sourceRefs": [
             {

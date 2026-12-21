@@ -118,7 +118,7 @@
           "investigationGoals": [
             "Xác định các đường truy cập hạ tầng và kho dữ liệu phục vụ phát triển AI (CSDL, object storage, feature store, API) cùng kiểm soát truy cập, xác thực và mã hóa lưu trữ/truyền tải; đầu ra: danh sách đường truy cập/kho dữ liệu kèm cấu hình xác thực, phân quyền, mã hóa.",
             "Xác định cơ chế toàn vẹn (checksum, hash, versioning, nhật ký thay đổi) và khả dụng (sao lưu, phục hồi, replication, health check) cho kho dữ liệu/hạ tầng AI; đầu ra: danh sách cấu hình kèm tần suất sao lưu và cơ chế kiểm tra toàn vẹn.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng từ nguồn ghim. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
           ],
           "keywords": [
             "encryption_at_rest",
@@ -832,7 +832,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc tài liệu luồng xử lý dữ liệu cho thấy dữ liệu nguồn được giữ nguyên hoặc chỉ biến đổi bằng các bước tiền xử lý được ghi nhận, và có cơ chế kiểm tra toàn vẹn (băm, so khớp) hoặc lưu vết thay đổi đối với dữ liệu thuộc phạm vi."
+            "Mã nguồn hoặc tài liệu luồng xử lý dữ liệu cho thấy dữ liệu nguồn không bị làm thay đổi, sai lệch trái quy định (ví dụ chỉ đọc hoặc sao chép sang bản riêng trước khi tiền xử lý được ghi nhận)."
           ],
           "sourceRefs": [
             {
@@ -970,7 +970,7 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc cấu hình cho thấy hoạt động khai thác dữ liệu được ghi nhật ký để kiểm soát việc sử dụng theo điều kiện truy cập."
+            "Mã nguồn, cấu hình hoặc tài liệu cho thấy hoạt động khai thác dữ liệu được kiểm soát đúng mục đích, phạm vi theo điều kiện truy cập đã công bố hoặc thỏa thuận (kiểm tra quyền/phạm vi và ghi nhận khai thác)."
           ],
           "sourceRefs": [
             {

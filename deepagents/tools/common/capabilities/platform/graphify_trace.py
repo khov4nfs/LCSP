@@ -121,11 +121,14 @@ def trace_static_calls_many(
         raise ValueError("Invalid Graphify export")
     labels: dict[str, str] = {}
     matches: dict[tuple[str | None, str], list[str]] = defaultdict(list)
+    file_nodes: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    dot_methods: set[str] = set()
     for node in nodes:
         if not isinstance(node, dict) or not isinstance(node.get("id"), str):
             continue
         node_id = node["id"]
-        label = _symbol(node.get("label"))
+        raw_label = node.get("label")
+        label = _symbol(raw_label)
         file = _source_path(node.get("source_file"), root)
         if not file or not label:
             continue
@@ -133,6 +136,9 @@ def trace_static_calls_many(
         if len(qualified) > MAX_LABEL_CHARS or any(ord(c) < 32 for c in qualified):
             continue
         labels[node_id] = qualified
+        file_nodes[file].append((node_id, label))
+        if isinstance(raw_label, str) and raw_label.strip().startswith("."):
+            dot_methods.add(node_id)
         # Exact qualified names and unqualified suffix searches retain the
         # single-trace ambiguity rules without walking the full graph per target.
         exact = (file, label)
@@ -141,9 +147,35 @@ def trace_static_calls_many(
             matches[exact].append(node_id)
         if short != exact and short in sought:
             matches[short].append(node_id)
+
+    # Why: Graphify exports Python class methods with bare ".method()" labels while encoding the
+    # enclosing class in the node ID prefix (e.g. "..._datasetlistapi_get"). Reconstruct
+    # "ClassName.method" so trace_call_path("file.py:ClassName.method") resolves unambiguously.
+    for file, entries in file_nodes.items():
+        non_dot = [(nid, lbl) for nid, lbl in entries if nid not in dot_methods and "." not in lbl]
+        if not non_dot:
+            continue
+        for nid, lbl in entries:
+            if nid not in dot_methods:
+                continue
+            parent_lbl = None
+            best_len = 0
+            for cand_id, cand_lbl in non_dot:
+                if nid != cand_id and nid.startswith(cand_id + "_") and len(cand_id) > best_len:
+                    best_len = len(cand_id)
+                    parent_lbl = cand_lbl
+            if parent_lbl:
+                class_qualified = f"{parent_lbl}.{lbl}"
+                full_q = f"{file}:{class_qualified}"
+                if len(full_q) <= MAX_LABEL_CHARS and not any(ord(c) < 32 for c in full_q):
+                    labels[nid] = full_q
+                    key = (file, class_qualified)
+                    if key in sought and nid not in matches[key]:
+                        matches[key].append(nid)
+
     incoming: dict[str, set[str]] = defaultdict(set)
     outgoing: dict[str, set[str]] = defaultdict(set)
-    incomplete = False
+    unlabeled_endpoints: set[str] = set()
     for edge in links:
         if not isinstance(edge, dict) or edge.get("relation") not in CALL_RELATIONS:
             continue
@@ -151,7 +183,12 @@ def trace_static_calls_many(
         src = edge.get("_src") or edge.get("source")
         tgt = edge.get("_tgt") or edge.get("target")
         if not isinstance(src, str) or not isinstance(tgt, str) or src not in labels or tgt not in labels:
-            incomplete = True
+            # Why: Only mark traces touching this node as truncated; a single external/stdlib call
+            # elsewhere in the repository must not mark unrelated traces truncated.
+            if isinstance(src, str) and src in labels:
+                unlabeled_endpoints.add(src)
+            if isinstance(tgt, str) and tgt in labels:
+                unlabeled_endpoints.add(tgt)
             continue
         outgoing[src].add(tgt)
         incoming[tgt].add(src)
@@ -170,6 +207,8 @@ def trace_static_calls_many(
         - Mutates only local traversal state.
         """
         reached, truncated = bounded_walk([start], adjacency, depth=depth, limit=limit)
+        if not truncated and (start in unlabeled_endpoints or any(n in unlabeled_endpoints for n in reached)):
+            truncated = True
         return sorted({labels[node_id] for node_id in reached}), truncated
 
     results = []
@@ -184,7 +223,7 @@ def trace_static_calls_many(
         callees, callees_truncated = walk(matched[0], outgoing)
         results.append({
             "status": "CANDIDATES", "callers": callers, "callees": callees,
-            "truncated": incomplete or callers_truncated or callees_truncated,
+            "truncated": callers_truncated or callees_truncated,
         })
     return results
 

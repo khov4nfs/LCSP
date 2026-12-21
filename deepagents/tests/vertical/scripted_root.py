@@ -358,9 +358,6 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
 
     def decide(rule: str, *, applicable: bool, outcome: str | None, key: str) -> Step:
         def step(messages: list[Any]) -> AIMessage:
-            # Why: submit_rule_decision always runs local verify_rule_decision_proposal, which requires
-            # an accepted SEARCH_COVERAGE reference alongside source/fact references for COMPLIANT and NOT_APPLICABLE,
-            # plus accepted fact/evidence text matching the authoritative criterion obligations.
             # How: Bind ev["coverage"] and fact["use_case"] into applicable decisions and ev["coverage"] into N/A decisions.
             cov_ref = {"type": "ASSESSMENT_EVIDENCE", "id": ev["coverage"]}
             if applicable:

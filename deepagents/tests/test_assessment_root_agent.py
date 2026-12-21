@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from deepagents.backends import FilesystemBackend
 from langchain_core.exceptions import ModelRefusalError
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import ValidationError
 
@@ -306,6 +306,17 @@ def test_cite_repository_source_mints_only_through_the_server_with_a_verified_ha
     assert set(schema) == {"path", "start_line", "end_line"}
 
 
+def test_cite_reuses_accepted_span_across_rules_in_one_execution(tmp_path) -> None:
+    client = FakeClient()
+    cite = _tools(_run(tmp_path, client))["cite_repository_source"]
+    args = {"path": "/src/retention.py", "start_line": 3, "end_line": 3}
+
+    first = json.loads(cite.invoke(args))
+    again = json.loads(cite.invoke({**args, "path": "src/retention.py"}))
+    assert first == again
+    assert len([body for kind, body in client.calls if kind == "evidence"]) == 1
+
+
 def test_cite_rejects_missing_files_and_out_of_range_without_calling_the_api(tmp_path) -> None:
     client = FakeClient()
     tools = _tools(_run(tmp_path, client))
@@ -560,7 +571,7 @@ def test_submit_decision_binds_pins_versions_and_idempotency_from_server_state(t
         def context(self) -> dict[str, Any]:
             out = super().context()
             out["coverage"][0]["decisionRevision"] = self._decision_revision
-            # Provide accepted source + bounded search coverage so local semantic verification passes before testing server pin binding.
+            # Provide accepted source + bounded search coverage to test server pin binding.
             out["evidence"] = [
                 {
                     "evidenceId": evidence,
@@ -627,8 +638,8 @@ _ACCEPTED_FACT = "77777777-7777-4777-8777-777777777777"
 _ACCEPTED_COVERAGE = "55555555-5555-4555-8555-555555555555"
 
 
-class _ClearsLocalVerificationClient(FakeClient):
-    """Seeds a valid accepted fact and bounded search coverage so a proposal clears local semantic verification."""
+class _AcceptedReferencesClient(FakeClient):
+    """Seeds a valid accepted fact and bounded search coverage for a proposal."""
 
     def context(self) -> dict[str, Any]:
         out = super().context()
@@ -677,7 +688,7 @@ def _submit_out_of_scope(tools: dict[str, Any], legal_context_id: str, fact_id: 
 
 
 def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_path) -> None:
-    client = _ClearsLocalVerificationClient()
+    client = _AcceptedReferencesClient()
     client.reject_decision = AssessmentApiError(
         422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "CRITERIA_INCOMPLETE:C-1,UNKNOWN_LEGAL_CONTEXT:LR-9"}
     )
@@ -689,17 +700,16 @@ def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_pat
 
 def test_mistyped_fact_or_unlinked_legal_context_is_answered_locally_with_the_valid_ids(tmp_path) -> None:
     """A copy slip must be corrected from the reply: neither a server round trip nor a model judge is spent on it."""
-    client = _ClearsLocalVerificationClient()
+    client = _AcceptedReferencesClient()
     tools = _tools(_run(tmp_path, client))
 
     provision_locator = _submit_out_of_scope(tools, "doc-1::art-3::cl-1::pt-c")
     mistyped_fact = _submit_out_of_scope(tools, "LR-1", fact_id=_ACCEPTED_FACT.replace("7777-4777", "777-4777"))
 
-    assert provision_locator["code"] == "SEMANTIC_VERIFICATION_FAILED"
-    assert provision_locator["issues"] == ["UNKNOWN_LEGAL_CONTEXT:doc-1::art-3::cl-1::pt-c"]
-    assert "Valid IDs: LR-1." in " ".join(provision_locator["repairHints"])
-    assert mistyped_fact["issues"] == [f"UNKNOWN_FACT_REFS:{_ACCEPTED_FACT.replace('7777-4777', '777-4777')}"]
-    assert f"closest accepted fact ID is {_ACCEPTED_FACT}" in " ".join(mistyped_fact["repairHints"])
+    assert provision_locator["code"] == "UNKNOWN_LEGAL_CONTEXT"
+    assert provision_locator["legalRequirementIds"] == ["LR-1"]
+    assert mistyped_fact["code"] == "DECISION_REFERENCES_NOT_ACCEPTED"
+    assert mistyped_fact["factIds"] == [_ACCEPTED_FACT.replace("7777-4777", "777-4777")]
     assert not any(kind == "decision" for kind, _ in client.calls)
 
 
@@ -858,6 +868,50 @@ def test_failed_search_is_recorded_as_a_coverage_gap(tmp_path) -> None:
     assert body["knownGaps"] == ["The search_code_graph search did not return a usable result."]
 
 
+def test_failed_graph_search_does_not_poison_coverage_when_native_fallback_ran(tmp_path) -> None:
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    run.trace.on_tool_start(
+        {"name": "search_code_graph"}, "", run_id="graph", inputs={"name_pattern": "biometric"}
+    )
+    run.trace.on_tool_end(
+        "Codebase Memory graph is unavailable: no repository sandbox is active.", run_id="graph"
+    )
+    run.trace.on_tool_start(
+        {"name": "search_code_text"}, "", run_id="native", inputs={"pattern": "biometric", "path": "/src"}
+    )
+    run.trace.on_tool_end("No matches found", run_id="native")
+
+    out = json.loads(tools["record_search_coverage"].invoke({}))
+    body = next(body for kind, body in client.calls if kind == "evidence")
+
+    assert out["ok"] is True
+    assert out["coverageComplete"] is True
+    assert body["knownGaps"] == []
+
+
+def test_narrowed_untruncated_search_supersedes_earlier_broad_truncated_search(tmp_path) -> None:
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    run.trace.on_tool_start(
+        {"name": "search_code_text"}, "", run_id="broad", inputs={"pattern": "auth", "path": "/"}
+    )
+    run.trace.on_tool_end('results: 20 (cols: file lines)\n[truncated; narrow the query]', run_id="broad")
+    run.trace.on_tool_start(
+        {"name": "search_code_text"}, "", run_id="narrow", inputs={"pattern": "auth", "path": "/src"}
+    )
+    run.trace.on_tool_end('results: 1 (cols: file lines)\n  "/src/app.py" 10', run_id="narrow")
+
+    out = json.loads(tools["record_search_coverage"].invoke({}))
+    body = next(body for kind, body in client.calls if kind == "evidence")
+
+    assert out["ok"] is True
+    assert out["coverageComplete"] is True
+    assert all(not q["truncated"] for q in body["queries"])
+
+
 def _relevance(rule_ids: list[str]) -> list[dict[str, str]]:
     return [{"assessmentRuleId": rule_id, "evidenceNeed": "need", "rationale": "long text"} for rule_id in rule_ids]
 
@@ -904,7 +958,7 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: None)
     receipt = graphify_index.GraphifyIndexReceipt(graphify_index.graphify_identity(("pin",), multi=False), False)
-    monkeypatch.setattr(graphify_index, "warm_graphify_index", lambda *_args: receipt)
+    monkeypatch.setattr(graphify_index, "ensure_graphify_index", lambda *_args: receipt)
     client = FakeClient()
     claim = client.claim(ASSESSMENT)
     context = client.context()
@@ -973,8 +1027,8 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     assert repository_sandbox.current_repository_backend() is None
 
 
-def test_root_backend_factory_does_not_wait_for_graphify(tmp_path, monkeypatch) -> None:
-    """The Root must activate the pinned source while Graphify warms in the sandbox."""
+def test_root_backend_factory_waits_for_graphify_index(tmp_path, monkeypatch) -> None:
+    """The Root must wait for Graphify to be available and indexed before running."""
     from assessment_root.boundary import sandbox_backend_factory
     from tools.common.capabilities.platform import graphify_index, repository_sandbox
 
@@ -991,7 +1045,14 @@ def test_root_backend_factory_does_not_wait_for_graphify(tmp_path, monkeypatch) 
     client = FakeClient()
     sandbox_backend_factory(client.claim(ASSESSMENT), client.context())
 
-    assert order == ["hydrate", ("warm", True)]
+    assert order == ["hydrate", ("index", True)]
+
+    def _fail_index(_backend, _keys):
+        raise graphify_index.GraphifyIndexError("Graphify unavailable")
+
+    monkeypatch.setattr(graphify_index, "ensure_graphify_index", _fail_index)
+    with pytest.raises(graphify_index.GraphifyIndexError):
+        sandbox_backend_factory(client.claim(ASSESSMENT), client.context())
 
 
 
@@ -1643,7 +1704,6 @@ def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeyp
 
     # A runtime-resolved model must not add a second model gate to decision submission.
     assert agent_options["model"] is None
-    assert agent_options.get("semantic_verification", False) is False
     assert result["state"] == "FAILED"
     assert result["checkpointId"] == checkpoint_id
     assert client.finishes[-1] == ("FAILED", {"checkpoint_id": checkpoint_id, "reason": reason})
@@ -1944,7 +2004,7 @@ def test_submit_rule_decision_carries_the_element_by_element_basis_only_when_giv
     class BasisClient(FakeClient):
         def context(self) -> dict[str, Any]:
             out = super().context()
-            # Seed accepted source and bounded search coverage so both NOT_APPLICABLE submissions clear local semantic verification.
+            # Seed accepted source and bounded search coverage for both NOT_APPLICABLE submissions.
             out["evidence"] = [
                 {
                     "evidenceId": reference["id"],
@@ -3139,6 +3199,8 @@ def test_scoped_search_trace_and_graph_emit_only_authorized_scope(tmp_path):
 
 @pytest.mark.parametrize("tool,args", [
     ("grep", {"path": ".", "pattern": "secret"}),
+    # Native Graphify text searches use the same directory scope as grep.
+    ("search_code_text", {"path": "other", "pattern": "secret"}),
     ("glob", {"path": "/", "pattern": "*.py"}),
     ("read_file", {"file_path": "other/secret.py"}),
     ("ls", {"path": "src-other"}),
@@ -3657,7 +3719,8 @@ def test_risk_phase_submission_transports_statutory_predicates_without_rating_or
     assert "riskLevel" not in wire["statutory"]
 
 
-def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_reviewer(tmp_path) -> None:
+@pytest.mark.parametrize("tampered", [False, True])
+def test_api_shaped_single_repository_source_evidence_is_accepted(tmp_path, tampered) -> None:
     # The API stores a repositoryKey even for one repository (whose files are not key-prefixed)
     # and keeps the excerpt digest as contentSha256, outside the payload.
     evidence_id = "99999999-9999-4999-8999-999999999999"
@@ -3681,14 +3744,11 @@ def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_revie
             }]
             return out
 
-    reviewed: list[dict[str, Any]] = []
-
-    def judge(payload: dict[str, Any]) -> dict[str, Any]:
-        reviewed.append(payload)
-        return {"status": "ENTAILS"}
-
     run = _run(tmp_path, ApiShapedClient())
-    tools = {tool.name: tool for tool in build_root_tools(run, semantic_judge=judge)}
+    # Changing the file after the receipt was minted must still block a write.
+    if tampered:
+        (tmp_path / "repo" / "src" / "retention.py").write_text("one\ntwo\nkeep_days = 0\n")
+    tools = {tool.name: tool for tool in build_root_tools(run, require_authoritative_context=True)}
     reference = [{"type": "ASSESSMENT_EVIDENCE", "id": evidence_id}, {"type": "ASSESSMENT_EVIDENCE", "id": coverage_id}]
     out = json.loads(tools["submit_rule_decision"].invoke({
         "assessment_rule_id": "ER-1", "applicability": "APPLICABLE", "rationale": "keep_days = 7 is configured.",
@@ -3696,41 +3756,35 @@ def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_revie
         "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "keep_days = 7 is configured.",
                       "references": reference}],
     }))
+    if tampered:
+        assert out["code"] == "STALE_OR_INVALID_EVIDENCE"
+        assert not any(kind == "decision" for kind, _ in run.client.calls)
+        return
     assert "STALE_OR_INVALID_EVIDENCE" not in json.dumps(out)
     assert "EVIDENCE_EXCERPT_HASH_MISMATCH" not in json.dumps(out)
-    assert reviewed and "keep_days = 7" in json.dumps(reviewed[0]), out
+    assert out["ok"] is True, out
+
+
+def test_root_has_no_independent_model_review_option():
+    # Keep the actual package and constructor free of a second verdict authority.
+    from importlib.util import find_spec
+    from inspect import signature
+
+    assert find_spec("assessment_root." + "semantic_" + "verifier") is None
+    assert "semantic_" + "verification" not in signature(create_assessment_root_agent).parameters
 
 
 @pytest.mark.parametrize("source_state", ["ACCEPTED", None])
-@pytest.mark.parametrize("independent_review, gap_issue", [
-    (False, None), (True, None),
-    (False, "ABSTENTION_ASK_CUSTOMER_FIRST"),
-    (False, "ABSTENTION_PINNED_SOURCE_CHECK_REQUIRED"),
-    (False, "GAP_REVIEW_REQUIRED"),
-    (True, "GAP_REVIEW_REQUIRED"),
-    (False, "ABSTENTION_EXHAUSTED"),
-])
-def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monkeypatch, source_state, independent_review, gap_issue):
+@pytest.mark.parametrize("has_gap", [False, True])
+def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monkeypatch, source_state, has_gap):
     from langchain.agents.middleware import AgentMiddleware
 
-    from assessment_root import semantic_verifier
     from middleware import usage_metering
 
     class TestMeteringMiddleware(AgentMiddleware):
         """Model-free marker for the production metering branch of graph construction."""
 
     monkeypatch.setattr(usage_metering, "UsageMeteringMiddleware", TestMeteringMiddleware)
-    reviewed = []
-
-    def review(_model, payload):
-        reviewed.append(payload)
-        if gap_issue == "ABSTENTION_EXHAUSTED":
-            return {"status": "ENTAILS", "issueCode": gap_issue, "reason": "No eligible source check or external fact remains."}
-        if gap_issue == "GAP_REVIEW_REQUIRED":
-            return {"status": "ENTAILS"}
-        return {"status": "CONTRADICTS", "issueCode": gap_issue} if gap_issue else {"status": "ENTAILS"}
-
-    monkeypatch.setattr(semantic_verifier, "run_independent_semantic_verifier", review)
     evidence_id = "99999999-9999-4999-8999-999999999999"
     coverage_id = "55555555-5555-4555-8555-555555555555"
 
@@ -3758,7 +3812,7 @@ def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monk
     body = {"applicability": "APPLICABLE", "rationale": "Retention is configured.", "compliance": "COMPLIANT",
             "legal_context_ids": ["LR-1"], "references": refs,
             "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "keep_days = 7", "references": refs}]}
-    if gap_issue:
+    if has_gap:
         body["compliance"] = "INSUFFICIENT_EVIDENCE"
         body["criteria"][0].update(
             outcome="NOT_DETERMINED",
@@ -3770,29 +3824,15 @@ def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monk
     client = MultiRuleClient()
     model = RootScriptedModel(responses=[AIMessage(content="", tool_calls=calls), *complete_root_messages()])
     agent = create_assessment_root_agent(run=_run(tmp_path, client), model=model, graph_tools=[],
-                                         governance=[TestMeteringMiddleware()], checkpointer=InMemorySaver(),
-                                         semantic_verification=independent_review)
+                                         governance=[TestMeteringMiddleware()], checkpointer=InMemorySaver())
     result = agent.invoke({"messages": [{"role": "user", "content": "Assess both selected rules"}]},
                           config={"configurable": {"thread_id": THREAD}})
     decisions = [data["decision"] for kind, data in client.calls if kind == "decision"]
-    if source_state == "ACCEPTED" and gap_issue == "ABSTENTION_EXHAUSTED":
-        assert len(reviewed) == 2
-        assert len(decisions) == 2
-        assert all(row["compliance"] == "INSUFFICIENT_EVIDENCE" for row in decisions)
-    elif source_state == "ACCEPTED" and gap_issue:
-        assert not decisions
-        assert len(reviewed) == 2
-        assert any(gap_issue in message.text for message in result["messages"] if isinstance(message, ToolMessage))
-    elif source_state == "ACCEPTED":
-        assert {entry["assessmentRuleId"] for entry in decisions} == {"ER-1", "ER-2"}
-        if independent_review:
-            assert {row["pins"]["assessmentRuleId"] for row in reviewed} == {"ER-1", "ER-2"}
-            assert all(row["proposedVerdict"]["rationale"] == body["rationale"] for row in reviewed)
-        else:
-            assert reviewed == []
-        assert all(entry["repositoryCommit"] == COMMIT for entry in decisions)
+    if source_state == "ACCEPTED":
+        assert {row["assessmentRuleId"] for row in decisions} == {"ER-1", "ER-2"}
+        assert all(row["repositoryCommit"] == COMMIT for row in decisions)
+        assert all(row["compliance"] == ("INSUFFICIENT_EVIDENCE" if has_gap else "COMPLIANT") for row in decisions)
     else:
-        assert reviewed == []
         assert not decisions
         responses = [json.loads(message.content) for message in result["messages"]
                      if isinstance(message, ToolMessage) and message.tool_call_id in {"ER-1", "ER-2"}]
@@ -3823,7 +3863,7 @@ def test_multiple_rule_submissions_reject_a_duplicate_rule_or_sibling_finalizati
 
 
 @pytest.mark.parametrize("tamper", [None, "originalSha256", "contentSha256", "extractor", "snapshotId", "locator"])
-def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypatch, tamper) -> None:
+def test_document_evidence_reextracted_before_decision_write(tmp_path, monkeypatch, tamper) -> None:
     evidence_id = "99999999-9999-4999-8999-999999999999"
     coverage_id = "55555555-5555-4555-8555-555555555555"
     locator = {"kind": "PDF_PAGE", "page": 1}
@@ -3855,7 +3895,6 @@ def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypa
             }]
             return out
 
-    reviewed = []
     reads = []
 
     def read_document(path, coordinate, pins):
@@ -3863,13 +3902,9 @@ def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypa
         return {"excerpt": "Retention policy: seven days.", "excerptSha256": digest,
                 "originalSha256": original, "extractor": extractor, "locator": locator}
 
-    def judge(payload):
-        reviewed.append(payload)
-        return {"status": "ENTAILS"}
-
     run = _run(tmp_path, DocumentClient())
     monkeypatch.setattr(run.backend, "read_document_evidence", read_document, raising=False)
-    tools = {tool.name: tool for tool in build_root_tools(run, semantic_judge=judge)}
+    tools = {tool.name: tool for tool in build_root_tools(run, require_authoritative_context=True)}
     references = [{"type": "ASSESSMENT_EVIDENCE", "id": eid} for eid in (evidence_id, coverage_id)]
     out = json.loads(tools["submit_rule_decision"].invoke({
         "assessment_rule_id": "ER-1", "applicability": "APPLICABLE", "rationale": "The retention policy states seven days.",
@@ -3878,27 +3913,11 @@ def test_document_evidence_reextracted_before_semantic_review(tmp_path, monkeypa
                       "references": references}],
     }))
     if tamper:
-        assert not reviewed, out
+        assert not out["ok"], out
         assert "EVIDENCE_EXCERPT_HASH_MISMATCH" in json.dumps(out) or "STALE_OR_INVALID_EVIDENCE" in json.dumps(out), out
     else:
         assert reads and reads[0][0] == "/docs/policy.pdf"
-        assert reviewed, out
-        review = reviewed[0]
-        assert "scope" not in review
-        assert review["pins"]["repositorySnapshotId"] == PINS["repositorySnapshotId"]
-        assert review["pins"]["ruleSetVersionId"] == PINS["ruleSetVersionId"]
-        document_ref = next(row for row in review["evidenceExcerpts"] if row["evidenceId"] == evidence_id)
-        assert document_ref["referenceRole"] == "DIRECT_REFERENCE"
-        assert document_ref["contentSha256"] == digest
-        assert document_ref["payload"] == {
-            "path": "docs/policy.pdf",
-            "snapshotId": PINS["repositorySnapshotId"],
-            "locator": locator,
-            "originalSha256": original,
-            "extractor": extractor,
-            "excerpt": "Retention policy: seven days.",
-            "excerptSha256": digest,
-        }
+        assert out["ok"] is True, out
 
 
 def test_question_control_is_required_for_the_model_and_optional_for_replayed_calls(tmp_path) -> None:
@@ -3977,6 +3996,69 @@ def test_production_root_requires_completed_task_before_repository_verification(
     broad = _call("grep", {"pattern": "service"}, "broad-search")
     rejected = middleware.after_model({"messages": [report, broad]}, None)
     assert json.loads(rejected["messages"][0].content)["code"] == "REPOSITORY_RESEARCH_REQUIRED"
+
+
+def test_root_first_trace_and_material_gap_gate(tmp_path):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"requestId": "audit-current", "selectedRuleIds": ["ER-1"]}
+    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    direct = _call("trace_call_paths_batch", {}, "trace")
+    assert middleware.after_model({"messages": [direct]}, None) is None
+    args = {"description": "Follow up ER-1: criterion=access; branch=api/handler.py; impact=can establish enforcement",
+            "subagent_type": RESEARCHER_NAME}
+    task = _call("task", args, "gap")
+    trace = middleware._record_root_trace(
+        ToolMessage("bounded trace", name="trace_call_paths_batch", tool_call_id="trace"),
+    )
+    assert middleware.after_model({"messages": [task]}, None)["jump_to"] == "model"
+    assert middleware.after_model({"messages": [trace, task]}, None) is None
+    other = _call("task", {**args, "description":
+        "Follow up ER-1: criterion=audit; branch=api/log.py; impact=can establish logging"}, "other")
+    parallel = AIMessage(content="", tool_calls=[*task.tool_calls, *other.tool_calls])
+    assert middleware.after_model({"messages": [trace, parallel]}, None) is None
+    punctuation = _call("task", {**args, "description":
+        "Follow up ER-1: criterion = access; branch = api/handler.py; compare api/config.py; impact = can establish enforcement"},
+        "punctuation")
+    assert middleware.after_model({"messages": [trace, punctuation]}, None) is None
+    run.rule_criterion_details["ER-1"] = {"access": {}, "audit": {}}
+    explicit = _call("task", {**args, "description":
+        "Follow up ER-1: criterion=access; branch=api/handler.py; impact=MET if the handler enforces access"}, "explicit")
+    assert middleware.after_model({"messages": [trace, explicit]}, None) is None
+    generic = _call("task", {**args, "description":
+        "Follow up ER-1: criterion=access; branch=.; impact=MET if implemented"}, "generic")
+    assert middleware.after_model({"messages": [trace, generic]}, None)["jump_to"] == "model"
+    unknown = _call("task", {**args, "description":
+        "Follow up ER-1: criterion=unknown; branch=api/handler.py; impact=MET if enforced"}, "unknown")
+    assert middleware.after_model({"messages": [trace, unknown]}, None)["jump_to"] == "model"
+    run.rule_criterion_details.clear()
+    vague = _call("task", {**args, "description": "Follow up ER-1: scan the repo"}, "vague")
+    assert middleware.after_model({"messages": [trace, vague]}, None)["jump_to"] == "model"
+    result = ToolMessage("candidate report", name="task", tool_call_id="gap",
+                         artifact={"lcsp_research_audit_request_id": "audit-current",
+                                   "lcsp_research_brief": args["description"]})
+    repeated = _call("task", args, "repeat")
+    assert middleware.after_model({"messages": [trace, task, result, repeated]}, None)["jump_to"] == "model"
+    from middleware.working_context_policy import preserve_critical_context_in_summary
+
+    summary = preserve_critical_context_in_summary(
+        "Current audit", [trace, task, result], required_pins={"auditRequestId": "audit-current"},
+    )
+    checkpoint = HumanMessage(content=summary, additional_kwargs={"lc_source": "summarization"})
+    resumed = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    reworded_impact = _call("task", {**args, "description":
+        "Follow up ER-1: criterion = access; branch = api/handler.py; impact = might change the verdict"}, "reworded")
+    feedback = resumed.after_model({"messages": [checkpoint, reworded_impact]}, None)
+    assert json.loads(feedback["messages"][0].content)["code"] == "DUPLICATE_RESEARCH_BRIEF"
+    # A newly identified branch can still be investigated for the same criterion.
+    new_branch = _call("task", {**args, "description":
+        "Follow up ER-1: criterion=access; branch=api/override.py; impact=can establish enforcement"}, "new-branch")
+    assert resumed.after_model({"messages": [checkpoint, new_branch]}, None) is None
+    run.audit_request = {**run.audit_request, "requestId": "next-audit"}
+    feedback = resumed.after_model({"messages": [checkpoint, repeated]}, None)
+    assert json.loads(feedback["messages"][0].content)["code"] == "ROOT_TRACE_REQUIRED"
+
 
 
 def test_first_research_for_two_rules_accepts_shared_brief_but_rejects_unbound_or_duplicate_tasks(tmp_path):
@@ -4151,7 +4233,7 @@ def test_combined_decision_rejections_explain_each_required_repair() -> None:
 
 
 def test_a_rejected_decision_is_repaired_by_resending_only_the_changed_fields(tmp_path) -> None:
-    client = _ClearsLocalVerificationClient()
+    client = _AcceptedReferencesClient()
     client.reject_decision = AssessmentApiError(
         422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "APPLICABILITY_BASIS_REQUIRED:ER-1"}
     )
@@ -4170,14 +4252,14 @@ def test_a_rejected_decision_is_repaired_by_resending_only_the_changed_fields(tm
 
 
 def test_a_first_submission_without_the_core_fields_is_told_which_are_missing(tmp_path) -> None:
-    tools = _tools(_run(tmp_path, _ClearsLocalVerificationClient()))
+    tools = _tools(_run(tmp_path, _AcceptedReferencesClient()))
     out = json.loads(tools["submit_rule_decision"].invoke({"assessment_rule_id": "ER-1"}))
     assert out["code"] == "DECISION_FIELDS_REQUIRED"
     assert out["missing"] == ["applicability", "rationale", "references"]
 
 
 def test_a_decision_rejected_by_the_schema_is_repaired_with_only_the_broken_field(tmp_path) -> None:
-    client = _ClearsLocalVerificationClient()
+    client = _AcceptedReferencesClient()
     run = _run(tmp_path, client)
     tools = _tools(run)
     broken = {
@@ -4195,7 +4277,7 @@ def test_a_decision_rejected_by_the_schema_is_repaired_with_only_the_broken_fiel
 
 
 def test_an_invented_field_is_not_kept_so_the_repair_still_runs(tmp_path) -> None:
-    run = _run(tmp_path, _ClearsLocalVerificationClient())
+    run = _run(tmp_path, _AcceptedReferencesClient())
     tools = _tools(run)
     broken = {
         "assessment_rule_id": "ER-1", "applicability": "NOT_APPLICABLE", "rationale": "Out of scope.",
@@ -4211,7 +4293,7 @@ def test_an_invented_field_is_not_kept_so_the_repair_still_runs(tmp_path) -> Non
 
 
 def test_a_null_clears_a_kept_scalar_so_a_broken_value_can_be_removed(tmp_path) -> None:
-    run = _run(tmp_path, _ClearsLocalVerificationClient())
+    run = _run(tmp_path, _AcceptedReferencesClient())
     tools = _tools(run)
     base = {
         "assessment_rule_id": "ER-1", "applicability": "NOT_APPLICABLE", "legal_context_ids": ["LR-1"],
@@ -4362,3 +4444,474 @@ def test_schema_echo_is_removed_and_root_is_sent_back_to_native_tools(tmp_path):
     assert update["messages"][0].id == schema.id
     assert update["messages"][0].content == ""
     assert "native tool call" in update["messages"][1].content
+
+
+def test_context_exposes_only_accepted_commit_bound_oci_evidence(tmp_path):
+    class ArtifactClient(FakeClient):
+        def context(self):
+            result = super().context()
+            result["evidence"] = [
+                {"evidenceId": identity, "type": "OCI_ARTIFACT", "state": state,
+                 "repositoryCommit": commit, "payload": {"imageDigest": "sha256:" + "a" * 64,
+                                                       "snapshotId": result["repositorySnapshotId"]}}
+                for identity, state, commit in [
+                    ("verified-oci", "ACCEPTED", COMMIT),
+                    ("foreign-oci", "ACCEPTED", "0" * 40),
+                    ("invalidated-oci", "INVALIDATED", COMMIT),
+                ]
+            ]
+            return result
+
+    result = json.loads(_tools(_run(tmp_path, ArtifactClient()))["get_assessment_context"].invoke({}))
+    assert [item["evidenceId"] for item in result["ociArtifacts"]] == ["verified-oci"]
+
+
+def test_criterion_packet_reuses_only_matching_accepted_evidence():
+    from assessment_root.criterion_evidence import criterion_evidence_packet
+
+    rule = {"criteria": [
+        {"criterionId": "attribution-and-license-terms", "investigationFocus": "Trace notices"},
+        {"criterionId": "data-retention", "investigationFocus": "Trace deletion"},
+    ]}
+    rows = [
+        {"evidenceId": identity, "type": "REPOSITORY_SOURCE", "state": state,
+         "payload": {"path": path, "startLine": 1, "endLine": 19}}
+        for identity, state, path in [
+            ("license-span", "ACCEPTED", "LICENSE"),
+            ("retention-span", "ACCEPTED", "src/retention.py"),
+            ("invalid-license", "INVALIDATED", "LICENSE.txt"),
+        ]
+    ]
+    packet = criterion_evidence_packet(rule, rows)
+    assert packet["criteria"] == {
+        "attribution-and-license-terms": ["license-span"],
+        "data-retention": ["retention-span"],
+    }
+    assert set(packet["evidence"]) == {"license-span", "retention-span"}
+
+
+def test_criterion_packet_keeps_one_complete_coverage_candidate():
+    from assessment_root.criterion_evidence import criterion_evidence_packet
+
+    rule = {"criteria": [{"criterionId": "license-tracking", "investigationFocus": "Inspect notices"}]}
+    rows = [
+        {"evidenceId": f"source-{index}", "type": "REPOSITORY_SOURCE", "state": "ACCEPTED",
+         "payload": {"path": f"license/tracking/{index}.md", "startLine": 1, "endLine": 5}}
+        for index in range(5)
+    ]
+    rows += [
+        {"evidenceId": identity, "type": "SEARCH_COVERAGE", "state": "ACCEPTED",
+         "payload": {"scopes": [{"path": "license"}], "queries": [{"truncated": truncated}], "knownGaps": []}}
+        for identity, truncated in [("partial", True), ("coverage", False)]
+    ]
+    packet = criterion_evidence_packet(rule, rows)
+    assert "coverage" in packet["criteria"]["license-tracking"]
+    assert "partial" not in packet["evidence"]
+    assert any(key.startswith("source-") for key in packet["criteria"]["license-tracking"])
+
+
+def test_criterion_packet_reserves_query_matched_receipt_for_later_criterion():
+    from assessment_root.criterion_evidence import criterion_evidence_packet
+
+    rule = {"criteria": [{"criterionId": "license"}, {"criterionId": "retention"}]}
+    rows = [
+        {"evidenceId": f"license-{index}", "type": "REPOSITORY_SOURCE", "state": "ACCEPTED",
+         "payload": {"path": f"license/{index}/" + "x" * 150, "startLine": 1, "endLine": 5}}
+        for index in range(4)
+    ]
+    rows.append({
+        "evidenceId": "retention-receipt", "type": "SEARCH_COVERAGE", "state": "ACCEPTED",
+        "payload": {
+            "scopes": [{"path": "src"}],
+            "queries": [{"query": "retention policy", "truncated": False}],
+            "knownGaps": [],
+        },
+    })
+
+    packet = criterion_evidence_packet(rule, rows, max_bytes=650)
+    assert packet["criteria"]["retention"] == ["retention-receipt"]
+    assert packet["evidence"]["retention-receipt"]["queryPreview"] == ["retention policy"]
+    assert "retention-receipt" not in packet["criteria"]["license"]
+
+
+def test_receipt_backed_rules_get_a_shared_submission_turn_before_research(tmp_path):
+    from types import SimpleNamespace
+
+    from langchain_core.tools import StructuredTool
+
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1", "ER-2", "ER-3"]}
+    middleware = AssessmentCompletionMiddleware(run)
+    rule_read = _call("get_assessment_rule", {"assessment_rule_ids": ["ER-1", "ER-2", "ER-3"]}, "read")
+    packet = {
+        "criteria": {"criterion": ["receipt"]},
+        "evidence": {"receipt": {"type": "SEARCH_COVERAGE"}},
+    }
+    reply = ToolMessage(
+        name="get_assessment_rule", tool_call_id="read",
+        content=json.dumps({"ok": True, "rules": [
+            {"ok": True, "assessmentRule": {"assessmentRuleId": rule_id}, "criterionEvidence": packet}
+            for rule_id in ("ER-1", "ER-3")
+        ]}),
+    )
+    tools = [StructuredTool.from_function(lambda: None, name=name, description=name) for name in
+             ("submit_rule_decision", "read_source_ranges_batch", "search_code_text", "task")]
+
+    def project(messages, reader=None):
+        middleware.initial_rule_reader = reader
+        request = SimpleNamespace(messages=messages, tools=tools)
+        request.override = lambda **changes: SimpleNamespace(**{**vars(request), **changes})
+        return middleware.wrap_model_call(request, lambda scoped: scoped)
+
+    first = project([rule_read, reply])
+    assert {tool.name for tool in first.tools} == {"submit_rule_decision", "read_source_ranges_batch"}
+    assert all(rule_id in first.messages[-1].content for rule_id in ("ER-1", "ER-3"))
+    assert "ER-2" not in first.messages[-1].content
+
+    verify = _call("read_source_ranges_batch", {}, "verify")
+    ranges = ToolMessage(name="read_source_ranges_batch", tool_call_id="verify", content="verified ranges")
+    assert [tool.name for tool in project([rule_read, reply, verify, ranges]).tools] == ["submit_rule_decision"]
+    decline = AIMessage(content="A material source gap remains.")
+    assert project([rule_read, reply, verify, ranges, decline]).tools == tools
+
+    preloads = []
+    reader = SimpleNamespace(invoke=lambda args: preloads.append(args) or reply.content)
+    initial = project([HumanMessage(content="Assess selected rules")], reader)
+    assert preloads == [{"assessment_rule_ids": ["ER-1", "ER-2", "ER-3"]}]
+    assert [tool.name for tool in initial.tools] == ["submit_rule_decision", "read_source_ranges_batch"]
+    assert "receipt" in initial.messages[-2].content
+
+    coverage_call = _call("record_search_coverage", {}, "coverage")
+    for complete in (False, True):
+        coverage_reply = ToolMessage(
+            name="record_search_coverage", tool_call_id="coverage",
+            content=json.dumps({"ok": True, "coverageComplete": complete, "evidenceIds": ["accepted"]}),
+        )
+        projected = project([rule_read, reply, coverage_call, coverage_reply])
+        assert [tool.name for tool in projected.tools] == (["submit_rule_decision"] if complete else [tool.name for tool in tools])
+        # Single-rule trials must get the same handoff after a complete search.
+        run.audit_request["selectedRuleIds"] = ["ER-1"]
+        single = project([coverage_call, coverage_reply])
+        assert [tool.name for tool in single.tools] == (["submit_rule_decision"] if complete else [t.name for t in tools])
+        run.audit_request["selectedRuleIds"] = ["ER-1", "ER-2", "ER-3"]
+
+
+def test_context_exposes_pending_and_decided_rules_and_submit_preflight_schema(tmp_path):
+    """Verify get_assessment_context surfaces pendingRuleIds/decidedRuleIds and submit_rule_decision catches 422 schema mismatches locally."""
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    orig_context = client.context
+
+    def _custom_context():
+        ctx = orig_context()
+        ctx["coverage"] = [
+            {"assessmentRuleId": "ER-1", "assessmentRuleVersion": "1", "resolutionState": "RESULT_READY", "currentDecisionId": "dec-1", "decisionRevision": 1},
+            {"assessmentRuleId": "ER-2", "assessmentRuleVersion": "1", "resolutionState": "PENDING", "currentDecisionId": None, "decisionRevision": 0},
+        ]
+        ctx["auditRequest"] = None
+        ctx["evidence"] = [
+            {
+                "evidenceId": "11111111-1111-1111-1111-111111111111",
+                "type": "SEARCH_COVERAGE",
+                "state": "ACCEPTED",
+                "repositoryCommit": ctx["repositoryCommit"],
+                "payload": {
+                "scopes": [{"kind": "REPOSITORY", "path": "."}],
+                "queries": [{"query": "biometric", "truncated": False}, {"query": "face", "truncated": False}],
+                "inspectedEntryPoints": ["app.py"],
+                "knownGaps": [],
+                "directSourceFallbacks": [],
+            },
+            }
+        ]
+        return ctx
+
+    client.context = _custom_context
+    tools = _tools(run)
+    ctx = json.loads(tools["get_assessment_context"].invoke({}))
+    assert ctx["coverageSummary"]["pendingRuleIds"] == ["ER-2"]
+    assert ctx["coverageSummary"]["decidedRuleIds"] == ["ER-1"]
+
+    # NOT_APPLICABLE with criteria is caught locally before API 422.
+    bad_na = json.loads(tools["submit_rule_decision"].invoke({
+        "assessment_rule_id": "ER-1",
+        "applicability": "NOT_APPLICABLE",
+        "rationale": "Not applicable.",
+        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "11111111-1111-1111-1111-111111111111"}],
+        "legal_context_ids": ["LR-1"],
+        "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "r", "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "11111111-1111-1111-1111-111111111111"}]}],
+    }))
+    assert bad_na["code"] == "NOT_APPLICABLE_WITH_CRITERIA"
+    assert [c for c in client.calls if c[0] == "decision"] == []
+
+    # NOT_APPLICABLE with stray compliance="COMPLIANT" is normalized to compliance=None and succeeds.
+    ok_na = json.loads(tools["submit_rule_decision"].invoke({
+        "assessment_rule_id": "ER-1",
+        "applicability": "NOT_APPLICABLE",
+        "compliance": "COMPLIANT",
+        "rationale": "Not applicable.",
+        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "11111111-1111-1111-1111-111111111111"}],
+        "legal_context_ids": ["LR-1"],
+        "criteria": [],
+    }))
+    assert ok_na["ok"] is True, ok_na
+    posted = [c[1] for c in client.calls if c[0] == "decision"]
+    assert len(posted) == 1
+    assert posted[0]["decision"]["compliance"] is None
+
+
+def test_continuation_uses_server_decisions_and_does_not_demand_submission_on_partial_coverage(tmp_path):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    # Accepted incomplete searches count as activity, not a green light for a verdict.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    context = client.context()
+    context["evidence"] = [{"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "evidenceId": "q",
+                            "repositoryCommit": COMMIT, "payload": {"knownGaps": [], "queries": [
+                                {"query": "license", "truncated": True}]}}]
+    client.context = lambda: context
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    state = {"messages": [AIMessage(content="Missing one branch.")]}
+    def continuation():
+        guard.before_model(state, None)
+        return guard.after_model(state, None)["messages"][-1].content
+
+    assert "0 submitted verdicts" not in continuation()
+    context["evidence"][0]["payload"]["queries"][0]["truncated"] = False
+    assert "0 submitted verdicts" in continuation()
+    context["coverage"][0].update(decisionRevision=1, resolutionState="RESULT_READY")
+    assert "0 submitted verdicts" not in continuation()
+    assert guard._stagnant_turns == 0
+
+
+def test_missing_directory_is_not_complete_negative_search_coverage(tmp_path):
+    # A non-existent directory is a failed lookup, never evidence of a missing control.
+    run = _run(tmp_path, FakeClient())
+    run.trace.on_tool_start({"name": "search_code_text"}, "", run_id="invalid",
+                            inputs={"pattern": "notice", "path": "/src"})
+    run.trace.on_tool_end("unavailable: path /src does not exist in this repository.", run_id="invalid")
+    assert json.loads(_tools(run)["record_search_coverage"].invoke({}))["coverageComplete"] is False
+
+
+def test_mixed_search_retry_keeps_independent_queries_until_narrowed(tmp_path):
+    # T40: a truncated auth query must not erase completed license searches.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    record = _tools(run)["record_search_coverage"]
+    for pattern, truncated in [("license", False), ("@login_required", True), ("license-checker", False)]:
+        run.trace.record({"tool": "search_code_text", "args": {"pattern": pattern, "path": "/api"},
+                          "truncated": truncated, "resultCount": 1})
+    first = json.loads(record.invoke({}))
+    assert first["coverageComplete"] is False
+    assert first["truncatedQueries"] == ["@login_required"]
+    assert not json.loads(record.invoke({})).get("coverageComplete")
+    run.trace.record({"tool": "search_code_text", "args": {"pattern": "@login_required", "path": "/api/controllers"},
+                      "truncated": False, "resultCount": 1})
+    repaired = json.loads(record.invoke({}))
+    assert repaired["coverageComplete"] is True
+    assert repaired["recordedQueries"] == ["license", "license-checker", "@login_required"]
+    assert json.loads(record.invoke({}))["code"] == "NO_SEARCH_ACTIVITY"
+
+
+def test_mixed_retry_only_claims_completed_queries_and_their_actual_directories(tmp_path):
+    # A retry may use a different literal. Do not certify the broad path or replay its truncation.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    record = _tools(run)["record_search_coverage"]
+    for pattern, path, clipped in [("@login_required", "/", True), ("license", "/web", False)]:
+        run.trace.record({"tool": "search_code_text", "args": {"pattern": pattern, "path": path},
+                          "truncated": clipped})
+    assert json.loads(record.invoke({}))["coverageComplete"] is False
+    run.trace.record({"tool": "search_code_text", "args": {"pattern": "login_required", "path": "/api"},
+                      "truncated": False})
+    retry = json.loads(record.invoke({}))
+    assert retry["coverageComplete"] is True
+    assert retry["recordedQueries"] == ["license", "login_required"]
+    partial, complete = [b for kind, b in client.calls if kind == "evidence"]
+    assert partial["queries"][0]["truncated"] is True
+    assert complete["scopes"] == [{"kind": "SOURCE_DIRECTORY", "path": p} for p in ("web", "api")]
+
+
+def test_coverage_repair_shows_new_query_after_many_carried_terms(tmp_path):
+    from assessment_root.tools import complete_search_receipts
+
+    # A T40 retry lost the specific term in the first twelve retained searches.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    record = _tools(run)["record_search_coverage"]
+    terms = [f"term-{i}" for i in range(13)]
+    for term in [*terms, "face", "face"]:
+        run.trace.record({"tool": "search_code_text", "args": {"pattern": term, "path": "/api"},
+                          "truncated": term == "face"})
+    partial = json.loads(record.invoke({}))
+    assert partial["truncatedQueries"] == ["face"]
+    assert not partial["coverageComplete"]
+    run.trace.record({"tool": "search_code_text", "args": {"pattern": "face_recognition", "path": "/api"},
+                      "truncated": False})
+    complete = json.loads(record.invoke({}))
+    assert complete["coverageComplete"]
+    # The short model-facing list must not rewrite either original query record.
+    posted = [b for kind, b in client.calls if kind == "evidence"]
+    assert len(posted[0]["queries"]) == len(terms) + 2
+    receipt = {"evidenceId": "repair", "type": "SEARCH_COVERAGE", "state": "ACCEPTED",
+               "repositoryCommit": run.pins["repositoryCommit"], "payload": posted[1]}
+    assert complete_search_receipts(run, [receipt])[0]["queries"] == [*terms, "face_recognition"]
+    assert complete["recordedQueries"] == [*terms, "face_recognition"]
+    # Context pressure may omit earlier terms but must not split a literal or hide the retry.
+    posted[1]["queries"][:0] = [{"query": "ữ" * 490 + str(i), "truncated": False} for i in range(10)]
+    shown = complete_search_receipts(run, [receipt])[0]["queries"]
+    assert len(json.dumps(shown, ensure_ascii=False).encode()) <= 4096
+    assert shown[-1] == "face_recognition"
+
+
+def test_coverage_post_failure_keeps_search_for_retry(tmp_path, monkeypatch):
+    # A transient error before acceptance must leave the exact query available.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    record = _tools(run)["record_search_coverage"]
+    run.trace.record({"tool": "search_code_text", "args": {"pattern": "license"}, "truncated": False})
+    with monkeypatch.context() as patch:
+        def fail(_body):
+            raise ConnectionError("offline")
+        patch.setattr(client, "post_evidence", fail)
+        with pytest.raises(ConnectionError):
+            record.invoke({})
+    assert json.loads(record.invoke({}))["recordedQueries"] == ["license"]
+
+
+def test_citation_with_traced_search_prompts_coverage_before_wider_research(tmp_path):
+    from types import SimpleNamespace
+    from langchain_core.tools import StructuredTool
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    # T40 runs without any attempt to submit should get a recording turn directly after citation.
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1", "ER-2"]}
+    run.trace.record({"tool": "search_code_text", "args": {"pattern": "license"}, "truncated": False})
+    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
+             for name in ("submit_rule_decision", "record_search_coverage", "search_code_text", "task")]
+    citation = json.dumps({"ok": True, "state": "ACCEPTED", "evidenceId": "ev1"})
+    messages = [_call("cite_repository_source", {}, "s"),
+                ToolMessage(name="cite_repository_source", tool_call_id="s", content=citation)]
+    request = SimpleNamespace(messages=messages, tools=tools)
+    request.override = lambda **changes: SimpleNamespace(**{**vars(request), **changes})
+    scoped = middleware.wrap_model_call(request, lambda req: req)
+    assert {tool.name for tool in scoped.tools} == {"record_search_coverage", "submit_rule_decision"}
+    run.trace.snapshot_and_reset()
+    assert middleware.wrap_model_call(request, lambda req: req).tools == tools
+
+    # Coverage can finish before the first source citation (T40 GVnb). Searching is
+    # done, but Root still needs permission to bind the observed source span.
+    messages[:] = [_call("record_search_coverage", {}, "c"),
+                   ToolMessage(name="record_search_coverage", tool_call_id="c", content=json.dumps(
+                       {"ok": True, "coverageComplete": True, "evidenceId": "complete"}))]
+    # Make the test tool distinguish source binding from search coverage.
+    tools.append(StructuredTool.from_function(
+        lambda: None, name="cite_repository_source",
+        description="Bind a verified repository line range and return its evidence receipt.",
+    ))
+    scoped = middleware.wrap_model_call(request, lambda req: req)
+    assert {tool.name for tool in scoped.tools} == {"submit_rule_decision", "cite_repository_source"}
+    assert "complete" in scoped.messages[-1].content
+
+
+def test_submission_refreshes_accepted_source_coordinates_before_decision(tmp_path):
+    from types import SimpleNamespace
+    from langchain_core.tools import StructuredTool
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    # A coverage receipt can arrive long after a relevant implementation was cited.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1"]}
+    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    context = client.context()
+    context["evidence"] = [
+        {"type": "REPOSITORY_SOURCE", "state": state, "repositoryCommit": COMMIT, "evidenceId": eid,
+         "payload": {"path": "lib/control.py", "startLine": 4, "endLine": 11, "excerpt": "private text"}}
+        for state, eid in (("ACCEPTED", "fresh-source"), ("INVALIDATED", "expired-source"))]
+    client.context = lambda: context
+    middleware.before_model({}, None)
+    tools = [StructuredTool.from_function(lambda: None, name="submit_rule_decision",
+             description="Submit a supported decision with the accepted evidence for each criterion.")]
+    messages = [ToolMessage(name="record_search_coverage", tool_call_id="cov",
+                 content=json.dumps({"ok": True, "coverageComplete": True, "evidenceId": "cov"}))]
+    request = SimpleNamespace(messages=messages, tools=tools, override=lambda **kwargs: SimpleNamespace(**kwargs))
+    cue = middleware.wrap_model_call(request, lambda req: req).messages[-1].content
+    assert "lib/control.py:4-11" in cue and "fresh-source" in cue
+    assert "expired-source" not in cue and "private text" not in cue
+
+
+def test_transport_and_storage_candidates_stay_separate_at_submission(tmp_path):
+    from types import SimpleNamespace
+    from langchain_core.tools import StructuredTool
+    from assessment_root.agent import AssessmentCompletionMiddleware
+    from assessment_root.criterion_evidence import criterion_evidence_packet
+
+    # The shared word "encryption" is not a transport signal.
+    criteria = [{"criterionId": "encryption-at-rest"}, {"criterionId": "encryption-in-transit"}]
+    rows = [{"type": "REPOSITORY_SOURCE", "state": "ACCEPTED", "repositoryCommit": COMMIT,
+             "evidenceId": eid, "payload": {"path": path, "startLine": 1, "endLine": 20}}
+            for eid, path in [("key", "lib/tenant/encrypter.py"), ("secret", "lib/encryption.py"),
+                              ("edge", "infra/ingress/https.conf.template")]]
+    grouped = criterion_evidence_packet({"criteria": criteria}, rows)["criteria"]
+    assert set(grouped["encryption-at-rest"]) == {"key", "secret"}
+    assert grouped["encryption-in-transit"] == ["edge"]
+
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1"]}
+    run.rule_criterion_details["ER-1"] = {c["criterionId"]: c for c in criteria}
+    context = client.context()
+    client.context = lambda: context
+    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
+             for name in ("submit_rule_decision", "cite_repository_source", "search_code_text", "record_search_coverage", "task")]
+    messages = [ToolMessage(name="record_search_coverage", tool_call_id="cov",
+                 content=json.dumps({"ok": True, "coverageComplete": True, "evidenceId": "cov"}))]
+    request = SimpleNamespace(messages=messages, tools=tools, override=lambda **kw: SimpleNamespace(**kw))
+    # A span-only receipt does not close the outstanding search for another boundary.
+    messages[0].content = json.dumps({"ok": True, "coverageComplete": True, "coverageScope": "CITED_SPANS_ONLY"})
+    context["evidence"] = rows[:2]
+    middleware.before_model({}, None)
+    partial = middleware._submission_request(request)
+    assert "encryption-in-transit" in partial.messages[-1].content
+    assert "search_code_text" in {t.name for t in partial.tools}
+    assert "record_search_coverage" in {t.name for t in partial.tools}
+    assert "span-only" in partial.messages[-1].content.lower()
+    messages[0].content = json.dumps({"ok": True, "coverageComplete": True, "evidenceId": "cov"})
+    context["evidence"] = rows
+    middleware.before_model({}, None)
+    ready = middleware._submission_request(request)
+    assert '"encryption-in-transit": ["edge"]' in ready.messages[-1].content
+    assert "search_code_text" not in {t.name for t in ready.tools}
+
+
+def test_receipt_repair_returns_directly_to_submission_once(tmp_path):
+    from types import SimpleNamespace
+    from langchain_core.tools import StructuredTool
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    # A bad copy of a source ID does not invalidate the completed search.
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    run.audit_request = {"requestId": "audit", "selectedRuleIds": ["ER-1"]}
+    middleware = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    middleware._source_receipts = {"known": "service.py:1-20"}
+    middleware._complete_coverages = [{"evidenceId": "done", "queries": ["handler"]}]
+    error = ToolMessage(name="submit_rule_decision", tool_call_id="bad",
+                        content=json.dumps({"ok": False, "code": "DECISION_REFERENCES_NOT_ACCEPTED",
+                                            "evidenceIds": ["bad-copy"], "factIds": []}))
+    tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
+             for name in ("submit_rule_decision", "task", "search_code_text")]
+    messages = [_call("submit_rule_decision", {}, "bad"), error]
+    request = SimpleNamespace(messages=messages, tools=tools, override=lambda **kw: SimpleNamespace(**kw))
+    scoped = middleware._submission_request(request)
+    assert [t.name for t in scoped.tools] == ["submit_rule_decision"]
+    assert all(term in scoped.messages[-1].content for term in ("known", "done", "service.py"))
+    messages.extend(messages[:])
+    assert middleware._submission_request(request) is request

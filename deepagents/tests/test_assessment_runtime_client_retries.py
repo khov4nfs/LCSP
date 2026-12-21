@@ -312,3 +312,34 @@ def test_ambiguous_mutation_response_never_replays_a_committed_write(
     assert not delays
     # Failure does not fabricate acknowledgement or clear a lease that the API has not acknowledged.
     assert runtime_client.lease_token == "offline-lease"
+
+
+def test_finish_reconnects_before_dispatch_with_original_lease_and_checkpoint(runtime_client, monkeypatch):
+    # A refused socket cannot have committed the terminal callback.
+    attempts, delays = [], []
+
+    def request(method, url, **kwargs):
+        attempts.append((method, url, kwargs))
+        if len(attempts) < 3:
+            raise httpx.ConnectError("Connection refused")
+        return httpx.Response(200, json={"ok": True, "data": {"accepted": True}})
+
+    monkeypatch.setattr("assessment_root.client.httpx.request", request)
+    monkeypatch.setattr("assessment_root.client.time.sleep", delays.append)
+    assert runtime_client.finish("PAUSED", checkpoint_id="saved") == {"accepted": True}
+    assert attempts == [attempts[0]] * 3
+    assert attempts[0][2]["headers"]["x-assessment-lease"] == "offline-lease"
+    assert attempts[0][2]["json"] == {"state": "PAUSED", "checkpointId": "saved"}
+    assert delays == [1.0, 2.0]
+    assert runtime_client.lease_token is None
+
+
+def test_finish_connection_failure_is_bounded_and_keeps_lease(runtime_client, monkeypatch):
+    # Exhaustion must not pretend the API acknowledged settlement.
+    delays = []
+    monkeypatch.setattr("assessment_root.client.httpx.request", lambda *a, **kw: _transient_failure("network"))
+    monkeypatch.setattr("assessment_root.client.time.sleep", delays.append)
+    with pytest.raises(httpx.ConnectError):
+        runtime_client.finish("FAILED")
+    assert delays == [1.0, 2.0]
+    assert runtime_client.lease_token == "offline-lease"

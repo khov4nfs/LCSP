@@ -536,12 +536,13 @@ def run_assessment_root(
     governance: Any | None = None,
     extra_callbacks: list[Any] | None = None,
     delegation_enabled: bool = True,
+    root_trace_first: bool | None = None,
 ) -> dict[str, Any]:
     """Business purpose: Investigate one customer assessment on its server-owned durable thread.
 
     Business rules:
     - Claim authority owns execution identity; a concurrent held lease cannot start duplicate work.
-    - Benchmark callers may disable the native delegate for both initial and resumed trials; production retains the default.
+    - Benchmark callers may select Root-first triage or disable delegation for both initial and resumed trials; default production governance is preserved.
     - An unclean running Root may settle proven HITL/Stop/COMPLETE, but unfinished model/tool work fails closed for operator replay.
     - Resume native pending work only when the claim binds its exact checkpoint, or when an existing
       server-authorized transport or human-wait recovery applies; an unbound checkpoint is rejected.
@@ -586,15 +587,23 @@ def run_assessment_root(
         1. Wait for the heartbeat interval while watching the stop event.
         2. Attempt to renew the existing execution lease and continue until cleanup signals stop.
         Failure cases:
-        - Transient heartbeat failures are best effort; the API remains authoritative for lease and recovery decisions.
+        - Transient heartbeat failures are logged by error type without request content; the API remains authoritative for lease and recovery decisions.
         Side effects:
         - Sends heartbeat requests; does not create another execution, model call or decision.
         """
         while not heartbeat_stop.wait(60.0):
             try:
                 client.heartbeat()
-            except Exception:
-                pass
+            except Exception as error:
+                # Report missed renewals before the API fencing can surface at an unrelated Root tool.
+                logger.warning(
+                    "ASSESSMENT_ROOT_HEARTBEAT_FAILED",
+                    assessment_id=assessment_id,
+                    execution_id=claim["executionId"],
+                    error_type=type(error).__name__,
+                    lease_rejected=isinstance(error, AssessmentApiError)
+                    and error.code == "ASSESSMENT_EXECUTION_LEASE_INVALID",
+                )
 
     heartbeat_thread = threading.Thread(target=_heartbeat_worker, daemon=True)
     heartbeat_thread.start()
@@ -667,6 +676,7 @@ def run_assessment_root(
             middleware=[RootRuntimeControl(client, run.execution_id, run=run)],
             # Preserve the evaluation arm across construction/recovery; no customer-facing toggle.
             delegation_enabled=delegation_enabled,
+            root_trace_first=root_trace_first,
         )
         # Checkpoint metadata is a historical observation, not an authorization pin.
         # Root construction and inference use this same cached/context-scoped bundle.

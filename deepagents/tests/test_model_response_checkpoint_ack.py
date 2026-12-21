@@ -44,7 +44,9 @@ def _store(tmp_path, monkeypatch):
         datetime.now(timezone.utc) + timedelta(hours=1),
     )
     store.mark_model_response_terminal("adm-1")
-    return store
+    # LangChain assigns each new message a distinct ID. Keep it fixed so each
+    # negative case breaks only the binding under test.
+    return store, paid_message
 
 
 def _put(monkeypatch, *, fail=False):
@@ -63,9 +65,8 @@ def _put(monkeypatch, *, fail=False):
 
 
 def test_paid_response_deleted_only_after_matching_native_model_write(tmp_path, monkeypatch):
-    store = _store(tmp_path, monkeypatch)
+    store, msg = _store(tmp_path, monkeypatch)
     saver, writes = _put(monkeypatch)
-    msg = AIMessage(content="paid", response_metadata={"_lcsp_physical_invocation_id": "inv-1"})
     saver.put_writes(
         {"metadata": {"assessment_root_execution_id": "run-1"}, "configurable": {}},
         [("messages", [msg])], "task-1", "~__pregel_pull, model",
@@ -98,25 +99,25 @@ def test_checkpoint_cleanup_reads_the_production_physical_marker(tmp_path, monke
 
 @pytest.mark.parametrize("wrong", ["run", "task", "invocation", "path", "channel"])
 def test_checkpoint_ack_keeps_response_when_binding_is_wrong(tmp_path, monkeypatch, wrong):
-    store = _store(tmp_path, monkeypatch)
+    store, msg = _store(tmp_path, monkeypatch)
     saver, _ = _put(monkeypatch)
     run_id = "other-run" if wrong == "run" else "run-1"
     task_id = "other-task" if wrong == "task" else "task-1"
-    invocation = "other-invocation" if wrong == "invocation" else "inv-1"
+    if wrong == "invocation":
+        msg.response_metadata["_lcsp_physical_invocation_id"] = "other-invocation"
     path = "~__pregel_pull, tools" if wrong == "path" else "~__pregel_pull, model"
     channel = "other" if wrong == "channel" else "messages"
     saver.put_writes(
         {"metadata": {"assessment_root_execution_id": run_id}, "configurable": {}},
-        [(channel, [AIMessage(content="paid", response_metadata={"_lcsp_physical_invocation_id": invocation})])],
+        [(channel, [msg])],
         task_id, path,
     )
     assert store.get_terminal_model_response_record("run-1", "graph-task:task-1") is not None
 
 
 def test_failed_native_write_keeps_paid_response(tmp_path, monkeypatch):
-    store = _store(tmp_path, monkeypatch)
+    store, msg = _store(tmp_path, monkeypatch)
     saver, _ = _put(monkeypatch, fail=True)
-    msg = AIMessage(content="paid", response_metadata={"_lcsp_physical_invocation_id": "inv-1"})
     with pytest.raises(RuntimeError, match="native checkpoint write failed"):
         saver.put_writes(
             {"metadata": {"assessment_root_execution_id": "run-1"}, "configurable": {}},

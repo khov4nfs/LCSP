@@ -154,6 +154,13 @@ function criteria(
  */
 function safeLocator(type: string, payload: unknown): string | null {
   const value = record(payload);
+  if (type === ASSESSMENT_EVIDENCE_TYPES.OCI_ARTIFACT) {
+    // A digest identifies the observed artifact without inventing a repository range.
+    const digest = value?.imageDigest;
+    return typeof digest === "string" && /^sha256:[0-9a-f]{64}$/.test(digest)
+      ? digest
+      : null;
+  }
   if (type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_DOCUMENT) {
     const parsed = repositoryDocumentEvidencePayloadSchema.safeParse(payload);
     return parsed.success

@@ -14,6 +14,22 @@ def skill(call_id, text="investigation procedure " * 100):
     }))
 
 
+def test_repeated_search_coordinates_preserve_every_line_and_truncation():
+    # The trace parser needs raw hit rows. Only model-facing requests may group them.
+    path = "/services/records/handlers/attachments.py"
+    warning = "[truncated; narrow the query]"
+    rows = [f'  "{path}" {i}' for i in range(1, 81)]
+    raw = "\n".join(["results: 80 (cols: file lines)", *rows, warning])
+    msg = ToolMessage(name="search_code_text", content=raw, tool_call_id="text")
+    projected = project_root_messages([msg])[0]
+    assert len(projected.content) < len(raw) // 2
+    assert msg.content == raw and projected.tool_call_id == "text"
+    assert projected.content.endswith(warning)
+    assert json.dumps(path) + " " + ",".join(map(str, range(1, 81))) in projected.content
+    broken = msg.model_copy(update={"content": raw.replace(rows[-1], "missing path")})
+    assert project_root_messages([broken])[0] is broken
+
+
 def test_native_summary_removed_anchor_keeps_next_full():
     summary = HumanMessage(content="summary")
     second = skill("two")
@@ -71,3 +87,13 @@ def test_skill_catalog_reuses_only_the_exact_visible_metadata():
     assert project_root_messages([first, changed])[1] is changed
     malformed = second.model_copy(update={"content": json.dumps({**body, "skills": {"unchanged": True}})})
     assert project_root_messages([malformed, second]) == [malformed, second]
+
+
+def test_exact_repeated_rule_reads_use_the_visible_full_result():
+    body = {"ok": True, "assessmentRule": {"assessmentRuleId": "rule-1", "concept": "criterion " * 100}}
+    first = ToolMessage(name="get_assessment_rule", tool_call_id="first", content=json.dumps(body))
+    repeat = first.model_copy(update={"tool_call_id": "repeat"})
+    changed = repeat.model_copy(update={"content": json.dumps({**body, "criterionEvidence": {"evidence": {"new": {}}}})})
+    assert json.loads(project_root_messages([first, repeat])[1].content)["shownInToolCallId"] == "first"
+    assert project_root_messages([repeat])[0] is repeat
+    assert project_root_messages([first, changed])[1] is changed
