@@ -1342,3 +1342,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Focused submission removed the question tool, applicability instructions encouraged presumptions, and a complete receipt could authorize unrelated gaps.
 - **Resolution & Invariant**: Submit independent rules before the interrupt. Keep one anchored question available, bind declared business facts to human citations on the affected finding, and match each deferral to an executed query and its pinned topic or cited source span.
 - **Verification**: Exercise mixed turns in both tool wrappers, explicit dependency resume, direct API rejection with zero writes and unrelated receipt rejection. These are local regression tests, not live model acceptance.
+
+### [2026-12-22] [CI / DEEPAGENTS] Keep release evidence aligned with collected integrations
+
+- **Context / Symptom**: The Docker candidate job failed after pytest passed all 13 integrations.
+- **Root Cause**: The shared-cache regression was collected by an existing integration module, but the exact JUnit allowlist still expected 12 names.
+- **Resolution & Invariant**: Update the required JUnit names when adding a case to a release integration module. The gate rejects missing, unexpected, duplicate, failed and skipped cases.
+- **Verification**: Replay CI-produced JUnit through the release checker and confirm all 13 required cases pass.

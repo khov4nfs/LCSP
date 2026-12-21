@@ -1,6 +1,8 @@
 # Python DeepAgents & Runtime Instructions (`deepagents`)
 
 ## 1. Role & Scope
+- When changing a Docker integration collected by `tests/release-images.py`, verify that the exact JUnit case names match its required integration list.
+
 `deepagents` houses Python-based AI agent runtimes, decision engines, and legal compliance evaluation pipelines. It enforces clean architecture, strict Pydantic typing, the RORO pattern, and defensive prompt injection boundaries.
 
 ---

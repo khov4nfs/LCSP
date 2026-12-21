@@ -38,6 +38,8 @@ INTEGRATIONS = [
 ]
 INTEGRATION_NAMES = {
     "test_graphify_indexes_searches_and_reports_coverage_for_repository",
+    # Cache reuse is part of the audited candidate's required integration evidence.
+    "test_shared_graph_survives_sandbox_cleanup_and_is_reused_across_commits",
     "test_native_researcher_uses_graphify_and_root_cites_original_source",
     "test_graphify_hybrid_retrieval_reads_original_source",
     "test_two_repositories_are_hydrated_indexed_and_queried_side_by_side",
@@ -396,7 +398,8 @@ def main() -> int:
         stage = "candidate source stability"
         assert sources() == frozen, "source changed during candidate build"
         assert all(digest((ROOT / p).read_bytes()) == sha for p, sha in inputs.items()), "build/policy input changed"
-        stage = "twelve Docker integrations"
+        # The strict JUnit check owns the required names and count as coverage grows.
+        stage = "Docker integrations"
         # Do not inherit application DB/broker/provider settings or load the user's dotenv.
         env = {key: value for key, value in os.environ.items() if key in {
             "PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "XDG_RUNTIME_DIR"}}

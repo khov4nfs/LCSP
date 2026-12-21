@@ -68,7 +68,9 @@ def test_opinion_classification_and_confirmation_questions_are_refused(question)
     result = _evaluate(question, PUBLIC_SERVICE)
 
     assert (result.allow_hitl, result.code) == (False, "AUDIT_JUDGMENT_REQUIRES_ROOT")
-    assert "Assumption:" in result.reason
+    # Rejected judgment questions must route Root to evidence and protect unknown material facts.
+    assert "record ESTABLISHED or REFUTED with that evidence" in result.reason
+    assert "Never presume an answerable material business fact" in result.reason
 
 
 @pytest.mark.parametrize(
