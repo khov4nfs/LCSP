@@ -721,7 +721,7 @@ def verify_rule_decision_proposal(
         rule_slug = str(decision.get("assessmentRuleId") or "").split(":")[-1]
         basis_entries = decision.get("applicabilityBasis") or []
         has_assumed_basis = any(
-            str(b.get("rationale") or "").strip().lower().startswith(("assumption:", "giả định:"))
+            str(b.get("rationale") or "").strip().lower().startswith(("assumption:", "giả định:", "assumption ", "giả định "))
             for b in basis_entries
             if isinstance(b, dict)
         )
