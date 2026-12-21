@@ -681,25 +681,31 @@ def test_a_non_compliant_decision_must_carry_impact_and_exposure() -> None:
     assert rejected["code"] == "RISK_BASIS_REQUIRED"
     client.post_decision.assert_not_called()
 
+    recs = ["Enforce authentication before serving the protected endpoint."]
     dimension = {"level": "MEDIUM", "rationale": "Observed.", "fact_ids": [], "evidence_ids": ["ev-other"]}
-    uncited = json.loads(tool.invoke({**args, "risk_basis": {"impact": dimension, "exposure": dimension}}))
+    uncited = json.loads(tool.invoke({**args, "risk_basis": {"impact": dimension, "exposure": dimension}, "recommendations": recs}))
     assert uncited["code"] == "RISK_BASIS_UNCITED_REFERENCE"
     assert uncited["ids"] == ["ev-other"]
 
     dimension = {**dimension, "evidence_ids": ["ev-src"]}
     unproven = {**dimension, "level": "HIGH"}
-    refused = json.loads(tool.invoke({**args, "risk_basis": {"impact": dimension, "exposure": unproven}}))
+    refused = json.loads(tool.invoke({**args, "risk_basis": {"impact": dimension, "exposure": unproven}, "recommendations": recs}))
     assert refused["code"] == "RISK_HIGH_EXPOSURE_NEEDS_DEPLOYMENT_FACT", refused
 
     client.context.return_value["facts"] = [{"factId": "f-code", "kind": "FACT", "state": "ACCEPTED",
                                              "authority": "EVIDENCE_CITED", "statement": "Auth is off by default."}]
     from_code = {**args, "criteria": [{**criterion, "references": [*criterion["references"], {"type": "CONFIRMED_FACT", "id": "f-code"}]}]}
-    refused = json.loads(tool.invoke({**from_code, "risk_basis": {"impact": dimension, "exposure": {**unproven, "fact_ids": ["f-code"]}}}))
+    refused = json.loads(tool.invoke({**from_code, "risk_basis": {"impact": dimension, "exposure": {**unproven, "fact_ids": ["f-code"]}}, "recommendations": recs}))
     assert refused["code"] == "RISK_HIGH_EXPOSURE_NEEDS_DEPLOYMENT_FACT", refused
     client.context.return_value["facts"] = []
 
     risk = {"impact": dimension, "exposure": dimension}
-    accepted = json.loads(tool.invoke({**args, "risk_basis": risk}))
+    # Authoritative NON_COMPLIANT submissions require both risk_basis and concrete remediation recommendations.
+    accepted = json.loads(tool.invoke({
+        **args,
+        "risk_basis": risk,
+        "recommendations": ["Enforce authentication before serving the protected endpoint."],
+    }))
     assert accepted["ok"] is True, accepted
     stored = client.post_decision.call_args.args[0]["decision"]["riskBasis"]
     assert stored["impact"]["level"] == "MEDIUM"
@@ -708,7 +714,11 @@ def test_a_non_compliant_decision_must_carry_impact_and_exposure() -> None:
     client.context.return_value["evidence"].append({"evidenceId": "ev-cov", "type": "SEARCH_COVERAGE", "state": "ACCEPTED"})
     searched_only = {**dimension, "evidence_ids": ["ev-cov"]}
     covered = {**args, "criteria": [{**criterion, "references": [*criterion["references"], {"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"}]}]}
-    refused = json.loads(tool.invoke({**covered, "risk_basis": {"impact": searched_only, "exposure": searched_only}}))
+    refused = json.loads(tool.invoke({
+        **covered,
+        "risk_basis": {"impact": searched_only, "exposure": searched_only},
+        "recommendations": ["Enforce authentication before serving the protected endpoint."],
+    }))
     assert refused["code"] == "RISK_BASIS_NEEDS_OBSERVED_EVIDENCE", refused
 
 
@@ -835,3 +845,41 @@ def test_review_refuting_operating_scope_requires_a_new_applicability_decision()
     assert not result.verified
     assert any("NOT_APPLICABLE" in hint and "REFUTED" in hint for hint in result.repair_hints)
     assert not any(option.startswith("INSUFFICIENT_EVIDENCE:") for option in result.recovery_options)
+
+
+# Why: Selected-rule runs never call submit_final_report, so NON_COMPLIANT rule decisions must capture recommendations at submit_rule_decision time.
+# How: Verify metered submit_rule_decision rejects missing recommendations for NON_COMPLIANT, forwards valid recommendations, and rejects recommendations on NOT_APPLICABLE.
+def test_a_non_compliant_decision_carries_remediation_recommendations() -> None:
+    client = _fake_client(criterion_count=1)
+    client.context.return_value["auditRequest"] = {
+        "requestId": "audit", "scopeMode": "SELECTED_RULES", "status": "RUNNING", "selectedRuleIds": ["ER-1"],
+    }
+    criterion = _criterion_args(criterion_id="C-1", outcome="NOT_MET")
+    criterion.pop("gap")
+    criterion["references"] = [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}]
+    dimension = {"level": "MEDIUM", "rationale": "Observed.", "fact_ids": [], "evidence_ids": ["ev-src"]}
+    args = {
+        **_submit_args(criteria=[criterion], compliance="NON_COMPLIANT", legal_context_ids=[]),
+        "risk_basis": {"impact": dimension, "exposure": dimension},
+    }
+    run = RootRun(client=client, assessment_id="a1", thread_id="t1", execution_id="e1", backend=None)
+    tool = {t.name: t for t in build_root_tools(run, require_authoritative_context=True)}["submit_rule_decision"]
+
+    missing_recs = json.loads(tool.invoke(args))
+    assert missing_recs["code"] == "RECOMMENDATIONS_REQUIRED", missing_recs
+    client.post_decision.assert_not_called()
+
+    accepted = json.loads(tool.invoke({**args, "recommendations": ["Enforce authentication on /register."]}))
+    assert accepted["ok"] is True, accepted
+    stored = client.post_decision.call_args.args[0]["decision"]
+    assert stored["recommendations"] == ["Enforce authentication on /register."]
+
+    not_app_rejected = json.loads(tool.invoke({
+        "assessment_rule_id": "ER-1",
+        "applicability": "NOT_APPLICABLE",
+        "rationale": "No regulated AI feature exists.",
+        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}],
+        "criteria": [],
+        "recommendations": ["Unnecessary remediation"],
+    }))
+    assert not_app_rejected["code"] == "RECOMMENDATIONS_NOT_APPLICABLE", not_app_rejected

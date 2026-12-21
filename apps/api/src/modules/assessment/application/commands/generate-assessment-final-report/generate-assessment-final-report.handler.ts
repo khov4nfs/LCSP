@@ -211,7 +211,7 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
    * Execution flow:
    * 1. Validate assessment ownership and artifact capability settings.
    * 2. Run partial completion gate to collect verified resolved decisions.
-   * 3. Assemble V3 or V4 report plus risk snapshot and serialize chunked manifest.
+   * 3. Map each accepted decision's rationale and stored recommendations into report findings, then assemble V3 or V4 report plus risk snapshot and serialize chunked manifest.
    *
    * Failure cases:
    * - Throws 404 on ownership mismatch, 403 on disabled artifact capability, 409 when no resolved decisions are ready, or 422 on report assembly errors.
@@ -294,7 +294,14 @@ export class GenerateAssessmentFinalReportHandler implements ICommandHandler<Gen
           findings: snapshot.decisions.map((item) => ({
             assessmentRuleId: item.decision.assessmentRuleId,
             summary: item.decision.rationale,
-            recommendations: [],
+            // Why: Customer-generated partial/selected-rule reports never call submit_final_report, so action plans must read recommendations persisted on each accepted RuleDecision.
+            // How: Forward decision.recommendations when present on APPLICABLE decisions, falling back to [] for historical rows authored before this field existed.
+            // Invariants: ruleDecisionSchema bounds items to 20 trimmed strings matching finalReportFindingRequestSchema.
+            recommendations:
+              "recommendations" in item.decision &&
+              Array.isArray(item.decision.recommendations)
+                ? item.decision.recommendations
+                : [],
           })),
         };
         const requestDigest = sha256Hex(canonicalJson(request));

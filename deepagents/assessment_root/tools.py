@@ -1109,6 +1109,18 @@ class SubmitDecisionArgs(_Args):
             "final severity. In Vietnamese text, call exposure 'khả năng xảy ra'."
         ),
     )
+    # Why: Partial and SELECTED_RULES reports bypass submit_final_report, so action-plan items must be authored on RuleDecision.
+    # How: Require 1-20 bounded remediation steps on metered NON_COMPLIANT decisions and forbid them on NOT_APPLICABLE.
+    # Invariants: Matches ruleDecisionSchema.recommendations (max 20 items, <= 10000 chars each, no speculative risk or unresolved placeholders).
+    recommendations: list[str] | None = Field(
+        default=None,
+        max_length=20,
+        description=(
+            "Required when the outcome is NON_COMPLIANT (1–20 concrete, evidence-grounded remediation recommendations "
+            "in responseLanguage, without speculative risk ratings or unresolved placeholders like UNKNOWN/TBD/PARTIAL); "
+            "optional verification steps when INSUFFICIENT_EVIDENCE; omitted when NOT_APPLICABLE."
+        ),
+    )
 
 
 class HumanRequestDependencyArgs(_Args):
@@ -3587,6 +3599,7 @@ def build_root_tools(
         compliance: str | None = None,
         applicability_basis: list[dict[str, Any]] | None = None,
         risk_basis: dict[str, Any] | None = None,
+        recommendations: list[str] | None = None,
     ) -> dict[str, Any]:
         """Business purpose: Let a rejected rule decision be repaired by resending only the fields that change, so a validator rejection costs a patch instead of a full rewrite.
 
@@ -3612,6 +3625,7 @@ def build_root_tools(
             "applicability": applicability, "rationale": rationale, "references": references,
             "legal_context_ids": legal_context_ids, "criteria": criteria, "compliance": compliance,
             "applicability_basis": applicability_basis, "risk_basis": risk_basis,
+            "recommendations": recommendations,
         }
         merged = {**run.rejected_decision_drafts.get(assessment_rule_id, {}),
                   **{key: value for key, value in supplied.items() if value is not None}}
@@ -3655,6 +3669,7 @@ def build_root_tools(
         compliance: str | None = None,
         applicability_basis: list[dict[str, Any]] | None = None,
         risk_basis: dict[str, Any] | None = None,
+        recommendations: list[str] | None = None,
     ) -> dict[str, Any]:
         """Business purpose: Submit the investigator’s actual applicability and criterion findings for one pinned assessment rule.
 
@@ -3694,6 +3709,7 @@ def build_root_tools(
                 "compliance": compliance,
                 "applicability_basis": applicability_basis or [],
                 "risk_basis": risk_basis,
+                "recommendations": recommendations,
             }
         )
         if not selected_audit and not args.legal_context_ids:
@@ -3710,11 +3726,34 @@ def build_root_tools(
                 aggregate = "INSUFFICIENT_EVIDENCE"
             else:
                 aggregate = "COMPLIANT"
+        if args.applicability == "NOT_APPLICABLE" and args.recommendations:
+            return {
+                "ok": False, "code": "RECOMMENDATIONS_NOT_APPLICABLE",
+                "hint": "A NOT_APPLICABLE decision must omit recommendations (or send null/[]).",
+            }
+        # Why: Match privateTextSchema bounds locally before POST /decisions so invalid entries receive immediate repair guidance.
+        # How: Strip each provided recommendation, reject blank or >10000-char strings, and require >=1 entry on metered NON_COMPLIANT verdicts.
+        # Invariants: Preserves None when omitted in legacy/non-authoritative fixtures while keeping bounded list semantics.
+        normalized_recommendations: list[str] | None = None
+        if args.applicability == "APPLICABLE" and args.recommendations is not None:
+            normalized_recommendations = [item.strip() for item in args.recommendations]
+            if any(not item or len(item) > 10000 for item in normalized_recommendations):
+                return {
+                    "ok": False, "code": "INVALID_RECOMMENDATIONS",
+                    "hint": "Each entry in recommendations must be non-empty and at most 10000 characters after trimming.",
+                }
         if require_authoritative_context and aggregate == "NON_COMPLIANT" and args.risk_basis is None:
             return {
                 "ok": False, "code": "RISK_BASIS_REQUIRED",
                 "hint": "A NON_COMPLIANT decision needs risk_basis {impact, exposure}, each with level, rationale, "
                         "fact_ids and evidence_ids already cited by this decision. Resend only risk_basis.",
+            }
+        if require_authoritative_context and aggregate == "NON_COMPLIANT" and not normalized_recommendations:
+            return {
+                "ok": False, "code": "RECOMMENDATIONS_REQUIRED",
+                "hint": "A NON_COMPLIANT decision needs at least one concrete, evidence-grounded remediation "
+                        "recommendation in recommendations (in responseLanguage, without risk ratings or unresolved "
+                        "placeholders). Resend only recommendations.",
             }
         decision = {
             "assessmentRuleId": args.assessment_rule_id,
@@ -3751,6 +3790,11 @@ def build_root_tools(
             ],
             "compliance": aggregate,
             **({"riskBasis": _risk_wire(args.risk_basis)} if aggregate == "NON_COMPLIANT" and args.risk_basis else {}),
+            **(
+                {"recommendations": normalized_recommendations}
+                if args.applicability == "APPLICABLE" and normalized_recommendations is not None
+                else {}
+            ),
             **(
                 {
                     "applicabilityBasis": [

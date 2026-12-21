@@ -952,6 +952,10 @@ export const ruleDecisionSchema = z
       compliance: z.enum(RULE_DECISION_COMPLIANCE_OUTCOMES),
       /** Impact and exposure of a non-compliant finding; severity is derived from the fixed rubric. */
       riskBasis: findingRiskProposalSchema.optional(),
+      // Why: Partial and SELECTED_RULES reports bypass submit_final_report, so recommendations must be stored on RuleDecision itself.
+      // How: Allow up to 20 bounded private-text recommendations on APPLICABLE decisions while keeping the field optional for legacy rows.
+      // Invariants: Strict objects forbid recommendations on NOT_APPLICABLE decisions; bounds align with finalReportFindingRequestSchema.
+      recommendations: z.array(privateTextSchema).max(20).optional(),
     }),
   ])
   .superRefine((decision, ctx) => {
@@ -993,8 +997,7 @@ export const ruleDecisionSchema = z
       decision.riskBasis !== undefined
     ) {
       if (
-        decision.compliance !==
-        RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT
+        decision.compliance !== RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT
       ) {
         ctx.addIssue({
           code: "custom",

@@ -112,14 +112,18 @@ function assertTriggerUpdate(
 }
 
 function buildTestHarness(
-  options: { initialArtifact?: ArtifactRecord | null } = {},
+  options: {
+    initialArtifact?: ArtifactRecord | null;
+    evidenceId?: string;
+    decisionOverrides?: Record<string, unknown>;
+  } = {},
 ) {
   const assessmentId = randomUUID();
   const ownerId = randomUUID();
   const ruleSetId = randomUUID();
   const snapshotId = randomUUID();
   const legalSourceId = randomUUID();
-  const evidenceId = randomUUID();
+  const evidenceId = options.evidenceId ?? randomUUID();
   const commitSha = "a".repeat(40);
 
   const decision = ruleDecisionSchema.parse({
@@ -153,6 +157,7 @@ function buildTestHarness(
       },
     ],
     compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
+    ...options.decisionOverrides,
   });
 
   const snapshot = {
@@ -445,10 +450,12 @@ function buildTestHarness(
     }),
   } as unknown as PrismaService;
 
-  const storage = {
-    writeImmutableArtifact: jest.fn((artifactId: string, content: string) =>
+  const writeImmutableArtifact = jest.fn(
+    (artifactId: string, content: string) =>
       Promise.resolve(buildChunkedManifest(artifactId, content)),
-    ),
+  );
+  const storage = {
+    writeImmutableArtifact,
   } as unknown as ArtifactStorageService;
 
   const gate = {
@@ -504,7 +511,9 @@ function buildTestHarness(
     ruleSetId,
     snapshotId,
     commitSha,
+    evidenceId,
     handler,
+    writeImmutableArtifact,
     tx,
     appendEvent,
     getPersistedArtifact: () => persistedArtifact,
@@ -690,5 +699,86 @@ describe("GenerateAssessmentFinalReportHandler", () => {
         }),
       }),
     );
+  });
+
+  // Why: Partial/selected-rule reports bypass submit_final_report, so GenerateAssessmentFinalReportHandler must preserve per-decision recommendations into boundedActionPlan.
+  // How: Seed a NON_COMPLIANT decision carrying recommendations and assert the persisted V3 artifact emits them in both ruleDetails and boundedActionPlan.
+  it("projects NON_COMPLIANT decision recommendations into boundedActionPlan instead of hardcoding empty arrays", async () => {
+    const evidenceId = randomUUID();
+    const dimension = {
+      level: "MEDIUM" as const,
+      rationale: "Unauthenticated route is shipped by default.",
+      factIds: [],
+      evidenceIds: [evidenceId],
+    };
+    const harness = buildTestHarness({
+      evidenceId,
+      decisionOverrides: {
+        references: [
+          {
+            type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+            evidenceId,
+          },
+        ],
+        criteria: [
+          {
+            criterionId: "C-1",
+            outcome: RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
+            rationale: "No authentication check protects /register.",
+            references: [
+              {
+                type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+                evidenceId,
+              },
+            ],
+          },
+        ],
+        compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT,
+        riskBasis: { impact: dimension, exposure: dimension },
+        recommendations: [
+          "Require verified bearer authentication on /register and MCP database tools.",
+        ],
+      },
+    });
+
+    await harness.handler.execute(
+      new GenerateAssessmentFinalReportCommand(
+        harness.assessmentId,
+        harness.ownerId,
+        AUTH_USER_ROLES.customer,
+        randomUUID(),
+      ),
+    );
+
+    const writtenContent =
+      harness.writeImmutableArtifact.mock.calls[0]?.[1] ?? "";
+    const parsedReport = JSON.parse(writtenContent) as {
+      ruleDetails: Array<{
+        narrative: { recommendations: string[] };
+      }>;
+      boundedActionPlan: {
+        totalRecommendations: number;
+        items: Array<{
+          actionId: string;
+          assessmentRuleId: string;
+          recommendationIndex: number;
+          priority: string;
+        }>;
+      };
+    };
+
+    expect(parsedReport.ruleDetails[0]?.narrative.recommendations).toEqual([
+      "Require verified bearer authentication on /register and MCP database tools.",
+    ]);
+    expect(parsedReport.boundedActionPlan.totalRecommendations).toBe(1);
+    expect(parsedReport.boundedActionPlan.items).toEqual([
+      {
+        actionId: "ER-1#0",
+        assessmentRuleId: "ER-1",
+        ruleDetailRef: "/ruleDetails/0",
+        recommendationIndex: 0,
+        priority: "HIGH",
+      },
+    ]);
   });
 });
