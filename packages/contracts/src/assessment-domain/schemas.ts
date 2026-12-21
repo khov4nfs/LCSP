@@ -1064,6 +1064,7 @@ export const generateAssessmentFinalReportResultSchema = z.strictObject({
   ]),
   evaluatedRulesCount: z.number().int().nonnegative(),
   totalRulesCount: z.number().int().nonnegative(),
+  needsReviewCount: z.number().int().nonnegative().optional(),
   isPartial: z.boolean(),
 });
 export type GenerateAssessmentFinalReportResult = z.infer<

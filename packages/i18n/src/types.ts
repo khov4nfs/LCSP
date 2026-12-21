@@ -5774,6 +5774,7 @@ export type PagesMessages = {
       generatingReport: string;
       refreshReport: string;
       partialNotice: string;
+      needsReviewNotice: string;
       generateFailed: string;
     };
     overview: {

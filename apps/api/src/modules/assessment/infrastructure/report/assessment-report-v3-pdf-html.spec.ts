@@ -892,5 +892,49 @@ describe("Assessment report V3 HTML characterization", () => {
       expect(html).not.toContain("Not determined");
       expect(html).not.toContain("undefined");
     });
+
+    it("formats raw LegalRequirement DSL criterion statements into readable text without leaking technical IDs or JSON", () => {
+      const rawDslModel = {
+        ...abstentionModel,
+        obligationDetails: [
+          {
+            ...abstentionModel.obligationDetails[0],
+            criterionDecisions: [
+              {
+                criterionId: "crit-dsl",
+                statement: [
+                  "LegalRequirement: src680f4670b6d71ae6ff7d752905f957c65c0ce6261d7329be35dc2c04d9fc8602:ai-interaction-disclosure",
+                  "Proposition: Nhà cung cấp phải bảo đảm hệ thống AI tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống AI.",
+                  "Applicability mode: CONDITIONAL",
+                  'Applicability logic: {"version":1,"conditionLogic":"ALL","materialConditionIndices":[0,1]}',
+                  "Operative proposition 1:",
+                  "Actor: Nhà cung cấp hệ thống AI",
+                  "Modality: DUTY",
+                  "Action: Thiết kế và vận hành hệ thống AI tương tác trực tiếp với con người để người sử dụng nhận biết đang tương tác với hệ thống AI",
+                  'Operative source: ["luat-tri-tue-nhan-tao-134-2025-qh15","art-11::cl1","sha256:633ad409a7078dd712a3eca157aadd1baeaca931b8396c3e631b7b97ee267516"]',
+                  "Applicability condition 1: Chủ thể là nhà cung cấp hệ thống AI",
+                  "Applicability condition 2: Hệ thống AI tương tác trực tiếp với con người",
+                  "Exception 1: Pháp luật có quy định khác",
+                  'Source binding: ["luat-tri-tue-nhan-tao-134-2025-qh15","art-11::cl1","sha256:633ad409a7078dd712a3eca157aadd1baeaca931b8396c3e631b7b97ee267516"]',
+                ].join("\n"),
+                outcome: "MET",
+                rationale: "Đã kiểm tra giao diện thông báo.",
+              },
+            ],
+          },
+        ],
+      };
+
+      const html = assessmentReportV3Html(rawDslModel as never, {
+        locale: RESPONSE_LANGUAGES.vi,
+      });
+
+      expect(html).toContain(
+        "Nhà cung cấp phải bảo đảm hệ thống AI tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống AI.",
+      );
+      expect(html).not.toMatch(
+        /LegalRequirement:|Applicability mode:|Applicability logic:|Operative proposition|Operative source:|Source binding:|Modality:\s*DUTY|sha256:|src680f4670/,
+      );
+    });
   });
 });

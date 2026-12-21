@@ -6547,6 +6547,8 @@ export const viPages = {
       refreshReport: "Cập nhật báo cáo",
       partialNotice:
         "Báo cáo này tổng hợp các quy tắc đã có kết quả tại thời điểm tạo. Bạn có thể cập nhật lại khi có thêm quy tắc hoàn tất.",
+      needsReviewNotice:
+        "Báo cáo hiện bao gồm {evaluated} quy tắc đạt kiểm tra bằng chứng; còn {needsReview} quy tắc đã có kết quả cần xem lại bằng chứng trước khi đưa vào báo cáo.",
       generateFailed: "Không thể tạo báo cáo lúc này. Vui lòng thử lại.",
     },
     overview: {

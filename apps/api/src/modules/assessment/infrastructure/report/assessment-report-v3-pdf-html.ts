@@ -27,6 +27,7 @@ import {
   type ResponseLanguage,
 } from "@lcsp/contracts/shared/locale";
 import {
+  formatStructuredLegalStatement,
   localizedApplicability,
   localizedCompliance,
   localizedContextRelationKind,
@@ -1050,7 +1051,12 @@ export function assessmentReportV3Html(
 
       // 1. Legal Issue & Obligation
       const criteriaStatements = (rule.criterionDecisions ?? [])
-        .map((c) => ((c as { statement?: string }).statement ?? "").trim())
+        .map((c) =>
+          formatStructuredLegalStatement(
+            ((c as { statement?: string }).statement ?? "").trim(),
+            locale,
+          ),
+        )
         .filter(Boolean);
       const s1Html = `<p>${inline(rule.legalIntent || title)}</p>${
         criteriaStatements.length
@@ -1112,7 +1118,9 @@ export function assessmentReportV3Html(
         ...(rule.conditions ?? []),
         ...(rule.qualifiers ?? []),
         ...(rule.exceptions ?? []),
-      ];
+      ]
+        .map((c) => formatStructuredLegalStatement(c, locale))
+        .filter(Boolean);
       const evRefsInline = uniqueEvidence.length
         ? uniqueEvidence
             .map(
@@ -1165,7 +1173,10 @@ export function assessmentReportV3Html(
             ],
             rule.criterionDecisions.map((c) => [
               inline(
-                (c as { statement?: string }).statement || copy.criterionPrefix,
+                formatStructuredLegalStatement(
+                  (c as { statement?: string }).statement || "",
+                  locale,
+                ) || copy.criterionPrefix,
               ),
               inline(localizedCriterionOutcome(c.outcome, locale)),
               `${inline(c.rationale)}${criterionGapHtml(c.gap, copy.criterionGap)}`,

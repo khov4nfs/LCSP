@@ -6523,6 +6523,8 @@ export const enPages = {
       refreshReport: "Update report",
       partialNotice:
         "This report reflects the rules that have completed evaluation so far. Update it again as more rules finish.",
+      needsReviewNotice:
+        "This report includes {evaluated} verified rules; {needsReview} evaluated rules still need evidence or verification review before inclusion.",
       generateFailed: "Unable to generate the report right now. Please try again.",
     },
     overview: {
