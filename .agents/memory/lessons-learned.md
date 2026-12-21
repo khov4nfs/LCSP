@@ -1328,3 +1328,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: E2E fixtures priced a fixed model while loading the deployment allowlist. Boundary startup could reload SERVER from a local environment. Building context middleware first raised ValueError before paid admission could classify invalid bounds.
 - **Resolution & Invariant**: Pin the shared test route before starting Nest and its Python subprocesses, select FILE for offline tests and validate applicable admission policies before constructing the agent.
 - **Verification**: Reproduced the admission HTTP 500 and the missing UNVERIFIED_PROVIDER_BOUNDS response. All five billing suites passed on disposable PostgreSQL and the focused worker tests passed with a local SERVER configuration present.
+
+### [2026-12-22] [ASSESSMENT / HITL] Preserve material questions during receipt-backed submission
+
+- **Context / Symptom**: A selected audit accepted a configurable notice as a violation and reused unrelated searches for operational gaps without a customer request.
+- **Root Cause**: Focused submission removed the question tool, applicability instructions encouraged presumptions, and a complete receipt could authorize unrelated gaps.
+- **Resolution & Invariant**: Submit independent rules before the interrupt. Keep one anchored question available, bind declared business facts to human citations on the affected finding, and match each deferral to an executed query and its pinned topic or cited source span.
+- **Verification**: Exercise mixed turns in both tool wrappers, explicit dependency resume, direct API rejection with zero writes and unrelated receipt rejection. These are local regression tests, not live model acceptance.

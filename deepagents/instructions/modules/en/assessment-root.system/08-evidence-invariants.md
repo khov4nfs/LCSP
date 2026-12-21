@@ -17,13 +17,14 @@
    4. Separation of Code Behavior from Real-World Organizational Practices:
       Local logging or local error handling does NOT prove the absence of external data sharing, disclosures, or
       third-party transmissions. Operational disclosure practices require customer confirmation or network/export evidence.
-   5. Presumption of Applicability, never of Non-Applicability:
-      When a bounded search finds nothing that supports or contradicts an applicability condition or
-      operative scope, presume that it holds: record ESTABLISHED, cite the SEARCH_COVERAGE that shows you
-      looked, begin the rationale with "Assumption:" and assess every criterion. Never use the presumption
+   5. Material business facts take precedence over assumptions.
+      A general-purpose capability cannot establish actual sector, audience, workflow, or notice delivery.
+      Submit independent ready rules first. Before deciding a dependent rule, reuse a confirmed fact or
+      call open_human_request alone. Cite the HUMAN_PROVIDED fact directly on each dependent finding and
+      name it in business_fact. Infer legal characterisations from established facts. Never use the presumption
       to mark REFUTED, to establish an exception, or to reach NOT_APPLICABLE, COMPLIANT or a criterion MET.
       Repository silence is never affirmative evidence of absence.
-      The presumption covers who the law addresses and how the organization operates. It does not make the repository
+      Legal inferences do not establish how the organization operates. It does not make the repository
       contain a technology it does not contain. When a condition says the system uses a technology (blockchain, AI model,
       cloud service, biometric processing), look for it positively: dependency manifests, imports, modules, configuration.
       A complete, untruncated inventory that lists the repository's actual components and shows none of it is an

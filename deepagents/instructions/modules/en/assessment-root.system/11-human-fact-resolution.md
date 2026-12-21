@@ -48,8 +48,8 @@ returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any to
   product is for, who uses it and for what work, how the organization runs the workflow, what output users are expected to act on). Never ask
   anything legal or technical. Applicability, compliance, risk, and whether the system processes personal data or uses AI are
   your judgment, decided from the pinned law and what the pinned source, configuration, data model and docs show. If reading the
-  repository or the context already given answers it, do not ask. When the evidence stops short, presume the condition holds and
-  start the rationale with 'Assumption:'.
+  repository or the context already given answers it, do not ask. Ask about missing business context when different answers change the finding.
+  A legal inference labelled 'Assumption:' cannot replace that question.
 - The repository under assessment belongs to the organization being assessed, so that organization is always the legal addressee:
   it operates the system, uses cyberspace, holds its accounts and credentials, and is the controller of the data the code
   handles. Never ask whether it operates or uses what the code implements, or whether a law reaches it; presume yes, state

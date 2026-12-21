@@ -821,6 +821,8 @@ export const ruleDecisionGapSchema = z.strictObject({
 export type RuleDecisionGap = z.infer<typeof ruleDecisionGapSchema>;
 
 export const ruleDecisionCriterionSchema = z.strictObject({
+  // A material dependency belongs to this finding. Other findings cannot supply its human citation.
+  businessFact: privateTextSchema.optional(),
   criterionId: identifierSchema,
   outcome: z.enum(RULE_DECISION_CRITERION_OUTCOMES),
   rationale: privateTextSchema,
@@ -836,6 +838,8 @@ export type RuleDecisionCriterion = z.infer<typeof ruleDecisionCriterionSchema>;
  * cohere with the overall applicability. It never decides which finding is right.
  */
 export const ruleDecisionApplicabilityBasisSchema = z.strictObject({
+  // A material dependency belongs to this finding. Other findings cannot supply its human citation.
+  businessFact: privateTextSchema.optional(),
   legalRequirementId: identifierSchema,
   kind: z.enum(RULE_DECISION_BASIS_KINDS),
   index: z.number().int().nonnegative(),

@@ -564,6 +564,37 @@ describe("SubmitRuleDecisionHandler", () => {
     expect(createdDecisions).toHaveLength(0);
   });
 
+  // Direct API clients cannot skip HITL by bypassing the native preflight.
+  it("leaves the decision and coverage untouched while a business fact is missing", async () => {
+    const {
+      handler,
+      decision,
+      createdDecisions,
+      createdTraces,
+      support,
+      events,
+    } = createFixture();
+    decision.criteria[0].businessFact =
+      "Actual audience for the public service";
+    const command = new SubmitRuleDecisionCommand(
+      assessmentId,
+      leaseToken,
+      {
+        expectedDecisionRevision: 0,
+        idempotencyKey: `idemp-${randomUUID()}`,
+        decision: ruleDecisionSchema.parse(decision),
+      },
+      correlationId,
+    );
+    await expect(handler.execute(command)).rejects.toMatchObject({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+    });
+    expect(createdDecisions).toHaveLength(0);
+    expect(createdTraces).toHaveLength(0);
+    expect(support.advanceCoverageToResolved).not.toHaveBeenCalled();
+    expect(events.appendInTx).not.toHaveBeenCalled();
+  });
+
   it("gate invariant: rejects decision missing rule-bound counterevidence without persisting decision, trace, coverage, or event", async () => {
     const {
       handler,
