@@ -787,10 +787,10 @@ def verify_rule_decision_proposal(
                     repair_hints.append(
                         f"Criterion {criterion_id}: cited SEARCH_COVERAGE only contains queries "
                         f"({', '.join(query_patterns[:5])}) from an unrelated investigation. "
-                        "If you already searched THIS rule's domain in this wave, call record_search_coverage(known_gaps=[]) "
-                        "(without source_evidence_ids) to mint a fresh receipt; otherwise run narrow, untruncated "
-                        "search_code_text/search_code_graph_batch queries across the real implementation directories, "
-                        "inspect matched files, and decide MET/NOT_MET (COMPLIANT/NON_COMPLIANT) whenever implemented."
+                        "If an earlier complete SEARCH_COVERAGE in `availableCompleteCoverageIds` already covers THIS rule's domain, "
+                        "cite that matching ID; if you already searched THIS rule's domain in this wave, call record_search_coverage(known_gaps=[]) "
+                        "(without source_evidence_ids); otherwise inspect the real implementation/LICENSE/manifests and decide "
+                        "MET/NOT_MET (COMPLIANT/NON_COMPLIANT) whenever observable in the repository."
                     )
 
     # When NOT_APPLICABLE is established via decisive applicability refutation backed

@@ -4265,7 +4265,10 @@ def build_root_tools(
                         and (ev["payload"].get("queries") or [])
                         and not any(isinstance(q, dict) and q.get("truncated") for q in (ev["payload"].get("queries") or []))
                     ][-4:]
-                    if "COUNTEREVIDENCE_NOT_CHECKED" in verification.issues
+                    if (
+                        "COUNTEREVIDENCE_NOT_CHECKED" in verification.issues
+                        or any(i.startswith("UNRELATED_SEARCH_COVERAGE_FOR_NOT_FOUND:") for i in verification.issues)
+                    )
                     else []
                 )
                 failure = {
