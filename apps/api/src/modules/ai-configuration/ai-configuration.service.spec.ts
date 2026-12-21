@@ -41,7 +41,7 @@ const connectionRequest = jest.fn(
   }),
 );
 jest.unstable_mockModule("node:https", () => ({ request: connectionRequest }));
-const { AiConfigurationService } =
+const { AiConfigurationService, buildConnectionProbeRequest } =
   await import("./ai-configuration.service.js");
 const input = {
   version: 0,
@@ -353,4 +353,34 @@ it("publishes DeepSeek inference controls from saved Admin configuration", async
     max_output_tokens: 65536,
   });
   expect(JSON.stringify(view)).not.toContain(input.connections[0].apiKey);
+});
+
+it("probes DeepSeek Anthropic connections against /models with Bearer auth instead of /anthropic/v1/models", () => {
+  const dsProbe = buildConnectionProbeRequest(
+    new URL("https://api.deepseek.com/anthropic"),
+    AI_PROTOCOLS.anthropic,
+    "sk-deepseek-test",
+    "corr-ds",
+  );
+  expect(dsProbe.url.toString()).toBe("https://api.deepseek.com/models");
+  expect(dsProbe.headers).toEqual({
+    "x-correlation-id": "corr-ds",
+    authorization: "Bearer sk-deepseek-test",
+  });
+
+  // Non-DeepSeek Anthropic endpoints retain standard /v1/models and x-api-key headers.
+  const anthropicProbe = buildConnectionProbeRequest(
+    new URL("https://api.anthropic.com"),
+    AI_PROTOCOLS.anthropic,
+    "sk-ant-test",
+    "corr-ant",
+  );
+  expect(anthropicProbe.url.toString()).toBe(
+    "https://api.anthropic.com/v1/models",
+  );
+  expect(anthropicProbe.headers).toEqual({
+    "x-correlation-id": "corr-ant",
+    "x-api-key": "sk-ant-test",
+    "anthropic-version": "2023-06-01",
+  });
 });
