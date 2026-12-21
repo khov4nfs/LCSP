@@ -1,3 +1,5 @@
+// Load the matching tariff route before Nest builds its allowlist.
+import "./support/billing-model-routes.js";
 // The tariff, worker fixture and request must use the same configured provider alias.
 import * as assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";

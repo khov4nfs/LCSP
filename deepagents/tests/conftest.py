@@ -46,6 +46,9 @@ FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 
 
 def _ensure_default_model_routes() -> None:
+    # Boundary startup reloads .env without overriding existing values. Keep the
+    # offline fixture authoritative until a managed-routing test opts into SERVER.
+    os.environ["AI_CONFIGURATION_SOURCE"] = "FILE"
     os.environ.setdefault("LCSP_MODEL_ROUTES_FILE", str(_DEFAULT_ROUTES_FILE))
     os.environ.setdefault("APX_API_KEY", "test-offline-key")
 

@@ -1,3 +1,5 @@
+// Load the matching tariff route before Nest builds its allowlist.
+import "./support/billing-model-routes.js";
 import { reconciliationFixtures } from "./support/reconciliation-fixture.js";
 /**
  * WP8 Phase C Acceptance Tests: Shadow Settlement, Token Accounting & Reconciliation Boundaries
