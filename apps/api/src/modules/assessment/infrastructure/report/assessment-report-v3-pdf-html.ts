@@ -229,7 +229,9 @@ const formatHumanFactForReport = (
       ? "Customer-provided information:"
       : "Thông tin khách hàng cung cấp:";
   const questionLabel =
-    locale === RESPONSE_LANGUAGES.en ? "Clarifying question:" : "Câu hỏi làm rõ:";
+    locale === RESPONSE_LANGUAGES.en
+      ? "Clarifying question:"
+      : "Câu hỏi làm rõ:";
   const html = `<strong>${inline(answerLabel)}</strong> ${inline(answer)}${
     question
       ? `<br><span class="small"><strong>${inline(questionLabel)}</strong> ${inline(question)}</span>`
@@ -1204,7 +1206,10 @@ export function assessmentReportV3Html(
       // 4. Confirmed Facts & Technical Evidence
       const factsHtml = allFacts.length
         ? allFacts
-            .map((f) => `<p>${formatHumanFactForReport(f.statement, locale).html}</p>`)
+            .map(
+              (f) =>
+                `<p>${formatHumanFactForReport(f.statement, locale).html}</p>`,
+            )
             .join("")
         : "";
       const evidenceBlocksHtml = uniqueEvidence.length

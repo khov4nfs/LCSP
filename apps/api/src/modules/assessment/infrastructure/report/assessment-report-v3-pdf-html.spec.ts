@@ -960,7 +960,9 @@ describe("Assessment report V3 HTML characterization", () => {
         locale: RESPONSE_LANGUAGES.vi,
       });
 
-      expect(html).not.toContain("src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263");
+      expect(html).not.toContain(
+        "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263",
+      );
       expect(html).not.toContain("retain-system-logs");
       expect(html).toContain("Lưu nhật ký hệ thống");
       expect(html).toContain("Chưa ghi nhận log theo quy định.");
