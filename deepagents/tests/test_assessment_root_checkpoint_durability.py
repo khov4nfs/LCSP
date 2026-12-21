@@ -22,9 +22,14 @@ from assessment_root.runner import run_assessment_root
 def test_checkpoint_writer_never_waits_for_a_later_superstep(monkeypatch):
     later_write = futures.Future()
     persisted = []
+    # Why: LangGraph 1.3.x moved checkpoint persistence through _put_checkpoint_after_previous and _transcript_forks.
+    # How: Support both _put_checkpoint_after_previous and legacy _checkpointer_put_after_previous while preserving _delta_write_futs isolation.
+    # Invariant: Checkpoint commits must never wait on a future superstep's delta write.
+    saver = SimpleNamespace(put=lambda *_args: persisted.append(True))
     loop = SimpleNamespace(
         _delta_write_futs=[later_write],
-        checkpointer=SimpleNamespace(put=lambda *_args: persisted.append(True)),
+        checkpointer=saver,
+        _transcript_forks=SimpleNamespace(put=lambda cp, *args, **kwargs: cp.put(*args, **kwargs)),
     )
     native_wait = futures.wait
 
@@ -33,7 +38,7 @@ def test_checkpoint_writer_never_waits_for_a_later_superstep(monkeypatch):
         return native_wait(writes, *args, **kwargs)
 
     monkeypatch.setattr(futures, "wait", reject_later_writes)
-    writer = SyncPregelLoop._checkpointer_put_after_previous
+    writer = getattr(SyncPregelLoop, "_put_checkpoint_after_previous", None) or SyncPregelLoop._checkpointer_put_after_previous
     arguments = {
         "self": loop,
         "prev": None,
@@ -91,8 +96,9 @@ def test_root_checkpoint_commit_precedes_next_step(monkeypatch, tmp_path, commit
     # Release on a real execution-side checkpoint wait, or observe unsafe advancement without sleeps.
     def observe_checkpoint_wait(executor, task, *args, **kwargs):
         future = native_submit(executor, task, *args, **kwargs)
+        # Match both LangGraph 1.3.x (_put_checkpoint_after_previous) and older (_checkpointer_put_after_previous) task names.
         if (
-            getattr(task, "__name__", "") == "_checkpointer_put_after_previous"
+            getattr(task, "__name__", "") in ("_put_checkpoint_after_previous", "_checkpointer_put_after_previous")
             and signature(task).bind(*args).arguments["metadata"].get("step") == 1
         ):
             native_result = future.result

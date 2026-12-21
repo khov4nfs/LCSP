@@ -7,6 +7,7 @@ Rule Set Preparation, Default) independently of cumulative execution budgets.
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -4217,6 +4218,15 @@ def create_governed_summarization_instance(
     from deepagents.middleware.summarization import SummarizationMiddleware
 
     policy = resolve_working_context_policy(role, model)
+    # Why: DeepAgents 0.7.53 defaults reuse_agent_prompt=True, which reuses the outer agent prompt
+    # for automatic compaction instead of LCSP's governed summary model, prompt template, and receipts.
+    # How: Opt out with reuse_agent_prompt=False whenever the installed middleware accepts it.
+    # Invariant: Preserves governed summarization, receipt pinning, and P19 ledger preservation.
+    extra_kwargs: dict[str, Any] = {}
+    if token_counter is not None:
+        extra_kwargs["token_counter"] = token_counter
+    if "reuse_agent_prompt" in inspect.signature(SummarizationMiddleware.__init__).parameters:
+        extra_kwargs["reuse_agent_prompt"] = False
     middleware = SummarizationMiddleware(
         model=model,
         backend=backend,
@@ -4226,7 +4236,7 @@ def create_governed_summarization_instance(
         trim_tokens_to_summarize=policy.trim_tokens_to_summarize,
         truncate_args_settings=policy.truncate_args_settings,
         # Keep framework defaults for callers without an explicit counter.
-        **({"token_counter": token_counter} if token_counter is not None else {}),
+        **extra_kwargs,
     )
     middleware.working_context_policy = policy
     return middleware
