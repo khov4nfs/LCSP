@@ -475,3 +475,33 @@ def test_context_unchanged_blocks_reload_after_readonly_coverage_checks(tmp_path
         ],
     }
     assert guard.after_model(mutated_state, runtime=SimpleNamespace()) is None
+
+
+def test_submit_loaded_rules_first_blocks_preloading_more_rules_before_first_verdict(tmp_path):
+    # Regression test: when 4+ rules are already loaded and 0 verdicts are submitted,
+    # calling get_assessment_rule for new rules must be blocked with SUBMIT_LOADED_RULES_FIRST.
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    run = _run(tmp_path, FakeClient())
+    run.audit_request = {
+        "requestId": "req-preload",
+        "selectedRuleIds": [f"rule-{i}" for i in range(1, 9)],
+    }
+    run.decision_revisions = {f"rule-{i}": 0 for i in range(1, 9)}
+    run.rule_criterion_details = {f"rule-{i}": {"c1": {}} for i in range(1, 5)}
+    guard = AssessmentCompletionMiddleware(run, root_trace_first=True)
+    state = {
+        "messages": [
+            AIMessage(
+                content="",
+                tool_calls=[{"name": "get_assessment_rule", "args": {"assessment_rule_ids": ["rule-5", "rule-6"]}, "id": "g-1"}],
+            ),
+        ],
+    }
+
+    result = guard.after_model(state, runtime=SimpleNamespace())
+
+    assert result is not None
+    payload = json.loads(result["messages"][0].content)
+    assert payload["code"] == "SUBMIT_LOADED_RULES_FIRST"
+    assert payload["loadedRuleIds"] == ["rule-1", "rule-2", "rule-3", "rule-4"]

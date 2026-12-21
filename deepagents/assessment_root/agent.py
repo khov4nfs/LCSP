@@ -515,6 +515,50 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     "messages": [ToolMessage(content=feedback, tool_call_id=call["id"], name="get_assessment_context")],
                     "jump_to": "model",
                 }
+        # Why: Prevent preloading Wave 2/3 rules before submitting at least one verdict for the
+        # 4+ Wave 1 rules already loaded (observed in rUWa and d0Dq).
+        if self.root_trace_first and response.tool_calls:
+            loaded_rules = list((getattr(self.run, "rule_criterion_details", None) or {}).keys())
+            has_submitted_decision = any(
+                int(rev) > 0 for rev in (getattr(self.run, "decision_revisions", None) or {}).values()
+            )
+            if len(loaded_rules) >= 4 and not has_submitted_decision:
+                loaded_set = set(loaded_rules)
+                rule_calls = [c for c in response.tool_calls if c["name"] == "get_assessment_rule"]
+                requests_unloaded_rule = any(
+                    bool(
+                        (
+                            ([c["args"].get("assessment_rule_id")] if c["args"].get("assessment_rule_id") else [])
+                            + list(c["args"].get("assessment_rule_ids") or ())
+                        )
+                    )
+                    and any(
+                        rid not in loaded_set
+                        for rid in (
+                            ([c["args"].get("assessment_rule_id")] if c["args"].get("assessment_rule_id") else [])
+                            + list(c["args"].get("assessment_rule_ids") or ())
+                        )
+                    )
+                    for c in rule_calls
+                )
+                if requests_unloaded_rule:
+                    feedback = json.dumps({
+                        "ok": False,
+                        "code": "SUBMIT_LOADED_RULES_FIRST",
+                        "loadedRuleIds": loaded_rules[:8],
+                        "hint": (
+                            "You already loaded 4+ rules with 0 submitted verdicts. "
+                            "Do NOT load more rules yet: finish cite_repository_source + record_search_coverage(known_gaps=[]) "
+                            "and batch submit_rule_decision for your already-loaded ready rules first."
+                        ),
+                    })
+                    return {
+                        "messages": [
+                            ToolMessage(content=feedback, tool_call_id=call["id"], name=call["name"])
+                            for call in response.tool_calls
+                        ],
+                        "jump_to": "model",
+                    }
         # A child result is not available when the same model turn is constructed. Reject mixed
         # turns atomically so a precomputed fact/decision cannot race ahead of reconciliation.
         task_calls = [call for call in response.tool_calls if call["name"] == "task"]
