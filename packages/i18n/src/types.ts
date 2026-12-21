@@ -812,6 +812,8 @@ export type PagesMessages = {
     };
   };
   assessmentConversation: {
+    // The cancelled-assessment action opens fresh setup in either locale.
+    restartCancelled: string;
     ruleAudit: {
       selectGroup: string;
       clearGroup: string;

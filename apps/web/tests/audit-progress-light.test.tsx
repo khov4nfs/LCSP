@@ -46,6 +46,23 @@ function mount(props: Partial<React.ComponentProps<typeof AuditProgressPanel>> =
   return render(<AuditProgressPanel items={[READY, RUNNING]} {...props} />);
 }
 
+// A cancelled audit can still contain rule items waiting for an answer.
+test("cancelled audit overrides stale waiting and investigating rules", () => {
+  const view = mount({
+    currentRunOnly: true,
+    items: [READY, WAITING, RUNNING, FAILED],
+    requestStatus: RULE_AUDIT_STATUSES.CANCELLED,
+    onRetryRule: () => assert.fail("A cancelled rule cannot be retried from its card"),
+    onReviewResult: () => undefined,
+  });
+  assert.match(view.querySelector('[role="status"]')?.textContent ?? "", /Cancelled/);
+  // Finished results remain reviewable while unfinished cards show cancellation.
+  assert.equal(view.querySelectorAll("li").length, 4);
+  assert.equal(view.querySelectorAll("li")[1]?.textContent?.includes("Cancelled"), true);
+  assert.ok(byText(view, "button", "Review result"));
+  assert.equal(view.querySelector(".animate-spin, .animate-pulse"), null);
+});
+
 test("progress shows the current run directly without a second tab list", () => {
   const view = mount();
   const progress = view.querySelector('[role="progressbar"]');
@@ -68,7 +85,10 @@ test("current run cards show published context and link to the pinned provision"
       investigationGoals: ["Inspect public disclosures"],
     }],
   });
-  assert.match(view.querySelector('[role="status"]')?.textContent ?? "", /Running · 1 \/ 2/);
+  // Current-run mode announces the state and individual counts in its compact header.
+  const status = view.querySelector('[role="status"]')?.textContent ?? "";
+  assert.match(status, /Running/);
+  assert.match(status, /Ready:\s*1/);
   assert.match(view.textContent ?? "", /Mandatory information/);
   assert.match(view.textContent ?? "", /Inspect public disclosures/);
   assert.equal(byText<HTMLAnchorElement>(view, "a", "Article 7, Clause 5")?.getAttribute("href"), href);

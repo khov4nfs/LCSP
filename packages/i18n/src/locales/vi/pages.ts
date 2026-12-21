@@ -1284,6 +1284,7 @@ export const viPages = {
       reconcile: "Hủy lượt chạy cũ",
       reconciling: "Đang hủy",
     },
+    restartCancelled: "Chạy lại",
     state: {
       UNAVAILABLE: "Không khả dụng",
       PREPARING: "Đang chuẩn bị",

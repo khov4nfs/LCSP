@@ -1283,6 +1283,7 @@ export const enPages = {
       reconcile: "Cancel stale run",
       reconciling: "Cancelling",
     },
+    restartCancelled: "Run again",
     state: {
       UNAVAILABLE: "Unavailable",
       PREPARING: "Preparing",
