@@ -1,22 +1,39 @@
 # Model routing: the single authority for which model every agent role uses.
-# Uses the Anthropic Messages API; ANTHROPIC_BASE_URL selects the endpoint.
+# DeepSeek Flash uses Anthropic Messages via ANTHROPIC_BASE_URL.
 # This configuration intentionally defines no fallbacks.
 version: 1
 
 routes:
+  # Use high effort for decisions, legal drafting and unclassified work.
   anthropic-primary:
     provider: anthropic
-    model: claude-sonnet-4-6
+    model: deepseek-flash
     options:
       context_window_tokens: 1000000
-      max_output_tokens: 65536
+      max_output_tokens: 384000
       streaming: true
+      thinking:
+        type: enabled
+      output_config:
+        effort: high
+  # Read-only source tracing and language transformation need less deliberation.
+  anthropic-low:
+    provider: anthropic
+    model: deepseek-flash
+    options:
+      context_window_tokens: 1000000
+      max_output_tokens: 384000
+      streaming: true
+      thinking:
+        type: enabled
+      output_config:
+        effort: low
 
 roles:
   default: anthropic-primary
   root: anthropic-primary
   assessment-root: anthropic-primary
-  repository-researcher: anthropic-primary
+  repository-researcher: anthropic-low
   rule-set-preparation: anthropic-primary
-  response-transform: anthropic-primary
+  response-transform: anthropic-low
   claim-author: anthropic-primary

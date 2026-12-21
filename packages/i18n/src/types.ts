@@ -5304,6 +5304,11 @@ export type PagesMessages = {
     aiConfiguration: {
       providerDeepSeek: string;
       thinkingMode: string;
+      // A blank threshold or inherited effort keeps the existing runtime policy.
+      compactionTriggerTokens: string;
+      compactionInvalid: string;
+      roleEfforts: string;
+      inheritEffort: string;
       thinkingDefault: string;
       thinkingEnabled: string;
       thinkingDisabled: string;

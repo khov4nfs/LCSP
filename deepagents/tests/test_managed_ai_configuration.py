@@ -19,6 +19,29 @@ def managed(monkeypatch):
     return monkeypatch
 
 
+def test_admin_role_effort_and_compaction_are_not_sdk_extras(managed):
+    from middleware.working_context_policy import resolve_working_context_policy
+
+    # Both roles share a connection. Resolving the child must not mutate the parent's options.
+    payload = bundle("deepseek-flash")
+    payload["data"]["connections"][0]["baseUrl"] = "https://api.deepseek.com/anthropic"
+    payload["data"]["routes"]["routes"]["primary"]["options"].update(
+        thinking={"type": "enabled"}, output_config={"effort": "high"}, streaming=True,
+        role_efforts={"repository-researcher": "low"}, max_output_tokens=384000,
+        compaction_trigger_tokens=500000,
+    )
+    managed.setattr(httpx, "get", lambda url, **kwargs: httpx.Response(
+        200, json=payload, request=httpx.Request("GET", url)))
+    routes = model_policy.load_model_routes()
+    for role, effort in (("repository-researcher", "low"), ("assessment-root", "high")):
+        config = routes.config("primary", role)
+        assert config.options["output_config"] == {"effort": effort}
+        kwargs = model_policy._init_kwargs(config)
+        assert not {"compaction_trigger_tokens", "role_efforts"}.intersection(kwargs)
+        client = model_policy.build_model(config)
+        assert resolve_working_context_policy(role, client).trigger == ("tokens", 500000)
+
+
 def test_managed_route_pins_endpoint_and_key_without_env_or_repr_leak(managed):
     calls=[]
     def get(url, **kwargs):

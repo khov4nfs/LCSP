@@ -16,6 +16,7 @@ from langchain_google_genai.chat_models import GoogleAPIError
 import httpx
 
 from middleware.failure_policy import (
+    deepseek_http_status,
     TerminalCredentialError,
     TerminalSchemaError,
     error_status,
@@ -819,11 +820,27 @@ class TokenFallbackMiddleware(AgentMiddleware):
         token: str,
         error: BaseException,
     ) -> bool:
-        """Record slot health for a failed attempt; return whether rotation may continue."""
+        """Business purpose: Reserve key rotation for failures another credential can resolve.
+
+        Business rules:
+        - Terminal errors and DeepSeek account limits or service failures cannot trigger key rotation.
+        - Authentication and exhausted slots are disabled. Temporary per-key limits cool down.
+        Execution flow:
+        1. Exclude non-rotatable failures before recording credential health.
+        2. Classify the remaining slot failure and return whether rotation may continue.
+        Failure cases:
+        - Unclassified errors propagate without disabling a key.
+        Side effects:
+        - May update process-local credential health and emit masked slot diagnostics.
+        """
         # Billing gates, callback rejections and request/schema failures are not credential
         # faults. Billing errors may carry a provider-like status (402, or the callback's
         # 429/5xx); rotating on them would re-authorize or re-bill the same invocation.
         if is_terminal_task_error(error):
+            return False
+        # DeepSeek shares balance and concurrency across keys. Return the original
+        # failure to route backoff or model retry without trying every key first.
+        if deepseek_http_status(error) in (402, 429, 500, 503):
             return False
         if _is_auth_failure(error) or is_provider_quota_exhaustion(error):
             self._mark_dead(

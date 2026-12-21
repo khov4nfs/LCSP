@@ -439,7 +439,7 @@ def resolve_working_context_policy(
     Business rules:
     - Enforce explicit role-tailored compaction thresholds, retention policies, and output headroom.
     - Ensure output headroom is preserved so model generations never trigger context-overflow errors.
-    - Assessment Root compacts by the smaller of its cost-control ceiling and 80% of a declared input window.
+    - An explicit Admin trigger reserves output headroom. Otherwise Root uses its cost-control ceiling or 80% of input.
     - Other roles with model profiles use fraction-based compaction calibrated against that capacity.
     - If a model lacks profile metadata, safe fixed-token thresholds bound the working context.
     - Dynamic max_output_tokens in model options expands headroom to prevent truncated responses.
@@ -448,7 +448,7 @@ def resolve_working_context_policy(
     1. Normalize role to its canonical representation.
     2. Inspect model profile and options for context window and max output tokens.
     3. Determine role-specific base defaults for trigger, keep, argument truncation, and headroom.
-    4. Apply environment overrides where configured.
+    4. Prefer the configured route trigger and resolve environment defaults when omitted.
     5. Return an immutable WorkingContextPolicy instance.
 
     Failure cases:
@@ -470,7 +470,10 @@ def resolve_working_context_policy(
     max_input_tokens: int | None = profile.get("max_input_tokens") if has_profile else None
 
     # 2. Inspect options for max_output_tokens and context_window_tokens
-    opts = options or getattr(model, "options", None) or {}
+    # Native clients expose limits on their attached LCSP route, not SDK kwargs.
+    from model_policy import model_route_config
+    route = model_route_config(model)
+    opts = options or (route.options if route else getattr(model, "options", None)) or {}
     if not isinstance(opts, (dict, Mapping)):
         opts = {}
 
@@ -571,7 +574,18 @@ def resolve_working_context_policy(
             base_truncate = comp_defaults["truncate_args_settings"]
 
     # 5. Environment overrides for trigger/keep
-    if base_trigger[0] == TRIGGER_MODE_FRACTION:
+    # A saved threshold wins across roles, including those with fraction defaults.
+    # Reject incompatible metadata instead of allowing the next output to overflow.
+    saved_trigger = opts.get("compaction_trigger_tokens")
+    if saved_trigger is not None:
+        # Admin validates these limits as a pair. A legacy reserve could reject a
+        # smaller model or allow a turn with too little space for its declared output.
+        output_headroom = configured_output_tokens or output_headroom
+        if (type(saved_trigger) is not int or saved_trigger <= 0 or not effective_context_window
+                or saved_trigger + output_headroom > effective_context_window):
+            raise ValueError("Invalid compaction trigger or insufficient output headroom")
+        trigger = (TRIGGER_MODE_TOKENS, saved_trigger)
+    elif base_trigger[0] == TRIGGER_MODE_FRACTION:
         trigger_val = _parse_float_env("LCSP_WORKING_CONTEXT_TRIGGER_FRACTION", float(base_trigger[1]))
         trigger = (TRIGGER_MODE_FRACTION, trigger_val)
     elif base_trigger[0] == TRIGGER_MODE_TOKENS:

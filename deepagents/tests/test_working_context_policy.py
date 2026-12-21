@@ -249,3 +249,19 @@ def test_native_constructor_uses_resolved_policy_and_explicit_counter(monkeypatc
     assert middleware._lc_helper.trim_tokens_to_summarize == policy.trim_tokens_to_summarize
     assert middleware._truncate_args_trigger == policy.truncate_args_settings["trigger"]
     assert middleware._truncate_args_keep == policy.truncate_args_settings["keep"]
+
+
+def test_saved_limits_match_admin_validation_for_small_models(monkeypatch):
+    # A role default or legacy env must not invalidate a pair accepted by Admin.
+    monkeypatch.setenv("LCSP_WORKING_CONTEXT_OUTPUT_HEADROOM", "65536")
+    options = {"context_window_tokens": 32768, "max_output_tokens": 4096,
+               "compaction_trigger_tokens": 28672}
+    model = DummyModelWithProfile(max_input_tokens=32768)
+    policy = resolve_working_context_policy(ROLE_RULE_SET_PREPARATION, model, options=options)
+    assert policy.trigger == (TRIGGER_MODE_TOKENS, 28672)
+    assert policy.output_headroom_tokens == 4096
+    # Conversely, a small legacy headroom cannot admit an overflowing configuration.
+    monkeypatch.setenv("LCSP_WORKING_CONTEXT_OUTPUT_HEADROOM", "1")
+    with pytest.raises(ValueError, match="insufficient output headroom"):
+        resolve_working_context_policy(ROLE_RULE_SET_PREPARATION, model,
+                                       options={**options, "compaction_trigger_tokens": 28673})

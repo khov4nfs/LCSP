@@ -433,7 +433,7 @@ export class AiConfigurationService implements OnModuleInit {
    * Failure cases:
    * - Unconfigured state returns null for the explicit legacy bootstrap path only.
    * Side effects:
-   * - Pure projection; contains no API keys.
+   * - Pure projection of model limits and per-role inference preferences without API keys.
    */
   routes() {
     // Preserve route ids and exact model spelling; pricing and dispatch share these identities.
@@ -462,6 +462,14 @@ export class AiConfigurationService implements OnModuleInit {
           context_window_tokens: model.contextWindowTokens,
           max_output_tokens: model.maxOutputTokens,
           streaming: model.streaming,
+          // Worker-only options stay out of provider probes and keep one identity for billing.
+          ...(model.compactionTriggerTokens !== undefined && {
+            compaction_trigger_tokens: model.compactionTriggerTokens,
+          }),
+          ...(model.inference?.roleEfforts && {
+            role_efforts: Object.fromEntries(Object.entries(model.inference.roleEfforts)
+              .map(([role, effort]) => [role, effort.toLowerCase()])),
+          }),
           // Shared validation confines these transport options to official DeepSeek Anthropic connections.
           ...deepSeekInferenceOptions(model, connection.providerType),
         },

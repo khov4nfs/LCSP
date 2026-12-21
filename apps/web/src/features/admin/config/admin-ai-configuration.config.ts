@@ -25,6 +25,8 @@ export const AI_FIELD_LABEL_KEYS = {
   model: "model",
   context: "context",
   output: "output",
+  // Keep the optional threshold on the same model as its token limits.
+  compactionTriggerTokens: "compactionTriggerTokens",
 } as const;
 
 // Routing tabs share one RHF form; monitoring has its own validated settings save in the dedicated tab.

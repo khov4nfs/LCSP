@@ -1140,7 +1140,7 @@ def create_assessment_root_agent(
     - The Root serializes its governed tools and reconciles all leads before making decisions.
 
     Execution flow:
-    1. Resolve the configured model and default governance when callers do not supply them.
+    1. Resolve separate Root and researcher routes unless the caller supplies a shared model.
     2. Bind governed tools, native planning and the on-demand read-only researchers to this Root run.
     3. Compile the native graph with the supplied checkpointer, Store and existing execution middleware.
 
@@ -1153,10 +1153,13 @@ def create_assessment_root_agent(
     from runtime_instruction_bundle import production_runtime_bundle
     from middleware.approved_instructions import ApprovedInstructionMiddleware
     bundle = production_runtime_bundle()
+    # Explicit replay models must cover the whole graph without contacting a provider.
+    researcher_model = model
     if model is None:
         from model_policy import resolve_agent_model
 
         model = resolve_agent_model(ASSESSMENT_ROOT_ROLE)
+        researcher_model = resolve_agent_model(RESEARCHER_NAME) if delegation_enabled else model
     # Offline harnesses inject governance and retain their explicit comparison arms.
     if root_trace_first is None:
         root_trace_first = governance is None and delegation_enabled
@@ -1252,8 +1255,9 @@ def create_assessment_root_agent(
             pins["tenantId"] = run.tenant_id
         return pins
 
+    # The delegate's compaction must retain its own inference options and usage role.
     researcher_middleware = [*governance, governed_summarization_middleware(
-        model, backend=agent_backend, role=RESEARCHER_NAME, governance=governance,
+        researcher_model, backend=agent_backend, role=RESEARCHER_NAME, governance=governance,
         system_prompt=assessment_summary_system if assessment_summary_system is not None else researcher_prompt,
         receipt_context=lambda: {"run_id": run.execution_id, "component": RESEARCHER_NAME, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
         receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
@@ -1281,8 +1285,9 @@ def create_assessment_root_agent(
             backend=agent_backend,
             system_prompt=root_prompt,
             tools=registered_root_tools,
-            # Evaluation changes only delegate availability; production keeps the existing default.
-            subagents=[researcher_subagent(researcher_tools, middleware=researcher_middleware, locale=runtime_locale, name=name)
+            # Native subagents otherwise inherit Root's effort even on a different route.
+            subagents=[dict(researcher_subagent(researcher_tools, middleware=researcher_middleware,
+                                                locale=runtime_locale, name=name), model=researcher_model)
                        for name in (RESEARCHER_NAME, TREE_RESEARCHER_NAME)]
             if delegation_enabled else [],
             permissions=root_permissions(),

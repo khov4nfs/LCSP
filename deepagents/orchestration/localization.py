@@ -380,11 +380,24 @@ async def _ainvoke_with_timeout(
 
 
 def _extract_response_content(response: Any) -> tuple[str, dict[str, Any] | None]:
-    """Extract string content and token telemetry from ChatResult / AIMessage."""
-    content = response.content if hasattr(response, "content") else str(response)
+    """Business purpose: Extract the visible translation and separately reported token usage.
+
+    Business rules:
+    - Reasoning and tool blocks cannot supply user-visible output or JSON values.
+    Execution flow:
+    1. Read native message text or normalize the legacy response content.
+    2. Return trimmed text and the provider's usage metadata when present.
+    Failure cases:
+    - Missing usage stays unknown. Empty text remains subject to caller validation.
+    Side effects:
+    - Read-only projection leaves the conversation unchanged.
+    """
+    # Keep signed thinking available for model history without including it in translations.
+    content = response.text if isinstance(response, BaseMessage) else getattr(response, "content", response)
     if isinstance(content, list):
         content = "".join(
-            b.get("text", "") if isinstance(b, dict) else str(b) for b in content
+            b if isinstance(b, str) else b.get("text", "")
+            for b in content if isinstance(b, str) or isinstance(b, dict) and b.get("type", "text") == "text"
         )
     text = str(content).strip()
 

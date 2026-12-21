@@ -57,7 +57,11 @@ Agents interpret legal and repository content. The API owns authorization, persi
 
 ## Model routing
 
-**Canonical provider and transport protocol are separate route fields.** `deepagents/config/model_routes.yaml` is the routing authority. Each route declares `provider`, `protocol`, `model`, and optional validated inference `options`; credentials and endpoints do not belong in model options.
+**Choose the routing authority with `AI_CONFIGURATION_SOURCE`.** In `SERVER` mode, use `/admin/ai-configuration` to manage connections, models and role assignments in the database. Only the API needs `AI_CONFIGURATION_ENCRYPTION_KEY`. Keep that key stable and backed up securely so saved credentials remain readable. The worker retrieves the configuration from the authenticated internal API. Check the running Web server's upstream before editing settings, especially when using an SSH tunnel.
+
+For DeepSeek over Anthropic Messages, set the model effort once and override individual roles as needed. An optional compaction threshold is measured in tokens. Leave it blank to use the worker policy. With 1,000,000 context tokens and 384,000 maximum output tokens, a threshold of 500,000 leaves 116,000 additional tokens of headroom.
+
+In `FILE` mode, `deepagents/config/model_routes.yaml` defines provider, protocol, model and inference options. The following environment credentials apply to file-based routing.
 
 | Canonical provider            | Protocol                                | Client family                   | Credential authority                 |
 | ----------------------------- | --------------------------------------- | ------------------------------- | ------------------------------------ |
@@ -68,11 +72,17 @@ Agents interpret legal and repository content. The API owns authorization, persi
 | Inception (`inception`)       | OpenAI-compatible                       | `ChatOpenAI`                    | `INCEPTION_API_KEY`                  |
 | Mirai API (`miraiapi`)        | Anthropic Messages / OpenAI-compatible   | `ChatAnthropic` / `ChatOpenAI`  | `MIRAI_API_KEY`                      |
 
-The checked-in primary route is APX over Anthropic protocol with `claude-sonnet-4-6-free`. APX can also use the OpenAI protocol for a GPT-family model when that protocol is selected explicitly in a route. In either case, the canonical provider remains APX for credential selection and usage identity.
+In FILE mode, all roles use `deepseek-flash` through the Anthropic Messages client. Set `ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic` and supply a DeepSeek key in `ANTHROPIC_API_KEY`. The API and worker use the same `anthropic` provider and `deepseek-flash` model ID for billing. SERVER mode uses the routes and credentials configured in Admin.
+
+Both routes enable thinking and streaming with a [1,000,000-token context window and a 384,000-token output ceiling](https://api-docs.deepseek.com/quick_start/pricing/). Output includes thinking tokens. Individual tasks may request less. The default, Root, Assessment Root, Rule Set Preparation and Claim Author use high effort. Repository Researcher (including its tree delegate) and Response Transform use low effort for source tracing and language work.
+
+With [DeepSeek Messages](https://api-docs.deepseek.com/guides/anthropic_api/), keep the assistant's thinking and tool blocks in conversation history. Only visible text or a validated tool result can supply structured output. The Chat Completions JSON option does not apply here. [Context caching](https://api-docs.deepseek.com/guides/kv_cache/) is automatic for matching prefixes. Cache hits depend on the provider and never replace checkpoints.
 
 ## Reliability and fallback
 
-Provider key variables, such as `APX_API_KEY`, may contain comma-separated credential pools. LCSP uses one credential at a time, moves to another slot when an allowance is permanently exhausted, and applies cooldown handling to transient rate limits. Only after same-provider credential handling does routing proceed to the configured provider fallback. The current configured chain is **Mirai API → Inception → Google GenAI → APX**. Mirai API uses `claude-sonnet-5` through Anthropic Messages at `https://api.miraiapi.com` with `MIRAI_API_KEY`. The native SDK appends `/v1/messages`; OpenAI-compatible routes remain available at `/v1`. Credential values and pools are secret material; only safe credential fingerprints may appear in operational logs.
+Provider key variables may contain comma-separated credential pools. LCSP uses one credential at a time, moves to another slot when an allowance is permanently exhausted, and applies cooldown handling to transient rate limits. The checked-in route has no fallback model. Keep credential values and pools secret. Operational logs may include only safe credential fingerprints.
+
+DeepSeek [limits concurrency by account](https://api-docs.deepseek.com/quick_start/rate_limit/). The worker backs off on HTTP 429 and avoids cycling keys for balance or server errors. A metered attempt with uncertain settlement cannot be replayed automatically.
 
 ## Architecture
 
@@ -85,7 +95,8 @@ flowchart LR
   Runtime <--> DB
   Runtime --> Legal[Versioned legal source artifacts]
   Runtime --> Repo[Repository snapshots and evidence]
-  Runtime --> Routes[model_routes.yaml]
+  Runtime -->|SERVER| API
+  Runtime -->|FILE| Routes[model_routes.yaml]
   Routes --> APX[APX]
   Routes --> Direct[Anthropic and OpenAI]
   Routes --> Google[Google GenAI]

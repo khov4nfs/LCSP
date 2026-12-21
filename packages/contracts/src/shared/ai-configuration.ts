@@ -72,28 +72,46 @@ export const aiInferenceSettingsSchema = z
   .strictObject({
     thinking: z.enum(AI_THINKING_MODES),
     effort: z.enum(AI_REASONING_EFFORTS),
+    // Distinct roles may share a single billable model. Omitted roles inherit its effort.
+    roleEfforts: z
+      .partialRecord(z.enum(AI_AGENT_ROLES), z.enum(AI_REASONING_EFFORTS))
+      .optional(),
   })
   .refine(
     (value) =>
       value.thinking !== AI_THINKING_MODES.disabled ||
-      value.effort === AI_REASONING_EFFORTS.default,
+      (value.effort === AI_REASONING_EFFORTS.default &&
+        !Object.keys(value.roleEfforts ?? {}).length),
     {
       message: "Disabled thinking cannot select an effort",
       path: ["effort"],
     },
   );
 
-export const aiModelSchema = z.strictObject({
-  id,
-  name: z.string().trim().min(1).max(100),
-  connectionId: id,
-  model: z.string().trim().min(1).max(200),
-  enabled: z.boolean(),
-  contextWindowTokens: z.number().int().positive().max(2147483647),
-  maxOutputTokens: z.number().int().positive().max(2147483647),
-  streaming: z.boolean(),
-  inference: aiInferenceSettingsSchema.optional(),
-});
+export const aiModelSchema = z
+  .strictObject({
+    id,
+    name: z.string().trim().min(1).max(100),
+    connectionId: id,
+    model: z.string().trim().min(1).max(200),
+    enabled: z.boolean(),
+    contextWindowTokens: z.number().int().positive().max(2147483647),
+    maxOutputTokens: z.number().int().positive().max(2147483647),
+    // Optional for existing models. Reserve room for output before starting a new turn.
+    compactionTriggerTokens: z.number().int().positive().optional(),
+    streaming: z.boolean(),
+    inference: aiInferenceSettingsSchema.optional(),
+  })
+  .refine(
+    (model) =>
+      model.compactionTriggerTokens === undefined ||
+      model.compactionTriggerTokens + model.maxOutputTokens <=
+        model.contextWindowTokens,
+    {
+      path: ["compactionTriggerTokens"],
+      message: "Compaction must leave room for the output limit",
+    },
+  );
 export const aiConfigurationWriteSchema = z
   .strictObject({
     version: z.number().int().nonnegative(),

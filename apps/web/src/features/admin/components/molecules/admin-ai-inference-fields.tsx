@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import {
+  AI_AGENT_ROLES,
   AI_PROTOCOLS,
   AI_PROVIDER_TYPES,
   AI_THINKING_MODES,
@@ -10,7 +11,10 @@ import {
 } from "@lcsp/contracts/shared";
 import { resolveAppMessage } from "@/lib/i18n";
 import { changeAiThinkingMode } from "../../schemas/admin-ai-configuration.schema";
-import { AI_SETTINGS_CONTROL_CLASS } from "../../config/admin-ai-configuration.config";
+import {
+  AI_ROLE_LABEL_KEYS,
+  AI_SETTINGS_CONTROL_CLASS,
+} from "../../config/admin-ai-configuration.config";
 /**
  * Business purpose: Let Admin configure the documented DeepSeek reasoning controls without changing other providers.
  * Business rules:
@@ -39,6 +43,20 @@ export function AdminAiInferenceFields({ index }: { index: number }) {
       });
   }, [eligible, index, setValue, settings]);
   if (!eligible) return null;
+  // The same provider choices apply to the model and each role sharing that model.
+  const effortOptions = (
+    <>
+      <option value={AI_REASONING_EFFORTS.low}>
+        {resolveAppMessage("pages.admin.aiConfiguration.effortLow")}
+      </option>
+      <option value={AI_REASONING_EFFORTS.high}>
+        {resolveAppMessage("pages.admin.aiConfiguration.effortHigh")}
+      </option>
+      <option value={AI_REASONING_EFFORTS.max}>
+        {resolveAppMessage("pages.admin.aiConfiguration.effortMax")}
+      </option>
+    </>
+  );
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="grid gap-1.5 text-sm font-medium">
@@ -82,6 +100,8 @@ export function AdminAiInferenceFields({ index }: { index: number }) {
             setValue(
               `models.${index}.inference`,
               {
+                // Changing the shared effort must leave explicit role choices intact.
+                ...settings,
                 thinking: settings?.thinking ?? AI_THINKING_MODES.default,
                 effort: event.target.value as NonNullable<
                   typeof settings
@@ -94,17 +114,58 @@ export function AdminAiInferenceFields({ index }: { index: number }) {
           <option value={AI_REASONING_EFFORTS.default}>
             {resolveAppMessage("pages.admin.aiConfiguration.thinkingDefault")}
           </option>
-          <option value={AI_REASONING_EFFORTS.low}>
-            {resolveAppMessage("pages.admin.aiConfiguration.effortLow")}
-          </option>
-          <option value={AI_REASONING_EFFORTS.high}>
-            {resolveAppMessage("pages.admin.aiConfiguration.effortHigh")}
-          </option>
-          <option value={AI_REASONING_EFFORTS.max}>
-            {resolveAppMessage("pages.admin.aiConfiguration.effortMax")}
-          </option>
+          {effortOptions}
         </select>
       </label>
+      {settings?.thinking !== AI_THINKING_MODES.disabled && (
+        <details className="sm:col-span-2">
+          <summary className="cursor-pointer text-sm font-medium">
+            {resolveAppMessage("pages.admin.aiConfiguration.roleEfforts")}
+          </summary>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            {AI_AGENT_ROLES.map((role) => (
+              <label key={role} className="grid gap-1.5 text-sm font-medium">
+                <span>{resolveAppMessage(AI_ROLE_LABEL_KEYS[role])}</span>
+                <select
+                  className={AI_SETTINGS_CONTROL_CLASS}
+                  value={
+                    settings?.roleEfforts?.[role] ??
+                    AI_REASONING_EFFORTS.default
+                  }
+                  onChange={(event) => {
+                    // Inheritance removes the override so subsequent model edits take effect.
+                    const roleEfforts = { ...settings?.roleEfforts };
+                    const effort = event.target.value as NonNullable<
+                      typeof settings
+                    >["effort"];
+                    if (effort === AI_REASONING_EFFORTS.default)
+                      delete roleEfforts[role];
+                    else roleEfforts[role] = effort;
+                    setValue(
+                      `models.${index}.inference`,
+                      {
+                        thinking:
+                          settings?.thinking ?? AI_THINKING_MODES.default,
+                        effort:
+                          settings?.effort ?? AI_REASONING_EFFORTS.default,
+                        roleEfforts,
+                      },
+                      { shouldDirty: true, shouldValidate: true },
+                    );
+                  }}
+                >
+                  <option value={AI_REASONING_EFFORTS.default}>
+                    {resolveAppMessage(
+                      "pages.admin.aiConfiguration.inheritEffort",
+                    )}
+                  </option>
+                  {effortOptions}
+                </select>
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

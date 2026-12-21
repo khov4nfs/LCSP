@@ -1056,6 +1056,22 @@ def test_root_backend_factory_waits_for_graphify_index(tmp_path, monkeypatch) ->
 
 
 
+@pytest.mark.parametrize("delegate", [RESEARCHER_NAME, "tree-researcher"])
+def test_native_delegate_uses_researcher_route(tmp_path, monkeypatch, delegate):
+    # Different scripts expose accidental inheritance even when both routes share a model ID.
+    root = RootScriptedModel(responses=[
+        _call("task", {"description": "Trace keep_days", "subagent_type": delegate}, "delegate"),
+        *complete_root_messages(),
+    ])
+    child = RootScriptedModel(responses=[AIMessage(content="See src/retention.py:3")])
+    monkeypatch.setattr("model_policy.resolve_agent_model",
+                        {"assessment-root": root, RESEARCHER_NAME: child}.__getitem__)
+    graph = create_assessment_root_agent(run=_run(tmp_path, FakeClient()), governance=(), graph_tools=[])
+    graph.invoke({"messages": [HumanMessage(content="start")]})
+    assert len(child.prompts) == 1
+    assert not set(child.bound_tool_names[0]).intersection(ROOT_TOOL_NAMES)
+
+
 def test_root_graph_only_registers_read_only_research_delegates(tmp_path) -> None:
     client = FakeClient()
     run = _run(tmp_path, client)

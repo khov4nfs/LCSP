@@ -53,17 +53,14 @@ def test_default_file_loads_without_override(monkeypatch):
     assert mp.DEFAULT_ROUTES_FILE == Path(mp.__file__).resolve().parent / "config" / "model_routes.yaml"
     assert routes.roles["default"] == "anthropic-primary"
     assert routes.fallbacks == {}
-    # Assert the deployed route alias, which billing also checks exactly.
+    # Billing sees the Anthropic transport and the exact DeepSeek model ID.
     assert (routes.config("anthropic-primary").provider, routes.config("anthropic-primary").model) == (
         "anthropic",
-        "claude-sonnet-4-6",
+        "deepseek-flash",
     )
-    for role in ("root", "assessment-root", "repository-researcher", "rule-set-preparation"):
-        assert role in routes.roles
-        assert routes.roles[role] == "anthropic-primary"
-    assert set(routes.routes) == {"anthropic-primary"}
-    assert routes.routes["anthropic-primary"]["provider"] == "anthropic"
-    assert routes.routes["anthropic-primary"]["model"] == "claude-sonnet-4-6"
+    # Separate inference options still produce one billable model identity.
+    assert set(routes.routes) == {"anthropic-primary", "anthropic-low"}
+    assert mp.distinct_runtime_identities() == {("ANTHROPIC", "anthropic", "deepseek-flash")}
 
 
 def test_default_path_is_cwd_independent(monkeypatch, tmp_path):
@@ -315,16 +312,24 @@ def test_effective_telemetry_and_identities(routes):
     }
 
 
-def test_workflow_roles_use_single_official_anthropic_route_without_fallback(monkeypatch):
+def test_workflow_roles_use_deepseek_flash_via_anthropic_without_fallback(monkeypatch):
     monkeypatch.delenv("LCSP_MODEL_ROUTES_FILE", raising=False)
-    for role in mp.load_model_routes().roles:
+    # Only evidence gathering and response formatting use the lighter effort.
+    roles = {"default", "root", "assessment-root", "rule-set-preparation", "claim-author",
+             "repository-researcher", "response-transform"}
+    assert set(mp.load_model_routes().roles) == roles
+    for role in roles:
         primary = mp.resolve_role(role)
         assert (primary.provider, primary.protocol, primary.model) == (
             "anthropic",
             "anthropic",
-            "claude-sonnet-4-6",
+            "deepseek-flash",
         )
-        assert primary.route_id == "anthropic-primary"
+        low = role in {"repository-researcher", "response-transform"}
+        assert primary.options["thinking"] == {"type": "enabled"}
+        assert primary.options["output_config"] == {"effort": "low" if low else "high"}
         assert primary.options["streaming"] is True
-        assert primary.options["max_output_tokens"] == 65536
+        # This is the shared configured ceiling, including thinking tokens.
+        assert primary.options["context_window_tokens"] == 1_000_000
+        assert primary.options["max_output_tokens"] == 384000
         assert mp.fallback_routes(primary.route_id) == ()

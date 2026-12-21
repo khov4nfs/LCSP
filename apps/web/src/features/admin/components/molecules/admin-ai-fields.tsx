@@ -41,12 +41,23 @@ export function AdminAiField({
         {...form.register(
           name,
           numeric
-            ? { valueAsNumber: true }
+            ? // Empty optional thresholds must stay absent. Required limits still fail schema validation.
+              {
+                setValueAs: (value) =>
+                  value === "" || value == null ? undefined : Number(value),
+              }
             : secret
               ? { setValueAs: (value: string) => value.trim() || undefined }
               : {},
         )}
       />
+      {/* Keep the cross-field validation visible in the editor after a rejected save. */}
+      {label === "compactionTriggerTokens" &&
+        form.getFieldState(name, form.formState).invalid && (
+          <span role="alert" className="text-sm text-destructive">
+            {resolveAppMessage("pages.admin.aiConfiguration.compactionInvalid")}
+          </span>
+        )}
     </label>
   );
 }

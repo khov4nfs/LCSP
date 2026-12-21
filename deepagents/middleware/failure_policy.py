@@ -1,6 +1,7 @@
 """Shared terminal failure classification for model calls and queue delivery."""
 import httpx
 from anthropic import APIConnectionError as AnthropicAPIConnectionError, APITimeoutError as AnthropicAPITimeoutError
+from anthropic import APIStatusError as AnthropicStatusError
 from langchain_anthropic.chat_models import AnthropicModelNotFoundError
 from langchain.agents.structured_output import StructuredOutputError
 from langchain_core.exceptions import (
@@ -314,12 +315,35 @@ _GATEWAY_INTERRUPTION_STATUSES = frozenset({502, 520, 524})
 _STREAM_TRANSPORT_ERRORS = (httpx.RemoteProtocolError, httpx.ReadError, httpx.ConnectError, httpx.WriteError)
 
 
+def deepseek_http_status(error: BaseException) -> int | None:
+    """Business purpose: Identify failures subject to DeepSeek account and service limits.
+
+    Business rules:
+    - Only the native SDK request to the official HTTPS host identifies DeepSeek.
+    Execution flow:
+    1. Inspect the underlying HTTP status error through framework wrappers.
+    2. Match its actual request origin before returning the status.
+    Failure cases:
+    - Missing HTTP evidence or another gateway leaves its existing policy in force.
+    Side effects:
+    - Read-only inspection without logging request data or authorizing replay.
+    """
+    # A shared Anthropic protocol or a model alias cannot identify a provider account.
+    for current in _exception_chain(error):
+        if isinstance(current, AnthropicStatusError):
+            url = current.request.url
+            if url.scheme == "https" and url.host == "api.deepseek.com":
+                return current.status_code
+            break
+    return None
+
+
 def is_retryable_provider_interruption(error: BaseException) -> bool:
     """Business purpose: Retain recoverable provider interruptions for bounded model retry.
 
     Business rules:
     - Authentication and quota failures do not qualify; HTTP 529 and structured overloaded_error qualify.
-    - A gateway HTTP 503 with bad_response_status_code qualifies as an upstream interruption.
+    - DeepSeek 500/503 and gateway 503 with bad_response_status_code qualify as upstream interruptions.
     - A New API CPU overload 503 qualifies only with confirmed no usage and a released slot.
     - Gateway HTTP 502, 520 and 524 and stream_timeout are interruptions. They never override an uncertain paid-attempt outcome.
     - A selected-rule first-output timeout qualifies without treating every credential exhaustion as recoverable.
@@ -339,6 +363,9 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
         return False
     status = error_status(error)
     codes = _error_codes(error)
+    # Preserve transient DeepSeek failures for bounded retry only after the paid-outcome gate.
+    if status in (500, 503) and deepseek_http_status(error) == status:
+        return True
     # Preserve ordinary credential rotation for generic 503s; this gateway
     # explicitly reports that the upstream provider returned an unavailable response.
     # Gateway failures can interrupt a pending graph node without implicating its credential.
@@ -454,7 +481,7 @@ def is_terminal_task_error(error: BaseException) -> bool:
 
     Business rules:
     - Type, validation, structured-output, terminal credential, run-budget, and no-progress errors in the chain are terminal.
-    - Callback-client rejection and provider 400/404/422 errors are terminal unless classified as model unavailability or a provider refusal.
+    - Callback-client rejection and provider 400/404/413/422 errors are terminal unless classified as model unavailability or a provider refusal.
     - Non-retryable ModelError is terminal except for credential-specific and unavailable-model errors, which other policies may route around.
 
     Execution flow:
@@ -492,7 +519,8 @@ def is_terminal_task_error(error: BaseException) -> bool:
         # route is down, not the request, so it stays non-terminal and falls back.
         status = getattr(current, "status_code", None) or getattr(current, "code", None)
         if (
-            status in (400, 404, 422)
+            # Retrying an oversized request unchanged cannot resolve HTTP 413.
+            status in (400, 404, 413, 422)
             and not is_provider_model_unavailable(current)
             and not is_provider_refusal(current)
         ):
