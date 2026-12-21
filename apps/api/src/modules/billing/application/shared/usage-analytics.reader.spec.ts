@@ -306,3 +306,36 @@ it("configures a 15s interactive transaction timeout for remote DB analytics rea
     expect.objectContaining({ timeout: 15_000 }),
   );
 });
+
+it("emits literal partial-index predicate and non-null invocation guard for AssessmentRuntimeEvent lateral join", async () => {
+  // Why: PostgreSQL cannot match a partial expression index when the WHERE constant is a bind parameter ($n).
+  // How: Assert the generated SQL contains the literal MODEL_CALL_COMPLETED predicate and observedInvocationId guard.
+  const query = jest
+    .fn<(input: unknown) => Promise<unknown[]>>()
+    .mockResolvedValue([]);
+  const tx = {
+    $queryRaw: query,
+    modelUsageReceipt: {
+      findMany: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+    },
+    user: {
+      findMany: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+    },
+  };
+  await new UsageAnalyticsReader({
+    $transaction: (action: (value: typeof tx) => unknown) =>
+      Promise.resolve(action(tx)),
+  } as unknown as PrismaService).read({
+    page: 1,
+    pageSize: 20,
+  });
+
+  const sqlArg = query.mock.calls[0]?.[0] as
+    | { strings?: readonly string[] }
+    | undefined;
+  const rawSql = (sqlArg?.strings ?? []).join("?");
+  expect(rawSql).toContain(
+    `e."outputSummaryJson"->'agentStreamEvent'->>'eventType' = 'MODEL_CALL_COMPLETED'`,
+  );
+  expect(rawSql).toContain(`u."observedInvocationId" IS NOT NULL`);
+});
