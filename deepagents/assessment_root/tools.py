@@ -4254,6 +4254,20 @@ def build_root_tools(
                 convergence = _convergence_guidance(
                     run, args.assessment_rule_id, args.applicability, aggregate
                 )
+                complete_cov_ids = (
+                    [
+                        eid
+                        for eid, ev in ev_map.items()
+                        if ev.get("type") == "SEARCH_COVERAGE"
+                        and ev.get("state") in (None, "ACCEPTED")
+                        and isinstance(ev.get("payload"), dict)
+                        and not ev["payload"].get("knownGaps")
+                        and (ev["payload"].get("queries") or [])
+                        and not any(isinstance(q, dict) and q.get("truncated") for q in (ev["payload"].get("queries") or []))
+                    ][-4:]
+                    if "COUNTEREVIDENCE_NOT_CHECKED" in verification.issues
+                    else []
+                )
                 failure = {
                     "ok": False,
                     "code": "SEMANTIC_VERIFICATION_FAILED",
@@ -4261,6 +4275,9 @@ def build_root_tools(
                     "issues": list(verification.issues),
                     "repairHints": list(verification.repair_hints),
                     "recoveryOptions": list(verification.recovery_options),
+                    # Why: Surface already-accepted complete SEARCH_COVERAGE IDs on COUNTEREVIDENCE_NOT_CHECKED
+                    # so Root can drop stale/incomplete IDs and resubmit without redundant searches (sR2N).
+                    **({"availableCompleteCoverageIds": complete_cov_ids} if complete_cov_ids else {}),
                     # Source and coverage rejections carry the next required action, not an invitation to guess a verdict.
                     "recoveryGuidance": (
                         "Attach relevant recorded coverage to each named criterion. Reuse a complete matching receipt if available."
