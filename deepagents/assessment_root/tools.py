@@ -3709,7 +3709,11 @@ def build_root_tools(
             **posted,
             "coverageComplete": is_complete,
             **({"truncatedQueries": truncated_queries} if truncated_queries else {}),
-            **({"nextStep": "Coverage is complete. Call submit_rule_decision now for every ready rule before loading more rules or running unrelated searches."}
+            # Why: Prevent citing an earlier incomplete SEARCH_COVERAGE ID alongside the new complete receipt (VSyk).
+            **({"nextStep": (
+                "Coverage is complete. Cite ONLY this new evidenceId (drop any earlier incomplete SEARCH_COVERAGE IDs) "
+                "and call submit_rule_decision now for every ready rule before loading more rules or running unrelated searches."
+            )}
                if is_complete else {
                 "completenessNote": (
                     "INCOMPLETE RECEIPT — DO NOT CITE THIS ID IN submit_rule_decision (the API will reject it with SEARCH_COVERAGE_INCOMPLETE) "
