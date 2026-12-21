@@ -334,12 +334,18 @@ describe("INSUFFICIENT_EVIDENCE customer UI", () => {
     };
 
     it("omits the generated partial-report paragraph while retaining other narrative summaries", () => {
-      const report = v3ReportFixture(IDS);
+      const fixture = v3ReportFixture(IDS);
       const generatedSummary =
         "Compliance assessment report generated from 5 of 194 evaluated rules (2 compliant, 1 non-compliant, 1 not applicable, 1 not determined (insufficient evidence)). Remaining rules had not completed evaluation when generated.";
 
       // Stored artifacts can contain either generated coverage counts or a substantive narrative.
-      report.boundedNarrative.summary = generatedSummary;
+      const report = {
+        ...fixture,
+        boundedNarrative: {
+          ...fixture.boundedNarrative,
+          summary: generatedSummary,
+        },
+      };
       assert.doesNotMatch(
         html(report),
         /Remaining rules had not completed evaluation/,
