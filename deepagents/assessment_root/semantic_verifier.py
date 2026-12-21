@@ -766,9 +766,9 @@ def verify_rule_decision_proposal(
                 if tok not in _GENERIC_RULE_TOKENS
             }
             query_patterns = [
-                str(q.get("pattern") or "").strip().lower()
+                str(q.get("pattern") or q.get("query") or "").strip().lower()
                 for q in cited_queries
-                if str(q.get("pattern") or "").strip()
+                if str(q.get("pattern") or q.get("query") or "").strip()
             ]
             if domain_tokens and query_patterns and len(query_patterns) == len(cited_queries):
                 attempts_text = " ".join(str(a) for a in (gap.get("attempts") or [])).lower()

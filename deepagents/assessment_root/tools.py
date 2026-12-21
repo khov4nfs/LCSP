@@ -4228,21 +4228,32 @@ def build_root_tools(
             "idempotencyKey": f"decision:{run.thread_id}:{digest}",
             "decision": decision,
         }
+        selected_ids = list((run.audit_request or {}).get("selectedRuleIds") or ())
         try:
             result = client.post_decision(request)
         except AssessmentApiError as error:
             # A rejected revision leaves the existing verdict in force. Return
             # actionable feedback so Root can continue the other selected rules.
             if error.status == 409 and error.meta.get("reason") == "NEW_DECISION_EVIDENCE_REQUIRED":
-                return {"ok": False, "code": "NEW_DECISION_EVIDENCE_REQUIRED",
-                        "hint": "Keep the accepted verdict and continue other rules unless new accepted evidence changes a finding."}
+                pending_ids = [rid for rid in selected_ids if rid not in run.decision_revisions]
+                return {
+                    "ok": False,
+                    "code": "NEW_DECISION_EVIDENCE_REQUIRED",
+                    "hint": "Keep the accepted verdict and continue other rules unless new accepted evidence changes a finding.",
+                    **({"remainingPendingCount": len(pending_ids), "nextPendingRuleIds": pending_ids[:8]} if selected_ids else {}),
+                }
             if error.status == 422 and error.code == "ASSESSMENT_DOMAIN_REQUEST_INVALID":
                 return {"ok": False, "code": error.code,
                         "hint": "The API rejected the decision schema. Check applicability, compliance, criteria, rationale lengths (<=10000), and unique applicability_basis keys."}
             raise
         run.decision_revisions[args.assessment_rule_id] = int(result["decisionRevision"])
         run.rejected_decision_outcomes.pop(args.assessment_rule_id, None)
-        return {"ok": True, **result}
+        pending_ids = [rid for rid in selected_ids if rid not in run.decision_revisions]
+        return {
+            "ok": True,
+            **result,
+            **({"remainingPendingCount": len(pending_ids), "nextPendingRuleIds": pending_ids[:8]} if selected_ids else {}),
+        }
 
     def anchored_impact(
         assessment_rule_id: str,
