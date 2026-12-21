@@ -697,6 +697,92 @@ def verify_rule_decision_proposal(
                 "NOT_MET, or NOT_DETERMINED from the actual search results."
             )
 
+    # Why: Prevent two real-run INSUFFICIENT_EVIDENCE failure modes observed in MZpE:
+    # 1. Cross-rule laziness: citing an earlier rule's SEARCH_COVERAGE (e.g. biometric queries)
+    #    to punt an unrelated rule (e.g. cloud-encryption, delete-on-request) to NOT_FOUND.
+    # 2. Assumed applicability + NOT_FOUND: assuming a repo has a specialized capability
+    #    ("Assumption: ...") with zero positive source evidence and punting to NOT_FOUND
+    #    instead of refuting the capability (NOT_APPLICABLE) after a 0-hit bounded search.
+    if applicability == "APPLICABLE":
+        _GENERIC_RULE_TOKENS = frozenset({
+            "check", "rule", "without", "with", "from", "that", "this",
+            "data", "system", "user", "users", "info", "information",
+            "when", "must", "only", "consent", "access", "request",
+        })
+        rule_slug = str(decision.get("assessmentRuleId") or "").split(":")[-1]
+        basis_entries = decision.get("applicabilityBasis") or []
+        has_assumed_basis = any(
+            str(b.get("rationale") or "").strip().lower().startswith(("assumption:", "giả định:"))
+            for b in basis_entries
+            if isinstance(b, dict)
+        )
+        not_found_criteria = [
+            c for c in criteria
+            if c.get("outcome") == "NOT_DETERMINED" and (c.get("gap") or {}).get("kind") == "NOT_FOUND"
+        ]
+        if (
+            not strict_evidence
+            and compliance == "INSUFFICIENT_EVIDENCE"
+            and not has_positive_source
+            and has_assumed_basis
+            and not_found_criteria
+        ):
+            issues.append("ASSUMED_APPLICABILITY_WITH_NOT_FOUND")
+            repair_hints.append(
+                "You assumed applicability ('Assumption:') with zero positive repository evidence and "
+                "marked criteria NOT_DETERMINED (gap.kind=NOT_FOUND). Do NOT assume an unverified "
+                "domain capability (e.g. credit scoring, biometrics, hiring) applies and punt to "
+                "INSUFFICIENT_EVIDENCE. If a complete untruncated search across the actual codebase "
+                "found 0 hits while README/controllers show a different domain, mark that capability "
+                "condition REFUTED and submit NOT_APPLICABLE (criteria=[]). Otherwise, search the "
+                "actual implementation directories (ls('/') first) and cite concrete REPOSITORY_SOURCE files."
+            )
+        for criterion in not_found_criteria:
+            gap = criterion.get("gap") or {}
+            criterion_id = str(criterion.get("criterionId") or "")
+            cited_ids = {
+                ref.get("evidenceId") for ref in (criterion.get("references") or [])
+                if ref.get("type") == "ASSESSMENT_EVIDENCE"
+            }
+            cited_queries = [
+                q
+                for eid in cited_ids
+                for q in (bound_coverages.get(eid, {}).get("queries") or [])
+                if isinstance(q, dict)
+            ]
+            if not cited_queries:
+                continue
+            domain_tokens = {
+                tok for tok in re.findall(r"[a-z]{4,}", f"{rule_slug} {criterion_id}".lower())
+                if tok not in _GENERIC_RULE_TOKENS
+            }
+            query_patterns = [
+                str(q.get("pattern") or "").strip().lower()
+                for q in cited_queries
+                if str(q.get("pattern") or "").strip()
+            ]
+            if domain_tokens and query_patterns and len(query_patterns) == len(cited_queries):
+                attempts_text = " ".join(str(a) for a in (gap.get("attempts") or [])).lower()
+                has_domain_overlap = any(
+                    dt[:4] in pat or pat[:4] in dt
+                    for dt in domain_tokens
+                    for pat in query_patterns
+                    if len(pat) >= 4
+                )
+                has_synonym_attempt = any(
+                    len(pat) >= 3 and pat in attempts_text
+                    for pat in query_patterns
+                )
+                if not has_domain_overlap and not has_synonym_attempt:
+                    issues.append(f"UNRELATED_SEARCH_COVERAGE_FOR_NOT_FOUND:{criterion_id}")
+                    repair_hints.append(
+                        f"Criterion {criterion_id}: cited SEARCH_COVERAGE only contains queries "
+                        f"({', '.join(query_patterns[:5])}) from an unrelated investigation. "
+                        "Run fresh narrow, untruncated search_code_text/search_code_graph_batch queries "
+                        "for THIS rule's domain, inspect any matched files, and record a new "
+                        "record_search_coverage(known_gaps=[]) before deciding."
+                    )
+
     # When NOT_APPLICABLE is established via decisive applicability refutation backed
     # solely by HUMAN_PROVIDED confirmed facts (e.g., private entity identity vs state agency)
     # without citing repository source evidence, repository SEARCH_COVERAGE is not required.

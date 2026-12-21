@@ -811,3 +811,70 @@ def test_non_compliant_with_positive_source_rejects_truncated_batch_to_match_api
     result = _verify(proposal, evidence={"ev-cov": coverage, "ev-src": _source()})
     assert not result.verified
     assert "COUNTEREVIDENCE_NOT_CHECKED" in result.issues
+
+
+def test_assumed_applicability_with_zero_positive_evidence_cannot_punt_to_not_found() -> None:
+    """Rejects APPLICABLE + INSUFFICIENT_EVIDENCE(NOT_FOUND) when applicability itself was only assumed."""
+    coverage = _coverage()
+    coverage["payload"]["queries"] = [
+        {"tool": "search_code_text", "pattern": "credit_score", "scope": "api", "resultCount": 0, "truncated": False},
+    ]
+    proposal = _decision(
+        "INSUFFICIENT_EVIDENCE",
+        [_undetermined("no-credit-scoring-without-consent", kind="NOT_FOUND", missingInformation="Whether credit scoring exists.")],
+    )
+    proposal["assessmentRuleId"] = "src-1:check-no-credit-scoring-without-consent"
+    proposal["applicabilityBasis"] = [
+        {
+            "legalRequirementId": "req-1",
+            "kind": "OPERATIVE_SCOPE",
+            "index": 0,
+            "finding": "ESTABLISHED",
+            "rationale": "Assumption: Project operates in credit scoring domain.",
+            "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}],
+        }
+    ]
+    result = _verify(proposal, evidence={"ev-cov": coverage})
+    assert not result.verified
+    assert "ASSUMED_APPLICABILITY_WITH_NOT_FOUND" in result.issues
+
+
+def test_unrelated_search_coverage_cannot_support_not_found_for_another_rule() -> None:
+    """Rejects reusing biometric SEARCH_COVERAGE to punt check-cloud-encryption to NOT_FOUND."""
+    biometric_cov = _coverage()
+    biometric_cov["payload"]["queries"] = [
+        {"tool": "search_code_text", "pattern": "biometric", "scope": "api", "resultCount": 0, "truncated": False},
+    ]
+    proposal = _decision(
+        "INSUFFICIENT_EVIDENCE",
+        [_undetermined("encryption-at-rest", kind="NOT_FOUND", missingInformation="Cloud encryption config.")],
+    )
+    proposal["assessmentRuleId"] = "src-1:check-cloud-encryption"
+    rejected = _verify(proposal, evidence={"ev-cov": biometric_cov})
+    assert not rejected.verified
+    assert "UNRELATED_SEARCH_COVERAGE_FOR_NOT_FOUND:encryption-at-rest" in rejected.issues
+
+    # Synonym search (e.g. kms) recorded in attempts is accepted.
+    kms_cov = _coverage()
+    kms_cov["payload"]["queries"] = [
+        {"tool": "search_code_text", "pattern": "kms", "scope": "api", "resultCount": 0, "truncated": False},
+    ]
+    accepted_proposal = _decision(
+        "INSUFFICIENT_EVIDENCE",
+        [
+            {
+                "criterionId": "encryption-at-rest",
+                "outcome": "NOT_DETERMINED",
+                "rationale": "Searched kms.",
+                "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}],
+                "gap": {
+                    "kind": "NOT_FOUND",
+                    "missingInformation": "Cloud encryption config.",
+                    "attempts": ["Searched kms in api."],
+                },
+            }
+        ],
+    )
+    accepted_proposal["assessmentRuleId"] = "src-1:check-cloud-encryption"
+    accepted = _verify(accepted_proposal, evidence={"ev-cov": kms_cov})
+    assert accepted.verified
