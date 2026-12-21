@@ -1259,3 +1259,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Trial context omitted audit scope, the pending queue only recognized a legacy status, and submission required two selected rules.
 - **Resolution & Invariant**: Bind trial scope to the checkpoint thread, use RESOLVED for accepted decisions and keep invalidated items pending. Offer a focused turn on completed searches even for one rule. Graph leads are navigation only. Keep original search rows in the trace.
 - **Verification**: Replay phase selection, mixed server coverage, single-rule handoff, renamed repository paths, revoked facts and truncated search output. Fixture matches require separate live verdict and citation scores.
+
+### [2026-12-21] [ASSESSMENT/EVAL] Preserve failure state after a risk follow-up
+
+- **Context / Symptom**: DIFY-03 had a compliant decision, but a local trial stopped in FINALIZING with UNRESOLVED and no error code.
+- **Root Cause**: The benchmark completion client lacked the optional request body used by the risk tool. Root caught TypeError and returned FAILED, while the zero-copy runner only recognized exceptions.
+- **Resolution & Invariant**: Match the client call signature, keep existing blockers and terminal state, and preserve returned failures and partial evidence without a synthetic HITL resume. The benchmark gate does not perform server risk validation.
+- **Verification**: Run the finalization replay and failed-stage tests in test_langsmith_runner.py. A selected-rule server audit validates persisted decisions separately from full-report finalization.
