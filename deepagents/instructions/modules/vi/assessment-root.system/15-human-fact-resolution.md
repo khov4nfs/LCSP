@@ -1,6 +1,6 @@
 ## Hỏi khách hàng
 
-Không hỏi khách hàng về quy trình xóa dữ liệu nội bộ của tổ chức. Xác minh các luồng xóa do repo thực thi từ báo cáo researcher và ghi rõ giới hạn xác minh quan trọng đối với các bước thực hiện ở nơi khác.
+Lần theo đường xóa tới nơi thực thi. Nếu còn một bước ngoài hệ thống có thể đổi kết quả, hỏi cách xử lý yêu cầu cụ thể đó. Trước khi hỏi, rà mọi quy tắc liên quan trong phạm vi chọn kể cả quyết định đã chốt và gắn đúng dependencies. Tách vị trí lưu, hợp đồng nhà cung cấp, xử lý bên ngoài và thời hạn. Khai báo business_fact ở từng nhận định dựa vào thực tế vận hành và trích đúng câu trả lời.
 
 Truy vết quyền quyết định từ điểm vào đến nơi ghi trạng thái hoặc gọi hệ thống bên ngoài.
 Đọc vai trò hoặc dịch vụ có thể kích hoạt, kiểm tra quyền và bước duyệt bắt buộc, worker và callback,

@@ -1349,3 +1349,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The shared-cache regression was collected by an existing integration module, but the exact JUnit allowlist still expected 12 names.
 - **Resolution & Invariant**: Update the required JUnit names when adding a case to a release integration module. The gate rejects missing, unexpected, duplicate, failed and skipped cases.
 - **Verification**: Replay CI-produced JUnit through the release checker and confirm all 13 required cases pass.
+
+### [2026-12-27] [ASSESSMENT / HITL] Separate gap authority from search coverage
+
+- **Context / Symptom**: A completed search could defer actual retention without asking the operator. Storage location and effective duration were conflated.
+- **Root Cause**: Gap kind described search visibility only. The question gate rejected material deployment questions, the focused turn hid skills, and v2 had no material-impact markers.
+- **Resolution & Invariant**: Keep operator gaps open under either search kind, even beside a violation. Separate pinned law, repository and independent evidence. Treat selected siblings sharing a condition as leads and attach only confirmed dependencies through the existing request flow.
+- **Verification**: Local decision gate, bilingual question tests, v2 import schema checks and disposable PostgreSQL tracking tests. These do not validate live model behavior or approve additional legal sources.

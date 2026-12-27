@@ -4,6 +4,7 @@ import {
   RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_CRITERION_OUTCOMES,
   RULE_DECISION_GAP_KINDS,
+  RULE_DECISION_GAP_SOURCES,
   RULE_DECISION_REFERENCE_TYPES,
   ruleDecisionSchema,
   type RuleDecision,
@@ -106,7 +107,9 @@ function context(
 
 const gap = {
   kind: RULE_DECISION_GAP_KINDS.NOT_FOUND,
-  missingInformation: "How long uploaded records are retained in production",
+  // A missing statutory threshold is for Root to investigate, never a question to the operator.
+  source: RULE_DECISION_GAP_SOURCES.PINNED_LAW,
+  missingInformation: "The statutory retention threshold in the pinned law",
   attempts: ["Searched the source tree for retention jobs and TTL settings"],
 };
 
@@ -426,4 +429,55 @@ it("ties a translated query to the exact cited source in the same repository", (
     code: FAIL.ABSTENTION_COVERAGE_UNRELATED,
     ref: "C-2",
   });
+});
+
+// A receipt proves where Root searched. It cannot answer a deployment question.
+it.each([
+  [
+    RULE_DECISION_GAP_KINDS.NOT_FOUND,
+    "How long uploaded records are retained in production",
+  ],
+  [
+    RULE_DECISION_GAP_KINDS.NOT_OBSERVABLE,
+    "Thời hạn lưu thực tế của kho nhật ký",
+  ],
+  [
+    RULE_DECISION_GAP_KINDS.NOT_FOUND,
+    "Quy trình và thời hạn lưu sau khi người dùng đóng tài khoản",
+  ],
+] as const)(
+  "requires HITL despite complete coverage for %s: %s",
+  (kind, missingInformation) => {
+    for (const sibling of [met, unmet]) {
+      const proposal = decision(
+        sibling === met ? INSUFFICIENT_EVIDENCE : NON_COMPLIANT,
+        [sibling, undetermined],
+      );
+      proposal.criteria[1].gap = { ...gap, kind, missingInformation };
+      const result = evaluateRuleDecisionGate(proposal, context());
+      expect(result.accepted).toBe(false);
+      expect(result.validationFailures).toContainEqual({
+        code: FAIL.BUSINESS_FACT_REQUIRED,
+        ref: "C-2",
+      });
+    }
+  },
+);
+
+// A legitimate legal gap may remain after learning the storage location. The same citation
+// cannot waive the unanswered operational question, even during reassessment.
+it("keeps legacy and operator gaps open while preserving an independent legal gap", () => {
+  const proposal = decision(INSUFFICIENT_EVIDENCE, [met, undetermined]);
+  const row = proposal.criteria[1];
+  row.gap = { ...gap };
+  expect(evaluateRuleDecisionGate(proposal, context()).accepted).toBe(true);
+  delete row.gap.source;
+  expect(ruleDecisionSchema.safeParse(proposal).success).toBe(true);
+  expect(evaluateRuleDecisionGate(proposal, context()).accepted).toBe(false);
+  row.gap.source = RULE_DECISION_GAP_SOURCES.OPERATOR;
+  expect(evaluateRuleDecisionGate(proposal, context()).accepted).toBe(false);
+  row.gap.source = RULE_DECISION_GAP_SOURCES.INDEPENDENT_THIRD_PARTY;
+  row.gap.kind = RULE_DECISION_GAP_KINDS.NOT_OBSERVABLE;
+  row.gap.missingInformation = "Independent auditor's private retention review";
+  expect(evaluateRuleDecisionGate(proposal, context()).accepted).toBe(true);
 });

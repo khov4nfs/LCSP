@@ -3832,7 +3832,9 @@ def test_metered_root_batches_decisions_and_keeps_strict_evidence(tmp_path, monk
         body["compliance"] = "INSUFFICIENT_EVIDENCE"
         body["criteria"][0].update(
             outcome="NOT_DETERMINED",
-            gap={"kind": "NOT_OBSERVABLE", "missing_information": "Configured external retention",
+            # Only a gap outside both repository and operator knowledge may be deferred here.
+            gap={"kind": "NOT_OBSERVABLE", "source": "INDEPENDENT_THIRD_PARTY",
+                 "missing_information": "Independent evaluator's unpublished test records",
                  "attempts": ["Read source and recorded search coverage"]},
         )
     calls = [{"name": "submit_rule_decision", "id": rule_id, "args": {"assessment_rule_id": rule_id, **body}}
@@ -4944,10 +4946,10 @@ def test_receipt_turn_keeps_a_single_question_available_and_ready_rules_first(tm
     reply = ToolMessage(name="record_search_coverage", tool_call_id="proof",
                         content=json.dumps({"ok": True, "coverageComplete": True}))
     tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
-             for name in ("submit_rule_decision", "open_human_request", "open_human_requests_batch", "task")]
+             for name in ("submit_rule_decision", "open_human_request", "load_assessment_skill", "open_human_requests_batch", "task")]
     request = SimpleNamespace(messages=[reply], tools=tools, override=lambda **kw: SimpleNamespace(**kw))
     scoped = middleware._submission_request(request)
-    assert [tool.name for tool in scoped.tools] == ["submit_rule_decision", "open_human_request"]
+    assert [tool.name for tool in scoped.tools] == ["submit_rule_decision", "open_human_request", "load_assessment_skill"]
     assert "before" in scoped.messages[-1].content and "open_human_request" in scoped.messages[-1].content
 
 

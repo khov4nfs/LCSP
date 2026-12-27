@@ -150,6 +150,14 @@ export const RULE_DECISION_GAP_KINDS = {
 export type RuleDecisionGapKind =
   (typeof RULE_DECISION_GAP_KINDS)[keyof typeof RULE_DECISION_GAP_KINDS];
 
+// Search method and missing authority are independent. OPERATOR always routes back to HITL.
+export const RULE_DECISION_GAP_SOURCES = {
+  REPOSITORY: "REPOSITORY",
+  PINNED_LAW: "PINNED_LAW",
+  INDEPENDENT_THIRD_PARTY: "INDEPENDENT_THIRD_PARTY",
+  OPERATOR: "OPERATOR",
+} as const;
+
 /** The four-way outcome of one rule decision, used wherever decisions are counted or presented. */
 export const RULE_DECISION_OUTCOMES = {
   NOT_APPLICABLE: "NOT_APPLICABLE",
@@ -815,6 +823,8 @@ const decisionReferencesSchema = z.array(ruleDecisionReferenceSchema).min(1);
  */
 export const ruleDecisionGapSchema = z.strictObject({
   kind: z.enum(RULE_DECISION_GAP_KINDS),
+  // Keep historical reports readable. The decision gate requires classification on submission and reuse.
+  source: z.enum(RULE_DECISION_GAP_SOURCES).optional(),
   missingInformation: privateTextSchema,
   attempts: z.array(privateTextSchema).min(1).max(10),
 });

@@ -12,5 +12,7 @@ Dùng các bước này để soạn task có phạm vi cho researcher. Root đ�
 - Phân biệt claim source, fixture test và gợi ý tìm kiếm với đường chạy thật và hoạt động do khách hàng xác thực.
 - Xoay hướng tìm kiếm khi truy vấn rỗng/bị cắt bớt trước khi ghi coverage có giới hạn, phản chứng và dữ kiện ngoài hệ thống chưa xác định.
 
+- Xác minh mục đích và căn cứ trước khi loại nghĩa vụ đồng ý. Theo yêu cầu của chủ thể tới định danh còn lưu, bản sao, bên xử lý và thông báo. Tách chủ thể, trường nhật ký, thời gian lưu thực, mốc bắt đầu và ngưỡng luật đã ghim. Hỏi riêng cấu hình thực tế còn thiếu.
+
 ## Không có thẩm quyền
 Không tìm thấy policy trong Git hoặc truy vấn từ khóa rỗng KHÔNG chứng minh tổ chức không có tài liệu bên ngoài Git.

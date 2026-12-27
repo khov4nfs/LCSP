@@ -149,7 +149,8 @@
           "mainGroup": "USER_FACING_TRANSPARENCY",
           "investigationGoals": [
             "Xác định các giao diện và đầu ra có sử dụng AI (chatbot, nội dung sinh tự động, gợi ý) và thông báo cho người dùng biết đang dùng AI (nhãn, biểu ngữ, thông điệp hệ thống); đầu ra: danh sách điểm tương tác AI kèm có hoặc không có thông báo AI và vị trí khóa nội dung thông báo.",
-            "Xác định thông tin mô tả hệ thống AI cho người dùng: mục tiêu, phạm vi, dữ liệu sử dụng, cách hoạt động tổng quát và giới hạn (trang giới thiệu, model card, tài liệu thiết kế trong repo); đầu ra: danh sách tệp/thành phần chứa từng mục thông tin này và mục chưa thấy."
+            "Xác định thông tin mô tả hệ thống AI cho người dùng: mục tiêu, phạm vi, dữ liệu sử dụng, cách hoạt động tổng quát và giới hạn (trang giới thiệu, model card, tài liệu thiết kế trong repo); đầu ra: danh sách tệp/thành phần chứa từng mục thông tin này và mục chưa thấy.",
+            "Phân định chứng cứ và HITL: Kiểm tra người tiếp nhận, định dạng, thời điểm và nội dung thực hiển thị. Khi phụ thuộc kênh khác, hỏi cách người dùng thực sự nhận thông tin. Nhãn cấu hình chưa chứng minh đã hiển thị."
           ],
           "keywords": [
             "ai_disclosure",
@@ -326,7 +327,8 @@
           ],
           "mainGroup": "INCIDENT_AND_BREACH_RESPONSE",
           "investigationGoals": [
-            "Xác định cơ chế tiếp nhận phản ánh của người dùng (nút báo lỗi, biểu mẫu phản hồi, điểm vào), phát hiện lỗi hoặc sai lệch của hệ thống AI (giám sát, log lỗi, cảnh báo) và quy trình khắc phục (ticket, rollback, bản vá); đầu ra: danh sách vị trí mã/cấu hình/tài liệu trong repo kèm luồng từ phản ánh tới xử lý."
+            "Xác định cơ chế tiếp nhận phản ánh của người dùng (nút báo lỗi, biểu mẫu phản hồi, điểm vào), phát hiện lỗi hoặc sai lệch của hệ thống AI (giám sát, log lỗi, cảnh báo) và quy trình khắc phục (ticket, rollback, bản vá); đầu ra: danh sách vị trí mã/cấu hình/tài liệu trong repo kèm luồng từ phản ánh tới xử lý.",
+            "Phân định chứng cứ và HITL: Tách sự kiện, hậu quả, nguy cơ và phản ứng. Hỏi một tình tiết thực tế còn thiếu nếu có thể đổi kết quả. Root tự xác định mức độ và điều kiện kích hoạt nghĩa vụ."
           ],
           "keywords": [
             "feedback_endpoint",
@@ -463,7 +465,8 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định mức hỗ trợ khả năng tiếp cận và dễ sử dụng trong giao diện người dùng của hệ thống AI: nhãn truy cập (aria), hỗ trợ bàn phím, độ tương phản, văn bản thay thế, ngôn ngữ đơn giản, test a11y; đầu ra: danh sách thành phần/tệp kèm kỹ thuật được dùng và công cụ kiểm tra a11y được cấu hình trong repo."
+            "Xác định mức hỗ trợ khả năng tiếp cận và dễ sử dụng trong giao diện người dùng của hệ thống AI: nhãn truy cập (aria), hỗ trợ bàn phím, độ tương phản, văn bản thay thế, ngôn ngữ đơn giản, test a11y; đầu ra: danh sách thành phần/tệp kèm kỹ thuật được dùng và công cụ kiểm tra a11y được cấu hình trong repo.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "accessibility",
@@ -602,7 +605,8 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định các đường tạo nội dung đầu ra của hệ thống AI, bộ lọc/guardrail đầu ra chặn nội dung kỳ thị, phân biệt đối xử hoặc ảnh hưởng lợi ích cộng đồng, và test kiểm tra tương ứng; đầu ra: danh sách đường đầu ra kèm bộ lọc áp dụng, danh mục/ngưỡng cấu hình và đường đầu ra bỏ qua bộ lọc."
+            "Xác định các đường tạo nội dung đầu ra của hệ thống AI, bộ lọc/guardrail đầu ra chặn nội dung kỳ thị, phân biệt đối xử hoặc ảnh hưởng lợi ích cộng đồng, và test kiểm tra tương ứng; đầu ra: danh sách đường đầu ra kèm bộ lọc áp dụng, danh mục/ngưỡng cấu hình và đường đầu ra bỏ qua bộ lọc.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "output_filter",
@@ -787,7 +791,8 @@
           "investigationGoals": [
             "Xác định biện pháp bảo vệ tính bí mật (mã hóa khi lưu và khi truyền, phân quyền, quản lý khóa) và toàn vẹn (hash/checksum, kiểm soát thay đổi, bảo vệ nhánh) đối với dữ liệu, mô hình, thuật toán; đầu ra: danh sách vị trí mã/cấu hình kèm thuật toán, chế độ và phạm vi tài nguyên được bảo vệ.",
             "Xác định biện pháp bảo đảm tính sẵn sàng của dữ liệu, mô hình và hạ tầng (sao lưu, phục hồi, nhân bản, health check, autoscaling); đầu ra: danh sách cấu hình kèm tần suất sao lưu, thời gian lưu giữ bản sao lưu và bước phục hồi được cấu hình.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
+            "Phân định chứng cứ và HITL: Đối chiếu kiểm soát trên đường chạy với biện pháp tương đương. Nếu hạ tầng bên ngoài có thể đổi kết quả, hỏi một thiết lập thực tế. Không suy ra thiếu kiểm soát chỉ vì thiếu cấu hình trong mã."
           ],
           "keywords": [
             "encryption_at_rest",
@@ -967,7 +972,8 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định biện pháp nhận diện và giảm thiểu thiên lệch ở ba tầng: dữ liệu (kiểm tra cân bằng, tính đại diện), mô hình (chỉ số công bằng theo nhóm, tái cân bằng), vận hành (giám sát độ lệch đầu ra); đầu ra: danh sách vị trí mã/test/cấu hình theo từng tầng kèm chỉ số và ngưỡng được cấu hình, và tầng chưa thấy biện pháp."
+            "Xác định biện pháp nhận diện và giảm thiểu thiên lệch ở ba tầng: dữ liệu (kiểm tra cân bằng, tính đại diện), mô hình (chỉ số công bằng theo nhóm, tái cân bằng), vận hành (giám sát độ lệch đầu ra); đầu ra: danh sách vị trí mã/test/cấu hình theo từng tầng kèm chỉ số và ngưỡng được cấu hình, và tầng chưa thấy biện pháp.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "fairness",
@@ -1151,7 +1157,8 @@
           "mainGroup": "AI_RISK_MANAGEMENT_ASSURANCE",
           "investigationGoals": [
             "Xác định tiêu chí và ngưỡng chất lượng cho dữ liệu (kiểm tra schema, tỷ lệ thiếu/lỗi), mô hình (độ chính xác, F1, độ trễ) và kết quả đầu ra (kiểm tra định dạng, đánh giá) trong tài liệu, cấu hình hoặc test; đầu ra: danh sách vị trí kèm tên chỉ số và giá trị ngưỡng thực tế cho từng nhóm dữ liệu, mô hình, đầu ra.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
+            "Phân định chứng cứ và HITL: Phân biệt mục đích dự kiến, bối cảnh sử dụng và tác động thực. Hỏi về quyết định có sử dụng đầu ra nếu còn thiếu. Root tự phân loại rủi ro và kiểm tra ngoại lệ."
           ],
           "keywords": [
             "data_quality",
@@ -1227,7 +1234,8 @@
           ],
           "mainGroup": "AI_RISK_MANAGEMENT_ASSURANCE",
           "investigationGoals": [
-            "Xác định bộ test, quy trình CI/CD và bước xác nhận trước phát hành có chạy kiểm thử hoặc kiểm định nội bộ hệ thống AI trước khi triển khai (cổng chất lượng, đánh giá mô hình, phê duyệt); đầu ra: danh sách workflow/job kèm điều kiện chặn phát hành, bước có thể bỏ qua và phạm vi test (dữ liệu, mô hình, đầu ra)."
+            "Xác định bộ test, quy trình CI/CD và bước xác nhận trước phát hành có chạy kiểm thử hoặc kiểm định nội bộ hệ thống AI trước khi triển khai (cổng chất lượng, đánh giá mô hình, phê duyệt); đầu ra: danh sách workflow/job kèm điều kiện chặn phát hành, bước có thể bỏ qua và phạm vi test (dữ liệu, mô hình, đầu ra).",
+            "Phân định chứng cứ và HITL: Phân biệt mục đích dự kiến, bối cảnh sử dụng và tác động thực. Hỏi về quyết định có sử dụng đầu ra nếu còn thiếu. Root tự phân loại rủi ro và kiểm tra ngoại lệ."
           ],
           "keywords": [
             "ci_pipeline",
@@ -1413,7 +1421,8 @@
           "mainGroup": "HUMAN_OVERSIGHT_INTERVENTION",
           "investigationGoals": [
             "Xác định khả năng con người dừng, ghi đè hoặc hủy kết quả/hành vi tự động trên mọi luồng quyết định và hành vi của hệ thống AI (nút dừng, API override, kill switch), đồng thời tìm luồng tự động không có điểm can thiệp; đầu ra: danh sách luồng tự động kèm cơ chế dừng/ghi đè tương ứng và luồng chưa thấy điểm can thiệp.",
-            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa."
+            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa.",
+            "Phân định chứng cứ và HITL: Theo quyền can thiệp tới tác động cuối cùng. Nếu quyền thực tế phụ thuộc quy trình bên ngoài, hỏi ai có thể chặn hoặc thay đổi hành động. Nút giao diện không chứng minh việc can thiệp."
           ],
           "keywords": [
             "override",

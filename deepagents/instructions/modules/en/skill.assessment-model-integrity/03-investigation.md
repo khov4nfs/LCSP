@@ -8,3 +8,5 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 - Seek counter-evidence showing gated bypasses or silent errors; pivot search strategy on missing/truncated hits rather than repeating failing queries.
 - Separate verified source discrepancies from speculative reliability risks.
 
+- Distinguish local inference from external processing. Verify outbound fields and response uses before reasoning about identifiable data or provider behavior.
+

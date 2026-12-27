@@ -13,5 +13,7 @@ Dùng các bước này để soạn task có phạm vi cho researcher. Root đ�
 - Đối chiếu mục đích, nhóm bị tác động, input, output và hành động tiếp theo với điều kiện phân loại và ngoại lệ đã pin ngay khi điều tra rule. Trả đoạn nguồn và gap cho Root; skill không quyết định phân loại, applicability, compliance hoặc risk.
 - Xác minh Graphify bằng native source; ghi coverage và gap thực tế, nhánh caller, cấu hình và phản chứng. Trả path:start-end hoặc tọa độ tài liệu gốc được quản trị.
 
+- Tách nơi lưu, xử lý và hợp đồng dịch vụ. Container chưa chứng minh dùng cloud. Phân biệt cấp phát IP, ghi IP đăng nhập và bên gửi webhook. Đối chiếu dữ kiện triển khai chung giữa các quy tắc đã chọn.
+
 ## Không có thẩm quyền
 Không suy diễn deployment hoặc danh tính operator từ năng lực code. Cung cấp chứng cứ và giới hạn theo chính sách evidence và human fact của Root; không sửa nguồn hay cấp evidence.

@@ -72,7 +72,7 @@ def _criterion_args(**override: Any) -> dict[str, Any]:
         "outcome": "NOT_DETERMINED",
         "rationale": "Nothing the repository holds shows it.",
         "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"}],
-        "gap": {"kind": "NOT_FOUND", "missing_information": "The retention period.", "attempts": ["Searched for retention settings."]},
+        "gap": {"kind": "NOT_FOUND", "source": "PINNED_LAW", "missing_information": "Statutory retention threshold.", "attempts": ["Searched for retention settings."]},
         **override,
     }
 
@@ -208,7 +208,8 @@ def test_an_honest_abstention_is_submitted_with_its_gap_in_the_server_shape() ->
     # camelCase, exactly the server's strict gap schema.
     assert criterion["gap"] == {
         "kind": "NOT_FOUND",
-        "missingInformation": "The retention period.",
+        "source": "PINNED_LAW",
+        "missingInformation": "Statutory retention threshold.",
         "attempts": ["Searched for retention settings."],
     }
     assert criterion["references"] == [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}]
@@ -528,7 +529,7 @@ def test_selected_submission_does_not_require_lexical_match_to_a_search_pattern(
     }
     client.rule_set.return_value["assessmentRules"][0]["criteria"][0]["criterionId"] = "activity-traceability"
     client.context.return_value["evidence"][0]["payload"]["queries"][0]["pattern"] = "EventJournal"
-    row = _criterion_args(criterion_id="activity-traceability", gap={"kind": "NOT_FOUND",
+    row = _criterion_args(criterion_id="activity-traceability", gap={"kind": "NOT_FOUND", "source": "REPOSITORY",
         "missing_information": "Nhật ký hoạt động.", "attempts": ["Đã tìm nơi ghi sự kiện."]})
     result = json.loads(_submit_tool(client).invoke(_submit_args(criteria=[row])))
     assert result["ok"], result
@@ -577,3 +578,17 @@ def test_a_non_compliant_decision_carries_remediation_recommendations() -> None:
         "recommendations": ["Unnecessary remediation"],
     }))
     assert not_app_rejected["code"] == "RECOMMENDATIONS_NOT_APPLICABLE", not_app_rejected
+
+
+# Search coverage cannot settle the operator's actual policy, even when the model calls it NOT_FOUND.
+@pytest.mark.parametrize("kind", ["NOT_OBSERVABLE", "NOT_FOUND"])
+def test_retention_gap_routes_to_one_anchored_question_without_posting(kind):
+    client = _fake_client()
+    row = _criterion_args()
+    row["gap"].pop("source")
+    row["gap"].update(kind=kind, missing_information="Thời hạn lưu thực tế của nhật ký trên máy chủ")
+    result = json.loads(_submit_tool(client).func(**_submit_args(criteria=[row])))
+    assert result["code"] == "BUSINESS_FACT_REQUIRED"
+    assert result["criterion_ids"] == ["C-1"]
+    assert "open_human_request" in result["hint"]
+    client.post_decision.assert_not_called()

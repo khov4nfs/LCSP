@@ -17,7 +17,10 @@ import {
 } from "@jest/globals";
 import { randomUUID } from "node:crypto";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
-import { HUMAN_RESOLUTION_REQUEST_STATUSES } from "@lcsp/contracts/assessment";
+import {
+  HUMAN_RESOLUTION_REQUEST_STATUSES,
+  RULE_DECISION_GAP_SOURCES,
+} from "@lcsp/contracts/assessment";
 import {
   TRACKING_ACTION_REASONS,
   TRACKING_CHANGE_TYPES,
@@ -4270,9 +4273,14 @@ describe("AssessmentTrackingLoader Real PostgreSQL Integration & SQL Parity", ()
           {
             criterionId: "crit-1",
             outcome: "NOT_DETERMINED",
-            rationale: "Retention could not be established from the repository",
+            // The typed source must survive both SQL tracking and in-memory validation.
+            rationale: "The pinned source does not state a retention period.",
             references: [coverage],
-            gap,
+            gap: {
+              ...gap,
+              source: RULE_DECISION_GAP_SOURCES.PINNED_LAW,
+              missingInformation: "Statutory retention threshold",
+            },
           },
         ],
       });
@@ -4392,6 +4400,14 @@ describe("AssessmentTrackingLoader Real PostgreSQL Integration & SQL Parity", ()
         }) => Prisma.InputJsonObject[],
       ]
     >([
+      [
+        "a source outside the shared gap vocabulary",
+        "NON_COMPLIANT",
+        ({ source, coverage }) => [
+          unmet(source),
+          undetermined(coverage, { gap: { ...gap, source: "INVALID_SOURCE" } }),
+        ],
+      ],
       [
         "an undetermined criterion without a gap",
         "NON_COMPLIANT",

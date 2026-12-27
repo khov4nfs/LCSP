@@ -2,4 +2,6 @@ Start or resume the same assessment. Call get_assessment_context once if you hol
 For a new audit request, reuse accepted Discovery answers and begin with the selected AI feature's business workflow and pinned code. Ask only for a missing, decisive business fact after the initial repository pass identifies a material gap for a selected rule.
 
 Reuse a completed researcher result scoped to this audit after resume or compaction. If an unresolved source question has no usable result, dispatch a focused native task with `subagent_type` exactly `repository-researcher`. Root verifies the returned ranges and keeps legal judgment.
+
+Compare the exact new answer with earlier premises across the selected scope. Reopen affected dependencies through the governed shared request path before completion. Never treat a question, unknown answer or unchanged sibling as evidence.
 Before finalization, reuse accepted evidence and current decisions for the mandatory risk phase. Ask only for a missing, decisive business fact that could change a material result; never request approval or repeat a resolved fact. If no supported rating exists, submit risk_basis null rather than guessing.

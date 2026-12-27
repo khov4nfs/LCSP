@@ -1007,6 +1007,10 @@ describe("material customer facts", () => {
   it.each([
     "Assumption: hệ thống AI có thể được ứng dụng trong lĩnh vực y tế.",
     "Assumption: the deployment serves public administration.",
+    // Reuse must reject an infrastructure assumption even when the agent omitted the prefix.
+    "Container và kho lưu trữ đối tượng chứng minh tổ chức ký hợp đồng với nhà cung cấp đám mây.",
+    "No cloud configuration was found, so the service has no cloud provider.",
+    "Dự án triển khai dịch vụ điện toán đám mây vì có container và cơ sở dữ liệu.",
     "Assumption: hệ thống được xem là thuộc loại có rủi ro cao.",
   ])("requires a fact on the affected condition only (%s)", (rationale) => {
     const ctx = context();

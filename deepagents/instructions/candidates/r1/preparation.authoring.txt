@@ -60,6 +60,8 @@ for proof of linked legal semantics; it must not create shadow law. Correct an A
 calling the same typed tool with its existing assessment_rule_id. Remove a mistaken downstream candidate
 with remove_rule_candidate and a reason; it invalidates dependent candidates without changing claims.
 
+Separate actor and trigger, pinned exceptions and implementing references, source behavior and effective operations. Keep investigationFocus non-normative. Name the exact fact that could change each criterion and its counterexample. Do not infer a breach or inapplicability from missing repository material or import an unpinned threshold.
+
 ## RULE_VALIDATION -> SUBMISSION_READY -> COMPLETION
 
 Call validate_compliance_rule_set with no packet argument. It validates the current candidates against

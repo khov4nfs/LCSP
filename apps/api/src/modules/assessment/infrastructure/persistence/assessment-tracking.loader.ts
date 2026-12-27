@@ -15,6 +15,7 @@ import {
   DECISION_RESOLUTION_STATES,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
   RULE_DECISION_APPLICABILITIES,
+  RULE_DECISION_GAP_SOURCES,
   RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_REFERENCE_TYPES,
   ruleDecisionReferences,
@@ -224,7 +225,12 @@ function ownerCanonicalDecisionEvaluationCte(
                     SELECT 1
                     FROM jsonb_array_elements((ard."decision"::jsonb)->'applicabilityBasis') basis
                     WHERE jsonb_typeof(basis) <> 'object'
-                      OR (basis - ARRAY['legalRequirementId', 'kind', 'index', 'finding', 'rationale', 'references']) <> '{}'::jsonb
+                      OR (basis - ARRAY['legalRequirementId', 'kind', 'index', 'finding', 'rationale', 'businessFact', 'references']) <> '{}'::jsonb
+                      -- Match the optional private text field accepted by the shared decision schema.
+                      OR (basis ? 'businessFact' AND (
+                        jsonb_typeof(basis->'businessFact') <> 'string'
+                        OR length(btrim(basis->>'businessFact', ${CANONICAL_SQL_WHITESPACE})) NOT BETWEEN 1 AND 10000
+                      ))
                       OR jsonb_typeof(basis->'legalRequirementId') <> 'string'
                       OR basis->>'legalRequirementId' IS NULL
                       OR length(btrim(basis->>'legalRequirementId', ${CANONICAL_SQL_WHITESPACE})) = 0
@@ -286,7 +292,12 @@ function ownerCanonicalDecisionEvaluationCte(
                       SELECT 1
                       FROM jsonb_array_elements(CASE WHEN jsonb_typeof((ard."decision"::jsonb)->'criteria') = 'array' THEN (ard."decision"::jsonb)->'criteria' ELSE '[]'::jsonb END) crit
                       WHERE jsonb_typeof(crit) <> 'object'
-                        OR (crit - ARRAY['criterionId', 'outcome', 'rationale', 'references', 'gap']) <> '{}'::jsonb
+                        OR (crit - ARRAY['criterionId', 'outcome', 'rationale', 'businessFact', 'references', 'gap']) <> '{}'::jsonb
+                        -- Match the optional private text field accepted by the shared decision schema.
+                        OR (crit ? 'businessFact' AND (
+                          jsonb_typeof(crit->'businessFact') <> 'string'
+                          OR length(btrim(crit->>'businessFact', ${CANONICAL_SQL_WHITESPACE})) NOT BETWEEN 1 AND 10000
+                        ))
                         OR jsonb_typeof(crit->'criterionId') <> 'string'
                         OR crit->>'criterionId' IS NULL
                         OR length(btrim(crit->>'criterionId', ${CANONICAL_SQL_WHITESPACE})) = 0
@@ -305,7 +316,12 @@ function ownerCanonicalDecisionEvaluationCte(
                           (crit->'gap') IS NOT NULL
                           AND (
                             jsonb_typeof(crit->'gap') <> 'object'
-                            OR (CASE WHEN jsonb_typeof(crit->'gap') = 'object' THEN (crit->'gap') - ARRAY['kind', 'missingInformation', 'attempts'] ELSE '{}'::jsonb END) <> '{}'::jsonb
+                            OR (CASE WHEN jsonb_typeof(crit->'gap') = 'object' THEN (crit->'gap') - ARRAY['kind', 'missingInformation', 'attempts', 'source'] ELSE '{}'::jsonb END) <> '{}'::jsonb
+                            -- Read historical gaps while checking the optional source against the shared value set.
+                            OR (crit->'gap' ? 'source' AND (
+                              jsonb_typeof(crit->'gap'->'source') <> 'string'
+                              OR crit->'gap'->>'source' NOT IN (${Prisma.join(Object.values(RULE_DECISION_GAP_SOURCES))})
+                            ))
                             OR jsonb_typeof(crit->'gap'->'kind') <> 'string'
                             OR crit->'gap'->>'kind' NOT IN ('NOT_OBSERVABLE', 'NOT_FOUND')
                             OR jsonb_typeof(crit->'gap'->'missingInformation') <> 'string'
