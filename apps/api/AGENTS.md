@@ -232,3 +232,4 @@ const doc = await prisma.document.findFirst({
 - For Root admission, test a released selected run with a still-valid lease and again after expiry. Confirm that later work starts, reconciliation preserves the checkpoint and only the matching command is retired.
 - [ ] When changing model routing, run the five tariff-backed billing E2E suites against their pinned route and verify the runtime allowlist unit test against the actual deployment routes.
 - [ ] For assessment decisions, test that a missing material customer fact or unrelated search receipt leaves coverage untouched. Verify shared receipts against each criterion and cited repository span.
+- [ ] Recheck operator gaps under both search kinds, including mixed violations, direct submissions and decision reuse. Keep historical gap reads compatible and compare typed gaps with the PostgreSQL tracking projection.

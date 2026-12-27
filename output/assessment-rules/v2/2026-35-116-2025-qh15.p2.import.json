@@ -115,7 +115,8 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định cơ chế quét và lọc mã độc trên luồng gửi, nhận thư điện tử hoặc truyền đưa thông tin (tệp đính kèm, nội dung, hook trước khi chuyển tiếp); đầu ra: danh sách vị trí mã/cấu hình quét theo từng luồng và hành động khi phát hiện (chặn, cách ly, từ chối).",
-            "Xác định đường lưu trữ tệp/nội dung do người dùng hoặc đối tác tải lên và việc quét, chặn hoặc cách ly mã độc tại bước lưu; đầu ra: danh sách đường tải lên/lưu trữ kèm bước quét tương ứng và đường lưu không qua quét."
+            "Xác định đường lưu trữ tệp/nội dung do người dùng hoặc đối tác tải lên và việc quét, chặn hoặc cách ly mã độc tại bước lưu; đầu ra: danh sách đường tải lên/lưu trữ kèm bước quét tương ứng và đường lưu không qua quét.",
+            "Phân định chứng cứ và HITL: Đối chiếu kiểm soát trên đường chạy với biện pháp tương đương. Nếu hạ tầng bên ngoài có thể đổi kết quả, hỏi một thiết lập thực tế. Không suy ra thiếu kiểm soát chỉ vì thiếu cấu hình trong mã."
           ],
           "keywords": [
             "antivirus",
@@ -254,21 +255,22 @@
               "legalRequirementIds": [
                 "src-847362a8be43063779d49bc15948af28865668a7f9db7b1fcf1ba7f0e6799581:backup-measure"
               ],
-              "investigationFocus": "Theo dữ liệu và thành tố cấu hình quan trọng của hệ thống"
+              "investigationFocus": "Đối chiếu phạm vi kho và lịch sao lưu đang hoạt động, kể cả dịch vụ ngoài mã. Tách tác vụ định kỳ khỏi bản xuất một lần."
             },
             {
               "criterionId": "backup-protected-restorable",
               "legalRequirementIds": [
                 "src-847362a8be43063779d49bc15948af28865668a7f9db7b1fcf1ba7f0e6799581:backup-measure"
               ],
-              "investigationFocus": "Theo kho lưu trữ bản sao lưu và quy trình phục hồi"
+              "investigationFocus": "Kiểm tra quyền truy cập, tính toàn vẹn và bằng chứng khôi phục tương ứng với yêu cầu ghim. Không áp đặt cơ chế kỹ thuật duy nhất."
             }
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định dữ liệu và thành tố cấu hình quan trọng được sao lưu hoặc lưu trữ dự phòng (cơ sở dữ liệu, kho tệp, cấu hình IaC) cùng lịch/tần suất cấu hình; đầu ra: danh sách job/cấu hình sao lưu kèm đối tượng được sao lưu, tần suất và thời hạn giữ bản sao.",
             "Xác định nơi lưu bản sao lưu, mức bảo vệ (kiểm soát truy cập, mã hóa, tách biệt khỏi hệ thống chính) và quy trình hoặc test phục hồi; đầu ra: danh sách vị trí cấu hình kho sao lưu, quyền truy cập, mã hóa và script/test restore.",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
+            "Phân định chứng cứ và HITL: Hỏi lịch sao lưu hiệu lực của đúng kho nếu thiếu. Đối chiếu phạm vi phục hồi riêng. Một bản xuất thủ công hoặc thiếu lịch trong mã chưa quyết định khả năng sao lưu."
           ],
           "keywords": [
             "backup",
@@ -391,7 +393,8 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định chức năng gửi thư, tin nhắn, cuộc gọi hàng loạt và điều kiện người nhận (đã đăng ký/đồng ý, cơ chế từ chối nhận, giới hạn tần suất gửi); đầu ra: danh sách vị trí mã gửi hàng loạt kèm nguồn danh sách người nhận và cơ chế opt-out thực tế."
+            "Xác định chức năng gửi thư, tin nhắn, cuộc gọi hàng loạt và điều kiện người nhận (đã đăng ký/đồng ý, cơ chế từ chối nhận, giới hạn tần suất gửi); đầu ra: danh sách vị trí mã gửi hàng loạt kèm nguồn danh sách người nhận và cơ chế opt-out thực tế.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "bulk_email",
@@ -529,7 +532,8 @@
           "mainGroup": "DATA_SHARING_AND_TRANSFER",
           "investigationGoals": [
             "Xác định các điểm thu thập dữ liệu cá nhân (form, API, SDK thu thập, cookie/tracking) và mục đích, thông báo, cơ chế đồng ý gắn với từng điểm; đầu ra: danh sách điểm thu thập kèm trường dữ liệu, mục đích khai báo và việc có hay không có bước đồng ý.",
-            "Xác định các luồng dữ liệu cá nhân ra bên thứ ba (tích hợp API, SDK phân tích/quảng cáo, điểm vào xuất dữ liệu, trao đổi/chuyển nhượng) và điều kiện kiểm tra căn cứ trước khi gửi; đầu ra: danh sách đích bên thứ ba, dữ liệu được gửi và kiểm tra đồng ý/căn cứ trước khi gửi."
+            "Xác định các luồng dữ liệu cá nhân ra bên thứ ba (tích hợp API, SDK phân tích/quảng cáo, điểm vào xuất dữ liệu, trao đổi/chuyển nhượng) và điều kiện kiểm tra căn cứ trước khi gửi; đầu ra: danh sách đích bên thứ ba, dữ liệu được gửi và kiểm tra đồng ý/căn cứ trước khi gửi.",
+            "Phân định chứng cứ và HITL: Xác minh bên nhận, vai trò, trường dữ liệu thực gửi và mục đích. Nếu cần, hỏi một dữ kiện về bên nhận. Địa chỉ máy chủ không xác lập hợp đồng hoặc phạm vi chuyển giao."
           ],
           "keywords": [
             "consent",
@@ -651,8 +655,8 @@
             }
           ],
           "requiredEvidence": [
-            "Mã nguồn hoặc cấu hình cho thấy địa chỉ IP của người sử dụng dịch vụ được ghi nhận khi truy cập hoặc đăng nhập.",
-            "Mã nguồn, cấu hình hoặc tài liệu cho thấy địa chỉ IP được lưu cùng định danh tài khoản hoặc phiên để truy ngược về tổ chức, cá nhân sử dụng."
+            "Chứng cứ về chủ thể và hoạt động định danh thuộc phạm vi điều khoản.",
+            "Dấu vết gắn địa chỉ IP với đúng chủ thể và thời điểm, theo phạm vi luật đã xác minh."
           ],
           "sourceRefs": [
             {
@@ -667,20 +671,21 @@
               "legalRequirementIds": [
                 "src-892ab59ab94598c440960487cab5c098db3b7f3218cb2eca881f951d5b4e7ef0:ip-identification"
               ],
-              "investigationFocus": "Theo các điểm truy cập, đăng nhập và sử dụng dịch vụ"
+              "investigationFocus": "Xác minh vai trò cấp phát và quản lý IP. Đối chiếu sự kiện cấp, sử dụng, thu hồi nếu thuộc phạm vi. Không suy nghĩa vụ cấp phát từ việc vận hành ứng dụng web."
             },
             {
               "criterionId": "ip-attributable",
               "legalRequirementIds": [
                 "src-892ab59ab94598c440960487cab5c098db3b7f3218cb2eca881f951d5b4e7ef0:ip-identification"
               ],
-              "investigationFocus": "Theo nhật ký truy cập và định danh người dùng"
+              "investigationFocus": "Đối chiếu khả năng truy nguyên đúng thuê bao tại thời điểm liên quan qua dữ liệu cấp phát hoặc ánh xạ. Phân biệt IP proxy và địa chỉ bên gửi webhook."
             }
           ],
           "mainGroup": "AUDIT_TRACEABILITY_ACCOUNTABILITY",
           "investigationGoals": [
-            "Xác định các điểm truy cập, đăng nhập và sử dụng dịch vụ nơi hệ thống đọc và ghi địa chỉ IP người dùng (X-Forwarded-For, req.ip, remote_addr, cấu hình proxy tin cậy); đầu ra: danh sách vị trí mã/cấu hình lấy IP và điểm truy cập không ghi IP.",
-            "Xác định nơi địa chỉ IP được lưu cùng định danh tài khoản hoặc phiên (nhật ký truy cập, bảng phiên đăng nhập) để truy ngược về người dùng; đầu ra: danh sách bảng/trường/nhật ký lưu IP kèm khóa liên kết tài khoản/phiên."
+            "Xác định ai cấp phát và quản lý địa chỉ IP, phân biệt dịch vụ ứng dụng và hạ tầng kết nối.",
+            "Kiểm tra dữ liệu ánh xạ địa chỉ, phiên và thuê bao nếu thuộc phạm vi.",
+            "Phân định chứng cứ và HITL: Làm rõ vai trò cấp phát, quản lý IP và đối tượng thuê bao trước khi xét khả năng truy nguyên. Hỏi về vai trò thực tế nếu còn thiếu. Tách nhật ký đăng nhập và IP bên gửi webhook."
           ],
           "keywords": [
             "ip_address",
@@ -711,7 +716,7 @@
             "user_id ip"
           ],
           "negativeEvidence": [
-            "Đối chiếu lượt truy cập thử với bản ghi ở điểm biên và định danh người sử dụng. Phản chứng là chuỗi xác minh chỉ trả IP của proxy hoặc không còn cách quy thuộc IP về người sử dụng trong phạm vi yêu cầu. Header là một nguồn có thể dùng khi đi qua proxy tin cậy."
+            "Chứng cứ trong phạm vi áp dụng cho thấy không thể truy nguyên địa chỉ tới đúng chủ thể tại thời điểm liên quan, kể cả qua cơ chế tương đương."
           ]
         }
       ]
@@ -814,7 +819,8 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định thông tin xác thực của tài khoản số của tổ chức (mật khẩu, khóa API, token, khóa riêng) bị ghi dạng rõ trong mã nguồn, tệp cấu hình, nhật ký và lịch sử commit của repository; đầu ra: danh sách vị trí chứa bí mật (tệp, dòng, commit) hoặc ghi nhận không phát hiện.",
-            "Xác định cách lưu trữ và truyền thông tin đăng nhập, khóa truy cập của tài khoản dịch vụ (biến môi trường, secret manager, vault, kênh TLS, .gitignore cho tệp .env); đầu ra: danh sách cơ chế quản lý bí mật đang dùng và đường truyền/lưu trữ còn ở dạng rõ hoặc công khai."
+            "Xác định cách lưu trữ và truyền thông tin đăng nhập, khóa truy cập của tài khoản dịch vụ (biến môi trường, secret manager, vault, kênh TLS, .gitignore cho tệp .env); đầu ra: danh sách cơ chế quản lý bí mật đang dùng và đường truyền/lưu trữ còn ở dạng rõ hoặc công khai.",
+            "Phân định chứng cứ và HITL: Đối chiếu kiểm soát trên đường chạy với biện pháp tương đương. Nếu hạ tầng bên ngoài có thể đổi kết quả, hỏi một thiết lập thực tế. Không suy ra thiếu kiểm soát chỉ vì thiếu cấu hình trong mã."
           ],
           "keywords": [
             "secrets",
@@ -968,7 +974,8 @@
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
             "Xác định cơ chế phòng ngừa và phát hiện nội dung bị cấm trên các luồng người dùng đăng tải, chia sẻ (kiểm duyệt, bộ lọc, tiếp nhận phản ánh qua report); đầu ra: danh sách vị trí mã/cấu hình kiểm duyệt, bộ lọc, điểm vào report, kèm các luồng đăng tải chưa qua kiểm duyệt.",
-            "Xác định chức năng chặn, gỡ bỏ nội dung và đường xử lý khi nhận yêu cầu gỡ bỏ từ cơ quan có thẩm quyền trên hệ thống thuộc phạm vi quản lý; đầu ra: danh sách vị trí mã/điểm vào quản trị chặn/gỡ, cách ghi nhận yêu cầu và thao tác gỡ."
+            "Xác định chức năng chặn, gỡ bỏ nội dung và đường xử lý khi nhận yêu cầu gỡ bỏ từ cơ quan có thẩm quyền trên hệ thống thuộc phạm vi quản lý; đầu ra: danh sách vị trí mã/điểm vào quản trị chặn/gỡ, cách ghi nhận yêu cầu và thao tác gỡ.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "content_moderation",
@@ -1114,7 +1121,8 @@
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
             "Xác định cơ chế ngăn chặn việc chia sẻ nội dung gây nguy hại hoặc xâm hại trẻ em trên các luồng chia sẻ, đăng tải của người dùng (bộ lọc, kiểm duyệt, chặn theo phản ánh); đầu ra: danh sách vị trí mã/cấu hình chặn chia sẻ và các luồng chia sẻ không qua kiểm soát.",
-            "Xác định chức năng xóa bỏ nội dung loại này khi phát hiện hoặc nhận phản ánh (quản trị, tự động); đầu ra: danh sách điểm vào, mã xóa và tiếp nhận report, kèm việc xóa có lan tới bản sao, cache hay không."
+            "Xác định chức năng xóa bỏ nội dung loại này khi phát hiện hoặc nhận phản ánh (quản trị, tự động); đầu ra: danh sách điểm vào, mã xóa và tiếp nhận report, kèm việc xóa có lan tới bản sao, cache hay không.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "child_safety",
@@ -1310,21 +1318,22 @@
               "legalRequirementIds": [
                 "src-b5181eaf8ea124ca570015b8dafdd46b7d72f2f8bc3b2ff92b098d8308441270:data-localization"
               ],
-              "investigationFocus": "Theo vị trí lưu trữ cơ sở dữ liệu, tệp, sao lưu của dữ liệu người sử dụng"
+              "investigationFocus": "Xác định vị trí từng nhóm dữ liệu thuộc phạm vi, gồm kho chính và bản sao liên quan. Bản sao ở nước khác chưa tự bác bỏ việc lưu tại Việt Nam."
             },
             {
               "criterionId": "retention-period",
               "legalRequirementIds": [
                 "src-b5181eaf8ea124ca570015b8dafdd46b7d72f2f8bc3b2ff92b098d8308441270:data-localization"
               ],
-              "investigationFocus": "Theo thời gian lưu trữ dữ liệu được cấu hình"
+              "investigationFocus": "Đối chiếu chủ thể, điều kiện, mốc nhận yêu cầu nếu có và thời gian lưu theo hướng dẫn đã ghim. Hỏi riêng khoảng thực lưu nếu thiếu. Vị trí không chứng minh thời hạn."
             }
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
             "Xác định vị trí lưu trữ cơ sở dữ liệu, kho tệp và bản sao lưu của dữ liệu người sử dụng (region/vùng, điểm kết nối, IaC); đầu ra: danh sách tài nguyên lưu trữ kèm region hoặc địa điểm cấu hình, và tài nguyên đặt ngoài Việt Nam.",
             "Xác định thời gian lưu trữ dữ liệu người sử dụng được cấu hình (retention, TTL, job xóa) để đối chiếu với thời hạn Chính phủ quy định (nguồn không nêu giá trị cụ thể); đầu ra: danh sách giá trị retention/TTL quan sát được trong repo theo từng kho dữ liệu.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày.",
+            "Phân định chứng cứ và HITL: Tách nhóm dữ liệu, địa điểm, chủ thể vận hành và thời hạn. Hỏi riêng thời gian thực lưu sau khi biết vị trí. Xác minh sự kiện bắt đầu theo nguồn luật ghim. Không áp một thời hạn cho mọi luồng."
           ],
           "keywords": [
             "data_residency",
@@ -1354,7 +1363,7 @@
             "retention_days"
           ],
           "negativeEvidence": [
-            "Cơ sở dữ liệu, kho tệp hoặc bản sao lưu dữ liệu người dùng cấu hình ở vùng ngoài Việt Nam, hoặc bản sao/replica được đẩy sang vùng ngoài Việt Nam."
+            "Đã xác minh nhóm dữ liệu bắt buộc chỉ được lưu ngoài Việt Nam hoặc bị xóa trước thời hạn áp dụng sau khi đối chiếu điều kiện và ngoại lệ."
           ]
         }
       ]
@@ -1472,7 +1481,8 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định công cụ và cấu hình quét phát hiện mã độc, điểm yếu, lỗ hổng trên mã nguồn, phụ thuộc, hình ảnh triển khai và cấu hình hệ thống (pipeline CI, quét container, SAST/SCA); đầu ra: danh sách workflow/công cụ quét kèm phạm vi đối tượng quét.",
-            "Xác định việc theo dõi và khắc phục lỗ hổng đã phát hiện (issue, bản vá, cập nhật phụ thuộc tự động, ngưỡng chặn theo mức nghiêm trọng); đầu ra: danh sách cấu hình/issue/commit cập nhật phụ thuộc và ngưỡng severity được cấu hình."
+            "Xác định việc theo dõi và khắc phục lỗ hổng đã phát hiện (issue, bản vá, cập nhật phụ thuộc tự động, ngưỡng chặn theo mức nghiêm trọng); đầu ra: danh sách cấu hình/issue/commit cập nhật phụ thuộc và ngưỡng severity được cấu hình.",
+            "Phân định chứng cứ và HITL: Đối chiếu kiểm soát trên đường chạy với biện pháp tương đương. Nếu hạ tầng bên ngoài có thể đổi kết quả, hỏi một thiết lập thực tế. Không suy ra thiếu kiểm soát chỉ vì thiếu cấu hình trong mã."
           ],
           "keywords": [
             "vulnerability_scan",
@@ -1563,7 +1573,8 @@
           "investigationGoals": [
             "Xác định cơ chế ghi nhật ký bảo mật, giám sát và cảnh báo truy cập bất thường hoặc xâm nhập (đăng nhập thất bại lặp lại, truy cập từ IP lạ, truy vấn bất thường); đầu ra: danh sách vị trí mã/cấu hình ghi log bảo mật, quy tắc cảnh báo và ngưỡng được cấu hình.",
             "Xác định cơ chế chặn, giới hạn và xử lý truy cập trái phép (giới hạn tần suất, khóa tài khoản sau đăng nhập sai, danh sách chặn IP, tường lửa) và đường xử lý sự việc; đầu ra: danh sách vị trí mã/cấu hình cùng ngưỡng khóa/giới hạn thực tế.",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
+            "Phân định chứng cứ và HITL: Đối chiếu kiểm soát trên đường chạy với biện pháp tương đương. Nếu hạ tầng bên ngoài có thể đổi kết quả, hỏi một thiết lập thực tế. Không suy ra thiếu kiểm soát chỉ vì thiếu cấu hình trong mã."
           ],
           "keywords": [
             "intrusion_detection",
@@ -1708,14 +1719,15 @@
               "legalRequirementIds": [
                 "src-c3de5c3e18746d02828aa612c797a9a95360fbcd5e64c3e713373452540a5544:monitoring-measure"
               ],
-              "investigationFocus": "Theo việc theo dõi và cảnh báo sự kiện bất thường"
+              "investigationFocus": "Xác minh tín hiệu, quy tắc cảnh báo, nơi nhận và xử lý thực tế, gồm cả hệ thống giám sát ngoài mã."
             }
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định các sự kiện an ninh quan trọng (đăng nhập, phân quyền, truy cập dữ liệu, lỗi) được ghi nhật ký truy vết được trong mã/cấu hình; đầu ra: danh sách sự kiện được ghi kèm trường (thời gian, người dùng, hoạt động, kết quả) và sự kiện quan trọng không được ghi.",
             "Xác định cấu hình theo dõi nhật ký và cảnh báo sự kiện bất thường (quy tắc alert, dashboard, đích thông báo); đầu ra: danh sách quy tắc cảnh báo kèm ngưỡng, đích nhận và trạng thái bật/tắt.",
-            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động."
+            "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
+            "Phân định chứng cứ và HITL: Tách ghi sự kiện khỏi theo dõi và cảnh báo. Hỏi kênh nhận cảnh báo thực tế khi chưa rõ. Theo dõi thay đổi mã không tự chứng minh giám sát an ninh."
           ],
           "keywords": [
             "security_monitoring",
@@ -1912,7 +1924,8 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định chức năng ghi âm, ghi hình, chặn hoặc sao chép nội dung đàm thoại và các điều kiện kích hoạt (thông báo, đồng ý của người tham gia, chạy nền/ngầm); đầu ra: danh sách vị trí mã dùng microphone/camera/ghi cuộc gọi kèm bước thông báo hoặc đồng ý và đường chạy ngầm nếu có."
+            "Xác định chức năng ghi âm, ghi hình, chặn hoặc sao chép nội dung đàm thoại và các điều kiện kích hoạt (thông báo, đồng ý của người tham gia, chạy nền/ngầm); đầu ra: danh sách vị trí mã dùng microphone/camera/ghi cuộc gọi kèm bước thông báo hoặc đồng ý và đường chạy ngầm nếu có.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "call_recording",

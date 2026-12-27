@@ -146,7 +146,8 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định luồng đăng ký tài khoản và mọi kênh tạo tài khoản mà dự án cung cấp (web, mobile, API, đăng nhập mạng xã hội, quản trị tạo hộ) cùng bước xác thực thông tin người dùng cung cấp (OTP số điện thoại, xác minh email, định danh) trước khi kích hoạt; đầu ra: danh sách kênh đăng ký kèm bước xác thực, và kênh kích hoạt tài khoản mà không qua xác thực."
+            "Xác định luồng đăng ký tài khoản và mọi kênh tạo tài khoản mà dự án cung cấp (web, mobile, API, đăng nhập mạng xã hội, quản trị tạo hộ) cùng bước xác thực thông tin người dùng cung cấp (OTP số điện thoại, xác minh email, định danh) trước khi kích hoạt; đầu ra: danh sách kênh đăng ký kèm bước xác thực, và kênh kích hoạt tài khoản mà không qua xác thực.",
+            "Phân định chứng cứ và HITL: Đối chiếu kiểm soát trên đường chạy với biện pháp tương đương. Nếu hạ tầng bên ngoài có thể đổi kết quả, hỏi một thiết lập thực tế. Không suy ra thiếu kiểm soát chỉ vì thiếu cấu hình trong mã."
           ],
           "keywords": [
             "email_verification",
@@ -236,7 +237,8 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định nơi lưu trữ và xác thực thông tin đăng nhập của tài khoản (băm mật khẩu, không ghi rõ trong log/mã, bảo vệ tài khoản trên luồng xác thực); đầu ra: danh sách vị trí mã/cấu hình băm mật khẩu (thuật toán, tham số), quản lý phiên/token và điểm ghi thông tin đăng nhập dạng rõ.",
-            "Xác định các đường xử lý đọc, trả hoặc xuất thông tin người dùng cùng việc kiểm tra quyền, mã hóa khi lưu trữ/truyền; đầu ra: danh sách điểm vào, hàm trả thông tin người dùng kèm kiểm tra quyền và các đường không kiểm tra."
+            "Xác định các đường xử lý đọc, trả hoặc xuất thông tin người dùng cùng việc kiểm tra quyền, mã hóa khi lưu trữ/truyền; đầu ra: danh sách điểm vào, hàm trả thông tin người dùng kèm kiểm tra quyền và các đường không kiểm tra.",
+            "Phân định chứng cứ và HITL: Đối chiếu kiểm soát trên đường chạy với biện pháp tương đương. Nếu hạ tầng bên ngoài có thể đổi kết quả, hỏi một thiết lập thực tế. Không suy ra thiếu kiểm soát chỉ vì thiếu cấu hình trong mã."
           ],
           "keywords": [
             "password_hash",
@@ -377,7 +379,8 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định cơ chế kiểm soát nội dung (kiểm duyệt, lọc, phân loại, giới hạn truy cập) trên các luồng người dùng đăng tải, hiển thị hoặc chia sẻ nội dung của hệ thống nhằm ngăn nội dung gây nguy hại cho trẻ em; đầu ra: danh sách vị trí mã/cấu hình kiểm soát và các luồng nội dung không đi qua kiểm soát."
+            "Xác định cơ chế kiểm soát nội dung (kiểm duyệt, lọc, phân loại, giới hạn truy cập) trên các luồng người dùng đăng tải, hiển thị hoặc chia sẻ nội dung của hệ thống nhằm ngăn nội dung gây nguy hại cho trẻ em; đầu ra: danh sách vị trí mã/cấu hình kiểm soát và các luồng nội dung không đi qua kiểm soát.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "content_moderation",
@@ -559,7 +562,8 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định ghi nhật ký, giám sát và cảnh báo phát hiện truy cập, trích xuất hoặc truyền dữ liệu bất thường trên hệ thống; đầu ra: danh sách vị trí mã/cấu hình log truy cập dữ liệu, quy tắc cảnh báo và ngưỡng bất thường được cấu hình."
+            "Xác định ghi nhật ký, giám sát và cảnh báo phát hiện truy cập, trích xuất hoặc truyền dữ liệu bất thường trên hệ thống; đầu ra: danh sách vị trí mã/cấu hình log truy cập dữ liệu, quy tắc cảnh báo và ngưỡng bất thường được cấu hình.",
+            "Phân định chứng cứ và HITL: Đối chiếu kiểm soát trên đường chạy với biện pháp tương đương. Nếu hạ tầng bên ngoài có thể đổi kết quả, hỏi một thiết lập thực tế. Không suy ra thiếu kiểm soát chỉ vì thiếu cấu hình trong mã."
           ],
           "keywords": [
             "data_exfiltration",
@@ -699,7 +703,8 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định đường xử lý khi nhận yêu cầu hoặc phản ánh về thông tin có nội dung bị cấm: người có thẩm quyền gỡ, chặn, lưu vết thao tác và việc thao tác được ghi nhận (audit); đầu ra: danh sách điểm vào, chức năng quản trị xử lý và nơi ghi nhận thao tác."
+            "Xác định đường xử lý khi nhận yêu cầu hoặc phản ánh về thông tin có nội dung bị cấm: người có thẩm quyền gỡ, chặn, lưu vết thao tác và việc thao tác được ghi nhận (audit); đầu ra: danh sách điểm vào, chức năng quản trị xử lý và nơi ghi nhận thao tác.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "content_moderation",

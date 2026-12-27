@@ -21,6 +21,7 @@ import {
   RULE_DECISION_BASIS_KINDS,
   RULE_DECISION_CRITERION_OUTCOMES,
   RULE_DECISION_GAP_KINDS,
+  RULE_DECISION_GAP_SOURCES,
   RULE_DECISION_REFERENCE_TYPES,
   ruleDecisionReferenceSchema,
   ruleDecisionReferences,
@@ -202,6 +203,8 @@ export type AssessmentReportFactEvidenceReference = z.infer<
 /** Bounded projection of an accepted criterion gap: what is missing and what was already checked. */
 const criterionGapSchemaV3 = z.strictObject({
   kind: z.enum(RULE_DECISION_GAP_KINDS),
+  // Historical decisions predate source classification. Preserve it verbatim when present.
+  source: z.enum(RULE_DECISION_GAP_SOURCES).optional(),
   missingInformation: boundedTextSchema,
   attempts: z
     .array(boundedTextSchema)
@@ -1699,6 +1702,7 @@ export function validateAssessmentFinalReportV3Invariants(
           projected.gap === undefined || accepted.gap === undefined
             ? projected.gap === accepted.gap
             : projected.gap.kind === accepted.gap.kind &&
+              projected.gap.source === accepted.gap.source &&
               projected.gap.missingInformation ===
                 accepted.gap.missingInformation &&
               projected.gap.attempts.length === accepted.gap.attempts.length &&

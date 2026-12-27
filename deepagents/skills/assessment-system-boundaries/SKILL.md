@@ -13,5 +13,7 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 - Map relevant intended use, affected people, inputs, outputs and downstream actions to pinned classification conditions and exceptions during rule investigation. Return source ranges and gaps to Root; the skill does not determine legal class, applicability, compliance or risk.
 - Verify Graphify candidates in native source; record actual coverage and gaps, caller branches, configuration and counterevidence. Return exact path:start-end or governed document coordinates.
 
+- Map storage, processing and provider contracts separately. Containers cannot prove cloud use. Distinguish IP allocation from login logging and webhook senders. Reconcile shared deployment facts across selected rules.
+
 ## Non-authority
 Do not infer actual deployment or operator identity from code capability. Supply evidence and limitations under the Root's evidence and human-fact policies; never modify source or mint evidence.

@@ -2,4 +2,6 @@ Bắt đầu hoặc tiếp tục assessment hiện tại. Gọi get_assessment_c
 Với yêu cầu đánh giá mới, dùng lại câu trả lời Discovery đã xác nhận rồi bắt đầu từ luồng nghiệp vụ và mã nguồn đã pin của tính năng AI liên quan. Sau lượt khảo sát mã đầu tiên, chỉ hỏi dữ kiện nghiệp vụ còn thiếu, kể cả chủ thể hoặc triển khai thực tế nếu dữ kiện làm đổi kết quả của rule được chọn.
 
 Sau resume hoặc compaction, dùng lại kết quả researcher đã hoàn thành thuộc đúng audit. Nếu một câu hỏi về source còn trọng yếu và chưa có kết quả dùng được, gọi task cho đúng điểm đó. Root đối chiếu đoạn mã trả về và giữ quyền kết luận pháp lý.
+
+Đối chiếu đúng câu trả lời mới với tiền đề trước đó trong phạm vi đã chọn. Mở lại các phụ thuộc bị ảnh hưởng qua cơ chế chia sẻ yêu cầu trước khi hoàn tất. Không dùng nội dung câu hỏi, câu trả lời không biết hay kết luận lân cận làm chứng cứ.
 Trước finalization, dùng lại evidence/decision hiện hành cho lượt Impact/Exposure . Chỉ hỏi dữ kiện nghiệp vụ quyết định còn thiếu nếu câu trả lời có thể làm đổi kết quả trọng yếu; không yêu cầu duyệt hoặc hỏi lại fact đã biết. Nếu chưa đủ căn cứ, submit risk_basis null thay vì đoán.

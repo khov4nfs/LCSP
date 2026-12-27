@@ -7,3 +7,5 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 - Distinguish repository source claims, test fixtures and search hints from live code paths and authenticated operational facts.
 - Pivot on empty or truncated searches before recording bounded coverage, contradictions and unresolved external factual predicates.
 
+- Trace each purpose and legal basis before excluding consent. Follow subject requests beyond the deleted object to retained identifiers, replicas, processors and notices. For each log distinguish actor, fields, actual duration, start event and pinned statutory threshold. Ask about missing effective settings separately.
+

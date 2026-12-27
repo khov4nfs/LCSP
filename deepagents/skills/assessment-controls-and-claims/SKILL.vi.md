@@ -13,5 +13,7 @@ Dùng các bước này để soạn task có phạm vi cho researcher. Root đ�
 - Xoay chiến lược tìm kiếm và ghi giới hạn `record_search_coverage` khi truy vấn lỗi, rỗng hoặc bị cắt bớt.
 - Ghi dữ kiện thực hiện ngoài hệ thống liên quan trực tiếp criterion đã pin; không tự suy nghĩa vụ UI hoặc workflow.
 
+- Kiểm tra nơi đọc và thực thi tùy chọn đã lưu. Xác minh riêng lịch sao lưu, khả năng khôi phục và nơi nhận cảnh báo. Thiếu mã chưa bác bỏ biện pháp ngoài hệ thống. Chỉ ra dữ kiện cần Root hỏi.
+
 ## Không có thẩm quyền
 Không tạo safeguard bắt buộc mới hoặc kết luận vi phạm chỉ từ vấn đề kỹ thuật, todo hay gợi ý tìm kiếm.

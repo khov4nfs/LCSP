@@ -353,7 +353,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             return request
 
         # Restrict exploration, never the native interrupt for an answerable material fact.
-        allowed = {"submit_rule_decision", "open_human_request"}
+        # Keep method discovery lazy even on receipt-backed turns. No skill body is injected here.
+        allowed = {"submit_rule_decision", "open_human_request", "list_assessment_skills", "load_assessment_skill"}
         # A search receipt identifies queries, not a source excerpt. Let Root cite
         # already inspected lines without reopening broad navigation or delegation.
         if completed_coverage and not cited_source:
@@ -418,6 +419,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # All paths, including receipt repair, retain the same ordering across independent rules.
         cue = cue.model_copy(update={"content": cue.content +
             " Submit independent ready rules before open_human_request in a separate turn. "
+            "Load a relevant investigation skill only if needed. Include all affected selected dependencies, "
+            "even resolved rules. Separate statutory thresholds from actual retention. "
             "Reuse confirmed facts. Ask for missing business use, audience or actual notice that could change "
             "a finding. A configurable channel alone proves neither delivery nor absence."})
         messages = list(request.messages)

@@ -4,6 +4,8 @@ import {
   RULE_DECISION_BASIS_FINDINGS,
   RULE_DECISION_BASIS_KINDS,
   RULE_DECISION_CRITERION_OUTCOMES,
+  RULE_DECISION_GAP_KINDS,
+  RULE_DECISION_GAP_SOURCES,
   RULE_DECISION_REFERENCE_TYPES,
   ruleDecisionReferences,
   type ApplicabilityConditionLogic,
@@ -119,6 +121,14 @@ export function evidenceBelongsToPinnedSet(
 const assumption = /^(?:assumption|giả định|giả sử|presumption)\s*:/iu;
 const businessUse =
   /business (?:use|decision|workflow)|who (?:uses|receives|reviews)|intended (?:use|audience)|actual (?:use|workflow)|public (?:administration|services?)|healthcare|education|high[- ]risk|lĩnh vực|y tế|giáo dục|quản lý nhà nước|dịch vụ công|rủi ro cao|mục đích sử dụng|đối tượng sử dụng|ai (?:sử dụng|nhận kết quả)|quy trình thực tế/iu;
+// Guard against misclassifying a concrete operator question as a failed source lookup.
+// Keep statutory thresholds and repository-only searches with Root.
+const deploymentGap =
+  /(?:actual|effective|production|deployed|configured|external) (?:\w+ ){0,4}(?:retention|backup|storage region|cloud provider|log rotation)|how long .{0,90}(?:retained|kept)|(?:retention|retained|kept).{0,70}(?:in production|after (?:account|termination))|(?:thời (?:hạn|gian) lưu|lưu (?:giữ|trữ)).{0,120}(?:thực tế|đang áp dụng|sau khi|trên máy chủ|môi trường triển khai)|(?:chính sách|quy trình) (?:sao lưu|xoay vòng|xóa) thực tế/iu;
+// Container packaging and a missing SDK are only leads. Recheck these claims on reuse too.
+const cloudInference = /cloud|đám mây/iu;
+const infrastructureClue =
+  /container|docker|postgres|object stor|lưu trữ đối tượng|không (?:thấy|có|tìm thấy) cấu hình|no cloud config|no .{0,40}(?:sdk|manifest)|hợp đồng.{0,60}(?:cloud|đám mây)|cloud (?:contract|agreement)/iu;
 const notice =
   /disclos|disclaimer|user notice|inform(?:ed)? users|thông báo|nhận biết|nhãn ai/iu;
 const optionalChannel =
@@ -245,6 +255,7 @@ const coveragePayloadSchema = searchCoverageEvidenceRequestSchema.omit({
  * Business rules:
  * - Rule identity/version, repository/source pins, criteria and accepted evidence/fact references must match the persisted authority.
  * - A decision revision normally matches the current case; an older revision is accepted only when the caller has independently verified its complete normalized dependency graph.
+ * - A missing operator answer stays open even when another fact or a complete search was cited.
  * - A NOT_DETERMINED criterion is the auditor's conclusion that bounded investigation could not settle it; it must cite recorded search coverage, so an abstention always carries proof that the search happened.
  * Execution flow:
  * 1. Check exact identities, applicability-basis structure, the search coverage behind every undetermined
@@ -344,8 +355,12 @@ export function validateRuleDecision(
     const declared = context.rule?.declaredElements.get(row.legalRequirementId);
     const assumed =
       assumption.test(row.rationale.trim()) && businessUse.test(row.rationale);
+    // A supported alternative can still settle ANY. Enforce the same authority on that branch.
+    const cloudClaim =
+      cloudInference.test(row.rationale) &&
+      infrastructureClue.test(row.rationale);
     if (
-      !(row.businessFact || assumed) ||
+      !(row.businessFact || assumed || cloudClaim) ||
       hasCustomerFact(row.references, context)
     )
       continue;
@@ -360,6 +375,10 @@ export function validateRuleDecision(
           other.index !== row.index &&
           other.finding === RULE_DECISION_BASIS_FINDINGS.ESTABLISHED &&
           !other.businessFact &&
+          !(
+            cloudInference.test(other.rationale) &&
+            infrastructureClue.test(other.rationale)
+          ) &&
           !assumption.test(other.rationale.trim()) &&
           other.references.length > 0,
       )
@@ -389,11 +408,20 @@ export function validateRuleDecision(
     const channel =
       notice.test(criterion.criterionId + " " + channelText) &&
       optionalChannel.test(channelText);
+    // A fact about location cannot settle an outstanding duration. Apply this even beside NOT_MET.
+    const gap = criterion.gap;
+    const needsOperator =
+      gap &&
+      (!gap.source ||
+        gap.source === RULE_DECISION_GAP_SOURCES.OPERATOR ||
+        (gap.kind === RULE_DECISION_GAP_KINDS.NOT_OBSERVABLE) !==
+          (gap.source === RULE_DECISION_GAP_SOURCES.INDEPENDENT_THIRD_PARTY) ||
+        deploymentGap.test(gap.missingInformation) ||
+        businessUse.test(gap.missingInformation));
     if (
-      (criterion.businessFact ||
-        channel ||
-        businessUse.test(criterion.gap?.missingInformation ?? "")) &&
-      !hasCustomerFact(criterion.references, context)
+      needsOperator ||
+      ((criterion.businessFact || channel) &&
+        !hasCustomerFact(criterion.references, context))
     ) {
       fail(
         DECISION_VALIDATION_FAILURE_CODES.BUSINESS_FACT_REQUIRED,

@@ -106,7 +106,8 @@
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
             "Xác định chức năng quản trị khóa, đình chỉ hoặc thu hồi quyền dùng dịch vụ của một tài khoản/đối tượng cụ thể và hiệu lực trên mọi kênh truy cập (đăng nhập, API key, token/phiên, ứng dụng di động, lời gọi ra ngoài); đầu ra: danh sách vị trí mã khóa/đình chỉ, cách vô hiệu hóa phiên và khóa API, và kênh vẫn truy cập được khi tài khoản đã bị đình chỉ.",
-            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa."
+            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "suspend_user",
@@ -241,21 +242,22 @@
               "legalRequirementIds": [
                 "src-1f30a96767f7d334f30fd77d65abb6ca9774d7fbe7ea3f0e526eb2981a59fb0a:retain-user-records"
               ],
-              "investigationFocus": "Theo mô hình dữ liệu tài khoản, nhật ký truy cập và dữ liệu thanh toán của dịch vụ"
+              "investigationFocus": "Đối chiếu từng nhóm bản ghi với sự kiện và tài khoản. IP webhook không chứng minh IP đăng nhập. Kiểm tra nhật ký biên có thể liên kết đúng phiên."
             },
             {
               "criterionId": "records-kept-after-termination",
               "legalRequirementIds": [
                 "src-1f30a96767f7d334f30fd77d65abb6ca9774d7fbe7ea3f0e526eb2981a59fb0a:retain-user-records"
               ],
-              "investigationFocus": "Theo quy trình đóng tài khoản, xóa dữ liệu và các tác vụ dọn dẹp dữ liệu định kỳ"
+              "investigationFocus": "Theo đường kết thúc dịch vụ tới từng kho và chính sách hủy. Hỏi thời gian lưu sau sự kiện này nếu chưa rõ. Không lấy mốc của nghĩa vụ lưu tại Việt Nam thay thế."
             }
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
           "investigationGoals": [
             "Xác định mô hình dữ liệu và nơi hệ thống ghi nhận tên tài khoản, thời gian sử dụng dịch vụ, thông tin thanh toán phí và địa chỉ IP truy cập (bảng, trường, nhật ký truy cập); đầu ra: danh sách bảng/trường/nhật ký tương ứng kèm nơi ghi dữ liệu.",
             "Xác định quy trình đóng tài khoản, xóa dữ liệu và tác vụ dọn dẹp định kỳ tác động lên các dữ liệu trên sau khi người dùng ngừng sử dụng, kèm thời hạn lưu được cấu hình để đối chiếu với thời gian pháp luật quy định; đầu ra: danh sách đoạn mã xóa/purge, giá trị thời hạn lưu quan sát được trong repo và dữ liệu bị xóa ngay khi đóng tài khoản.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày.",
+            "Phân định chứng cứ và HITL: Xác minh nơi ghi IP người dùng, tách IP dịch vụ gọi vào. Hỏi hồ sơ nào còn lưu bao lâu sau khi ngừng dùng nếu chưa rõ. Thiếu luồng đóng tài khoản chưa xác lập thời hạn."
           ],
           "keywords": [
             "account_closure",
@@ -393,7 +395,8 @@
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
           "investigationGoals": [
-            "Xác định các chức năng tạo, biến đổi hoặc mô phỏng hình ảnh, video, giọng nói của người thật (deepfake, face swap, voice clone, TTS theo mẫu giọng) và biện pháp ngăn dùng để mạo danh; đầu ra: danh sách vị trí mã/API/mô hình thực hiện các chức năng đó, các bước xác minh quyền hoặc sự đồng ý của người được mô phỏng, bộ lọc mục đích và dấu hiệu gắn nhãn nội dung tổng hợp."
+            "Xác định các chức năng tạo, biến đổi hoặc mô phỏng hình ảnh, video, giọng nói của người thật (deepfake, face swap, voice clone, TTS theo mẫu giọng) và biện pháp ngăn dùng để mạo danh; đầu ra: danh sách vị trí mã/API/mô hình thực hiện các chức năng đó, các bước xác minh quyền hoặc sự đồng ý của người được mô phỏng, bộ lọc mục đích và dấu hiệu gắn nhãn nội dung tổng hợp.",
+            "Phân định chứng cứ và HITL: Tách khả năng kỹ thuật khỏi hành vi bị cấm và chủ thể có trách nhiệm. Nếu còn thiếu bối cảnh sử dụng có thể đổi kết luận, hỏi đúng hành vi thực tế. Không suy từ khóa thành vi phạm."
           ],
           "keywords": [
             "deepfake",
@@ -533,7 +536,8 @@
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
             "Xác định biện pháp kỹ thuật bảo đảm an ninh mạng trên từng luồng thu thập, lưu trữ, truy cập, truyền đưa và xóa dữ liệu, đặc biệt dữ liệu cá nhân: kiểm soát truy cập theo vai trò, mã hóa lưu trữ và truyền, ghi nhật ký truy cập dữ liệu; đầu ra: danh sách vị trí mã/cấu hình theo từng luồng kèm biện pháp áp dụng và luồng dữ liệu cá nhân chưa có biện pháp.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
+            "Phân định chứng cứ và HITL: Đối chiếu kiểm soát trên đường chạy với biện pháp tương đương. Nếu hạ tầng bên ngoài có thể đổi kết quả, hỏi một thiết lập thực tế. Không suy ra thiếu kiểm soát chỉ vì thiếu cấu hình trong mã."
           ],
           "keywords": [
             "rbac",
@@ -654,7 +658,8 @@
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
           "investigationGoals": [
-            "Xác định biện pháp phòng ngừa, phát hiện, ngăn chặn mã độc trên các đường nhận tệp, mã và phụ thuộc bên ngoài: quét tệp tải lên, quét phụ thuộc/gói bên thứ ba và hình ảnh container, kiểm tra tính toàn vẹn (lockfile, checksum); đầu ra: danh sách cấu hình CI, công cụ quét và mã xử lý tệp, kèm các đường nhận tệp/phụ thuộc chưa được quét."
+            "Xác định biện pháp phòng ngừa, phát hiện, ngăn chặn mã độc trên các đường nhận tệp, mã và phụ thuộc bên ngoài: quét tệp tải lên, quét phụ thuộc/gói bên thứ ba và hình ảnh container, kiểm tra tính toàn vẹn (lockfile, checksum); đầu ra: danh sách cấu hình CI, công cụ quét và mã xử lý tệp, kèm các đường nhận tệp/phụ thuộc chưa được quét.",
+            "Phân định chứng cứ và HITL: Đối chiếu kiểm soát trên đường chạy với biện pháp tương đương. Nếu hạ tầng bên ngoài có thể đổi kết quả, hỏi một thiết lập thực tế. Không suy ra thiếu kiểm soát chỉ vì thiếu cấu hình trong mã."
           ],
           "keywords": [
             "dependency_scan",
@@ -857,7 +862,8 @@
           "investigationGoals": [
             "Xác định chức năng chặn chia sẻ và xóa một thông tin cụ thể trên mọi đường chia sẻ, hiển thị, lưu trữ nội dung người dùng (API, bản sao, cache, tìm kiếm); đầu ra: danh sách vị trí mã xóa/chặn chia sẻ và các kênh còn lưu hoặc phục vụ nội dung sau khi xóa.",
             "Xác định chức năng gỡ bỏ một dịch vụ hoặc ứng dụng khỏi các kênh phân phối do hệ thống vận hành (danh mục dịch vụ, cờ vô hiệu hóa); đầu ra: danh sách vị trí mã/cấu hình gỡ hoặc vô hiệu hóa dịch vụ/ứng dụng.",
-            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa."
+            "Truy vết tác nhân, quyền hạn, điểm phê duyệt/ghi đè và tác động cuối cùng. Căn cứ kỹ thuật phải chỉ rõ nhánh nào thực sự có thể bị chặn, dừng hoặc sửa.",
+            "Phân định chứng cứ và HITL: Hỏi kênh tiếp nhận và xử lý lệnh nếu cơ chế ngoài ứng dụng có thể quyết định kết quả. Phân biệt khóa tài khoản, xóa tài nguyên và ngăn chia sẻ theo thời hạn."
           ],
           "keywords": [
             "takedown",
@@ -936,7 +942,7 @@
               "legalRequirementIds": [
                 "src-54d02b2ba065b5187a1f1fe59fcf4d2c0d33416d3a70b44490eb70b9a4e8d9ae:retain-system-logs"
               ],
-              "investigationFocus": "Từ snapshot, lập bản đồ nơi sinh, lưu và chuyển tiếp nhật ký hệ thống, cùng cấu hình mặc định, cơ chế xoay vòng và job xóa. Phân biệt workflow run logs với nhật ký thuộc phạm vi nghĩa vụ và ghi rõ các override chưa quan sát được."
+              "investigationFocus": "Theo sự kiện đăng nhập, đăng xuất tới bản ghi và khả năng truy xuất. Đối chiếu trường dữ liệu của đúng chủ thể, gồm IP và cổng nguồn khi căn cứ ghim yêu cầu. Phân biệt nhật ký quy trình nội bộ."
             },
             {
               "criterionId": "system-log-retention-legal-basis",
@@ -950,14 +956,15 @@
               "legalRequirementIds": [
                 "src-54d02b2ba065b5187a1f1fe59fcf4d2c0d33416d3a70b44490eb70b9a4e8d9ae:retain-system-logs"
               ],
-              "investigationFocus": "Đối chiếu thời hạn luật định đã xác minh với bằng chứng cấu hình có hiệu lực của đúng luồng nhật ký, gồm nơi lưu, đơn vị thời hạn và chính sách xóa hoặc ghi đè. Chỉ hỏi một dữ kiện triển khai cụ thể sau khi đã kiểm tra repo và giải thích được hai khả năng MET và NOT_MET. Khi thiếu căn cứ quyết định hoặc dữ kiện chưa được xác nhận, ghi chưa xác định."
+              "investigationFocus": "Xác định nơi lưu, vòng xoay, thời điểm xóa và khoảng truy xuất thực tế của đúng luồng nhật ký. Hỏi người vận hành về khoảng này nếu chưa xác minh được. Tách câu trả lời khỏi việc xác định ngưỡng luật."
             }
           ],
           "mainGroup": "AUDIT_TRACEABILITY_ACCOUNTABILITY",
           "investigationGoals": [
             "Từ snapshot, lập bản đồ nơi sinh, lưu và chuyển tiếp nhật ký hệ thống, cùng cấu hình mặc định, cơ chế xoay vòng và job xóa. Phân biệt workflow run logs với nhật ký thuộc phạm vi nghĩa vụ và ghi rõ các override chưa quan sát được.",
             "Nếu đã xác định ngưỡng pháp lý và mã nguồn chỉ cho thấy mặc định hoặc override, kiểm tra thời hạn đang áp dụng cho đúng nơi lưu nhật ký thuộc phạm vi.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày.",
+            "Phân định chứng cứ và HITL: Đối chiếu riêng trường nhật ký, ngưỡng từ văn bản hướng dẫn đã ghim và thời gian truy xuất thực tế. Hỏi thời hạn của đúng luồng khi chưa rõ dù còn thiếu căn cứ luật. Không hỏi khách hàng về luật."
           ],
           "keywords": [
             "audit_log",

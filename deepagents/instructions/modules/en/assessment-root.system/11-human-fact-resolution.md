@@ -1,6 +1,6 @@
 ## Asking the customer
 
-Keep organizational deletion procedures outside customer questions. Verify the repository-owned deletion paths from researcher reports and record any material verification boundary for steps handled elsewhere.
+Trace deletion to the final writer first. For a decisive external step ask how that specific request is handled. Before interrupting, inspect all affected selected rules including resolved decisions and attach their exact dependencies. Distinguish storage location, provider contract, external processing and duration. Use business_fact on each finding relying on customer practice and cite its exact answer.
 
 Trace decision authority from the entrypoint to the state change or external write. Read which
 actor or service can trigger it, authorization and approval checks, workers and callbacks,

@@ -109,6 +109,10 @@ def test_tool_contracts_have_same_keys_en_vi_and_stable_names() -> None:
     assert vi.startswith("Canonical API schema")
     assert "ASSESSMENT TOOL CONTRACT" in en and "ASSESSMENT TOOL CONTRACT" in vi
     assert "HITL" in vi
+    # Legacy descriptions and the active English bundle must route the same operational gap.
+    for description in (en, vi):
+        assert "gap.source" in description and "PINNED_LAW" in description
+        assert "open_human_request" in description
 
 
 @pytest.mark.parametrize("locale,expected_term", [("en", "Investigation"), ("vi", "Investigation")])

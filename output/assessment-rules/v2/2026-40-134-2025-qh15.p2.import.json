@@ -103,7 +103,8 @@
           "mainGroup": "AI_RISK_MANAGEMENT_ASSURANCE",
           "investigationGoals": [
             "Xác định các đường phát hành, triển khai hoặc đưa hệ thống rủi ro cao vào vận hành và cổng chặn hay bước đối chiếu với kết quả đánh giá sự phù hợp (checklist phát hành, bước CI, phê duyệt bắt buộc, cờ cấu hình); đầu ra: danh sách đường triển khai kèm vị trí cấu hình pipeline/mã của cổng chặn, và đường triển khai không qua cổng nào.",
-            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý."
+            "Xác minh tiêu chuẩn hoặc điều kiện áp dụng cụ thể. Thiếu một kỹ thuật ví dụ chưa đủ chứng minh vi phạm. Kiểm tra biện pháp tương đương trên cùng đường xử lý.",
+            "Phân định chứng cứ và HITL: Phân biệt mục đích dự kiến, bối cảnh sử dụng và tác động thực. Hỏi về quyết định có sử dụng đầu ra nếu còn thiếu. Root tự phân loại rủi ro và kiểm tra ngoại lệ."
           ],
           "keywords": [
             "release_gate",
@@ -244,7 +245,8 @@
           "investigationGoals": [
             "Xác định nơi hệ thống ghi nhật ký hoạt động trên các đường xử lý chính khi vận hành (đầu vào, đầu ra, quyết định, sự kiện hệ thống) và các đường xử lý bị bỏ qua; đầu ra: danh sách vị trí mã/cấu hình ghi log kèm trường dữ liệu được ghi.",
             "Xác định cấu hình lưu giữ nhật ký (thời hạn lưu, xoay vòng, nơi lưu, bảo vệ khỏi xóa) để làm căn cứ kiểm tra sau triển khai; đầu ra: giá trị lưu giữ quan sát được trong cấu hình ghim và vị trí khai báo.",
-            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày."
+            "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày.",
+            "Phân định chứng cứ và HITL: Theo từng sự kiện tới nơi lưu và khả năng truy xuất. Nếu kho ngoài hệ thống quyết định kết quả, hỏi đúng bản ghi hoặc cấu hình còn thiếu. Tách mốc luật khỏi thời gian lưu thực tế."
           ],
           "keywords": [
             "activity_log",

@@ -1,7 +1,7 @@
 """Offline structural contracts. These do not prove live-model semantic accuracy."""
 from pathlib import Path
 
-from assessment_root.agent import ROOT_INSTRUCTIONS
+from assessment_root.agent import ROOT_INSTRUCTIONS, ROOT_INSTRUCTIONS_VI
 from assessment_root.researcher import RESEARCHER_PROMPT, read_only_permissions
 from assessment_root.skills import CATALOG, ALLOWED, list_skills, load_skill
 from assessment_root.tool_contracts import CONTRACTS, GRAPH_CONTRACTS, describe_tool
@@ -56,3 +56,17 @@ def test_skill_tool_bindings_are_root_only(tmp_path):
     assert set(bound) == set(ROOT_TOOL_NAMES)
     assert "cannot alter legal authority" in bound["load_assessment_skill"].description
     assert "API validates pins, references and revisions" in bound["submit_rule_decision"].description
+
+
+def test_gap_routing_is_visible_without_eagerly_loading_skill_bodies():
+    # A catalog hint must survive compaction without pasting work instructions into every turn.
+    catalog = {item["name"]: item["when_relevant"] for item in list_skills()}
+    assert "retention" in catalog["assessment-data-lifecycle"]
+    assert "backups" in catalog["assessment-controls-and-claims"]
+    detail = load_skill("assessment-data-lifecycle")
+    assert "statutory threshold" in detail["instructions"]
+    # Production assembles the registered modules. instructions.md is a historical migration reference.
+    from runtime_instruction_bundle import production_runtime_bundle
+    prompt = production_runtime_bundle().instruction("assessment-root.system")
+    assert detail["instructions"] not in prompt
+    assert "gap.source" in prompt and "gap.source" in ROOT_INSTRUCTIONS_VI

@@ -13,5 +13,7 @@ Dùng các bước này để soạn task có phạm vi cho researcher. Root đ�
 - Tìm phản chứng về bypass qua cấu hình hoặc lỗi âm thầm; xoay chiến lược khi search thiếu/cắt bớt thay vì lặp truy vấn lỗi.
 - Tách sai lệch được source chứng minh với rủi ro kỹ thuật mới là giả thuyết.
 
+- Tách suy luận tại chỗ khỏi xử lý bên ngoài. Kiểm tra trường dữ liệu gửi đi và cách dùng phản hồi trước khi suy luận về định danh hay hành vi nhà cung cấp.
+
 ## Không có thẩm quyền
 Không tạo model metadata, production weights, chỉ số validation hoặc nghĩa vụ pháp lý từ từ khóa hay gợi ý tìm kiếm.

@@ -248,3 +248,61 @@ def test_reviewed_catalog_hitl_requires_one_anchor_and_counterfactuals(condition
         require_material_impact=True,
     )
     assert outcome.allow_hitl is expected
+
+
+# The same operator predicate must stay reachable for every pinned rule, not only the log example.
+@pytest.mark.parametrize(("question", "anchor"), [
+    ("Trong vận hành thực tế, hồ sơ tài khoản còn được lưu bao lâu sau khi ngừng dịch vụ?", "Thời hạn lưu hồ sơ tài khoản"),
+    ("How long are system logs kept before rotation?", "Lưu nhật ký hệ thống"),
+    ("Where are user files stored in the live deployment?", "User data storage location"),
+    ("How often is the production database backed up in the live deployment?", "Database backups"),
+    ("Trong vận hành thực tế, cảnh báo an ninh được gửi tới đâu?", "Giám sát an ninh mạng"),
+    ("What is your organization's procedure for deleting personal data when someone requests erasure?", "Fulfill data erasure requests"),
+])
+def test_anchored_effective_controls_can_be_asked(question, anchor):
+    result = evaluate_hitl_necessity(
+        question=question, unresolved_fact="Effective setting for the investigated workflow",
+        decision_impact=["MET: effective safeguard covers this path", "NOT_MET: effective safeguard missing"],
+        resolution_attempts=["Inspected the pinned writer and configuration, production setting is external."],
+        assessment_rule_id="src:check-system-log-retention" if "system logs" in question else "src:control",
+        criterion_ids=["system-log-effective-retention" if "system logs" in question else "control"],
+        authoritative_anchors=(anchor,),
+    )
+    assert result.allow_hitl, result
+
+
+def test_v2_catalog_enables_material_hitl_for_all_rules_and_separates_retention_facts():
+    import json
+    from pathlib import Path
+    from assessment_root.fact_resolution import CATALOG_EVIDENCE_GUIDANCE_PREFIX
+
+    # Check the actual tracked import files. Location, active retention and post-closure
+    # retention have different answers even if they share a server and legal provision.
+    questions = {
+        "system-log-effective-retention": "Trong vận hành thực tế, nhật ký đăng nhập được lưu bao lâu?",
+        "records-kept-after-termination": "Trong vận hành thực tế, hồ sơ còn được lưu bao lâu sau khi đóng tài khoản?",
+        "retention-period": "Trong vận hành thực tế, dữ liệu trên máy chủ tại Việt Nam được lưu bao lâu?",
+    }
+    checked = set()
+    catalog = Path(__file__).resolve().parents[2] / "output/assessment-rules/v2"
+    for path in catalog.glob("*.import.json"):
+        for item in json.loads(path.read_text(encoding="utf-8"))["items"]:
+            law = {lr["legalRequirementId"]: lr["proposition"] for lr in item["legalRequirements"]}
+            for rule in item["assessmentRules"]:
+                assert sum(goal.startswith(CATALOG_EVIDENCE_GUIDANCE_PREFIX)
+                           for goal in rule["investigationGoals"]) == 1, rule["assessmentRuleId"]
+                for criterion in rule["criteria"]:
+                    key = criterion["criterionId"]
+                    if key not in questions:
+                        continue
+                    result = evaluate_hitl_necessity(
+                        question=questions[key], unresolved_fact="Actual period before deletion",
+                        decision_impact=["MET: the interval is sufficient", "NOT_MET: records expire too early"],
+                        resolution_attempts=["Inspected the storage path and retention overrides."],
+                        assessment_rule_id=rule["assessmentRuleId"], criterion_ids=[key],
+                        authoritative_anchors=tuple(law[k] for k in criterion["legalRequirementIds"]),
+                        require_material_impact=True,
+                    )
+                    assert result.allow_hitl, (key, result)
+                    checked.add(key)
+    assert checked == questions.keys()

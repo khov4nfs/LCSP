@@ -1047,6 +1047,12 @@ class CriterionGapArgs(_Args):
             "evidence is not proof."
         )
     )
+    # Separate who can supply the missing information from where Root already searched.
+    source: Literal["REPOSITORY", "PINNED_LAW", "INDEPENDENT_THIRD_PARTY", "OPERATOR"] | None = Field(
+        default=None, description="Required for deferral. NOT_FOUND: REPOSITORY or PINNED_LAW. "
+        "NOT_OBSERVABLE: INDEPENDENT_THIRD_PARTY only when beyond operator knowledge. "
+        "For OPERATOR facts ask open_human_request instead, including actual retention.",
+    )
     missing_information: _GapText = Field(
         description="The concrete information that would settle the criterion, not a restatement of the criterion.",
     )
@@ -3389,7 +3395,7 @@ def build_root_tools(
         1. Refresh or use the caller's freshly adopted request scope and reject a rule outside its selection.
         2. Find the requested rule and collect its outgoing context relations and related requirements.
         3. Cache linked applicability addresses and the pinned HITL policy for anchored human questions.
-        4. Return the full rule, requirements, context, applicability elements and provisions worth reading.
+        4. Include selected siblings with identical condition text as leads only. Root verifies the same operational scope before sharing.
 
         Failure cases:
         - A rule outside the current request returns RULE_NOT_IN_AUDIT_REQUEST before legal-content access.
@@ -3429,6 +3435,23 @@ def build_root_tools(
             related.update(targets)
         requirements = [lr for lr in rule_set["legalRequirements"] if lr["legalRequirementId"] in related]
         elements = _applicability_elements([lr for lr in requirements if lr["legalRequirementId"] in linked])
+        # Surface resolved siblings too. Equal wording alone never authorizes sharing or invalidation.
+        if run.audit_request:
+            selected = set(run.audit_request["selectedRuleIds"]) - {assessment_rule_id}
+            for element in elements:
+                if element["kind"] != "APPLICABILITY_CONDITION" or not element["text"]:
+                    continue
+                same_condition = {
+                    lr["legalRequirementId"] for lr in rule_set["legalRequirements"]
+                    if element["text"] in (lr.get("applicabilityConditions") or [])
+                }
+                candidates = sorted(
+                    other["assessmentRuleId"] for other in rule_set["assessmentRules"]
+                    if other["assessmentRuleId"] in selected
+                    and same_condition.intersection(other["legalRequirementIds"])
+                )
+                if candidates:
+                    element["candidateDependencyRuleIds"] = candidates
         run.rule_elements[assessment_rule_id] = {
             (item["legalRequirementId"], item["kind"], item["index"]): item["text"] for item in elements
         }
@@ -4236,6 +4259,7 @@ def build_root_tools(
                         {
                             "gap": {
                                 "kind": c.gap.kind,
+                                **({"source": c.gap.source} if c.gap.source else {}),
                                 "missingInformation": c.gap.missing_information,
                                 "attempts": list(c.gap.attempts),
                             }
@@ -4310,6 +4334,15 @@ def build_root_tools(
                            if isinstance(fact, dict) and fact.get("factId") in human_facts
                            and fact.get("state") == "ACCEPTED" and fact.get("caseRevision", 0) <= run.case_revision}
         for finding in (*decision.get("applicabilityBasis", []), *decision["criteria"]):
+            # A complete search or a fact about a different predicate cannot close an operator gap.
+            gap = finding.get("gap")
+            if gap and (gap.get("source") in (None, "OPERATOR") or
+                        (gap["kind"] == "NOT_OBSERVABLE") != (gap.get("source") == "INDEPENDENT_THIRD_PARTY")):
+                return {"ok": False, "code": "BUSINESS_FACT_REQUIRED", "criterion_ids": [finding["criterionId"]],
+                        "hint": "Separate the legal threshold from actual practice. Ask open_human_request alone "
+                                "for the missing operator fact with this anchor and all affected selected dependencies. "
+                                "For a genuinely non-customer gap specify gap.source: REPOSITORY or PINNED_LAW "
+                                "with NOT_FOUND, INDEPENDENT_THIRD_PARTY with NOT_OBSERVABLE."}
             if finding.get("businessFact") and not any(
                 ref.get("factId") in current_answers for ref in finding["references"]
             ):
@@ -5571,7 +5604,7 @@ def build_root_tools(
              "CONFIRMED_FACT with the factId in id. On INVALID_TOOL_ARGUMENTS, correct the payload using the "
              "same accepted inputs when only the shape is wrong. Omit compliance to derive it from criterion outcomes. "
              "For SELECTED_RULES, legal_context_ids are bound from the pinned rule. A NOT_DETERMINED criterion "
-             "needs gap.kind NOT_FOUND or NOT_OBSERVABLE plus complete cited search coverage. "
+             "needs gap.kind, gap.source and complete cited searches. Ask about actual operations first. "
              + DECISION_ARGUMENTS_EXAMPLE),
         tool(open_human_request, OpenHumanRequestArgs, "open_human_request",
              "Ask one factual question after checking the pinned source and reusing accepted facts and existing requests. "

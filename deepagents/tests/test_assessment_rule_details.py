@@ -567,7 +567,11 @@ def test_rule_batch_uses_one_authorized_read_and_bounds_the_combined_reply(tmp_p
         }))
         assert detail["detail"]["value"] == "ER-2"
     else:
-        assert allowed_first == client.expected_payload()
+        # Identical selected conditions suggest each other, never the denied sibling.
+        expected = client.expected_payload()
+        expected["applicabilityElements"][0]["candidateDependencyRuleIds"] = ["ER-2"]
+        assert allowed_first == expected
+        assert allowed_second["applicabilityElements"][0]["candidateDependencyRuleIds"] == ["ER-1"]
         assert allowed_second["assessmentRule"]["assessmentRuleId"] == "ER-2"
 
 
@@ -734,3 +738,24 @@ def test_decision_context_preserves_pinned_verdict_guidance():
 
     assert context["criteria"] == [criterion]
     assert context["investigationGoals"] == goals
+
+
+def test_shared_condition_leads_are_selected_and_never_auto_attached(tmp_path):
+    # A matching cloud contract may affect a resolved sibling. The selected scope still excludes ER-3.
+    client = RuleDetailClient(large=False)
+    catalog = client.rule_set_override
+    first = catalog["assessmentRules"][0]
+    for suffix in ("2", "3"):
+        requirement_id = "LR-CLOUD-" + suffix
+        catalog["legalRequirements"].append({
+            **catalog["legalRequirements"][0], "legalRequirementId": requirement_id,
+        })
+        catalog["assessmentRules"].append({
+            **first, "assessmentRuleId": "ER-" + suffix, "legalRequirementIds": [requirement_id],
+        })
+    client.current_context["auditRequest"] = _detail_request(["ER-1", "ER-2"])
+    row = _overview(_tools(_run(tmp_path, client)))
+    condition, qualifier, exception = row["applicabilityElements"]
+    assert condition["candidateDependencyRuleIds"] == ["ER-2"]
+    assert "candidateDependencyRuleIds" not in qualifier and "candidateDependencyRuleIds" not in exception
+    assert not any(kind == "human" for kind, _ in client.calls)

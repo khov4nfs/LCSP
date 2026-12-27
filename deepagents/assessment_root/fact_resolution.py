@@ -723,11 +723,6 @@ _OUTSIDE_REPOSITORY_QUESTION = re.compile(
     r"(?:[\w/-]+\s+){0,5}(?:dossiers?|records?|documents?|paperwork|filings?)\b"
     r"|\b(?:gửi|nộp|cung cấp|tải lên)\s+(?:toàn bộ|tất cả|đầy đủ)\s+"
     r"(?:hồ sơ|giấy tờ|tài liệu|văn bản)\b"
-    # Internal deletion procedures are external operating facts, even when a source rule concerns erasure.
-    r"|\b(?:tổ chức|doanh nghiệp|công ty|đơn vị)\b[^?.!]{0,80}\bquy trình\b"
-    r"[^?.!]{0,80}\b(?:xóa|xoá|hủy)\b"
-    r"|\b(?:your (?:organization|organisation|company)|internal|manual)\b[^?.!]{0,80}"
-    r"\b(?:procedures?|process|workflow)\b[^?.!]{0,80}\b(?:delet\w*|eras\w*|purge)\b"
     r"|\b(?:incidents?|breaches?)\b[^?.!]{0,80}\b(?:already reported|been reported|were reported)\b"
     r"|\b(?:sự cố|vi phạm)\b[^?.!]{0,60}\b(?:đã|được) báo cáo\b"
     r"|\b(?:notice|letter|decision|document)\s+(?:already\s+)?issued\b"
@@ -735,6 +730,23 @@ _OUTSIDE_REPOSITORY_QUESTION = re.compile(
     re.IGNORECASE,
 )
 
+# An internal deletion step is eligible only with an actual erasure anchor and contrasting impacts.
+_INTERNAL_ERASURE = re.compile(
+    r"\b(?:tổ chức|doanh nghiệp|công ty|đơn vị)\b[^?.!]{0,80}\bquy trình\b"
+    r"[^?.!]{0,80}\b(?:xóa|xoá|hủy)\b"
+    r"|\b(?:your (?:organization|organisation|company)|internal|manual)\b[^?.!]{0,80}"
+    r"\b(?:procedures?|process|workflow)\b[^?.!]{0,80}\b(?:delet\w*|eras\w*|purge)\b", re.IGNORECASE,
+)
+# Match the question and server-supplied predicate independently, including cross-language pairs.
+# These topics route investigation only. They confer no authority over the legal finding.
+_OPERATOR_TOPICS = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
+    r"retention|retained|how long|kept|lưu (?:giữ|trữ|bao lâu)|thời (?:gian|hạn) lưu",
+    r"storage|stored|hosting|cloud|lưu trữ|lưu ở|đám mây|máy chủ",
+    r"back(?:ed)?[ -]?up|restore|sao lưu|khôi phục",
+    r"monitoring|security alerts?|giám sát|cảnh báo",
+    r"delet|erasur|purge|xóa|xoá|hủy",
+    r"consent|withdraw|đồng ý|rút lại",
+))
 _DEPLOYMENT_QUESTION = re.compile(
     r"\b(?:been deployed|live deployment|actual deployment|production deployment|deployed in production)\b"
     r"|\b(?:đã|đang|được) triển khai\b"
@@ -746,7 +758,7 @@ _DEPLOYMENT_QUESTION = re.compile(
 # The retention rule may ask for the effective configuration of the specific
 # log stream under assessment. Other deployment questions retain the default scope.
 _LOG_RETENTION_QUESTION = re.compile(
-    r"\b(?:log retention|retention (?:period|days)|thời hạn lưu|số ngày lưu)\b",
+    r"\b(?:log retention|retention (?:period|days)|how long.{0,60}logs?.{0,32}(?:kept|retained)|thời hạn lưu|số ngày lưu|nhật ký.{0,60}bao lâu)\b",
     re.IGNORECASE,
 )
 
@@ -921,9 +933,8 @@ def evaluate_hitl_necessity(
       (4) material & unresolved external facts.
     - Reviewed catalog rules require an investigated, single-anchor question with contrasting outcomes.
     - Root owns applicability, compliance, and risk judgments. A decisive, answerable
-      missing intended-use fact can qualify. Deployment, reported incidents and issued records
-      are outside the source assessment, except a bounded effective log-retention
-      fact, phase-specific auditability record, or effective AI control that can change its anchored criterion.
+      missing intended-use fact or operational setting can qualify after investigation when its
+      topic matches the pinned anchor. Keep bulk requests and unrelated deployment questions out.
     - License HITL requires a named component, factual provenance or terms, and distinct outcomes.
 
     Execution flow:
@@ -956,6 +967,9 @@ def evaluate_hitl_necessity(
     if (
         _AUDIT_JUDGMENT_QUESTION.search(normalized_question)
         or _JUDGMENT_ELICITING_QUESTION.search(normalized_question)
+        or re.search(r"(?:legally required|statutory|legal minimum).{0,45}(?:retention|period)|"
+                     r"(?:theo luật|pháp luật quy định).{0,50}(?:lưu|bao lâu)|"
+                     r"(?:lưu|bao lâu).{0,50}(?:theo luật|theo quy định pháp luật)", normalized_question, re.I)
         or _restates_legal_text(question, authoritative_anchors)
     ):
         return HITLNecessityResult(
@@ -984,7 +998,9 @@ def evaluate_hitl_necessity(
     deployment_question = bool(_DEPLOYMENT_QUESTION.search(normalized_question))
     external_fact_question = False
     if effective_retention:
-        external_fact_question = deployment_question and bool(_LOG_RETENTION_QUESTION.search(normalized_question))
+        external_fact_question = bool(_LOG_RETENTION_QUESTION.search(normalized_question)) and (
+            deployment_question or bool(authoritative_anchors)
+        )
     elif auditability:
         # The development and operation evidence cannot substitute for one another.
         external_fact_question = (
@@ -1019,6 +1035,14 @@ def evaluate_hitl_necessity(
             and not _LICENSE_JUDGMENT_QUESTION.search(normalized_question)
         )
     scoped_exception = effective_retention or auditability or ai_security or licensing
+    # Keep specialist constraints for the whole log rule, including its legal and source criteria.
+    internal_erasure = bool(_INTERNAL_ERASURE.search(normalized_question))
+    if (not scoped_exception and not assessment_rule_id.endswith(":check-system-log-retention")
+            and (deployment_question or internal_erasure)
+            and any(topic.search(normalized_question) and any(topic.search(text) for text in authoritative_anchors)
+                    for topic in _OPERATOR_TOPICS)):
+        external_fact_question = True
+        require_material_impact = True
     # "In production" can qualify a customer-facing workflow, not just a technical setting.
     # Keep one pinned anchor, actual attempts and two distinct impacts mandatory for this route.
     if not scoped_exception and authoritative_anchors and deployment_question and re.search(
@@ -1059,7 +1083,7 @@ def evaluate_hitl_necessity(
 
     # Classify the requested action, not incidental words in the agent-authored fact label.
     if _OUTSIDE_REPOSITORY_QUESTION.search(normalized_question) or (
-        deployment_question and not external_fact_question
+        (deployment_question or internal_erasure) and not external_fact_question
     ):
         return HITLNecessityResult(
             allow_hitl=False,
@@ -1067,7 +1091,7 @@ def evaluate_hitl_necessity(
             code="OUTSIDE_REPOSITORY_ASSESSMENT_SCOPE",
             reason=(
                 "Assess the pinned implementation and accepted facts. Keep external operating events outside "
-                "the finding scope, including organizational deletion procedures. Decide what the repository shows, "
+                "the finding scope unless a concrete control matches the pinned anchor. Decide what the repository shows, "
                 "preserve any material verification boundary, and continue with the other criteria. "
                 "Ask only for decisive missing product intent."
             ),

@@ -8,3 +8,5 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 - Challenge keyword hits before concluding oversight exists, pivoting search scope on zero/truncated results.
 - Report causal paths, source ranges, contrary evidence, potential consequences, verified affected scope and external unknowns.
 
+- Distinguish consent to rerun a job from control over processing of personal data. Follow the user choice through queued work and downstream effects.
+

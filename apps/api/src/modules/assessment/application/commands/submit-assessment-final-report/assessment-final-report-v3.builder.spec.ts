@@ -5,6 +5,7 @@ import {
   RULE_DECISION_COMPLIANCE_OUTCOMES,
   RULE_DECISION_CRITERION_OUTCOMES,
   RULE_DECISION_GAP_KINDS,
+  RULE_DECISION_GAP_SOURCES,
   RULE_DECISION_REFERENCE_TYPES,
   ruleDecisionSchema,
 } from "@lcsp/contracts/assessment";
@@ -46,7 +47,9 @@ const hash = `sha256:${"b".repeat(64)}`;
 
 const UNSETTLED_GAP = {
   kind: RULE_DECISION_GAP_KINDS.NOT_FOUND,
-  missingInformation: "How long uploaded records are retained in production",
+  // Project the missing statutory reference without turning it into an operator question.
+  source: RULE_DECISION_GAP_SOURCES.PINNED_LAW,
+  missingInformation: "Which retention threshold applies under the pinned law",
   attempts: ["Searched the source tree for retention jobs and TTL settings"],
 };
 

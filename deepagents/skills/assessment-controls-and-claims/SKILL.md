@@ -13,5 +13,7 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 - Pivot query strategy and document `record_search_coverage` bounds when searches fail, return empty, or truncate.
 - Identify external fulfillment facts relevant to an explicit pinned criterion; do not infer additional UI or workflow duties.
 
+- Verify the read and enforcement of a saved preference. Check the backup schedule, restore evidence and alert destination independently. Missing code cannot refute an external safeguard. Flag the precise operator question for Root.
+
 ## Non-authority
 Do not invent mandatory safeguards or legal outcomes from technical findings, todos or search hints alone.
