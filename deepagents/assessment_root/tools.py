@@ -648,6 +648,11 @@ class RootRun:
     repositories: dict[str, dict[str, Any]] = field(default_factory=dict)
     repository_set_digest: str | None = None
     decision_revisions: dict[str, int] = field(default_factory=dict)
+    # Server phase is execution-local. Never accept a token from checkpoint text.
+    risk_start: dict[str, Any] | None = None
+    evidence_epoch: int = 0
+    coverage_receipts: dict[tuple[int, str], dict[str, Any]] = field(default_factory=dict)
+    resolved_ids: dict[str, str] = field(default_factory=dict)
     # rule id -> the decision arguments last rejected for that rule, so a repair resends only what changed.
     rejected_decision_drafts: dict[str, dict[str, Any]] = field(default_factory=dict)
     rule_versions: dict[str, str] = field(default_factory=dict)
@@ -668,6 +673,30 @@ class RootRun:
     instruction_phase: RootInstructionPhase = RootInstructionPhase.RECOVERY
     human_answer_review_checkpoint_id: str | None = None
     human_answer_review_request_ids: set[str] = field(default_factory=set)
+
+    def record_coverage(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Business purpose: Reuse a complete receipt for identical verified observations.
+        Business rules:
+        - Case revision, repository pin, scope, queries, gaps and fallback details must match.
+        Execution flow:
+        1. Check the full observation digest within this execution.
+        2. Submit unseen observations and retain only accepted complete receipts.
+        Failure cases:
+        - Partial and rejected observations never authorize reuse. Transport errors propagate.
+        Side effects:
+        - May create one evidence record and update the execution-local receipt cache.
+        """
+        # The complete body distinguishes repository keys and span-only receipts.
+        key = (self.case_revision, hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest())
+        if prior := self.coverage_receipts.get(key):
+            return {**prior, "replayed": True}
+        posted = self.client.post_evidence(body)
+        if (posted.get("state") == "ACCEPTED" and posted.get("evidenceId") and not body["knownGaps"]
+                and all(q.get("truncated") is False for q in body["queries"])):
+            self.coverage_receipts[key] = posted
+            if not posted.get("replayed"):
+                self.evidence_epoch += 1
+        return posted
 
     def authorize_human_answer_review(self, claim: dict[str, Any], context: dict[str, Any]) -> bool:
         """Business purpose: Permit investigation of unknown human responses without accepting them as case facts.
@@ -815,12 +844,21 @@ class RootRun:
         if self.pins and any(self.pins.get(key) != val for key, val in new_pins.items()):
             raise RuntimeError("assessment pins changed within the Root execution")
         self.source_path_prefix = source_path_prefix
+        # The API must issue a fresh risk snapshot after a factual revision.
+        if self.case_revision != int(context["caseRevision"]):
+            self.risk_start = None
         self.case_revision = int(context["caseRevision"])
         self.audit_request = audit_request
         self._adopt_repository_set(context)
         self.pins = new_pins
         if self.repository_set_digest:
             self.pins["repositorySetDigest"] = self.repository_set_digest
+        # A nonzero historical revision can be pending again after invalidation.
+        resolved_ids = {row["assessmentRuleId"]: row["currentDecisionId"] for row in context.get("coverage", [])
+                             if row.get("resolutionState") == "RESOLVED" and row.get("currentDecisionId")}
+        if resolved_ids != self.resolved_ids:
+            self.risk_start = None
+        self.resolved_ids = resolved_ids
         for row in context.get("coverage", []):
             self.decision_revisions[row["assessmentRuleId"]] = int(row["decisionRevision"])
             self.rule_versions[row["assessmentRuleId"]] = row["assessmentRuleVersion"]
@@ -1449,7 +1487,8 @@ class RiskPhaseFindingArgs(_Args):
 
 
 class RiskPhaseSubmissionArgs(_Args):
-    token: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    # Legacy callers may echo the token. The runtime always binds the API value.
+    token: str | None = None
     findings: list[RiskPhaseFindingArgs]
     statutory: StatutoryRiskArgs
 
@@ -1611,6 +1650,10 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
             "An identifier or digest you sent does not match the stored record; reloading context does not repair it. "
             "Copy each one exactly from the tool reply that returned it."
         )
+    # Rephrasing a duplicate cannot resolve a missing fact.
+    elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID" and error.meta.get("duplicateOfFactId"):
+        hint = ("Use get_assessment_context_page to inspect the accepted fact identified by duplicateOfFactId. "
+                "Check actor, time and scope. Ask only for a distinct missing fact.")
     elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID":
         hint = (
             "Correct the question arguments; reloading context does not help. Each choice is {value, label}. "
@@ -1836,7 +1879,6 @@ def _verified_document_coordinate(run: RootRun, path: str, locator: dict) -> tup
 
 def _record_multi_repository_coverage(
     run: RootRun,
-    client: AssessmentRuntimeClient,
     inspected_entry_points: list[str] | None,
     known_gaps: list[str] | None,
     direct_source_fallbacks: list[dict[str, str]] | None,
@@ -2017,7 +2059,7 @@ def _record_multi_repository_coverage(
             "knownGaps": [str(gap)[:2000] for gap in gaps[:limits]],
             "directSourceFallbacks": fallbacks[:limits],
         }
-        posted = client.post_evidence(body)
+        posted = run.record_coverage(body)
         # Why: Agents repeatedly wrote completed negative-search notes (e.g. "no README" or "0 hits") into
         # `known_gaps`, making completed searches appear partial.
         # How: Expose `coverageComplete` and an immediate note when gaps/truncation are present while keeping
@@ -3005,6 +3047,9 @@ def build_root_tools(
     client = run.client
     # Preserve strict evidence provenance for metered assessments.
     strict_decision_context = require_authoritative_context
+    # Lease-local caches never transfer decisions or observations between runs.
+    missing_provisions: dict[tuple[str, str], dict[str, Any]] = {}
+    accepted_submissions: dict[str, tuple[int, int, str, dict[str, Any]]] = {}
 
     def list_assessment_skills() -> dict[str, Any]:
         """Business purpose:
@@ -3583,7 +3628,19 @@ def build_root_tools(
         Side effects:
         - Read-only legal-source retrieval; no source text, pins or decisions are changed.
         """
-        return {"ok": True, **client.legal_source_text(document_id, locator)}
+        # A deterministic miss belongs to this exact pinned document/locator pair.
+        key = (document_id, locator)
+        if key in missing_provisions:
+            return missing_provisions[key]
+        try:
+            return {"ok": True, **client.legal_source_text(document_id, locator)}
+        except AssessmentApiError as error:
+            if error.retryable or error.meta.get("reason") != "LEGAL_SOURCE_PROVISION_NOT_FOUND":
+                raise
+            miss = {**_failure(error), "hint": "Check childLocators for matching points or use search_legal_source with the provision title or terms. "
+                    "Copy the exact documentId and locator from a matching pinned hit. Never guess a locator."}
+            missing_provisions[key] = miss
+            return miss
 
     def search_legal_source(query: str) -> dict[str, Any]:
         """Business purpose: Find pinned provisions that can define or limit the legal terms relevant to an investigation.
@@ -3698,6 +3755,8 @@ def build_root_tools(
                 **result}
         if result.get("state") == "ACCEPTED" and result.get("evidenceId"):
             accepted_source_spans[span] = citation
+            if not result.get("replayed"):
+                run.evidence_epoch += 1
         return citation
 
 
@@ -3803,7 +3862,7 @@ def build_root_tools(
             coverages = []
             for key, spans in spans_by_repository.items():
                 # A file scope records where spans were checked. It asserts no broad query or absence.
-                posted = client.post_evidence({
+                posted = run.record_coverage({
                     "type": "SEARCH_COVERAGE",
                     "repositoryCommit": run.repositories[key]["commit"] if run.multi else run.pins["repositoryCommit"],
                     **({"repositoryKey": key} if run.multi else {}),
@@ -3842,7 +3901,7 @@ def build_root_tools(
             run.adopt_context(client.context())
         if run.multi:
             return _record_multi_repository_coverage(
-                run, client, inspected_entry_points, known_gaps, direct_source_fallbacks,
+                run, inspected_entry_points, known_gaps, direct_source_fallbacks,
             )
         if run.source_path_prefix is not None:
             supplied_paths = [*(inspected_entry_points or []),
@@ -3941,7 +4000,7 @@ def build_root_tools(
             "directSourceFallbacks": fallbacks[:limits],
         }
         # Clear trace only after post_evidence accepts it so transient 503/network errors preserve search coverage activity.
-        posted = client.post_evidence(body)
+        posted = run.record_coverage(body)
         # Why: Prose notes placed in `known_gaps` silently marked completed bounded searches incomplete, causing
         # repeated incomplete coverage attempts; immediate structured feedback redirects the agent cleanly.
         # One repeated literal can be truncated in many directories. Report it once,
@@ -4018,6 +4077,9 @@ def build_root_tools(
                 "evidenceIds": evidence_ids,
             }
         )
+        # Fresh facts can invalidate the active risk snapshot and existing verdicts.
+        run.risk_start = None
+        run.resolved_ids.clear()
         run.case_revision = int(result["caseRevision"])
         return {"ok": True, **result}
 
@@ -4483,6 +4545,20 @@ def build_root_tools(
             "decision": decision,
         }
         selected_ids = list((run.audit_request or {}).get("selectedRuleIds") or ())
+        # Preflight the unambiguously missing receipt case. Never auto-attach
+        # an unrelated receipt or infer relevance from a matching search term.
+        if strict_decision_context and not coverage_ids.intersection(cited_ids):
+            candidates = complete_search_receipts(run, decision_context.get("evidence") or [])
+            return {"ok": False, "code": "SUFFICIENCY_COUNTEREVIDENCE",
+                    "candidateReceiptIds": [item["evidenceId"] for item in candidates[-6:]],
+                    "hint": "Inspect receipt terms. Cite relevant complete coverage in references or investigate "
+                            "missing counterexamples and call record_search_coverage. Resend changed fields only."}
+        # Preserve server revision and provenance on identical retries. A changed
+        # revision or payload always returns to domain validation.
+        prior = accepted_submissions.get(assessment_rule_id)
+        if (prior and run.resolved_ids.get(assessment_rule_id) == prior[3]["decisionId"]
+                and prior[:3] == (run.case_revision, request["expectedDecisionRevision"], digest)):
+            return {"ok": True, **prior[3], "replayed": True}
         try:
             result = client.post_decision(request)
         except AssessmentApiError as error:
@@ -4503,6 +4579,15 @@ def build_root_tools(
                         "hint": "The API rejected the decision schema. Check applicability, compliance, criteria, rationale lengths (<=10000), and unique applicability_basis keys."}
             raise
         run.decision_revisions[args.assessment_rule_id] = int(result["decisionRevision"])
+        # Revision-only receipts cannot prove identity and must never authorize replay.
+        if result.get("decisionId"):
+            run.resolved_ids[assessment_rule_id] = result["decisionId"]
+            accepted_submissions[assessment_rule_id] = (run.case_revision, int(result["decisionRevision"]), digest, result)
+        else:
+            run.resolved_ids.pop(assessment_rule_id, None)
+            accepted_submissions.pop(assessment_rule_id, None)
+        # A changed decision invalidates any previously opened risk snapshot.
+        run.risk_start = None
         # Why: Undecided rules are pre-seeded at revision 0 in adopt_context, so only revision > 0 is decided.
         pending_ids = [rid for rid in selected_ids if int(run.decision_revisions.get(rid, 0)) <= 0]
         return {
@@ -5430,22 +5515,41 @@ def build_root_tools(
         """Business purpose: Enter or complete the authoritative mandatory Risk Assessment phase.
 
         Business rules:
-        - Full-rule-set completion requires the server-issued phase token and current evidence-bound predicates while selected-only audits stay unchanged.
-
+        - Both audit modes require the exact API snapshot. Root supplies every finding and statutory predicate.
         Execution flow:
-        1. Call `client.request_finalization()` with no body when `risk_assessment` is None to start or reload the phase token.
-        2. Validate non-null risk assessment payloads with `RiskPhaseSubmissionArgs` and forward camelCase JSON to the API.
-
+        1. Open the phase once per unchanged snapshot and retain its server-issued token.
+        2. Check complete finding membership and bind the token before the authoritative write.
         Failure cases:
-        - Stale phase tokens, incomplete findings, or validation errors return structured server blockers instead of forcing finalization.
-
+        - Missing or stale phases require review. Only the API accepts a submission.
         Side effects:
-        - Calls the API finalization endpoint, persisting phase state and entering FINALIZING when valid.
+        - Retains the active phase in this execution and calls the API to open or complete it.
         """
-        if risk_assessment is None:
-            return {"ok": True, **client.request_finalization()}
-        args = RiskPhaseSubmissionArgs.model_validate(risk_assessment)
-        return {"ok": True, **client.request_finalization({"riskAssessment": _risk_wire(args)})}
+        # Never silently apply an old proposal to a fresh phase after resume.
+        if not run.risk_start:
+            result = client.request_finalization()
+        elif risk_assessment is None:
+            return run.risk_start
+        else:
+            phase = run.risk_start["riskPhase"]
+            args = RiskPhaseSubmissionArgs.model_validate(risk_assessment)
+            expected = phase["expectedFindingRuleIds"]
+            if sorted(item.assessment_rule_id for item in args.findings) != sorted(expected):
+                return {"ok": False, "code": "FINDINGS_MISMATCH", "expectedFindingRuleIds": expected,
+                        "hint": "Include each listed finding exactly once. Use null risk_basis when unsupported."}
+            # Bind only the observed server token. The API still checks the current snapshot.
+            if args.token is not None and args.token != phase["token"]:
+                return {"ok": False, "code": "TOKEN_MISMATCH", "expectedFindingRuleIds": expected,
+                        "hint": "Review the active findings and omit token. Runtime binds it."}
+            result = client.request_finalization({"riskAssessment": {**_risk_wire(args), "token": phase["token"]}})
+        run.risk_start = None
+        reply = {"ok": True, **result}
+        phase = result.get("riskPhase") or {}
+        if phase.get("state") == "STARTED" and phase.get("token") and isinstance(phase.get("expectedFindingRuleIds"), list):
+            # STARTED is a blocker, never completion. No extra polling or report creation.
+            run.risk_start = {**reply, "nextStep": "Submit risk_assessment without token. Cover every "
+                              "expectedFindingRuleId once and supply statutory predicates. Do not poll."}
+            return run.risk_start
+        return reply
 
     def submit_final_report(summary: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
         """Business purpose: Submit the Root's authored findings without inventing verified controls.
@@ -5622,7 +5726,7 @@ def build_root_tools(
         tool(wait_for_human_requests, _NoArgs, "wait_for_human_requests",
              "After authorized review of unknown answers, preserve all authoritative open requests at a native checkpoint. On resume, returns only the first byte-bounded identity page with one shared context token; follow nextOffset using get_human_request_resume_page."),
         tool(request_finalization, RequestFinalizationArgs, "request_finalization",
-             "Ask the API gate to check the current authorized rules and dependencies. A completed SELECTED_RULES request ends a partial audit. FULL_RULE_SET first returns riskPhase STARTED/token and RISK_ASSESSMENT_REQUIRED; call again with risk_assessment containing current token, all confirmed non-compliant findings (basis or null), and statutory predicates with accepted evidence and exact legal references. Only COMPLETED permits FINALIZING. No customer risk approval."),
+             "Ask the API gate to check the current authorized rules and dependencies. A completed SELECTED_RULES request ends a partial audit. Both scopes require risk assessment. For STARTED submit risk_assessment without token (runtime binds it), all expectedFindingRuleIds (basis or null), and statutory predicates with accepted evidence and exact legal references. Only COMPLETED permits FINALIZING. No customer risk approval."),
         tool(submit_final_report, SubmitFinalReportArgs, "submit_final_report",
              "Submit authored findings for every decided rule only for FULL_RULE_SET after the Completion Gate permits it. Ground narrative in accepted evidence and decisions; omitted findings receive no invented positive text. The API validates and persists the final report. For each confirmed non-compliance, provide evidence-bound risk_basis impact and exposure reasoning, or null if unresolved. The API computes severity. Never ask the customer to approve a rating."),
     ]

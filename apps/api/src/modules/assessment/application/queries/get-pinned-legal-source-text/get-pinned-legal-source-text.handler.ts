@@ -38,7 +38,7 @@ export class GetPinnedLegalSourceTextHandler implements IQueryHandler<GetPinnedL
    * Execution flow:
    * 1. Authorize the Root lease and load its case pins in a transaction.
    * 2. Resolve the pinned legal source and retrieve the exact document/locator.
-   * 3. Validate and return the source-text projection with its provenance.
+   * 3. Suggest bounded child locators on a miss, or return the verified exact projection.
    *
    * Failure cases:
    * - An absent provision returns REQUEST_INVALID with LEGAL_SOURCE_PROVISION_NOT_FOUND and
@@ -90,12 +90,33 @@ export class GetPinnedLegalSourceTextHandler implements IQueryHandler<GetPinnedL
         },
       });
       if (!chunk) {
+        // A parent heading often has only child chunks. Keep the 404 and
+        // suggest exact pinned coordinates without treating a child as proof.
+        const children = /^[a-zA-Z0-9:-]+$/.test(input.locator)
+          ? await tx.legalDocumentChunk.findMany({
+              where: {
+                legalSourceVersionId: ruleSet.legalSourceVersionId,
+                documentId: input.documentId,
+                locator: { startsWith: input.locator + "::" },
+              },
+              select: { locator: true },
+              orderBy: { locator: "asc" },
+              take: 8,
+            })
+          : [];
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
           input.correlationId,
           {
             status: HttpStatus.NOT_FOUND,
-            meta: { reason: "LEGAL_SOURCE_PROVISION_NOT_FOUND" },
+            meta: {
+              reason: "LEGAL_SOURCE_PROVISION_NOT_FOUND",
+              ...(children.length
+                ? {
+                    childLocators: children.map((row) => row.locator).join(","),
+                  }
+                : {}),
+            },
           },
         );
       }

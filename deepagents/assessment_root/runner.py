@@ -527,7 +527,17 @@ def _validate_resumed_checkpoint_scope(
                     # and foreign IDs in `offload_path` are already checked before download(); only a missing file
                     # on HITL recovery or an ephemeral sandbox backend is non-fatal.
                     is_ephemeral_sandbox = hasattr(run.backend, "transfer_graph_file")
-                    if (human_wait_recovery or is_ephemeral_sandbox) and str(exc).startswith(
+                    # Current checkpoints retain a scope-bound copy. Only legacy
+                    # checkpoints without one can use the existing ephemeral policy.
+                    if event.get("historyBackup") and str(exc).startswith("Offload history file missing or unreadable:"):
+                        from assessment_root.history import restore_history
+                        try:
+                            restore_history(event, run.backend, {**expected_pins, "auditRequestId": audit_request_id})
+                            validate_offload_history_scope(run.backend, offload_path, required_pins=expected_pins,
+                                                           require_readable=True)
+                        except (AssertionError, ValueError, KeyError, TypeError) as recovery:
+                            raise NativeCheckpointAuthorizationError("native Root history recovery failed") from recovery
+                    elif (human_wait_recovery or is_ephemeral_sandbox) and str(exc).startswith(
                         "Offload history file missing or unreadable:"
                     ):
                         logger.warning(

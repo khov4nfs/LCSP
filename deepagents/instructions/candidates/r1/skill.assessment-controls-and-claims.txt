@@ -6,6 +6,7 @@ A selected criterion depends on a claimed safeguard or operational control.
 ## Investigation
 Use these checks to frame a bounded researcher task. Root reconciles exact source ranges and makes the legal decision.
 
+- Reuse accepted search and source receipts only for the same snapshot, scope, actor, time and control. Investigate just the uncovered conditions.
 - Convert relevant product claims into falsifiable reachable execution questions.
 - Verify inputs, validations, branches, side effects and persistence.
 - Contrast README, UI, mocks, disabled feature flags, dead code and test-only helpers with actual reachable execution paths.

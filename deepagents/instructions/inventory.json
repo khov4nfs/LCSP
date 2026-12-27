@@ -629,6 +629,11 @@
       "placeholderSchema": {},
       "consumers": [
         {
+          "filePath": "assessment_root/agent.py",
+          "symbolName": "after_model",
+          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
+        },
+        {
           "filePath": "assessment_root/tool_contracts.py",
           "symbolName": "describe_tool",
           "integrationStatus": "PENDING_RUNTIME_CUTOVER"

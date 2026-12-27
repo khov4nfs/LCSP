@@ -1385,7 +1385,7 @@ print(json.dumps({{"phase": phase, "state": res["state"], "checkpointId": res.ge
     assert final_st["lifecycleState"] == "COMPLETE"
 
 
-def test_p19_r3_postgres_durable_checkpoint_roundtrip() -> None:
+def test_p19_r3_postgres_durable_checkpoint_roundtrip(tmp_path) -> None:
     """P1-05 CI DB test: verifies real MeasuredPostgresSaver persistence & _validate_resumed_checkpoint_scope (skips if DB absent)."""
     dsn = os.getenv("LCSP_CHECKPOINT_ACK_TEST_DATABASE_URL") or os.getenv("TEST_DATABASE_URL")
     if not dsn:
@@ -1400,17 +1400,27 @@ def test_p19_r3_postgres_durable_checkpoint_roundtrip() -> None:
         th_id = f"p19-pg-{_uuid.uuid4()}"
         cfg = {"configurable": {"thread_id": th_id, "checkpoint_ns": ""}}
         ckpt_id = str(_uuid.uuid4())
+        # Lose the scratch file between workers and recover only from persisted bytes.
+        from assessment_root.history import persist_history
+        backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
+        path = "/.lcsp/agent/conversation_history/session_test.md"
+        event = {"file_path": path}
+        assert not backend.write(path, "checkpoint test").error
+        persist_history(event, backend, {"assessmentId": ASSESSMENT})
+        history = tmp_path / path.lstrip("/")
+        history.unlink()
+        versions = {"_summarization_event": "1"}
         saver.put(
             cfg,
-            {"v": 1, "id": ckpt_id, "ts": "2026-11-30T00:00:00Z", "channel_values": {}, "channel_versions": {}, "versions_seen": {}, "pending_sends": []},
+            {"v": 1, "id": ckpt_id, "ts": "2026-11-30T00:00:00Z", "channel_values": {"_summarization_event": event}, "channel_versions": versions, "versions_seen": {}, "pending_sends": []},
             {"assessment_id": ASSESSMENT, "rule_set_version_id": PINS["ruleSetVersionId"], "repository_snapshot_id": PINS["repositorySnapshotId"], "repository_commit": COMMIT, "source_path_prefix": None, "assessment_root_audit_request_id": None},
-            {},
+            versions,
         )
         tup = saver.get_tuple(cfg)
         assert tup is not None
-        fake_run = SimpleNamespace(pins=dict(PINS), source_path_prefix=None, repository_set_digest=None, case_revision=0, tenant_id=None, backend=object())
+        fake_run = SimpleNamespace(pins=dict(PINS), source_path_prefix=None, repository_set_digest=None, case_revision=0, tenant_id=None, backend=backend)
         _validate_resumed_checkpoint_scope(
-            SimpleNamespace(config=tup.config, metadata=tup.metadata, values={}),
+            SimpleNamespace(config=tup.config, metadata=tup.metadata, values=tup.checkpoint["channel_values"]),
             assessment_id=ASSESSMENT,
             run=fake_run,  # type: ignore[arg-type]
             claim={"assessmentId": ASSESSMENT, "checkpointNamespace": ASSESSMENT, "resumeCheckpointId": ckpt_id},
@@ -1419,6 +1429,7 @@ def test_p19_r3_postgres_durable_checkpoint_roundtrip() -> None:
             expected_checkpoint_id=ckpt_id,
             human_wait_recovery=False,
         )
+        assert history.read_text() == "checkpoint test"
 
 
 def test_p19_r3_all_nine_deliberate_mutation_controls(tmp_path: Path) -> None:
