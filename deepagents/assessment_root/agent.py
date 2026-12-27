@@ -237,8 +237,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # Keep only digests of tool attempts since the last accepted change.
         self._progress = None
         self._attempts: set[bytes] = set()
+        self._observations: set[bytes] = set()
+        self._window_tokens = 0
+        self._budget_warned = False
         self._step = 0
-        self._empty_risk_turns = 0
+        self._idle_tool_turns = 0
         self._repeated_tool_turns: int = 0
 
     def _submission_request(self, request):
@@ -260,13 +263,48 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         """
         # Expose accepted rule IDs in place of large historical packets. Never
         # mutate checkpoint messages or clip a fresh explicit reread for repair.
-        if self.run.resolved_ids:
+        if getattr(request, "messages", None):
             projected = list(request.messages)
             changed = False
             # Keep the entire latest parallel batch available for explicit repairs.
             end = len(projected)
             while end and isinstance(projected[end - 1], ToolMessage):
                 end -= 1
+            # The query can change while the pinned results stay identical.
+            # Keep the latest complete response and every original tool-call ID.
+            raw = {"read_file", "read_source_ranges_batch", "search_code_text", "search_code_graph",
+                   "search_code_graph_batch", "glob", "grep", "ls"}
+            calls = {call["id"]: call["args"] for m in projected if isinstance(m, AIMessage)
+                     for call in m.tool_calls if call.get("id") and call["name"] in raw}
+            retained = {}
+            for index in reversed(range(len(projected))):
+                message = projected[index]
+                if (not isinstance(message, ToolMessage) or message.status != "success"
+                        or not isinstance(message.content, str) or len(message.content) < 512):
+                    continue
+                if message.name in raw and message.tool_call_id in calls:
+                    # Equal bytes from another repository/path are distinct observations.
+                    data = [calls[message.tool_call_id], message.content]
+                elif message.name in {"search_legal_source", "read_legal_source"}:
+                    try:
+                        data = json.loads(message.content)
+                    except (ValueError, RecursionError):
+                        continue
+                    if not isinstance(data, dict) or data.get("ok") is not True or data.get("truncated"):
+                        continue
+                    if message.name == "search_legal_source":
+                        if not data.get("matches"):
+                            continue
+                        data.pop("query", None)
+                else:
+                    continue
+                digest = (message.name, hashlib.sha256(json.dumps(data, sort_keys=True).encode()).digest())
+                if index < end and digest in retained:
+                    projected[index] = message.model_copy(update={
+                        "content": f"Identical pinned result retained in tool call {retained[digest]}."})
+                    changed = True
+                else:
+                    retained[digest] = message.tool_call_id
             for index, message in enumerate(projected[:end]):
                 if not isinstance(message, ToolMessage) or message.name != "get_assessment_rule" or not isinstance(message.content, str):
                     continue
@@ -710,28 +748,44 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             self._attempts.clear()
             self._progress = progress
             self._repeated_tool_turns = 0
-            self._empty_risk_turns = 0
-        elif risk:
-            # Count unproductive results even if the model keeps inventing new
-            # locator strings. Distinct successful source reads remain unrestricted.
-            empty = False
+            self._idle_tool_turns = 0
+            self._observations.clear()
+            self._window_tokens = 0
+            self._budget_warned = False
+        else:
+            # Count a provision once even when a new query changes ranking,
+            # snippets or poll metadata. A parallel batch can contain new work.
+            observed = False
+            novel = False
             for reply in reversed(state["messages"][:-1]):
                 if not isinstance(reply, ToolMessage):
                     break
+                observed = True
+                if reply.status == "error" or reply.name in {
+                    "request_finalization", "get_assessment_context", "get_assessment_coverage", "write_todos"
+                }:
+                    continue
                 try:
                     data = json.loads(reply.content)
                 except (TypeError, ValueError, RecursionError):
                     data = {}
-                if not isinstance(data, dict):
-                    data = {}
-                if (reply.status == "error" or data.get("ok") is False
-                        or reply.name in {"request_finalization", "get_assessment_context", "get_assessment_coverage"}
-                        or (reply.name == "search_legal_source" and data.get("matches") == [])):
-                    empty = True
+                if not isinstance(data, dict) or data.get("ok") is False:
+                    continue
+                if reply.name == "search_legal_source":
+                    items = [(hit["documentId"], hit["locator"], hit.get("contentSha256"))
+                             for hit in (data.get("matches") or []) if isinstance(hit, dict)
+                             and hit.get("documentId") and hit.get("locator")]
                 else:
-                    empty = False
-                    break
-            self._empty_risk_turns = self._empty_risk_turns + 1 if empty else 0
+                    items = [data or reply.content] if reply.content else []
+                for item in items:
+                    digest = hashlib.sha256(json.dumps([reply.name, item], sort_keys=True, default=str).encode()).digest()
+                    novel |= digest not in self._observations
+                    self._observations.add(digest)
+            if novel:
+                self._window_tokens = 0
+                self._budget_warned = False
+            if observed:
+                self._idle_tool_turns = 0 if novel else self._idle_tool_turns + 1
         keys = {hashlib.sha256(json.dumps([c["name"], c["args"]], sort_keys=True, default=str).encode()).digest()
                 for c in response.tool_calls}
         if keys:
@@ -740,6 +794,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # Usage is a per-step observation, never a second billing receipt. Omit
         # free text, file contents, prompts, and the phase token from diagnostics.
         usage = response.usage_metadata or {}
+        # Bound repeated context processing between discoveries, never the
+        # entire catalogue. Missing usage leaves the turn guards in force.
+        self._window_tokens += usage.get("total_tokens") or (
+            (usage.get("input_tokens") or 0) + (usage.get("output_tokens") or 0))
+        budget = 1_000_000 if risk else 1_500_000
         rule_ids = set()
         for call in response.tool_calls:
             args = call["args"]
@@ -749,7 +808,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         logger.info("ASSESSMENT_ROOT_STEP", assessment_id=self.run.assessment_id,
                     execution_id=self.run.execution_id, step=self._step, phase="risk" if risk else "audit",
                     rule_ids=sorted(rule_ids), tools=[c["name"] for c in response.tool_calls],
-                    repeated_turns=self._repeated_tool_turns, empty_risk_turns=self._empty_risk_turns,
+                    window_tokens=self._window_tokens, window_limit=budget,
+                    repeated_turns=self._repeated_tool_turns, empty_risk_turns=self._idle_tool_turns if risk else 0,
+                    idle_tool_turns=self._idle_tool_turns,
                     input_tokens=usage.get("input_tokens"),
                     cached_input=(usage.get("input_token_details") or {}).get("cache_read"),
                     output_tokens=usage.get("output_tokens"))
@@ -759,9 +820,14 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                          for c in response.tool_calls)
         # Allow two additional turns for a corrective write, without letting
         # malformed submissions with changing prose bypass the bound forever.
-        if self._repeated_tool_turns >= 8 or self._empty_risk_turns >= (14 if correcting else 12):
+        # Audit may need broader source exploration than statutory classification.
+        idle_limit = 12 if risk else 20
+        if (self._repeated_tool_turns >= 8 or self._idle_tool_turns >= idle_limit + (2 if correcting else 0)
+                or self._window_tokens >= budget * (1.5 if correcting else 1)):
             raise RuntimeError("REPEATED_NO_PROGRESS_LOOP")
-        if keys and (self._repeated_tool_turns >= 6 or (self._empty_risk_turns == 8 and not correcting)):
+        warn_budget = self._window_tokens >= budget * 0.75 and not self._budget_warned
+        if keys and not correcting and (self._repeated_tool_turns >= 6 or self._idle_tool_turns == idle_limit - 4 or warn_budget):
+            self._budget_warned |= warn_budget
             hint = ("Submit risk_assessment without token for all expectedFindingRuleIds. Do not poll."
                     if risk else "Change the investigation or submit a supported rule. Ask for missing operator facts.")
             feedback = json.dumps({"ok": False, "code": "REPEATED_NO_PROGRESS_LOOP", "hint": hint})

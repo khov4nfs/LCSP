@@ -1,14 +1,12 @@
+import type { Prisma } from "@prisma/client";
 import { advanceRiskPhase } from "../../services/assessment-risk-phase.js";
 import {
   AGENTIC_RUNTIME_TRANSITION_GUARDS,
   ASSESSMENT_LIFECYCLE_STATES,
-  DECISION_RESOLUTION_STATES,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
-  ruleDecisionSchema,
 } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_COMPLETION_BLOCKER_CODES,
-  ASSESSMENT_DECISION_RECORD_STATES,
   RISK_PHASE_STATES,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
@@ -21,12 +19,8 @@ import { PrismaService } from "../../../../../infrastructure/prisma/prisma.servi
 import { AssessmentCompletionGate } from "../../services/assessment-completion-gate.service.js";
 import { AssessmentLifecycleCoordinator } from "../../services/assessment-lifecycle-coordinator.service.js";
 import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
-import { AssessmentCaseSupport } from "../../../infrastructure/persistence/assessment-case-support.service.js";
-import { validateRuleDecision } from "../../../domain/decision-validator.js";
-import { decisionDependencyGraphIsComplete } from "@lcsp/contracts/assessment";
 import { humanRequestScopeWhere } from "../../../infrastructure/persistence/assessment-human-request-scope.js";
 import { RequestAssessmentFinalizationCommand } from "./request-assessment-finalization.command.js";
-import { pinnedRepositorySetMatches } from "../../../domain/repository-set-pin.js";
 
 const ORCHESTRATOR = {
   id: AUDIT_ACTOR_IDS.assessmentOrchestrator,
@@ -40,7 +34,6 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
     private readonly authority: AssessmentRuntimeAuthority,
     private readonly completionGate: AssessmentCompletionGate,
     private readonly coordinator: AssessmentLifecycleCoordinator,
-    private readonly support: AssessmentCaseSupport,
   ) {}
 
   /**
@@ -59,7 +52,20 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
    * - Updates selected request status or full lifecycle in one transaction; creates no fake decisions.
    */
   execute(command: RequestAssessmentFinalizationCommand) {
-    return this.prisma.$transaction(async (tx) => {
+    /**
+     * Business purpose: Close only the audit scope covered by current validated decisions.
+     * Business rules:
+     * - Require the active lease, pinned versions, resolved human dependencies and completed risk assessment.
+     * Execution flow:
+     * 1. Resolve the authorized scope and check shared questions.
+     * 2. Inspect the pinned snapshot once and verify selected membership.
+     * 3. Advance risk, then complete the request or enter full finalization.
+     * Failure cases:
+     * - Blockers preserve unfinished work. Exceptions roll back the transaction.
+     * Side effects:
+     * - Persists risk state, request completion or the lifecycle transition atomically.
+     */
+    const finalize = async (tx: Prisma.TransactionClient) => {
       const run = await this.authority.authorizeInTx(tx, {
         assessmentId: command.assessmentId,
         leaseToken: command.leaseToken,
@@ -73,11 +79,6 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
           })
         : null;
       if (auditRequest?.scopeMode === RULE_AUDIT_SCOPE_MODES.SELECTED_RULES) {
-        const pins = await this.support.loadPins(
-          tx,
-          command.assessmentId,
-          command.correlationId,
-        );
         const blockers: Array<{
           code: (typeof ASSESSMENT_COMPLETION_BLOCKER_CODES)[keyof typeof ASSESSMENT_COMPLETION_BLOCKER_CODES];
           reference?: string;
@@ -105,83 +106,6 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
             reference: matchingRule,
           });
         }
-        for (const item of auditRequest.rules) {
-          const coverage = await tx.assessmentDecisionCoverage.findUnique({
-            where: {
-              assessmentId_assessmentRuleId: {
-                assessmentId: command.assessmentId,
-                assessmentRuleId: item.assessmentRuleId,
-              },
-            },
-            include: {
-              currentDecision: {
-                include: {
-                  evidenceDependencies: { select: { evidenceId: true } },
-                  factDependencies: { select: { factId: true } },
-                },
-              },
-            },
-          });
-          const record = coverage?.currentDecision;
-          if (
-            !coverage ||
-            coverage.resolutionState !== DECISION_RESOLUTION_STATES.RESOLVED ||
-            coverage.assessmentRuleVersion !== item.assessmentRuleVersion ||
-            !record ||
-            record.state !== ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED ||
-            record.caseRevision > pins.caseRevision ||
-            !pinnedRepositorySetMatches(record, {
-              ...pins,
-              repositoryCount: pins.repositories.length,
-            }) ||
-            record.ruleSetVersionId !== auditRequest.ruleSetVersionId
-          ) {
-            blockers.push({
-              code: ASSESSMENT_COMPLETION_BLOCKER_CODES.DECISION_UNRESOLVED,
-              reference: item.assessmentRuleId,
-            });
-            continue;
-          }
-          const parsed = ruleDecisionSchema.safeParse(record.decision);
-          if (
-            !parsed.success ||
-            parsed.data.assessmentRuleId !== item.assessmentRuleId
-          ) {
-            blockers.push({
-              code: ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
-              reference: item.assessmentRuleId,
-            });
-            continue;
-          }
-          const historicalDependencyGraphComplete =
-            record.caseRevision < pins.caseRevision &&
-            decisionDependencyGraphIsComplete(parsed.data, record);
-          if (
-            record.caseRevision < pins.caseRevision &&
-            !historicalDependencyGraphComplete
-          ) {
-            blockers.push({
-              code: ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
-              reference: item.assessmentRuleId,
-            });
-            continue;
-          }
-          const context = await this.support.buildValidationContext(tx, {
-            assessmentId: command.assessmentId,
-            pins,
-            decision: parsed.data,
-          });
-          if (
-            validateRuleDecision(parsed.data, {
-              ...context,
-              allowHistoricalCaseRevision: historicalDependencyGraphComplete,
-            }).length > 0
-          )
-            blockers.push({
-              code: ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
-              reference: item.assessmentRuleId,
-            });
-        }
         if (blockers.length > 0) {
           return assessmentCompletionGateResultSchema.parse({
             lifecycleState: run.lifecycleState,
@@ -197,20 +121,49 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
           command.assessmentId,
           { allowPartial: true },
         );
-        if (!inspection.snapshot) {
+        // Partial inspection omits stale decisions. Require every selected version
+        // in that same validated snapshot before advancing its risk phase.
+        const snapshot = inspection.snapshot;
+        if (!snapshot) {
           return assessmentCompletionGateResultSchema.parse({
             lifecycleState: run.lifecycleState,
-            blockers: [
-              {
-                code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED,
-              },
-            ],
+            blockers: inspection.blockers.length
+              ? inspection.blockers
+              : [
+                  {
+                    code: ASSESSMENT_COMPLETION_BLOCKER_CODES.DECISION_UNRESOLVED,
+                  },
+                ],
           });
         }
+        const validated = new Map(
+          snapshot.decisions.map(({ decision }) => [
+            decision.assessmentRuleId,
+            decision.assessmentRuleVersion,
+          ]),
+        );
+        for (const item of auditRequest.rules) {
+          if (
+            snapshot.pins.ruleSetVersionId !== auditRequest.ruleSetVersionId ||
+            validated.get(item.assessmentRuleId) !== item.assessmentRuleVersion
+          ) {
+            blockers.push({
+              code: validated.has(item.assessmentRuleId)
+                ? ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION
+                : ASSESSMENT_COMPLETION_BLOCKER_CODES.DECISION_UNRESOLVED,
+              reference: item.assessmentRuleId,
+            });
+          }
+        }
+        if (blockers.length)
+          return assessmentCompletionGateResultSchema.parse({
+            lifecycleState: run.lifecycleState,
+            blockers,
+          });
         const riskPhase = await advanceRiskPhase(
           tx,
           command.assessmentId,
-          inspection.snapshot,
+          snapshot,
           command.request.riskAssessment,
         );
         if (riskPhase.state !== RISK_PHASE_STATES.COMPLETED) {
@@ -296,6 +249,11 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
         lifecycleState,
         blockers: inspection.blockers,
       });
+    };
+    // Bound the entire pinned audit like report submission, including lock waits.
+    return this.prisma.$transaction(finalize, {
+      timeout: 60_000,
+      maxWait: 10_000,
     });
   }
 }

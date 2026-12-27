@@ -482,33 +482,81 @@ export class AssessmentCaseSupport {
   async buildValidationContext(
     tx: Prisma.TransactionClient,
     input: { assessmentId: string; pins: PinnedCase; decision: RuleDecision },
+    batch?: {
+      rule: Prisma.AssessmentRuleGetPayload<{
+        select: {
+          assessmentRuleId: true;
+          assessmentRuleVersion: true;
+          criteria: true;
+          legalRequirementLinks: {
+            select: {
+              legalRequirement: {
+                select: {
+                  id: true;
+                  legalRequirementId: true;
+                  applicabilityConditions: true;
+                  applicabilityLogic: true;
+                  qualifiers: true;
+                  exceptions: true;
+                  operativePropositions: true;
+                };
+              };
+            };
+          };
+        };
+      }>;
+      targets: ReadonlyMap<string, string[]>;
+      factsById: ReadonlyMap<
+        string,
+        Prisma.AssessmentCaseFactGetPayload<{
+          include: { evidenceLinks: { select: { evidenceId: true } } };
+        }>
+      >;
+      evidenceById: ReadonlyMap<
+        string,
+        Prisma.AssessmentEvidenceGetPayload<{
+          select: {
+            evidenceId: true;
+            state: true;
+            repositoryCommit: true;
+            repositoryKey: true;
+            type: true;
+            payload: true;
+          };
+        }>
+      >;
+    },
   ) {
     const { assessmentId, pins, decision } = input;
-    const rule = await tx.assessmentRule.findUnique({
-      where: {
-        ruleSetVersionId_assessmentRuleId: {
-          ruleSetVersionId: pins.ruleSetVersionId,
-          assessmentRuleId: decision.assessmentRuleId,
-        },
-      },
-      include: {
-        legalRequirementLinks: {
+    // Completion has already read these rows in this transaction. Single
+    // submissions still resolve their own pinned records and references.
+    const rule = batch
+      ? batch.rule
+      : await tx.assessmentRule.findUnique({
+          where: {
+            ruleSetVersionId_assessmentRuleId: {
+              ruleSetVersionId: pins.ruleSetVersionId,
+              assessmentRuleId: decision.assessmentRuleId,
+            },
+          },
           include: {
-            legalRequirement: {
-              select: {
-                id: true,
-                legalRequirementId: true,
-                applicabilityConditions: true,
-                applicabilityLogic: true,
-                qualifiers: true,
-                exceptions: true,
-                operativePropositions: true,
+            legalRequirementLinks: {
+              include: {
+                legalRequirement: {
+                  select: {
+                    id: true,
+                    legalRequirementId: true,
+                    applicabilityConditions: true,
+                    applicabilityLogic: true,
+                    qualifiers: true,
+                    exceptions: true,
+                    operativePropositions: true,
+                  },
+                },
               },
             },
           },
-        },
-      },
-    });
+        });
     let legalContextIds = new Set<string>();
     if (rule) {
       const linkedRowIds = rule.legalRequirementLinks.map(
@@ -519,26 +567,33 @@ export class AssessmentCaseSupport {
           (link) => link.legalRequirement.legalRequirementId,
         ),
       );
-      const relations = await tx.legalRequirementContextRelation.findMany({
-        where: {
-          ruleSetVersionId: pins.ruleSetVersionId,
-          fromRuleId: { in: linkedRowIds },
-          toRuleId: { not: null },
-        },
-        select: { toRuleId: true },
-      });
-      const targets = relations.flatMap((r) =>
-        r.toRuleId ? [r.toRuleId] : [],
-      );
-      if (targets.length > 0) {
-        const related = await tx.legalRequirement.findMany({
+      if (batch) {
+        for (const id of linkedRowIds)
+          for (const target of batch.targets.get(id) ?? [])
+            legalContextIds.add(target);
+      } else {
+        const relations = await tx.legalRequirementContextRelation.findMany({
           where: {
-            id: { in: targets },
             ruleSetVersionId: pins.ruleSetVersionId,
+            fromRuleId: { in: linkedRowIds },
+            toRuleId: { not: null },
           },
-          select: { legalRequirementId: true },
+          select: { toRuleId: true },
         });
-        for (const row of related) legalContextIds.add(row.legalRequirementId);
+        const targets = relations.flatMap((r) =>
+          r.toRuleId ? [r.toRuleId] : [],
+        );
+        if (targets.length > 0) {
+          const related = await tx.legalRequirement.findMany({
+            where: {
+              id: { in: targets },
+              ruleSetVersionId: pins.ruleSetVersionId,
+            },
+            select: { legalRequirementId: true },
+          });
+          for (const row of related)
+            legalContextIds.add(row.legalRequirementId);
+        }
       }
     }
     const references = ruleDecisionReferences(decision);
@@ -551,16 +606,18 @@ export class AssessmentCaseSupport {
         ),
       ),
     ];
-    const facts = await tx.assessmentCaseFact.findMany({
-      where: { assessmentId, factId: { in: factIds } },
-      select: {
-        factId: true,
-        state: true,
-        caseRevision: true,
-        authority: true,
-        evidenceLinks: { select: { evidenceId: true } },
-      },
-    });
+    const facts = batch
+      ? factIds.flatMap((id) => batch.factsById.get(id) ?? [])
+      : await tx.assessmentCaseFact.findMany({
+          where: { assessmentId, factId: { in: factIds } },
+          select: {
+            factId: true,
+            state: true,
+            caseRevision: true,
+            authority: true,
+            evidenceLinks: { select: { evidenceId: true } },
+          },
+        });
     const evidenceIds = [
       ...new Set([
         ...references.flatMap((r) =>
@@ -573,17 +630,19 @@ export class AssessmentCaseSupport {
         ),
       ]),
     ];
-    const evidence = await tx.assessmentEvidence.findMany({
-      where: { assessmentId, evidenceId: { in: evidenceIds } },
-      select: {
-        evidenceId: true,
-        state: true,
-        repositoryCommit: true,
-        repositoryKey: true,
-        type: true,
-        payload: true,
-      },
-    });
+    const evidence = batch
+      ? evidenceIds.flatMap((id) => batch.evidenceById.get(id) ?? [])
+      : await tx.assessmentEvidence.findMany({
+          where: { assessmentId, evidenceId: { in: evidenceIds } },
+          select: {
+            evidenceId: true,
+            state: true,
+            repositoryCommit: true,
+            repositoryKey: true,
+            type: true,
+            payload: true,
+          },
+        });
     return {
       caseRevision: pins.caseRevision,
       pins: {

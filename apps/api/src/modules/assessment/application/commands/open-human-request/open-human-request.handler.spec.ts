@@ -410,7 +410,8 @@ describe("shared human-request dependencies", () => {
     "persists %s and an advisory choice",
     async (controlType, values) => {
       const f = fixture();
-      const choices = values.map((value, index) => ({
+      // Keep the typed choice fixture across Jest's parameterized table.
+      const choices = values.map((value: string, index: number) => ({
         value,
         label: value,
         ...(index === 0 ? { recommended: true } : {}),
@@ -434,7 +435,10 @@ describe("shared human-request dependencies", () => {
           ],
         }),
       ),
-    ).rejects.toMatchObject({ status: 422 });
+    ).rejects.toMatchObject({
+      status: 422,
+      response: { problem: { meta: { invalidChoices: true } } },
+    });
     expect(f.requests).toHaveLength(0);
   });
 

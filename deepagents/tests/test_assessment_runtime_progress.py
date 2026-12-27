@@ -9,7 +9,19 @@ from assessment_root.agent import AssessmentCompletionMiddleware
 from test_assessment_root_agent import FakeClient, _call, _run, _tools
 
 
-def test_risk_runtime_binds_phase_and_requires_all_findings(tmp_path):
+# Preserve the original pinned identities even when a reimport changes the v2 hashes.
+@pytest.mark.parametrize("expected", [["R"], [
+    "src-0ccd00383f541bced29de47fd730247852c622e1797bae8faf820f7d9aa73bed:check-notify-cannot-delete",
+    "src-6fa0c978740abe2b97935abe088fda6d7ba615b9d87e0579120b20be0e1fa7a6:check-retention",
+    "src-7d7edfa2069d409aa2035aff0ba82f81e26b181f0c98ccd5a3b86dbc3eb81263:check-block-remove-capability",
+    "src-8bf973978e9f1bd1df96869cab49a85e11359d3c087dbccec718e8eec454893f:check-delete-on-purpose-completed",
+    "src-a6ab2fd4de0b1e743705bdc95d6c5399f6cb648e12abfba5e6b0bdd5ea83321d:check-ip-identification",
+    "src-be47ed695fe749d96d068f428fe7b5ee308f69ec6e4827b3db92e5a0050b0751:check-security-monitoring",
+    "src-d5c19d49e73418bf2f247403c6da850de6ce34537a14a4e9f48ad85bab58e084:check-collect-with-consent",
+    "src-e919dbf97aa958c35ac48a28810fb0e5334753dfab7b7d83a9902edc4d82eb2b:check-backup",
+    "src-fcb7ea667b14415c4e61938c658f65f97abecedd23add8ae910de6840df76bd4:check-handle-withdraw-restrict",
+]], ids=["single", "historical-nine"])
+def test_risk_runtime_binds_phase_and_requires_all_findings(tmp_path, expected):
     client = FakeClient()
     token = "sha256:" + "a" * 64
     calls = []
@@ -18,7 +30,7 @@ def test_risk_runtime_binds_phase_and_requires_all_findings(tmp_path):
         calls.append(body)
         if body:
             return {"riskPhase": {"state": "COMPLETED"}}
-        return {"riskPhase": {"state": "STARTED", "token": token, "expectedFindingRuleIds": ["R"]},
+        return {"riskPhase": {"state": "STARTED", "token": token, "expectedFindingRuleIds": expected},
                 "blockers": [{"code": "RISK_ASSESSMENT_REQUIRED"}]}
 
     client.request_finalization = finalize
@@ -31,7 +43,10 @@ def test_risk_runtime_binds_phase_and_requires_all_findings(tmp_path):
     assert len(calls) == 1
     assert json.loads(tool.invoke({"risk_assessment": proposal}))["code"] == "FINDINGS_MISMATCH"
     assert len(calls) == 1
-    proposal["findings"] = [{"assessment_rule_id": "R", "risk_basis": None}]
+    proposal["findings"] = [{"assessment_rule_id": rid, "risk_basis": None} for rid in expected]
+    duplicate = [*proposal["findings"], proposal["findings"][0]]
+    assert json.loads(tool.invoke({"risk_assessment": dict(proposal, findings=duplicate)}))["code"] == "FINDINGS_MISMATCH"
+    assert len(calls) == 1
     assert json.loads(tool.invoke({"risk_assessment": proposal}))["riskPhase"]["state"] == "COMPLETED"
     assert calls[1]["riskAssessment"]["token"] == token
 
@@ -237,3 +252,75 @@ def test_risk_continuation_does_not_reopen_rule_decisions(tmp_path):
         hint = update["messages"][-1].content
         assert "risk_assessment" in hint and "ER-1" in hint
         assert "private" not in hint and "DECISION_RECOVERY_GUIDANCE" not in hint
+
+
+@pytest.mark.parametrize("risk", [True, False])
+def test_poll_and_rephrased_identical_hits_stop(tmp_path, risk):
+    run = _run(tmp_path, FakeClient())
+    run.risk_start = {"riskPhase": {"state": "STARTED", "token": "active"}} if risk else None
+    gate = AssessmentCompletionMiddleware(run)
+    history = []
+    with pytest.raises(RuntimeError, match="REPEATED_NO_PROGRESS_LOOP"):
+        for i in range(40):
+            name = "search_legal_source" if i % 2 else "request_finalization"
+            msg = _call(name, {"query": str(i)} if i % 2 else {}, str(i))
+            gate.after_model({"messages": [*history, msg]}, None)
+            data = {"matches": [{"documentId": "law", "locator": "art-9"}]} if i % 2 else (run.risk_start or {})
+            history.extend([msg, ToolMessage(content=json.dumps({"ok": True, **data, "query": str(i)}),
+                                             name=name, tool_call_id=str(i))])
+
+
+def test_token_window_resets_on_progress_and_bounds_expensive_retries(tmp_path):
+    run = _run(tmp_path, FakeClient())
+    gate = AssessmentCompletionMiddleware(run)
+    for i in range(12):
+        run.case_revision += 1
+        msg = _call("search_code_text", {"query": str(i)}, str(i))
+        msg.usage_metadata = {"input_tokens": 100000, "output_tokens": 100, "total_tokens": 100100}
+        gate.after_model({"messages": [msg]}, None)
+    with pytest.raises(RuntimeError, match="REPEATED_NO_PROGRESS_LOOP"):
+        for i in range(20):
+            msg.tool_calls[0]["args"]["query"] = str(i)
+            gate.after_model({"messages": [msg]}, None)
+
+
+def test_search_projection_keeps_latest_and_changed_scope(tmp_path):
+    gate = AssessmentCompletionMiddleware(_run(tmp_path, FakeClient()))
+    messages = []
+    for i, doc in enumerate(["A", "B", "A"]):
+        messages.extend([_call("search_legal_source", {"query": str(i)}, str(i)),
+                         ToolMessage(name="search_legal_source", tool_call_id=str(i), content=json.dumps({
+                             "ok": True, "query": str(i), "matches": [{"documentId": doc, "locator": "X",
+                                                                       "text": "law" * 500}]}))])
+    view = gate._submission_request(SimpleNamespace(messages=messages, override=lambda **kw: SimpleNamespace(**kw)))
+    assert len(view.messages[1].content) < 512 < len(messages[1].content)
+    assert view.messages[1].tool_call_id == "0" and view.messages[2:] == messages[2:]
+
+
+def test_hitl_customer_wording_repair():
+    from assessment_root.tools import _failure, AssessmentApiError
+    result = _failure(AssessmentApiError(422, "ASSESSMENT_HUMAN_REQUEST_INVALID", {"unsafeCustomerText": True}))
+    assert "internal identifiers" in result["hint"]
+
+
+def test_coverage_order_does_not_mint_evidence_across_identical_queries(tmp_path):
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    body = {"type": "SEARCH_COVERAGE", "repositoryCommit": "a" * 40,
+            "scopes": [{"kind": "DIRECTORY", "path": "src"}], "knownGaps": [],
+            "queries": [{"tool": "grep", "query": q, "truncated": False} for q in ("log", "notify")]}
+    run.record_coverage(body)
+    assert run.record_coverage(dict(body, queries=body["queries"][::-1]))["replayed"]
+    run.record_coverage(dict(body, repositoryKey="other"))
+    assert sum(n == "evidence" for n, _ in client.calls) == 2
+
+
+def test_live_projection_retires_only_identical_scoped_raw_reads(tmp_path):
+    gate = AssessmentCompletionMiddleware(_run(tmp_path, FakeClient()))
+    messages = []
+    for i, path in enumerate(["a", "b", "a"]):
+        messages.extend([_call("read_file", {"file_path": path}, str(i)),
+                         ToolMessage(name="read_file", tool_call_id=str(i), content="same source" * 200)])
+    view = gate._submission_request(SimpleNamespace(messages=messages, override=lambda **kw: SimpleNamespace(**kw)))
+    assert len(view.messages[1].content) < 512 < len(messages[1].content)
+    assert view.messages[2:] == messages[2:]

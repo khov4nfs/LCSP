@@ -2667,6 +2667,7 @@ def test_human_request_sharing_maps_dependencies_and_resolved_source_skips_inter
         "timeframe": {"kind": "CURRENT", "from": None, "to": None},
         "valueSchema": {"kind": "TEXT", "schemaVersion": "legal_entity.v1", "allowedValues": []},
         "sourceInvestigationAttempts": ["Reviewed repository ownership metadata"],
+        "investigatedRangeIds": [],  # Mandatory even without repository discovery references.
         "acceptedEvidenceIds": [],
     }
     assert json.loads(result)["resolved"] is True

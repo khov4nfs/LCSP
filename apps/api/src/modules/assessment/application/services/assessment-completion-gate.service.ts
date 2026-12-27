@@ -296,6 +296,7 @@ export class AssessmentCompletionGate {
       scanJob,
       rules,
       requirements,
+      relations,
       ruleChunks,
       coverage,
       decisions,
@@ -331,6 +332,7 @@ export class AssessmentCompletionGate {
         select: {
           assessmentRuleId: true,
           assessmentRuleVersion: true,
+          criteria: true,
           contract: true,
           legalRequirementLinks: { select: { legalRequirementRowId: true } },
         },
@@ -341,6 +343,12 @@ export class AssessmentCompletionGate {
           id: true,
           ruleSetVersionId: true,
           legalRequirementId: true,
+          // Validation and provenance must use the same pinned requirements.
+          applicabilityConditions: true,
+          applicabilityLogic: true,
+          qualifiers: true,
+          exceptions: true,
+          operativePropositions: true,
           coverageState: true,
           provenance: {
             orderBy: { ordinal: "asc" },
@@ -366,6 +374,13 @@ export class AssessmentCompletionGate {
             },
           },
         },
+      }),
+      tx.legalRequirementContextRelation.findMany({
+        where: {
+          ruleSetVersionId: pins.ruleSetVersionId,
+          toRuleId: { not: null },
+        },
+        select: { fromRuleId: true, toRuleId: true },
       }),
       tx.legalDocumentChunk.findMany({
         where: { legalSourceVersionId: ruleSet?.legalSourceVersionId ?? "" },
@@ -417,6 +432,7 @@ export class AssessmentCompletionGate {
           state: true,
           contentSha256: true,
           repositoryCommit: true,
+          repositoryKey: true,
           payload: true,
         },
       }),
@@ -519,6 +535,20 @@ export class AssessmentCompletionGate {
       coverage.map((row) => [row.assessmentRuleId, row]),
     );
     const ruleIds = new Set(rules.map((rule) => rule.assessmentRuleId));
+    // Keep this index local to one inspection. Only direct outgoing targets
+    // of each linked requirement enter the decision's legal scope.
+    const evidenceById = new Map(evidence.map((row) => [row.evidenceId, row]));
+    const factsById = new Map(facts.map((row) => [row.factId, row]));
+    const byRow = new Map(requirements.map((row) => [row.id, row]));
+    const targets = new Map<string, string[]>();
+    for (const { fromRuleId, toRuleId } of relations) {
+      const target = toRuleId && byRow.get(toRuleId);
+      if (target)
+        targets.set(fromRuleId, [
+          ...(targets.get(fromRuleId) ?? []),
+          target.legalRequirementId,
+        ]);
+    }
     const validResolvedRuleIds = new Set<string>();
     for (const rule of rules) {
       const row = coverageByRule.get(rule.assessmentRuleId);
@@ -625,20 +655,37 @@ export class AssessmentCompletionGate {
         continue;
       }
       if (!snapshot || !snapshotPinsValid || !repositories) continue;
-      const context = await this.support.buildValidationContext(tx, {
-        assessmentId,
-        pins: {
-          ...pins,
+      const context = await this.support.buildValidationContext(
+        tx,
+        {
           assessmentId,
-          repositoryId: snapshot.repositoryId,
-          sourcePathPrefix: snapshot.sourcePathPrefix,
-          caseRevision: assessmentCase.caseRevision,
-          repositorySetDigest: computeRepositorySetDigest(repositories),
-          repositories,
-          repositorySetRecorded: assessmentCase.repositoryCount > 0,
+          pins: {
+            ...pins,
+            assessmentId,
+            repositoryId: snapshot.repositoryId,
+            sourcePathPrefix: snapshot.sourcePathPrefix,
+            caseRevision: assessmentCase.caseRevision,
+            repositorySetDigest: computeRepositorySetDigest(repositories),
+            repositories,
+            repositorySetRecorded: assessmentCase.repositoryCount > 0,
+          },
+          decision: parsed.data,
         },
-        decision: parsed.data,
-      });
+        {
+          rule: {
+            ...rule,
+            legalRequirementLinks: rule.legalRequirementLinks.flatMap(
+              (link) => {
+                const legalRequirement = byRow.get(link.legalRequirementRowId);
+                return legalRequirement ? [{ legalRequirement }] : [];
+              },
+            ),
+          },
+          targets,
+          factsById,
+          evidenceById,
+        },
+      );
       const failures = validateRuleDecision(parsed.data, {
         ...context,
         allowHistoricalCaseRevision: historicalDependencyGraphComplete,
@@ -730,7 +777,6 @@ export class AssessmentCompletionGate {
       );
     }
 
-    const evidenceById = new Map(evidence.map((row) => [row.evidenceId, row]));
     const factSnapshots = facts
       .filter((fact) => fact.state === ASSESSMENT_RECORD_STATES.ACCEPTED)
       .map((fact) => ({

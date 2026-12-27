@@ -686,8 +686,13 @@ class RootRun:
         Side effects:
         - May create one evidence record and update the execution-local receipt cache.
         """
-        # The complete body distinguishes repository keys and span-only receipts.
-        key = (self.case_revision, hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest())
+        # Parallel completion order is immaterial. Keep query text, match content,
+        # multiplicity, repository, purpose and every scope constraint in the digest.
+        canonical = dict(body)
+        for field_name in ("queries", "scopes", "inspectedEntryPoints", "directSourceFallbacks"):
+            if field_name in body:
+                canonical[field_name] = sorted(body[field_name], key=lambda item: json.dumps(item, sort_keys=True))
+        key = (self.case_revision, hashlib.sha256(json.dumps(canonical, sort_keys=True).encode()).hexdigest())
         if prior := self.coverage_receipts.get(key):
             return {**prior, "replayed": True}
         posted = self.client.post_evidence(body)
@@ -1453,6 +1458,8 @@ def _fact_need_payload(value: FactNeedArgs | dict[str, Any] | None) -> dict[str,
         },
         "sourceInvestigationAttempts": need.source_investigation_attempts,
         "acceptedEvidenceIds": need.accepted_evidence_ids,
+        # The contract requires this list. No immutable discovery refs were supplied.
+        "investigatedRangeIds": [],
     }
 
 
@@ -1654,6 +1661,17 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
     elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID" and error.meta.get("duplicateOfFactId"):
         hint = ("Use get_assessment_context_page to inspect the accepted fact identified by duplicateOfFactId. "
                 "Check actor, time and scope. Ask only for a distinct missing fact.")
+    # Fix the rejected field without discarding the underlying factual gap.
+    elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID" and error.meta.get("unsafeCustomerText"):
+        hint = ("Remove internal identifiers from the question, unresolved fact and choice labels. "
+                "Keep the same factual scope and ask in customer language.")
+    elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID" and error.meta.get("unknownCriterion"):
+        hint = "Reload get_assessment_rule for each dependency and use only its exact criterion IDs."
+    elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID" and error.meta.get("sourceMismatch"):
+        hint = "Inspect the original request and its current status. Reuse only a source for the same fact and scope."
+    elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID" and error.meta.get("invalidChoices"):
+        hint = ("Use unique choice values and at most one recommendation. FREE_TEXT has no choices, "
+                "BOOLEAN requires true and false strings, MULTI_SELECT values cannot contain commas.")
     elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID":
         hint = (
             "Correct the question arguments; reloading context does not help. Each choice is {value, label}. "

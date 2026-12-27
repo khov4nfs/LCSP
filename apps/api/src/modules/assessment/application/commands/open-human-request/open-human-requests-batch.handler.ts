@@ -247,9 +247,13 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
           });
           const knownCriteria = new Set(criterionIdsOf(rule.criteria));
           if (dependency.criterionIds.some((id) => !knownCriteria.has(id))) {
-            throw invalid(
+            throw problemException(
               ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,
               input.correlationId,
+              {
+                status: HttpStatus.UNPROCESSABLE_ENTITY,
+                meta: { unknownCriterion: true },
+              },
             );
           }
         }
@@ -295,7 +299,19 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
           (control === HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT &&
             choiceValues.some((value) => value.includes(","))) ||
           request.choices.filter((choice) => choice.recommended).length > 1 ||
-          new Set(choiceValues).size !== choiceValues.length ||
+          new Set(choiceValues).size !== choiceValues.length
+        ) {
+          // Return only repair flags, never the rejected customer text or choices.
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,
+            input.correlationId,
+            {
+              status: HttpStatus.UNPROCESSABLE_ENTITY,
+              meta: { invalidChoices: true },
+            },
+          );
+        }
+        if (
           !isCustomerSafe(
             [
               request.question,
@@ -305,9 +321,13 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
             await this.support.ruleSetIdentifiers(tx, pins.ruleSetVersionId),
           )
         ) {
-          throw invalid(
+          throw problemException(
             ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,
             input.correlationId,
+            {
+              status: HttpStatus.UNPROCESSABLE_ENTITY,
+              meta: { unsafeCustomerText: true },
+            },
           );
         }
 
@@ -331,9 +351,13 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
           factNeed?.linkedRequestId &&
           request.sourceRequestId !== factNeed.linkedRequestId
         ) {
-          throw invalid(
+          throw problemException(
             ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,
             input.correlationId,
+            {
+              status: HttpStatus.UNPROCESSABLE_ENTITY,
+              meta: { sourceMismatch: true },
+            },
           );
         }
         const sourceRequestId =
@@ -364,9 +388,13 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
             (source.status === HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN &&
               source.caseRevision !== pins.caseRevision))
         ) {
-          throw invalid(
+          throw problemException(
             ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,
             input.correlationId,
+            {
+              status: HttpStatus.UNPROCESSABLE_ENTITY,
+              meta: { sourceMismatch: true },
+            },
           );
         }
         if (source?.status === HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED) {
