@@ -247,9 +247,12 @@ class TestOtherProfiles:
         assert locators(result) == ["sec-1", "sec-1::sec-1.1", "sec-2"]
 
 
-def minimal_pdf(lines: list[str]) -> bytes:
+def minimal_pdf(lines: list[str], *, final_break: bool = False) -> bytes:
     """A one-page PDF with a Helvetica text layer, built by hand (no PDF writer needed)."""
     stream = "BT /F1 12 Tf 14 TL 50 750 Td " + " T* ".join(f"({line}) Tj" for line in lines) + " ET"
+    # Model a PDF that advances the line after the final text run.
+    if final_break:
+        stream = stream.removesuffix(" ET") + " T* ET"
     objects = [
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -352,6 +355,14 @@ class TestExtraction:
         assert result["extraction"]["pageCount"] == 4
         assert result["extraction"]["gaps"] == [{"page": 3, "kind": "NO_TEXT_LAYER"}]
         assert result["extraction"]["pages"] == document.pages
+
+    @pytest.mark.parametrize("final_break", [False, True])
+    def test_pdf_preserves_only_explicit_final_line_break(self, final_break):
+        # One terminal newline changes the frozen page digest even when chunks match.
+        lines = ["Article 1. Scope", "This Act applies to samples."]
+        pdf = minimal_pdf(lines, final_break=final_break)
+        expected = "\n".join(lines) + ("\n" if final_break else "")
+        assert extract_document(MEDIA_PDF, pdf).pages == [expected]
 
     def test_pdf_text_layer_is_read(self):
         pdf = minimal_pdf(["Article 1. Scope", "This Act applies to samples.", "Article 2. Duties", "Keep records."])

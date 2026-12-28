@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import unicodedata
 import zipfile
-from collections import Counter
+from collections import Counter, deque
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from io import BytesIO
@@ -923,7 +923,7 @@ def _pdf_native_page_text(page: Any) -> tuple[str, list[tuple[str, float]], floa
     """Business purpose: Extract native PDF text together with conservative line-position evidence.
 
     Business rules:
-    - Text is returned exactly as pypdf extracts it; only finite visitor coordinates are considered positional evidence.
+    - Preserve explicit final line advances in native text. Only finite coordinates count as positional evidence.
     - Rotated or geometrically invalid pages remain available but cannot authorize layout filtering.
 
     Execution flow:
@@ -969,8 +969,17 @@ def _pdf_native_page_text(page: Any) -> tuple[str, list[tuple[str, float]], floa
             y_position = None
         fragments.append((text, y_position))
 
+    # pypdf 7 defers T* until more text arrives. Preserve the receipt's final
+    # line break only when the last text run explicitly advances before ET.
+    tail: deque[bytes] = deque(maxlen=3)
     try:
-        native_text = page.extract_text(visitor_text=visitor_text) or ""
+        native_text = page.extract_text(
+            visitor_text=visitor_text,
+            visitor_operand_before=lambda op, *_: tail.append(op),
+        ) or ""
+        final_break = tuple(tail) in ((b"Tj", b"T*", b"ET"), (b"TJ", b"T*", b"ET"))
+        if final_break and native_text.strip() and not native_text.endswith(("\n", "\r")):
+            native_text += "\n"
     except (TypeError, AttributeError):
         native_text = page.extract_text() or ""
         fragments = []
