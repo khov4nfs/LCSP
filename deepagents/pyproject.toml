@@ -24,7 +24,7 @@ dependencies = [
   "arize-phoenix-otel>=0.17.0",
   # The LangGraph dev server's Prometheus exporter requires the 1.45 SDK/API line.
   "opentelemetry-api>=1.45.2,<2",
-  "psycopg[binary]==3.3.10",
+  "psycopg[binary]==3.3.11",
   "urllib3>=2.8.0,<3.0.0",
   "chromadb==1.5.9",
   "pyyaml>=6.0.4,<7.0",
