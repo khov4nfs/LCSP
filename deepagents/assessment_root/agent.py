@@ -1488,7 +1488,8 @@ def create_assessment_root_agent(
             model=model,
             backend=agent_backend,
             system_prompt=root_prompt,
-            tools=registered_root_tools,
+            # Isolate the graph list from the manifest while preserving authorized order and scope.
+            tools=[*registered_root_tools],
             # Native subagents otherwise inherit Root's effort even on a different route.
             subagents=[dict(researcher_subagent(researcher_tools, middleware=researcher_middleware,
                                                 locale=runtime_locale, name=name), model=researcher_model)

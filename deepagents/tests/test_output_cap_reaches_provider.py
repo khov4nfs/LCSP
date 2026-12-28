@@ -43,7 +43,7 @@ class _RecordingModel(BaseChatModel):
 
 @tool
 def read_thing(name: str) -> str:
-    """Read a thing."""
+    """Return the requested item name unchanged to verify tool argument delivery."""
     return name
 
 

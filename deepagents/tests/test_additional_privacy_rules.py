@@ -21,9 +21,10 @@ def test_named_personal_data_native_boundary(field, value, wrapped):
     source = f'{field} = "{value}"'
     text = json.dumps({"excerpt": source}, ensure_ascii=False) if wrapped else source
     state = {"messages": [HumanMessage(content=text)]}
+    # Apply partial updates like the graph so scan metadata cannot replace message history.
     for guard in MODEL_GOVERNANCE_MIDDLEWARE:
         if isinstance(guard, PIIMiddleware):
-            state = guard.before_model(state, None) or state
+            state.update(guard.before_model(state, None) or {})
     safe = state["messages"][-1].content
     assert value not in safe
     if wrapped:
@@ -43,7 +44,7 @@ def test_additional_forms_native_boundary(text, value):
     state = {"messages": [HumanMessage(content=text)]}
     for guard in MODEL_GOVERNANCE_MIDDLEWARE:
         if isinstance(guard, PIIMiddleware):
-            state = guard.before_model(state, None) or state
+            state.update(guard.before_model(state, None) or {})
     assert value not in state["messages"][-1].content
 
 
@@ -53,7 +54,7 @@ def test_generic_source_metadata_survives_native_boundary():
     state = {"messages": [HumanMessage(content=text)]}
     for guard in MODEL_GOVERNANCE_MIDDLEWARE:
         if isinstance(guard, PIIMiddleware):
-            state = guard.before_model(state, None) or state
+            state.update(guard.before_model(state, None) or {})
     assert state["messages"][-1].content == text
 
 def test_numeric_identifiers_block_before_disclosure_instead_of_breaking_json():
@@ -62,14 +63,14 @@ def test_numeric_identifiers_block_before_disclosure_instead_of_breaking_json():
     with pytest.raises(PIIDetectionError):
         for guard in MODEL_GOVERNANCE_MIDDLEWARE:
             if isinstance(guard, PIIMiddleware):
-                state = guard.before_model(state, None) or state
+                state.update(guard.before_model(state, None) or {})
 
 def test_unicode_escaped_personal_source_literal_is_redacted():
     text = json.dumps({"excerpt": 'customerName = "Nguyễn Văn Mẫu"'})
     state = {"messages": [HumanMessage(content=text)]}
     for guard in MODEL_GOVERNANCE_MIDDLEWARE:
         if isinstance(guard, PIIMiddleware):
-            state = guard.before_model(state, None) or state
+            state.update(guard.before_model(state, None) or {})
     assert "Nguyễn Văn Mẫu" not in json.loads(state["messages"][-1].content)["excerpt"]
 
 def test_basic_auth_description_is_not_a_credential():
@@ -93,7 +94,7 @@ async def test_additional_privacy_sync_async_native_surfaces(surface, asynchrono
             hook = (guard.aafter_model if surface == "output" else guard.abefore_model) if asynchronous else (
                 guard.after_model if surface == "output" else guard.before_model)
             update = await hook(state, None) if asynchronous else hook(state, None)
-            state = update or state
+            state.update(update or {})
     assert "Nguyễn Văn Mẫu" not in json.loads(state["messages"][-1].content)["excerpt"]
 
 
@@ -117,4 +118,4 @@ def test_numeric_personal_guard_precedes_generic_card_redaction():
     with pytest.raises(PIIDetectionError):
         for guard in MODEL_GOVERNANCE_MIDDLEWARE:
             if isinstance(guard, PIIMiddleware):
-                state = guard.before_model(state, None) or state
+                state.update(guard.before_model(state, None) or {})

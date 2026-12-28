@@ -239,7 +239,7 @@ def test_gemini_tool_schema_strips_unsupported_additional_properties() -> None:
     search_tool = StructuredTool.from_function(
         search_repository,
         name="search_repository",
-        description="Search repository evidence.",
+        description="Echo a repository search query to verify the provider accepts its schema.",
         args_schema=SearchInput,
     )
     middleware = ProviderSchemaCompatibilityMiddleware()

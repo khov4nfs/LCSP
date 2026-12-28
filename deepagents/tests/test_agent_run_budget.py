@@ -171,7 +171,7 @@ def test_real_agent_loop_that_never_stops_calling_tools_is_bounded():
 
     @tool
     def read_file(path: str) -> str:
-        """Read one repository file."""
+        """Read a known repository path and return its simulated file contents."""
         return f"contents of {path}"
 
     class AlwaysExploringModel(BaseChatModel):

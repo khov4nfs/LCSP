@@ -409,7 +409,10 @@ def test_task_schema_requires_subagent_type_to_match_tool_node():
         func=lambda description, subagent_type, runtime=None: captured.append((description, subagent_type)) or "ok",
         description="Delegate a focused repository research task to a named subagent.",
     )
-    wrapped = nested_task_tool({"task": native_task}, "desc")
+    # Nested researchers must see the original brief and the limit on decision authority.
+    wrapped = nested_task_tool({"task": native_task}, native_task.description)
+    assert wrapped.description.startswith(native_task.description)
+    assert "Root retains decision authority" in wrapped.description
     assert wrapped.args_schema is ResearchTaskSchema
     assert wrapped.invoke({"description": "Check auth flow", "subagent_type": "repository-researcher", "runtime": None}) == "ok"
     assert captured == [("Check auth flow", "repository-researcher")]

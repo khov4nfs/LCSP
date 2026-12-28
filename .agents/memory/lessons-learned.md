@@ -1380,3 +1380,15 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause** — DeepAgents 0.7.56 requires LangChain 1.7.1 or later, but the manifest pinned 1.6.0. After resolving the packages, seven tests rejected stale framework metadata.
 - **Resolution & Invariant** — Keep manifest and lockfile synchronized. Review installed symbols and refresh only changed version and line metadata while retaining every instruction control.
 - **Verification** — Check pip and uv separately, validate all 21 registered framework surfaces, and run the instruction lifecycle and triage checks.
+
+### [2026-12-28] [DEEPAGENTS/PII] Retain scan-only middleware updates
+- **Context / Symptom** — After the LangChain 1.7.1 upgrade, the privacy guard raised KeyError before admission or the first provider call in Preparation and Assessment Root.
+- **Root Cause** — The receipt adapter indexed messages for every nonempty update. LangChain can return only pii_input_fingerprints. Standalone test loops also replaced the entire state with that partial update.
+- **Resolution & Invariant** — Pass fingerprint updates through untouched. Bind receipts only for message updates and preserve the strict pairing check. Merge deltas in standalone privacy tests.
+- **Verification** — The sync and async regressions in test_model_governance.py failed before the change and passed afterward, including redaction of changed text under a reused message ID.
+
+### [2026-12-28] [DEEPAGENTS/TOOL-FEEDBACK] Keep declared tool failures separate from terminal errors
+- **Context / Symptom** — Trustabl reported an uncaught assertion in a malformed-input test. Direct middleware probes also propagated explicit ToolException details.
+- **Root Cause** — The fixture asserted inside the tool, and the governance hook validated returned messages only.
+- **Resolution & Invariant** — Assert zero fixture executions outside the handler. Convert only ToolException to a fixed non-retryable observation with the original tool name and call ID. Preserve other exception types and the existing schema stop.
+- **Verification** — Sync and async tests reproduced the exception before the fix. Scripted native agent calls verified safe feedback and original call identity on both paths.

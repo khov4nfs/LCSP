@@ -384,7 +384,7 @@ def test_agent_tool_calling_flow_preserves_tool_execution_and_localizes_final() 
 
     @tool
     def read_legal_document(doc_id: str) -> str:
-        """Read legal document contents."""
+        """Look up a legal document by ID and return its title for the final answer."""
         nonlocal tool_executed
         tool_executed = True
         return "Law No. 86/2015/QH13 on Cyber Information Security."

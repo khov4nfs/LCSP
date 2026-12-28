@@ -1008,5 +1008,9 @@ def build_claim_tools(context, operations=None):
                     return json.dumps(result, ensure_ascii=False)
                 finally:
                     ledger.current_tool = ledger.current_args = ledger.current_call_id = ledger.current_layer = ledger.current_source = None
-        tools.append(StructuredTool.from_function(invoke, name=name, description=description, args_schema=schema))
+        # Each operation supplies its own guidance and schema. The shared wrapper describes no single operation.
+        tools.append(StructuredTool.from_function(
+            invoke, name=name, args_schema=schema,
+            description=f"{description} Returns a JSON result for the current preparation run.",
+        ))
     return tools

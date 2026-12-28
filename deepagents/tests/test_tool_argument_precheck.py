@@ -43,7 +43,7 @@ def _tool(*, answers_itself: bool = False) -> StructuredTool:
     return StructuredTool.from_function(
         func=lambda **_: "ok",
         name="task",
-        description="Delegate a task.",
+        description="Delegate a described task to the named subagent and return an acknowledgement.",
         args_schema=TaskArgs,
         handle_validation_error=(lambda error: "fix your arguments") if answers_itself else False,
     )
@@ -90,7 +90,7 @@ def _forms():
     """Every way the same ``task`` contract can reach the pre-check."""
     anthropic_dict = {
         "name": "task",
-        "description": "Delegate a task.",
+        "description": "Delegate a described task to the named subagent and return an acknowledgement.",
         "input_schema": TaskArgs.model_json_schema(),
     }
     return {
@@ -267,7 +267,7 @@ def test_a_native_tool_with_a_plain_json_schema_keeps_answering_bad_arguments_it
     json_schema_tool = StructuredTool.from_function(
         func=lambda **_: "ok",
         name="task",
-        description="Delegate a task.",
+        description="Submit a task with reason A or B and return an acknowledgement.",
         args_schema={
             "type": "object",
             "properties": {"reason": {"type": "string", "enum": ["A", "B"]}},
