@@ -597,10 +597,9 @@ def nested_task_tool(native: dict[str, BaseTool], description: str) -> BaseTool:
         """
         return await native["task"].coroutine(description, subagent_type, runtime)
 
-    # Why: _advertise exposes ResearchTaskSchema (where subagent_type defaults to
-    # repository-researcher), so ToolNode validation must use the same schema instead
-    # of TaskToolSchema (where subagent_type is required) to avoid rejecting parallel task batches.
+    # Keep nested validation aligned with the advertised schema and expose the read-only boundary.
     return StructuredTool.from_function(
-        name="task", func=task, coroutine=atask, description=description,
+        name="task", func=task, coroutine=atask,
+        description=f"{description} Returns research evidence only. Root retains decision authority.",
         infer_schema=False, args_schema=ResearchTaskSchema,
     )

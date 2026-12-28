@@ -41,7 +41,9 @@ def test_actual_claim_tools_have_explicit_model_facing_descriptions_and_schemas(
         metadata = convert_to_openai_tool(tool)["function"]
         assert metadata["name"] == tool.name
         assert metadata["description"] == tool.description
-        assert len(metadata["description"].strip()) > 30
+        # Preserve operation-specific selection guidance independently of shared output wording.
+        guidance, separator, _ = metadata["description"].partition(" Returns a JSON result")
+        assert separator and len(guidance.strip()) >= 40
         assert "properties" in metadata["parameters"]
         assert metadata["parameters"].get("additionalProperties") is False
     author = next(tool for tool in tools if tool.name == "author_assessment_rule")

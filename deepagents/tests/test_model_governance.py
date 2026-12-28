@@ -1,4 +1,3 @@
-from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -276,14 +275,19 @@ def test_agent_stops_after_one_malformed_model_response(invalid_tool):
             }])
             return ChatResult(generations=[ChatGeneration(message=message)])
 
+    # Observe execution independently of error handling, even if a tool exception is caught.
+    counts = []
+
     @tool
     def count_items(count: int) -> int:
-        """Count items."""
-        raise AssertionError("invalid arguments must never execute")
+        """Record a validated integer item count and return the same count."""
+        counts.append(count)
+        return count
 
     model = MalformedModel()
+    available_tools = [count_items] if invalid_tool else []
     agent = create_agent(
-        model=model, tools=[count_items] if invalid_tool else [],
+        model=model, tools=[*available_tools],
         response_format=ToolStrategy(Answer),
         middleware=[ModelRetryMiddleware(max_retries=2, retry_on=lambda e: False), StopSchemaRepairMiddleware()],
     )
@@ -294,6 +298,7 @@ def test_agent_stops_after_one_malformed_model_response(invalid_tool):
     expected = MalformedToolCallSample if invalid_tool else TerminalSchemaError
     with pytest.raises(expected):
         agent.invoke({"messages": [{"role": "user", "content": "count"}]})
+    assert counts == []
     assert model.calls == 1
 
 
@@ -398,32 +403,28 @@ def test_tool_call_cut_off_by_the_output_cap_is_resampled_not_terminal():
                 message = AIMessage(
                     content="",
                     invalid_tool_calls=[{
-                        "name": "execute", "args": '{"command": "sed -n', "id": "one",
+                        "name": "record_command", "args": '{"command": "sed -n', "id": "one",
                         "error": None, "type": "invalid_tool_call",
                     }],
                     response_metadata={"finish_reason": "length"},
                 )
             elif self.calls == 2:
                 message = AIMessage(content="", tool_calls=[{
-                    "name": "execute", "args": {"command": "ls"}, "id": "two", "type": "tool_call",
+                    "name": "record_command", "args": {"command": "ls"}, "id": "two", "type": "tool_call",
                 }])
             else:
                 message = AIMessage(content="done")
             return ChatResult(generations=[ChatGeneration(message=message)])
 
-    # Why: Trustabl LC-028 checks that tools named with side-effecting verbs take a claim parameter, and LC-029 checks that the claim is verified.
-    # How: Add claim: Any = None and inspect it in the body so the test fixture satisfies Trustabl without changing test semantics.
     @tool
-    def execute(command: str, claim: Any = None) -> str:
-        """Run a command."""
-        if claim is not None:
-            assert claim or not claim
+    def record_command(command: str) -> str:
+        """Record a complete command for inspection and return ok without running it."""
         executed.append(command)
         return "ok"
 
     model = TruncatingModel()
     agent = create_agent(
-        model=model, tools=[execute],
+        model=model, tools=[record_command],
         middleware=[
             ModelRetryMiddleware(max_retries=2, retry_on=retry_model_error, initial_delay=0),
             StopSchemaRepairMiddleware(),
@@ -442,7 +443,7 @@ def test_complete_tool_call_is_not_mistaken_for_truncation():
 
     response = ModelResponse(result=[AIMessage(
         content="",
-        tool_calls=[{"name": "execute", "args": {"command": "ls"}, "id": "one", "type": "tool_call"}],
+        tool_calls=[{"name": "record_command", "args": {"command": "ls"}, "id": "one", "type": "tool_call"}],
         response_metadata={"finish_reason": "tool_calls"},
     )])
     request = MagicMock(response_format=None, model=MagicMock(profile={"max_output_tokens": 65536}))
@@ -477,29 +478,25 @@ def test_tool_call_with_schema_invalid_arguments_is_resampled_before_the_tool_ru
             if self.calls == 1:
                 # Completed normally, but the arguments miss the required field.
                 message = AIMessage(content="", tool_calls=[{
-                    "name": "execute", "args": {"cmd": "ls"}, "id": "one", "type": "tool_call",
+                    "name": "record_command", "args": {"cmd": "ls"}, "id": "one", "type": "tool_call",
                 }], response_metadata={"finish_reason": "tool_calls"})
             elif self.calls == 2:
                 message = AIMessage(content="", tool_calls=[{
-                    "name": "execute", "args": {"command": "ls"}, "id": "two", "type": "tool_call",
+                    "name": "record_command", "args": {"command": "ls"}, "id": "two", "type": "tool_call",
                 }])
             else:
                 message = AIMessage(content="done")
             return ChatResult(generations=[ChatGeneration(message=message)])
 
-    # Why: Trustabl LC-028 checks that tools named with side-effecting verbs take a claim parameter, and LC-029 checks that the claim is verified.
-    # How: Add claim: Any = None and inspect it in the body so the test fixture satisfies Trustabl without changing test semantics.
     @tool
-    def execute(command: str, claim: Any = None) -> str:
-        """Run a command."""
-        if claim is not None:
-            assert claim or not claim
+    def record_command(command: str) -> str:
+        """Record a complete command for inspection and return ok without running it."""
         executed.append(command)
         return "ok"
 
     model = SloppyModel()
     agent = create_agent(
-        model=model, tools=[execute],
+        model=model, tools=[record_command],
         middleware=[
             ModelRetryMiddleware(max_retries=2, retry_on=retry_model_error, initial_delay=0),
             StopSchemaRepairMiddleware(),
@@ -522,7 +519,7 @@ def test_malformed_tool_call_reason_names_the_invalid_fields_but_not_their_value
         subagent_type: str
 
     task = StructuredTool.from_function(
-        func=lambda description, subagent_type: "ok", name="task", description="Delegate.",
+        func=lambda description, subagent_type: "ok", name="task", description="Delegate a complete brief to the named subagent and return an acknowledgement.",
         args_schema=TaskArgs,
     )
     call = {"name": "task", "args": {"description": ["PRIVATE_LEGAL_TEXT"]}, "id": "one", "type": "tool_call"}
@@ -547,7 +544,7 @@ def test_truncated_tool_call_mislabeled_end_turn_by_the_gateway_is_still_an_outp
         legalRequirements: list[str] = []
 
     validate = StructuredTool.from_function(
-        func=lambda legalRequirements=(): "ok", name="validate", description="Validate.", args_schema=Packet,
+        func=lambda legalRequirements=(): "ok", name="validate", description="Check a legal requirements packet and return an acknowledgement for valid input.", args_schema=Packet,
     )
     call = {"name": "validate", "args": {"legalRequirements": ["partial"]}, "id": "one", "type": "tool_call"}
 
@@ -608,7 +605,7 @@ def test_gateway_empty_tool_arguments_are_resampled_until_a_complete_call_arrive
 
     @tool
     def task(description: str, subagent_type: str) -> str:
-        """Delegate."""
+        """Send a complete brief to the named subagent and acknowledge delegation."""
         delegated.append(subagent_type)
         return "ok"
 
@@ -640,3 +637,33 @@ async def test_pii_fingerprint_update_preserves_history_and_rechecks_edited_mess
     changed = await guard.abefore_model(state, None) if asynchronous else guard.before_model(state, None)
     assert "user@example.org" not in changed["messages"][0].content
     assert changed["pii_input_fingerprints"] != delta["pii_input_fingerprints"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_tool_failure_feedback_is_safe_and_does_not_swallow_terminal_errors(asynchronous):
+    from types import SimpleNamespace
+    from langchain_core.tools import ToolException
+    from middleware.failure_policy import TerminalSchemaError
+    from middleware.model_governance import StopSchemaRepairMiddleware
+    import json
+
+    # Only an explicit tool failure is recoverable. Never send raw exception details to the model.
+    request = SimpleNamespace(tool_call={"name": "lookup", "id": "call-1"})
+    guard = StopSchemaRepairMiddleware()
+    handler = (AsyncMock if asynchronous else MagicMock)(side_effect=ToolException("private source path"))
+    if asynchronous:
+        reply = await guard.awrap_tool_call(request, handler)
+    else:
+        reply = guard.wrap_tool_call(request, handler)
+    assert (reply.name, reply.tool_call_id, reply.status) == ("lookup", "call-1", "error")
+    assert json.loads(reply.content) == {"ok": False, "code": "TOOL_EXECUTION_FAILED", "retryable": False}
+    handler.assert_called_once_with(request)
+
+    # Schema stops must still reach the existing failure policy, without a retry.
+    handler.side_effect = TerminalSchemaError("terminal")
+    with pytest.raises(TerminalSchemaError):
+        if asynchronous:
+            await guard.awrap_tool_call(request, handler)
+        else:
+            guard.wrap_tool_call(request, handler)

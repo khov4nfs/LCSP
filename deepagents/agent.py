@@ -69,12 +69,23 @@ if os.environ.get("LCSP_LOCAL_GRAPH_DEV") == "1":
 
 
 def create_root_agent(*, checkpointer=None, store=None):
-    """Build the native LCSP Deep Agent graph for local or hosted runtimes."""
+    """Business purpose: Build the LCSP supervisor graph for local or hosted execution.
+    Business rules:
+    - Only configured MCP tools and governed delegates may be registered.
+    Execution flow:
+    1. Resolve the root route and bind a graph-local copy of the tool list.
+    2. Attach the repository backend, governance, persistence and execution limits.
+    Failure cases:
+    - Invalid model or graph configuration prevents startup.
+    Side effects:
+    - Creates the graph without invoking the model or any registered tool.
+    """
     root_model = resolve_agent_model("root")
     return create_deep_agent(
         name="lcsp-agent",
         model=root_model,
-        tools=ROOT_TOOLS,
+        # Give each graph a separate list while preserving the configured MCP tool identities.
+        tools=[*ROOT_TOOLS],
         backend=RuntimeRepositoryBackend(),
         system_prompt=SYSTEM_PROMPT,
         middleware=[

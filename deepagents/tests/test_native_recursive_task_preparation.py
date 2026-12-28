@@ -61,7 +61,7 @@ class Probe:
 
         @tool("probe")
         def probe(node: str) -> str:
-            """Read one leaf."""
+            """Visit a leaf after delegation and return its node identifier."""
             self.runs.append(node)
             if node == self.pause_at:
                 interrupt({"controlRequestId": "stop-1"})
@@ -84,9 +84,10 @@ def _recursive_agent(model: TreeModel, probe: Probe, checkpointer: Any = None):
         return {"name": "researcher", "description": "Recursive read-only researcher.",
                 "runnable": RunnableLambda(lambda state, config: graph["child"].invoke(state, config))}
 
-    def build(**kwargs: Any):
+    def build(name: str, checkpointer: Any = None):
+        # Only the root owns persistence. Pass each graph identity explicitly.
         return create_agent(model, [probe.tool], middleware=[
-            SubAgentMiddleware(backend=StateBackend(), subagents=[spec()])], **kwargs)
+            SubAgentMiddleware(backend=StateBackend(), subagents=[spec()])], name=name, checkpointer=checkpointer)
 
     graph["child"] = build(name="researcher")
     return build(name="root", checkpointer=checkpointer)

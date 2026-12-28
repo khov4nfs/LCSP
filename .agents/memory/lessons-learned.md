@@ -1386,3 +1386,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause** — The receipt adapter indexed messages for every nonempty update. LangChain can return only pii_input_fingerprints. Standalone test loops also replaced the entire state with that partial update.
 - **Resolution & Invariant** — Pass fingerprint updates through untouched. Bind receipts only for message updates and preserve the strict pairing check. Merge deltas in standalone privacy tests.
 - **Verification** — The sync and async regressions in test_model_governance.py failed before the change and passed afterward, including redaction of changed text under a reused message ID.
+
+### [2026-12-28] [DEEPAGENTS/TOOL-FEEDBACK] Keep declared tool failures separate from terminal errors
+- **Context / Symptom** — Trustabl reported an uncaught assertion in a malformed-input test. Direct middleware probes also propagated explicit ToolException details.
+- **Root Cause** — The fixture asserted inside the tool, and the governance hook validated returned messages only.
+- **Resolution & Invariant** — Assert zero fixture executions outside the handler. Convert only ToolException to a fixed non-retryable observation with the original tool name and call ID. Preserve other exception types and the existing schema stop.
+- **Verification** — Sync and async tests reproduced the exception before the fix. Scripted native agent calls verified safe feedback and original call identity on both paths.

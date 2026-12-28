@@ -23,7 +23,7 @@ from langchain.agents.structured_output import (
 )
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.messages.utils import count_tokens_approximately
-from langchain_core.tools import BaseTool
+from langchain_core.tools import BaseTool, ToolException
 from pydantic import ValidationError
 from deepagents.middleware.subagents import GENERAL_PURPOSE_SUBAGENT
 from middleware.provider_fallback import ProviderFallbackMiddleware
@@ -248,11 +248,56 @@ class StopSchemaRepairMiddleware(AgentMiddleware):
             raise TerminalSchemaError("Tool argument schema validation failed; automatic repair disabled")
         return response
 
+    @staticmethod
+    def _tool_failure(request):
+        """Business purpose: Give the model safe feedback for an explicit tool failure.
+        Business rules:
+        - Keep the original call identity and never authorize replay or expose exception text.
+        Execution flow:
+        1. Bind a fixed failure code to the rejected tool call.
+        Failure cases:
+        - Missing call identity is a protocol error and propagates.
+        Side effects:
+        - Creates an in-memory observation without executing a tool.
+        """
+        return ToolMessage(
+            name=request.tool_call["name"], tool_call_id=request.tool_call["id"], status="error",
+            content=json.dumps({"ok": False, "code": "TOOL_EXECUTION_FAILED", "retryable": False}),
+        )
+
     def wrap_tool_call(self, request, handler):
-        return self._check_tool(handler(request))
+        """Business purpose: Report explicit tool failures on synchronous turns.
+        Business rules:
+        - Preserve admission, cancellation and schema stops.
+        Execution flow:
+        1. Dispatch once and validate the result or report a declared tool failure.
+        Failure cases:
+        - All other exceptions propagate to the runtime.
+        Side effects:
+        - Invokes the supplied handler once without retry.
+        """
+        # Only ToolException is intended for model feedback. Never copy its raw message.
+        try:
+            return self._check_tool(handler(request))
+        except ToolException:
+            return self._tool_failure(request)
 
     async def awrap_tool_call(self, request, handler):
-        return self._check_tool(await handler(request))
+        """Business purpose: Report explicit tool failures on asynchronous turns.
+        Business rules:
+        - Preserve admission, cancellation and schema stops.
+        Execution flow:
+        1. Await one tool result and apply the same checks as synchronous dispatch.
+        Failure cases:
+        - All other exceptions propagate to the runtime.
+        Side effects:
+        - Awaits one handler invocation without retry.
+        """
+        # Preserve the same narrow exception boundary for concurrent calls.
+        try:
+            return self._check_tool(await handler(request))
+        except ToolException:
+            return self._tool_failure(request)
 
     def wrap_model_call(self, request, handler):
         return self._check(request, handler(request))
