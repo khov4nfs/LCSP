@@ -1374,3 +1374,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause** — A final T* before ET has no following text to trigger the parser's deferred line advance.
 - **Resolution & Invariant** — Restore one missing newline for native text ending in a text-show operation followed by T* and ET. Preserve pages without this sequence and keep the frozen receipt unchanged.
 - **Verification** — Run the managed ingestion suite against the locked parser, including the explicit and absent final-break cases and the original architecture PDF.
+
+### [2026-12-28] [DEEPAGENTS/CI] Align framework versions across both installation paths
+- **Context / Symptom** — PR triage and Root admission stopped at pip resolution. Frozen workers still installed older packages.
+- **Root Cause** — DeepAgents 0.7.56 requires LangChain 1.7.1 or later, but the manifest pinned 1.6.0. After resolving the packages, seven tests rejected stale framework metadata.
+- **Resolution & Invariant** — Keep manifest and lockfile synchronized. Review installed symbols and refresh only changed version and line metadata while retaining every instruction control.
+- **Verification** — Check pip and uv separately, validate all 21 registered framework surfaces, and run the instruction lifecycle and triage checks.
