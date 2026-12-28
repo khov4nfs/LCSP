@@ -362,11 +362,13 @@ class _AuthorityAwarePIIRedaction(PIIMiddleware):
         - Updates only the model-facing message state.
         """
         update = super().before_model(state, runtime)
-        if update is None:
-            return None
+        # LangChain may only record input fingerprints. Preserve that delta
+        # without re-emitting unchanged history or rebinding its receipts.
+        if update is None or "messages" not in update:
+            return update
         from middleware.working_context_policy import bind_authority_redaction
 
-        # Native PII returns the same message list in order, copying only changed messages.
+        # When redacting, native PII preserves order and copies only changed messages.
         return {**update, "messages": [
             bind_authority_redaction(original, redacted)
             for original, redacted in zip(state["messages"], update["messages"], strict=True)

@@ -98,11 +98,12 @@ async def test_native_pii_guards_preserve_json_locators_and_code_structure(wrapp
         # Independent semantic review supplies evidence in a HumanMessage JSON packet.
         state = {"messages": [HumanMessage(content=text)]}
     # Invoke the actual hooks and inspect the next model's tool message.
+    # Apply partial updates like the graph so scan metadata cannot replace message history.
     for guard in MODEL_GOVERNANCE_MIDDLEWARE:
         if isinstance(guard, PIIMiddleware):
             updated = await guard.abefore_model(state, None) if asynchronous else guard.before_model(state, None)
             if updated:
-                state = updated
+                state.update(updated)
     redacted = state["messages"][-1].content
     for original in (EMAIL, PHONE, LOCAL_PHONE, SECRET, PERSON_NAME, PERSON_PASSPORT):
         assert original not in redacted
@@ -168,7 +169,7 @@ def test_complete_credential_literals_reach_native_middleware_redacted(field, se
     state = {"messages": [HumanMessage(content=text)]}
     for guard in MODEL_GOVERNANCE_MIDDLEWARE:
         if isinstance(guard, PIIMiddleware):
-            state = guard.before_model(state, None) or state
+            state.update(guard.before_model(state, None) or {})
     assert secret not in state["messages"][-1].content
     assert json.loads(state["messages"][-1].content)[field].startswith("[REDACTED_")
 

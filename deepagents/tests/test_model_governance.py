@@ -618,3 +618,25 @@ def test_gateway_empty_tool_arguments_are_resampled_until_a_complete_call_arrive
 
     assert delegated == ["reader"]
     assert model.calls == MODEL_RETRIES + 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_pii_fingerprint_update_preserves_history_and_rechecks_edited_messages(asynchronous):
+    from langchain_core.messages import HumanMessage
+
+    # A clean message with a graph ID updates the scan cache without replacing history.
+    guard = next(item for item in MODEL_GOVERNANCE_MIDDLEWARE
+                 if isinstance(item, PIIMiddleware) and item.pii_type == "email")
+    state = {"messages": [HumanMessage(id="question", content="Review the repository")]}
+    delta = await guard.abefore_model(state, None) if asynchronous else guard.before_model(state, None)
+    assert "messages" not in delta
+    assert delta["pii_input_fingerprints"][guard.name]["question"]
+    state.update(delta)
+    assert guard.before_model(state, None) is None
+
+    # Reusing a message ID must not exempt new content from redaction.
+    state["messages"] = [HumanMessage(id="question", content="Contact user@example.org")]
+    changed = await guard.abefore_model(state, None) if asynchronous else guard.before_model(state, None)
+    assert "user@example.org" not in changed["messages"][0].content
+    assert changed["pii_input_fingerprints"] != delta["pii_input_fingerprints"]
