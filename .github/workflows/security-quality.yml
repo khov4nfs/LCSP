@@ -62,7 +62,7 @@ jobs:
 
       - name: Scan AI/LLM/MCP/RAG boundaries
         continue-on-error: true
-        uses: akanthed/SecureAI-Scan@v0.13.1
+        uses: akanthed/SecureAI-Scan@v0.14.0
         with:
           scanner-version: 0.12.0
           path: .
@@ -248,7 +248,7 @@ jobs:
           retention-days: 14
 
       - name: Upload API coverage to Codecov
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           files: apps/coverage/lcov.info
           flags: api
