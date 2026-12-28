@@ -122,7 +122,7 @@ def test_native_context_compaction_uses_existing_governed_summary_path(tmp_path,
         *complete_root_messages(),
     ])
     graph = create_assessment_root_agent(
-        run=_run(tmp_path, client), model=model, governance=[ObserveSummary()], graph_tools=[],
+        run=_run(tmp_path, client), model=model, governance=[ObserveSummary()], graph_tools=[], checkpointer=InMemorySaver(),
     )
 
     history = [
@@ -139,10 +139,15 @@ def test_native_context_compaction_uses_existing_governed_summary_path(tmp_path,
         _call("get_assessment_context", {}, "captured-context"),
         ToolMessage(content=fact_context, tool_call_id="captured-context"),
     ]
+    # Inspect what LangGraph actually persists, including the async path.
+    config = {"configurable": {"thread_id": THREAD}}
     if asynchronous:
-        asyncio.run(graph.ainvoke({"messages": history}))
+        asyncio.run(graph.ainvoke({"messages": history}, config=config))
     else:
-        graph.invoke({"messages": history})
+        graph.invoke({"messages": history}, config=config)
+    event = graph.get_state(config).values["_summarization_event"]
+    assert event["historyBackup"]["path"] == event["file_path"]
+    assert "historyBackup" not in str(event["summary_message"])
 
     summaries = [operation for operation in operations if "Context Extraction Assistant" in str(operation.messages)]
     assert summaries, "native compaction must pass through the Root's configured governance"

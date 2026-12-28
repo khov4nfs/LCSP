@@ -1356,3 +1356,15 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Gap kind described search visibility only. The question gate rejected material deployment questions, the focused turn hid skills, and v2 had no material-impact markers.
 - **Resolution & Invariant**: Keep operator gaps open under either search kind, even beside a violation. Separate pinned law, repository and independent evidence. Treat selected siblings sharing a condition as leads and attach only confirmed dependencies through the existing request flow.
 - **Verification**: Local decision gate, bilingual question tests, v2 import schema checks and disposable PostgreSQL tracking tests. These do not validate live model behavior or approve additional legal sources.
+
+### [2026-12-27] [ASSESSMENT/ROOT-PROGRESS] Track the risk phase separately from rule coverage
+- **Context / Symptom** — The selected audit had zero pending rules at model step 19 but ended at step 96 without completing risk assessment.
+- **Root Cause** — Polls interleaved with reads escaped consecutive-call detection. Submissions relied on a copied token and omitted required findings. A separate resume lost native history stored in scratch.
+- **Resolution & Invariant** — Keep the API-issued phase within the execution. Check exact finding membership, detect repeated work across tool turns and restore native history only under the original scope. A positive revision alone cannot authorize evidence reuse or retirement of a rule packet.
+- **Verification** — Reproduce with tests/test_assessment_runtime_progress.py, native sync/async compaction and the isolated P19 Postgres checkpoint roundtrip. Offline packet bytes measure only the projection. Live model cost and legal accuracy require separate assessment evidence.
+
+### [2026-12-27] [ASSESSMENT/FINALIZATION] Reuse the transaction snapshot and verify HITL payloads
+- **Context / Symptom** — Finalization timed out twice and typed human requests were rejected before reaching the decision workflow.
+- **Root Cause** — Each decision reloaded pinned support. The Python FactNeed serializer omitted the mandatory investigatedRangeIds array. Rephrased searches also reset stagnation on identical legal hits.
+- **Resolution & Invariant** — Validate using the same assessment and rule-set rows within one inspection. Check every selected version. Send an empty range list absent immutable discovery references. Count novel pinned hits independently of query wording.
+- **Verification** — The 194-decision fixture checks bulk delegate counts. Two historical FactNeed payloads failed only on the omitted field and passed the corrected schema projection. Test audit and risk loops without provider calls. These checks do not measure production latency.

@@ -233,3 +233,6 @@ const doc = await prisma.document.findFirst({
 - [ ] When changing model routing, run the five tariff-backed billing E2E suites against their pinned route and verify the runtime allowlist unit test against the actual deployment routes.
 - [ ] For assessment decisions, test that a missing material customer fact or unrelated search receipt leaves coverage untouched. Verify shared receipts against each criterion and cited repository span.
 - [ ] Recheck operator gaps under both search kinds, including mixed violations, direct submissions and decision reuse. Keep historical gap reads compatible and compare typed gaps with the PostgreSQL tracking projection.
+
+- For pinned legal reads, verify a missing parent remains a 404. Child locator suggestions must stay within the authorized document and source version and must never substitute for a verified citation.
+- Verify finalization with 194 decisions and one bulk read per pinned collection. A partial snapshot missing any selected version must block risk advancement.

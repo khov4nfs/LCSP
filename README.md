@@ -149,6 +149,8 @@ Choose one source with `AI_CONFIGURATION_SOURCE`.
 | Inception (`inception`)       | OpenAI-compatible                       | `ChatOpenAI`                    | `INCEPTION_API_KEY`                  |
 | Mirai API (`miraiapi`)        | Anthropic Messages / OpenAI-compatible   | `ChatAnthropic` / `ChatOpenAI`  | `MIRAI_API_KEY`                      |
 
+Assessment Root logs `ASSESSMENT_ROOT_STEP` with the phase, reported input, cached input, output and tokens since the last new observation or accepted change. In one execution, the no-progress limits are 1,500,000 reported tokens for audit and 1,000,000 for risk. A corrective write gets 50% extra headroom. Repeated tool calls and unproductive results also have turn limits when usage is unavailable. These limits do not cap total assessment cost.
+
 The checked-in routes allow 1,000,000 context tokens and up to 384,000 output tokens, including thinking. A compaction threshold of 500,000 leaves 116,000 tokens of headroom at maximum output. See [AI configuration](docs/developer/admin-ai-configuration.md) for server settings. Verify the web server’s upstream before editing settings through an SSH tunnel.
 
 With [DeepSeek Messages](https://api-docs.deepseek.com/guides/anthropic_api/), keep the assistant's thinking and tool blocks in conversation history. Only visible text or a validated tool result can supply structured output. The Chat Completions JSON option does not apply here. [Context caching](https://api-docs.deepseek.com/guides/kv_cache/) is automatic for matching prefixes. Cache hits depend on the provider and never replace checkpoints.

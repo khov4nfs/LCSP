@@ -22,7 +22,14 @@ function build(chunk: unknown) {
         return Promise.resolve({ legalSourceVersionId: SOURCE_VERSION });
       }),
     },
-    legalDocumentChunk: { findUnique },
+    // Parent locators can be headings with individually indexed children.
+    legalDocumentChunk: {
+      findUnique,
+      findMany: jest.fn((args: unknown) => {
+        void args;
+        return Promise.resolve([{ locator: "art-4::cl-2::pt-a" }]);
+      }),
+    },
   };
   const authorizeInTx = jest.fn((client: unknown, input: unknown) => {
     void client;
@@ -106,9 +113,20 @@ describe("Pinned legal source text for the Root", () => {
   });
 
   it("answers 404 for a provision that is not in the pinned version", async () => {
-    const { handler } = build(null);
+    const { handler, tx } = build(null);
     await expect(handler.execute(query())).rejects.toMatchObject({
       status: 404,
+      response: { problem: { meta: { childLocators: "art-4::cl-2::pt-a" } } },
+    });
+    expect(tx.legalDocumentChunk.findMany).toHaveBeenCalledWith({
+      where: {
+        legalSourceVersionId: SOURCE_VERSION,
+        documentId: "DOC-1",
+        locator: { startsWith: "art-4::cl-2::" },
+      },
+      select: { locator: true },
+      orderBy: { locator: "asc" },
+      take: 8,
     });
   });
 });

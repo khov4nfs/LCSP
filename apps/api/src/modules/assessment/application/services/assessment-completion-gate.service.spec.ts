@@ -386,6 +386,7 @@ function createFixture() {
       findUnique: () => Promise.resolve(fixture.scanJob),
     },
     assessmentRule: { findMany: () => Promise.resolve(fixture.rules) },
+    legalRequirementContextRelation: { findMany: () => Promise.resolve([]) },
     legalRequirement: {
       findMany: () => Promise.resolve(fixture.legalRequirements),
     },
@@ -504,6 +505,8 @@ describe("AssessmentCompletionGate", () => {
     expect(result.blockers).toEqual([]);
     expect(validate).toHaveBeenCalledTimes(1);
     expect(validate.mock.calls[0][0]).toBe(transaction);
+    // The gate must supply its pinned rows instead of querying each rule again.
+    expect(validate.mock.calls[0].length).toBe(3);
     expect(validate.mock.calls[0][1].pins).toMatchObject({
       repositorySnapshotId: snapshotId,
       repositoryCommit,
@@ -899,4 +902,46 @@ describe("AssessmentCompletionGate", () => {
     expect(result.snapshot?.caseRevision).toBe(2);
     expect(result.snapshot?.decisions).toHaveLength(1);
   });
+});
+
+// Use real validation with only bulk Prisma delegates so a per-rule read fails immediately.
+it("validates 194 current decisions with one read per pinned collection", async () => {
+  const { fixture, transaction } = createFixture();
+  const gate = new AssessmentCompletionGate(new AssessmentCaseSupport());
+  const [rule] = fixture.rules;
+  const [coverage] = fixture.coverage;
+  const [record] = fixture.decisions;
+  for (let i = 0; i < 194; i++) {
+    const id = "rule-" + i;
+    const decisionId = "decision-" + i;
+    fixture.rules[i] = Object.assign(
+      { ...rule, assessmentRuleId: id },
+      { criteria: [{ criterionId }] },
+    );
+    fixture.coverage[i] = {
+      ...coverage,
+      assessmentRuleId: id,
+      currentDecisionId: decisionId,
+    };
+    fixture.decisions[i] = {
+      ...record,
+      assessmentRuleId: id,
+      decisionId,
+      decision: {
+        ...ruleDecisionSchema.parse(record.decision),
+        assessmentRuleId: id,
+      },
+    };
+  }
+  const reads = [
+    transaction.assessmentRule,
+    transaction.legalRequirement,
+    transaction.legalRequirementContextRelation,
+    transaction.assessmentCaseFact,
+    transaction.assessmentEvidence,
+  ].map((delegate) => jest.spyOn(delegate, "findMany"));
+  const result = await gate.inspectInTx(transaction, assessmentId);
+  expect(result.blockers.slice(0, 1)).toEqual([]);
+  expect(result.snapshot?.decisions).toHaveLength(194);
+  for (const read of reads) expect(read).toHaveBeenCalledTimes(1);
 });

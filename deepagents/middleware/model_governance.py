@@ -937,6 +937,58 @@ def governed_summarization_middleware(model, *, backend, role: str,
                 )
         return orig_build_new_messages(augmented, file_path)
 
+    # The native event is the checkpoint boundary. Keep backup bytes out of
+    # summary messages, provider history and researcher/preparation graphs.
+    if normalized_role == ROLE_ASSESSMENT_ROOT and required_pins_provider is not None:
+        from assessment_root.history import persist_history
+        native_wrap, native_awrap = configured.wrap_model_call, configured.awrap_model_call
+
+        def checkpoint_history(response):
+            """Business purpose: Bind native Root compaction to the current audit.
+            Business rules:
+            - Only fresh summary events with an assessment pin may carry recovery data.
+            Execution flow:
+            1. Inspect the native update and capture history when present.
+            Failure cases:
+            - Propagate rejected history without publishing an unverified checkpoint.
+            Side effects:
+            - Adds a private backup only to the native state update.
+            """
+            update = getattr(getattr(response, "command", None), "update", None)
+            event = update.get("_summarization_event") if isinstance(update, dict) else None
+            if isinstance(event, dict) and (pins := _resolve_pins()) and pins.get("assessmentId"):
+                persist_history(event, backend, pins)
+            return response
+
+        def wrap_history(request, handler):
+            """Business purpose: Checkpoint synchronous Root summaries.
+            Business rules:
+            - Preserve the native model response and validation policy.
+            Execution flow:
+            1. Run native compaction then retain recovery data.
+            Failure cases:
+            - Native and history failures propagate.
+            Side effects:
+            - Updates new summary events only.
+            """
+            return checkpoint_history(native_wrap(request, handler))
+
+        async def awrap_history(request, handler):
+            """Business purpose: Checkpoint asynchronous Root summaries.
+            Business rules:
+            - Apply the same history scope checks as synchronous compaction.
+            Execution flow:
+            1. Await the native response and bind a fresh summary to its history.
+            Failure cases:
+            - Native and history failures propagate.
+            Side effects:
+            - Adds recovery data to new summary events.
+            """
+            return checkpoint_history(await native_awrap(request, handler))
+
+        configured.wrap_model_call = wrap_history
+        configured.awrap_model_call = awrap_history
+
     configured._create_summary = _governed_create_summary
     configured._acreate_summary = _governed_acreate_summary
     configured._build_new_messages_with_path = _governed_build_new_messages_with_path
