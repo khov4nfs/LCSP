@@ -1368,3 +1368,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause** — Each decision reloaded pinned support. The Python FactNeed serializer omitted the mandatory investigatedRangeIds array. Rephrased searches also reset stagnation on identical legal hits.
 - **Resolution & Invariant** — Validate using the same assessment and rule-set rows within one inspection. Check every selected version. Send an empty range list absent immutable discovery references. Count novel pinned hits independently of query wording.
 - **Verification** — The 194-decision fixture checks bulk delegate counts. Two historical FactNeed payloads failed only on the omitted field and passed the corrected schema projection. Test audit and risk loops without provider calls. These checks do not measure production latency.
+
+### [2026-12-28] [DEEPAGENTS/LEGAL-PDF] Preserve explicit terminal line advances
+- **Context / Symptom** — The three-page architecture PDF lost three characters under pypdf 7.2.0 while all legal chunks still matched.
+- **Root Cause** — A final T* before ET has no following text to trigger the parser's deferred line advance.
+- **Resolution & Invariant** — Restore one missing newline for native text ending in a text-show operation followed by T* and ET. Preserve pages without this sequence and keep the frozen receipt unchanged.
+- **Verification** — Run the managed ingestion suite against the locked parser, including the explicit and absent final-break cases and the original architecture PDF.
