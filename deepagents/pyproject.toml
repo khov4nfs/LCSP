@@ -28,7 +28,7 @@ dependencies = [
   "urllib3>=2.8.0,<3.0.0",
   "chromadb==1.5.9",
   "pyyaml>=6.0.4,<7.0",
-  "pypdf>=6.21.4,<7",
+  "pypdf>=7.2.0,<8",
   "defusedxml>=0.7.1",
 ]
 
