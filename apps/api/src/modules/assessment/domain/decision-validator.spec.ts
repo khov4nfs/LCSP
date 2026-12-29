@@ -790,7 +790,13 @@ describe("applicability basis (structure only, whatever the legal source calls i
       ]);
       expect(codes(territory, ctx)).toEqual([]);
       expect(
-        codes(territory, contextFor(requirement, { ...declared, materialConditionIndices: [1] })),
+        codes(
+          territory,
+          contextFor(requirement, {
+            ...declared,
+            materialConditionIndices: [1],
+          }),
+        ),
       ).toContain(FAIL.BUSINESS_FACT_REQUIRED);
 
       // Condition 0 established and Condition 1 refuted is NOT a contradiction under ANY logic!

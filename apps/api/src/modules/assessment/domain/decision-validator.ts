@@ -359,7 +359,8 @@ export function validateRuleDecision(
     const declared = context.rule?.declaredElements.get(row.legalRequirementId);
     const assumed =
       assumedTerritory.test(row.rationale) ||
-      (assumption.test(row.rationale.trim()) && businessUse.test(row.rationale));
+      (assumption.test(row.rationale.trim()) &&
+        businessUse.test(row.rationale));
     // A supported alternative can still settle ANY. Enforce the same authority on that branch.
     const cloudClaim =
       cloudInference.test(row.rationale) &&
