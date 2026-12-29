@@ -687,12 +687,17 @@ def _submit_out_of_scope(tools: dict[str, Any], legal_context_id: str, fact_id: 
     )
 
 
-def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_path) -> None:
+@pytest.mark.parametrize("catalog_only", [False, True])
+def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_path, catalog_only) -> None:
     client = _AcceptedReferencesClient()
     client.reject_decision = AssessmentApiError(
         422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "CRITERIA_INCOMPLETE:C-1,UNKNOWN_LEGAL_CONTEXT:LR-9"}
     )
-    out = _submit_out_of_scope(_tools(_run(tmp_path, client)), "LR-1")
+    # The full-audit vertical submits after catalog discovery and repairs all API failures together.
+    tools = _tools(_run(tmp_path, client))
+    if catalog_only:
+        tools["get_pinned_rule_set"].invoke({})
+    out = _submit_out_of_scope(tools, "LR-9" if catalog_only else "LR-1")
     assert out["ok"] is False and out["code"] == "ASSESSMENT_DECISION_VALIDATION_FAILED"
     assert out["failures"] == ["CRITERIA_INCOMPLETE:C-1", "UNKNOWN_LEGAL_CONTEXT:LR-9"]
     assert out["retryable"] is False
