@@ -592,3 +592,62 @@ def test_retention_gap_routes_to_one_anchored_question_without_posting(kind):
     assert result["criterion_ids"] == ["C-1"]
     assert "open_human_request" in result["hint"]
     client.post_decision.assert_not_called()
+
+
+# Reproduce selected P0 decisions which treated a search boundary as an operational fact.
+@pytest.mark.parametrize(("rule", "criterion"), [
+    ("backup", "backup-defined"), ("security-monitoring", "monitoring-alerting"),
+    ("data-localization", "storage-in-vietnam"), ("user-record-retention", "records-captured"),
+    ("system-log-retention", "system-log-effective-retention"),
+])
+def test_operator_gap_cannot_be_relabelled_repository(rule, criterion):
+    from assessment_root.fact_resolution import CATALOG_EVIDENCE_GUIDANCE_PREFIX
+
+    client = _fake_client(criterion_count=1)
+    rid = "src:check-" + rule
+    pinned = client.rule_set.return_value["assessmentRules"][0]
+    pinned.update(assessmentRuleId=rid, investigationGoals=[CATALOG_EVIDENCE_GUIDANCE_PREFIX + "Check operations."])
+    pinned["criteria"][0]["criterionId"] = criterion
+    client.context.return_value["coverage"][0]["assessmentRuleId"] = rid
+    row = _criterion_args(criterion_id=criterion)
+    row["gap"].update(source="REPOSITORY", missing_information="Effective production setting.")
+    out = json.loads(_submit_tool(client).invoke(_submit_args(assessment_rule_id=rid, criteria=[row])))
+    assert out.get("code") == "BUSINESS_FACT_REQUIRED", out
+    assert out["criterion_ids"] == [criterion]
+    client.post_decision.assert_not_called()
+
+
+def test_unrelated_receipt_cannot_be_replayed_by_rewording_rationale():
+    client = _fake_client(criterion_count=1)
+    client.post_decision.side_effect = AssessmentApiError(
+        422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "ABSTENTION_COVERAGE_UNRELATED:C-1"})
+    tool = _submit_tool(client)
+    assert json.loads(tool.invoke(_submit_args()))["failures"] == ["ABSTENTION_COVERAGE_UNRELATED:C-1"]
+    changed = _criterion_args()
+    changed["gap"]["attempts"] = ["Same search described again."]
+    out = json.loads(tool.invoke(_submit_args(criteria=[changed], rationale="Reworded but no new support.")))
+    assert out["code"] == "ABSTENTION_COVERAGE_UNCHANGED"
+    client.post_decision.assert_called_once()
+    # A changed search attempt can connect the same receipt to the criterion.
+    row = _criterion_args()
+    row["gap"]["attempts"] = ["Ran the exact scoped query training in the receipt."]
+    tool.invoke(_submit_args(criteria=[row]))
+    assert client.post_decision.call_count == 2
+
+
+def test_ip_role_needs_more_than_an_application_source_witness():
+    from assessment_root.fact_resolution import CATALOG_EVIDENCE_GUIDANCE_PREFIX
+
+    client = _fake_client(criterion_count=1)
+    rid = "src:check-ip-identification"
+    pinned = client.rule_set.return_value["assessmentRules"][0]
+    pinned.update(assessmentRuleId=rid, investigationGoals=[CATALOG_EVIDENCE_GUIDANCE_PREFIX + "Check IP allocation."])
+    pinned["criteria"][0]["criterionId"] = "ip-captured"
+    client.context.return_value["coverage"][0]["assessmentRuleId"] = rid
+    row = _criterion_args(criterion_id="ip-captured", outcome="NOT_MET", observed_violation_evidence_id="ev-src")
+    row.pop("gap")
+    row["references"] = [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-src"}]
+    out = json.loads(_submit_tool(client).invoke(_submit_args(
+        assessment_rule_id=rid, criteria=[row], compliance="NON_COMPLIANT")))
+    assert out.get("code") == "BUSINESS_FACT_REQUIRED", out
+    client.post_decision.assert_not_called()

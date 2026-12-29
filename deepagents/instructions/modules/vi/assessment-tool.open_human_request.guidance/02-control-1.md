@@ -1,2 +1,3 @@
 KHI DÙNG: chỉ sau khi đã đọc mã liên quan, Assessment Rule đã pin và câu trả lời đã chấp nhận. ĐỌC: đúng điều kiện hoặc tiêu chí và lý do dữ kiện còn thiếu có thể làm đổi kết quả. TIẾP: hỏi một câu nghiệp vụ, rồi resume cùng case pin. Bỏ qua nhánh không ảnh hưởng. Chỉ hỏi dữ kiện ngoài repository nếu quyết định predicate đã chọn và khách hàng có thể biết; không xin hồ sơ hàng loạt hoặc yêu cầu diễn giải pháp luật. Câu trả lời bổ sung dữ kiện để Root đánh giá lại, không quyết định kết quả.
+Với một tiêu chí, mở đầu hai phần tử decision_impact có hệ quả khác nhau bằng MET: và NOT_MET:. Với một điều kiện, dùng ESTABLISHED: và REFUTED:. Người dùng chỉ nhận câu hỏi về thực tế.
 

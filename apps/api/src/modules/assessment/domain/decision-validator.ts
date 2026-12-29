@@ -116,6 +116,32 @@ export function evidenceBelongsToPinnedSet(
   );
 }
 
+// Apply the same rule/criterion boundary as Assessment Root on direct writes
+// and reuse. Version-specific legal IDs change when the library is repinned.
+const operationalCriteria: Readonly<Record<string, ReadonlySet<string>>> = {
+  "check-system-log-retention": new Set(["system-log-effective-retention"]),
+  "check-ip-identification": new Set(["ip-attributable", "ip-captured"]),
+  "check-user-record-retention": new Set([
+    "records-captured",
+    "records-kept-after-termination",
+  ]),
+  "check-backup": new Set(["backup-defined", "backup-protected-restorable"]),
+  "check-data-localization": new Set(["storage-in-vietnam"]),
+  "check-security-monitoring": new Set(["monitoring-alerting"]),
+  "check-block-remove-capability": new Set([
+    "block-share-and-delete",
+    "remove-service-or-app",
+  ]),
+  "check-delete-on-purpose-completed": new Set(["delete-on-purpose-completed"]),
+  "check-notify-cannot-delete": new Set(["notify-cannot-delete"]),
+  "check-collect-with-consent": new Set(["collect-with-consent"]),
+  "check-retention": new Set(["retention-defined", "retention-enforced"]),
+  "check-handle-withdraw-restrict": new Set([
+    "withdraw-applied",
+    "withdraw-propagated",
+  ]),
+};
+
 // Legacy proposals can omit businessFact. These cues identify unresolved operational
 // claims, never a verdict. Legal interpretation and code-only controls stay with Root.
 const assumption = /^(?:assumption|giả định|giả sử|presumption)\s*:/iu;
@@ -419,9 +445,20 @@ export function validateRuleDecision(
       optionalChannel.test(channelText);
     // A fact about location cannot settle an outstanding duration. Apply this even beside NOT_MET.
     const gap = criterion.gap;
+    // A complete source search cannot rule out a deployment-level control.
+    // A missing legal threshold remains a separate pinned-source investigation.
+    const ruleKey = decision.assessmentRuleId.split(":").at(-1) ?? "";
+    const operational =
+      Object.hasOwn(operationalCriteria, ruleKey) &&
+      operationalCriteria[ruleKey].has(criterion.criterionId);
+    const ipFailure =
+      operational &&
+      ruleKey === "check-ip-identification" &&
+      criterion.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET;
     const needsOperator =
       gap &&
       (!gap.source ||
+        (operational && gap.source === RULE_DECISION_GAP_SOURCES.REPOSITORY) ||
         gap.source === RULE_DECISION_GAP_SOURCES.OPERATOR ||
         (gap.kind === RULE_DECISION_GAP_KINDS.NOT_OBSERVABLE) !==
           (gap.source === RULE_DECISION_GAP_SOURCES.INDEPENDENT_THIRD_PARTY) ||
@@ -429,6 +466,7 @@ export function validateRuleDecision(
         businessUse.test(gap.missingInformation));
     if (
       needsOperator ||
+      (ipFailure && !criterion.businessFact) ||
       ((criterion.businessFact || channel) &&
         !hasCustomerFact(criterion.references, context))
     ) {

@@ -3044,6 +3044,24 @@ def _source_candidates(facts: list[dict[str, Any]]) -> list[str]:
     return [line[:240] for line in result.splitlines() if line.startswith("NODE ")][:5]
 
 
+# Pair the reviewed catalog rule and criterion so similar labels in other rules
+# cannot redirect a source-only investigation to a human.
+_OPERATIONAL_CRITERIA = {
+    "check-system-log-retention": {"system-log-effective-retention"},
+    "check-ip-identification": {"ip-captured", "ip-attributable"},
+    "check-user-record-retention": {"records-captured", "records-kept-after-termination"},
+    "check-backup": {"backup-defined", "backup-protected-restorable"},
+    "check-data-localization": {"storage-in-vietnam"},
+    "check-security-monitoring": {"monitoring-alerting"},
+    "check-block-remove-capability": {"block-share-and-delete", "remove-service-or-app"},
+    "check-delete-on-purpose-completed": {"delete-on-purpose-completed"},
+    "check-notify-cannot-delete": {"notify-cannot-delete"},
+    "check-collect-with-consent": {"collect-with-consent"},
+    "check-retention": {"retention-defined", "retention-enforced"},
+    "check-handle-withdraw-restrict": {"withdraw-applied", "withdraw-propagated"},
+}
+
+
 def build_root_tools(
     run: RootRun, *,
     require_authoritative_context: bool = False,
@@ -3068,6 +3086,8 @@ def build_root_tools(
     strict_decision_context = require_authoritative_context
     # Lease-local caches never transfer decisions or observations between runs.
     missing_provisions: dict[tuple[str, str], dict[str, Any]] = {}
+    # Only this run can reuse a rejection. A changed revision, receipt or query reopens validation.
+    rejected_coverage: dict[tuple[str, str], tuple] = {}
     accepted_submissions: dict[str, tuple[int, int, str, dict[str, Any]]] = {}
 
     def list_assessment_skills() -> dict[str, Any]:
@@ -4573,6 +4593,20 @@ def build_root_tools(
         # A complete search bounds the investigation but never witnesses a violation.
         # A named operator fact has already passed the per-finding authority check above.
         if assessment_rule_id in run.rules_requiring_material_hitl:
+            # These criteria have operational alternatives outside the pinned source.
+            # Legal thresholds and genuine third-party gaps keep their own evidence paths.
+            for finding in decision["criteria"]:
+                cid = finding["criterionId"]
+                gap = finding.get("gap") or {}
+                if cid in _OPERATIONAL_CRITERIA.get(assessment_rule_id.rsplit(":", 1)[-1], ()):
+                    # An application logger alone cannot establish the operator's IP role
+                    # or exclude attribution at the network edge.
+                    ip_failure = cid in {"ip-captured", "ip-attributable"} and finding["outcome"] == "NOT_MET"
+                    if gap.get("source") == "REPOSITORY" or (ip_failure and not finding.get("businessFact")):
+                        return {"ok": False, "code": "BUSINESS_FACT_REQUIRED", "criterion_ids": [cid],
+                                "hint": "Use a matching confirmed operator fact or open_human_request for one "
+                                        "production fact with MET: and NOT_MET: impacts. For IP verify allocation "
+                                        "role and edge correlation. Repository silence cannot settle this control."}
             observations = {
                 e["evidenceId"] for e in decision_context.get("evidence", [])
                 if e.get("state") == "ACCEPTED" and e.get("evidenceId")
@@ -4614,9 +4648,40 @@ def build_root_tools(
         if (prior and run.resolved_ids.get(assessment_rule_id) == prior[3]["decisionId"]
                 and prior[:3] == (run.case_revision, request["expectedDecisionRevision"], digest)):
             return {"ok": True, **prior[3], "replayed": True}
+        # Compare only the rejected criterion's proof. Rewording the overall rationale
+        # cannot repair an unrelated receipt, while a corrected query or new citation can.
+        proofs = {}
+        for criterion in decision["criteria"]:
+            if not criterion.get("gap"):
+                continue
+            cid = criterion["criterionId"]
+            evidence_ids = frozenset(ref["evidenceId"] for ref in criterion["references"] if "evidenceId" in ref)
+            attempts = [text.lower() for text in criterion["gap"]["attempts"]]
+            # The API checks the exact query in an attempt. Do not count prose changes
+            # as new searches or use the truncated display list for this comparison.
+            matched = frozenset(
+                term for item in decision_context.get("evidence") or []
+                if item.get("evidenceId") in evidence_ids and item.get("type") == "SEARCH_COVERAGE"
+                for query in (item.get("payload") or {}).get("queries") or []
+                if (term := str(query.get("query") or query.get("pattern") or "").strip().lower())
+                and any(term in text for text in attempts)
+            )
+            proof = (run.case_revision, request["expectedDecisionRevision"], evidence_ids, matched)
+            proofs[cid] = proof
+            if rejected_coverage.get((assessment_rule_id, cid)) == proof:
+                return {"ok": False, "code": "ABSTENTION_COVERAGE_UNCHANGED", "criterion_ids": [cid],
+                        "candidateReceipts": complete_search_receipts(run, decision_context.get("evidence") or [])[-3:],
+                        "hint": "Use a relevant accepted receipt and its exact query in gap.attempts. "
+                                "Ask for operator facts separately. Resend changed fields only."}
         try:
             result = client.post_decision(request)
         except AssessmentApiError as error:
+            # Cache only explicit domain failures. Transient transport failures never poison retries.
+            if error.status == 422:
+                for failure in str(error.meta.get("failures", "")).split(","):
+                    code, _, cid = failure.partition(":")
+                    if code == "ABSTENTION_COVERAGE_UNRELATED" and cid in proofs:
+                        rejected_coverage[assessment_rule_id, cid] = proofs[cid]
             # A rejected revision leaves the existing verdict in force. Return
             # actionable feedback so Root can continue the other selected rules.
             # Why: adopt_context initializes undecided rules with revision 0, so pending checks

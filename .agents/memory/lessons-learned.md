@@ -1410,3 +1410,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause** — Catalog reads cached criteria without their HITL policy, forcing a detail read that rejected the first error before API validation.
 - **Resolution & Invariant** — Cache criteria and policy together. Preserve fresh authority checks for selected and metered audits.
 - **Verification** — Submit an invalid decision after catalog discovery and assert the combined API failures in test_assessment_root_agent.py.
+
+### [2026-12-29] [ASSESSMENT / OPERATOR FACTS] Keep external controls reachable after search
+- **Context / Symptom** — A production database location question was rejected as observable in code. Operational gaps were posted as failed searches and a rule repeated the same coverage error.
+- **Root Cause** — The question gate missed Vietnamese hosting language. Root and API trusted the supplied gap source. Coverage repair compared no prior proof. A gateway HTTP 500 had an unknown paid outcome.
+- **Resolution & Invariant** — Bind operator questions to pinned criteria, preserve legal gaps, require an operator dependency for adverse IP attribution, and compare rejected citations with the actual receipt terms. Never automatically replay an unsettled paid attempt.
+- **Verification** — Exercise the Vietnamese catalog, direct API submissions, revised receipt attempts, visible-only search pointers and checkpoint recovery with both confirmed and unknown usage.
