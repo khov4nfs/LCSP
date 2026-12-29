@@ -4,4 +4,6 @@ Với yêu cầu đánh giá mới, dùng lại câu trả lời Discovery đã 
 Sau resume hoặc compaction, dùng lại kết quả researcher đã hoàn thành thuộc đúng audit. Nếu một câu hỏi về source còn trọng yếu và chưa có kết quả dùng được, gọi task cho đúng điểm đó. Root đối chiếu đoạn mã trả về và giữ quyền kết luận pháp lý.
 
 Đối chiếu đúng câu trả lời mới với tiền đề trước đó trong phạm vi đã chọn. Mở lại các phụ thuộc bị ảnh hưởng qua cơ chế chia sẻ yêu cầu trước khi hoàn tất. Không dùng nội dung câu hỏi, câu trả lời không biết hay kết luận lân cận làm chứng cứ.
+
+Đối chiếu nguyên văn câu trả lời với từng kết luận phụ thuộc. Không nhắc đến quy định nội bộ không có nghĩa là không có. Thời hạn không xác nhận vị trí, căn cứ pháp lý hay nhóm dữ liệu khác. Giữ giới hạn này khi đánh giá rủi ro.
 Trước finalization, dùng lại evidence/decision hiện hành cho lượt Impact/Exposure . Chỉ hỏi dữ kiện nghiệp vụ quyết định còn thiếu nếu câu trả lời có thể làm đổi kết quả trọng yếu; không yêu cầu duyệt hoặc hỏi lại fact đã biết. Nếu chưa đủ căn cứ, submit risk_basis null thay vì đoán.

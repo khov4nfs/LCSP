@@ -255,14 +255,14 @@
               "legalRequirementIds": [
                 "src-847362a8be43063779d49bc15948af28865668a7f9db7b1fcf1ba7f0e6799581:backup-measure"
               ],
-              "investigationFocus": "Đối chiếu phạm vi kho và lịch sao lưu đang hoạt động, kể cả dịch vụ ngoài mã. Tách tác vụ định kỳ khỏi bản xuất một lần."
+              "investigationFocus": "Xác minh cấp độ hoặc việc chọn áp dụng, từng kho, lịch sao lưu thực tế kể cả snapshot nhà cung cấp hay tác vụ ngoài mã. Hỏi người vận hành khi thiếu, không suy từ bản xuất một lần."
             },
             {
               "criterionId": "backup-protected-restorable",
               "legalRequirementIds": [
                 "src-847362a8be43063779d49bc15948af28865668a7f9db7b1fcf1ba7f0e6799581:backup-measure"
               ],
-              "investigationFocus": "Kiểm tra quyền truy cập, tính toàn vẹn và bằng chứng khôi phục tương ứng với yêu cầu ghim. Không áp đặt cơ chế kỹ thuật duy nhất."
+              "investigationFocus": "Xác minh quyền truy cập, bảo vệ và khả năng phục hồi bản sao thực tế kể cả dịch vụ quản lý bên ngoài. Không đòi hỏi một công nghệ hay bài kiểm thử cụ thể nếu luật không yêu cầu."
             }
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",
@@ -671,14 +671,14 @@
               "legalRequirementIds": [
                 "src-892ab59ab94598c440960487cab5c098db3b7f3218cb2eca881f951d5b4e7ef0:ip-identification"
               ],
-              "investigationFocus": "Xác minh vai trò cấp phát và quản lý IP. Đối chiếu sự kiện cấp, sử dụng, thu hồi nếu thuộc phạm vi. Không suy nghĩa vụ cấp phát từ việc vận hành ứng dụng web."
+              "investigationFocus": "Hỏi đơn vị có cấp phát, quản lý IP hay chỉ vận hành ứng dụng khi vai trò chưa rõ. Đối chiếu đúng chủ thể, dịch vụ và hành vi được điều chỉnh trước khi xét nhật ký."
             },
             {
               "criterionId": "ip-attributable",
               "legalRequirementIds": [
                 "src-892ab59ab94598c440960487cab5c098db3b7f3218cb2eca881f951d5b4e7ef0:ip-identification"
               ],
-              "investigationFocus": "Đối chiếu khả năng truy nguyên đúng thuê bao tại thời điểm liên quan qua dữ liệu cấp phát hoặc ánh xạ. Phân biệt IP proxy và địa chỉ bên gửi webhook."
+              "investigationFocus": "Đối chiếu ánh xạ địa chỉ, thời điểm, thuê bao hoặc phiên trên hệ thống liên quan kể cả nhật ký biên. Không đồng nhất IP của proxy hay webhook với IP truy cập."
             }
           ],
           "mainGroup": "AUDIT_TRACEABILITY_ACCOUNTABILITY",
@@ -1318,14 +1318,14 @@
               "legalRequirementIds": [
                 "src-b5181eaf8ea124ca570015b8dafdd46b7d72f2f8bc3b2ff92b098d8308441270:data-localization"
               ],
-              "investigationFocus": "Xác định vị trí từng nhóm dữ liệu thuộc phạm vi, gồm kho chính và bản sao liên quan. Bản sao ở nước khác chưa tự bác bỏ việc lưu tại Việt Nam."
+              "investigationFocus": "Xác minh quốc gia đặt từng kho, vùng lưu và bản sao thuộc phạm vi. Hỏi nếu chưa rõ. Tên máy chủ, ngôn ngữ và việc không thấy kho ngoài nước không chứng minh lưu tại Việt Nam."
             },
             {
               "criterionId": "retention-period",
               "legalRequirementIds": [
                 "src-b5181eaf8ea124ca570015b8dafdd46b7d72f2f8bc3b2ff92b098d8308441270:data-localization"
               ],
-              "investigationFocus": "Đối chiếu chủ thể, điều kiện, mốc nhận yêu cầu nếu có và thời gian lưu theo hướng dẫn đã ghim. Hỏi riêng khoảng thực lưu nếu thiếu. Vị trí không chứng minh thời hạn."
+              "investigationFocus": "Đối chiếu từng nhóm dữ liệu, loại doanh nghiệp, mốc nhận yêu cầu nếu áp dụng và ngưỡng từ nguồn đã ghim. Thiếu ngưỡng là PINNED_LAW. Tách vòng đời sandbox khỏi dữ liệu lưu bền vững."
             }
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
@@ -1719,7 +1719,7 @@
               "legalRequirementIds": [
                 "src-c3de5c3e18746d02828aa612c797a9a95360fbcd5e64c3e713373452540a5544:monitoring-measure"
               ],
-              "investigationFocus": "Xác minh tín hiệu, quy tắc cảnh báo, nơi nhận và xử lý thực tế, gồm cả hệ thống giám sát ngoài mã."
+              "investigationFocus": "Kiểm tra cấp độ hoặc việc chọn áp dụng. Hỏi kênh giám sát ngoài mã, tín hiệu, nơi nhận và xử lý sự kiện. Thiếu dashboard hay webhook trong mã không loại trừ giám sát bên ngoài."
             }
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",

@@ -16,5 +16,6 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 
 - Verify the read and enforcement of a saved preference. Check the backup schedule, restore evidence and alert destination independently. Missing code cannot refute an external safeguard. Flag the precise operator question for Root.
 
+- Verify manual intake, downstream processors and actual enforcement before concluding a missing webhook or setting prevents fulfillment. A disabled control on one path does not rule out an effective alternate channel.
 ## Non-authority
 Do not invent mandatory safeguards or legal outcomes from technical findings, todos or search hints alone.

@@ -687,12 +687,17 @@ def _submit_out_of_scope(tools: dict[str, Any], legal_context_id: str, fact_id: 
     )
 
 
-def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_path) -> None:
+@pytest.mark.parametrize("catalog_only", [False, True])
+def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_path, catalog_only) -> None:
     client = _AcceptedReferencesClient()
     client.reject_decision = AssessmentApiError(
         422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "CRITERIA_INCOMPLETE:C-1,UNKNOWN_LEGAL_CONTEXT:LR-9"}
     )
-    out = _submit_out_of_scope(_tools(_run(tmp_path, client)), "LR-1")
+    # The full-audit vertical submits after catalog discovery and repairs all API failures together.
+    tools = _tools(_run(tmp_path, client))
+    if catalog_only:
+        tools["get_pinned_rule_set"].invoke({})
+    out = _submit_out_of_scope(tools, "LR-9" if catalog_only else "LR-1")
     assert out["ok"] is False and out["code"] == "ASSESSMENT_DECISION_VALIDATION_FAILED"
     assert out["failures"] == ["CRITERIA_INCOMPLETE:C-1", "UNKNOWN_LEGAL_CONTEXT:LR-9"]
     assert out["retryable"] is False
@@ -4947,10 +4952,14 @@ def test_receipt_turn_keeps_a_single_question_available_and_ready_rules_first(tm
     reply = ToolMessage(name="record_search_coverage", tool_call_id="proof",
                         content=json.dumps({"ok": True, "coverageComplete": True}))
     tools = [StructuredTool.from_function(lambda: None, name=name, description=name)
-             for name in ("submit_rule_decision", "open_human_request", "load_assessment_skill", "open_human_requests_batch", "task")]
+             for name in ("submit_rule_decision", "open_human_request", "load_assessment_skill", "open_human_requests_batch", "task", "read_legal_source", "get_assessment_rule_detail")]
     request = SimpleNamespace(messages=[reply], tools=tools, override=lambda **kw: SimpleNamespace(**kw))
     scoped = middleware._submission_request(request)
-    assert [tool.name for tool in scoped.tools] == ["submit_rule_decision", "open_human_request", "load_assessment_skill"]
+    # A complete code search cannot settle a missing threshold or an unread rule page.
+    assert {tool.name for tool in scoped.tools} == {
+        "submit_rule_decision", "open_human_request", "load_assessment_skill",
+        "read_legal_source", "get_assessment_rule_detail",
+    }
     assert "before" in scoped.messages[-1].content and "open_human_request" in scoped.messages[-1].content
 
 
@@ -5109,3 +5118,45 @@ def test_graph_persists_ready_rule_before_native_customer_interrupt(tmp_path):
     agent.invoke(Command(resume={result["__interrupt__"][0].id: {"resolved": True}}), config)
     assert [body["decision"]["assessmentRuleId"] for kind, body in client.calls
             if kind == "decision"] == ["ER-2", "ER-1"]
+
+
+@pytest.mark.parametrize("witness", [None, "coverage", "unrelated", "raw-answer", "source", "fact"])
+@pytest.mark.parametrize("catalog_only", [True, False])
+def test_v2_violation_witness_must_be_a_local_observation(tmp_path, witness, catalog_only):
+    from assessment_root.fact_resolution import CATALOG_EVIDENCE_GUIDANCE_PREFIX
+
+    # Search coverage and a source cited elsewhere cannot witness this violation.
+    client = FakeClient()
+    client.rule_set_override = client.rule_set()
+    client.rule_set_override["assessmentRules"][0]["investigationGoals"] = [
+        CATALOG_EVIDENCE_GUIDANCE_PREFIX + "Check external alternatives."
+    ]
+    ctx = client.context()
+    ctx["evidence"] = [{"type": kind, "evidenceId": eid, "state": "ACCEPTED"} for eid, kind in (
+        ("source", "REPOSITORY_SOURCE"), ("coverage", "SEARCH_COVERAGE"), ("unrelated", "REPOSITORY_SOURCE"),
+        ("raw-answer", "HUMAN_ANSWER"),
+    )]
+    # A human dependency needs the accepted fact, never the raw question or answer packet.
+    ctx["facts"] = [{"factId": "fact", "caseRevision": 0, "state": "ACCEPTED", "authority": "HUMAN_PROVIDED"}]
+    client.context = lambda: ctx
+    tools = _tools(_run(tmp_path, client))
+    # Loading a catalog page alone must not exempt the rule from evidence validation.
+    if catalog_only:
+        tools["get_pinned_rule_set"].invoke({})
+    else:
+        tools["get_assessment_rule"].invoke({"assessment_rule_id": "ER-1"})
+    result = json.loads(tools["submit_rule_decision"].invoke({
+        "assessment_rule_id": "ER-1", "legal_context_ids": ["LR-1"], "applicability": "APPLICABLE",
+        "rationale": "Applies.", "criteria": [{
+            "criterion_id": "C-1", "outcome": "NOT_MET", "rationale": "The deployed control is disabled.",
+            "references": [{"type": "ASSESSMENT_EVIDENCE", "id": eid} for eid in ("coverage", "source", "raw-answer")]
+                          + ([{"type": "CONFIRMED_FACT", "id": "fact"}] if witness == "fact" else []),
+            "business_fact": "Control is disabled" if witness == "fact" else None,
+            "observed_violation_evidence_id": None if witness == "fact" else witness,
+        }],
+    }))
+    if witness in ("source", "fact"):
+        assert result["ok"], result
+    else:
+        assert result.get("code") == "VIOLATION_WITNESS_REQUIRED", result
+        assert not any(name == "decision" for name, _ in client.calls)

@@ -11,3 +11,4 @@ Dùng các bước này để soạn task có phạm vi cho researcher. Root đ�
 
 - Kiểm tra nơi đọc và thực thi tùy chọn đã lưu. Xác minh riêng lịch sao lưu, khả năng khôi phục và nơi nhận cảnh báo. Thiếu mã chưa bác bỏ biện pháp ngoài hệ thống. Chỉ ra dữ kiện cần Root hỏi.
 
+- Xác minh kênh tiếp nhận thủ công, bên xử lý và hiệu lực thực tế trước khi kết luận thiếu webhook hoặc tùy chọn làm yêu cầu không thực hiện được. Kiểm tra kênh thay thế có thể đáp ứng cùng nghĩa vụ.

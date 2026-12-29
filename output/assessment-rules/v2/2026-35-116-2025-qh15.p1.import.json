@@ -242,14 +242,14 @@
               "legalRequirementIds": [
                 "src-1f30a96767f7d334f30fd77d65abb6ca9774d7fbe7ea3f0e526eb2981a59fb0a:retain-user-records"
               ],
-              "investigationFocus": "Đối chiếu từng nhóm bản ghi với sự kiện và tài khoản. IP webhook không chứng minh IP đăng nhập. Kiểm tra nhật ký biên có thể liên kết đúng phiên."
+              "investigationFocus": "Đối chiếu tài khoản, thời gian, thanh toán và IP truy cập với phiên thực tế. Hỏi về nhật ký proxy, CDN, cổng mạng và cách liên kết. IP webhook không chứng minh IP người dùng."
             },
             {
               "criterionId": "records-kept-after-termination",
               "legalRequirementIds": [
                 "src-1f30a96767f7d334f30fd77d65abb6ca9774d7fbe7ea3f0e526eb2981a59fb0a:retain-user-records"
               ],
-              "investigationFocus": "Theo đường kết thúc dịch vụ tới từng kho và chính sách hủy. Hỏi thời gian lưu sau sự kiện này nếu chưa rõ. Không lấy mốc của nghĩa vụ lưu tại Việt Nam thay thế."
+              "investigationFocus": "Xác minh lúc ngừng dịch vụ và hồ sơ còn lại ở mỗi kho sau đó. Hỏi thời gian thực tế nếu thiếu. Không suy từ khóa ngoại, thiếu lệnh đóng tài khoản hoặc thời hạn lưu tại Việt Nam."
             }
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
@@ -848,14 +848,14 @@
               "legalRequirementIds": [
                 "src-54d02b2ba065b5187a1f1fe59fcf4d2c0d33416d3a70b44490eb70b9a4e8d9ae:block-remove-within-deadline"
               ],
-              "investigationFocus": "Theo các đường chia sẻ, hiển thị và lưu trữ thông tin do người dùng tạo ra"
+              "investigationFocus": "Xác minh kênh nhận yêu cầu, nội dung thuộc quyền kiểm soát và cách chặn, xóa trên từng kênh kể cả thao tác thủ công. Đối chiếu mốc nhận và hạn thường, khẩn cấp."
             },
             {
               "criterionId": "remove-service-or-app",
               "legalRequirementIds": [
                 "src-54d02b2ba065b5187a1f1fe59fcf4d2c0d33416d3a70b44490eb70b9a4e8d9ae:block-remove-within-deadline"
               ],
-              "investigationFocus": "Theo các dịch vụ, ứng dụng hoặc kênh phân phối do dịch vụ vận hành"
+              "investigationFocus": "Xác minh dịch vụ hay ứng dụng nào do đơn vị phân phối và cách ngừng cung cấp qua quản trị hoặc hạ tầng. Không suy từ việc thiếu cờ tắt trong mã."
             }
           ],
           "mainGroup": "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
@@ -949,14 +949,14 @@
               "legalRequirementIds": [
                 "src-54d02b2ba065b5187a1f1fe59fcf4d2c0d33416d3a70b44490eb70b9a4e8d9ae:retain-system-logs"
               ],
-              "investigationFocus": "Xác định thời hạn lưu trữ áp dụng cho chủ thể và loại nhật ký theo quy định pháp luật liên quan. Ghi rõ căn cứ và điều kiện áp dụng; khi chưa xác lập được thời hạn cụ thể, ghi thiếu căn cứ pháp lý và để tiêu chí chưa xác định. Không suy ra số ngày từ cấu hình hoặc hỏi khách hàng về nghĩa vụ luật định."
+              "investigationFocus": "Tra nguồn hướng dẫn đã ghim cho đúng loại log, mốc và thời hạn tối thiểu. Nếu chưa xác định được ngưỡng, ghi thiếu căn cứ PINNED_LAW. Không thay bằng yêu cầu có văn bản nội bộ."
             },
             {
               "criterionId": "system-log-effective-retention",
               "legalRequirementIds": [
                 "src-54d02b2ba065b5187a1f1fe59fcf4d2c0d33416d3a70b44490eb70b9a4e8d9ae:retain-system-logs"
               ],
-              "investigationFocus": "Xác định nơi lưu, vòng xoay, thời điểm xóa và khoảng truy xuất thực tế của đúng luồng nhật ký. Hỏi người vận hành về khoảng này nếu chưa xác minh được. Tách câu trả lời khỏi việc xác định ngưỡng luật."
+              "investigationFocus": "Xác minh thời gian log thực sự truy xuất được, cơ chế xóa và ghi đè. Không tự xóa không bảo đảm còn đủ lịch sử. Lưu không giới hạn tự nó không vi phạm ngưỡng tối thiểu."
             }
           ],
           "mainGroup": "AUDIT_TRACEABILITY_ACCOUNTABILITY",

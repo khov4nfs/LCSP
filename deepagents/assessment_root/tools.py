@@ -2794,7 +2794,8 @@ def _rule_decision_context(payload: dict[str, Any]) -> dict[str, Any]:
     # Root needs the full pinned conditions when it reconciles the evidence.
     return {
         "criteria": [dict(criterion) for criterion in rule.get("criteria", [])],
-        **({"investigationGoals": rule["investigationGoals"]} if "investigationGoals" in rule else {}),
+        # Keep counterexamples beside the criteria even when the brief was paged.
+        **{key: rule[key] for key in ("investigationGoals", "requiredEvidence", "negativeEvidence") if key in rule},
         "applicabilityElements": payload["applicabilityElements"],
         "requiredConditionAnchors": sorted(_required_condition_anchors(payload)),
         "requirements": [
@@ -3370,6 +3371,34 @@ def build_root_tools(
         """
         return {"ok": True, **client.rule_decisions(assessment_rule_id, revision)}
 
+    def _cache_rule_criteria(rule: dict[str, Any]) -> None:
+        """Business purpose: Apply the same evidence policy to catalog and detail reads.
+
+        Business rules:
+        - Only the authorized pinned rule can opt its criteria into material HITL checks.
+        Execution flow:
+        1. Read the evidence guidance marker and refresh membership for this rule.
+        2. Index the criteria without treating a catalog summary as a legal detail read.
+        Failure cases:
+        - Legacy rules without the marker retain the existing API validation path.
+        Side effects:
+        - Updates only the current run's criterion and policy caches.
+        """
+        assessment_rule_id = rule["assessmentRuleId"]
+        # The HITL gate uses the pinned catalog version, not model-supplied metadata.
+        if any(
+            goal.startswith(CATALOG_EVIDENCE_GUIDANCE_PREFIX)
+            for goal in rule.get("investigationGoals", [])
+        ):
+            run.rules_requiring_material_hitl.add(assessment_rule_id)
+        else:
+            run.rules_requiring_material_hitl.discard(assessment_rule_id)
+        run.rule_criterion_details[assessment_rule_id] = {
+            c["criterionId"]: c
+            for c in rule.get("criteria", [])
+            if isinstance(c, dict) and c.get("criterionId")
+        }
+
     def get_pinned_rule_set(offset: int = 0, limit: int = 10) -> dict[str, Any]:
         """Business purpose: Discover every authorized AssessmentRule through complete, bounded catalog pages.
 
@@ -3401,11 +3430,7 @@ def build_root_tools(
             run.rule_criteria[rule["assessmentRuleId"]] = [
                 c["criterionId"] for c in rule.get("criteria", [])
             ]
-            run.rule_criterion_details[rule["assessmentRuleId"]] = {
-                c["criterionId"]: c
-                for c in rule.get("criteria", [])
-                if isinstance(c, dict) and c.get("criterionId")
-            }
+            _cache_rule_criteria(rule)
         total = len(visible_rules)
         result = {
             "ok": True, "ruleSetVersionId": rule_set["ruleSetVersionId"],
@@ -3478,14 +3503,6 @@ def build_root_tools(
         )
         if rule is None:
             return {"ok": False, "code": "RULE_NOT_IN_RULE_SET"}
-        # The HITL gate uses the pinned catalog version, not model-supplied metadata.
-        if any(
-            goal.startswith(CATALOG_EVIDENCE_GUIDANCE_PREFIX)
-            for goal in rule.get("investigationGoals", [])
-        ):
-            run.rules_requiring_material_hitl.add(assessment_rule_id)
-        else:
-            run.rules_requiring_material_hitl.discard(assessment_rule_id)
         linked = set(rule["legalRequirementIds"])
         # Resolve the entire directed requirement closure, not just one hop.
         # Cycles terminate through the visited set; related context never adds selected rules.
@@ -3518,11 +3535,7 @@ def build_root_tools(
         run.rule_elements[assessment_rule_id] = {
             (item["legalRequirementId"], item["kind"], item["index"]): item["text"] for item in elements
         }
-        run.rule_criterion_details[assessment_rule_id] = {
-            c["criterionId"]: c
-            for c in rule.get("criteria", [])
-            if isinstance(c, dict) and c.get("criterionId")
-        }
+        _cache_rule_criteria(rule)
         # Rank only accepted candidates from the same leased case and repository view.
         packet = {}
         if case_context is not None and run.audit_request and not run.multi and run.source_path_prefix is None:
@@ -4199,7 +4212,8 @@ def build_root_tools(
         Execution flow:
         1. Refresh run authority when the rule version is not known and validate the supplied decision arguments.
         2. Derive any omitted aggregate and bind the decision to pinned rule and repository authority.
-        3. Submit with the expected decision revision and update the cache only from the accepted API response.
+        3. Check v2 failure witnesses against each criterion before submitting with the expected revision.
+        4. Update the cache only from the accepted API response.
         Failure cases:
         - Invalid arguments or rejected evidence, applicability and revision checks do not become accepted decisions.
         - An undetermined criterion without a gap, without cited complete search coverage, or whose evidence settles it is rejected with a correction.
@@ -4515,6 +4529,8 @@ def build_root_tools(
                     return {"ok": False, "code": "STALE_OR_INVALID_EVIDENCE", "evidenceIds": [eid],
                             "hint": "Cite the current pinned source or document again before submitting."}
             authority = None
+            # Catalog discovery already cached the witness policy. Keep full-audit API feedback
+            # intact while selected and metered submissions still revalidate fresh authority.
             if selected_audit or strict_decision_context or args.assessment_rule_id not in run.rule_criterion_details:
                 # The case context was freshly adopted at the start of this serialized submission.
                 authority = _read_assessment_rule(args.assessment_rule_id, refresh_context=False)
@@ -4554,6 +4570,27 @@ def build_root_tools(
                     linked = authority["assessmentRule"].get("legalRequirementIds") or []
                     if linked and not set(args.legal_context_ids).issubset(linked):
                         return {"ok": False, "code": "UNKNOWN_LEGAL_CONTEXT", "legalRequirementIds": linked}
+        # A complete search bounds the investigation but never witnesses a violation.
+        # A named operator fact has already passed the per-finding authority check above.
+        if assessment_rule_id in run.rules_requiring_material_hitl:
+            observations = {
+                e["evidenceId"] for e in decision_context.get("evidence", [])
+                if e.get("state") == "ACCEPTED" and e.get("evidenceId")
+                and e.get("type") in {"REPOSITORY_SOURCE", "REPOSITORY_DOCUMENT", "OCI_ARTIFACT"}
+            }
+            missing = [
+                c.criterion_id for c in args.criteria
+                if c.outcome == "NOT_MET" and (not c.business_fact or c.observed_violation_evidence_id)
+                and not any(ref.type == "ASSESSMENT_EVIDENCE"
+                            and ref.id == c.observed_violation_evidence_id and ref.id in observations
+                            for ref in c.references)
+            ]
+            if missing:
+                return {"ok": False, "code": "VIOLATION_WITNESS_REQUIRED", "criterion_ids": missing,
+                        "hint": "Identify a decisive observation cited on each listed criterion using "
+                                "observed_violation_evidence_id. Search silence cannot exclude an external control. "
+                                "For an operator-confirmed failure name business_fact and cite the exact human fact. "
+                                "Ask open_human_request for missing practice. Missing law requires PINNED_LAW review."}
         digest = hashlib.sha256(
             json.dumps(decision, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()[:24]

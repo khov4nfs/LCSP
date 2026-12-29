@@ -779,6 +779,26 @@ describe("applicability basis (structure only, whatever the legal source calls i
       };
       const ctx = contextFor(requirement, declared);
 
+      // A separate ANY branch cannot replace a mandatory territorial fact.
+      const territory = applicableWith(requirement, [
+        basis(requirement, CONDITION, 0, ESTABLISHED),
+        {
+          ...basis(requirement, CONDITION, 1, ESTABLISHED),
+          rationale: "Assumption: the service operates in Vietnam.",
+          references: [evidenceRef],
+        },
+      ]);
+      expect(codes(territory, ctx)).toEqual([]);
+      expect(
+        codes(
+          territory,
+          contextFor(requirement, {
+            ...declared,
+            materialConditionIndices: [1],
+          }),
+        ),
+      ).toContain(FAIL.BUSINESS_FACT_REQUIRED);
+
       // Condition 0 established and Condition 1 refuted is NOT a contradiction under ANY logic!
       expect(
         codes(
@@ -1007,6 +1027,10 @@ describe("material customer facts", () => {
   it.each([
     "Assumption: hệ thống AI có thể được ứng dụng trong lĩnh vực y tế.",
     "Assumption: the deployment serves public administration.",
+    // A translated README cannot establish the market served, even mid-rationale.
+    "LCSP chạy trên web. Giả định: doanh nghiệp cung cấp dịch vụ tại Việt Nam.",
+    "Vietnamese docs exist. Assumption: production serves users in Vietnam.",
+    "Phạm vi lãnh thổ là giả định dựa trên ngôn ngữ của tài liệu.",
     // Reuse must reject an infrastructure assumption even when the agent omitted the prefix.
     "Container và kho lưu trữ đối tượng chứng minh tổ chức ký hợp đồng với nhà cung cấp đám mây.",
     "No cloud configuration was found, so the service has no cloud provider.",

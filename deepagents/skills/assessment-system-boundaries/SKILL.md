@@ -15,5 +15,6 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 
 - Map storage, processing and provider contracts separately. Containers cannot prove cloud use. Distinguish IP allocation from login logging and webhook senders. Reconcile shared deployment facts across selected rules.
 
+- Verify the market served separately from the location of every relevant store. Check edge logs and session linkage before treating application logging as the only source of user IPs.
 ## Non-authority
 Do not infer actual deployment or operator identity from code capability. Supply evidence and limitations under the Root's evidence and human-fact policies; never modify source or mint evidence.

@@ -1398,3 +1398,15 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause** — LangChain 1.7.1 masks tool results in its sync and async wrappers before checkpoint writes. The before_model adapter no longer sees the original bytes at that point.
 - **Resolution & Invariant** — Bind the replacement receipt at the native masking step only after verifying the original receipt. Never repair an unverifiable checkpoint by trusting its current content.
 - **Verification** — Exercise both wrapper paths in test_context_retention_p19.py, including a modified original that masks to the same visible text.
+
+### [2026-12-29] [ASSESSMENT / EVIDENCE] Separate operational alternatives from repository findings
+- **Context / Symptom** — Completed audits treated a translated README as market evidence and repository silence as proof of a missing external control.
+- **Root Cause** — The territory assumption guard missed embedded claims. Some anchored questions were rejected, the paged view dropped evidence examples, and the existing violation witness field was unused.
+- **Resolution & Invariant** — Keep pinned legal reads and matching operator questions available. Require a criterion-local observation or a named, cited human dependency for reviewed catalog violations. Preserve Root responsibility for interpreting the evidence.
+- **Verification** — Exercise bilingual territorial assumptions, manual and edge controls, paged hints, missing witnesses, raw answers and accepted facts. Verify semantic accuracy separately on fresh decisions.
+
+### [2026-12-29] [ASSESSMENT / ROOT] Preserve validation feedback after catalog discovery
+- **Context / Symptom** — Full audits returned only UNKNOWN_LEGAL_CONTEXT for decisions with multiple errors.
+- **Root Cause** — Catalog reads cached criteria without their HITL policy, forcing a detail read that rejected the first error before API validation.
+- **Resolution & Invariant** — Cache criteria and policy together. Preserve fresh authority checks for selected and metered audits.
+- **Verification** — Submit an invalid decision after catalog discovery and assert the combined API failures in test_assessment_root_agent.py.

@@ -306,3 +306,27 @@ def test_v2_catalog_enables_material_hitl_for_all_rules_and_separates_retention_
                     assert result.allow_hitl, (key, result)
                     checked.add(key)
     assert checked == questions.keys()
+
+
+# These external controls can exist outside the repository. The customer supplies facts only.
+@pytest.mark.parametrize(("rule", "criterion", "question", "anchor"), [
+    ("ip-identification", "ip-attributable", "Trong vận hành thực tế, địa chỉ IP được gắn với phiên nào?",
+     "Định danh địa chỉ IP của người sử dụng"),
+    ("block-remove-capability", "remove-service-or-app", "Trong vận hành thực tế, ai thực hiện gỡ bỏ dịch vụ?",
+     "Gỡ bỏ dịch vụ khi có yêu cầu"),
+    ("handle-withdraw-restrict", "withdraw-propagated", "Trong vận hành thực tế, ai nhận yêu cầu hạn chế xử lý?",
+     "Yêu cầu bên xử lý dữ liệu thực hiện hạn chế xử lý"),
+    ("system-log-retention", None, "Trong vận hành thực tế, dịch vụ phục vụ người dùng tại quốc gia nào?",
+     "Doanh nghiệp cung cấp dịch vụ tại Việt Nam"),
+])
+def test_material_operator_alternatives(rule, criterion, question, anchor):
+    result = evaluate_hitl_necessity(
+        assessment_rule_id="src:check-" + rule, question=question, unresolved_fact=question,
+        criterion_ids=[criterion] if criterion else None,
+        condition_ref=None if criterion else {"kind": "APPLICABILITY_CONDITION"},
+        authoritative_anchors=(anchor,), require_material_impact=True,
+        resolution_attempts=["Đã kiểm tra cấu hình và quy trình trong kho mã."],
+        decision_impact=["MET: có kênh xử lý", "NOT_MET: không có cơ chế thực hiện"] if criterion else
+                        ["ESTABLISHED: served in Vietnam", "REFUTED: operates elsewhere only"],
+    )
+    assert result.allow_hitl, result
