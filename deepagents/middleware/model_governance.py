@@ -394,6 +394,28 @@ def _parse_text_structured_output(message: AIMessage, strategy: ToolStrategy):
 class _AuthorityAwarePIIRedaction(PIIMiddleware):
     """Retain the native privacy policy and bind trusted tool-result redactions."""
 
+    def _redact_message(self, message):
+        """Business purpose: Keep masked tool results verifiable when an assessment resumes.
+
+        Business rules:
+        - Only a verified original tool result can authorize a masked replacement.
+        Execution flow:
+        1. Apply the native privacy rule before LangChain writes the tool result.
+        2. Bind the masked content to the original call if its receipt is intact.
+        Failure cases:
+        - Invalid receipts remain invalid so checkpoint validation rejects them.
+        Side effects:
+        - Returns the native message or a copy with updated receipt metadata.
+        """
+        # Both tool wrappers can checkpoint before before_model runs. Intercept
+        # their shared masking step while the original bytes are still available.
+        redacted = super()._redact_message(message)
+        if redacted is message or not isinstance(message, ToolMessage):
+            return redacted
+        from middleware.working_context_policy import bind_authority_redaction
+
+        return bind_authority_redaction(message, redacted)
+
     def before_model(self, state, runtime):
         """Business purpose: Keep redacted Assessment authority recoverable during compaction.
 

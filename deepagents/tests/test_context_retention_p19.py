@@ -3491,3 +3491,41 @@ def test_compaction_keeps_only_scoped_research_report_pointers():
     another_audit = preserve_critical_context_in_summary("Next audit", [prior],
                                                          required_pins={"auditRequestId": "audit-other"})
     assert "/.lcsp/agent/research/research-A.md" not in another_audit
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.asyncio
+async def test_checkpoint_receipt_survives_tool_wrapper_redaction(asynchronous):
+    from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
+    from middleware.working_context_policy import recover_authoritative_offloads, stamp_authoritative_tool_result
+
+    # HITL may resume from the tool write itself, before another model hook runs.
+    guard = next(item for item in MODEL_GOVERNANCE_MIDDLEWARE
+                 if getattr(item, "pii_type", None) == "credential_assignment")
+    original = ToolMessage(name="cite_repository_source", tool_call_id="cite-before-hitl",
+                           content=json.dumps({"ok": True, "excerpt": "password = \"example-secret\""}))
+    stamped = stamp_authoritative_tool_result(original, tool_name=original.name, tool_call_id=original.tool_call_id)
+
+    async def invoke(result):
+        async def handler(_request):
+            return result
+
+        request = SimpleNamespace(tool=None)
+        if asynchronous:
+            return await guard.awrap_tool_call(request, handler)
+        return guard.wrap_tool_call(request, lambda _: result)
+
+    redacted = await invoke(stamped)
+    assert "example-secret" not in redacted.content
+    assert "[REDACTED_CREDENTIAL_ASSIGNMENT]" in redacted.content
+    # Restore the serialized tool write without running a later model hook.
+    serde = InMemorySaver().serde
+    restored = serde.loads_typed(serde.dumps_typed(redacted))
+    assert recover_authoritative_offloads([restored], object()) == [redacted]
+
+    # Redaction must never legitimize an earlier edit, even when the edit is itself masked.
+    edited = stamped.model_copy(update={"content": stamped.content.replace("example-secret", "different-secret")})
+    rejected = await invoke(edited)
+    assert rejected.content == redacted.content
+    with pytest.raises(AssertionError, match="AUTHORITY_OFFLOAD_IDENTITY_MISMATCH"):
+        recover_authoritative_offloads([rejected], object())
