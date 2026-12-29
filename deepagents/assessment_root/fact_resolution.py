@@ -1003,7 +1003,16 @@ def evaluate_hitl_necessity(
     auditability = assessment_rule_id.endswith(":check-auditability") and not condition_ref
     anchors = set(criterion_ids or ())
     deployment_question = bool(_DEPLOYMENT_QUESTION.search(normalized_question))
-    external_fact_question = False
+    # Production geography is an operator fact even when a schema is in the repository.
+    # Require a matching storage anchor, never infer a market from a hosting location.
+    external_fact_question = bool(
+        re.search(r"môi trường sản xuất.{0,80}cơ sở dữ liệu.{0,90}đặt tại (?:quốc gia|vùng|đâu)"
+                  r"|which country hosts the production database", normalized_question, re.IGNORECASE)
+        and any(re.search(r"storage|stored|hosting|lưu trữ|máy chủ", text, re.IGNORECASE)
+                for text in authoritative_anchors)
+    )
+    if external_fact_question:
+        require_material_impact = True
     if effective_retention:
         external_fact_question = bool(_LOG_RETENTION_QUESTION.search(normalized_question)) and (
             deployment_question or bool(authoritative_anchors)

@@ -10,3 +10,4 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 - Trace each purpose and legal basis before excluding consent. Follow subject requests beyond the deleted object to retained identifiers, replicas, processors and notices. For each log distinguish actor, fields, actual duration, start event and pinned statutory threshold. Ask about missing effective settings separately.
 
 - Separate temporary workspaces, persistent personal records and audit logs. Verify the first collection, legal exceptions, purpose end and grounds for continued retention per data class. Deleting a project alone does not establish a data subject request or a justified refusal.
+- Ask where the primary database is hosted separately from replicas, backup location and retention after account closure.

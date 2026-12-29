@@ -157,7 +157,7 @@ def test_root_checkpoint_commit_precedes_next_step(monkeypatch, tmp_path, commit
 
 
 @pytest.mark.parametrize("confirmed_no_usage", [False, True])
-@pytest.mark.parametrize("status", [502, 503, 520])
+@pytest.mark.parametrize("status", [500, 502, 503, 520])
 def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, confirmed_no_usage, status):
     """A temporary failure can request continuation only with metering proof and pending work."""
     import httpx
@@ -179,7 +179,7 @@ def test_root_requests_delayed_retry_only_after_confirmed_no_usage(tmp_path, con
                     body={"error": {
                         "type": "new_api_error",
                         "message": "system cpu overloaded (current: 91.2%, threshold: 90%)",
-                    }} if status == 503 else {"status": status, "title": "Gateway error"},
+                    }} if status == 503 else {"error": {"type": "api_error"}} if status == 500 else {"status": status, "title": "Gateway error"},
                 )
                 mark_paid_retry_safety(error, confirmed_no_usage=confirmed_no_usage)
                 raise error

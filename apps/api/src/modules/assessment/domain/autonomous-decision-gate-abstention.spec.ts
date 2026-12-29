@@ -481,3 +481,55 @@ it("keeps legacy and operator gaps open while preserving an independent legal ga
   row.gap.missingInformation = "Independent auditor's private retention review";
   expect(evaluateRuleDecisionGate(proposal, context()).accepted).toBe(true);
 });
+
+// Direct API submissions and reuse must respect the same external-control boundary as Root.
+it.each([
+  ["backup", "backup-defined"],
+  ["security-monitoring", "monitoring-alerting"],
+  ["user-record-retention", "records-captured"],
+  ["data-localization", "storage-in-vietnam"],
+  ["system-log-retention", "system-log-effective-retention"],
+  ["retention", "retention-defined"],
+])(
+  "requires operator investigation for %s even with complete coverage",
+  (suffix, criterionId) => {
+    const ctx = context();
+    const assessmentRuleId = "src:check-" + suffix;
+    ctx.rule!.assessmentRuleId = assessmentRuleId;
+    ctx.rule!.criterionIds = new Set(["C-1", criterionId]);
+    const proposal = decision(
+      INSUFFICIENT_EVIDENCE,
+      [met, { ...undetermined, criterionId }],
+      { assessmentRuleId },
+    );
+    proposal.criteria[1].gap = {
+      ...gap,
+      source: RULE_DECISION_GAP_SOURCES.REPOSITORY,
+      missingInformation: "Missing deployment setting",
+    };
+    expect(
+      evaluateRuleDecisionGate(proposal, ctx).validationFailures,
+    ).toContainEqual({
+      code: FAIL.BUSINESS_FACT_REQUIRED,
+      ref: criterionId,
+    });
+  },
+);
+
+it("requires an operator dependency for an IP failure based only on app logs", () => {
+  const ctx = context();
+  const assessmentRuleId = "src:check-ip-identification";
+  ctx.rule!.assessmentRuleId = assessmentRuleId;
+  ctx.rule!.criterionIds = new Set(["ip-captured", "C-2"]);
+  const proposal = decision(
+    NON_COMPLIANT,
+    [{ ...unmet, criterionId: "ip-captured" }, undetermined],
+    { assessmentRuleId },
+  );
+  expect(
+    evaluateRuleDecisionGate(proposal, ctx).validationFailures,
+  ).toContainEqual({
+    code: FAIL.BUSINESS_FACT_REQUIRED,
+    ref: "ip-captured",
+  });
+});

@@ -9,7 +9,7 @@ from hashlib import sha256
 from langchain_core.messages import BaseMessage, ToolMessage
 
 
-def _group_search_lines(content: str) -> str:
+def _group_search_lines(content: str, seen: dict[tuple[str, str], str], call_id: str | None) -> str:
     """Business purpose: Keep source coordinates visible without repeating long paths.
     Business rules:
     - Group only adjacent hits from the native text search. Preserve order, duplicates and truncation.
@@ -18,7 +18,7 @@ def _group_search_lines(content: str) -> str:
     Failure cases:
     - Leave partial, malformed or unfamiliar results intact.
     Side effects:
-    - Returns display text only. The search trace and stored tool message remain authoritative.
+    - Indexes complete tables in this request only. The search trace and stored tool message remain authoritative.
     """
     rows = content.splitlines()
     suffix = rows.pop() if rows and rows[-1].startswith("[truncated;") else None
@@ -38,7 +38,16 @@ def _group_search_lines(content: str) -> str:
         previous = path
     if suffix:
         grouped.append(suffix)
-    return "\n".join(grouped)
+    compact = "\n".join(grouped)
+    # A full identical table must still be visible after compaction. Never hide
+    # a truncation warning or let an ambiguous tool call anchor another result.
+    if call_id and not suffix:
+        anchor = seen.setdefault(("search_code_text", content), call_id)
+        if anchor != call_id:
+            pointer = json.dumps({"unchanged": True, "shownInToolCallId": anchor})
+            if len(pointer) < len(compact):
+                return pointer
+    return compact
 
 
 def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
@@ -68,7 +77,8 @@ def project_root_messages(messages: Sequence[BaseMessage]) -> list[BaseMessage]:
         # Compact only this model request, after native trace and coverage recording.
         if (isinstance(message, ToolMessage) and message.name == "search_code_text"
                 and message.status == "success" and isinstance(message.content, str)):
-            compact = _group_search_lines(message.content)
+            call_id = message.tool_call_id
+            compact = _group_search_lines(message.content, seen, call_id if call_ids[call_id] == 1 else None)
             if len(compact) < len(message.content):
                 projected[-1] = message.model_copy(update={"content": compact})
             continue

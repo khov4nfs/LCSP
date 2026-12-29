@@ -97,3 +97,19 @@ def test_exact_repeated_rule_reads_use_the_visible_full_result():
     assert json.loads(project_root_messages([first, repeat])[1].content)["shownInToolCallId"] == "first"
     assert project_root_messages([repeat])[0] is repeat
     assert project_root_messages([first, changed])[1] is changed
+
+
+def test_duplicate_search_table_uses_only_a_visible_unique_anchor():
+    # Complete repeated results are safe to reference. Partial results retain the narrowing warning.
+    raw = "results: 3 (cols: file lines)\n" + "\n".join(
+        f'  "/apps/api/assessment/repository/handler-{i}.ts" 10' for i in range(3))
+    first = ToolMessage(name="search_code_text", content=raw, tool_call_id="first")
+    again = first.model_copy(update={"tool_call_id": "second"})
+    out = project_root_messages([first, again])
+    assert json.loads(out[1].content)["shownInToolCallId"] == "first"
+    assert len(out[1].content) < len(raw) and again.content == raw
+    assert project_root_messages([again]) == [again]
+    assert project_root_messages([first, first]) == [first, first]
+    partial = raw + "\n[truncated; narrow the query]"
+    pair = [m.model_copy(update={"content": partial}) for m in (first, again)]
+    assert project_root_messages(pair) == pair

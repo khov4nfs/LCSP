@@ -255,7 +255,7 @@
               "legalRequirementIds": [
                 "src-847362a8be43063779d49bc15948af28865668a7f9db7b1fcf1ba7f0e6799581:backup-measure"
               ],
-              "investigationFocus": "Xác minh cấp độ hoặc việc chọn áp dụng, từng kho, lịch sao lưu thực tế kể cả snapshot nhà cung cấp hay tác vụ ngoài mã. Hỏi người vận hành khi thiếu, không suy từ bản xuất một lần."
+              "investigationFocus": "Xác minh cấp độ hoặc việc chọn áp dụng. Hỏi lịch sao lưu từng kho, bắt đầu từ kho chính, kể cả snapshot của nhà cung cấp và tác vụ ngoài mã. Không suy lịch từ bản xuất một lần."
             },
             {
               "criterionId": "backup-protected-restorable",
@@ -671,7 +671,7 @@
               "legalRequirementIds": [
                 "src-892ab59ab94598c440960487cab5c098db3b7f3218cb2eca881f951d5b4e7ef0:ip-identification"
               ],
-              "investigationFocus": "Hỏi đơn vị có cấp phát, quản lý IP hay chỉ vận hành ứng dụng khi vai trò chưa rõ. Đối chiếu đúng chủ thể, dịch vụ và hành vi được điều chỉnh trước khi xét nhật ký."
+              "investigationFocus": "Trước khi xét nhật ký, xác minh chủ thể, dịch vụ và hành vi được điều chỉnh. Khi chưa rõ, hỏi đơn vị có cấp phát, quản lý IP hay chỉ vận hành ứng dụng. Kiểm tra riêng dữ liệu ở biên."
             },
             {
               "criterionId": "ip-attributable",
@@ -1318,7 +1318,7 @@
               "legalRequirementIds": [
                 "src-b5181eaf8ea124ca570015b8dafdd46b7d72f2f8bc3b2ff92b098d8308441270:data-localization"
               ],
-              "investigationFocus": "Xác minh quốc gia đặt từng kho, vùng lưu và bản sao thuộc phạm vi. Hỏi nếu chưa rõ. Tên máy chủ, ngôn ngữ và việc không thấy kho ngoài nước không chứng minh lưu tại Việt Nam."
+              "investigationFocus": "Hỏi quốc gia đặt cơ sở dữ liệu chính riêng với vùng lưu từng kho và bản sao thuộc phạm vi. Tên máy chủ, ngôn ngữ và việc không thấy kho ngoài nước không chứng minh lưu tại Việt Nam."
             },
             {
               "criterionId": "retention-period",
@@ -1719,7 +1719,7 @@
               "legalRequirementIds": [
                 "src-c3de5c3e18746d02828aa612c797a9a95360fbcd5e64c3e713373452540a5544:monitoring-measure"
               ],
-              "investigationFocus": "Kiểm tra cấp độ hoặc việc chọn áp dụng. Hỏi kênh giám sát ngoài mã, tín hiệu, nơi nhận và xử lý sự kiện. Thiếu dashboard hay webhook trong mã không loại trừ giám sát bên ngoài."
+              "investigationFocus": "Kiểm tra cấp độ hoặc việc chọn áp dụng. Nếu thiếu, hỏi riêng nơi nhận cảnh báo sản xuất rồi xác minh tín hiệu và cách xử lý. Thiếu dashboard hay webhook không loại trừ kênh giám sát ngoài mã."
             }
           ],
           "mainGroup": "CYBERSECURITY_TECHNICAL_CONTROLS",

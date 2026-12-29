@@ -254,6 +254,9 @@ def test_reviewed_catalog_hitl_requires_one_anchor_and_counterfactuals(condition
 @pytest.mark.parametrize(("question", "anchor"), [
     ("Trong vận hành thực tế, hồ sơ tài khoản còn được lưu bao lâu sau khi ngừng dịch vụ?", "Thời hạn lưu hồ sơ tài khoản"),
     ("How long are system logs kept before rotation?", "Lưu nhật ký hệ thống"),
+    # Production database location remains external even when repository searches are complete.
+    ("Ở môi trường sản xuất, cơ sở dữ liệu chính lưu dữ liệu người dùng được đặt tại quốc gia hoặc vùng nào?", "Lưu trữ dữ liệu tại Việt Nam"),
+    ("Which country hosts the production database?", "User data storage location"),
     ("Where are user files stored in the live deployment?", "User data storage location"),
     ("How often is the production database backed up in the live deployment?", "Database backups"),
     ("Trong vận hành thực tế, cảnh báo an ninh được gửi tới đâu?", "Giám sát an ninh mạng"),
@@ -281,6 +284,12 @@ def test_v2_catalog_enables_material_hitl_for_all_rules_and_separates_retention_
     questions = {
         "system-log-effective-retention": "Trong vận hành thực tế, nhật ký đăng nhập được lưu bao lâu?",
         "records-kept-after-termination": "Trong vận hành thực tế, hồ sơ còn được lưu bao lâu sau khi đóng tài khoản?",
+        # Exercise real Vietnamese anchors, including controls available outside the application.
+        "storage-in-vietnam": "Ở môi trường sản xuất, cơ sở dữ liệu chính lưu dữ liệu người dùng của LCSP được đặt tại quốc gia hoặc vùng nào?",
+        "backup-defined": "Trong vận hành thực tế, đơn vị sao lưu cơ sở dữ liệu theo lịch nào?",
+        "monitoring-alerting": "Trong vận hành thực tế, cảnh báo an ninh được gửi đến đâu?",
+        "records-captured": "Trong vận hành thực tế, địa chỉ IP được ghi ở đâu?",
+        "ip-captured": "Trong vận hành thực tế, đơn vị có cấp phát địa chỉ IP cho người dùng không?",
         "retention-period": "Trong vận hành thực tế, dữ liệu trên máy chủ tại Việt Nam được lưu bao lâu?",
     }
     checked = set()

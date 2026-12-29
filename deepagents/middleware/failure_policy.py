@@ -363,6 +363,10 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
         return False
     status = error_status(error)
     codes = _error_codes(error)
+    # A generic gateway 500 can also mask policy rejection. Only a settled API
+    # interruption can resume the existing checkpoint within the normal retry budget.
+    if status == 500 and "api_error" in codes and paid_retry_is_safe(error):
+        return not is_terminal_task_error(error) and not is_provider_refusal(error)
     # Preserve transient DeepSeek failures for bounded retry only after the paid-outcome gate.
     if status in (500, 503) and deepseek_http_status(error) == status:
         return True
