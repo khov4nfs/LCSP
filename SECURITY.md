@@ -1,6 +1,10 @@
 # Security Policy
 
-LCSP is a compliance-assessment platform that processes repository evidence, legal-source material, model output, authentication state, and administrative workflows. Security reports are handled as engineering incidents and should be disclosed privately.
+> [!IMPORTANT]
+> **[Report a vulnerability privately on GitHub](https://github.com/khov4nfs/LCSP/security/advisories/new)**
+> Keep sensitive details out of public issues, discussions, pull requests and commits.
+
+LCSP processes private repository snapshots, legal evidence, account data and model output. If you encounter someone else’s data, stop testing and report the minimum information needed to locate the issue.
 
 ## Supported versions
 
@@ -8,25 +12,23 @@ Security fixes are applied to the actively maintained `develop` branch and to th
 
 ## Reporting a vulnerability
 
-**Do not open a public GitHub issue, discussion, pull request, or commit containing vulnerability details, exploit steps, credentials, customer data, or other sensitive evidence.**
+Sign in to GitHub and [submit a private report](https://github.com/khov4nfs/LCSP/security/advisories/new). Use the private thread for follow-up. If the form is unavailable, ask a maintainer for a secure channel before sharing details. Check [published advisories](https://github.com/khov4nfs/LCSP/security/advisories) for existing fixes.
 
-Use GitHub's private security reporting flow:
+If a credential you control was exposed, revoke or rotate it promptly. Share only a redacted identifier and the time of exposure.
 
-- Security Advisories: https://github.com/khov4nfs/LCSP/security/advisories
-- New private report/advisory: https://github.com/khov4nfs/LCSP/security/advisories/new
+### Private report template
 
-If the private report control is unavailable to you, contact a repository maintainer through an existing private channel and ask for a private security-reporting path before sharing technical details.
+```text
+Affected component and version or commit
+Expected behavior and observed behavior
+Required permissions and preconditions
+Minimal steps using synthetic data
+Impact and affected data categories
+Redacted evidence and approximate time (UTC)
+Suggested mitigation, if known
+```
 
-A useful report includes:
-
-- affected component, endpoint, workflow, or commit;
-- impact and realistic attack preconditions;
-- the smallest safe reproduction or proof of concept;
-- whether secrets, personal data, tenant data, legal-source data, or repository content may be exposed;
-- affected versions/SHAs when known;
-- suggested remediation or compensating controls, if available.
-
-Do not include real third-party credentials or customer data in a proof of concept. Redact secrets and use synthetic fixtures whenever possible.
+Remove tokens, cookies, private source code, personal data and raw prompts from attachments. A short synthetic example is preferable to a production trace.
 
 ## Response targets
 
@@ -58,7 +60,7 @@ Public issues may be created after disclosure for non-sensitive follow-up work, 
 
 ## Safe-harbor expectations
 
-Good-faith research that avoids privacy violations, service disruption, persistence, destructive actions, social engineering, and unnecessary data access is welcome. Stop testing and report privately if you encounter credentials, personal data, cross-tenant data, or production-only evidence.
+Good-faith research that avoids privacy violations, service disruption, persistence, destructive actions, social engineering, and unnecessary data access is welcome. Stop testing and report privately if you encounter credentials, personal data, another account’s data, or production-only evidence.
 
 This policy does not authorize testing against infrastructure or accounts that the reporter does not own or have permission to test.
 
@@ -67,7 +69,7 @@ This policy does not authorize testing against infrastructure or accounts that t
 Security reports may concern, among other areas:
 
 - authentication, sessions, OAuth, authorization, PBAC/RBAC boundaries, and Admin operations;
-- tenant isolation and cross-assessment/cross-customer access;
+- account isolation and cross-assessment/cross-customer access;
 - repository connections, tokens, snapshots, evidence handling, and commit pinning;
 - legal-source and Compliance Rule Set provenance/integrity;
 - provider credentials, model routing, usage attribution, and fallback behavior;
@@ -112,9 +114,9 @@ Agents and models perform semantic reasoning. The API/domain layer owns persiste
 
 Fetched repository content, legal-source material, uploaded evidence, external web content, and model/tool output are untrusted inputs. They must not gain execution or authorization authority simply by being included in agent context.
 
-### Tenant and assessment isolation
+### Account and assessment isolation
 
-Assessment, repository, vector/RAG, evidence, checkpoint, and report access must remain bound to server-owned tenant/user/assessment identity. Client-supplied identifiers are selectors, not authorization grants.
+Assessment, repository, vector/RAG, evidence, checkpoint, and report access must remain bound to server-owned account, resource ownership and assessment identity. Client-supplied identifiers are selectors, not authorization grants.
 
 ## Database and migrations
 
@@ -138,7 +140,7 @@ The repository security baseline includes:
 - Trustabl static agent-framework reliability scanning without LLM enrichment or auto-fix;
 - Codecov coverage reporting for generated test coverage.
 
-Security scanners supplement LCSP's domain-specific release gates; they do not replace authorization, legal-source integrity, lifecycle, tenant-isolation, or human-in-the-loop tests.
+Security scanners supplement LCSP's domain-specific release gates; they do not replace authorization, legal-source integrity, lifecycle, account-isolation, or human-in-the-loop tests.
 
 ## Production deployment
 
