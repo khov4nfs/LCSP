@@ -83,6 +83,23 @@ describe("official legal corpus admission identity", () => {
     expect(verifiedOfficialPublicationMetadata("a".repeat(64))).toBeUndefined();
   });
 
+  it("binds Decree 333 commencement to the official PDF without admitting a new corpus member", () => {
+    // Article 30 was misread as month § in the scan. A different file must not inherit the date.
+    const digest =
+      "59c61cc5086cf8eb10f58f036fb7f00d67030f67ae5a1d1d074f18b4f3bea60e";
+    expect(
+      verifiedOfficialPublicationMetadata("sha256:" + digest),
+    ).toMatchObject({
+      effectiveDate: "2026-08-19",
+      sourcePage:
+        "https://vanban.chinhphu.vn/?classid=0&docid=219244&pageid=27160",
+    });
+    expect(
+      verifiedOfficialPublicationMetadata(digest.slice(0, -1) + "0"),
+    ).toBeUndefined();
+    expect(identifyOfficialLegalDocument(digest)).toBeUndefined();
+  });
+
   it("does not trust foreign, lookalike, or unpinned source identities", () => {
     const original = OFFICIAL_LEGAL_CORPUS[0];
     expect(

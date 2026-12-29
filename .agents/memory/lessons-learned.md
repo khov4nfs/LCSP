@@ -1416,3 +1416,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause** — The question gate missed Vietnamese hosting language. Root and API trusted the supplied gap source. Coverage repair compared no prior proof. A gateway HTTP 500 had an unknown paid outcome.
 - **Resolution & Invariant** — Bind operator questions to pinned criteria, preserve legal gaps, require an operator dependency for adverse IP attribution, and compare rejected citations with the actual receipt terms. Never automatically replay an unsettled paid attempt.
 - **Verification** — Exercise the Vietnamese catalog, direct API submissions, revised receipt attempts, visible-only search pointers and checkpoint recovery with both confirmed and unknown usage.
+
+### [2026-12-29] [LEGAL-SOURCE / OCR] Verify commencement against the signed original
+- **Context / Symptom** — Decree 333/2026/NĐ-CP was READY with no effective date. Article 30 on page 34 contained an OCR section sign in the month.
+- **Root Cause** — The ambiguous month could not establish a calendar date and the publication had no verified metadata binding.
+- **Resolution & Invariant** — Match the signed original digest against verified government publication metadata. Retain raw OCR, provision overrides and review fences. Date verification does not authorize normative corpus admission.
+- **Verification** — Test pending and re-chunk ingestion, an unrecognized digest and a protected review. Government Portal publication 219244 gives 19 August 2026.

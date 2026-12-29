@@ -238,3 +238,4 @@ const doc = await prisma.document.findFirst({
 - Verify finalization with 194 decisions and one bulk read per pinned collection. A partial snapshot missing any selected version must block risk advancement.
 - Verify territorial assumptions in both languages and mid-rationale, including an independent ANY alternative and a fact cited only on a sibling.
 - For operational criteria, check direct decisions and reuse against the same rule and criterion pairs as Assessment Root. Preserve independent legal gaps and require a cited human dependency for adverse IP attribution.
+- For scanned commencement clauses, verify the signed digest and official citation independently of corpus admission. Replay ambiguous OCR with different bytes and retain existing reviews unless the current attempt has explicit refresh permission.

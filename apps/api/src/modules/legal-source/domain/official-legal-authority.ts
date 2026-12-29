@@ -156,12 +156,12 @@ export function isOfficialCorpusAdmitted(
 }
 
 /**
- * Business purpose: Resolve verified publication metadata for the pinned AI Law original.
+ * Business purpose: Resolve verified commencement metadata for exact publication bytes.
  * Business rules:
  * - Match the original bytes, not an administrator's title, filename or untrusted document number.
  * - Only independently checked publication metadata is returned; other corpus entries keep their declarations.
  * Execution flow:
- * 1. Identify the exact official original digest.
+ * 1. Match the signed decree or identify the official corpus original by digest.
  * 2. Return the publication title and original statutory commencement date.
  * Failure cases:
  * - Return undefined for an unrecognized digest or another official original; never infer current legal-effect status.
@@ -170,7 +170,22 @@ export function isOfficialCorpusAdmitted(
  */
 export function verifiedOfficialPublicationMetadata(
   digest: string,
-): { title: string; effectiveDate: string } | undefined {
+): { title: string; effectiveDate: string; sourcePage?: string } | undefined {
+  // Article 30 (page 34) of the signed PDF linked by the Government Portal
+  // scans as “tháng §”. Verify the original instead of guessing OCR digits.
+  // This metadata does not extend the separately approved normative corpus.
+  if (
+    digest.replace(/^sha256:/u, "") ===
+    "59c61cc5086cf8eb10f58f036fb7f00d67030f67ae5a1d1d074f18b4f3bea60e"
+  ) {
+    return {
+      title:
+        "Nghị định số 333/2026/NĐ-CP quy định chi tiết một số điều và biện pháp thi hành Luật An ninh mạng",
+      effectiveDate: "2026-08-19",
+      sourcePage:
+        "https://vanban.chinhphu.vn/?classid=0&docid=219244&pageid=27160",
+    };
+  }
   // Official Gazette: https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm
   // Commencement is not a determination of current legal effect.
   if (identifyOfficialLegalDocument(digest)?.number !== "134-2025-QH15") {
