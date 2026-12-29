@@ -1430,9 +1430,14 @@ export class LegalSourceDocumentService {
           document.effectiveDate.toISOString().slice(0, 10) === candidate.date)
           ? candidate
           : undefined;
-      const date =
-        (refreshEffect ? official?.effectiveDate : undefined) ??
-        commencement?.date;
+      // Older pending uploads may predate the verified publication. Fill a
+      // missing date without replacing a review outside its fenced refresh.
+      const verifiedDate =
+        refreshEffect ||
+        (!document.effectiveDate && !provenance.legalEffectMetadata)
+          ? official?.effectiveDate
+          : undefined;
+      const date = verifiedDate ?? commencement?.date;
       const extractedEffectiveDate = date
         ? new Date(`${date}T00:00:00.000Z`)
         : undefined;
@@ -1456,7 +1461,8 @@ export class LegalSourceDocumentService {
           ? [commencement.excerpt, commencement.signingDateSource?.excerpt]
               .filter(Boolean)
               .join(" ")
-          : (identifyOfficialLegalDocument(document.blobSha256 ?? "")
+          : (official?.sourcePage ??
+            identifyOfficialLegalDocument(document.blobSha256 ?? "")
               ?.sourcePage ??
             // Non-UNKNOWN chunk status must cite its provenance for rule-set integrity validation.
             (storedEffectiveDate
@@ -1473,6 +1479,9 @@ export class LegalSourceDocumentService {
         delete nextProvenance.extractedCommencement;
       }
       if (commencement) nextProvenance.extractedCommencement = commencement;
+      // Keep the original scanned text and the independent publication citation separate.
+      if (verifiedDate && official)
+        nextProvenance.verifiedPublicationMetadata = official;
 
       await discardDraftDocumentGraphs(tx, version.id);
       await tx.legalDocumentChunk.deleteMany({
@@ -1532,7 +1541,7 @@ export class LegalSourceDocumentService {
           extraction: input.result.extraction,
           // Commit the date and its citation together before relation effects and index rebuild.
           ...(effectiveDate ? { effectiveDate } : {}),
-          ...(refreshEffect || commencement
+          ...(refreshEffect || commencement || verifiedDate
             ? { provenance: nextProvenance }
             : {}),
           ...(refreshedStatus && extractedEffectiveDate
@@ -1739,7 +1748,8 @@ export class LegalSourceDocumentService {
             input.corpusRole ?? LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES.OPERATIVE,
           ),
           title,
-          sourceUrl: official?.sourcePage ?? input.sourceUrl,
+          sourceUrl:
+            official?.sourcePage ?? publication?.sourcePage ?? input.sourceUrl,
           sourceSha256: `sha256:${sha256}`,
           // An absent declared status remains eligible for a date-based display projection.
           sourceEffectStatus:
@@ -1764,10 +1774,11 @@ export class LegalSourceDocumentService {
                   officialPublication: official.sourcePage,
                   originalDownload: official.downloadUrl,
                   documentNumber: official.number,
-                  ...(publication
-                    ? { verifiedPublicationMetadata: publication }
-                    : {}),
                 }
+              : {}),
+            // Publication dates can be verified independently of corpus admission.
+            ...(publication
+              ? { verifiedPublicationMetadata: publication }
               : {}),
           },
           createdBy: input.actorId,

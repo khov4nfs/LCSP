@@ -179,6 +179,31 @@ describe("LegalSourceDocumentService.updateEffect", () => {
   // A worker callback can fill a missing date. Replacing a review needs a
   // current rechunk request and usable evidence from the retained pages.
   it.each([
+    // The same corrupt OCR must remain unresolved for an unrelated upload.
+    {
+      attempt: 2,
+      reviewed: false,
+      decree: true,
+      title: "recovers Decree 333 during an explicit rechunk",
+    },
+    {
+      attempt: 1,
+      reviewed: false,
+      decree: true,
+      title: "backfills a pending upload matching the signed decree",
+    },
+    {
+      attempt: 2,
+      reviewed: true,
+      decree: true,
+      title: "keeps a reviewed default without refresh permission",
+    },
+    {
+      attempt: 1,
+      reviewed: false,
+      decree: false,
+      title: "does not guess August for unknown PDF bytes",
+    },
     { attempt: 1, reviewed: false, title: "extracts the first upload date" },
     { attempt: 2, reviewed: false, title: "backfills the date during rechunk" },
     {
@@ -194,7 +219,7 @@ describe("LegalSourceDocumentService.updateEffect", () => {
       title:
         "keeps the reviewed date and effect when rechunk cannot resolve its date",
     },
-  ])("$title", async ({ attempt, reviewed, ambiguousRechunk }) => {
+  ])("$title", async ({ attempt, reviewed, ambiguousRechunk, decree }) => {
     const createChunks = jest
       .fn<
         (args: {
@@ -212,6 +237,9 @@ describe("LegalSourceDocumentService.updateEffect", () => {
       legalSourceVersionId: versionId,
       documentId: "decree-142",
       title: "03-142-2026-ND-CP",
+      blobSha256: decree
+        ? "59c61cc5086cf8eb10f58f036fb7f00d67030f67ae5a1d1d074f18b4f3bea60e"
+        : undefined,
       ingestionAttempt: attempt,
       ingestionState: "PROCESSING",
       effectiveDate: reviewed ? new Date("2030-03-01T00:00:00.000Z") : null,
@@ -221,7 +249,12 @@ describe("LegalSourceDocumentService.updateEffect", () => {
             legalEffectMetadata: reviewedMetadata,
             provisionStatuses: {},
           }
-        : { importedFrom: "snapshot" },
+        : {
+            importedFrom: "snapshot",
+            ...(decree && attempt === 2
+              ? { rechunkEffectAttempt: attempt }
+              : {}),
+          },
     };
     const tx = {
       $queryRaw: jest.fn(() =>
@@ -277,9 +310,12 @@ describe("LegalSourceDocumentService.updateEffect", () => {
     jest.spyOn(service, "ensureStructuralIndex").mockResolvedValue(null);
 
     // Exercise the worker-to-API handoff using the self-reference found in a code.
-    const clause = ambiguousRechunk
-      ? "Bộ luật này có hiệu lực thi hành kể từ ngày ký."
-      : "Bộ luật này có hiệu lực thi hành từ ngày 15 tháng 01 năm 2031.";
+    const clause =
+      decree !== undefined
+        ? "Nghị định này có hiệu lực thi hành từ ngày 19 tháng § năm 2026."
+        : ambiguousRechunk
+          ? "Bộ luật này có hiệu lực thi hành kể từ ngày ký."
+          : "Bộ luật này có hiệu lực thi hành từ ngày 15 tháng 01 năm 2031.";
     const chunkText = `Điều 10. Hiệu lực thi hành\n${clause}`;
     const pageText = `NGHỊ ĐỊNH\nQuy định chi tiết\n${chunkText}`;
     const sha256 = (value: string) =>
@@ -320,6 +356,30 @@ describe("LegalSourceDocumentService.updateEffect", () => {
 
     expect(createChunks).toHaveBeenCalledTimes(1);
     const createdRows = createChunks.mock.calls[0]?.[0]?.data ?? [];
+    if (decree !== undefined && !reviewed) {
+      const saved = tx.legalSourceDocument.update.mock.calls[0][0].data;
+      const sourcePage =
+        "https://vanban.chinhphu.vn/?classid=0&docid=219244&pageid=27160";
+      expect(createdRows[0]).toMatchObject({
+        legalEffectStatus: decree
+          ? LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE
+          : LEGAL_SOURCE_CHUNK_STATUSES.UNKNOWN,
+        legalStatusSourceRef: decree ? sourcePage : null,
+        content: chunkText,
+      });
+      if (decree) {
+        expect(saved).toMatchObject({
+          effectiveDate: new Date("2026-08-19T00:00:00.000Z"),
+          provenance: {
+            verifiedPublicationMetadata: {
+              sourcePage,
+              effectiveDate: "2026-08-19",
+            },
+          },
+        });
+      } else expect(saved).not.toHaveProperty("effectiveDate");
+      return;
+    }
     expect(createdRows[0]).toMatchObject({
       locator: "art-10",
       legalEffectStatus: reviewed
