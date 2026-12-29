@@ -433,6 +433,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # Restrict exploration, never the native interrupt for an answerable material fact.
         # Keep method discovery lazy even on receipt-backed turns. No skill body is injected here.
         allowed = {"submit_rule_decision", "open_human_request", "list_assessment_skills", "load_assessment_skill"}
+        # Complete code coverage cannot substitute for a paged condition or pinned law.
+        if not repair:
+            allowed.update({"get_assessment_rule_detail", "read_legal_source", "search_legal_source"})
         # A search receipt identifies queries, not a source excerpt. Let Root cite
         # already inspected lines without reopening broad navigation or delegation.
         if completed_coverage and not cited_source:
@@ -500,7 +503,10 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             "Load a relevant investigation skill only if needed. Include all affected selected dependencies, "
             "even resolved rules. Separate statutory thresholds from actual retention. "
             "Reuse confirmed facts. Ask for missing business use, audience or actual notice that could change "
-            "a finding. A configurable channel alone proves neither delivery nor absence."})
+            "a finding. A configurable channel alone proves neither delivery nor absence. "
+            "Check external and manual alternatives. For NOT_MET cite observed_violation_evidence_id "
+            "on that criterion or name business_fact with a direct human citation. "
+            "Ask about missing practice. Missing law is a PINNED_LAW gap, never a violation."})
         messages = list(request.messages)
         if initial_packet is not None:
             messages.append(HumanMessage(content="Governed assessment rule read:\n" + initial_packet))

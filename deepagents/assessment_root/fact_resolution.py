@@ -745,8 +745,15 @@ _OPERATOR_TOPICS = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
     r"back(?:ed)?[ -]?up|restore|sao lưu|khôi phục",
     r"monitoring|security alerts?|giám sát|cảnh báo",
     r"delet|erasur|purge|xóa|xoá|hủy",
-    r"consent|withdraw|đồng ý|rút lại",
+    # Match both the fresh question and its authoritative anchor, including non-UI channels.
+    r"consent|withdraw|restrict(?:ion of)? processing|đồng ý|rút lại|hạn chế xử lý",
+    r"\bIP\b|địa chỉ mạng",
+    r"takedown|remove (?:an? )?(?:app|service)|gỡ bỏ|ngăn chặn chia sẻ",
 ))
+# Market served is a condition distinct from where a server is hosted.
+_SERVICE_TERRITORY = re.compile(
+    r"Viet ?Nam|countries|which country|markets? served|quốc gia|Việt Nam|nước nào|thị trường", re.IGNORECASE,
+)
 _DEPLOYMENT_QUESTION = re.compile(
     r"\b(?:been deployed|live deployment|actual deployment|production deployment|deployed in production)\b"
     r"|\b(?:đã|đang|được) triển khai\b"
@@ -1035,6 +1042,14 @@ def evaluate_hitl_necessity(
             and not _LICENSE_JUDGMENT_QUESTION.search(normalized_question)
         )
     scoped_exception = effective_retention or auditability or ai_security or licensing
+    # A territorial scope question must be reachable even for a specialist rule.
+    # Never use this route to ask for a statutory threshold or a source finding.
+    if (condition_ref and not anchors and deployment_question
+            and condition_ref.get("kind") in ("OPERATIVE_SCOPE", "APPLICABILITY_CONDITION")
+            and _SERVICE_TERRITORY.search(normalized_question)
+            and any(_SERVICE_TERRITORY.search(text) for text in authoritative_anchors)):
+        external_fact_question = True
+        require_material_impact = True
     # Keep specialist constraints for the whole log rule, including its legal and source criteria.
     internal_erasure = bool(_INTERNAL_ERASURE.search(normalized_question))
     if (not scoped_exception and not assessment_rule_id.endswith(":check-system-log-retention")
@@ -1093,7 +1108,7 @@ def evaluate_hitl_necessity(
                 "Assess the pinned implementation and accepted facts. Keep external operating events outside "
                 "the finding scope unless a concrete control matches the pinned anchor. Decide what the repository shows, "
                 "preserve any material verification boundary, and continue with the other criteria. "
-                "Ask only for decisive missing product intent."
+                "Ask only for decisive missing product or operating facts tied to this anchor."
             ),
         )
 

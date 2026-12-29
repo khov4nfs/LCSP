@@ -4,3 +4,5 @@ For a new audit request, reuse accepted Discovery answers and begin with the sel
 Reuse a completed researcher result scoped to this audit after resume or compaction. If an unresolved source question has no usable result, dispatch a focused native task with `subagent_type` exactly `repository-researcher`. Root verifies the returned ranges and keeps legal judgment.
 
 Compare the exact new answer with earlier premises across the selected scope. Reopen affected dependencies through the governed shared request path before completion. Never treat a question, unknown answer or unchanged sibling as evidence.
+
+Compare the exact answer with each dependent claim. An omitted policy is unknown. An answer about duration cannot establish location, legal basis or a separate data class. Carry these limits into risk reasoning.

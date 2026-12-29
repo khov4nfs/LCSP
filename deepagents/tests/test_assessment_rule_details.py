@@ -729,8 +729,10 @@ def test_decision_context_preserves_pinned_verdict_guidance():
 
     criterion = {"criterionId": "development-traceability", "investigationFocus": "Compare both phases."}
     goals = ["Review development.", "Review operation.", "One established deficit is decisive."]
+    # The paged decision view needs both sides of the evidence test.
+    hints = {"requiredEvidence": ["Effective control"], "negativeEvidence": ["Disabled control"]}
     context = _rule_decision_context({
-        "assessmentRule": {"criteria": [criterion], "investigationGoals": goals},
+        "assessmentRule": {"criteria": [criterion], "investigationGoals": goals, **hints},
         "applicabilityElements": [],
         "legalRequirements": [],
         "contextRelations": [],
@@ -738,6 +740,7 @@ def test_decision_context_preserves_pinned_verdict_guidance():
 
     assert context["criteria"] == [criterion]
     assert context["investigationGoals"] == goals
+    assert {key: context[key] for key in hints} == hints
 
 
 def test_shared_condition_leads_are_selected_and_never_auto_attached(tmp_path):

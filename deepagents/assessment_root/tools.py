@@ -2794,7 +2794,8 @@ def _rule_decision_context(payload: dict[str, Any]) -> dict[str, Any]:
     # Root needs the full pinned conditions when it reconciles the evidence.
     return {
         "criteria": [dict(criterion) for criterion in rule.get("criteria", [])],
-        **({"investigationGoals": rule["investigationGoals"]} if "investigationGoals" in rule else {}),
+        # Keep counterexamples beside the criteria even when the brief was paged.
+        **{key: rule[key] for key in ("investigationGoals", "requiredEvidence", "negativeEvidence") if key in rule},
         "applicabilityElements": payload["applicabilityElements"],
         "requiredConditionAnchors": sorted(_required_condition_anchors(payload)),
         "requirements": [
@@ -4199,7 +4200,8 @@ def build_root_tools(
         Execution flow:
         1. Refresh run authority when the rule version is not known and validate the supplied decision arguments.
         2. Derive any omitted aggregate and bind the decision to pinned rule and repository authority.
-        3. Submit with the expected decision revision and update the cache only from the accepted API response.
+        3. Check v2 failure witnesses against each criterion before submitting with the expected revision.
+        4. Update the cache only from the accepted API response.
         Failure cases:
         - Invalid arguments or rejected evidence, applicability and revision checks do not become accepted decisions.
         - An undetermined criterion without a gap, without cited complete search coverage, or whose evidence settles it is rejected with a correction.
@@ -4515,7 +4517,8 @@ def build_root_tools(
                     return {"ok": False, "code": "STALE_OR_INVALID_EVIDENCE", "evidenceIds": [eid],
                             "hint": "Cite the current pinned source or document again before submitting."}
             authority = None
-            if selected_audit or strict_decision_context or args.assessment_rule_id not in run.rule_criterion_details:
+            # Catalog pages cache criterion labels only. Hydrate policy and anchors together.
+            if selected_audit or strict_decision_context or args.assessment_rule_id not in run.rule_elements:
                 # The case context was freshly adopted at the start of this serialized submission.
                 authority = _read_assessment_rule(args.assessment_rule_id, refresh_context=False)
                 if authority.get("ok") is not True:
@@ -4554,6 +4557,27 @@ def build_root_tools(
                     linked = authority["assessmentRule"].get("legalRequirementIds") or []
                     if linked and not set(args.legal_context_ids).issubset(linked):
                         return {"ok": False, "code": "UNKNOWN_LEGAL_CONTEXT", "legalRequirementIds": linked}
+        # A complete search bounds the investigation but never witnesses a violation.
+        # A named operator fact has already passed the per-finding authority check above.
+        if assessment_rule_id in run.rules_requiring_material_hitl:
+            observations = {
+                e["evidenceId"] for e in decision_context.get("evidence", [])
+                if e.get("state") == "ACCEPTED" and e.get("evidenceId")
+                and e.get("type") in {"REPOSITORY_SOURCE", "REPOSITORY_DOCUMENT", "OCI_ARTIFACT"}
+            }
+            missing = [
+                c.criterion_id for c in args.criteria
+                if c.outcome == "NOT_MET" and (not c.business_fact or c.observed_violation_evidence_id)
+                and not any(ref.type == "ASSESSMENT_EVIDENCE"
+                            and ref.id == c.observed_violation_evidence_id and ref.id in observations
+                            for ref in c.references)
+            ]
+            if missing:
+                return {"ok": False, "code": "VIOLATION_WITNESS_REQUIRED", "criterion_ids": missing,
+                        "hint": "Identify a decisive observation cited on each listed criterion using "
+                                "observed_violation_evidence_id. Search silence cannot exclude an external control. "
+                                "For an operator-confirmed failure name business_fact and cite the exact human fact. "
+                                "Ask open_human_request for missing practice. Missing law requires PINNED_LAW review."}
         digest = hashlib.sha256(
             json.dumps(decision, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()[:24]

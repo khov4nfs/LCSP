@@ -333,14 +333,14 @@
               "legalRequirementIds": [
                 "src-024729a102bf9d781c2efc75e4bada9fa0a5e8ae10d931228f78e196947253be:retention"
               ],
-              "investigationFocus": "Theo các kho dữ liệu chứa dữ liệu cá nhân"
+              "investigationFocus": "Tách từng nhóm dữ liệu cá nhân, mục đích, sự kiện kết thúc và căn cứ lưu riêng. Thời hạn tối thiểu cho nhật ký không cho phép lưu mọi dữ liệu vĩnh viễn. Không tự đặt yêu cầu TTL."
             },
             {
               "criterionId": "retention-enforced",
               "legalRequirementIds": [
                 "src-024729a102bf9d781c2efc75e4bada9fa0a5e8ae10d931228f78e196947253be:retention"
               ],
-              "investigationFocus": "Theo tác vụ xóa hoặc ẩn danh dữ liệu hết hạn"
+              "investigationFocus": "Đối chiếu một bản ghi còn định danh sau mốc kết thúc với ngoại lệ và quy trình xóa, ẩn danh thực tế kể cả ngoài mã. Phân biệt kho tạm với kho bền vững."
             }
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
@@ -381,8 +381,7 @@
             "expireAfterSeconds"
           ],
           "negativeEvidence": [
-            "Bảng hoặc kho chứa dữ liệu cá nhân không có cấu hình thời hạn và không có tác vụ xóa nào chạm tới dù không thuộc trường hợp pháp luật quy định lưu trữ bắt buộc.",
-            "Cấu hình lưu trữ vô thời hạn (retention=forever, ttl=0, tắt tác vụ dọn dữ liệu) đối với dữ liệu cá nhân không có căn cứ pháp luật quy định khác."
+            "Xác minh dữ liệu cá nhân vẫn được giữ quá khoảng thời gian phù hợp với mục đích và không có căn cứ pháp luật cho khoảng lưu tiếp."
           ]
         }
       ]
@@ -4552,7 +4551,7 @@
               "legalRequirementIds": [
                 "src-35461b7a2c42989b3f47f77108896c278ccc66a6364f57fa2d5fdd1917b66e85:notify-cannot-delete"
               ],
-              "investigationFocus": "Theo luồng xử lý yêu cầu xóa dữ liệu"
+              "investigationFocus": "Phân biệt xóa tài nguyên với yêu cầu xóa dữ liệu cá nhân của chủ thể. Xác minh lý do chính đáng không thể xóa, dữ liệu còn định danh và thông báo qua mọi kênh, kể cả hỗ trợ thủ công."
             }
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
@@ -4814,7 +4813,7 @@
               "legalRequirementIds": [
                 "src-a1ae0a39b7e1234ffa2e8cbb4bcd5291137fdfa9fb0c3c23e1a2c486705d1230:delete-on-purpose-completed"
               ],
-              "investigationFocus": "Theo vòng đời dữ liệu của từng mục đích xử lý"
+              "investigationFocus": "Chỉ rõ dữ liệu cá nhân, chủ thể kiểm soát, mục đích nào đã hoàn thành, thời điểm và bản ghi còn lại. Kiểm tra căn cứ lưu tiếp, ngoại lệ và quy trình xóa ngoài ứng dụng."
             }
           ],
           "mainGroup": "DATA_MODEL_LIFECYCLE",
@@ -4851,7 +4850,7 @@
             "ttl_seconds"
           ],
           "negativeEvidence": [
-            "Dữ liệu cá nhân được lưu không có thời hạn: không có TTL, job dọn dẹp hay sự kiện xóa nào gắn với kết thúc mục đích xử lý."
+            "Sau khi hoàn thành mục đích, bản ghi vẫn chứa dữ liệu cá nhân và không còn căn cứ lưu tiếp sau khi đã đối chiếu các ngoại lệ và kênh xử lý thực tế."
           ]
         }
       ]
@@ -5851,14 +5850,14 @@
               "legalRequirementIds": [
                 "src-4d50c1a95674f9eb953c00efbea834e2b9119e1076a4bea3eeab3ac6853c9bbe:handle-withdraw-restrict"
               ],
-              "investigationFocus": "Theo luồng rút đồng ý, hạn chế xử lý"
+              "investigationFocus": "Theo yêu cầu rút đồng ý hoặc hạn chế qua giao diện, email hoặc hỗ trợ đến bước thực thi và thời hạn. Hỏi quy trình ngoài mã nếu chưa rõ. Công tắc quyền riêng tư chưa chứng minh có yêu cầu."
             },
             {
               "criterionId": "withdraw-propagated",
               "legalRequirementIds": [
                 "src-4d50c1a95674f9eb953c00efbea834e2b9119e1076a4bea3eeab3ac6853c9bbe:handle-withdraw-restrict"
               ],
-              "investigationFocus": "Theo tích hợp bên xử lý"
+              "investigationFocus": "Xác minh có bên xử lý nhận đúng dữ liệu và mục đích không. Kiểm tra cách chuyển và thực hiện yêu cầu qua hợp đồng, hỗ trợ hoặc API. Thiếu webhook không tự chứng minh vi phạm."
             }
           ],
           "mainGroup": "DATA_SUBJECT_RIGHTS",
@@ -8085,7 +8084,7 @@
               "legalRequirementIds": [
                 "src-84fdebaac2a1e38b4c40e5c45552e6268b54d6194b85a282f843f4ab89542dde:collect-with-consent"
               ],
-              "investigationFocus": "Theo các biểu mẫu, SDK và API thu thập dữ liệu cá nhân"
+              "investigationFocus": "Theo từng trường dữ liệu cá nhân tới lần thu đầu tiên, mục đích và căn cứ. Đối chiếu đồng ý có trước, kể cả kênh khác, và ngoại lệ luật định. Không mặc định mọi log HTTP đều là dữ liệu cá nhân."
             }
           ],
           "mainGroup": "CONSENT_AND_NOTICE",

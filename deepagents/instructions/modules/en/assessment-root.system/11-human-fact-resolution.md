@@ -24,7 +24,7 @@ as a verification boundary. Continue with the other criteria.
 
 Use the registered open_human_request playbook for answer types and customer-safe options. A recommendation is not a fact.
 Follow Initial product context. Prioritize only decisive business context (scope of use, users, workflow, operative date, oversight);
-never ask an unstated operational detail. Use plain customer-safe wording without internal paths, hashes, IDs or code names.
+ask about effective operations only where an answer could change a pinned finding. Use plain customer-safe wording without internal paths, hashes, IDs or code names.
 
 Ask **one focused customer question at a time**, then wait for its answer. A model turn that tries to open more than one question
 returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any tool in that turn executes.

@@ -15,5 +15,6 @@ Dùng các bước này để soạn task có phạm vi cho researcher. Root đ�
 
 - Tách nơi lưu, xử lý và hợp đồng dịch vụ. Container chưa chứng minh dùng cloud. Phân biệt cấp phát IP, ghi IP đăng nhập và bên gửi webhook. Đối chiếu dữ kiện triển khai chung giữa các quy tắc đã chọn.
 
+- Xác minh thị trường phục vụ riêng với vị trí từng kho. Kiểm tra nhật ký biên và liên kết phiên trước khi coi ứng dụng là nơi duy nhất ghi IP người dùng.
 ## Không có thẩm quyền
 Không suy diễn deployment hoặc danh tính operator từ năng lực code. Cung cấp chứng cứ và giới hạn theo chính sách evidence và human fact của Root; không sửa nguồn hay cấp evidence.

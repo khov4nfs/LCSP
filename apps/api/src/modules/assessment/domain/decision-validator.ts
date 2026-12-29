@@ -119,6 +119,10 @@ export function evidenceBelongsToPinnedSet(
 // Legacy proposals can omit businessFact. These cues identify unresolved operational
 // claims, never a verdict. Legal interpretation and code-only controls stay with Root.
 const assumption = /^(?:assumption|giả định|giả sử|presumption)\s*:/iu;
+// Scope assumptions also occur after a supported statement about the software.
+// A language or a web interface cannot establish the operator's actual market.
+const assumedTerritory =
+  /(?:assumption|assumed?|presumption|giả định|giả sử).{0,140}(?:vietnam|việt nam|territor|geograph|markets?\b|lãnh thổ|thị trường)|(?:territor|geograph|markets?\b|lãnh thổ|thị trường|việt nam|vietnam).{0,80}(?:assumption|assumed|giả định|giả sử)/isu;
 const businessUse =
   /business (?:use|decision|workflow)|who (?:uses|receives|reviews)|intended (?:use|audience)|actual (?:use|workflow)|public (?:administration|services?)|healthcare|education|high[- ]risk|lĩnh vực|y tế|giáo dục|quản lý nhà nước|dịch vụ công|rủi ro cao|mục đích sử dụng|đối tượng sử dụng|ai (?:sử dụng|nhận kết quả)|quy trình thực tế/iu;
 // Guard against misclassifying a concrete operator question as a failed source lookup.
@@ -354,7 +358,8 @@ export function validateRuleDecision(
   for (const row of decision.applicabilityBasis ?? []) {
     const declared = context.rule?.declaredElements.get(row.legalRequirementId);
     const assumed =
-      assumption.test(row.rationale.trim()) && businessUse.test(row.rationale);
+      assumedTerritory.test(row.rationale) ||
+      (assumption.test(row.rationale.trim()) && businessUse.test(row.rationale));
     // A supported alternative can still settle ANY. Enforce the same authority on that branch.
     const cloudClaim =
       cloudInference.test(row.rationale) &&
@@ -367,6 +372,8 @@ export function validateRuleDecision(
     if (
       row.kind === RULE_DECISION_BASIS_KINDS.APPLICABILITY_CONDITION &&
       declared?.conditionLogic === APPLICABILITY_CONDITION_LOGIC.ANY &&
+      // A pinned mandatory condition remains necessary even under ANY.
+      !declared.materialConditionIndices?.includes(row.index) &&
       decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE &&
       decision.applicabilityBasis?.some(
         (other) =>
@@ -380,6 +387,7 @@ export function validateRuleDecision(
             infrastructureClue.test(other.rationale)
           ) &&
           !assumption.test(other.rationale.trim()) &&
+          !assumedTerritory.test(other.rationale) &&
           other.references.length > 0,
       )
     )
