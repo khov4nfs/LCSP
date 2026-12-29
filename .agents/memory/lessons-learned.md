@@ -1392,3 +1392,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause** — The fixture asserted inside the tool, and the governance hook validated returned messages only.
 - **Resolution & Invariant** — Assert zero fixture executions outside the handler. Convert only ToolException to a fixed non-retryable observation with the original tool name and call ID. Preserve other exception types and the existing schema stop.
 - **Verification** — Sync and async tests reproduced the exception before the fix. Scripted native agent calls verified safe feedback and original call identity on both paths.
+
+### [2026-12-29] [ASSESSMENT / HITL] Verify masked citations at tool return
+- **Context / Symptom** — Resume rejected a credential-masked repository citation with AUTHORITY_OFFLOAD_IDENTITY_MISMATCH after the human answer was recorded.
+- **Root Cause** — LangChain 1.7.1 masks tool results in its sync and async wrappers before checkpoint writes. The before_model adapter no longer sees the original bytes at that point.
+- **Resolution & Invariant** — Bind the replacement receipt at the native masking step only after verifying the original receipt. Never repair an unverifiable checkpoint by trusting its current content.
+- **Verification** — Exercise both wrapper paths in test_context_retention_p19.py, including a modified original that masks to the same visible text.
